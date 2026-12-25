@@ -52,6 +52,26 @@ public class EarlierThisYear
     [JsonPropertyName("usQualifiedOvertime")]
     public decimal QualifiedOvertime { get; set; }
 
+    /// <summary>All tips reported, for W-2 box 12 TP.</summary>
+    [JsonPropertyName("usTipsReported")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal UsTipsReported { get; set; }
+
+    /// <summary>Tips that counted for Social Security, for W-2 box 7.</summary>
+    [JsonPropertyName("usSocialSecurityTips")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal UsSocialSecurityTips { get; set; }
+
+    /// <summary>Social Security on tips never collected, for W-2 box 12 A.</summary>
+    [JsonPropertyName("usUncollectedSocialSecurity")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal UsUncollectedSocialSecurity { get; set; }
+
+    /// <summary>Medicare on tips never collected, for W-2 box 12 B.</summary>
+    [JsonPropertyName("usUncollectedMedicare")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal UsUncollectedMedicare { get; set; }
+
     /// <summary>True when each state unemployment row keeps the employee's share in Withheld and the employer's in Employer, as the employee window saves them.</summary>
     [JsonPropertyName("usSharesApart")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -91,6 +111,10 @@ public class EarlierThisYear
         UsDeductions = UsDeductions.Select(d => new UsDeductionAmount { Kind = d.Kind, Amount = d.Amount }).ToList(),
         EmployerHsa = EmployerHsa,
         QualifiedOvertime = QualifiedOvertime,
+        UsTipsReported = UsTipsReported,
+        UsSocialSecurityTips = UsSocialSecurityTips,
+        UsUncollectedSocialSecurity = UsUncollectedSocialSecurity,
+        UsUncollectedMedicare = UsUncollectedMedicare,
         UsSharesApart = UsSharesApart,
         UsQuarter = UsQuarter?.Clone(),
     };
@@ -105,9 +129,33 @@ public class UsEarlierQuarter
     [JsonPropertyName("usTaxes")]
     public List<UsTaxAmount> UsTaxes { get; set; } = [];
 
+    /// <summary>All tips reported, for W-2 box 12 TP.</summary>
+    [JsonPropertyName("usTipsReported")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal UsTipsReported { get; set; }
+
+    /// <summary>Tips that counted for Social Security, for W-2 box 7.</summary>
+    [JsonPropertyName("usSocialSecurityTips")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal UsSocialSecurityTips { get; set; }
+
+    /// <summary>Social Security on tips never collected, for W-2 box 12 A.</summary>
+    [JsonPropertyName("usUncollectedSocialSecurity")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal UsUncollectedSocialSecurity { get; set; }
+
+    /// <summary>Medicare on tips never collected, for W-2 box 12 B.</summary>
+    [JsonPropertyName("usUncollectedMedicare")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal UsUncollectedMedicare { get; set; }
+
     public UsEarlierQuarter Clone() => new()
     {
         GrossPay = GrossPay,
+        UsTipsReported = UsTipsReported,
+        UsSocialSecurityTips = UsSocialSecurityTips,
+        UsUncollectedSocialSecurity = UsUncollectedSocialSecurity,
+        UsUncollectedMedicare = UsUncollectedMedicare,
         UsTaxes = UsTaxes.Select(t => new UsTaxAmount { Code = t.Code, TaxableWages = t.TaxableWages, Withheld = t.Withheld, Employer = t.Employer })
             .ToList(),
     };

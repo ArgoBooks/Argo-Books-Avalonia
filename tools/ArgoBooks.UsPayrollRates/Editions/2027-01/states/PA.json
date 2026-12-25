@@ -3,6 +3,7 @@
   "name": "Pennsylvania",
   "hasIncomeTax": true,
   "implemented": true,
+  "cashTipsNotWithheld": true,
   "usesFederalW4": false,
   "withholdingAgency": { "id": "state:PA", "name": "Pennsylvania Department of Revenue" },
   "unemploymentAgency": { "id": "sui:PA", "name": "Pennsylvania Department of Labor & Industry" },
@@ -35,6 +36,8 @@
     { "title": "Form UC-749, Contribution Rate Chart for 2027", "edition": "10-26", "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dli/documents/uc/employer/uc-tax-rates/uc-749%20rev%2010-26.pdf" },
     { "title": "PA Unemployment Compensation, Employee Withholding", "edition": "2026", "url": "https://www.pa.gov/agencies/dli/resources/for-employers-and-educators/how-to-file/uc-tax/employee-withholding" },
     { "title": "File Unemployment Compensation Quarterly Wage/Tax Reports", "edition": "2026", "url": "https://www.pa.gov/services/dli/file-unemployment-compensation-quarterly-wage-tax-reports" },
-    { "title": "PA CareerLink, Report New Hires", "edition": "2026", "url": "https://www.pacareerlink.pa.gov/jponline/Common/LandingPage/ReportNewHires" }
+    { "title": "PA CareerLink, Report New Hires", "edition": "2026", "url": "https://www.pacareerlink.pa.gov/jponline/Common/LandingPage/ReportNewHires" },
+    { "title": "61 Pa. Code 113.2 (withholding only on tips the employer controls or the employee reports)", "edition": "checked 2026-12-24", "url": "https://www.law.cornell.edu/regulations/pennsylvania/61-Pa-Code-SS-113-2" },
+    { "title": "PA Personal Income Tax Guide, appendix Part D item 1 Tips (no withholding on tips received directly from customers)", "edition": "checked 2026-12-24", "url": "https://www.pa.gov/en/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/income-subject-withholding-estimated-payments-penalties-interest-other-additions.html" }
   ]
 }

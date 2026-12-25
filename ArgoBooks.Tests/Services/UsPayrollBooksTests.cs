@@ -5,6 +5,8 @@ using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
+using ArgoBooks.Core.Services.TaxReturn;
 using ArgoBooks.Tests.Services.Payroll.Us;
 using Xunit;
 
@@ -85,6 +87,120 @@ public class UsPayrollBooksTests
         Assert.Equal(-2125m, Amount(after, "Cash (Estimated)"));
         Assert.Equal(Amount(after, "TOTAL ASSETS"), Amount(after, "TOTAL LIABILITIES & EQUITY"));
         Assert.Equal(2225m, Amount(Report(data, AccountingReportType.IncomeStatement), "Total Operating Expenses"));
+    }
+
+    /// <summary>
+    /// An approved run of one $2,000 line that includes the tips given, with federal 150.00 withheld and Social Security
+    /// 124.00 + 124.00, Medicare 29.00 + 29.00 and FUTA 12.00 on all 2,000, so the employer's 165.00 covers the tips too.
+    /// </summary>
+    private static (CompanyData Data, PayRun Run) ApprovedRunWithTips(decimal cardTips, decimal cashTips, decimal collectedForEarlier = 0m)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "United States";
+        data.Settings.Localization.Currency = "USD";
+
+        UsTaxLine Tax(string code, decimal employee, decimal employer) => new()
+        {
+            Code = code, Name = code, AgencyId = "irs", AgencyName = "IRS", Employee = employee, Employer = employer,
+            TaxableWages = 2000m, TipWages = cardTips + cashTips,
+        };
+        var socialSecurity = Tax(UsTaxCodes.SocialSecurity, 124m + collectedForEarlier, 124m);
+        socialSecurity.CollectedForEarlier = collectedForEarlier;
+        var us = new UsPayLine
+        {
+            CardTips = cardTips, CashTips = cashTips, TaxedCardTips = cardTips, TaxedCashTips = cashTips,
+            Taxes = [Tax(UsTaxCodes.Federal, 150m, 0m), socialSecurity, Tax(UsTaxCodes.Medicare, 29m, 29m), Tax(UsTaxCodes.Futa, 0m, 12m)],
+        };
+        var line = new PayRunLine
+        {
+            EmployeeId = "EMP-001", EmployeeName = "Casey Jones", Province = "CA", PayPeriodsPerYear = 26,
+            BasePay = 2000m - cardTips - cashTips, GrossPay = 2000m,
+            NetPay = 2000m - cashTips - us.Taxes.Sum(t => t.Employee), Us = us,
+        };
+        var run = new PayRun { Id = "PR-001", PayDate = PayDate, PeriodStart = PayDate.AddDays(-13), PeriodEnd = PayDate, Lines = [line] };
+        data.PayRuns.Add(run);
+        new PayrollService().ApproveAndRecord(data, run);
+        return (data, run);
+    }
+
+    [Fact]
+    public void CardTipsAreBookedToTipsPaidOut()
+    {
+        var (data, run) = ApprovedRunWithTips(cardTips: 300m, cashTips: 0m);
+
+        var income = Report(data, AccountingReportType.IncomeStatement);
+        Assert.Equal(1700m, Amount(income, "Wages and Salaries"));
+        Assert.Equal(300m, Amount(income, "Tips paid out"));
+        Assert.Equal(165m, Amount(income, "Employer Payroll Contributions"));
+        Assert.Equal(2165m, Amount(income, "Total Operating Expenses"));
+
+        var category = data.Categories.Single(c => c.Id == data.Settings.TipsCategoryId);
+        Assert.Equal(("Tips paid out", CategoryType.Expense), (category.Name, category.Type));
+
+        // The card tips leave the bank with the net pay: 2,000 - 303.00 withheld.
+        var wages = data.Expenses.Single(e => e.Id == run.Lines[0].ExpenseId);
+        Assert.Equal(1697m, wages.Total);
+        Assert.Contains("including $300.00 card tips", wages.Notes);
+        Assert.Equal(2165m, run.TotalCost);
+    }
+
+    [Fact]
+    public void CashTipsBookOnlyTheEmployerTax()
+    {
+        var (data, run) = ApprovedRunWithTips(cardTips: 0m, cashTips: 300m);
+
+        var income = Report(data, AccountingReportType.IncomeStatement);
+        Assert.Equal(1700m, Amount(income, "Wages and Salaries"));
+        Assert.DoesNotContain(income.Rows, r => r.Label == "Tips paid out");
+        Assert.Null(data.Settings.TipsCategoryId);
+
+        // The 165.00 includes Social Security 18.60, Medicare 4.35 and FUTA 1.80 on the 300 of cash tips.
+        Assert.Equal(165m, Amount(income, "Employer Payroll Contributions"));
+        Assert.Equal(1700m + run.TotalEmployerShare, run.TotalCost);
+        Assert.Equal(1865m, Amount(income, "Total Operating Expenses"));
+    }
+
+    [Fact]
+    public void BalanceSheetBalancesWithTips()
+    {
+        var (data, run) = ApprovedRunWithTips(cardTips: 300m, cashTips: 300m, collectedForEarlier: 10m);
+
+        // Net pay is 2,000 - 300 cash tips - 313.00 withheld (federal 150.00, Social Security 124.00 + 10.00 for earlier, Medicare 29.00).
+        var sheet = Report(data, AccountingReportType.BalanceSheet);
+        Assert.Equal(-1387m, Amount(sheet, "Cash (Estimated)"));
+        Assert.Equal(478m, Amount(sheet, "Payroll Remittances Owing"));
+        Assert.Equal(Amount(sheet, "TOTAL ASSETS"), Amount(sheet, "TOTAL LIABILITIES & EQUITY"));
+
+        // The books balance without help: the 1,865.00 of expenses is the 1,387.00 paid plus the 478.00 owed.
+        Assert.Equal(0m, Amount(sheet, "Owner's Equity"));
+        Assert.Equal(1865m, run.TotalCost);
+    }
+
+    [Fact]
+    public void RunWithoutTipsMakesNoTipsCategory()
+    {
+        var (data, run) = ApprovedUsRun();
+
+        Assert.Null(data.Settings.TipsCategoryId);
+        Assert.DoesNotContain(data.Categories, c => c.Name == "Tips paid out");
+
+        var income = Report(data, AccountingReportType.IncomeStatement);
+        Assert.Equal(2000m, Amount(income, "Wages and Salaries"));
+        Assert.Equal(225m, Amount(income, "Employer Payroll Contributions"));
+        Assert.Equal(2225m, Amount(income, "Total Operating Expenses"));
+        Assert.EndsWith($"({run.Id}).", data.Expenses.Single().Notes);
+    }
+
+    [Fact]
+    public void TipsPaidOutGoesOnTheWagesLine()
+    {
+        var (data, _) = ApprovedRunWithTips(cardTips: 300m, cashTips: 300m);
+
+        var summary = TaxSummaryService.Build(data, TaxForm.ScheduleC, 2026);
+
+        Assert.Equal("C26", summary.Categories.Single(c => c.Name == "Tips paid out").Line);
+        // 1,400 of wages and 300 of card tips; the cash tips never were the business's to deduct.
+        Assert.Equal(1700m, summary.Sections.SelectMany(s => s.Lines).Single(l => l.Line.Code == "C26").Amount);
     }
 
     [Fact]

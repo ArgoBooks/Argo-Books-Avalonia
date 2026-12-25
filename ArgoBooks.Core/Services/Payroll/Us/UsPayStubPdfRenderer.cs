@@ -32,11 +32,12 @@ public static class UsPayStubPdfRenderer
     }
 
     /// <summary>One employee's stub, which is what gets handed to them.</summary>
-    public static byte[] Render(CompanyData data, PayRun run, PayRunLine line, string currencySymbol = "$")
+    public static byte[] Render(CompanyData data, PayRun run, PayRunLine line, string currencySymbol = "$",
+        ITranslationProvider? translations = null)
     {
         QuestPdfSetup.Apply();
 
-        Stub stub = Build(data, run, line, currencySymbol);
+        Stub stub = Build(data, run, line, currencySymbol, translations ?? DefaultTranslationProvider.Instance);
         using var ms = new MemoryStream();
 
         Document.Create(container => container.Page(page => Compose(page, stub, run))).GeneratePdf(ms);
@@ -47,7 +48,7 @@ public static class UsPayStubPdfRenderer
     /// <summary>The stub's text, one string per row, for tests to read.</summary>
     public static IReadOnlyList<string> Lines(CompanyData data, PayRun run, PayRunLine line, string currencySymbol = "$")
     {
-        Stub stub = Build(data, run, line, currencySymbol);
+        Stub stub = Build(data, run, line, currencySymbol, DefaultTranslationProvider.Instance);
         var result = new List<string>();
 
         result.AddRange(stub.Header);
@@ -66,7 +67,7 @@ public static class UsPayStubPdfRenderer
         return result;
     }
 
-    private static Stub Build(CompanyData data, PayRun run, PayRunLine line, string symbol)
+    private static Stub Build(CompanyData data, PayRun run, PayRunLine line, string symbol, ITranslationProvider translations)
     {
         var company = data.Settings.Company;
         Employee? employee = data.Employees.FirstOrDefault(e => e.Id == line.EmployeeId);
@@ -127,6 +128,18 @@ public static class UsPayStubPdfRenderer
             earnings.Add(new("Bonus", Current: Money(line.Bonus, symbol), Ytd: Money(ytdLines.Sum(l => l.Bonus), symbol)));
         }
 
+        decimal cardTipsYtd = ytdLines.Sum(l => l.CardTips);
+        if (line.CardTips != 0 || cardTipsYtd != 0)
+        {
+            earnings.Add(new(translations.Translate("Card tips"), Current: Money(line.CardTips, symbol), Ytd: Money(cardTipsYtd, symbol)));
+        }
+
+        decimal cashTipsYtd = ytdLines.Sum(l => l.CashTips);
+        if (line.CashTips != 0 || cashTipsYtd != 0)
+        {
+            earnings.Add(new(translations.Translate("Cash tips (already received)"), Current: Money(line.CashTips, symbol), Ytd: Money(cashTipsYtd, symbol)));
+        }
+
         // Pay from before the company used the app is not split by kind, so it is one line, which keeps the year-to-date column adding up.
         if (earlier is { GrossPay: not 0m })
         {
@@ -169,6 +182,19 @@ public static class UsPayStubPdfRenderer
             .ToList();
         taxRows.Add(new Row("Total taxes", Current: Money(us.Taxes.Sum(t => t.Employee), symbol),
             Ytd: Money(ytdLines.Sum(l => (l.Us?.Taxes ?? []).Sum(x => x.Employee)) + earlierTaxes, symbol), Bold: true));
+
+        decimal uncollectedSocialSecurity = us.Taxes.Where(t => t.Code == UsTaxCodes.SocialSecurity).Sum(t => t.TipShortfall);
+        if (uncollectedSocialSecurity != 0)
+        {
+            taxRows.Add(new Row(translations.Translate("Uncollected Social Security on tips"), Current: Money(uncollectedSocialSecurity, symbol)));
+        }
+
+        decimal uncollectedMedicare = us.Taxes.Where(t => t.Code == UsTaxCodes.Medicare).Sum(t => t.TipShortfall);
+        if (uncollectedMedicare != 0)
+        {
+            taxRows.Add(new Row(translations.Translate("Uncollected Medicare on tips"), Current: Money(uncollectedMedicare, symbol)));
+        }
+
         stub.Sections.Add(new Section("TAXES", taxRows));
 
         // Sick leave
@@ -183,7 +209,9 @@ public static class UsPayStubPdfRenderer
         }
 
         stub.Net = Money(line.NetPay, symbol);
-        stub.NetYtd = Money(ytdLines.Sum(l => l.NetPay) + (earlier == null ? 0m : earlier.GrossPay - earlierDeductions - earlierTaxes), symbol);
+        // Run lines' net pay already leaves cash tips out, and earlier tips aren't split by kind, so all of them come off.
+        stub.NetYtd = Money(ytdLines.Sum(l => l.NetPay)
+            + (earlier == null ? 0m : earlier.GrossPay - earlier.UsTipsReported - earlierDeductions - earlierTaxes), symbol);
         stub.Footer = $"US payroll tables {run.RateEditionId}";
 
         return stub;

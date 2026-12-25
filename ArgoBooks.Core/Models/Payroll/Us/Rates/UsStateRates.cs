@@ -24,6 +24,16 @@ public class UsStateRates
     [JsonPropertyName("usesFederalW4")]
     public bool UsesFederalW4 { get; set; }
 
+    /// <summary>True when state income tax is not withheld on cash tips.</summary>
+    [JsonPropertyName("cashTipsNotWithheld")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CashTipsNotWithheld { get; set; }
+
+    /// <summary>True when the state's quarterly return asks for tip totals.</summary>
+    [JsonPropertyName("quarterlyTipTotals")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool QuarterlyTipTotals { get; set; }
+
     /// <summary>True when this entry repeats the previous half-year's rules because the state hasn't published new ones yet.</summary>
     [JsonPropertyName("carriedForward")]
     public bool CarriedForward { get; set; }
@@ -188,6 +198,11 @@ public class UsProgramRates
 
     [JsonPropertyName("employerRate")]
     public decimal EmployerRate { get; set; }
+
+    // True when the program leaves tips out of the wages it charges on.
+    [JsonPropertyName("excludesTips")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ExcludesTips { get; set; }
 
     [JsonPropertyName("wageBase")]
     public decimal? WageBase { get; set; }

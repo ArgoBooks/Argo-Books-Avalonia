@@ -33,6 +33,12 @@ public sealed record UsW2(
 {
     public int Year { get; init; }
 
+    /// <summary>Box 7: the tips counted for Social Security, which with box 3 stops at the wage base.</summary>
+    public decimal Box7 { get; init; }
+
+    /// <summary>Box 14b: the Treasury tipped occupation code, set only when the employee reported tips.</summary>
+    public string? TippedOccupationCode { get; init; }
+
     /// <summary>Box 14a: the state taxes withheld from pay that the states ask to see there, each with its label.</summary>
     public IReadOnlyList<(string Label, decimal Amount)> Box14 { get; init; } = [];
 }
@@ -46,6 +52,7 @@ public sealed record UsFormLine(string Line, string Label, decimal Amount);
 /// <summary>The W-2, 941, 944, 940, state and local figures from approved pay runs and "Earlier this year", at the rates of the edition covering each form's period, and what changed since filing.</summary>
 public static class UsFormFigures
 {
+    private const string TippedEmployeesLine = "withholding tipped employees";
     private const string Federal = "federal";
     private const string SocialSecurity = "social-security";
     private const string Medicare = "medicare";
@@ -55,6 +62,7 @@ public static class UsFormFigures
     private const string LocalPrefix = "local:";
     private const string ProgramPrefix = "program:";
     private const string Box14Prefix = "14a ";
+    private const string Box14bPrefix = "14b ";
     private const string Box13Prefix = "13 ";
     private const string StatutoryBox = Box13Prefix + "statutory";
     private const string RetirementBox = Box13Prefix + "retirement";
@@ -83,13 +91,25 @@ public static class UsFormFigures
         PayRun? Run,
         decimal FutaSubject,
         string State,
-        decimal UnemploymentSubject)
+        decimal UnemploymentSubject,
+        decimal TaxedTips = 0m,
+        decimal UntaxedTips = 0m)
     {
         public int Quarter => QuarterOf(Date);
 
         public decimal Wages(string code) => Taxes.Where(t => t.Code == code).Sum(t => t.TaxableWages);
 
+        public decimal TipWages(string code) => Taxes.Where(t => t.Code == code).Sum(t => t.TipWages);
+
         public decimal Withheld(string code) => Taxes.Where(t => t.Code == code).Sum(t => t.Employee);
+
+        /// <summary>The employee's share of the pay's own tax, whether withheld, carried to a later pay or dropped, leaving out what it collected for earlier pays.</summary>
+        public decimal Charged(string code) => Taxes.Where(t => t.Code == code)
+            .Sum(t => t.Employee - t.CollectedForEarlier + t.TipShortfall + (code == Medicare ? t.Uncollected : 0m));
+
+        /// <summary>The Social Security and Medicare on tips this pay gave up for good, which 941 line 9 takes off; a pay run's write-offs are dated by the shortfall they end instead.</summary>
+        public decimal TipTaxDropped => (Run == null ? Taxes.Where(t => t.Code is SocialSecurity or Medicare).Sum(t => t.WrittenOff) : 0m)
+                                        + Taxes.Where(t => t.Code == Medicare).Sum(t => t.Uncollected);
 
         public decimal EmployerTax(string code) => Taxes.Where(t => t.Code == code).Sum(t => t.Employer);
 
@@ -113,6 +133,7 @@ public static class UsFormFigures
         var setup = data.Settings.Company.UsPayroll;
         var areas = Areas(rates, year);
         var w2s = new List<UsW2>();
+        var lapses = TipLapses(data, year).ToLookup(l => l.EmployeeId, StringComparer.Ordinal);
 
         foreach (var group in Pieces(data, year, rates).GroupBy(p => p.EmployeeId))
         {
@@ -129,10 +150,21 @@ public static class UsFormFigures
             decimal Withheld(string code) => taxes.Where(t => t.Code == code).Sum(t => t.Employee);
             decimal Deducted(UsDeductionKind kind) => deductions.Where(d => d.Kind == kind).Sum(d => d.Amount);
 
+            // Codes A and B are what no pay collected, so a collection that matches no open shortfall, such as one for a voided run, counts for nothing.
+            decimal NeverCollected(string code) => Math.Max(0m,
+                pieces.Where(p => p.Run == null).SelectMany(p => p.Taxes).Where(t => t.Code == code).Sum(t => t.TipShortfall - t.CollectedForEarlier)
+                + lapses[group.Key].Where(l => l.Part.Code == code).Sum(l => l.Part.Amount));
+
+            var tipsReported = pieces.Sum(p => p.TaxedTips);
+            var socialSecurityTips = pieces.Sum(p => p.TipWages(SocialSecurity));
+
             List<(string Code, decimal Amount)> box12 =
             [
+                ("A", NeverCollected(SocialSecurity)),
+                ("B", NeverCollected(Medicare)),
                 ("D", Deducted(UsDeductionKind.Traditional401k)),
                 ("S", Deducted(UsDeductionKind.SimpleIra)),
+                ("TP", tipsReported),
                 // Overtime is paid at time and a half, so the qualified premium is the half: a third of overtime pay.
                 ("TT", Round(pieces.Sum(p => p.OvertimePay) / 3m)),
                 ("W", Deducted(UsDeductionKind.Hsa) + pieces.Sum(p => p.EmployerHsa)),
@@ -173,7 +205,7 @@ public static class UsFormFigures
                 employee,
                 pieces.Sum(p => p.IncomeWages),
                 Withheld(Federal),
-                Wages(SocialSecurity),
+                Wages(SocialSecurity) - socialSecurityTips,
                 Withheld(SocialSecurity),
                 Wages(Medicare),
                 Withheld(Medicare),
@@ -184,6 +216,8 @@ public static class UsFormFigures
                 locals)
             {
                 Year = year,
+                Box7 = socialSecurityTips,
+                TippedOccupationCode = tipsReported > 0m ? OccupationCode(employee) : null,
                 Box14 = box14,
             });
         }
@@ -208,12 +242,16 @@ public static class UsFormFigures
             Add("4", w2.Box4);
             Add("5", w2.Box5);
             Add("6", w2.Box6);
+            if (w2.Box7 != 0m)
+                Add("7", w2.Box7);
             Add(StatutoryBox, w2.StatutoryEmployee ? 1m : 0m);
             Add(RetirementBox, w2.RetirementPlan ? 1m : 0m);
             foreach (var (code, amount) in w2.Box12)
                 Add($"12 {code}", amount);
             foreach (var (label, amount) in w2.Box14)
                 Add($"{Box14Prefix}{label}", amount);
+            if (w2.TippedOccupationCode is { } code14b)
+                Add($"{Box14bPrefix}{code14b}", 1m);
             foreach (var state in w2.States)
             {
                 Add($"16 {state.State}", state.Wages);
@@ -235,6 +273,24 @@ public static class UsFormFigures
         ArgumentNullException.ThrowIfNull(line);
 
         return BoxOf(line.Line);
+    }
+
+    /// <summary>Per employee, the Social Security and Medicare short on tips that no pay collected or wrote off, which nothing carries past 31 December.</summary>
+    public static IReadOnlyDictionary<string, (decimal SocialSecurity, decimal Medicare)> YearEndTipWriteOffs(CompanyData data, int year)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        decimal Open(IEnumerable<UsTaxLine> taxes, string code) =>
+            taxes.Where(t => t.Code == code).Sum(t => t.TipShortfall - t.CollectedForEarlier - t.WrittenOff);
+
+        return data.PayRuns
+            .Where(r => Counts(r) && r.PayDate.Year == year)
+            .SelectMany(r => r.Lines.Where(l => l.Us != null))
+            .GroupBy(l => l.EmployeeId, StringComparer.Ordinal)
+            .Select(g => (Id: g.Key, Taxes: g.SelectMany(l => l.Us!.Taxes).ToList()))
+            .Select(e => (e.Id, Open: (Open(e.Taxes, SocialSecurity), Open(e.Taxes, Medicare))))
+            .Where(e => e.Open != (0m, 0m))
+            .ToDictionary(e => e.Id, e => e.Open, StringComparer.Ordinal);
     }
 
     /// <summary>A correction for each employee whose filed W-2 differs from today's figures, by name; an employee with no filed W-2 needs an original W-2 instead.</summary>
@@ -399,7 +455,7 @@ public static class UsFormFigures
             .Where(k => k.StartsWith(prefix, StringComparison.Ordinal))
             .Select(k => k[prefix.Length..]);
 
-        string[] codeOrder = ["D", "S", "TT", "W"];
+        string[] codeOrder = ["A", "B", "D", "S", "TP", "TT", "W"];
         var box12 = Named("12 ")
             .Where(code => Box($"12 {code}") != 0m)
             .OrderBy(code => Array.IndexOf(codeOrder, code) is var i && i >= 0 ? i : codeOrder.Length)
@@ -431,6 +487,8 @@ public static class UsFormFigures
         return new UsW2(employee, Box("1"), Box("2"), Box("3"), Box("4"), Box("5"), Box("6"), box12, statutory, retirement, states, locals)
         {
             Year = year,
+            Box7 = Box("7"),
+            TippedOccupationCode = Named(Box14bPrefix).Where(code => Box($"{Box14bPrefix}{code}") != 0m).Order(StringComparer.Ordinal).FirstOrDefault(),
             Box14 = box14,
         };
     }
@@ -442,6 +500,9 @@ public static class UsFormFigures
     // The General Instructions for Forms W-2 and W-3 tick box 13 for anyone active in a 401(k) or SIMPLE plan, which a box 12 D or S deferral shows.
     private static bool CoveredByPlan(Employee employee, IEnumerable<(string Code, decimal Amount)> box12) =>
         employee.Us?.RetirementPlan == true || box12.Any(c => c.Code is "D" or "S" && c.Amount > 0m);
+
+    private static string OccupationCode(Employee employee) =>
+        string.IsNullOrWhiteSpace(employee.Us?.TippedOccupationCode) ? UsTippedOccupations.NotListed : employee.Us.TippedOccupationCode.Trim();
 
     private static string LocalKey(UsW2Local local) => local.AreaId.Length > 0 ? local.AreaId : local.Name;
 
@@ -522,40 +583,73 @@ public static class UsFormFigures
     {
         ArgumentNullException.ThrowIfNull(data);
 
+        return Form941Worksheet(data, year, quarter, rates).Lines;
+    }
+
+    /// <summary>The uncollected tip tax a return could not take off because it is more than the return's tax, which needs a correction of the earlier return: Form 941 for a quarter, Form 944 when <paramref name="quarter"/> is null.</summary>
+    public static decimal TipAdjustmentHeldBack(CompanyData data, int year, int? quarter, UsPayrollRateService? rates = null)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        return quarter is { } q ? Form941Worksheet(data, year, q, rates).HeldBack : Form944Worksheet(data, year, rates).HeldBack;
+    }
+
+    private static (List<UsFormLine> Lines, decimal HeldBack) Form941Worksheet(CompanyData data, int year, int quarter, UsPayrollRateService? rates)
+    {
         var quarterEnd = new DateTime(year, quarter * 3, 1).AddMonths(1).AddDays(-1);
         var federal = FederalFor(rates, year, quarterEnd);
         var all = Pieces(data, year, rates);
         var pieces = all.Where(p => p.Quarter == quarter).ToList();
 
         var socialSecurityWages = pieces.Sum(p => p.Wages(SocialSecurity));
+        var socialSecurityTips = pieces.Sum(p => p.TipWages(SocialSecurity));
         var medicareWages = pieces.Sum(p => p.Wages(Medicare));
         var additionalWages = AdditionalMedicareWages(all, quarter, federal.Medicare.AdditionalThreshold);
 
         var line3 = pieces.Sum(p => p.Withheld(Federal));
-        var line5a = Round(socialSecurityWages * BothShares(federal.SocialSecurity.Rate));
+        var (line5a, line5b) = SocialSecurityTax(socialSecurityWages, socialSecurityTips, federal);
         var line5c = Round(medicareWages * BothShares(federal.Medicare.Rate));
         var line5d = Round(additionalWages * federal.Medicare.AdditionalRate);
-        var line6 = line3 + line5a + line5c + line5d;
+        var line6 = line3 + line5a + line5b + line5c + line5d;
         var line7 = FractionsOfCents(pieces, socialSecurityWages, medicareWages, line5d, federal);
-        var line10 = line6 + line7;
+        var lapsed = LapsedTipTax(data, year, quarter);
+        var (line9, heldBack) = TipAdjustment(line6 + line7, TipTaxDropped(pieces, lapsed));
+        var line10 = line6 + line7 + line9;
 
         List<UsFormLine> lines =
         [
             Form941Line("1", EmployeesPaidFor(data, new DateTime(year, quarter * 3, 12))),
             Form941Line("2", pieces.Sum(p => p.IncomeWages)),
             Form941Line("3", line3),
-            Form941Line("5a wages", socialSecurityWages),
+            Form941Line("5a wages", socialSecurityWages - socialSecurityTips),
             Form941Line("5a", line5a),
+        ];
+
+        if (socialSecurityTips != 0m)
+        {
+            lines.Add(Form941Line("5b wages", socialSecurityTips));
+            lines.Add(Form941Line("5b", line5b));
+        }
+
+        lines.AddRange(
+        [
             Form941Line("5c wages", medicareWages),
             Form941Line("5c", line5c),
             Form941Line("5d wages", additionalWages),
             Form941Line("5d", line5d),
             Form941Line("6", line6),
             Form941Line("7", line7),
+        ]);
+
+        if (line9 != 0m)
+            lines.Add(Form941Line("9", line9));
+
+        lines.AddRange(
+        [
             Form941Line("10", line10),
             Form941Line("12", line10),
             Form941Line("13", Deposits(data, IrsAgencyId, year, quarter)),
-        ];
+        ]);
 
         // The Form 941 instructions have a semiweekly depositor for any part of the quarter file Schedule B, and a monthly one owing $2,500 or more fill in line 16.
         if (SemiweeklyBy(data, year, quarterEnd, rates))
@@ -564,13 +658,13 @@ public static class UsFormFigures
         }
         else if (line10 >= DeMinimis(rates, year, quarterEnd))
         {
-            var months = LiabilityBy(pieces, federal, p => (p.Date.Month - 1) % 3, 3);
+            var months = LiabilityBy(pieces, federal, p => (p.Date.Month - 1) % 3, 3, LapsedBy(lapsed, day => (day.Month - 1) % 3, 3));
             for (var month = 0; month < 3; month++)
                 lines.Add(Form941Line($"16 month {month + 1}", months[month]));
             lines.Add(Form941Line("16 total", months.Sum()));
         }
 
-        return lines;
+        return (lines, heldBack);
     }
 
     /// <summary>Schedule B (Form 941): the tax liability of each day wages were paid, keyed "B 2026-08-14", each month's total, and the quarter's, which equals line 12.</summary>
@@ -583,22 +677,20 @@ public static class UsFormFigures
 
         var lines = new List<UsFormLine>();
         var months = new decimal[3];
-        var total = 0m;
+        var days = pieces.Select(p => p.Date.Date).Distinct().Order().ToList();
+        var byDay = LiabilityBy(pieces, federal, p => days.IndexOf(p.Date.Date), days.Count,
+            LapsedBy(LapsedTipTax(data, year, quarter), day => FirstPayOnOrAfter(days, day), days.Count));
 
-        // Each day's liability is the quarter's liability through that day less the day before's, so the days add up to line 12 to the cent.
-        foreach (var day in pieces.Select(p => p.Date.Date).Distinct().Order())
+        for (var i = 0; i < days.Count; i++)
         {
-            var through = IrsLiability(pieces.Where(p => p.Date.Date <= day).ToList(), federal);
-            var liability = through - total;
-            total = through;
-            months[(day.Month - 1) % 3] += liability;
-            lines.Add(new UsFormLine($"{ScheduleBPrefix}{day.ToString(ScheduleBDate, CultureInfo.InvariantCulture)}", "Tax liability for the day", liability));
+            months[(days[i].Month - 1) % 3] += byDay[i];
+            lines.Add(new UsFormLine($"{ScheduleBPrefix}{days[i].ToString(ScheduleBDate, CultureInfo.InvariantCulture)}", "Tax liability for the day", byDay[i]));
         }
 
         for (var month = 1; month <= 3; month++)
             lines.Add(new UsFormLine($"{ScheduleBPrefix}month {month}", "Tax liability for the month", months[month - 1]));
 
-        lines.Add(new UsFormLine($"{ScheduleBPrefix}total", "Total liability for the quarter", total));
+        lines.Add(new UsFormLine($"{ScheduleBPrefix}total", "Total liability for the quarter", byDay.Sum()));
         return lines;
     }
 
@@ -608,56 +700,65 @@ public static class UsFormFigures
         ArgumentNullException.ThrowIfNull(data);
 
         // Each pay rounds Social Security and Medicare to the cent, and an Earlier this year total can hold a pay a week since January.
-        var pays = Pieces(data, year, rates)
-            .Where(p => quarter == null || p.Quarter == quarter)
-            .Sum(p => p.Run != null ? 1 : p.Date.DayOfYear / 7 + 1);
-        return Math.Abs(adjustment) > 0.01m * pays + 0.02m;
+        var pieces = Pieces(data, year, rates).Where(p => quarter == null || p.Quarter == quarter).ToList();
+        var pays = pieces.Sum(p => p.Run != null ? 1 : p.Date.DayOfYear / 7 + 1);
+
+        // Form 944 has no line 9, so its line 6 also holds the tip tax given up, which is not rounding.
+        var fractions = quarter == null ? adjustment - Form944Worksheet(data, year, rates).TipPart : adjustment;
+        return Math.Abs(fractions) > 0.01m * pays + 0.02m;
     }
 
     /// <summary>Form 945-A for a semiweekly Form 944 filer: the tax liability of each day wages were paid, keyed "945-A 2026-08-14", each month's total, and the year's, which equals line 9.</summary>
-    private static IEnumerable<UsFormLine> Form945A(List<Piece> pieces, UsFederalRates federal)
+    private static IEnumerable<UsFormLine> Form945A(List<Piece> pieces, UsFederalRates federal, List<(DateTime Day, decimal Amount)> lapsed)
     {
         var months = new decimal[12];
-        var total = 0m;
+        var days = pieces.Select(p => p.Date.Date).Distinct().Order().ToList();
+        var byDay = LiabilityBy(pieces, federal, p => days.IndexOf(p.Date.Date), days.Count, LapsedBy(lapsed, day => FirstPayOnOrAfter(days, day), days.Count));
 
-        foreach (var day in pieces.Select(p => p.Date.Date).Distinct().Order())
+        for (var i = 0; i < days.Count; i++)
         {
-            var through = IrsLiability(pieces.Where(p => p.Date.Date <= day).ToList(), federal);
-            var liability = through - total;
-            total = through;
-            months[day.Month - 1] += liability;
-            yield return new UsFormLine($"{Form945APrefix}{day.ToString(ScheduleBDate, CultureInfo.InvariantCulture)}", "Tax liability for the day", liability);
+            months[days[i].Month - 1] += byDay[i];
+            yield return new UsFormLine($"{Form945APrefix}{days[i].ToString(ScheduleBDate, CultureInfo.InvariantCulture)}", "Tax liability for the day", byDay[i]);
         }
 
         for (var month = 1; month <= 12; month++)
             yield return new UsFormLine($"{Form945APrefix}month {month}", "Tax liability for the month", months[month - 1]);
 
-        yield return new UsFormLine($"{Form945APrefix}total", "Total liability for the year", total);
+        yield return new UsFormLine($"{Form945APrefix}total", "Total liability for the year", byDay.Sum());
     }
 
-    /// <summary>Whether a Form 941 line is a head count rather than an amount of money.</summary>
-    public static bool IsCount(UsFormLine line) => line.Line == "1";
+    /// <summary>Whether a Form 941 or state withholding line is a head count rather than an amount of money.</summary>
+    public static bool IsCount(UsFormLine line) => line.Line is "1" or TippedEmployeesLine;
 
     /// <summary>The Form 944 worksheet for the year, for an employer who files once a year instead of quarterly. A line with two columns has its wages under "4a wages" and its tax under "4a".</summary>
     public static IReadOnlyList<UsFormLine> Form944(CompanyData data, int year, UsPayrollRateService? rates = null)
     {
         ArgumentNullException.ThrowIfNull(data);
 
+        return Form944Worksheet(data, year, rates).Lines;
+    }
+
+    private static (List<UsFormLine> Lines, decimal TipPart, decimal HeldBack) Form944Worksheet(CompanyData data, int year, UsPayrollRateService? rates)
+    {
         var federal = FederalFor(rates, year, new DateTime(year, 12, 31));
         var pieces = Pieces(data, year, rates);
 
         var socialSecurityWages = pieces.Sum(p => p.Wages(SocialSecurity));
+        var socialSecurityTips = pieces.Sum(p => p.TipWages(SocialSecurity));
         var medicareWages = pieces.Sum(p => p.Wages(Medicare));
         var additionalWages = pieces.GroupBy(p => p.EmployeeId)
             .Sum(g => Math.Max(0m, g.Sum(p => p.Wages(Medicare)) - federal.Medicare.AdditionalThreshold));
 
         var line2 = pieces.Sum(p => p.Withheld(Federal));
-        var line4a = Round(socialSecurityWages * BothShares(federal.SocialSecurity.Rate));
+        var (line4a, line4b) = SocialSecurityTax(socialSecurityWages, socialSecurityTips, federal);
         var line4c = Round(medicareWages * BothShares(federal.Medicare.Rate));
         var line4d = Round(additionalWages * federal.Medicare.AdditionalRate);
-        var line4e = line4a + line4c + line4d;
+        var line4e = line4a + line4b + line4c + line4d;
         var line5 = line2 + line4e;
-        var line6 = FractionsOfCents(pieces, socialSecurityWages, medicareWages, line4d, federal);
+        var fractions = FractionsOfCents(pieces, socialSecurityWages, medicareWages, line4d, federal);
+        var lapsed = LapsedTipTax(data, year, null);
+        var (tipPart, heldBack) = TipAdjustment(line5 + fractions, TipTaxDropped(pieces, lapsed));
+        var line6 = fractions + tipPart;
         var line7 = line5 + line6;
         var yearEnd = new DateTime(year, 12, 31);
 
@@ -665,8 +766,18 @@ public static class UsFormFigures
         [
             Form944Line("1", pieces.Sum(p => p.IncomeWages)),
             Form944Line("2", line2),
-            Form944Line("4a wages", socialSecurityWages),
+            Form944Line("4a wages", socialSecurityWages - socialSecurityTips),
             Form944Line("4a", line4a),
+        ];
+
+        if (socialSecurityTips != 0m)
+        {
+            lines.Add(Form944Line("4b wages", socialSecurityTips));
+            lines.Add(Form944Line("4b", line4b));
+        }
+
+        lines.AddRange(
+        [
             Form944Line("4c wages", medicareWages),
             Form944Line("4c", line4c),
             Form944Line("4d wages", additionalWages),
@@ -677,22 +788,22 @@ public static class UsFormFigures
             Form944Line("7", line7),
             Form944Line("9", line7),
             Form944Line("10", Deposits(data, IrsAgencyId, year)),
-        ];
+        ]);
 
         // The Form 944 instructions have a semiweekly depositor complete Form 945-A, and a monthly one owing $2,500 or more give each month's liability on line 13.
         if (SemiweeklyBy(data, year, yearEnd, rates))
         {
-            lines.AddRange(Form945A(pieces, federal));
+            lines.AddRange(Form945A(pieces, federal, lapsed));
         }
         else if (line7 >= DeMinimis(rates, year, yearEnd))
         {
-            var months = LiabilityBy(pieces, federal, p => p.Date.Month - 1, 12);
+            var months = LiabilityBy(pieces, federal, p => p.Date.Month - 1, 12, LapsedBy(lapsed, day => day.Month - 1, 12));
             for (var month = 0; month < 12; month++)
                 lines.Add(Form944Line($"13{(char)('a' + month)}", months[month]));
             lines.Add(Form944Line("13m", months.Sum()));
         }
 
-        return lines;
+        return (lines, tipPart, heldBack);
     }
 
     /// <summary>The Form 940 worksheet for the year.</summary>
@@ -753,36 +864,101 @@ public static class UsFormFigures
         return lines;
     }
 
-    /// <summary>The IRS liability on <paramref name="pieces"/>: income tax and the employee's Social Security and Medicare as withheld, and the employer's share as Form 941 line 5 figures it, so it equals line 12.</summary>
+    /// <summary>The IRS liability on <paramref name="pieces"/> before 941 line 9: income tax withheld, the employee's Social Security and Medicare as charged, and the employer's share as Form 941 line 5 figures it, so with line 9 it equals line 12.</summary>
     private static decimal IrsLiability(IReadOnlyCollection<Piece> pieces, UsFederalRates federal)
     {
         var socialSecurityWages = pieces.Sum(p => p.Wages(SocialSecurity));
+        var (onWages, onTips) = SocialSecurityTax(socialSecurityWages, pieces.Sum(p => p.TipWages(SocialSecurity)), federal);
         var medicareWages = pieces.Sum(p => p.Wages(Medicare));
 
-        return pieces.Sum(p => p.Withheld(Federal) + p.Withheld(SocialSecurity) + p.Withheld(Medicare))
-               + Round(socialSecurityWages * BothShares(federal.SocialSecurity.Rate)) - Round(socialSecurityWages * federal.SocialSecurity.Rate)
+        return pieces.Sum(p => p.Withheld(Federal) + p.Charged(SocialSecurity) + p.Charged(Medicare))
+               + onWages + onTips - Round(socialSecurityWages * federal.SocialSecurity.Rate)
                + Round(medicareWages * BothShares(federal.Medicare.Rate)) - Round(medicareWages * federal.Medicare.Rate);
     }
 
-    /// <summary>Each period's IRS liability, as the liability through its end less the liability before it, so the periods add up to the return's total to the cent.</summary>
-    private static decimal[] LiabilityBy(List<Piece> pieces, UsFederalRates federal, Func<Piece, int> periodOf, int periods)
+    /// <summary>Each period's IRS liability, as the liability through its end less the liability before it so the periods add up to the return's total to the cent, less the tip tax given up in it; <paramref name="lapsed"/> has one more slot, for what falls after every period.</summary>
+    private static decimal[] LiabilityBy(List<Piece> pieces, UsFederalRates federal, Func<Piece, int> periodOf, int periods, decimal[] lapsed)
     {
         var liabilities = new decimal[periods];
         var before = 0m;
+        var carried = 0m;
         for (var period = 0; period < periods; period++)
         {
             var through = IrsLiability(pieces.Where(p => periodOf(p) <= period).ToList(), federal);
-            liabilities[period] = through - before;
+            var dropped = pieces.Where(p => periodOf(p) == period).Sum(p => p.TipTaxDropped) + lapsed[period] + carried;
+            var owed = through - before - dropped;
             before = through;
+
+            // The Form 941 instructions have a period whose adjustment is more than its liability show zero and carry the rest to the next.
+            carried = dropped != 0m && owed < 0m ? -owed : 0m;
+            liabilities[period] = carried > 0m ? 0m : owed;
+        }
+
+        // What is still to come off at the end comes off the latest periods first without taking one below zero.
+        var left = carried + lapsed[periods];
+        for (var period = periods - 1; period >= 0 && left > 0m; period--)
+        {
+            var cut = Math.Clamp(liabilities[period], 0m, left);
+            liabilities[period] -= cut;
+            left -= cut;
         }
 
         return liabilities;
     }
 
-    /// <summary>Pub. 15 section 13's fractions-of-cents adjustment: the Social Security and Medicare withheld from employees less the employee share of the return's line 5 (941) or line 4 (944).</summary>
+    /// <summary>The lapsed shortfalls by the period <paramref name="periodOf"/> gives each one's day, with a last slot for any after every period.</summary>
+    private static decimal[] LapsedBy(IEnumerable<(DateTime Day, decimal Amount)> lapsed, Func<DateTime, int> periodOf, int periods)
+    {
+        var by = new decimal[periods + 1];
+        foreach (var (day, amount) in lapsed)
+            by[Math.Clamp(periodOf(day), 0, periods)] += amount;
+        return by;
+    }
+
+    /// <summary>The first of the ordered pay days on or after <paramref name="day"/>, or the count when there is none, since a liability can only be lowered on a day that has one.</summary>
+    private static int FirstPayOnOrAfter(List<DateTime> days, DateTime day)
+    {
+        var index = days.FindIndex(d => d >= day.Date);
+        return index < 0 ? days.Count : index;
+    }
+
+    /// <summary>Lines 5a and 5b of Form 941, or 4a and 4b of Form 944: Social Security on wages and on tips, each rounded on its own line.</summary>
+    private static (decimal OnWages, decimal OnTips) SocialSecurityTax(decimal wages, decimal tips, UsFederalRates federal) =>
+        (Round((wages - tips) * BothShares(federal.SocialSecurity.Rate)), Round(tips * BothShares(federal.SocialSecurity.Rate)));
+
+    /// <summary>Each part of a pay run's Social Security and Medicare shortfall on tips that a later pay wrote off or that is still open, by employee.</summary>
+    private static List<(string EmployeeId, UsTipPart Part)> TipLapses(CompanyData data, int year) =>
+        data.PayRuns
+            .Where(r => Counts(r) && r.PayDate.Year == year)
+            .SelectMany(r => r.Lines.Where(l => l.Us != null).Select(l => (r.PayDate, Line: l)))
+            .GroupBy(x => x.Line.EmployeeId, StringComparer.Ordinal)
+            .SelectMany(g => UsTips.Parts(g.SelectMany(x => x.Line.Us!.Taxes.Where(t => t.Code is SocialSecurity or Medicare).Select(t => (x.PayDate, t))))
+                .Where(p => p.Outcome != UsTipOutcome.Collected)
+                .Select(p => (EmployeeId: g.Key, Part: p)))
+            .ToList();
+
+    /// <summary>Each pay run shortfall on tips that no pay collected, dated the last day a pay could collect it, since it is uncollected for good after that day whenever a pay records the write-off.</summary>
+    private static List<(DateTime Day, decimal Amount)> LapsedTipTax(CompanyData data, int year, int? quarter) =>
+        TipLapses(data, year)
+            .Select(l => (Day: UsTips.CollectBy(l.Part.PaidOn), l.Part.Amount))
+            .Where(s => quarter == null || QuarterOf(s.Day) == quarter)
+            .ToList();
+
+    /// <summary>The tip tax a return gives up: what its pays wrote off or dropped, and the shortfalls that lapsed in its period.</summary>
+    private static decimal TipTaxDropped(IEnumerable<Piece> pieces, IEnumerable<(DateTime Day, decimal Amount)> lapsed) =>
+        pieces.Sum(p => p.TipTaxDropped) + lapsed.Sum(l => l.Amount);
+
+    /// <summary>The negative tip adjustment (941 line 9, part of 944 line 6), held back where it would take the return's tax below zero, which the instructions do not allow.</summary>
+    private static (decimal Adjustment, decimal HeldBack) TipAdjustment(decimal taxBefore, decimal dropped)
+    {
+        var heldBack = Math.Clamp(dropped - taxBefore, 0m, Math.Max(0m, dropped));
+        return (-(dropped - heldBack), heldBack);
+    }
+
+    /// <summary>Pub. 15 section 13's fractions-of-cents adjustment: the Social Security and Medicare charged to employees, collected or not, less the employee share of the return's line 5 (941) or line 4 (944).</summary>
     private static decimal FractionsOfCents(List<Piece> pieces, decimal socialSecurityWages, decimal medicareWages, decimal additionalMedicare,
         UsFederalRates federal) =>
-        pieces.Sum(p => p.Withheld(SocialSecurity) + p.Withheld(Medicare))
+        pieces.Sum(p => p.Charged(SocialSecurity) + p.Charged(Medicare))
         - (Round(socialSecurityWages * federal.SocialSecurity.Rate) + Round(medicareWages * federal.Medicare.Rate) + additionalMedicare);
 
     /// <summary>Whether the employer deposits semiweekly by the end of a return's period: by setup, or because the $100,000 next-day rule applied since the start of the year before.</summary>
@@ -924,7 +1100,11 @@ public static class UsFormFigures
 
         if (form is null or UsFormKind.StateWithholding)
         {
-            Section(pieces.Where(p => p.Taxes.Any(t => IsStateTax(t.Code, state))).ToList(), [],
+            var paid = pieces.Where(p => p.Taxes.Any(t => IsStateTax(t.Code, state))).ToList();
+            var quarterEnd = new DateTime(year, quarter * 3, 1).AddMonths(1).AddDays(-1);
+            var wantsTips = EditionFor(rates, year, quarterEnd)?.StateFor(state, quarterEnd)?.QuarterlyTipTotals == true;
+
+            Section(paid, wantsTips ? TipTotals(paid) : [],
                 ("withholding gross", p => p.Gross),
                 ("withholding wages", p => p.StateWagesFor(state)),
                 ("withholding tax", p => p.StateWithheld(state)));
@@ -952,6 +1132,16 @@ public static class UsFormFigures
         }
 
         return lines;
+    }
+
+    /// <summary>Every tip recorded in the quarter, taxed or not, and how many employees had any, for a return that asks for them.</summary>
+    private static IEnumerable<UsFormLine> TipTotals(List<Piece> paid)
+    {
+        var tipped = paid.GroupBy(p => p.EmployeeId).Select(g => g.Sum(p => p.TaxedTips + p.UntaxedTips)).Where(tips => tips > 0m).ToList();
+        if (tipped.Count == 0)
+            return [];
+
+        return [StateLine("withholding tips", tipped.Sum()), StateLine(TippedEmployeesLine, tipped.Count)];
     }
 
     /// <summary>One state's withholding reconciliation for the year: what was withheld, and the part of the payments to the state that was that tax.</summary>
@@ -1116,9 +1306,14 @@ public static class UsFormFigures
             {
                 var us = line.Us!;
                 var state = UnemploymentState(us.Taxes.Select(t => t.Code), line.Province);
-                pieces.Add(new Piece(line.EmployeeId, line.EmployeeName, run.PayDate, line.GrossPay, us.Taxes,
-                    us.Deductions, us.EmployerHsa, us.OvertimePay, run, FutaSubjectWages(line.GrossPay, us, rules), state,
-                    UnemploymentSubjectWages(line.GrossPay, us, rules, edition?.StateFor(state, run.PayDate))));
+                var taxedTips = us.TaxedCardTips + us.TaxedCashTips;
+
+                // Tips in a month under $20 are not wages, and a pay that brings its month to $20 counts the month's earlier ones, so this can be below zero.
+                var untaxedTips = us.CardTips + us.CashTips - taxedTips;
+                var gross = line.GrossPay - untaxedTips;
+                pieces.Add(new Piece(line.EmployeeId, line.EmployeeName, run.PayDate, gross, us.Taxes,
+                    us.Deductions, us.EmployerHsa, us.OvertimePay, run, FutaSubjectWages(gross, us, rules), state,
+                    UnemploymentSubjectWages(gross, us, rules, edition?.StateFor(state, run.PayDate)), taxedTips, untaxedTips));
             }
         }
 
@@ -1155,12 +1350,18 @@ public static class UsFormFigures
         {
             if (amount.TaxableWages != 0m)
             {
-                amounts.Add(amount);
+                amounts.Add(new UsTaxAmount
+                {
+                    Code = amount.Code,
+                    TaxableWages = UsYearToDate.EarlierWages(earlier, amount, employee.Us, earlierEdition),
+                    Withheld = amount.Withheld,
+                    Employer = amount.Employer,
+                });
                 continue;
             }
 
             // A row left at zero was not filled in, so it says nothing about that tax, but the state's wage report needs unemployment wages either way.
-            var taxTyped = amount.Withheld != 0m || amount.Employer != 0m;
+            var taxTyped = amount.Withheld != 0m || amount.Employer != 0m || EarlierTips(earlier, amount.Code, employee.Us) != (0m, 0m);
             var wages = taxTyped || amount.Code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal)
                 ? EarlierFormWages(earlier, amount, employee.Us, earlierEdition)
                 : 0m;
@@ -1182,9 +1383,9 @@ public static class UsFormFigures
 
         // A piece holds time-and-a-half pay, of which box 12 TT takes a third, so the typed premium is tripled.
         return new Piece(employee.Id, employee.Name, date, earlier.GrossPay,
-            amounts.Select(a => EarlierTax(earlier, a, areas, earlierEdition)).ToList(), deductions,
+            amounts.Select(a => EarlierTax(earlier, a, employee.Us, areas, earlierEdition)).ToList(), deductions,
             earlier.EmployerHsa, earlier.QualifiedOvertime * 3m, null, futaWages, unemploymentState,
-            UsYearToDate.EarlierSubjectWages(earlier, UsTaxKind.Unemployment, earlierEdition, unemploymentState));
+            UsYearToDate.EarlierSubjectWages(earlier, UsTaxKind.Unemployment, earlierEdition, unemploymentState), earlier.UsTipsReported);
     }
 
     /// <summary>The earlier figures paid before PaidThrough's quarter: the year's less the quarter's, with deductions, HSA and overtime split by the share of gross pay, since only pay and taxes are asked for the quarter.</summary>
@@ -1209,6 +1410,10 @@ public static class UsFormFigures
             deduction.Amount = Math.Round(deduction.Amount * share, 2, MidpointRounding.AwayFromZero);
         before.EmployerHsa = Math.Round(earlier.EmployerHsa * share, 2, MidpointRounding.AwayFromZero);
         before.QualifiedOvertime = Math.Round(earlier.QualifiedOvertime * share, 2, MidpointRounding.AwayFromZero);
+        before.UsTipsReported = Math.Max(0m, earlier.UsTipsReported - quarter.UsTipsReported);
+        before.UsSocialSecurityTips = Math.Max(0m, earlier.UsSocialSecurityTips - quarter.UsSocialSecurityTips);
+        before.UsUncollectedSocialSecurity = Math.Max(0m, earlier.UsUncollectedSocialSecurity - quarter.UsUncollectedSocialSecurity);
+        before.UsUncollectedMedicare = Math.Max(0m, earlier.UsUncollectedMedicare - quarter.UsUncollectedMedicare);
         return before;
     }
 
@@ -1224,6 +1429,11 @@ public static class UsFormFigures
             Employee = t.Employee - p.Employee,
             Employer = t.Employer - p.Employer,
             TaxableWages = t.TaxableWages - p.TaxableWages,
+            TipWages = t.TipWages - p.TipWages,
+            TipShortfall = t.TipShortfall - p.TipShortfall,
+            CollectedForEarlier = t.CollectedForEarlier - p.CollectedForEarlier,
+            WrittenOff = t.WrittenOff - p.WrittenOff,
+            Uncollected = t.Uncollected - p.Uncollected,
         }).ToList();
         var deductions = whole.Deductions.GroupBy(d => d.Kind).Select(g => new UsDeductionLine
         {
@@ -1240,6 +1450,8 @@ public static class UsFormFigures
             OvertimePay = whole.OvertimePay - part.OvertimePay,
             FutaSubject = whole.FutaSubject - part.FutaSubject,
             UnemploymentSubject = whole.UnemploymentSubject - part.UnemploymentSubject,
+            TaxedTips = whole.TaxedTips - part.TaxedTips,
+            UntaxedTips = whole.UntaxedTips - part.UntaxedTips,
         };
     }
 
@@ -1284,12 +1496,13 @@ public static class UsFormFigures
         return wageBase > 0m ? Math.Min(wages, wageBase) : wages;
     }
 
-    private static UsTaxLine EarlierTax(EarlierThisYear earlier, UsTaxAmount amount, IUsLocalAreaSource areas, UsPayrollRateTable? edition)
+    private static UsTaxLine EarlierTax(EarlierThisYear earlier, UsTaxAmount amount, UsEmployee? us, IUsLocalAreaSource areas, UsPayrollRateTable? edition)
     {
         var code = amount.Code;
         var area = code.StartsWith(LocalPrefix, StringComparison.Ordinal) ? areas.Find(code[LocalPrefix.Length..]) : null;
         var program = code.StartsWith(ProgramPrefix, StringComparison.Ordinal) ? EarlierProgram(edition, code, earlier.PaidThrough) : null;
         var unemployment = code.StartsWith(UnemploymentPrefix, StringComparison.Ordinal);
+        var (tipWages, uncollected) = EarlierTips(earlier, code, us);
 
         return new UsTaxLine
         {
@@ -1306,8 +1519,22 @@ public static class UsFormFigures
             TaxableWages = amount.TaxableWages,
             Employee = earlier.EmployeeShare(amount),
             Employer = earlier.EmployerShare(amount),
+            TipWages = tipWages,
+
+            // The earlier payroll already wrote this off, so no later pay collects it and codes A and B and 941 line 9 count it once.
+            TipShortfall = uncollected,
+            WrittenOff = uncollected,
         };
     }
+
+    /// <summary>The earlier Social Security tips and the tax on tips never collected that belong on a Social Security or Medicare row, none for an employee exempt from both taxes.</summary>
+    private static (decimal TipWages, decimal Uncollected) EarlierTips(EarlierThisYear earlier, string code, UsEmployee? us) =>
+        us?.ExemptFromSocialSecurityAndMedicare == true ? (0m, 0m) : code switch
+        {
+            SocialSecurity => (UsYearToDate.EarlierSocialSecurityTips(earlier, us), earlier.UsUncollectedSocialSecurity),
+            Medicare => (0m, earlier.UsUncollectedMedicare),
+            _ => (0m, 0m),
+        };
 
     /// <summary>The state program a code names, from the state's rates on the date or else any version of the state in the edition.</summary>
     private static UsProgramRates? EarlierProgram(UsPayrollRateTable? edition, string code, DateTime paidThrough)
@@ -1462,12 +1689,15 @@ public static class UsFormFigures
         "3" => "Federal income tax withheld",
         "5a wages" => "Taxable social security wages",
         "5a" => "Social security tax",
+        "5b wages" => "Taxable social security tips",
+        "5b" => "Social security tax on tips",
         "5c wages" => "Taxable Medicare wages and tips",
         "5c" => "Medicare tax",
         "5d wages" => "Wages subject to Additional Medicare Tax withholding",
         "5d" => "Additional Medicare Tax",
         "6" => "Total taxes before adjustments",
         "7" => "Current quarter's adjustment for fractions of cents",
+        "9" => "Current quarter's adjustments for tips and group-term life insurance",
         "10" => "Total taxes after adjustments",
         "12" => "Total taxes after adjustments and nonrefundable credits",
         "13" => "Total deposits for this quarter",
@@ -1484,13 +1714,15 @@ public static class UsFormFigures
         "2" => "Federal income tax withheld",
         "4a wages" => "Taxable social security wages",
         "4a" => "Social security tax",
+        "4b wages" => "Taxable social security tips",
+        "4b" => "Social security tax on tips",
         "4c wages" => "Taxable Medicare wages and tips",
         "4c" => "Medicare tax",
         "4d wages" => "Wages subject to Additional Medicare Tax withholding",
         "4d" => "Additional Medicare Tax",
         "4e" => "Total social security and Medicare taxes",
         "5" => "Total taxes before adjustments",
-        "6" => "Current year's adjustments for fractions of cents",
+        "6" => "Current year's adjustments",
         "7" => "Total taxes after adjustments",
         "9" => "Total taxes after adjustments and nonrefundable credits",
         "10" => "Total deposits for this year",
@@ -1533,6 +1765,8 @@ public static class UsFormFigures
         "withholding gross" => "Gross wages",
         "withholding wages" => "Wages subject to state income tax",
         "withholding tax" => "State income tax withheld",
+        "withholding tips" => "Total tips, cash and card",
+        TippedEmployeesLine => "Number of tipped employees",
         "withholding paid" => "State income tax paid to the state",
         "unemployment gross" => "Total subject wages, before the wage base",
         "unemployment wages" => "Wages subject to unemployment tax",

@@ -18,6 +18,7 @@ public static class W2cPdfRenderer
     private const float MoneyRow = 26f;
     private const string Box12Prefix = "12 ";
     private const string Box14Prefix = "14a ";
+    private const string Box14bPrefix = "14b ";
 
     private sealed record Copy(string Name, string Purpose, bool NoticeToEmployeeFollows = false);
 
@@ -75,21 +76,26 @@ public static class W2cPdfRenderer
         {
             foreach (var correction in corrections)
             {
-                foreach (var copy in Copies)
+                var sets = CodeSets(ChangedBoxes(correction)).Count;
+                for (var set = 0; set < sets; set++)
                 {
-                    container.Page(page =>
-                    {
-                        Setup(page);
-                        page.Content().Element(c => DrawCopy(c, employer, correction, copy));
-                    });
-
-                    if (copy.NoticeToEmployeeFollows)
+                    var thisSet = set;
+                    foreach (var copy in Copies)
                     {
                         container.Page(page =>
                         {
                             Setup(page);
-                            page.Content().Element(NoticeToEmployee);
+                            page.Content().Element(c => DrawCopy(c, employer, correction, copy, thisSet));
                         });
+
+                        if (copy.NoticeToEmployeeFollows && thisSet == 0)
+                        {
+                            container.Page(page =>
+                            {
+                                Setup(page);
+                                page.Content().Element(NoticeToEmployee);
+                            });
+                        }
                     }
                 }
             }
@@ -128,17 +134,28 @@ public static class W2cPdfRenderer
         });
     }
 
-    private static void DrawCopy(IContainer container, Employer employer, UsW2Correction correction, Copy copy)
+    // The W-2c holds four box 12 codes, so more changed codes go on another W-2c that fills in only the employee and box 12.
+    private static List<List<W2cBox>> CodeSets(IReadOnlyList<W2cBox> changed)
+    {
+        var sets = changed.Where(b => b.Box.StartsWith(Box12Prefix, StringComparison.Ordinal)).Chunk(4).Select(c => c.ToList()).ToList();
+        return sets.Count > 0 ? sets : [[]];
+    }
+
+    private static void DrawCopy(IContainer container, Employer employer, UsW2Correction correction, Copy copy, int set)
     {
         var employee = correction.Correct.Employee;
         var (first, last, suffix) = SplitName(employee.Name);
-        var changed = ChangedBoxes(correction);
+        var all = ChangedBoxes(correction);
+        var codes = CodeSets(all)[set];
+        var changed = set == 0 ? all : codes;
         var year = correction.Correct.Year.ToString(CultureInfo.InvariantCulture);
+        var previous = set == 0 ? correction.Previous : correction.Previous with { StatutoryEmployee = false, RetirementPlan = false };
+        var correct = set == 0 ? correction.Correct : correction.Correct with { StatutoryEmployee = false, RetirementPlan = false };
 
         string Previous(string box) => changed.FirstOrDefault(b => b.Box == box) is { } b ? AmountText(b.Previous) : string.Empty;
         string Correct(string box) => changed.FirstOrDefault(b => b.Box == box) is { } b ? AmountText(b.Correct) : string.Empty;
-        var codes = changed.Where(b => b.Box.StartsWith(Box12Prefix, StringComparison.Ordinal)).ToList();
         var other = changed.Where(b => b.Box.StartsWith(Box14Prefix, StringComparison.Ordinal)).ToList();
+        var occupation = changed.Where(b => b.Box.StartsWith(Box14bPrefix, StringComparison.Ordinal)).ToList();
 
         container.Column(col =>
         {
@@ -212,8 +229,10 @@ public static class W2cPdfRenderer
 
                 form.Item().BorderTop(Line).Row(money =>
                 {
-                    money.RelativeItem().BorderRight(Line).Column(c => OddBoxes(c, "Previously reported", Previous, correction.Previous, other, b => b.Previous));
-                    money.RelativeItem().BorderRight(Line).Column(c => OddBoxes(c, "Correct information", Correct, correction.Correct, other, b => b.Correct));
+                    money.RelativeItem().BorderRight(Line).Column(c =>
+                        OddBoxes(c, "Previously reported", Previous, previous, other, OccupationText(occupation, b => b.Previous), b => b.Previous));
+                    money.RelativeItem().BorderRight(Line).Column(c =>
+                        OddBoxes(c, "Correct information", Correct, correct, other, OccupationText(occupation, b => b.Correct), b => b.Correct));
                     money.RelativeItem().BorderRight(Line).Column(c => EvenBoxes(c, "Previously reported", Previous, codes, b => b.Previous));
                     money.RelativeItem().Column(c => EvenBoxes(c, "Correct information", Correct, codes, b => b.Correct));
                 });
@@ -233,15 +252,19 @@ public static class W2cPdfRenderer
         });
     }
 
+    /// <summary>The box 14b code on one side of a changed occupation code, kept as a 1 against the code it names.</summary>
+    private static string OccupationText(IReadOnlyList<W2cBox> occupation, Func<W2cBox, decimal> side) =>
+        string.Join(", ", occupation.Where(b => side(b) != 0m).Select(b => b.Box[Box14bPrefix.Length..]));
+
     /// <summary>A column of boxes 1, 3, 5, 7, 9, 11, 13 and 14 under one heading, as the left half of the form lays them out, with each changed box 14a item.</summary>
     private static void OddBoxes(ColumnDescriptor col, string heading, Func<string, string> amount, UsW2 w2, IReadOnlyList<W2cBox> other,
-        Func<W2cBox, decimal> side)
+        string occupation, Func<W2cBox, decimal> side)
     {
         Heading(col, heading);
         MoneyBox(col, "1  Wages, tips, other compensation", amount("1"));
         MoneyBox(col, "3  Social security wages", amount("3"));
         MoneyBox(col, "5  Medicare wages and tips", amount("5"));
-        MoneyBox(col, "7  Social security tips", string.Empty);
+        MoneyBox(col, "7  Social security tips", amount("7"));
         col.Item().BorderTop(Line).MinHeight(MoneyRow).Background(Colors.Grey.Lighten3).PaddingHorizontal(4).PaddingTop(2.5f)
             .Text("9").FontSize(6.5f).FontColor(Colors.Grey.Darken2);
         MoneyBox(col, "11  Nonqualified plans", string.Empty);
@@ -266,7 +289,7 @@ public static class W2cPdfRenderer
                 });
             }
         });
-        MoneyBox(col, "14b  Treasury Tipped Occupation Code(s)", string.Empty);
+        MoneyBox(col, "14b  Treasury Tipped Occupation Code(s)", occupation);
     }
 
     /// <summary>A column of boxes 2, 4, 6, 8, 10 and 12a to 12d under one heading, as the right half of the form lays them out.</summary>

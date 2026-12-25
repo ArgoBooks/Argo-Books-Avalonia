@@ -932,6 +932,155 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
 
     #endregion
 
+    #region Tips
+
+    private static TippedJobOption Job(UsEmployeeModalViewModel vm, string code) => vm.TippedJobs.Single(j => j.Code == code);
+
+    [Fact]
+    public void GetsTipsSavesTheOccupationCode()
+    {
+        var vm = Opened();
+        Work(vm, "TX", "75201");
+        vm.GetsTips = true;
+        vm.SelectedTippedJob = vm.TippedJobs.Single(j => j.Name == "Bartenders");
+        vm.SaveCommand.Execute(null);
+
+        Employee saved = Assert.Single(Company.Employees);
+        Assert.True(saved.Us!.GetsTips);
+        Assert.Equal("101", saved.Us.TippedOccupationCode);
+
+        vm.OpenEdit(saved);
+        Assert.True(vm.GetsTips);
+        Assert.Equal("101", vm.SelectedTippedJob?.Code);
+    }
+
+    [Fact]
+    public void NotListedSavesZeroCodes()
+    {
+        var vm = Opened();
+        Work(vm, "TX", "75201");
+        vm.GetsTips = true;
+        vm.SelectedTippedJob = vm.TippedJobs[0];
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal(72, vm.TippedJobs.Count);
+        Assert.Equal("000", Company.Employees.Single().Us!.TippedOccupationCode);
+    }
+
+    [Fact]
+    public void TippedJobIsRequiredWhenTicked()
+    {
+        var vm = Opened();
+        Work(vm, "TX", "75201");
+        vm.GetsTips = true;
+        vm.SaveCommand.Execute(null);
+
+        Assert.Empty(Company.Employees);
+        Assert.True(vm.IsOpen);
+        Assert.Equal("Choose the tipped job for this employee.", vm.TippedJobError);
+        Assert.Equal(1, vm.SelectedTabIndex);
+    }
+
+    [Fact]
+    public void UntickingKeepsTheCode()
+    {
+        var vm = Opened();
+        Work(vm, "TX", "75201");
+        vm.GetsTips = true;
+        vm.SelectedTippedJob = Job(vm, "102");
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+
+        vm.OpenEdit(saved);
+        vm.GetsTips = false;
+        Assert.True(vm.HasChanges);
+        vm.SaveCommand.Execute(null);
+
+        Assert.False(saved.Us!.GetsTips);
+        Assert.Equal("102", saved.Us.TippedOccupationCode);
+        vm.OpenEdit(saved);
+        Assert.Equal("102", vm.SelectedTippedJob?.Code);
+    }
+
+    [Fact]
+    public void TipsChangeMarksTheWindowDirty()
+    {
+        var vm = Opened();
+        Work(vm, "TX", "75201");
+        vm.GetsTips = true;
+        vm.SelectedTippedJob = Job(vm, "101");
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+
+        vm.OpenEdit(saved);
+        Assert.False(vm.HasChanges);
+        vm.SelectedTippedJob = Job(vm, "102");
+        Assert.True(vm.HasChanges);
+        vm.SelectedTippedJob = Job(vm, "101");
+        vm.GetsTips = false;
+        Assert.True(vm.HasChanges);
+    }
+
+    [Fact]
+    public void TickingAndUntickingTipsLeavesTheWindowClean()
+    {
+        var vm = Opened();
+        Work(vm, "TX", "75201");
+        vm.SaveCommand.Execute(null);
+
+        vm.OpenEdit(Company.Employees.Single());
+        vm.GetsTips = true;
+        vm.GetsTips = false;
+
+        Assert.False(vm.HasChanges);
+    }
+
+    [Fact]
+    public void EarlierTipBoxesShowWhenGetsTipsOrSavedTips()
+    {
+        var vm = Opened();
+        Assert.False(vm.ShowEarlierTips);
+        vm.GetsTips = true;
+        Assert.True(vm.ShowEarlierTips);
+
+        Work(vm, "TX", "75201");
+        vm.GetsTips = false;
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+        saved.EarlierThisYear = new EarlierThisYear { PaidThrough = new DateTime(2026, 6, 30), GrossPay = 5000m, UsTipsReported = 100m };
+
+        vm.OpenEdit(saved);
+        Assert.False(vm.GetsTips);
+        Assert.True(vm.ShowEarlierTips);
+
+        vm.OpenAdd();
+        Assert.False(vm.ShowEarlierTips);
+    }
+
+    [Fact]
+    public void TypedTipFigureKeepsBoxesShownAfterUnticking()
+    {
+        var vm = Opened();
+        vm.GetsTips = true;
+        vm.EarlierTipsReported = "50";
+        vm.GetsTips = false;
+        Assert.True(vm.ShowEarlierTips);
+
+        vm.EarlierTipsReported = string.Empty;
+        Assert.True(vm.ShowEarlierTips);
+
+        vm.OpenAdd();
+        Assert.False(vm.ShowEarlierTips);
+
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        vm.EarlierQuarterUncollectedMedicare = "abc";
+        Assert.True(vm.ShowEarlierTips);
+        Assert.Contains(nameof(vm.ShowEarlierTips), changed);
+    }
+
+    #endregion
+
     #region Federal W-4
 
     [Fact]

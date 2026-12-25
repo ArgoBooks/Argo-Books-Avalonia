@@ -34,6 +34,15 @@ public class UsYearToDate
 
     public decimal EmployerHsa { get; init; }
 
+    /// <summary>The tips of the pay date's calendar month, which the monthly minimum is checked against.</summary>
+    public UsMonthTips MonthTips { get; init; } = UsMonthTips.None;
+
+    /// <summary>The year's tips in <see cref="Gross"/> that the monthly minimum left untaxed, which a limit on taxed pay leaves out.</summary>
+    public decimal UntaxedTips { get; init; }
+
+    /// <summary>The year's Social Security and Medicare on tips not yet collected or written off, oldest first.</summary>
+    public IReadOnlyList<UsTipShortfall> OpenTipShortfalls { get; init; } = [];
+
     public decimal WagesFor(string code) => TaxableWages.GetValueOrDefault(code);
 
     public decimal EmployeeFor(string code) => Employee.GetValueOrDefault(code);
@@ -48,6 +57,9 @@ public class UsYearToDate
     {
         int year = payDate.Year;
         decimal gross = 0m, supplemental = 0m, employerHsa = 0m, federalRegular = 0m;
+        decimal card = 0m, cash = 0m, taxedCard = 0m, taxedCash = 0m;
+        var untaxedByMonth = new Dictionary<int, decimal>();
+        var taxLines = new List<(DateTime PayDate, UsTaxLine Tax)>();
         var wages = new Dictionary<string, decimal>();
         var employeeTax = new Dictionary<string, decimal>();
         var employerTax = new Dictionary<string, decimal>();
@@ -72,8 +84,20 @@ public class UsYearToDate
 
                 employerHsa += us.EmployerHsa;
                 federalRegular += us.FederalRegularWithholding;
+
+                // A pay that brings its month to the minimum taxes more than its own tips, which takes the month's earlier ones back out.
+                Add(untaxedByMonth, run.PayDate.Month, us.CardTips + us.CashTips - us.TaxedCardTips - us.TaxedCashTips);
+                if (run.PayDate.Month == payDate.Month)
+                {
+                    card += us.CardTips;
+                    cash += us.CashTips;
+                    taxedCard += us.TaxedCardTips;
+                    taxedCash += us.TaxedCashTips;
+                }
+
                 foreach (UsTaxLine tax in us.Taxes)
                 {
+                    taxLines.Add((run.PayDate, tax));
                     Add(wages, tax.Code, tax.TaxableWages);
                     Add(employeeTax, tax.Code, tax.Employee);
                     Add(employerTax, tax.Code, tax.Employer);
@@ -116,6 +140,11 @@ public class UsYearToDate
             Employer = employerTax,
             Deductions = deductions,
             EmployerHsa = employerHsa,
+            MonthTips = new UsMonthTips(card, cash, taxedCard, taxedCash),
+
+            // Voiding a pay whose tips a later pay taxed leaves that month taxing more than it has, which leaves no tips untaxed rather than fewer than none.
+            UntaxedTips = untaxedByMonth.Values.Sum(m => Math.Max(0m, m)),
+            OpenTipShortfalls = UsTips.Open(taxLines),
         };
     }
 
@@ -123,6 +152,13 @@ public class UsYearToDate
     public static decimal EarlierWages(EarlierThisYear earlier, UsTaxAmount amount, UsEmployee? us, UsPayrollRateTable? rates)
     {
         string code = amount.Code;
+
+        // A typed Social Security figure is W-2 box 3, which leaves out the box 7 tips that also count toward the wage base.
+        if (amount.TaxableWages != 0m && code == UsTaxCodes.SocialSecurity)
+        {
+            return amount.TaxableWages + EarlierSocialSecurityTips(earlier, us);
+        }
+
         if (amount.TaxableWages != 0m
             || (code is UsTaxCodes.SocialSecurity or UsTaxCodes.Medicare && us?.ExemptFromSocialSecurityAndMedicare == true)
             || (code == UsTaxCodes.Futa && us?.ExemptFromFuta == true))
@@ -143,6 +179,10 @@ public class UsYearToDate
             _ => amount.TaxableWages,
         };
     }
+
+    /// <summary>The earlier Social Security tips, none for an employee exempt from Social Security, whose pay has no Social Security wages.</summary>
+    public static decimal EarlierSocialSecurityTips(EarlierThisYear earlier, UsEmployee? us) =>
+        us?.ExemptFromSocialSecurityAndMedicare == true ? 0m : earlier.UsSocialSecurityTips;
 
     /// <summary>The earlier gross pay a tax applies to before any wage base, less the earlier deductions that lower it, as a pay run works it out.</summary>
     /// <param name="state">The state whose own tax this is, whose rules on which deductions lower it apply.</param>

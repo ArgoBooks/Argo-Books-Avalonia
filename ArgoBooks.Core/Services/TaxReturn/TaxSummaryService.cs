@@ -74,7 +74,13 @@ public static class TaxSummaryService
 
     /// <summary>The line the user chose for the category on this form, else the guess from its name.</summary>
     public static string? LineFor(CompanyData data, TaxForm form, string categoryId, string categoryName) =>
-        StoredLine(data, form, categoryId) ?? TaxLineGuess.For(form, categoryName);
+        StoredLine(data, form, categoryId) ?? GuessedLine(data, form, categoryId, categoryName);
+
+    // Card tips paid out are wages paid to employees, whatever the category is renamed to.
+    private static string? GuessedLine(CompanyData data, TaxForm form, string categoryId, string categoryName) =>
+        !string.IsNullOrEmpty(data.Settings.TipsCategoryId) && categoryId == data.Settings.TipsCategoryId
+            ? form == TaxForm.T2125 ? "9060" : "C26"
+            : TaxLineGuess.For(form, categoryName);
 
     private static string? StoredLine(CompanyData data, TaxForm form, string categoryId) =>
         data.TaxCategoryLines.FirstOrDefault(l => l.Form == form && l.CategoryId == categoryId && !string.IsNullOrEmpty(l.Line))?.Line;
@@ -214,7 +220,7 @@ public static class TaxSummaryService
                 {
                     var name = c.Id == "" ? "Uncategorized" : data.GetCategory(c.Id)?.Name ?? c.Id;
                     var stored = StoredLine(data, form, c.Id);
-                    var line = stored ?? TaxLineGuess.For(form, name);
+                    var line = stored ?? GuessedLine(data, form, c.Id, name);
                     return new TaxCategoryRow(c.Id, name, c.Amount, line, stored == null && line != null);
                 })
                 .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)

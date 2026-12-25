@@ -6,6 +6,7 @@ using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Helpers;
@@ -463,7 +464,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 {
                     if (isUs)
                     {
-                        return UsPayStubPdfRenderer.Render(data, run, line, symbol);
+                        return UsPayStubPdfRenderer.Render(data, run, line, symbol, LanguageServiceTranslationProvider.Instance);
                     }
 
                     PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
@@ -532,7 +533,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
                 if (run.RateEditionId.StartsWith("US-", StringComparison.Ordinal))
                 {
-                    bytes = await Task.Run(() => UsPayStubPdfRenderer.Render(data, run, line, symbol));
+                    bytes = await Task.Run(() => UsPayStubPdfRenderer.Render(data, run, line, symbol, LanguageServiceTranslationProvider.Instance));
                 }
                 else
                 {
@@ -574,11 +575,19 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
         if (App.ConfirmationDialog is { } confirm)
         {
+            string message = ("Pay run {0} will be reversed and the wage expenses it created will be " +
+                              "removed. The run stays in the list so the history survives.").TranslateFormat(run.Id);
+            foreach ((string name, decimal amount) in CollectedLaterFor(data, run))
+            {
+                message += "\n\n" + ("A later pay run took back {1} of tax on tips from {0} that this run could not collect. " +
+                                     "After voiding, that much was withheld too much; refund it to them.")
+                    .TranslateFormat(name, CurrencyService.Format(amount));
+            }
+
             ConfirmationResult result = await confirm.ShowAsync(new ConfirmationDialogOptions
             {
                 Title = "Void this pay run?".Translate(),
-                Message = ("Pay run {0} will be reversed and the wage expenses it created will be " +
-                           "removed. The run stays in the list so the history survives.").TranslateFormat(run.Id),
+                Message = message,
                 PrimaryButtonText = "Void".Translate(),
                 CancelButtonText = "Cancel".Translate(),
                 IsPrimaryDestructive = true,
@@ -641,6 +650,30 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             }));
 
         Load();
+    }
+
+    // Voiding does not give back what a later run took for this run's shortfalls, so the owner is told whose and how much to refund.
+    private static List<(string Name, decimal Amount)> CollectedLaterFor(CompanyData data, PayRun run)
+    {
+        var counted = data.PayRuns
+            .Where(r => r.Status == PayRunStatus.Approved && r.VoidsPayRunId is not { Length: > 0 } && r.PayDate.Year == run.PayDate.Year)
+            .ToList();
+        var collected = new List<(string Name, decimal Amount)>();
+
+        foreach (IGrouping<string, PayRunLine> employee in run.Lines.Where(l => l.Us != null).GroupBy(l => l.EmployeeId))
+        {
+            var parts = UsTips.Parts(counted
+                .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employee.Key && l.Us != null)
+                    .SelectMany(l => l.Us!.Taxes.Select(t => (r.PayDate, t)))));
+            decimal amount = employee.SelectMany(l => l.Us!.Taxes).GroupBy(t => t.Code).Sum(code => Math.Min(code.Sum(t => t.TipShortfall),
+                parts.Where(p => p.Outcome == UsTipOutcome.Collected && p.Code == code.Key && p.PaidOn == run.PayDate.Date).Sum(p => p.Amount)));
+            if (amount > 0m)
+            {
+                collected.Add((employee.First().EmployeeName, amount));
+            }
+        }
+
+        return collected;
     }
 
     #endregion

@@ -115,6 +115,27 @@ public class UsYearEndModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void AChangedBox14bCodeReadsAsShownOrNot()
+    {
+        Efw2TestCompany.Fill(Company);
+        var dana = Company.Employees.Single(e => e.Id == "EMP-002");
+        dana.Us!.TippedOccupationCode = "102";
+        var line = Company.PayRuns[0].Lines.Single(l => l.EmployeeId == "EMP-002");
+        line.Us!.CashTips = 100m;
+        line.Us.TaxedCashTips = 100m;
+        UsFormFigures.MarkFiled(Company, UsFormKind.W2, Efw2TestCompany.Year, null, null,
+            UsFormFigures.W2Lines(UsFormFigures.W2s(Company, Efw2TestCompany.Year, Efw2TestCompany.Rates)));
+        dana.Us.TippedOccupationCode = "103";
+        var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
+        window.Open();
+
+        var changes = window.W2Filing!.Changes;
+        Assert.NotEmpty(changes);
+        Assert.All(changes, c => Assert.DoesNotContain("$", c.Filed + c.Now, StringComparison.Ordinal));
+        Assert.Contains(changes, c => c.Label.EndsWith("box 14b 102", StringComparison.Ordinal) && (c.Filed, c.Now) == ("Shown", "Not shown"));
+    }
+
+    [Fact]
     public void ASemiweeklyForm944FilerSeesForm945AWithItsDays()
     {
         Efw2TestCompany.Fill(Company);

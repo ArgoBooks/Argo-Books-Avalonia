@@ -413,6 +413,128 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void TipColumnsShowOnlyWhenSomeoneGetsTips()
+    {
+        UsCompany();
+        Assert.False(OnStepTwo().ShowTipColumns);
+
+        Company.Employees[1].Us!.GetsTips = true;
+        var vm = OnStepTwo();
+
+        Assert.True(vm.ShowTipColumns);
+        Assert.Equal("EMP-002", Assert.Single(vm.AmountRows, r => r.GetsTips).EmployeeId);
+    }
+
+    [Fact]
+    public void TipsReachThePayLine()
+    {
+        UsCompany();
+        Company.Employees[1].Us!.GetsTips = true;
+        var vm = OnStepTwo();
+        var hal = vm.AmountRows.Single(r => r.EmployeeId == "EMP-002");
+
+        hal.Hours = "80";
+        hal.CardTips = 100m;
+        hal.CashTips = 50m;
+
+        // 80 hours at 20 is 1,600, and both kinds of tips are part of gross.
+        Assert.Equal(CurrencyService.Format(1750m), hal.GrossDisplay);
+        vm.NextCommand.Execute(null);
+        Assert.Contains(vm.ReviewRows.Single(r => r.EmployeeName == "Hal Ng").UsLines,
+            l => l.Name == "Cash tips (already received)" && l.Amount == CurrencyService.Format(50m));
+
+        vm.NextCommand.Execute(null);
+        var line = Assert.Single(Company.PayRuns).Lines.Single(l => l.EmployeeId == "EMP-002");
+        Assert.Equal(100m, line.Us!.CardTips);
+        Assert.Equal(50m, line.Us.CashTips);
+    }
+
+    // One hour at 20 leaves too little cash to take the tax on 1,000 of cash tips.
+    private PayRunModalsViewModel ReviewOfAShortCheck()
+    {
+        UsCompany();
+        Company.Employees[1].Us!.GetsTips = true;
+        var vm = Opened();
+        vm.PayDate = new DateTimeOffset(new DateTime(2026, 7, 15));
+        vm.PeriodStart = new DateTimeOffset(new DateTime(2026, 7, 1));
+        vm.PeriodEnd = new DateTimeOffset(new DateTime(2026, 7, 14));
+        vm.NextCommand.Execute(null);
+        var hal = vm.AmountRows.Single(r => r.EmployeeId == "EMP-002");
+        hal.Hours = "1";
+        hal.CashTips = 1000m;
+        vm.NextCommand.Execute(null);
+        return vm;
+    }
+
+    [Fact]
+    public void ShortCheckNamesTheShortfall()
+    {
+        var vm = ReviewOfAShortCheck();
+
+        var warning = Assert.Single(vm.Warnings, w => w.Contains(CurrencyService.Format(43.53m)));
+        Assert.StartsWith("Hal Ng", warning);
+        Assert.Contains(CurrencyService.Format(14.50m), warning);
+        Assert.Contains($"{UsTips.CollectBy(new DateTime(2026, 7, 15)):d MMMM yyyy}", warning);
+        Assert.Contains("W-2", warning);
+        Assert.True(vm.HasWarnings);
+    }
+
+    [Fact]
+    public void UncollectedIncomeTaxIsNamed()
+    {
+        var vm = ReviewOfAShortCheck();
+
+        var warning = Assert.Single(vm.Warnings, w => w.Contains(CurrencyService.Format(40.08m)));
+        Assert.Contains("Federal income tax", warning);
+    }
+
+    [Fact]
+    public void EarlierTipTaxCollectedOrGivenUpIsNamed()
+    {
+        var vm = ReviewOfAShortCheck();
+        vm.NextCommand.Execute(null);
+
+        var next = Opened();
+        next.NextCommand.Execute(null);
+        next.AmountRows.Single(r => r.EmployeeId == "EMP-002").Hours = "80";
+        next.NextCommand.Execute(null);
+
+        // 14 August is past the 10th of the month after July, so the 58.03 left short is given up.
+        Assert.Single(next.Warnings, w => w.StartsWith("Hal Ng") && w.Contains(CurrencyService.Format(43.53m)) && w.Contains("W-2"));
+
+        var soon = Opened();
+        soon.PayDate = new DateTimeOffset(new DateTime(2026, 7, 31));
+        soon.NextCommand.Execute(null);
+        soon.AmountRows.Single(r => r.EmployeeId == "EMP-002").Hours = "80";
+        soon.NextCommand.Execute(null);
+
+        Assert.Contains(soon.ReviewRows.Single(r => r.EmployeeName == "Hal Ng").Notes, n => n.Contains(CurrencyService.Format(58.03m)));
+    }
+
+    [Fact]
+    public void TotalCostCaptionMentionsCashTips()
+    {
+        Assert.Equal("Gross less cash tips, plus your share of taxes", ReviewOfAShortCheck().TotalCostCaption);
+
+        var vm = OnStepTwo();
+        vm.NextCommand.Execute(null);
+        Assert.Equal("Gross plus your share of taxes", vm.TotalCostCaption);
+    }
+
+    [Fact]
+    public void RunWithoutTipsHasNoTipLines()
+    {
+        UsCompany();
+        var vm = OnStepTwo();
+        vm.NextCommand.Execute(null);
+
+        Assert.False(vm.ShowTipColumns);
+        Assert.DoesNotContain(vm.ReviewRows.SelectMany(r => r.UsLines), l => l.Name.Contains("tips", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(vm.ReviewRows.SelectMany(r => r.Notes), n => n.Contains("tips", StringComparison.OrdinalIgnoreCase));
+        Assert.Empty(vm.Warnings);
+    }
+
+    [Fact]
     public void CanadianCompanyIsNotUs()
     {
         Company.Settings.Company.Country = "Canada";

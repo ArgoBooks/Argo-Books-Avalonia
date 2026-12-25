@@ -3,6 +3,7 @@
   "name": "Mississippi",
   "hasIncomeTax": true,
   "implemented": true,
+  "cashTipsNotWithheld": true,
   "usesFederalW4": false,
   "carriedForward": false,
   "withholdingAgency": { "id": "state:MS", "name": "Mississippi Department of Revenue" },
@@ -34,6 +35,7 @@
     { "title": "Pub 89-700 Employer's Withholding Tax Booklet (2026 rates, exemptions, standard deductions, section 9 supplemental wages, deposit calendar)", "edition": "Rev. 1/13/2026", "url": "https://www.dor.ms.gov/business/withholding-tax" },
     { "title": "Form 89-350 Employee's Withholding Exemption Certificate (lines 1 to 8)", "edition": "Rev. 10/25", "url": "https://www.dor.ms.gov/business/withholding-tax" },
     { "title": "Significant Provisions of State Unemployment Insurance Laws, page 3 (Mississippi wage base 14,000, new employer rate 1.00%)", "edition": "Effective July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
-    { "title": "OCSE state new hire contacts and program requirements matrix (Mississippi: within 15 days of hire, ms-newhire.com)", "edition": "Updated 03/22/2025", "url": "https://ms-newhire.com/" }
+    { "title": "OCSE state new hire contacts and program requirements matrix (Mississippi: within 15 days of hire, ms-newhire.com)", "edition": "Updated 03/22/2025", "url": "https://ms-newhire.com/" },
+    { "title": "Department of Revenue Withholding Tax FAQs (tips the customer pays to the employee are not subject to withholding; tips paid through the employer are)", "edition": "checked 2026-12-24", "url": "https://www.dor.ms.gov/business/withholding-tax-faqs" }
   ]
 }

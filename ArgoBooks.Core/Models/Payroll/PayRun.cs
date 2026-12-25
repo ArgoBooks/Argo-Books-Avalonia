@@ -97,13 +97,19 @@ public class PayRun : IRecord
         // The employer's HSA contribution is in the employer share but goes to the HSA provider rather than in the remittance.
         TotalRemittance - TotalEmployerShare + Lines.Sum(l => l.Us?.EmployerHsa ?? 0m);
 
-    /// <summary>What the payroll actually costs: gross plus employer contributions.</summary>
+    /// <summary>What the payroll actually costs: gross less cash tips, plus employer contributions.</summary>
     public decimal TotalCost => Lines.Sum(l => l.TotalCost);
 
     public decimal TotalGross => Lines.Sum(l => l.GrossPay);
 
     [JsonIgnore]
     public decimal TotalMileage => Lines.Sum(l => l.Mileage);
+
+    [JsonIgnore]
+    public decimal TotalCardTips => Lines.Sum(l => l.CardTips);
+
+    [JsonIgnore]
+    public decimal TotalCashTips => Lines.Sum(l => l.CashTips);
 }
 
 public enum PayRunStatus
@@ -173,6 +179,12 @@ public class PayRunLine
     /// <summary>The pay that does not recur every period, which T4127 taxes without annualising it.</summary>
     [JsonIgnore]
     public decimal NonPeriodicPay => Bonus + (VacationPaidOut ? VacationPay : 0m);
+
+    [JsonIgnore]
+    public decimal CardTips => Us?.CardTips ?? 0m;
+
+    [JsonIgnore]
+    public decimal CashTips => Us?.CashTips ?? 0m;
 
     #endregion
 
@@ -267,5 +279,6 @@ public class PayRunLine
     public decimal EmployerShare =>
         CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer + (Us?.EmployerShare ?? 0m) + (Us?.EmployerHsa ?? 0m);
 
-    public decimal TotalCost => GrossPay + EmployerShare;
+    /// <summary>What the line costs the business: gross pay less the cash tips the employee already held, plus the employer's contributions.</summary>
+    public decimal TotalCost => GrossPay - CashTips + EmployerShare;
 }

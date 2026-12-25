@@ -3,6 +3,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -205,6 +206,129 @@ public class UsPayStubTests
         Assert.DoesNotContain("Earlier pay this year", text);
         Assert.Contains("Gross pay | $1,700.00 | $1,700.00", text);
         Assert.Contains("NET PAY | $1,400.00 | $1,400.00", text);
+    }
+
+    [Fact]
+    public void StubListsBothKindsOfTips()
+    {
+        var (data, run, line) = Sample();
+        line.Us!.CardTips = 100m;
+        line.Us.CashTips = 50m;
+
+        IReadOnlyList<string> lines = UsPayStubPdfRenderer.Lines(data, run, line);
+
+        Assert.Contains("Card tips | $100.00 | $100.00", lines);
+        Assert.Contains("Cash tips (already received) | $50.00 | $50.00", lines);
+    }
+
+    [Fact]
+    public void TipsFromEarlierInTheYearKeepTheirRows()
+    {
+        var (data, run, line) = Sample();
+        data.PayRuns.Add(new PayRun
+        {
+            Id = "PR-0001",
+            PayDate = new DateTime(2026, 6, 19),
+            Status = PayRunStatus.Approved,
+            Lines = [new PayRunLine { EmployeeId = "EMP-001", GrossPay = 1000m, NetPay = 800m, Us = new UsPayLine { CardTips = 70m, CashTips = 30m } }],
+        });
+
+        IReadOnlyList<string> lines = UsPayStubPdfRenderer.Lines(data, run, line);
+
+        Assert.Contains("Card tips | $0.00 | $70.00", lines);
+        Assert.Contains("Cash tips (already received) | $0.00 | $30.00", lines);
+        // The earlier run's net pay has its cash tips left out already.
+        Assert.Contains("NET PAY | $1,400.00 | $2,200.00", lines);
+    }
+
+    [Fact]
+    public void TakeHomeLeavesOutCashTips()
+    {
+        var (data, run, line) = Sample();
+        line.BasePay = 500m;
+        line.GrossPay = 600m;
+        line.NetPay = 454.10m;
+        line.Us = new UsPayLine
+        {
+            CashTips = 100m,
+            Taxes =
+            [
+                new() { Code = "SS", Name = "Social Security", Employee = 37.20m },
+                new() { Code = "MED", Name = "Medicare", Employee = 8.70m },
+            ],
+        };
+
+        IReadOnlyList<string> lines = UsPayStubPdfRenderer.Lines(data, run, line);
+
+        Assert.Contains("Gross pay | $600.00 | $600.00", lines);
+        Assert.Contains("NET PAY | $454.10 | $454.10", lines);
+    }
+
+    [Fact]
+    public void NetPayYearToDateLeavesOutTipsFromEarlierThisYear()
+    {
+        var (data, run, line) = Sample();
+        EarlierThisYear earlier = EarlierPay(2026);
+        earlier.UsTipsReported = 2000m;
+        data.Employees[0].EarlierThisYear = earlier;
+
+        IReadOnlyList<string> lines = UsPayStubPdfRenderer.Lines(data, run, line);
+
+        // 1,400 on this pay, plus 10,000 gross less 2,000 tips, 300 of 401(k) and 900 of tax.
+        Assert.Contains("NET PAY | $1,400.00 | $8,200.00", lines);
+    }
+
+    [Fact]
+    public void StubShowsUncollectedTax()
+    {
+        var (data, run, line) = Sample();
+        line.Us!.Taxes =
+        [
+            new() { Code = UsTaxCodes.SocialSecurity, Name = "Social Security", TipShortfall = 43.53m },
+            new() { Code = UsTaxCodes.Medicare, Name = "Medicare", TipShortfall = 14.50m },
+        ];
+
+        List<string> lines = [.. UsPayStubPdfRenderer.Lines(data, run, line)];
+        int total = lines.FindIndex(l => l.StartsWith("Total taxes"));
+
+        Assert.Equal("Uncollected Social Security on tips | $43.53", lines[total + 1]);
+        Assert.Equal("Uncollected Medicare on tips | $14.50", lines[total + 2]);
+    }
+
+    [Fact]
+    public void StubWithoutTipsIsUnchanged()
+    {
+        var (data, run, line) = Sample();
+
+        Assert.Equal(
+        [
+            "Test Company",
+            "1 Main Street",
+            "Austin, TX 73301",
+            "Dana Smith",
+            "9 Oak Lane",
+            "Austin, TX 73301",
+            "SSN ending 6789",
+            "Pay date: 2026-07-03",
+            "Period: 2026-06-20 to 2026-07-03",
+            "EARNINGS",
+            "Regular pay | 80 | $20.00 | $1,600.00 | $1,600.00",
+            "Overtime pay | 2 | $30.00 | $60.00 | $60.00",
+            "Sick pay | 2 | $20.00 | $40.00 | $40.00",
+            "Gross pay | $1,700.00 | $1,700.00",
+            "DEDUCTIONS",
+            "Traditional 401(k) | $45.00 | $45.00",
+            "TAXES",
+            "Federal income tax | $150.00 | $150.00",
+            "Social Security | $105.00 | $105.00",
+            "Total taxes | $255.00 | $255.00",
+            "SICK LEAVE",
+            "Earned this period | 2.5",
+            "Taken this period | 2",
+            "Available | 12",
+            "NET PAY | $1,400.00 | $1,400.00",
+            "US payroll tables US-2026-07",
+        ], UsPayStubPdfRenderer.Lines(data, run, line));
     }
 
     [Fact]

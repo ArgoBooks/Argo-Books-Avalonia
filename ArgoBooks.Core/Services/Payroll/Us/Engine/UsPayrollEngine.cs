@@ -50,11 +50,18 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
 
         decimal regular = Round(input.Amounts.BasePay + input.Amounts.OvertimePay + input.Amounts.SickPay);
         decimal supplemental = Round(input.Amounts.Bonus);
-        decimal gross = regular + supplemental;
+        decimal cardTips = Round(input.Amounts.CardTips);
+        decimal cashTips = Round(input.Amounts.CashTips);
+        (decimal taxedCard, decimal taxedCash) = UsTips.Taxed(yearToDate.MonthTips, cardTips, cashTips);
+        decimal taxedTips = taxedCard + taxedCash;
+
+        // Card tips pass through the business onto the check, while the employee already holds cash tips, so only card tips are paid out.
+        decimal paid = regular + supplemental + cardTips;
+        decimal gross = paid + cashTips;
         decimal employerHsa = Round(us.EmployerHsaPerPeriod);
 
         List<UsDeductionLine> deductions = UsDeductionCalculator.Calculate(
-            us, gross, rates, yearToDate, employerHsa, input.PriorYearSocialSecurityWages, input.CompanyEmployeeCount);
+            us, paid, rates, yearToDate, employerHsa, input.PriorYearSocialSecurityWages, input.CompanyEmployeeCount);
 
         // A work state's own nonresident exemption box is the same paper as the home state's certificate.
         bool certificate = ClaimsReciprocity(us, work);
@@ -62,6 +69,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
 
         decimal federalExtraCut = 0m;
         var lineCuts = new Dictionary<string, decimal>();
+        List<UsTaxLine>? noTip = null;
         (List<UsTaxLine> Taxes, decimal FederalRegularTax) worked = Work();
         decimal net = Net();
 
@@ -82,42 +90,52 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         // With no deduction left, the employee's extra withholding gives way, the state's before federal's, and flat local fees last.
         if (net < 0m)
         {
-            foreach (UsTaxLine line in worked.Taxes.Where(t => t.Code.StartsWith("state:", StringComparison.Ordinal)).Reverse())
+            foreach (UsTaxLine line in Floor().Where(t => t.Code.StartsWith("state:", StringComparison.Ordinal)).Reverse())
             {
                 Cut(line, StateAdditional(line.Code));
             }
 
             decimal extra = us.StatutoryEmployee ? 0m : Math.Max(0m, us.W4.ExtraWithholding);
-            decimal uncut = FederalLine().Employee;
+            decimal uncut = FederalLine(worked.Taxes).Employee;
             while (net < 0m && federalExtraCut < extra)
             {
-                decimal before = FederalLine().Employee;
+                decimal before = FederalLine(Floor()).Employee;
                 federalExtraCut += Math.Min(extra - federalExtraCut, -net);
                 worked = Work();
                 net = Net();
 
                 // An extra the federal line doesn't carry, such as on an exempt W-4 or a flat-rate bonus, can't give any more.
-                if (FederalLine().Employee == before)
+                if (FederalLine(Floor()).Employee == before)
                 {
                     break;
                 }
             }
 
-            FederalLine().ReducedBy = Math.Max(0m, uncut - FederalLine().Employee);
+            FederalLine(worked.Taxes).ReducedBy = Math.Max(0m, uncut - FederalLine(worked.Taxes).Employee);
 
-            foreach (UsTaxLine line in worked.Taxes.Where(IsFlatFee).Reverse())
+            foreach (UsTaxLine line in Floor().Where(IsFlatFee).Reverse())
             {
                 Cut(line, line.Employee);
             }
         }
 
+        if (noTip != null)
+        {
+            CollectTips(noTip);
+        }
+
+        CollectEarlier();
+
         string? homeWithheld = (reciprocity || residentCredit) && worked.Taxes.Any(t => t.Code == UsTaxCodes.State(home)) ? home : null;
         return new UsPayResult(gross, worked.Taxes, deductions, employerHsa, net, SickHoursEarned(employee, input.Amounts, periods),
-            worked.FederalRegularTax, homeWithheld);
+            worked.FederalRegularTax, homeWithheld, taxedCard, taxedCash);
 
-        decimal Net() => Round(gross - deductions.Sum(d => d.Amount) - worked.Taxes.Sum(t => t.Employee));
+        decimal Net() => Round(paid - deductions.Sum(d => d.Amount) - Floor().Sum(t => t.Employee));
 
-        UsTaxLine FederalLine() => worked.Taxes.Single(t => t.Code == UsTaxCodes.Federal);
+        // Taxes on regular wages and the deductions come before any tax on tips (Publication 15 section 6), so take-home pay is held at zero on the pay without tips.
+        List<UsTaxLine> Floor() => noTip ?? worked.Taxes;
+
+        static UsTaxLine FederalLine(List<UsTaxLine> taxes) => taxes.Single(t => t.Code == UsTaxCodes.Federal);
 
         decimal StateAdditional(string code) =>
             code == UsTaxCodes.State(work) ? Additional(us.StateForm)
@@ -135,17 +153,121 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
                 return;
             }
 
-            line.Employee -= cut;
-            line.ReducedBy += cut;
+            foreach (UsTaxLine twin in worked.Taxes.Concat(noTip ?? []).Where(t => t.Code == line.Code))
+            {
+                decimal taken = Math.Min(cut, twin.Employee);
+                twin.Employee -= taken;
+                twin.ReducedBy += taken;
+            }
+
             lineCuts[line.Code] = lineCuts.GetValueOrDefault(line.Code) + cut;
             net = Net();
+        }
+
+        // What the cash pay leaves goes to the tip taxes in the IRS order; Social Security and regular Medicare not taken are carried to later pays, the rest is dropped.
+        void CollectTips(List<UsTaxLine> before)
+        {
+            decimal room = Net();
+            var parts = new List<(UsTaxLine Line, decimal Part, bool Carried)>();
+            foreach (UsTaxLine line in worked.Taxes)
+            {
+                UsTaxLine? without = before.FirstOrDefault(t => t.Code == line.Code);
+                decimal collected = without?.Employee ?? 0m;
+                if (line.Code == UsTaxCodes.Medicare)
+                {
+                    // The employer's Medicare is the regular rate alone, so the rest of the employee's is Additional Medicare.
+                    decimal regularPart = line.Employer - (without?.Employer ?? 0m);
+                    parts.Add((line, regularPart, true));
+                    parts.Add((line, line.Employee - collected - regularPart, false));
+                }
+                else
+                {
+                    parts.Add((line, line.Employee - collected, line.Code == UsTaxCodes.SocialSecurity));
+                }
+
+                line.Employee = collected;
+            }
+
+            bool coversAll = room >= parts.Sum(p => p.Part);
+
+            // A state line's drop, as a resident credit's, only follows the rise collected on the state lines before it, so it may lend them its cash.
+            decimal stateCredit = -parts.Where(p => IsState(p.Line) && p.Part < 0m).Sum(p => p.Part);
+            decimal stateTaken = 0m;
+            foreach ((UsTaxLine line, decimal part, bool carried) in parts.OrderBy(p => TipOrder(p.Line)).ThenBy(p => IsState(p.Line) && p.Part < 0m))
+            {
+                bool state = IsState(line);
+                decimal cash = Math.Max(0m, room);
+
+                // Any other drop, such as a bonus moving to the flat rate, keeps the regular-wage figure unless the check covers every tip tax.
+                decimal take = coversAll ? part
+                    : part < 0m ? (state ? Math.Max(part, -stateTaken) : 0m)
+                    : Math.Min(part, state ? cash + stateCredit : cash);
+                room -= take;
+                if (state)
+                {
+                    stateTaken += take;
+                    stateCredit -= Math.Max(0m, take - cash);
+                }
+
+                line.Employee += take;
+                decimal rest = Math.Max(0m, part - take);
+                if (carried)
+                {
+                    line.TipShortfall += rest;
+                }
+                else
+                {
+                    line.Uncollected += rest;
+                }
+            }
+
+            noTip = null;
+            net = Net();
+        }
+
+        // Earlier pays' Social Security and Medicare short on tips come after this pay's own, and are given up once the 10th of the next month has passed.
+        void CollectEarlier()
+        {
+            // A shortfall from the same pay date waits for a later pay, since the replay takes a date's collections only from earlier dates.
+            foreach (UsTipShortfall open in yearToDate.OpenTipShortfalls.Where(s => s.PaidOn.Date < payDate.Date)
+                         .OrderBy(s => s.PaidOn).ThenBy(s => s.Code == UsTaxCodes.SocialSecurity ? 0 : 1))
+            {
+                UsTaxLine? line = worked.Taxes.FirstOrDefault(t => t.Code == open.Code);
+                if (line == null)
+                {
+                    line = Federal(open.Code, open.Code == UsTaxCodes.SocialSecurity ? "Social Security" : "Medicare", 0m, 0m, 0m);
+                    worked.Taxes.Add(line);
+                }
+
+                if (UsTips.CollectBy(open.PaidOn) < payDate.Date)
+                {
+                    line.WrittenOff += open.Amount;
+                    continue;
+                }
+
+                decimal take = Math.Min(open.Amount, Math.Max(0m, net));
+                line.Employee += take;
+                line.CollectedForEarlier += take;
+                net = Net();
+            }
         }
 
         // A line already cut keeps its cut when the taxes are worked again for a later one.
         (List<UsTaxLine> Taxes, decimal FederalRegularTax) Work()
         {
-            (List<UsTaxLine> Taxes, decimal FederalRegularTax) result = WorkTaxes();
+            // The run without tips goes first, so the last input any state or local class saw is the real pay's.
+            noTip = taxedTips > 0m ? WorkTaxes(0m, 0m).Taxes : null;
+            (List<UsTaxLine> Taxes, decimal FederalRegularTax) result = WorkTaxes(taxedTips, taxedCash);
             foreach (UsTaxLine line in result.Taxes)
+            {
+                // The tips are what the wages grow by, so a wage base fills with regular pay before tips.
+                if (noTip != null)
+                {
+                    line.TipWages = line.TaxableWages - (noTip.FirstOrDefault(t => t.Code == line.Code)?.TaxableWages ?? 0m);
+                }
+            }
+
+            foreach (UsTaxLine line in result.Taxes.Concat(noTip ?? []))
             {
                 if (lineCuts.TryGetValue(line.Code, out decimal cut))
                 {
@@ -157,10 +279,27 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             return result;
         }
 
-        (List<UsTaxLine> Taxes, decimal FederalRegularTax) WorkTaxes()
+        static int TipOrder(UsTaxLine line) => line.Code switch
+        {
+            UsTaxCodes.SocialSecurity => 0,
+            UsTaxCodes.Medicare => 1,
+            UsTaxCodes.Federal => 3,
+            _ when IsState(line) => 4,
+            _ when line.Code.StartsWith("local:", StringComparison.Ordinal) => 5,
+            _ => 2,
+        };
+
+        static bool IsState(UsTaxLine line) => line.Code.StartsWith("state:", StringComparison.Ordinal);
+
+        (List<UsTaxLine> Taxes, decimal FederalRegularTax) WorkTaxes(decimal tips, decimal cash)
         {
             UsWages Wages(UsTaxKind tax, UsStateRates? state = null) =>
-                UsDeductionCalculator.TaxableWages(rates, deductions, regular, supplemental, tax, state, employerHsa);
+                UsDeductionCalculator.TaxableWages(rates, deductions, regular, supplemental, tax, state, employerHsa, tips);
+
+            // Mississippi and Pennsylvania withhold nothing on cash tips, which are still state wages, so they are added back to the line.
+            UsWages WithheldStateWages(UsStateRates state) =>
+                UsDeductionCalculator.TaxableWages(rates, deductions, regular, supplemental, UsTaxKind.State, state, employerHsa,
+                    tips - NotWithheld(state, cash));
 
             var taxes = new List<UsTaxLine>();
 
@@ -174,7 +313,7 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             bool flatRateAllowed = federalRegularTax > 0m || yearToDate.FederalRegularWithholding > 0m;
 
             // Publication 15 adds a bonus with no regular wages beside it to the regular pay of this period or the one before.
-            UsRegularPay aggregateWith = regular <= 0m && input.PeriodRegularPay is { } earlier
+            UsRegularPay aggregateWith = regular + tips <= 0m && input.PeriodRegularPay is { } earlier
                 ? earlier
                 : new UsRegularPay(federalWages.Regular, federalRegularTax);
             decimal federalSupplementalTax = us.StatutoryEmployee ? 0m
@@ -211,31 +350,31 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             UsStateAccount? workAccount = Account(input.Setup, work);
             taxes.Add(UsUnemployment.Calculate(workRates, Wages(UsTaxKind.Unemployment, workRates).Total, yearToDate, workAccount));
             taxes.AddRange(UsStatePrograms.Calculate(workRates, Wages(UsTaxKind.Programs, workRates).Total, periods, yearToDate, us,
-                workAccount, input.CompanyEmployeeCount));
+                workAccount, input.CompanyEmployeeCount, tips));
 
             // Each state's tax before the employee's additional withholding, which a local tax such as Yonkers' is worked out from.
             var stateTax = new Dictionary<string, decimal>();
 
             // A bonus on its own check is added to each state's wages from the period's regular pay, as federal's is.
-            decimal EarlierStateWages(string state) => regular > 0m || input.PeriodRegularPay is not { } earlier ? 0m
+            decimal EarlierStateWages(string state) => regular + tips > 0m || input.PeriodRegularPay is not { } earlier ? 0m
                 : earlier.StateWages != null && earlier.StateWages.TryGetValue(state, out decimal wages) ? wages : earlier.FederalWages;
 
             decimal workTax = 0m;
             if (workRates.HasIncomeTax && !reciprocity)
             {
                 IUsStateWithholding withholding = Implemented(work);
-                UsWages wages = Wages(UsTaxKind.State, workRates);
+                UsWages wages = WithheldStateWages(workRates);
                 string livesIn = home.Length == 0 ? work : home;
                 workTax = Withhold(withholding, workRates, wages, us.StateForm, livesIn, us, federalTax, federalRegularTax,
                     regularSocialSecurityAndMedicare, yearToDate, periods, payDate, EarlierStateWages(work), flatRateAllowed, input.CompanyEmployeeCount);
                 stateTax[work] = workTax;
-                taxes.Add(StateLine(workRates, us.StateForm, workTax, wages.Total));
+                taxes.Add(StateLine(workRates, us.StateForm, workTax, wages.Total + NotWithheld(workRates, cash)));
             }
 
             if (homeRates is { HasIncomeTax: true } && (reciprocity || residentCredit))
             {
                 IUsStateWithholding withholding = Implemented(home);
-                UsWages wages = Wages(UsTaxKind.State, homeRates);
+                UsWages wages = WithheldStateWages(homeRates);
                 UsStateForm form = us.HomeStateForm ?? new UsStateForm();
                 decimal homeTax = Withhold(withholding, homeRates, wages, form, home, us, federalTax, federalRegularTax,
                     regularSocialSecurityAndMedicare, yearToDate, periods, payDate, EarlierStateWages(home), flatRateAllowed, input.CompanyEmployeeCount);
@@ -245,10 +384,10 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
                 }
 
                 stateTax[home] = homeTax;
-                taxes.Add(StateLine(homeRates, form, homeTax, wages.Total));
+                taxes.Add(StateLine(homeRates, form, homeTax, wages.Total + NotWithheld(homeRates, cash)));
             }
 
-            taxes.AddRange(LocalTaxes(input, us, work, home, deductions, regular, supplemental, employerHsa, stateTax, reciprocity));
+            taxes.AddRange(LocalTaxes(input, us, work, home, deductions, regular, supplemental, employerHsa, stateTax, reciprocity, tips, cash));
 
             return (taxes, federalRegularTax);
         }
@@ -376,11 +515,15 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
         };
     }
 
+    /// <summary>The cash tips a state withholds nothing on, out of the cash tips this pay taxes.</summary>
+    private static decimal NotWithheld(UsStateRates? state, decimal cash) => state?.CashTipsNotWithheld == true ? cash : 0m;
+
     /// <summary>The additional amount the employee asked the state to withhold each pay, none when they claim exempt.</summary>
     private static decimal Additional(UsStateForm form) => form.Exempt ? 0m : Math.Max(0m, form.AdditionalWithholding);
 
     private IEnumerable<UsTaxLine> LocalTaxes(UsPayInput input, UsEmployee us, string work, string home, List<UsDeductionLine> deductions,
-        decimal regular, decimal supplemental, decimal employerHsa, Dictionary<string, decimal> stateTax, bool reciprocity)
+        decimal regular, decimal supplemental, decimal employerHsa, Dictionary<string, decimal> stateTax, bool reciprocity, decimal tips,
+        decimal cash)
     {
         List<UsLocalAreaRates> homeAreas = Areas(input.Rates, us.HomeLocalAreaIds);
         List<UsLocalAreaRates> workAreas = Areas(input.Rates, us.WorkLocalAreaIds);
@@ -402,11 +545,15 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
             }
 
             UsStateRates? stateRates = input.Rates.StateFor(state, input.PayDate);
-            UsWages localWages = UsDeductionCalculator.TaxableWages(input.Rates, deductions, regular, supplemental, UsTaxKind.Local, stateRates);
-            UsWages stateWages = UsDeductionCalculator.TaxableWages(input.Rates, deductions, regular, supplemental, UsTaxKind.State, stateRates,
-                employerHsa);
 
-            lines.AddRange(local.Calculate(new UsLocalTaxInput(
+            // Local taxes follow their state on cash tips, which still count toward thresholds on total pay such as the LST's.
+            decimal notWithheld = NotWithheld(stateRates, cash);
+            UsWages localWages = UsDeductionCalculator.TaxableWages(input.Rates, deductions, regular, supplemental, UsTaxKind.Local, stateRates,
+                tips: tips - notWithheld);
+            UsWages stateWages = UsDeductionCalculator.TaxableWages(input.Rates, deductions, regular, supplemental, UsTaxKind.State, stateRates,
+                employerHsa, tips - notWithheld);
+
+            IReadOnlyList<UsTaxLine> stateLines = local.Calculate(new UsLocalTaxInput(
                 input.Rates,
                 input.Employee,
                 homeAreas.Where(a => UsTaxCodes.Normalize(a.State) == state).ToList(),
@@ -421,7 +568,13 @@ public class UsPayrollEngine(IUsStateWithholdingSource? states = null, IUsLocalT
                 LocalForm(us, state),
                 input.Setup,
                 reciprocity,
-                regular + supplemental)));
+                regular + supplemental + tips));
+            foreach (UsTaxLine line in stateLines)
+            {
+                line.TaxableWages += notWithheld;
+            }
+
+            lines.AddRange(stateLines);
         }
 
         return lines;

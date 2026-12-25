@@ -230,6 +230,27 @@ When a guide figure is present the app must match the guide, not the calculator.
 
 Keep the spread the fixtures have now: weekly, biweekly and semimonthly pay (no case is monthly), hourly cases, a deduction case in each state except IL, and a bonus case in CA only. The test pays a single line with no year-to-date figures, so no case can cross a wage base, and a changed Social Security wage base is not exercised by these fixtures.
 
+## Tips
+
+Every state taxes reported tips as wages unless its file says otherwise. Three optional fields carry the state differences:
+
+| Field | Where | What it does | Set on |
+|---|---|---|---|
+| `cashTipsNotWithheld` | a state file | Cash tips are left out of state income tax withholding, though they stay in wages. | MS, PA |
+| `excludesTips` | a program in a state file | The program's premiums are worked out on wages without tips. | WA Paid Leave and WA Cares |
+| `quarterlyTipTotals` | a state file | The state's quarterly return asks for cash tip totals and the number of tipped employees. | GA, from 2027-01 |
+
+These are not confirmed from an official source and are treated as wages, the federal rule. Check them at the next update:
+
+- New Mexico unemployment
+- New York disability (DBL) and Paid Family Leave (PFL)
+- Louisville occupational tax
+- Portland Metro and Multnomah thresholds
+
+Check this one too, where official sources disagree:
+
+- PA withholding on reported cash tips (61 Pa. Code 113.2 vs PIT guide)
+
 ## Things not covered here
 
 The year-end forms (W-2, W-3, W-2c, EFW2) follow the IRS and SSA specifications, which are year-stamped and have their own revisions. Read the new year's General Instructions for W-2 and W-3 and the EFW2 specification when you do the January edition, and update the writer's version comment.

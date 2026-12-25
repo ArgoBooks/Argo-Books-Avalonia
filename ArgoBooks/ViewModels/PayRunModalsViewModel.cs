@@ -175,6 +175,14 @@ public partial class PayRunModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string _totalGross = "$0.00";
 
+    /// <summary>True when anyone in the run gets tips, which adds the tip column.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RunModalWidth))]
+    private bool _showTipColumns;
+
+    // The tip boxes need room, or the other columns get too narrow to type in.
+    public double RunModalWidth => ShowTipColumns ? 960 : 820;
+
     #endregion
 
     #region Step 3: the review
@@ -207,6 +215,9 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _totalCost = "$0.00";
+
+    [ObservableProperty]
+    private string _totalCostCaption = "Gross plus your share of taxes".Translate();
 
     /// <summary>
     /// When the withheld amounts are due. A regular remitter pays by the 15th of the month
@@ -695,6 +706,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
     private void ResetRunState()
     {
         ClearAmountRows();
+        ShowTipColumns = false;
         AmountsError = string.Empty;
         ReviewRows.Clear();
         Warnings.Clear();
@@ -707,6 +719,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
         TotalWithheld = CurrencyService.Format(0m);
         TotalEmployerShare = CurrencyService.Format(0m);
         TotalCost = CurrencyService.Format(0m);
+        TotalCostCaption = "Gross plus your share of taxes".Translate();
         RemittanceDueNote = string.Empty;
         NetPayDueNote = string.Empty;
     }
@@ -726,7 +739,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
         // What has already been typed, keyed by employee.
         var typed = AmountRows.ToDictionary(
             r => r.EmployeeId,
-            r => (r.Hours, r.Bonus, r.VacationPay, r.VacationPaidOut, r.IncludeMileage, r.OvertimeHours, r.SickHours),
+            r => (r.Hours, r.Bonus, r.VacationPay, r.VacationPaidOut, r.IncludeMileage, r.OvertimeHours, r.SickHours, r.CardTipsText, r.CashTipsText),
             StringComparer.Ordinal);
 
         ClearAmountRows();
@@ -749,6 +762,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 IsUnitedStates = IsUnitedStates,
                 ShowOvertime = IsUnitedStates && hourly,
                 ShowSick = IsUnitedStates && employee?.Us?.SickLeave != null,
+                GetsTips = IsUnitedStates && employee?.Us?.GetsTips == true,
                 RateNote = employee == null
                     ? string.Empty
                     : hourly
@@ -777,11 +791,15 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 row.IncludeMileage = previous.IncludeMileage;
                 row.OvertimeHours = previous.OvertimeHours;
                 row.SickHours = previous.SickHours;
+                row.CardTipsText = previous.CardTipsText;
+                row.CashTipsText = previous.CashTipsText;
             }
 
             row.Changed += OnAmountChanged;
             AmountRows.Add(row);
         }
+
+        ShowTipColumns = AmountRows.Any(r => r.GetsTips);
 
         // The same pair the amount-changed handler runs, or the rows show an empty Gross until the first keystroke even though the figures are known.
         Recalculate();
@@ -846,6 +864,8 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 line.Us ??= new UsPayLine();
                 line.Us.OvertimeHours = Parse(row.OvertimeHours);
                 line.Us.SickHours = Parse(row.SickHours);
+                line.Us.CardTips = row.GetsTips ? row.CardTips : 0m;
+                line.Us.CashTips = row.GetsTips ? row.CashTips : 0m;
             }
 
             // A salaried person's base pay stays editable, since a mid-period start or an
@@ -1056,6 +1076,12 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 row.UsLines.Add(new PayRunReviewLine(t.Name, CurrencyService.Format(t.Employee)));
             }
 
+            // Cash tips are in gross but not in net pay, so the breakdown takes them off again.
+            if (line.CashTips != 0m)
+            {
+                row.UsLines.Add(new PayRunReviewLine("Cash tips (already received)".Translate(), CurrencyService.Format(line.CashTips)));
+            }
+
             foreach (UsDeductionLine d in (line.Us?.Deductions ?? []).Where(d => d.ReducedBy > 0m))
             {
                 row.Notes.Add("{0} reduced by {1} so take-home pay isn't below zero."
@@ -1071,7 +1097,15 @@ public partial class PayRunModalsViewModel : ViewModelBase
                         .TranslateFormat(t.Name, CurrencyService.Format(t.ReducedBy)));
             }
 
+            decimal collected = (line.Us?.Taxes ?? []).Sum(t => t.CollectedForEarlier);
+            if (collected != 0m)
+            {
+                row.Notes.Add("Includes {0} of tax on earlier tips that couldn't be taken then."
+                    .TranslateFormat(CurrencyService.Format(collected)));
+            }
+
             ReviewRows.Add(row);
+            AddTipWarnings(line);
         }
 
         HasWarnings = Warnings.Count > 0;
@@ -1085,8 +1119,40 @@ public partial class PayRunModalsViewModel : ViewModelBase
         TotalWithheld = CurrencyService.Format(_draft.TotalWithheld);
         TotalEmployerShare = CurrencyService.Format(_draft.TotalEmployerShare);
         TotalCost = CurrencyService.Format(_draft.TotalCost);
+
+        // Cash tips are already in the employees' hands, so the total cost leaves them out and the caption says so.
+        TotalCostCaption = _draft.TotalCashTips > 0m
+            ? "Gross less cash tips, plus your share of taxes".Translate()
+            : "Gross plus your share of taxes".Translate();
         NetPayDueNote = "Due to your employees on {0}.".TranslateFormat($"{_draft.PayDate:d MMMM yyyy}");
         RemittanceDueNote = string.Empty;
+    }
+
+    /// <summary>Names the tax on tips this pay leaves short, drops, or gives up collecting.</summary>
+    private void AddTipWarnings(PayRunLine line)
+    {
+        List<UsTaxLine> taxes = line.Us?.Taxes ?? [];
+
+        string Named(Func<UsTaxLine, decimal> amount) => string.Join(", ",
+            taxes.Where(t => amount(t) > 0m).Select(t => $"{t.Name} {CurrencyService.Format(amount(t))}"));
+
+        if (Named(t => t.TipShortfall) is { Length: > 0 } shortfall)
+        {
+            Warnings.Add("{0}: not all the tax on tips could be taken from this pay ({1}). A later pay can collect it until {2}, and what is still short then goes on the W-2."
+                .TranslateFormat(line.EmployeeName, shortfall, $"{UsTips.CollectBy(_draft!.PayDate):d MMMM yyyy}"));
+        }
+
+        if (Named(t => t.Uncollected) is { Length: > 0 } uncollected)
+        {
+            Warnings.Add("{0}: some tax on tips couldn't be taken from this pay and won't be collected later ({1})."
+                .TranslateFormat(line.EmployeeName, uncollected));
+        }
+
+        if (Named(t => t.WrittenOff) is { Length: > 0 } writtenOff)
+        {
+            Warnings.Add("{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2."
+                .TranslateFormat(line.EmployeeName, writtenOff));
+        }
     }
 
     private static string DeductionName(UsDeductionKind kind) => kind switch
@@ -1295,7 +1361,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
     #endregion
 
-    private static decimal Parse(string text) =>
+    internal static decimal Parse(string text) =>
         decimal.TryParse(text, NumberStyles.Any, CultureInfo.CurrentCulture, out decimal d) ? d : 0m;
 }
 
@@ -1347,6 +1413,30 @@ public partial class PayRunAmountRow : ObservableObject
     [ObservableProperty]
     private string _sickHours = string.Empty;
 
+    /// <summary>Tips are typed only for an employee who gets them.</summary>
+    [ObservableProperty]
+    private bool _getsTips;
+
+    [ObservableProperty]
+    private string _cardTipsText = string.Empty;
+
+    [ObservableProperty]
+    private string _cashTipsText = string.Empty;
+
+    /// <summary>Tips paid out on this check.</summary>
+    public decimal CardTips
+    {
+        get => PayRunModalsViewModel.Parse(CardTipsText);
+        set => CardTipsText = value.ToString(CultureInfo.CurrentCulture);
+    }
+
+    /// <summary>Tips the employee already has in hand.</summary>
+    public decimal CashTips
+    {
+        get => PayRunModalsViewModel.Parse(CashTipsText);
+        set => CashTipsText = value.ToString(CultureInfo.CurrentCulture);
+    }
+
     [ObservableProperty]
     private string _rateNote = string.Empty;
 
@@ -1392,6 +1482,8 @@ public partial class PayRunAmountRow : ObservableObject
     partial void OnHoursChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnOvertimeHoursChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnSickHoursChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
+    partial void OnCardTipsTextChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
+    partial void OnCashTipsTextChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnBasePayChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnBonusChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnVacationPayChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);

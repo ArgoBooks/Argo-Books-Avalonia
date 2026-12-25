@@ -413,6 +413,19 @@
                                         <StackPanel Spacing="2"><CheckBox IsChecked="{Binding ExemptFromFuta, Mode=TwoWay}" Content="{loc:Loc 'Exempt from FUTA'}" /><TextBlock Text="{loc:Loc 'Leaves them out of your federal unemployment tax.'}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" /></StackPanel>
                                         <StackPanel Spacing="2"><CheckBox IsChecked="{Binding NonresidentAlien, Mode=TwoWay}" Content="{loc:Loc 'Nonresident alien'}" /><TextBlock Text="{loc:Loc 'Uses the special W-4 rules for nonresident aliens.'}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" /></StackPanel>
                                         <StackPanel Spacing="2"><CheckBox IsChecked="{Binding StatutoryEmployee, Mode=TwoWay}" Content="{loc:Loc 'Statutory employee'}" /><TextBlock Text="{loc:Loc 'Ticks box 13 on their W-2. Social Security and Medicare still apply.'}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" /></StackPanel>
+                                        <StackPanel Spacing="2"><CheckBox IsChecked="{Binding GetsTips, Mode=TwoWay}" Content="{loc:Loc 'Gets tips'}" /><TextBlock Text="{loc:Loc 'Lets you enter their card and cash tips on each pay run.'}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" /></StackPanel>
+                                        <StackPanel Spacing="6" Margin="28,0,0,0" IsVisible="{Binding GetsTips}">
+                                            <TextBlock Text="{loc:Loc 'Tipped job'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <ComboBox ItemsSource="{Binding TippedJobs}" SelectedItem="{Binding SelectedTippedJob, Mode=TwoWay}"
+                                                      PlaceholderText="{loc:Loc 'Choose a job'}" Classes="form-combobox" HorizontalAlignment="Stretch">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate DataType="vm:TippedJobOption">
+                                                        <TextBlock Text="{Binding Name}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <TextBlock TextWrapping="Wrap" Text="{Binding TippedJobError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding TippedJobError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
                                         <ItemsControl ItemsSource="{Binding ProgramExemptions}" IsVisible="{Binding HasProgramExemptions}">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
@@ -592,6 +605,35 @@
                                             <TextBox Grid.Column="2" Text="{Binding EarlierQualifiedOvertime, Mode=TwoWay}" Classes="form-input"
                                                      PlaceholderText="0.00" MaxLength="16" VerticalAlignment="Center" />
                                         </Grid>
+                                        <StackPanel Spacing="8" IsVisible="{Binding ShowEarlierTips}">
+                                            <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10">
+                                                <TextBlock Grid.Column="0" Text="{loc:Loc 'Tips reported (box 12 TP)'}" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBox Grid.Column="2" Text="{Binding EarlierTipsReported, Mode=TwoWay}" Classes="form-input"
+                                                         PlaceholderText="0.00" MaxLength="16" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10">
+                                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="{loc:Loc 'Social Security tips (box 7)'}" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{loc:Loc 'Leave these out of the Social Security taxable wages above, which match W-2 box 3.'}"
+                                                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+                                                <TextBox Grid.Column="2" Text="{Binding EarlierSocialSecurityTips, Mode=TwoWay}" Classes="form-input"
+                                                         PlaceholderText="0.00" MaxLength="16" VerticalAlignment="Center" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10">
+                                                <TextBlock Grid.Column="0" Text="{loc:Loc 'Uncollected Social Security on tips (code A)'}" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBox Grid.Column="2" Text="{Binding EarlierUncollectedSocialSecurity, Mode=TwoWay}" Classes="form-input"
+                                                         PlaceholderText="0.00" MaxLength="16" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,12,130" Margin="0,0,0,10">
+                                                <TextBlock Grid.Column="0" Text="{loc:Loc 'Uncollected Medicare on tips (code B)'}" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBox Grid.Column="2" Text="{Binding EarlierUncollectedMedicare, Mode=TwoWay}" Classes="form-input"
+                                                         PlaceholderText="0.00" MaxLength="16" />
+                                            </Grid>
+                                        </StackPanel>
                                     </StackPanel>
                                     <!-- The quarter's own part, which that quarter's returns report; the earlier quarters went on the returns of whoever ran payroll then. -->
                                     <StackPanel Spacing="8" IsVisible="{Binding ShowEarlierQuarter}">
@@ -606,6 +648,32 @@
                                             <TextBox Grid.Column="4" Text="{Binding EarlierQuarterGrossPay, Mode=TwoWay}" Classes="form-input"
                                                      PlaceholderText="0.00" MaxLength="16" />
                                         </Grid>
+                                        <StackPanel Spacing="8" IsVisible="{Binding ShowEarlierTips}">
+                                            <Grid ColumnDefinitions="*,12,130,12,130" Margin="0,0,0,10">
+                                                <TextBlock Grid.Column="0" Text="{loc:Loc 'Tips reported (box 12 TP)'}" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBox Grid.Column="4" Text="{Binding EarlierQuarterTipsReported, Mode=TwoWay}" Classes="form-input"
+                                                         PlaceholderText="0.00" MaxLength="16" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,12,130,12,130" Margin="0,0,0,10">
+                                                <TextBlock Grid.Column="0" Text="{loc:Loc 'Social Security tips (box 7)'}" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBox Grid.Column="4" Text="{Binding EarlierQuarterSocialSecurityTips, Mode=TwoWay}" Classes="form-input"
+                                                         PlaceholderText="0.00" MaxLength="16" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,12,130,12,130" Margin="0,0,0,10">
+                                                <TextBlock Grid.Column="0" Text="{loc:Loc 'Uncollected Social Security on tips (code A)'}" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBox Grid.Column="4" Text="{Binding EarlierQuarterUncollectedSocialSecurity, Mode=TwoWay}" Classes="form-input"
+                                                         PlaceholderText="0.00" MaxLength="16" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,12,130,12,130" Margin="0,0,0,10">
+                                                <TextBlock Grid.Column="0" Text="{loc:Loc 'Uncollected Medicare on tips (code B)'}" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBox Grid.Column="4" Text="{Binding EarlierQuarterUncollectedMedicare, Mode=TwoWay}" Classes="form-input"
+                                                         PlaceholderText="0.00" MaxLength="16" />
+                                            </Grid>
+                                        </StackPanel>
                                         <Grid ColumnDefinitions="*,12,130,12,130">
                                             <TextBlock Grid.Column="2" Text="{loc:Loc 'Taxable wages'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             <TextBlock Grid.Column="4" Text="{loc:Loc 'Withheld'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
