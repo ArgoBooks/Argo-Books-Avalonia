@@ -3841,5 +3841,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Tas, ko glabā šis tālrunis, ir aizslēgts ar atslēgu tālruņa drošajā krātuvē, tāpēc kopētā failā vai dublējumā nekas nav redzams.",
   "App lock adds Face ID or your passcode.": "Lietotnes bloķēšana pievieno Face ID vai piekļuves kodu.",
   "App lock adds Touch ID or your passcode.": "Lietotnes bloķēšana pievieno Touch ID vai piekļuves kodu.",
-  "App lock adds your passcode.": "Lietotnes bloķēšana pievieno piekļuves kodu."
+  "App lock adds your passcode.": "Lietotnes bloķēšana pievieno piekļuves kodu.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Padomi e-pastā, lai sāktu darbu. Atteikties var jebkurā laikā."
 }

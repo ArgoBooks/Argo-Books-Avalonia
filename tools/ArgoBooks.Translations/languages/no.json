@@ -4854,6 +4854,7 @@
   "str_timestamp": "Tidsstempel",
   "str_timezone": "Tidssone",
   "str_tippedjob": "Jobb med tips",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Tips på e-post for å komme i gang. Meld deg av når som helst.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Tips kan ikke være mer enn bruttolønnen, som inkluderer dem.",
   "str_tipsforbetterpredictions": "Tips for bedre prediksjoner",
   "str_tipspaidout": "Utbetalte tips",

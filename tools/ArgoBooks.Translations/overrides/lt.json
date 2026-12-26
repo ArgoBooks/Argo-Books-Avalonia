@@ -3836,5 +3836,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Tai, ką laiko šis telefonas, užrakinta raktu saugioje telefono saugykloje, todėl nukopijuotas failas ar atsarginė kopija nieko neparodo.",
   "App lock adds Face ID or your passcode.": "Programos užraktas prideda Face ID arba kodą.",
   "App lock adds Touch ID or your passcode.": "Programos užraktas prideda Touch ID arba kodą.",
-  "App lock adds your passcode.": "Programos užraktas prideda kodą."
+  "App lock adds your passcode.": "Programos užraktas prideda kodą.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Patarimai el. paštu, kaip pradėti. Atsisakyti galite bet kada."
 }

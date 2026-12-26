@@ -3845,5 +3845,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Tämän puhelimen tallentamat tiedot on lukittu avaimella puhelimen suojattuun tallennustilaan, joten kopioitu tiedosto tai varmuuskopio ei näytä mitään.",
   "App lock adds Face ID or your passcode.": "Sovelluslukitus lisää Face ID:n tai pääsykoodin.",
   "App lock adds Touch ID or your passcode.": "Sovelluslukitus lisää Touch ID:n tai pääsykoodin.",
-  "App lock adds your passcode.": "Sovelluslukitus lisää pääsykoodin."
+  "App lock adds your passcode.": "Sovelluslukitus lisää pääsykoodin.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Vinkkejä sähköpostitse alkuun pääsemiseksi. Voit perua tilauksen milloin tahansa."
 }

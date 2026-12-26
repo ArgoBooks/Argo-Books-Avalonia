@@ -4854,6 +4854,7 @@
   "str_timestamp": "タイムスタンプ",
   "str_timezone": "タイムゾーン",
   "str_tippedjob": "チップを受ける職務",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "使い始めに役立つヒントをメールでお届けします。配信はいつでも停止できます。",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "チップは、チップを含む総支給額を超えることはできません。",
   "str_tipsforbetterpredictions": "より良い予測のためのヒント",
   "str_tipspaidout": "支払ったチップ",

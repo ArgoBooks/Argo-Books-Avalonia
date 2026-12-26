@@ -3838,5 +3838,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Ono što ovaj telefon čuva zaključano je ključem u bezbednom skladištu telefona, pa kopirani fajl ili rezervna kopija ne prikazuju ništa.",
   "App lock adds Face ID or your passcode.": "Zaključavanje aplikacije dodaje Face ID ili šifru.",
   "App lock adds Touch ID or your passcode.": "Zaključavanje aplikacije dodaje Touch ID ili šifru.",
-  "App lock adds your passcode.": "Zaključavanje aplikacije dodaje šifru."
+  "App lock adds your passcode.": "Zaključavanje aplikacije dodaje šifru.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Савети путем е-поште за лакши почетак. Можете се одјавити у било ком тренутку."
 }

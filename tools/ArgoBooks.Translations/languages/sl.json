@@ -4854,6 +4854,7 @@
   "str_timestamp": "Časovni žig",
   "str_timezone": "Časovni pas",
   "str_tippedjob": "Delo z napitninami",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Nasveti po e-pošti za lažji začetek. Odjavite se lahko kadar koli.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Napitnine ne morejo biti višje od bruto plače, ki jih vključuje.",
   "str_tipsforbetterpredictions": "Nasveti za boljše napovedi",
   "str_tipspaidout": "Izplačane napitnine",

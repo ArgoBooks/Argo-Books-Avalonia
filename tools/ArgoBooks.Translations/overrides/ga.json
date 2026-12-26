@@ -3842,5 +3842,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Tá a gcoinníonn an fón seo faoi ghlas le heochair i stóras slán an fhóin, mar sin ní thaispeánann comhad cóipeáilte ná cúltaca aon rud.",
   "App lock adds Face ID or your passcode.": "Cuireann glas aipe Face ID nó do phaschód leis.",
   "App lock adds Touch ID or your passcode.": "Cuireann glas aipe Touch ID nó do phaschód leis.",
-  "App lock adds your passcode.": "Cuireann glas aipe do phaschód leis."
+  "App lock adds your passcode.": "Cuireann glas aipe do phaschód leis.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Leideanna ríomhphoist chun tosú. Is féidir díliostáil am ar bith."
 }

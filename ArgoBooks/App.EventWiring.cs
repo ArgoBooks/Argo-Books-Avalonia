@@ -693,6 +693,7 @@ public partial class App
                     await LoadRecentCompaniesAsync();
                     // Here, not on the wizard's button: a cancelled save dialog creates nothing.
                     _ = TelemetryManager?.TrackFeatureAsync(FeatureName.CompanyCreated);
+                    _ = OnboardingEmailService.SendAsync(args.Email, args.Country, LanguageService.Instance.CurrentIsoCode, ErrorLogger);
 
                     if (logoFailed)
                     {

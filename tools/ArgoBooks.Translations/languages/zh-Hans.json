@@ -4854,6 +4854,7 @@
   "str_timestamp": "时间戳",
   "str_timezone": "时区",
   "str_tippedjob": "收小费的工作",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "通过电子邮件发送入门提示。可随时退订。",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "小费不能超过包含小费在内的税前工资。",
   "str_tipsforbetterpredictions": "更好预测的建议",
   "str_tipspaidout": "已发放小费",

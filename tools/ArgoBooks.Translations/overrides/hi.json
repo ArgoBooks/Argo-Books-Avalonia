@@ -3845,5 +3845,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "यह फ़ोन जो रखता है वह फ़ोन के सुरक्षित स्टोरेज में एक चाबी से लॉक है, इसलिए कॉपी की गई फ़ाइल या बैकअप में कुछ नहीं दिखता।",
   "App lock adds Face ID or your passcode.": "ऐप लॉक Face ID या आपका पासकोड जोड़ता है।",
   "App lock adds Touch ID or your passcode.": "ऐप लॉक Touch ID या आपका पासकोड जोड़ता है।",
-  "App lock adds your passcode.": "ऐप लॉक आपका पासकोड जोड़ता है।"
+  "App lock adds your passcode.": "ऐप लॉक आपका पासकोड जोड़ता है।",
+  "Tips by email for getting set up. Unsubscribe any time.": "शुरुआत करने के लिए ईमेल पर सुझाव। कभी भी सदस्यता रद्द करें।"
 }

@@ -4854,6 +4854,7 @@
   "str_timestamp": "Laikspiedols",
   "str_timezone": "Laika josla",
   "str_tippedjob": "Darbs ar dzeramnaudu",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Padomi e-pastā, lai sāktu darbu. Atteikties var jebkurā laikā.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Dzeramnauda nevar būt lielāka par bruto algu, kurā tā ir iekļauta.",
   "str_tipsforbetterpredictions": "Padomi labākām prognozēm",
   "str_tipspaidout": "Izmaksātā dzeramnauda",

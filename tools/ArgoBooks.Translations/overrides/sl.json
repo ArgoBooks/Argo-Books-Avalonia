@@ -3841,5 +3841,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Kar hrani ta telefon, je zaklenjeno s ključem v varni shrambi telefona, zato kopirana datoteka ali varnostna kopija ne pokaže ničesar.",
   "App lock adds Face ID or your passcode.": "Zaklep aplikacije doda Face ID ali kodo.",
   "App lock adds Touch ID or your passcode.": "Zaklep aplikacije doda Touch ID ali kodo.",
-  "App lock adds your passcode.": "Zaklep aplikacije doda kodo."
+  "App lock adds your passcode.": "Zaklep aplikacije doda kodo.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Nasveti po e-pošti za lažji začetek. Odjavite se lahko kadar koli."
 }

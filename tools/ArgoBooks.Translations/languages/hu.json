@@ -4854,6 +4854,7 @@
   "str_timestamp": "Időbélyeg",
   "str_timezone": "Időzóna",
   "str_tippedjob": "Borravalós munkakör",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "E-mailes tippek a kezdéshez. Bármikor leiratkozhat.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "A borravaló nem lehet több a bruttó bérnél, amely tartalmazza azt.",
   "str_tipsforbetterpredictions": "Tippek jobb előrejelzésekhez",
   "str_tipspaidout": "Kifizetett borravaló",

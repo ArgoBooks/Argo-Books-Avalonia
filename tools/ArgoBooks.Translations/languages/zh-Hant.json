@@ -4854,6 +4854,7 @@
   "str_timestamp": "時間戳記",
   "str_timezone": "時區",
   "str_tippedjob": "收取小費的工作",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "透過電子郵件寄送入門提示。可隨時取消訂閱。",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "小費不能超過已包含小費的薪資總額。",
   "str_tipsforbetterpredictions": "更好預測的建議",
   "str_tipspaidout": "已發放小費",

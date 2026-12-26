@@ -4854,6 +4854,7 @@
   "str_timestamp": "Zeitstempel",
   "str_timezone": "Zeitzone",
   "str_tippedjob": "Trinkgeldberuf",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Tipps per E-Mail für den Einstieg. Jederzeit abbestellbar.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Das Trinkgeld kann nicht höher sein als der Bruttolohn, in dem es enthalten ist.",
   "str_tipsforbetterpredictions": "Tipps für bessere Vorhersagen",
   "str_tipspaidout": "Ausgezahlte Trinkgelder",

@@ -4854,6 +4854,7 @@
   "str_timestamp": "Horodatage",
   "str_timezone": "Fuseau horaire",
   "str_tippedjob": "Emploi à pourboires",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Conseils par courriel pour bien démarrer. Désabonnement possible à tout moment.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Les pourboires ne peuvent pas dépasser le salaire brut, qui les inclut.",
   "str_tipsforbetterpredictions": "Conseils pour de meilleures prédictions",
   "str_tipspaidout": "Pourboires versés",

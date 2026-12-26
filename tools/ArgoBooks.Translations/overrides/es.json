@@ -3846,5 +3846,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Lo que guarda este teléfono está cifrado con una clave en el almacenamiento seguro del teléfono, así que un archivo copiado o una copia de seguridad no muestran nada.",
   "App lock adds Face ID or your passcode.": "El bloqueo de la app añade Face ID o tu código.",
   "App lock adds Touch ID or your passcode.": "El bloqueo de la app añade Touch ID o tu código.",
-  "App lock adds your passcode.": "El bloqueo de la app añade tu código."
+  "App lock adds your passcode.": "El bloqueo de la app añade tu código.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Consejos por correo electrónico para empezar. Puedes darte de baja cuando quieras."
 }

@@ -4854,6 +4854,7 @@
   "str_timestamp": "Timestamp",
   "str_timezone": "Time Zone",
   "str_tippedjob": "Tipped job",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Mga tip sa email para makapagsimula. Puwedeng mag-unsubscribe anumang oras.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Hindi puwedeng mas malaki ang mga tip kaysa sa gross na sahod, na kasama na ang mga ito.",
   "str_tipsforbetterpredictions": "Mga Tip para sa Mas Magandang Prediksyon",
   "str_tipspaidout": "Mga tip na naibayad",

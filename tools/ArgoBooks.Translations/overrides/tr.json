@@ -4423,5 +4423,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Bu telefonun sakladıkları, telefonun güvenli depolamasındaki bir anahtarla kilitlidir; kopyalanan bir dosya veya yedek hiçbir şey göstermez.",
   "App lock adds Face ID or your passcode.": "Uygulama kilidi Face ID'yi veya parolanızı ekler.",
   "App lock adds Touch ID or your passcode.": "Uygulama kilidi Touch ID'yi veya parolanızı ekler.",
-  "App lock adds your passcode.": "Uygulama kilidi parolanızı ekler."
+  "App lock adds your passcode.": "Uygulama kilidi parolanızı ekler.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Başlamanıza yardımcı olacak ipuçları e-postayla gelir. İstediğiniz zaman abonelikten çıkabilirsiniz."
 }

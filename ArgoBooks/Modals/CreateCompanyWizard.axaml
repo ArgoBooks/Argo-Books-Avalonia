@@ -454,6 +454,31 @@
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
+
+                            <!-- Optional email for setup tips -->
+                            <Border Background="{DynamicResource SurfaceAltBrush}"
+                                    CornerRadius="8"
+                                    Padding="16">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{loc:Loc Email}"
+                                               FontSize="13"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBox Text="{Binding Email, Mode=TwoWay}"
+                                             Classes="form-input"
+                                             PlaceholderText="{loc:Loc 'Optional'}"
+                                             MaxLength="254" />
+                                    <TextBlock Text="{loc:Loc 'Tips by email for getting set up. Unsubscribe any time.'}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{Binding EmailError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding EmailError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>

@@ -4854,6 +4854,7 @@
   "str_timestamp": "Часова мітка",
   "str_timezone": "Часовий пояс",
   "str_tippedjob": "Робота з чайовими",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Поради електронною поштою, щоб почати роботу. Відписатися можна будь-коли.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Чайові не можуть перевищувати валову оплату, яка їх включає.",
   "str_tipsforbetterpredictions": "Поради для кращих прогнозів",
   "str_tipspaidout": "Виплачені чайові",

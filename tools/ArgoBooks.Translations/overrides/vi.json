@@ -4414,5 +4414,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Những gì điện thoại này lưu được khóa bằng một khóa trong bộ nhớ bảo mật của điện thoại, nên tệp sao chép hay bản sao lưu sẽ không hiển thị gì.",
   "App lock adds Face ID or your passcode.": "Khóa ứng dụng thêm Face ID hoặc mật mã của bạn.",
   "App lock adds Touch ID or your passcode.": "Khóa ứng dụng thêm Touch ID hoặc mật mã của bạn.",
-  "App lock adds your passcode.": "Khóa ứng dụng thêm mật mã của bạn."
+  "App lock adds your passcode.": "Khóa ứng dụng thêm mật mã của bạn.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Mẹo qua email để bắt đầu sử dụng. Hủy đăng ký bất cứ lúc nào."
 }

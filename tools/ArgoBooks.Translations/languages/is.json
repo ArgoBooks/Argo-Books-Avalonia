@@ -4854,6 +4854,7 @@
   "str_timestamp": "Tímastimpill",
   "str_timezone": "Tímabelti",
   "str_tippedjob": "Þjórfjárstarf",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Ráð í tölvupósti til að koma þér af stað. Hægt er að afskrá sig hvenær sem er.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Þjórfé getur ekki verið hærra en brúttólaunin, sem innihalda það.",
   "str_tipsforbetterpredictions": "Ráð fyrir betri spár",
   "str_tipspaidout": "Greitt þjórfé",

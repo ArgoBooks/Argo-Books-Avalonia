@@ -3846,5 +3846,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Amit ez a telefon tárol, azt a telefon biztonságos tárolójában lévő kulcs zárja le, így egy lemásolt fájl vagy biztonsági mentés semmit sem mutat.",
   "App lock adds Face ID or your passcode.": "Az alkalmazászár ehhez hozzáadja a Face ID-t vagy a jelkódot.",
   "App lock adds Touch ID or your passcode.": "Az alkalmazászár ehhez hozzáadja a Touch ID-t vagy a jelkódot.",
-  "App lock adds your passcode.": "Az alkalmazászár ehhez hozzáadja a jelkódot."
+  "App lock adds your passcode.": "Az alkalmazászár ehhez hozzáadja a jelkódot.",
+  "Tips by email for getting set up. Unsubscribe any time.": "E-mailes tippek a kezdéshez. Bármikor leiratkozhat."
 }

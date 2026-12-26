@@ -3842,5 +3842,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "To, čo tento telefón uchováva, je zamknuté kľúčom v zabezpečenom úložisku telefónu, takže skopírovaný súbor ani záloha nič neukážu.",
   "App lock adds Face ID or your passcode.": "Zámok aplikácie pridáva Face ID alebo kód.",
   "App lock adds Touch ID or your passcode.": "Zámok aplikácie pridáva Touch ID alebo kód.",
-  "App lock adds your passcode.": "Zámok aplikácie pridáva kód."
+  "App lock adds your passcode.": "Zámok aplikácie pridáva kód.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Tipy e-mailom, ako začať. Odhlásiť sa môžete kedykoľvek."
 }

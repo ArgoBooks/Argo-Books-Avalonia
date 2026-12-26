@@ -3844,5 +3844,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Það sem þessi sími geymir er læst með lykli í öruggri geymslu símans, svo afrituð skrá eða öryggisafrit sýnir ekkert.",
   "App lock adds Face ID or your passcode.": "Forritalás bætir við Face ID eða aðgangskóða.",
   "App lock adds Touch ID or your passcode.": "Forritalás bætir við Touch ID eða aðgangskóða.",
-  "App lock adds your passcode.": "Forritalás bætir við aðgangskóða."
+  "App lock adds your passcode.": "Forritalás bætir við aðgangskóða.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Ráð í tölvupósti til að koma þér af stað. Hægt er að afskrá sig hvenær sem er."
 }

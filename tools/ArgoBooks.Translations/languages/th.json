@@ -4854,6 +4854,7 @@
   "str_timestamp": "การประทับเวลา",
   "str_timezone": "เขตเวลา",
   "str_tippedjob": "งานที่ได้รับทิป",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "เคล็ดลับทางอีเมลเพื่อช่วยให้เริ่มต้นใช้งาน ยกเลิกการรับข่าวสารได้ทุกเมื่อ",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "ทิปต้องไม่เกินค่าจ้างก่อนหัก ซึ่งรวมทิปไว้แล้ว",
   "str_tipsforbetterpredictions": "เคล็ดลับการทํานายที่ดีขึ้น",
   "str_tipspaidout": "ทิปที่จ่ายออก",

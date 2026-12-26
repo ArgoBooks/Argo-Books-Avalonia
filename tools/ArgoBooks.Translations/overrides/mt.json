@@ -3832,5 +3832,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Dak li jżomm dan it-telefon huwa msakkar b'ċavetta fil-ħażna sigura tat-telefon, għalhekk fajl ikkupjat jew backup ma juri xejn.",
   "App lock adds Face ID or your passcode.": "Is-serratura tal-app iżżid Face ID jew il-kodiċi tiegħek.",
   "App lock adds Touch ID or your passcode.": "Is-serratura tal-app iżżid Touch ID jew il-kodiċi tiegħek.",
-  "App lock adds your passcode.": "Is-serratura tal-app iżżid il-kodiċi tiegħek."
+  "App lock adds your passcode.": "Is-serratura tal-app iżżid il-kodiċi tiegħek.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Pariri bl-email biex tibda. Tista' tħassar l-abbonament meta trid."
 }

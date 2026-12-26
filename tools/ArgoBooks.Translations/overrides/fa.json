@@ -3840,5 +3840,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "آنچه این تلفن نگه می‌دارد با کلیدی در فضای امن تلفن قفل شده است، پس فایل کپی‌شده یا پشتیبان چیزی نشان نمی‌دهد.",
   "App lock adds Face ID or your passcode.": "قفل برنامه Face ID یا کد عبور شما را اضافه می‌کند.",
   "App lock adds Touch ID or your passcode.": "قفل برنامه Touch ID یا کد عبور شما را اضافه می‌کند.",
-  "App lock adds your passcode.": "قفل برنامه کد عبور شما را اضافه می‌کند."
+  "App lock adds your passcode.": "قفل برنامه کد عبور شما را اضافه می‌کند.",
+  "Tips by email for getting set up. Unsubscribe any time.": "نکته‌هایی از طریق ایمیل برای شروع کار. هر زمان خواستید می‌توانید لغو اشتراک کنید."
 }

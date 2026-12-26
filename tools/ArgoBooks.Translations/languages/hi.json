@@ -4854,6 +4854,7 @@
   "str_timestamp": "टाइमस्टैम्प",
   "str_timezone": "समय क्षेत्र",
   "str_tippedjob": "टिप वाला काम",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "शुरुआत करने के लिए ईमेल पर सुझाव। कभी भी सदस्यता रद्द करें।",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "टिप सकल वेतन से ज़्यादा नहीं हो सकती, क्योंकि सकल वेतन में वे शामिल हैं।",
   "str_tipsforbetterpredictions": "बेहतर भविष्यवाणियों के लिए युक्तियाँ",
   "str_tipspaidout": "भुगतान की गई टिप",

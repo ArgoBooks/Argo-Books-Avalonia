@@ -4854,6 +4854,7 @@
   "str_timestamp": "টাইমস্ট্যাম্প",
   "str_timezone": "সময় অঞ্চল",
   "str_tippedjob": "টিপসযুক্ত কাজ",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "শুরু করতে সাহায্যের জন্য ইমেলে টিপস। যেকোনো সময় আনসাবস্ক্রাইব করতে পারবেন।",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "টিপস মোট বেতনের চেয়ে বেশি হতে পারে না, কারণ মোট বেতনে টিপস অন্তর্ভুক্ত।",
   "str_tipsforbetterpredictions": "আরও ভাল ভবিষ্যদ্বাণীর জন্য টিপস",
   "str_tipspaidout": "প্রদত্ত টিপস",

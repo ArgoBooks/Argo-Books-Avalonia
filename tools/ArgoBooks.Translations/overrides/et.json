@@ -3843,5 +3843,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Mida see telefon hoiab, on lukustatud võtmega telefoni turvalises salvestusruumis, seega kopeeritud fail või varukoopia ei näita midagi.",
   "App lock adds Face ID or your passcode.": "Rakenduse lukk lisab Face ID või pääsukoodi.",
   "App lock adds Touch ID or your passcode.": "Rakenduse lukk lisab Touch ID või pääsukoodi.",
-  "App lock adds your passcode.": "Rakenduse lukk lisab pääsukoodi."
+  "App lock adds your passcode.": "Rakenduse lukk lisab pääsukoodi.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Nõuanded e-posti teel alustamiseks. Loobuda saab igal ajal."
 }

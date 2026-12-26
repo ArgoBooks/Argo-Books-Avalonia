@@ -4854,6 +4854,7 @@
   "str_timestamp": "Timestamp",
   "str_timezone": "Fuso orario",
   "str_tippedjob": "Lavoro con mance",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Consigli via email per iniziare. Puoi annullare l'iscrizione in qualsiasi momento.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Le mance non possono superare la retribuzione lorda, che le include.",
   "str_tipsforbetterpredictions": "Consigli per previsioni migliori",
   "str_tipspaidout": "Mance erogate",

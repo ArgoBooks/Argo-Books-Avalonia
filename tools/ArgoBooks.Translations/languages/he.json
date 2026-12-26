@@ -4854,6 +4854,7 @@
   "str_timestamp": "חותמת זמן",
   "str_timezone": "אזור זמן",
   "str_tippedjob": "תפקיד עם טיפים",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "טיפים במייל לתחילת העבודה. אפשר לבטל את המינוי בכל עת.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "טיפים לא יכולים להיות גבוהים מהשכר ברוטו, שכולל אותם.",
   "str_tipsforbetterpredictions": "טיפים לחיזוי טוב יותר",
   "str_tipspaidout": "טיפים ששולמו",

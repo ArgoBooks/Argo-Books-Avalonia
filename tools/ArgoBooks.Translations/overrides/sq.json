@@ -3843,5 +3843,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Ajo që mban ky telefon kyçet me një çelës në hapësirën e sigurt të telefonit, prandaj një skedar i kopjuar ose kopje rezervë nuk shfaq asgjë.",
   "App lock adds Face ID or your passcode.": "Kyçja e aplikacionit shton Face ID ose kodkalimin.",
   "App lock adds Touch ID or your passcode.": "Kyçja e aplikacionit shton Touch ID ose kodkalimin.",
-  "App lock adds your passcode.": "Kyçja e aplikacionit shton kodkalimin."
+  "App lock adds your passcode.": "Kyçja e aplikacionit shton kodkalimin.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Këshilla me email për t'ia nisur. Mund të çregjistroheni në çdo kohë."
 }

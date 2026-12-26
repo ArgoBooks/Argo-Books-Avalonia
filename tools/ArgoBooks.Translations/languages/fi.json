@@ -4854,6 +4854,7 @@
   "str_timestamp": "Aikaleima",
   "str_timezone": "Aikavyöhyke",
   "str_tippedjob": "Tippityö",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Vinkkejä sähköpostitse alkuun pääsemiseksi. Voit perua tilauksen milloin tahansa.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Tipit eivät voi olla suuremmat kuin bruttopalkka, johon ne sisältyvät.",
   "str_tipsforbetterpredictions": "Vinkkejä parempiin ennusteisiin",
   "str_tipspaidout": "Maksetut tipit",

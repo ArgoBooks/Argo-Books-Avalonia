@@ -3839,5 +3839,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "这部手机保存的内容使用手机安全存储中的密钥加密，因此复制的文件或备份看不到任何内容。",
   "App lock adds Face ID or your passcode.": "应用锁会再加上你的面容 ID 或密码。",
   "App lock adds Touch ID or your passcode.": "应用锁会再加上你的触控 ID 或密码。",
-  "App lock adds your passcode.": "应用锁会再加上你的密码。"
+  "App lock adds your passcode.": "应用锁会再加上你的密码。",
+  "Tips by email for getting set up. Unsubscribe any time.": "通过电子邮件发送入门提示。可随时退订。"
 }

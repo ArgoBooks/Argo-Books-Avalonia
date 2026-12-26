@@ -4854,6 +4854,7 @@
   "str_timestamp": "Timestamp",
   "str_timezone": "Time Zone",
   "str_tippedjob": "Tipped job",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Tips by email for getting set up. Unsubscribe any time.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Tips can't be more than the gross pay, which includes them.",
   "str_tipsforbetterpredictions": "Tips for Better Predictions",
   "str_tipspaidout": "Tips paid out",

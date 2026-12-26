@@ -4854,6 +4854,7 @@
   "str_timestamp": "Ajatempel",
   "str_timezone": "Ajavöönd",
   "str_tippedjob": "Jootrahaga amet",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Nõuanded e-posti teel alustamiseks. Loobuda saab igal ajal.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Jootraha ei saa olla suurem kui brutopalk, mis selle sisaldab.",
   "str_tipsforbetterpredictions": "Nõuanded paremate ennustuste jaoks",
   "str_tipspaidout": "Välja makstud jootraha",

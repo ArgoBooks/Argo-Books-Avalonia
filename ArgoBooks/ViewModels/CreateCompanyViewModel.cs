@@ -205,6 +205,15 @@ public partial class CreateCompanyViewModel : ViewModelBase
 
     public bool ShowPasswordRequirementError => PasswordRequirementError != null;
 
+    /// <summary>Optional address for setup tips by email. Sent to the website once and never saved.</summary>
+    [ObservableProperty]
+    private string _email = "";
+
+    [ObservableProperty]
+    private string? _emailError;
+
+    partial void OnEmailChanged(string value) => EmailError = null;
+
     #endregion
 
     #region Validation
@@ -235,6 +244,7 @@ public partial class CreateCompanyViewModel : ViewModelBase
         EnablePassword ||
         !string.IsNullOrEmpty(Password) ||
         !string.IsNullOrEmpty(ConfirmPassword) ||
+        !string.IsNullOrWhiteSpace(Email) ||
         HasLogo;
 
     #endregion
@@ -372,6 +382,13 @@ public partial class CreateCompanyViewModel : ViewModelBase
             return;
         }
 
+        var email = Email.Trim();
+        if (email.Length > 0 && !Core.Services.OnboardingEmailService.ShouldSend(email))
+        {
+            EmailError = "Please enter a valid email address.".Translate();
+            return;
+        }
+
         var args = new CompanyCreatedEventArgs
         {
             CompanyName = CompanyName!.Trim(),
@@ -383,6 +400,7 @@ public partial class CreateCompanyViewModel : ViewModelBase
             Password = EnablePassword ? Password : null,
             LogoPath = LogoPath,
             OpeningBalance = openingBalance,
+            Email = email.Length > 0 ? email : null,
             SalesTaxRegistrations = SuggestedRegistrations.Where(r => r.IsIncluded).Select(r => r.Registration).ToList()
         };
 
@@ -437,6 +455,8 @@ public partial class CreateCompanyViewModel : ViewModelBase
         LogoSource = null;
         LogoPath = null;
         HasLogo = false;
+        Email = "";
+        EmailError = null;
         UpdateStepProperties();
     }
 
@@ -548,5 +568,6 @@ public class CompanyCreatedEventArgs : EventArgs
     public string? Password { get; init; }
     public string? LogoPath { get; init; }
     public Core.Models.OpeningBalance? OpeningBalance { get; init; }
+    public string? Email { get; init; }
     public List<TaxRegistration> SalesTaxRegistrations { get; init; } = [];
 }

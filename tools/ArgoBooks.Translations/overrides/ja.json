@@ -3842,5 +3842,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "このスマートフォンに保存されるデータは、スマートフォンの安全な保管領域にある鍵でロックされているため、コピーしたファイルやバックアップからは何も見えません。",
   "App lock adds Face ID or your passcode.": "アプリロックでは Face ID やパスコードも加わります。",
   "App lock adds Touch ID or your passcode.": "アプリロックでは Touch ID やパスコードも加わります。",
-  "App lock adds your passcode.": "アプリロックではパスコードも加わります。"
+  "App lock adds your passcode.": "アプリロックではパスコードも加わります。",
+  "Tips by email for getting set up. Unsubscribe any time.": "使い始めに役立つヒントをメールでお届けします。配信はいつでも停止できます。"
 }

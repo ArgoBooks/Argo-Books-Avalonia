@@ -3845,5 +3845,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "El que conserva aquest telèfon està tancat amb una clau a l'emmagatzematge segur del telèfon, així que un fitxer copiat o una còpia de seguretat no mostra res.",
   "App lock adds Face ID or your passcode.": "El bloqueig de l'app hi afegeix Face ID o el codi.",
   "App lock adds Touch ID or your passcode.": "El bloqueig de l'app hi afegeix Touch ID o el codi.",
-  "App lock adds your passcode.": "El bloqueig de l'app hi afegeix el codi."
+  "App lock adds your passcode.": "El bloqueig de l'app hi afegeix el codi.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Consells per correu electrònic per començar. Pots donar-te de baixa quan vulguis."
 }

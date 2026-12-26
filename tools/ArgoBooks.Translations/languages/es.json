@@ -4854,6 +4854,7 @@
   "str_timestamp": "Marca temporal",
   "str_timezone": "Huso horario",
   "str_tippedjob": "Puesto con propinas",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Consejos por correo electrónico para empezar. Puedes darte de baja cuando quieras.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Las propinas no pueden superar el salario bruto, que ya las incluye.",
   "str_tipsforbetterpredictions": "Consejos para mejores predicciones",
   "str_tipspaidout": "Propinas pagadas",

@@ -3840,5 +3840,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Ό,τι κρατά αυτό το τηλέφωνο είναι κλειδωμένο με κλειδί στον ασφαλή χώρο αποθήκευσης του τηλεφώνου, οπότε ένα αντιγραμμένο αρχείο ή αντίγραφο ασφαλείας δεν δείχνει τίποτα.",
   "App lock adds Face ID or your passcode.": "Το κλείδωμα εφαρμογής προσθέτει το Face ID ή τον κωδικό σας.",
   "App lock adds Touch ID or your passcode.": "Το κλείδωμα εφαρμογής προσθέτει το Touch ID ή τον κωδικό σας.",
-  "App lock adds your passcode.": "Το κλείδωμα εφαρμογής προσθέτει τον κωδικό σας."
+  "App lock adds your passcode.": "Το κλείδωμα εφαρμογής προσθέτει τον κωδικό σας.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Συμβουλές μέσω email για να ξεκινήσετε. Διαγραφή οποιαδήποτε στιγμή."
 }

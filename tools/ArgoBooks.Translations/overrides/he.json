@@ -3838,5 +3838,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "מה שהטלפון הזה שומר נעול במפתח באחסון המאובטח של הטלפון, כך שקובץ מועתק או גיבוי לא מציגים כלום.",
   "App lock adds Face ID or your passcode.": "נעילת האפליקציה מוסיפה Face ID או קוד.",
   "App lock adds Touch ID or your passcode.": "נעילת האפליקציה מוסיפה Touch ID או קוד.",
-  "App lock adds your passcode.": "נעילת האפליקציה מוסיפה קוד."
+  "App lock adds your passcode.": "נעילת האפליקציה מוסיפה קוד.",
+  "Tips by email for getting set up. Unsubscribe any time.": "טיפים במייל לתחילת העבודה. אפשר לבטל את המינוי בכל עת."
 }

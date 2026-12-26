@@ -3841,5 +3841,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "ما يحتفظ به هذا الهاتف مقفل بمفتاح في التخزين الآمن للهاتف، لذا لا يُظهر ملف منسوخ أو نسخة احتياطية أي شيء.",
   "App lock adds Face ID or your passcode.": "يضيف قفل التطبيق Face ID أو رمز الدخول.",
   "App lock adds Touch ID or your passcode.": "يضيف قفل التطبيق Touch ID أو رمز الدخول.",
-  "App lock adds your passcode.": "يضيف قفل التطبيق رمز الدخول."
+  "App lock adds your passcode.": "يضيف قفل التطبيق رمز الدخول.",
+  "Tips by email for getting set up. Unsubscribe any time.": "نصائح عبر البريد الإلكتروني لمساعدتك على البدء. يمكنك إلغاء الاشتراك في أي وقت."
 }

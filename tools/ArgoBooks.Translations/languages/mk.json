@@ -4854,6 +4854,7 @@
   "str_timestamp": "Временска ознака",
   "str_timezone": "Временска зона",
   "str_tippedjob": "Работа со бакшиш",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Совети по е-пошта за да започнете. Можете да се отпишете во секое време.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Бакшишот не може да биде поголем од бруто платата, која го вклучува.",
   "str_tipsforbetterpredictions": "Совети за подобри предвидувања",
   "str_tipspaidout": "Исплатен бакшиш",

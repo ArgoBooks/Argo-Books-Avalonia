@@ -3844,5 +3844,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Данные на этом телефоне защищены ключом в защищенном хранилище телефона, поэтому скопированный файл или резервная копия ничего не покажут.",
   "App lock adds Face ID or your passcode.": "Блокировка приложения добавляет Face ID или код-пароль.",
   "App lock adds Touch ID or your passcode.": "Блокировка приложения добавляет Touch ID или код-пароль.",
-  "App lock adds your passcode.": "Блокировка приложения добавляет код-пароль."
+  "App lock adds your passcode.": "Блокировка приложения добавляет код-пароль.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Советы по электронной почте, чтобы начать работу. Отписаться можно в любой момент."
 }

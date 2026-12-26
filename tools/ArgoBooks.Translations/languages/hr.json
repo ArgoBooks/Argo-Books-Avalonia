@@ -4854,6 +4854,7 @@
   "str_timestamp": "Vremenska oznaka",
   "str_timezone": "Vremenska zona",
   "str_tippedjob": "Posao s napojnicama",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Savjeti e-poštom za lakši početak. Odjavite se bilo kada.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Napojnice ne mogu biti veće od bruto plaće, koja ih uključuje.",
   "str_tipsforbetterpredictions": "Savjeti za bolja predviđanja",
   "str_tipspaidout": "Isplaćene napojnice",

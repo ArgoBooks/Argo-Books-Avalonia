@@ -4854,6 +4854,7 @@
   "str_timestamp": "Временная метка",
   "str_timezone": "Часовой пояс",
   "str_tippedjob": "Работа с чаевыми",
+  "str_tipsbyemailforgettingsetupunsubscribeanytime": "Советы по электронной почте, чтобы начать работу. Отписаться можно в любой момент.",
   "str_tipscantbemorethanthegrosspaywhichincludesthem": "Чаевые не могут превышать оплату брутто, в которую они входят.",
   "str_tipsforbetterpredictions": "Советы для более точных прогнозов",
   "str_tipspaidout": "Выплаченные чаевые",

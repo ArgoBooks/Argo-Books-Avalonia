@@ -3841,5 +3841,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Wat deze telefoon bewaart, is vergrendeld met een sleutel in de beveiligde opslag van de telefoon, dus een gekopieerd bestand of back-up laat niets zien.",
   "App lock adds Face ID or your passcode.": "App-vergrendeling voegt Face ID of je toegangscode toe.",
   "App lock adds Touch ID or your passcode.": "App-vergrendeling voegt Touch ID of je toegangscode toe.",
-  "App lock adds your passcode.": "App-vergrendeling voegt je toegangscode toe."
+  "App lock adds your passcode.": "App-vergrendeling voegt je toegangscode toe.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Tips per e-mail om aan de slag te gaan. Je kunt je altijd afmelden."
 }

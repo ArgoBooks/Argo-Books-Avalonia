@@ -3840,5 +3840,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "這支手機保存的內容使用手機安全儲存空間中的金鑰加密，因此複製的檔案或備份看不到任何內容。",
   "App lock adds Face ID or your passcode.": "App 鎖定會再加上你的 Face ID 或密碼。",
   "App lock adds Touch ID or your passcode.": "App 鎖定會再加上你的 Touch ID 或密碼。",
-  "App lock adds your passcode.": "App 鎖定會再加上你的密碼。"
+  "App lock adds your passcode.": "App 鎖定會再加上你的密碼。",
+  "Tips by email for getting set up. Unsubscribe any time.": "透過電子郵件寄送入門提示。可隨時取消訂閱。"
 }

@@ -4418,5 +4418,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Дані на цьому телефоні зашифровано ключем у захищеному сховищі телефона, тож скопійований файл чи резервна копія нічого не покажуть.",
   "App lock adds Face ID or your passcode.": "Блокування застосунку додає Face ID або код допуску.",
   "App lock adds Touch ID or your passcode.": "Блокування застосунку додає Touch ID або код допуску.",
-  "App lock adds your passcode.": "Блокування застосунку додає код допуску."
+  "App lock adds your passcode.": "Блокування застосунку додає код допуску.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Поради електронною поштою, щоб почати роботу. Відписатися можна будь-коли."
 }

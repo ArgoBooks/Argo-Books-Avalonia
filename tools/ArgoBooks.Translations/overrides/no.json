@@ -3840,5 +3840,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Det denne telefonen lagrer, er låst med en nøkkel i telefonens sikre lagring, så en kopiert fil eller sikkerhetskopi viser ingenting.",
   "App lock adds Face ID or your passcode.": "Applås legger til Face ID eller kode.",
   "App lock adds Touch ID or your passcode.": "Applås legger til Touch ID eller kode.",
-  "App lock adds your passcode.": "Applås legger til kode."
+  "App lock adds your passcode.": "Applås legger til kode.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Tips på e-post for å komme i gang. Meld deg av når som helst."
 }

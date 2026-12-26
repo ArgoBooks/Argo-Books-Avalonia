@@ -3842,5 +3842,6 @@
   "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Ce păstrează acest telefon este blocat cu o cheie în spațiul de stocare securizat al telefonului, așa că un fișier copiat sau o copie de rezervă nu arată nimic.",
   "App lock adds Face ID or your passcode.": "Blocarea aplicației adaugă Face ID sau codul de acces.",
   "App lock adds Touch ID or your passcode.": "Blocarea aplicației adaugă Touch ID sau codul de acces.",
-  "App lock adds your passcode.": "Blocarea aplicației adaugă codul de acces."
+  "App lock adds your passcode.": "Blocarea aplicației adaugă codul de acces.",
+  "Tips by email for getting set up. Unsubscribe any time.": "Sfaturi prin e-mail pentru a începe. Vă puteți dezabona oricând."
 }
