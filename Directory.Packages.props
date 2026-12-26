@@ -29,6 +29,9 @@
     <PackageVersion Include="Xamarin.AndroidX.Lifecycle.ViewModelSavedState.Android" Version="2.11.0.1" />
     <PackageVersion Include="Xamarin.AndroidX.Lifecycle.Common.Jvm" Version="2.11.0.1" />
 
+    <!-- iPhone head -->
+    <PackageVersion Include="Avalonia.iOS" Version="12.2.2" />
+
     <!-- Must match what Avalonia.FreeDesktop was compiled against or the connection fails to bind at runtime. Recheck on every upgrade. -->
     <PackageVersion Include="Tmds.DBus.Protocol" Version="0.94.1" />
 
