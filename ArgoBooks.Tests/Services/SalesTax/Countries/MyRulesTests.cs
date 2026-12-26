@@ -155,12 +155,13 @@ public class MyRulesTests
         Assert.True(method.CashBasisAllowed);
     }
 
-    [Fact(DisplayName = "Thresholds: Sales Tax FAQ RM500,000; Registering Business page RM500,000 and Group B food and drink RM1,500,000")]
+    [Fact(DisplayName = "Thresholds: Sales Tax FAQ RM500,000; Registering Business page RM500,000, food and drink RM1,500,000; Service Tax FAQ from 1 July 2025: construction and healthcare RM1,500,000, rental, beauty and financial RM500,000")]
     public void Thresholds()
     {
-        Assert.Equal(3, Rules.Thresholds.Count);
-        Assert.Equal(2, Rules.Thresholds.Count(t => t.Amount == 500000m && t.Currency == "MYR" && t.Basis == ThresholdRule.Previous12Months));
-        Assert.Single(Rules.Thresholds, t => t.Amount == 1500000m && t.Currency == "MYR" && t.Basis == ThresholdRule.Previous12Months);
+        Assert.Equal(5, Rules.Thresholds.Count);
+        Assert.Equal(3, Rules.Thresholds.Count(t => t.Amount == 500000m && t.Currency == "MYR" && t.Basis == ThresholdRule.Previous12Months));
+        Assert.Equal(2, Rules.Thresholds.Count(t => t.Amount == 1500000m && t.Currency == "MYR" && t.Basis == ThresholdRule.Previous12Months));
+        Assert.Contains(Rules.Thresholds, t => t.Amount == 1500000m && t.Text.Contains("Construction"));
         Assert.All(Rules.Thresholds, t => Assert.Equal("my-rmcd", t.AgencyId));
     }
 

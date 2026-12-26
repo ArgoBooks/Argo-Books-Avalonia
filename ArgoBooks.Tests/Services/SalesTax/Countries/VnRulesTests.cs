@@ -58,6 +58,11 @@ public class VnRulesTests
 
     // Footnote 5 to Art 9.3: Resolution 204/2025/QH15 gives 8% from 1 Jul 2025 to 31 Dec 2026; Decrees 94/2023, 72/2024 and 180/2024 gave 8% from 1 Jan 2024 to 30 Jun 2025.
     [Theory]
+    [InlineData(2022, 2, 1, "8")]
+    [InlineData(2022, 12, 31, "8")]
+    [InlineData(2023, 1, 1, "10")]
+    [InlineData(2023, 6, 30, "10")]
+    [InlineData(2023, 7, 1, "8")]
     [InlineData(2024, 1, 1, "8")]
     [InlineData(2025, 6, 30, "8")]
     [InlineData(2025, 7, 1, "8")]

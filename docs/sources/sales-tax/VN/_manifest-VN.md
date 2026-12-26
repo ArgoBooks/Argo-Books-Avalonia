@@ -25,3 +25,10 @@ Added 2026-12-22 (scanned signed PDFs; the passages used are transcribed in the 
 | decree-94-2023.pdf / .txt | Decree 94/2023/ND-CP, VAT 8% from 1 Jan 2024 to 30 Jun 2024 (Resolution 110/2023/QH15) | issued 28 Dec 2023 | https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/01/94-cp.signed.pdf |
 | decree-72-2024.pdf / .txt | Decree 72/2024/ND-CP, VAT 8% from 1 Jul 2024 to 31 Dec 2024 (Resolution 142/2024/QH15) | issued 30 Jun 2024 | https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/7/72-cp.signed.pdf |
 | decree-180-2024.pdf / .txt | Decree 180/2024/ND-CP, VAT 8% from 1 Jan 2025 to 30 Jun 2025 (Resolution 174/2024/QH15) | issued 31 Dec 2024 | https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/01/180nd.signed.pdf |
+
+Added 2026-12-25:
+
+- kpmg-decree-15-2022.pdf | KPMG tax alert on Decree 15/2022/ND-CP: VAT 8% from 2022-02-01 to 2022-12-31, then the 10% standard rate | January 2022, read 2026-12-25 | https://assets.kpmg.com/content/dam/kpmg/vn/pdf/tax-alert/2022/1/TA-Decree-15-on-VAT-reduction-and-CIT-deductibility-on-donation-expenses-2022-VN.pdf (read online 2026-12-25, not saved: no download access from that session)
+- deloitte-decree-15-2022.pdf | Deloitte tax alert on Decree 15/2022/ND-CP | January 2022, read 2026-12-25 | https://www2.deloitte.com/content/dam/Deloitte/vn/Documents/tax/vn-tax-alert-decree15-jan2022-en.pdf (read online 2026-12-25, not saved: no download access from that session)
+- kpmg-decree-44-2023.pdf | KPMG tax alert on Decree 44/2023/ND-CP: VAT 8% from 2023-07-01 to 2023-12-31 | July 2023, read 2026-12-25 | https://assets.kpmg.com/content/dam/kpmg/vn/pdf/tax-alert/2023/07/tax-alert-decree-44-vn.pdf (read online 2026-12-25, not saved: no download access from that session)
+- ey-decree-44-2023.pdf | EY tax alert on Decree 44/2023/ND-CP | July 2023, read 2026-12-25 | https://ey.com/content/dam/ey-unified-site/ey-com/vi-vn/technical/tax/documents/ey-tax-alert-july-2023-vat-reduction-vn.pdf (read online 2026-12-25, not saved: no download access from that session)

@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "VN",
   "name": "Vietnam",
-  "revision": 2,
+  "revision": 3,
   "currency": "VND",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-01-01",
   "pricesIncludeTax": true,
   "agencies": [
@@ -26,7 +26,7 @@
       "id": "vn-vat",
       "name": "VAT",
       "agencyId": "vn-gdt",
-      "rates": [ { "from": "2024-01-01", "percent": 8 }, { "from": "2027-01-01", "percent": 10 } ],
+      "rates": [ { "from": "2022-02-01", "percent": 8 }, { "from": "2023-01-01", "percent": 10 }, { "from": "2023-07-01", "percent": 8 }, { "from": "2024-01-01", "percent": 8 }, { "from": "2027-01-01", "percent": 10 } ],
       "aliases": [ "GTGT", "Thuế giá trị gia tăng" ]
     },
     {
@@ -89,6 +89,10 @@
     { "agencyId": "vn-gdt", "amount": 1000000000, "currency": "VND", "basis": "calendarYear", "text": "Businesses with annual revenue of VND 1,000,000,000 or more use the deduction method, and those below it pay a percentage of revenue." }
   ],
   "sources": [
+    { "title": "KPMG tax alert on Decree 15/2022/ND-CP: VAT 8% from 2022-02-01 to 2022-12-31, then the 10% standard rate", "edition": "January 2022, read 2026-12-25", "url": "https://assets.kpmg.com/content/dam/kpmg/vn/pdf/tax-alert/2022/1/TA-Decree-15-on-VAT-reduction-and-CIT-deductibility-on-donation-expenses-2022-VN.pdf", "file": "VN/kpmg-decree-15-2022.pdf" },
+    { "title": "Deloitte tax alert on Decree 15/2022/ND-CP", "edition": "January 2022, read 2026-12-25", "url": "https://www2.deloitte.com/content/dam/Deloitte/vn/Documents/tax/vn-tax-alert-decree15-jan2022-en.pdf", "file": "VN/deloitte-decree-15-2022.pdf" },
+    { "title": "KPMG tax alert on Decree 44/2023/ND-CP: VAT 8% from 2023-07-01 to 2023-12-31", "edition": "July 2023, read 2026-12-25", "url": "https://assets.kpmg.com/content/dam/kpmg/vn/pdf/tax-alert/2023/07/tax-alert-decree-44-vn.pdf", "file": "VN/kpmg-decree-44-2023.pdf" },
+    { "title": "EY tax alert on Decree 44/2023/ND-CP", "edition": "July 2023, read 2026-12-25", "url": "https://ey.com/content/dam/ey-unified-site/ey-com/vi-vn/technical/tax/documents/ey-tax-alert-july-2023-vat-reduction-vn.pdf", "file": "VN/ey-decree-44-2023.pdf" },
     { "title": "Consolidated Law on Value-Added Tax 48/2024/QH15 (VBHN 2026)", "edition": "2026 consolidated text", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/02/12-vbhn-vpqh.pdf", "file": "VN/vbhn-vat-law-2026.pdf" },
     { "title": "Law on Value-Added Tax 48/2024/QH15", "edition": "26 Nov 2024", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/01/luat48.pdf", "file": "VN/law-48-2024-vat.pdf" },
     { "title": "Law on Tax Administration 38/2019/QH15, Article 44", "edition": "13 Jun 2019", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2019/07/38.signed.pdf", "file": "VN/tax-administration-law-38-2019.pdf" },

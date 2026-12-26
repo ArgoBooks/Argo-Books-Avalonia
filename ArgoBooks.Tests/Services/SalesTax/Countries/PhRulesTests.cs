@@ -100,11 +100,14 @@ public class PhRulesTests
         Assert.Equal(TaxTreatment.ZeroRated, Rules.Code(place.BusinessServicesAbroadCode!)!.Treatment);
     }
 
-    [Fact(DisplayName = "Percentage tax for non-VAT sellers is 3% of gross sales (RA 11976 s.116)")]
+    [Fact(DisplayName = "Percentage tax for non-VAT sellers is 3% of gross sales (RA 11976 s.116), and 1% from 2020-07-01 to 2023-06-30 (RA 11534 s.13)")]
     public void PercentageTax()
     {
         FilingMethodRule method = Rules.FilingMethods.Single(m => m.Kind == FilingMethodKind.PercentOfSales);
-        SchemeRateRule rate = Assert.Single(method.Rates);
+        Assert.Equal(2, method.Rates.Count);
+        Assert.Equal(1m, method.Rates[0].Percent);
+        Assert.Equal(new DateTime(2020, 7, 1), method.Rates[0].From);
+        SchemeRateRule rate = method.Rates[1];
 
         Assert.Equal(3m, rate.Percent);
         Assert.Equal(new DateTime(2023, 7, 1), rate.From);

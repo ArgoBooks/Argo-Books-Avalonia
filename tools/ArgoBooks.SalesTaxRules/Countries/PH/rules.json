@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "PH",
   "name": "Philippines",
-  "revision": 1,
+  "revision": 2,
   "currency": "PHP",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": false,
   "agencies": [
@@ -57,13 +57,17 @@
       "name": "Percentage tax (not VAT-registered)",
       "kind": "PercentOfSales",
       "base": "taxExcluded",
-      "rates": [ { "option": "general", "name": "3% of gross quarterly sales", "from": "2023-07-01", "percent": 3 } ]
+      "rates": [
+        { "option": "general", "name": "Percentage tax on gross quarterly sales", "from": "2020-07-01", "percent": 1 },
+        { "option": "general", "name": "Percentage tax on gross quarterly sales", "from": "2023-07-01", "percent": 3 }
+      ]
     }
   ],
   "thresholds": [
     { "agencyId": "ph-bir", "amount": 3000000, "currency": "PHP", "basis": "previous12Months", "text": "Register for VAT once gross sales pass PHP 3,000,000 in the last 12 months, or are expected to in the next 12 months." }
   ],
   "sources": [
+    { "title": "Republic Act 11534 (CREATE), s 13 amending NIRC s 116: percentage tax 1% from 2020-07-01 to 2023-06-30, then 3%", "edition": "2021, read 2026-12-25", "url": "https://lawphil.net/statutes/repacts/ra2021/ra_11534_2021.html", "file": "PH/RA11534-CREATE.html" },
     { "title": "Republic Act 11976, Ease of Paying Taxes Act", "edition": "2024", "url": "https://lawphil.net/statutes/repacts/ra2024/ra_11976_2024.html", "file": "PH/RA11976-EOPT.html" },
     { "title": "Republic Act 12023, VAT on Digital Services", "edition": "2024", "url": "https://lawphil.net/statutes/repacts/ra2024/ra_12023_2024.html", "file": "PH/RA12023-digital.html" },
     { "title": "Republic Act 10963, TRAIN Law", "edition": "2017", "url": "https://lawphil.net/statutes/repacts/ra2017/ra_10963_2017.html", "file": "PH/RA10963-TRAIN.html" },
