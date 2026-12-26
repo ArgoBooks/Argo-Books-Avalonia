@@ -1310,8 +1310,13 @@
                                             CornerRadius="6"
                                             Padding="8,6"
                                             Margin="0,6,0,0"
-                                            HorizontalAlignment="Left"
-                                            IsVisible="{Binding !PortalOwnerEmailVerified}">
+                                            HorizontalAlignment="Left">
+                                        <Border.IsVisible>
+                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                <Binding Path="!PortalOwnerEmailVerified" />
+                                                <Binding Path="!IsSampleCompany" />
+                                            </MultiBinding>
+                                        </Border.IsVisible>
                                         <TextBlock Text="{loc:Loc 'Verify your business email above to turn this on.'}"
                                                    FontSize="12"
                                                    TextWrapping="Wrap"
@@ -1618,7 +1623,8 @@
                                 </StackPanel>
 
                                 <!-- Paired devices -->
-                                <StackPanel Spacing="8">
+                                <StackPanel Spacing="8"
+                                            IsVisible="{Binding PairedDevices.Count, Converter={x:Static local:IntConverters.IsPositive}}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                                         <TextBlock Grid.Column="0"
                                                    Text="{loc:Loc 'Paired devices'}"
@@ -1662,15 +1668,6 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-
-                                    <!-- Empty state -->
-                                    <Border Classes="empty-state"
-                                            IsVisible="{Binding PairedDevices.Count, Converter={x:Static local:IntConverters.IsZero}}">
-                                        <TextBlock Text="{loc:Loc 'No phones paired yet.'}"
-                                                   FontSize="13"
-                                                   Foreground="{DynamicResource TextTertiaryBrush}"
-                                                   HorizontalAlignment="Center" />
-                                    </Border>
                                 </StackPanel>
 
                                 <!-- Another copy of the company receives phone items -->
