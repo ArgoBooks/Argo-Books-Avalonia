@@ -16,3 +16,4 @@
 | Foreign-VAT.txt | VAT for foreign businesses in Finland | updated 1/7/2026 | https://www.vero.fi/en/businesses-and-corporations/business-operations/foreign-business-in-finland/VAT/ |
 | KKV-price-information.txt | Price information (consumer prices incl. taxes) | read 2026-12-21 | https://www.kkv.fi/en/consumer-affairs/marketing-sales-and-indicating-prices/price-information/ |
 | FI-laki-706-2012-arvonlisaverolain-muuttamisesta.pdf / .txt | Laki arvonlisäverolain muuttamisesta 706/2012 (general rate 24% from 1 January 2013) | published 7.12.2012, read 2026-12-22 | https://finlex.fi/api/media/statute/111682/mainPdf/main.pdf |
+| VAT-payment-basis.txt | Pienyrityksen maksuperusteinen alv (payment-based VAT up to EUR 500,000) | updated 29.5.2026, read 2026-12-25 | https://vero.fi/yritykset-ja-yhteisot/verot-ja-maksut/arvonlisaverotus/pienyrityksen-maksuperusteinen-alv/ |

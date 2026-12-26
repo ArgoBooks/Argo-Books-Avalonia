@@ -3,9 +3,9 @@
   "country": "FI",
   "name": "Finland",
   "memberOf": "EU",
-  "revision": 3,
+  "revision": 4,
   "currency": "EUR",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -87,10 +87,11 @@
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
   ],
   "thresholds": [
-    { "agencyId": "fi-vero", "amount": 20000, "currency": "EUR", "basis": "calendarYear", "text": "Finland asks sellers to register for VAT once turnover passes EUR 20,000.00 in a calendar year." }
+    { "agencyId": "fi-vero", "amount": 20000, "currency": "EUR", "basis": "calendarYear", "text": "Finland asks sellers to register for VAT once turnover passes EUR 20,000.00 in a calendar year." },
+    { "agencyId": "fi-vero", "amount": 500000, "currency": "EUR", "basis": "calendarYear", "text": "A business may account for VAT when it is paid while its turnover stays at EUR 500,000.00 or less in a calendar year." }
   ],
   "sources": [
     { "title": "Vero Business operations exempt from VAT", "edition": "Page last updated 8/24/2021", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/rates-of-vat/business-operations-exempt-from-vat/", "file": "FI/VAT-exempt.txt" },
@@ -106,6 +107,7 @@
     { "title": "VAT reverse charge in the construction industry", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/vat-in-different-lines-of-business/vat-reverse-charge-in-the-construction-sector/", "file": "VAT-construction.txt" },
     { "title": "VAT for foreign businesses in Finland", "edition": "Page last updated 1/7/2026", "url": "https://www.vero.fi/en/businesses-and-corporations/business-operations/foreign-business-in-finland/VAT/", "file": "Foreign-VAT.txt" },
     { "title": "VAT relief scheme", "edition": "read 2026-12-21", "url": "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/vat-relief-scheme/", "file": "VAT-relief.txt" },
-    { "title": "Price information (Competition and Consumer Authority)", "edition": "read 2026-12-21", "url": "https://www.kkv.fi/en/consumer-affairs/marketing-sales-and-indicating-prices/price-information/", "file": "KKV-price-information.txt" }
+    { "title": "Price information (Competition and Consumer Authority)", "edition": "read 2026-12-21", "url": "https://www.kkv.fi/en/consumer-affairs/marketing-sales-and-indicating-prices/price-information/", "file": "KKV-price-information.txt" },
+    { "title": "Pienyrityksen maksuperusteinen alv (payment-based VAT up to EUR 500,000 of calendar-year turnover)", "edition": "Page last updated 29.5.2026", "url": "https://vero.fi/yritykset-ja-yhteisot/verot-ja-maksut/arvonlisaverotus/pienyrityksen-maksuperusteinen-alv/", "file": "FI/VAT-payment-basis.txt" }
   ]
 }

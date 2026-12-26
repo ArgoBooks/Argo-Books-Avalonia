@@ -206,13 +206,15 @@ public class FiRulesTests
         Assert.Equal(new[] { SalesTaxFrequency.Monthly, SalesTaxFrequency.Quarterly, SalesTaxFrequency.Yearly }, agency.Frequencies);
     }
 
-    [Fact(DisplayName = "No simplified scheme and no cash basis: the small business relief ended 1 Jan 2025 (vero.fi vat-relief-scheme)")]
-    public void NoSchemes()
+    [Fact(DisplayName = "No simplified scheme, and cash basis is open up to EUR 500,000 of turnover (vero.fi pienyrityksen maksuperusteinen alv)")]
+    public void CashBasisUpTo500000()
     {
         FilingMethodRule method = Assert.Single(Rules.FilingMethods);
 
         Assert.Equal(FilingMethodKind.Regular, method.Kind);
-        Assert.False(method.CashBasisAllowed);
+        Assert.True(method.CashBasisAllowed);
+        Assert.Contains(Rules.Thresholds, t => t.Amount == 500000m && t.Currency == "EUR");
+        Assert.Equal(20000m, Rules.Thresholds[0].Amount);
     }
 
     [Fact(DisplayName = "Consumer prices include VAT and the country is an EU member (KKV price information)")]
