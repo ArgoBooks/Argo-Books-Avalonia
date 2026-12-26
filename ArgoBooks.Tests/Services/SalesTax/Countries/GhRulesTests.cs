@@ -292,12 +292,23 @@ public class GhRulesTests
         Assert.Equal("GH:export", choice.CodeId);
     }
 
-    [Fact(DisplayName = "GRA Guidelines p.7: imported services used for taxable supplies are not imports, so there is no reverse-charge code")]
-    public void NoReverseCharge()
+    [Fact(DisplayName = "GRA Guidelines p.7: imported services used for taxable supplies are not imports, so no reverse charge is the default")]
+    public void NoDefaultReverseCharge()
     {
         Assert.Null(Rules.PlaceOfSupply.ImportedServicesCode);
         Assert.Null(Rules.PlaceOfSupply.BusinessServicesAbroadCode);
-        Assert.DoesNotContain(Rules.Codes, c => c.Treatment == TaxTreatment.ReverseCharge);
+    }
+
+    [Fact(DisplayName = "GRA Guidelines p.7 to 8: services imported for exempt supplies owe VAT 15% and levies 5%, 20,000 on 100,000, paid within 21 days and not claimable (Act 1151 s.49)")]
+    public void ImportedServicesForExemptSupplies()
+    {
+        TaxCodeRule code = Rules.Code("imported-services")!;
+        var date = new DateTime(2026, 6, 15);
+
+        Assert.Equal(TaxTreatment.ReverseCharge, code.Treatment);
+        Assert.False(code.ForSales);
+        Assert.All(code.Parts, p => Assert.Equal(0m, p.ClaimableShare));
+        Assert.Equal(20m, code.Parts.Sum(p => Rules.Part(p.PartId)!.PercentOn(date) ?? 0m));
     }
 
     [Fact(DisplayName = "Act 1151 s.15 p.12: non-resident digital sellers register, goods pay at import, services to businesses are not the seller's tax")]

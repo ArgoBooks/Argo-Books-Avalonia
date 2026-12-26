@@ -13,3 +13,7 @@
 | gra-amendments-of-tax-laws-2022-act-1087.txt | GRA Amendments of Tax Laws (VAT Act 1087 rate 12.5% to 15%, effective 1 Jan 2023) | read 2026-12-22 | https://gra.gov.gh/amendments-of-tax-laws/ |
 | gra-vat-page-reforms-2026.txt | GRA VAT page: VAT Reforms 2026 and the computation before reforms (levies 60 and VAT 159 on GHS 1,000) | read 2026-12-22 | https://gra.gov.gh/domestic-tax/tax-types/vat/ |
 | gra-notice-vat-act-1151-levy-and-vfrs-abolished.txt | GRA Notice to All VAT Registered Taxpayers (COVID-19 levy and VAT Flat Rate Scheme abolished, effective 1 January 2026) | read 2026-12-22 | https://gra.gov.gh/news/portfolio/notice-to-all-vat-registered-taxpayers/ |
+
+## Added 2026-12-25
+
+- GH-VAT-Guidelines-Act-1151.pdf pages 7 to 8 (act-pages/g09.png, g10.png): an import of services is only services used other than to make taxable supplies; VAT 15% plus NHIL and GETFund 5% (20,000 on 100,000), paid within 21 days after the period. Act 1151 s.49 allows no input tax on it. Added as optional purchase code imported-services; no default reverse charge.

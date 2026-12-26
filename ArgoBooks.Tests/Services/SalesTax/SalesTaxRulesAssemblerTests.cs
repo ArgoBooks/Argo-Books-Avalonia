@@ -96,6 +96,6 @@ public class SalesTaxRulesAssemblerTests : IDisposable
         SalesTaxIndexEntry entry = Assert.Single(index.Countries);
         Assert.Equal(["COVID-19 Health Recovery Levy 0%", "VAT 15%", "NHIL 2.5%", "GETFund Levy 2.5%"], entry.Parts);
         Assert.DoesNotContain(entry.PartlyClaimable, name => name.StartsWith("VAT 15% + NHIL", StringComparison.Ordinal));
-        Assert.Equal(3, entry.PartlyClaimable.Count);
+        Assert.Equal(4, entry.PartlyClaimable.Count); // meals, entertainment, vehicles and imported services
     }
 }

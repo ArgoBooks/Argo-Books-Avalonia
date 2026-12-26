@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "GH",
   "name": "Ghana",
-  "revision": 3,
+  "revision": 4,
   "currency": "GHS",
-  "checkedOn": "2026-12-23",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-22",
   "pricesIncludeTax": true,
   "agencies": [
@@ -40,6 +40,7 @@
     { "id": "education", "name": "Exempt (education services)", "treatment": "Exempt", "productKind": "education", "forPurchases": false },
     { "id": "financial-services", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false },
     { "id": "residential-rent", "name": "Exempt (dwelling accommodation)", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false },
+    { "id": "imported-services", "name": "VAT, NHIL and GETFund {rate} (imported services not used for taxable sales, own return within 21 days)", "treatment": "ReverseCharge", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 }, { "partId": "gh-nhil-2023", "claimableShare": 0 }, { "partId": "gh-getfund-2023", "claimableShare": 0 }, { "partId": "gh-covid", "claimableShare": 0 } ], "forSales": false },
     { "id": "meals", "name": "VAT and levies {rate} (meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 }, { "partId": "gh-nhil-2023", "claimableShare": 0 }, { "partId": "gh-getfund-2023", "claimableShare": 0 }, { "partId": "gh-covid", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
     { "id": "entertainment", "name": "VAT and levies {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 }, { "partId": "gh-nhil-2023", "claimableShare": 0 }, { "partId": "gh-getfund-2023", "claimableShare": 0 }, { "partId": "gh-covid", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
     { "id": "vehicles", "name": "VAT and levies {rate} (vehicles, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 }, { "partId": "gh-nhil-2023", "claimableShare": 0 }, { "partId": "gh-getfund-2023", "claimableShare": 0 }, { "partId": "gh-covid", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
