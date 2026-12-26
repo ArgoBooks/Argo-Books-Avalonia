@@ -1,17 +1,18 @@
 using Android.App;
 using Android.Content;
+using ArgoBooks.Mobile.UI.Platform;
 
 namespace ArgoBooks.Mobile;
 
 /// <summary>The argobooks:// links that shortcuts, the tile, widgets and the share screen open the app with.</summary>
 public static class AppLinks
 {
-    public const string Home = "argobooks://home";
-    public const string Scan = "argobooks://capture/scan";
-    public const string SharedFiles = "argobooks://capture/shared";
-    public const string NewExpense = "argobooks://transaction/new?kind=expense";
-    public const string NewRevenue = "argobooks://transaction/new?kind=revenue";
-    public const string NewInvoice = "argobooks://invoice/new";
+    public const string Home = ExternalLinks.Home;
+    public const string Scan = ExternalLinks.Scan;
+    public const string SharedFiles = ExternalLinks.SharedFiles;
+    public const string NewExpense = ExternalLinks.NewExpense;
+    public const string NewRevenue = ExternalLinks.NewRevenue;
+    public const string NewInvoice = ExternalLinks.NewInvoice;
 
     /// <summary>Opens the app at a link, reusing the running app and closing anything shown over it.</summary>
     public static Intent Intent(Context context, string link) =>

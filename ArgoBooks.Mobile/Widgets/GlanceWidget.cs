@@ -4,6 +4,7 @@ using Android.Appwidget;
 using Android.Content;
 using Android.Views;
 using Android.Widget;
+using ArgoBooks.Mobile.UI.Platform;
 
 namespace ArgoBooks.Mobile.Widgets;
 

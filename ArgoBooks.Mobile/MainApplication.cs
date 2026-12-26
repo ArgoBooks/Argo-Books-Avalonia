@@ -10,6 +10,7 @@ using ArgoBooks.Mobile.Services;
 using ArgoBooks.Mobile.UI;
 using ArgoBooks.Mobile.UI.Features.More;
 using ArgoBooks.Mobile.UI.Features.SampleBooks;
+using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Mobile.Widgets;
 using ArgoBooks.Shared.Mobile.V2;
 using Avalonia;
@@ -70,7 +71,8 @@ public class MainApplication : AvaloniaAndroidApplication<MobileApp>, AndroidX.W
         MobileApp.Hub = hub;
         platform.Connectivity.Changed += (_, _) => engine.OnConnectivityChanged(platform.Connectivity.IsOnline);
 
-        new WidgetSummaryWriter(this, engine, DataPath).Start();
+        new WidgetSummaryWriter(engine, WidgetSummary.FilePath(DataPath), () => GlanceWidget.UpdateAll(this),
+            message => Android.Util.Log.Warn("ArgoBooks", message)).Start();
         Sending = new SendScheduler(this, engine);
         Sending.Start();
         hub.Changed += (_, _) =>

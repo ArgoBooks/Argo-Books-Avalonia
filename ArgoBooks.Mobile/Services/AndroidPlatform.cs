@@ -18,7 +18,9 @@ public static class AndroidPlatform
         var storage = new AndroidAppStorage();
         var preferences = new AndroidPreferences();
         DocumentScanner = new AndroidDocumentScanner(storage, preferences);
-        SharedFiles = new SharedFileInbox(storage.DataPath);
+        SharedFiles = new SharedFileInbox(storage.DataPath,
+            () => MainApplication.Current?.AvaloniaStarted == true,
+            message => Android.Util.Log.Warn("ArgoBooks", message));
         FilePicker = new AndroidFilePicker(storage, SharedFiles);
         return new PlatformServices
         {

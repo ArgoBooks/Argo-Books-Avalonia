@@ -1,12 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text.Json;
-using ArgoBooks.Mobile.UI.Platform;
 using Avalonia.Threading;
 
-namespace ArgoBooks.Mobile.Services;
+namespace ArgoBooks.Mobile.UI.Platform;
 
 /// <summary>Files other apps shared to Argo Books, held until the capture screen takes them, and kept on disk so a restart loses none.</summary>
 public sealed class SharedFileInbox : ISharedFileInbox
@@ -14,10 +9,17 @@ public sealed class SharedFileInbox : ISharedFileInbox
     private readonly object _gate = new();
     private readonly List<SharedFile> _pending = [];
     private readonly string _listFile;
+    private readonly Func<bool> _screensRunning;
+    private readonly Action<string>? _warn;
 
-    public SharedFileInbox(string dataPath)
+    /// <param name="dataPath">The app's private data folder; the list lives in its shared folder.</param>
+    /// <param name="screensRunning">False before the first screen, when Avalonia isn't running and nothing can be listening.</param>
+    /// <param name="warn">Where problems reading or saving the list are logged.</param>
+    public SharedFileInbox(string dataPath, Func<bool> screensRunning, Action<string>? warn = null)
     {
         _listFile = Path.Combine(dataPath, "shared", "inbox.json");
+        _screensRunning = screensRunning;
+        _warn = warn;
         try
         {
             if (File.Exists(_listFile)
@@ -26,7 +28,7 @@ public sealed class SharedFileInbox : ISharedFileInbox
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
-            Android.Util.Log.Warn("ArgoBooks", $"The list of shared files could not be read: {ex.Message}");
+            _warn?.Invoke($"The list of shared files could not be read: {ex.Message}");
         }
     }
 
@@ -50,8 +52,7 @@ public sealed class SharedFileInbox : ISharedFileInbox
             Save();
         }
 
-        // Before the first screen Avalonia isn't running, and nothing can be listening yet.
-        if (MainApplication.Current?.AvaloniaStarted == true)
+        if (_screensRunning())
             Dispatcher.UIThread.Post(() => Received?.Invoke(this, EventArgs.Empty));
     }
 
@@ -67,7 +68,7 @@ public sealed class SharedFileInbox : ISharedFileInbox
     }
 
     /// <summary>The files still waiting, so housekeeping leaves them alone.</summary>
-    internal IEnumerable<string> PendingPaths()
+    public IEnumerable<string> PendingPaths()
     {
         lock (_gate)
             return _pending.Select(f => f.Path).ToList();
@@ -84,7 +85,7 @@ public sealed class SharedFileInbox : ISharedFileInbox
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Android.Util.Log.Warn("ArgoBooks", $"The list of shared files could not be saved: {ex.Message}");
+            _warn?.Invoke($"The list of shared files could not be saved: {ex.Message}");
         }
     }
 }
