@@ -876,7 +876,7 @@ public class AccountingReportDataServiceTests
         EndDate = new DateTime(2026, 12, 31)
     };
 
-    private static CompanyData PayrollData(string province, decimal qpip = 0m)
+    private static CompanyData PayrollData(string province, decimal qpip = 0m, decimal hsf = 0m)
     {
         var data = new CompanyData();
 
@@ -898,6 +898,7 @@ public class AccountingReportDataServiceTests
                     EiEmployer = 42m,
                     QpipEmployee = qpip,
                     QpipEmployer = qpip,
+                    HsfEmployer = hsf,
                     FederalTax = 200m,
                     ProvincialTax = 90m,
                 },
@@ -933,18 +934,15 @@ public class AccountingReportDataServiceTests
     public void PayrollRemittance_ForAQuebecEmployee_SplitsTheTwoAgenciesApart()
     {
         // Revenu Quebec collects Quebec income tax, QPP and QPIP; CRA collects federal income tax and EI.
-        var result = new AccountingReportDataService(PayrollData("QC", qpip: 9m), PayrollFilters())
+        var result = new AccountingReportDataService(PayrollData("QC", qpip: 9m, hsf: 33m), PayrollFilters())
             .GetReportData(AccountingReportType.PayrollRemittance);
 
         // CRA: federal tax 200 + EI 30 + employer EI 42. No Quebec tax, and no QPP.
         Assert.Equal(272m, AmountOf(result, "Total to remit to CRA"));
 
-        // Revenu Quebec: Quebec tax 90 + QPP 100 + employer QPP 100 + QPIP 9 + employer QPIP 9.
-        Assert.Equal(308m, AmountOf(result, "Total to remit to Revenu Quebec"));
-
-        // The health services fund is a real employer contribution this app does not calculate,
-        // so a total that looked complete would be trusted.
-        Assert.Contains(result.Rows, r => r.Label.Contains("health services fund"));
+        // Revenu Quebec: Quebec tax 90 + QPP 100 + employer QPP 100 + QPIP 9 + employer QPIP 9 + health services fund 33.
+        Assert.Equal(341m, AmountOf(result, "Total to remit to Revenu Quebec"));
+        Assert.Equal(33m, AmountOf(result, "Health services fund"));
     }
 
     #endregion

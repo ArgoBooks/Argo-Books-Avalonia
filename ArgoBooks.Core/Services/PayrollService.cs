@@ -162,6 +162,38 @@ public class PayrollService(PayrollRateService? rateService = null)
             line.ProvincialTax = d.ProvincialTax;
             line.NetPay = d.NetPay;
         }
+
+        // The rate depends on the whole run's pay, so it is applied once every line's gross pay is known.
+        decimal hsfRate = rates.Quebec?.HealthServicesFund is { } hsf ? HealthServicesFundRate(data, run, hsf) : 0m;
+        foreach (PayRunLine line in run.Lines)
+        {
+            line.HsfEmployer = Payroll.CraFormat.IsQuebec(line.Province)
+                ? Math.Round(line.GrossPay * hsfRate, 2, MidpointRounding.AwayFromZero)
+                : 0m;
+        }
+    }
+
+    /// <summary>
+    /// The health services fund rate for a run (TP-1015.G-V sections 6.1 and 6.6): from the previous
+    /// year's total payroll once the company paid Quebec wages in each of the two years before, and
+    /// in its first two years from the payroll paid so far this year, including this run.
+    /// </summary>
+    public static decimal HealthServicesFundRate(CompanyData data, PayRun run, HealthServicesFundRates hsf)
+    {
+        int year = run.PayDate.Year;
+        List<PayRun> counted = data.PayRuns
+            .Where(r => r.Status != PayRunStatus.Draft || r.Id == run.Id)
+            .ToList();
+
+        bool PaidQuebecWagesIn(int y) => counted.Any(r => r.PayDate.Year == y && r.Lines.Any(l => Payroll.CraFormat.IsQuebec(l.Province) && l.GrossPay > 0));
+        decimal PayrollIn(IEnumerable<PayRun> runs) => runs.Sum(r => r.Lines.Sum(l => l.GrossPay));
+
+        decimal total = PaidQuebecWagesIn(year - 1) && PaidQuebecWagesIn(year - 2)
+            ? PayrollIn(counted.Where(r => r.PayDate.Year == year - 1))
+            : PayrollIn(counted.Where(r => r.PayDate.Year == year && r.PayDate <= run.PayDate));
+
+        bool primaryOrManufacturing = data.Settings.Company.Industry == Models.IndustryNames.Manufacturing;
+        return hsf.RateFor(total, primaryOrManufacturing);
     }
 
     /// <summary>
@@ -621,6 +653,7 @@ public class PayrollService(PayrollRateService? rateService = null)
                 EiEmployer = -line.EiEmployer,
                 QpipEmployee = -line.QpipEmployee,
                 QpipEmployer = -line.QpipEmployer,
+                HsfEmployer = -line.HsfEmployer,
                 FederalTax = -line.FederalTax,
                 ProvincialTax = -line.ProvincialTax,
                 NetPay = -line.NetPay,

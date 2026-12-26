@@ -3905,7 +3905,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         decimal qppEmployer = quebec.Sum(l => l.CppEmployer) + quebec.Sum(l => l.Cpp2Employer);
         decimal qpipEmployee = lines.Sum(l => l.QpipEmployee);
         decimal qpipEmployer = lines.Sum(l => l.QpipEmployer);
-        decimal quebecTotal = quebecTax + qppEmployee + qppEmployer + qpipEmployee + qpipEmployer;
+        decimal hsfEmployer = quebec.Sum(l => l.HsfEmployer);
+        decimal quebecTotal = quebecTax + qppEmployee + qppEmployer + qpipEmployee + qpipEmployer + hsfEmployer;
 
         bool hasQuebec = quebec.Count > 0 || qpipEmployee != 0m || qpipEmployer != 0m;
 
@@ -3980,10 +3981,11 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             });
             data.Rows.Add(Row("QPP", qppEmployer));
             data.Rows.Add(Row("QPIP", qpipEmployer));
+            data.Rows.Add(Row("Health services fund", hsfEmployer));
             data.Rows.Add(new AccountingRow
             {
                 Label = "Total employer",
-                Values = [FormatCurrency(qppEmployer + qpipEmployer)],
+                Values = [FormatCurrency(qppEmployer + qpipEmployer + hsfEmployer)],
                 RowType = AccountingRowType.SubtotalRow
             });
 
@@ -3994,16 +3996,6 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 Label = "Total to remit to Revenu Quebec",
                 Values = [FormatCurrency(quebecTotal)],
                 RowType = AccountingRowType.GrandTotalRow
-            });
-
-            // Stated rather than left to be inferred from a nil line.
-            data.Rows.Add(new AccountingRow { RowType = AccountingRowType.BlankRow, Values = [""] });
-            data.Rows.Add(new AccountingRow
-            {
-                Label = "Excludes the contribution to the health services fund, which Argo Books "
-                        + "does not calculate. Add it before remitting.",
-                Values = [""],
-                RowType = AccountingRowType.DataRow
             });
         }
 

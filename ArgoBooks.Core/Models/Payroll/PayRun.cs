@@ -218,6 +218,11 @@ public class PayRunLine
     [JsonPropertyName("qpipEmployer")]
     public decimal QpipEmployer { get; set; }
 
+    /// <summary>The employer's contribution to Quebec's health services fund on this line's pay. Zero outside Quebec.</summary>
+    [JsonPropertyName("hsfEmployer")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal HsfEmployer { get; set; }
+
     [JsonPropertyName("federalTax")]
     public decimal FederalTax { get; set; }
 
@@ -251,7 +256,7 @@ public class PayRunLine
 
     public decimal TotalRemittance =>
         CppEmployee + CppEmployer + Cpp2Employee + Cpp2Employer
-        + EiEmployee + EiEmployer + QpipEmployee + QpipEmployer + FederalTax + ProvincialTax
+        + EiEmployee + EiEmployer + QpipEmployee + QpipEmployer + HsfEmployer + FederalTax + ProvincialTax
         + UsRemittance;
 
     /// <summary>The part of <see cref="TotalRemittance"/> paid to US agencies: the line's US taxes, split by agency when they are paid.</summary>
@@ -268,16 +273,16 @@ public class PayRunLine
         (Services.Payroll.CraFormat.IsQuebec(Province)
             ? ProvincialTax + CppEmployee + CppEmployer + Cpp2Employee + Cpp2Employer
             : 0m)
-        + QpipEmployee + QpipEmployer;
+        + QpipEmployee + QpipEmployer + HsfEmployer;
 
     /// <summary>Everything else: federal tax and EI, and provincial tax and CPP outside Quebec.</summary>
     [JsonIgnore]
     public decimal CraRemittance => TotalRemittance - QuebecRemittance - UsRemittance;
 
-    /// <summary>The employer's own contributions: CPP, EI and QPIP, or the US employer taxes and the employer's HSA contribution.</summary>
+    /// <summary>The employer's own contributions: CPP, EI, QPIP and the health services fund, or the US employer taxes and the employer's HSA contribution.</summary>
     [JsonIgnore]
     public decimal EmployerShare =>
-        CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer + (Us?.EmployerShare ?? 0m) + (Us?.EmployerHsa ?? 0m);
+        CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer + HsfEmployer + (Us?.EmployerShare ?? 0m) + (Us?.EmployerHsa ?? 0m);
 
     /// <summary>What the line costs the business: gross pay less the cash tips the employee already held, plus the employer's contributions.</summary>
     public decimal TotalCost => GrossPay - CashTips + EmployerShare;

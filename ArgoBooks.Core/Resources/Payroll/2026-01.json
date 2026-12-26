@@ -1,6 +1,6 @@
 {
   "editionId": "2026-01",
-  "revision": 1,
+  "revision": 2,
   "effectiveFrom": "2026-01-01T00:00:00",
   "effectiveTo": "2026-06-30T00:00:00",
   "_source": "CRA T4127 Payroll Deductions Formulas, 122nd edition effective January 1 2026 (T4127(E) Rev. 26 (26/05)), Chapter 8 Tables 8.1 to 8.8, read from canada.ca. Built from the verified 123rd-edition file by applying only the three jurisdictions that differ between the halves of 2026, then re-checked cell by cell against Table 8.1.",
@@ -96,7 +96,17 @@
       "threshold": 18500,
       "firstMaximum": 150,
       "secondThreshold": 64355,
-      "maximum": 1000
+      "maximum": 1000,
+      "_employerSource": "Revenu Quebec TP-1015.G-V (2026-01), section 6.1: 1.65% (1.25% primary and manufacturing) up to $1,000,000 of total payroll, 1.2662% + 0.3838% (0.8074% + 0.4426%) per million of total payroll up to $7,800,000, 4.26% from $7,800,000.",
+      "smallPayrollLimit": 1000000,
+      "payrollThreshold": 7800000,
+      "lowestRate": 0.0165,
+      "highestRate": 0.0426,
+      "baseRate": 0.012662,
+      "ratePerMillion": 0.003838,
+      "lowestRatePrimaryManufacturing": 0.0125,
+      "baseRatePrimaryManufacturing": 0.008074,
+      "ratePerMillionPrimaryManufacturing": 0.004426
     },
     "brackets": [
       {

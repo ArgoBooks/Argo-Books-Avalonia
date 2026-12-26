@@ -150,6 +150,7 @@ public class Rl1Service(PayrollRateService? rates = null)
             EmployerQpp = lines.Sum(l => l.CppEmployer) + earlierQpp,
             EmployerQpp2 = lines.Sum(l => l.Cpp2Employer) + earlierQpp2,
             EmployerQpip = lines.Sum(l => l.QpipEmployer) + earlierQpip,
+            EmployerHsf = lines.Sum(l => l.HsfEmployer),
         };
     }
 

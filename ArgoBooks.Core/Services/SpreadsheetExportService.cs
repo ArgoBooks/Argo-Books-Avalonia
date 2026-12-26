@@ -1016,7 +1016,7 @@ public class SpreadsheetExportService
             "Employee ID", "Employee Name", "Province", "Pay Periods Per Year", "Hours Worked",
             "Base Pay", "Bonus", "Vacation Pay", "Gross Pay",
             "CPP", "CPP2", "EI", "QPIP", "Federal Tax", "Provincial Tax", "Net Pay", "Mileage (tax-free)",
-            "Employer CPP", "Employer CPP2", "Employer EI", "Employer QPIP",
+            "Employer CPP", "Employer CPP2", "Employer EI", "Employer QPIP", "Employer Health Services Fund",
             "Total Remittance", "Total Cost", "Expense ID"
         };
 
@@ -1056,6 +1056,7 @@ public class SpreadsheetExportService
                 line.Cpp2Employer,
                 line.EiEmployer,
                 line.QpipEmployer,
+                line.HsfEmployer,
                 line.TotalRemittance,
                 line.TotalCost,
                 line.ExpenseId ?? ""

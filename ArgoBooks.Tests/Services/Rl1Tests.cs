@@ -328,6 +328,21 @@ public class Rl1Tests
         Assert.Equal(361.60m, rl1.TotalRemittable);
     }
 
+    [Fact]
+    public void TheSummaryTotal_IncludesTheHealthServicesFund()
+    {
+        CompanyData data = Data(Person());
+        PayRun run = Run("PR-0001", new DateTime(2026, 7, 3), "EMP-001", 2000m,
+            qpp: 100m, ei: 25m, prov: 140m, qpip: 9m);
+        run.Lines[0].HsfEmployer = 33m;
+        data.PayRuns.Add(run);
+
+        Rl1Return rl1 = Built(data);
+
+        Assert.Equal(33m, rl1.TotalHealthServicesFund);
+        Assert.Equal(394.60m, rl1.TotalRemittable);
+    }
+
     #endregion
 
     #region Names
