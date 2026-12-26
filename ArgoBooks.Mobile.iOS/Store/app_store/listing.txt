@@ -78,10 +78,9 @@ Your computer stays the home of your books. Pay rates and personal details stay 
 
 KEYWORDS (version page, 95 of 100 characters, commas with no spaces)
 
-bookkeeping,receipt scanner,invoice,expenses,small business,mileage,sales tax,ledger,quickbooks
+bookkeeping,receipt scanner,invoice,expenses,small business,mileage,sales tax,ledger,accounting
 
-CHECK: "quickbooks" is another company's product name. Apple can reject a listing for it, so drop it if review
-complains or replace it with "accounting".
+Another company's product name is left out, since Apple rejects listings that use one as a keyword.
 
 
 SUPPORT URL

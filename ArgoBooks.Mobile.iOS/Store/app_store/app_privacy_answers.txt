@@ -88,8 +88,8 @@ Does your app qualify for any of the exemptions provided in Category 5, Part 2 o
 Regulations? Yes: the app uses standard encryption only, to protect the user's own data and its connections.
 Why: HTTPS for every connection, and AES for the books, through the encryption built into iOS. Nothing is
 proprietary.
-CHECK: Apple then lets the answer be stored in the app as ITSAppUsesNonExemptEncryption = false in Info.plist, which
-stops TestFlight asking for every build. It is left out of Info.plist until you have confirmed this answer.
+The answer is stored in the app as ITSAppUsesNonExemptEncryption = false in Info.plist, so TestFlight does not ask
+for each build. Change it if the iPhone app ever adds encryption of its own beyond what iOS provides.
 
 
 5. CONTENT RIGHTS (App Information)
