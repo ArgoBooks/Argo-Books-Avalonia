@@ -568,6 +568,66 @@ public class InvoiceParticularsTests
         Assert.Contains("Tax in EUR: €10.00 EUR", text);
     }
 
+    // ---- One language ----
+
+    private sealed class MarkingTranslator : ITranslationProvider
+    {
+        public string Translate(string text) => $"[{text}]";
+    }
+
+    private static (Invoice Invoice, CompanyData Data) InvoiceWithEveryTaxPhrase()
+    {
+        var data = Company("Zedland", "zz-tax");
+        AddCustomer(data, "ZZ987654", country: "Atlantis");
+        var invoice = Invoice(Line("ZZ:standard", 100m, "Chairs"), Line("ZZ:zero", 50m, "Books"), Line("ZZ:none", 30m, "Advice abroad"));
+        invoice.OriginalCurrency = "USD";
+        invoice.SupplyDate = new DateTime(2027, 3, 1);
+        invoice.TaxParts = [Vat(100m, 20m)];
+        invoice.TaxAmount = 20m;
+        return (invoice, data);
+    }
+
+    [Theory]
+    [MemberData(nameof(Templates))]
+    public void ARendererGivenNoTranslations_PrintsTheTaxWordingInEnglish_LikeTheTemplatesOwnLabels(InvoiceTemplateType type)
+    {
+        var rules = SalesTaxTestRules.With(Zedland(z => z.Agencies[0].HomeCurrencyTax = new HomeCurrencyTaxRule()));
+        var (invoice, data) = InvoiceWithEveryTaxPhrase();
+
+        var html = Decoded(new InvoiceHtmlRenderer(rules, exchangeRate: (_, _, _) => 0.5m).RenderInvoice(invoice, Template(type), data, "$"));
+
+        Assert.Contains("Date of supply", html);
+        Assert.Contains("March 1, 2027", html);
+        Assert.Contains("Tax number: ZZ987654", html);
+        Assert.Contains(">Rate<", html);
+        Assert.Contains(">Net<", html);
+        Assert.Contains(">Outside the scope of tax<", html);
+        Assert.Contains("Tax in EUR: €10.00 EUR", html);
+        Assert.Contains("Exchange rate on March 1, 2027", html);
+    }
+
+    [Fact]
+    public void TheTaxWording_ComesFromTheTranslationsTheRendererIsGiven()
+    {
+        var rules = SalesTaxTestRules.With(Zedland(z => z.Agencies[0].HomeCurrencyTax = new HomeCurrencyTaxRule()));
+        var (invoice, data) = InvoiceWithEveryTaxPhrase();
+        var renderer = new InvoiceHtmlRenderer(rules, new MarkingTranslator(), (_, _, _) => 0.5m);
+
+        var html = Decoded(renderer.RenderInvoice(invoice, InvoiceTemplateFactory.CreateProfessionalTemplate(), data, "$"));
+        var text = renderer.RenderPlainText(invoice, InvoiceTemplateFactory.CreateProfessionalTemplate(), data, "$");
+
+        foreach (var printed in new[] { html, text })
+        {
+            Assert.Contains("[Date of supply]", printed);
+            Assert.Contains("[Tax number]: ZZ987654", printed);
+            Assert.Contains("[Net]", printed);
+            Assert.Contains("[Outside the scope of tax]", printed);
+            Assert.Contains("[Tax in EUR]", printed);
+            Assert.Contains("[Exchange rate on March 1, 2027]", printed);
+        }
+        Assert.Contains(">[Rate]<", html);
+    }
+
     // ---- Prices including tax ----
 
     [Fact]
