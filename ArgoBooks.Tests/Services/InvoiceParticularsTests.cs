@@ -477,6 +477,19 @@ public class InvoiceParticularsTests
     }
 
     [Fact]
+    public void ATaxNumberNoBlocMemberCouldIssue_DoesNotMakeTheCustomerABusiness()
+    {
+        var rules = SalesTaxTestRules.With(Zedland());
+        var data = Company("Zedland", "zz-tax");
+        var customer = AddCustomer(data, "n/a");
+
+        Assert.False(InvoiceParticulars.IsBusiness(customer, rules));
+
+        customer.TaxNumber = "ZZ987654";
+        Assert.True(InvoiceParticulars.IsBusiness(customer, rules));
+    }
+
+    [Fact]
     public void AnInvoiceBuiltForABusiness_ChargesTaxOnTop()
     {
         var rules = SalesTaxTestRules.With(Zedland());

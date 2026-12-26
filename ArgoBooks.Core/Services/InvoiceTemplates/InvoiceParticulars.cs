@@ -20,9 +20,17 @@ public static class InvoiceParticulars
     /// <summary>The headings the built-in templates start with, which an owner who has not retyped the heading still has.</summary>
     private static readonly HashSet<string> FactoryHeadings = new(StringComparer.Ordinal) { "INVOICE", "Invoice" };
 
-    /// <summary>A customer is a business when it has a tax number or a company name.</summary>
-    public static bool IsBusiness(Customer? customer) =>
-        !string.IsNullOrWhiteSpace(customer?.TaxNumber) || !string.IsNullOrWhiteSpace(customer?.CompanyName);
+    /// <summary>A customer is a business when it has a company name or a tax number, which in a bloc such as the EU has to be one its country could issue.</summary>
+    public static bool IsBusiness(Customer? customer, SalesTaxRulesService? rules = null)
+    {
+        if (!string.IsNullOrWhiteSpace(customer?.CompanyName))
+            return true;
+        if (string.IsNullOrWhiteSpace(customer?.TaxNumber))
+            return false;
+
+        var file = (rules ?? SalesTaxRulesService.Shared).For(customer.Address.Country);
+        return file?.MemberOf == null || VatNumbers.CouldBeFrom(file.Country, customer.TaxNumber);
+    }
 
     /// <summary>The agencies of the company's home registrations, as their rules files describe them.</summary>
     public static IEnumerable<TaxAgencyRule> HomeAgencies(CompanyData data, SalesTaxRulesService? rules = null) =>
@@ -68,7 +76,7 @@ public static class InvoiceParticulars
 
     /// <summary>The wording the company's country requires on an invoice to another business.</summary>
     public static string? BusinessNote(CompanyData data, Customer? customer, SalesTaxRulesService? rules = null) =>
-        IsBusiness(customer) ? (rules ?? SalesTaxRulesService.Shared).For(data.Settings.Company.Country)?.BusinessInvoiceNote : null;
+        IsBusiness(customer, rules) ? (rules ?? SalesTaxRulesService.Shared).For(data.Settings.Company.Country)?.BusinessInvoiceNote : null;
 
     /// <summary>The day the tax on the invoice is due: the supply date, or the issue date when the invoice comes first or no supply date is set.</summary>
     public static DateTime TaxPoint(Invoice invoice) =>
