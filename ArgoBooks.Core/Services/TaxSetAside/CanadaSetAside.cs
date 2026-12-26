@@ -47,6 +47,8 @@ public static class CanadaSetAside
         ];
     }
 
+    private const decimal QpipSelfEmployedMinimum = 2_000m;
+
     private static List<SetAsideLine> Quebec(decimal profit, PayrollRateTable rates)
     {
         QuebecRates qc = rates.Quebec!;
@@ -55,7 +57,8 @@ public static class CanadaSetAside
 
         // QPIP on self-employment income is split like QPP: the part above the employee rate comes off income, the employee part earns the federal credit.
         QpipRates qpip = qc.Qpip;
-        decimal premium = Math.Min(p, qpip.MaxInsurableEarnings) * qpip.RateSelfEmployed;
+        // Revenu Québec charges no self-employed premium on less than $2,000 of such income (line 439 of the TP-1).
+        decimal premium = p < QpipSelfEmployedMinimum ? 0m : Math.Min(p, qpip.MaxInsurableEarnings) * qpip.RateSelfEmployed;
         decimal employeeShare = qpip.RateSelfEmployed > 0 ? Math.Min(1m, qpip.RateEmployee / qpip.RateSelfEmployed) : 0m;
         decimal premiumDeduction = premium * (1m - employeeShare);
 

@@ -76,6 +76,13 @@ public class SetAsideForTaxesTests
     }
 
     [Fact]
+    public void Quebec_ChargesNoQpipBelow2000()
+    {
+        Assert.Equal(0m, Line(Canada(1_500m, "QC"), SetAsideLabels.QpipPremiums));
+        Assert.Equal(15.28m, Line(Canada(2_000m, "QC"), SetAsideLabels.QpipPremiums));
+    }
+
+    [Fact]
     public void ALoss_SetsNothingAside()
     {
         var b = Canada(-5_000m, "BC");
@@ -146,7 +153,7 @@ public class SetAsideForTaxesTests
     }
 
     [Fact]
-    public void TheProfit_RunsFromTheCompanysFinancialYearStart()
+    public void TheProfit_RunsFromJanuary_WhateverTheFinancialYear()
     {
         var data = Company(CompanyInfo.SoleProprietorship, "United States", "Texas");
         data.Settings.Company.FinancialYearStartMonth = 7;
@@ -156,8 +163,8 @@ public class SetAsideForTaxesTests
         var result = SetAsideForTaxes.For(data, Today, new PayrollRateService(), UsTestPayroll.Rates());
 
         Assert.Equal(SetAsideStatus.Ready, result.Status);
-        Assert.Equal(60_000m, result.Breakdown!.Profit);
-        Assert.Equal(12_037.20m, result.Breakdown.Total);
+        Assert.Equal(100_000m, result.Breakdown!.Profit);
+        Assert.Equal(Us(100_000m, "TX").Total, result.Breakdown.Total);
     }
 
     [Theory]
