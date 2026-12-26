@@ -103,11 +103,7 @@ public class Rl1Return
 
     public decimal TotalHealthServicesFund => Slips.Sum(s => s.EmployerHsf);
 
-    /// <summary>
-    /// What the RL-1 Summary reconciles: everything the employer should already have remitted
-    /// to Revenu Quebec over the year, including the health services fund contribution on the
-    /// pay runs in Argo Books.
-    /// </summary>
+    /// <summary>What the RL-1 Summary reconciles: everything remitted to Revenu Quebec over the year, the health services fund on the pay runs included.</summary>
     public decimal TotalRemittable =>
         TotalQpp + TotalEmployerQpp + TotalQpip + TotalEmployerQpip + TotalQuebecIncomeTax + TotalHealthServicesFund;
 }

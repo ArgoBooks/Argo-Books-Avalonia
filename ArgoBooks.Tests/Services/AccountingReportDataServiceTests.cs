@@ -945,5 +945,16 @@ public class AccountingReportDataServiceTests
         Assert.Equal(33m, AmountOf(result, "Health services fund"));
     }
 
+    [Fact]
+    public void PayrollSummary_ForAQuebecEmployee_CountsTheHealthServicesFundInTheTotalCost()
+    {
+        var result = new AccountingReportDataService(PayrollData("QC", qpip: 9m, hsf: 33m), PayrollFilters())
+            .GetReportData(AccountingReportType.PayrollSummary);
+
+        // Gross 2,000 + employer QPP 100 + employer EI 42 and QPIP 9 + health services fund 33.
+        Assert.Equal(33m, AmountOf(result, "Health services fund"));
+        Assert.Equal(2184m, AmountOf(result, "Total payroll cost"));
+    }
+
     #endregion
 }

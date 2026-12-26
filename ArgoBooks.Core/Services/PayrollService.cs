@@ -173,11 +173,7 @@ public class PayrollService(PayrollRateService? rateService = null)
         }
     }
 
-    /// <summary>
-    /// The health services fund rate for a run (TP-1015.G-V sections 6.1 and 6.6): from the previous
-    /// year's total payroll once the company paid Quebec wages in each of the two years before, and
-    /// in its first two years from the payroll paid so far this year, including this run.
-    /// </summary>
+    /// <summary>The health services fund rate for a run: from last year's total payroll, or this year's so far in the company's first two years (TP-1015.G-V 6.5).</summary>
     public static decimal HealthServicesFundRate(CompanyData data, PayRun run, HealthServicesFundRates hsf)
     {
         int year = run.PayDate.Year;

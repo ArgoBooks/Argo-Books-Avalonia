@@ -171,6 +171,16 @@ public class Rl1Service(PayrollRateService? rates = null)
             problems.Add($"{drafts} pay run(s) in {rl1.TaxYear} are still drafts. Approve or delete them before filing.");
         }
 
+        // Approved runs stay as they were approved, so one approved before Argo Books worked out the fund is pointed out rather than changed.
+        int withoutFund = data.PayRuns.Count(r => r.Status == PayRunStatus.Approved && r.PayDate.Year == rl1.TaxYear
+            && r.Lines.Any(l => l.GrossPay > 0 && l.HsfEmployer == 0
+                                && data.Employees.FirstOrDefault(e => e.Id == l.EmployeeId) is { } employee && IsQuebec(l, employee)));
+        if (withoutFund > 0)
+        {
+            problems.Add($"{withoutFund} pay run(s) in {rl1.TaxYear} have no health services fund contribution, because they were approved "
+                         + "before Argo Books worked it out. The total leaves it out, so add it before comparing.");
+        }
+
         if (!IsQuebecIdentificationNumber(rl1.QuebecIdentificationNumber))
         {
             problems.Add("The Revenu Quebec identification number is missing or not in the form 1234567890RS0001. "

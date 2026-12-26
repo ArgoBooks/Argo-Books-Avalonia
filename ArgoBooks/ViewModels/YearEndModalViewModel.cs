@@ -681,7 +681,7 @@ public partial class YearEndModalViewModel : ViewModelBase
                 await File.WriteAllBytesAsync(Path.Combine(directory, name), bytes);
             }
 
-            byte[] summary = await Task.Run(() => Rl1PdfRenderer.RenderSummary(rl1));
+            byte[] summary = await Task.Run(() => Rl1PdfRenderer.RenderSummary(rl1, LanguageServiceTranslationProvider.Instance));
             await File.WriteAllBytesAsync(Path.Combine(directory, $"RL1-Summary-{rl1.TaxYear}.pdf"), summary);
 
             StatusMessage = "Saved {0} RL-1 slips and the summary.".TranslateFormat(rl1.Slips.Count);

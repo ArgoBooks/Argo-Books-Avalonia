@@ -154,8 +154,9 @@ public static class Rl1PdfRenderer
     }
 
     /// <summary>The employer's RL-1 Summary: one page, every slip totalled.</summary>
-    public static byte[] RenderSummary(Rl1Return rl1)
+    public static byte[] RenderSummary(Rl1Return rl1, ITranslationProvider? translations = null)
     {
+        translations ??= DefaultTranslationProvider.Instance;
         ArgumentNullException.ThrowIfNull(rl1);
 
         QuestPdfSetup.Apply();
@@ -221,7 +222,7 @@ public static class Rl1PdfRenderer
                         Box(rows, "H", "Total QPIP premiums withheld", rl1.TotalQpip);
                         Box(rows, "H", "Total employer QPIP premiums", rl1.TotalEmployerQpip);
                         Box(rows, "E", "Total Quebec income tax withheld", rl1.TotalQuebecIncomeTax);
-                        Plain(rows, "Contribution to the health services fund", Money(rl1.TotalHealthServicesFund));
+                        Plain(rows, translations.Translate("Contribution to the health services fund"), Money(rl1.TotalHealthServicesFund));
                     });
                 });
 

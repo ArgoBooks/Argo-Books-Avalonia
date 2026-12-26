@@ -416,12 +416,7 @@ public class QpipRates
     public decimal MaxPremiumEmployer { get; set; }
 }
 
-/// <summary>
-/// The health services fund. An individual pays on income other than wages in two bands up to a
-/// maximum. An employer pays on its payroll at a rate set by its total payroll (TP-1015.G-V
-/// section 6.1): the lowest rate up to the small payroll limit, the highest from the payroll
-/// threshold, and between them a base plus a rate for each million dollars of total payroll.
-/// </summary>
+/// <summary>The health services fund: an individual's contribution on income other than wages, and an employer's rate set by its total payroll (TP-1015.G-V section 6.1).</summary>
 public class HealthServicesFundRates
 {
     [JsonPropertyName("rate")]
@@ -493,9 +488,11 @@ public class HealthServicesFundRates
             return primaryOrManufacturing ? LowestRatePrimaryManufacturing : LowestRate;
         }
 
+        // Revenu Quebec rounds the rate to two decimals of a percent, as its worked examples in TP-1015.G-V section 6.6 show.
         decimal millions = totalPayroll / 1_000_000m;
-        return primaryOrManufacturing
+        decimal rate = primaryOrManufacturing
             ? BaseRatePrimaryManufacturing + RatePerMillionPrimaryManufacturing * millions
             : BaseRate + RatePerMillion * millions;
+        return Math.Round(rate, 4, MidpointRounding.AwayFromZero);
     }
 }

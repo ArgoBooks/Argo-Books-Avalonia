@@ -3116,7 +3116,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 Tax: g.Sum(l => l.FederalTax + l.ProvincialTax),
                 Net: g.Sum(l => l.NetPay),
                 PensionEmployer: g.Sum(l => l.CppEmployer + l.Cpp2Employer),
-                InsuranceEmployer: g.Sum(l => l.EiEmployer + l.QpipEmployer)))
+                InsuranceEmployer: g.Sum(l => l.EiEmployer + l.QpipEmployer),
+                HealthServicesFund: g.Sum(l => l.HsfEmployer)))
             .OrderBy(e => e.Name)
             .ToList();
 
@@ -3135,6 +3136,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var gross = employees.Sum(e => e.Gross);
         var pensionEmployer = employees.Sum(e => e.PensionEmployer);
         var insuranceEmployer = employees.Sum(e => e.InsuranceEmployer);
+        var healthServicesFund = employees.Sum(e => e.HealthServicesFund);
 
         data.Rows.Add(new AccountingRow { RowType = AccountingRowType.SeparatorLine, Values = ["", "", "", "", ""] });
         data.Rows.Add(new AccountingRow
@@ -3155,10 +3157,18 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             Label = "Employer contributions",
             Values = ["", FormatCurrency(pensionEmployer), FormatCurrency(insuranceEmployer), "", ""]
         });
+        if (healthServicesFund != 0)
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = _translationProvider.Translate("Health services fund"),
+                Values = [FormatCurrency(healthServicesFund), "", "", "", ""]
+            });
+        }
         data.Rows.Add(new AccountingRow
         {
             Label = "Total payroll cost",
-            Values = [FormatCurrency(gross + pensionEmployer + insuranceEmployer), "", "", "", ""],
+            Values = [FormatCurrency(gross + pensionEmployer + insuranceEmployer + healthServicesFund), "", "", "", ""],
             RowType = AccountingRowType.SubtotalRow
         });
 
@@ -3981,7 +3991,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             });
             data.Rows.Add(Row("QPP", qppEmployer));
             data.Rows.Add(Row("QPIP", qpipEmployer));
-            data.Rows.Add(Row("Health services fund", hsfEmployer));
+            data.Rows.Add(Row(_translationProvider.Translate("Health services fund"), hsfEmployer));
             data.Rows.Add(new AccountingRow
             {
                 Label = "Total employer",

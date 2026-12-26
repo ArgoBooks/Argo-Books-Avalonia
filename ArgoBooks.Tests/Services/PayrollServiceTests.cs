@@ -91,11 +91,14 @@ public class PayrollServiceTests
     [Theory]
     [InlineData(500_000, false, "0.0165")]
     [InlineData(1_000_000, false, "0.0165")]
-    [InlineData(4_000_000, false, "0.028014")]
+    [InlineData(4_000_000, false, "0.0280")]
     [InlineData(7_800_000, false, "0.0426")]
     [InlineData(9_000_000, true, "0.0426")]
     [InlineData(1_000_000, true, "0.0125")]
-    [InlineData(4_000_000, true, "0.025778")]
+    [InlineData(4_000_000, true, "0.0258")]
+    [InlineData(1_511_420, true, "0.0148")]
+    [InlineData(2_000_000, true, "0.0169")]
+    [InlineData(1_500_000, true, "0.0147")]
     public void HealthServicesFund_RateFollowsTheTotalPayrollScale(int totalPayroll, bool manufacturing, string expected)
     {
         HealthServicesFundRates hsf = new PayrollRateService().GetForDate(PayDate)!.Quebec!.HealthServicesFund!;
@@ -154,7 +157,7 @@ public class PayrollServiceTests
         data.PayRuns.Add(draft);
         HealthServicesFundRates hsf = new PayrollRateService().GetForDate(PayDate)!.Quebec!.HealthServicesFund!;
 
-        Assert.Equal(0.028014m, PayrollService.HealthServicesFundRate(data, draft, hsf));
+        Assert.Equal(0.0280m, PayrollService.HealthServicesFundRate(data, draft, hsf));
     }
 
     private static PayRun ApprovedRun(string id, DateTime payDate, string employeeId, decimal gross,
