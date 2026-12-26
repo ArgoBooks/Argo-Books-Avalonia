@@ -41,6 +41,22 @@
         }
       ],
       "claimableShare": 0
+    },
+    {
+      "id": "us-ok-groceries",
+      "name": "Oklahoma state sales tax on food and food ingredients",
+      "agencyId": "us-ok",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 4.5
+        },
+        {
+          "from": "2024-08-29",
+          "percent": 0
+        }
+      ],
+      "claimableShare": 0
     }
   ],
   "codes": [
@@ -55,6 +71,26 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "ok-groceries",
+      "name": "Oklahoma groceries {rate}",
+      "treatment": "Reduced",
+      "region": "OK",
+      "parts": [
+        {
+          "partId": "us-ok-groceries"
+        }
+      ],
+      "productKind": "groceries",
+      "keepsLocalTax": true
+    },
+    {
+      "id": "ok-medicine",
+      "name": "Oklahoma exempt medicine",
+      "treatment": "Exempt",
+      "region": "OK",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -79,6 +115,18 @@
       "edition": "Read 2026-12-22 in Chrome",
       "url": "https://oklahoma.gov/tax/helpcenter/businesses.html",
       "file": "US/OK/ok-tax-commission-help-center-businesses-faq.txt"
+    },
+    {
+      "title": "Oklahoma Tax Commission: State Sales Tax on Food and Food Ingredients (0% state from August 29, 2024; local taxes still apply)",
+      "edition": "Read 2026-12-25",
+      "url": "https://oklahoma.gov/tax/businesses/state-sales-tax-on-food-and-food-ingredients",
+      "file": "US/OK/OK-state-sales-tax-on-food.html"
+    },
+    {
+      "title": "Oklahoma Tax Commission: OAC 710:65, Sales and Use Tax rules (710:65-13-170 prescription drugs exempt)",
+      "edition": "2023 compilation; read 2026-12-25",
+      "url": "https://oklahoma.gov/content/dam/ok/en/tax/documents/resources/rules-and-policies/agency-rules/Chapter65-2023.pdf",
+      "file": "US/OK/OK-OAC-710-65-2023.pdf"
     }
   ]
 }

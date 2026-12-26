@@ -11,7 +11,10 @@ public static partial class TaxCodeNames
     private static partial Regex Placeholder();
 
     /// <summary>The name with {rate} as the combined percent of the code's parts and {rate:partId} as one part's, such as "GST 5% + QST 9.975%".</summary>
-    public static string Resolve(SalesTaxRules rules, TaxCodeRule code, DateTime date)
+    public static string Resolve(SalesTaxRules rules, TaxCodeRule code, DateTime date) => Resolve(rules, code, date, 0m);
+
+    /// <summary>The name with {rate} raised by <paramref name="added"/>, for a code charged with more parts than its own.</summary>
+    public static string Resolve(SalesTaxRules rules, TaxCodeRule code, DateTime date, decimal added)
     {
         return Placeholder().Replace(code.Name, match =>
         {
@@ -20,7 +23,7 @@ public static partial class TaxCodeNames
                 return Percent(rules.Part(match.Groups[1].Value)?.PercentOn(date) ?? 0m);
             }
 
-            return Percent(code.Parts.Sum(p => rules.Part(p.PartId)?.PercentOn(date) ?? 0m));
+            return Percent(code.Parts.Sum(p => rules.Part(p.PartId)?.PercentOn(date) ?? 0m) + added);
         });
     }
 

@@ -55,6 +55,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "md-groceries",
+      "name": "Maryland exempt groceries",
+      "treatment": "Exempt",
+      "region": "MD",
+      "productKind": "groceries"
+    },
+    {
+      "id": "md-medicine",
+      "name": "Maryland exempt medicine",
+      "treatment": "Exempt",
+      "region": "MD",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -85,6 +99,18 @@
       "edition": "Updated November 25, 2019",
       "url": "https://services.marylandcomptroller.gov/taxes/en/sales-and-use-tax-for-out-of-state-vendors?id=kb_article_view&sysparm_article=KB0010169",
       "file": "US/MD/md-comptroller-out-of-state-vendors.txt"
+    },
+    {
+      "title": "Maryland Code, Tax-General section 11-206: Food (food for consumption off the premises sold by a substantial grocery or market business)",
+      "edition": "Read 2026-12-25",
+      "url": "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=11-206&enactments=false",
+      "file": "US/MD/MD-TG-11-206.html"
+    },
+    {
+      "title": "Maryland Code, Tax-General section 11-211: Medical and related items (a sale of medicine)",
+      "edition": "Read 2026-12-25",
+      "url": "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=11-211&enactments=false",
+      "file": "US/MD/MD-TG-11-211.html"
     }
   ]
 }

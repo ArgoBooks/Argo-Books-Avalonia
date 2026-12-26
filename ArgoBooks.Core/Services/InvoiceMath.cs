@@ -59,7 +59,7 @@ public static class InvoiceMath
 
             // With nothing priced, the fee and shipping still need somewhere to go, so the lines share them evenly.
             var share = subtotal > 0 ? line.Subtotal / subtotal : 1m / lines.Count;
-            var amount = line.Subtotal + (customFee + shipping - discount) * share;
+            var amount = TaxPartMath.Taxed(code, line.Subtotal + (customFee + shipping - discount) * share, [(line.Quantity, line.UnitPrice)]);
             byCode[code.Id] = (code, (byCode.TryGetValue(code.Id, out var held) ? held.Amount : 0m) + amount);
         }
 

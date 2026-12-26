@@ -39,6 +39,30 @@
         }
       ],
       "claimableShare": 0
+    },
+    {
+      "id": "us-ut-groceries",
+      "name": "Utah state sales and use tax on food",
+      "agencyId": "us-ut",
+      "rates": [
+        {
+          "from": "2008-01-01",
+          "percent": 1.75
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-ut-groceries-local",
+      "name": "Utah local sales and use tax on food",
+      "agencyId": "us-ut",
+      "rates": [
+        {
+          "from": "2008-01-01",
+          "percent": 1.25
+        }
+      ],
+      "claimableShare": 0
     }
   ],
   "codes": [
@@ -53,6 +77,28 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "ut-groceries",
+      "name": "Utah groceries {rate}",
+      "treatment": "Reduced",
+      "region": "UT",
+      "parts": [
+        {
+          "partId": "us-ut-groceries"
+        },
+        {
+          "partId": "us-ut-groceries-local"
+        }
+      ],
+      "productKind": "groceries"
+    },
+    {
+      "id": "ut-medicine",
+      "name": "Utah exempt medicine",
+      "treatment": "Exempt",
+      "region": "UT",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -83,6 +129,24 @@
       "edition": "Read 2026-12-22",
       "url": "https://tax.utah.gov/sales/remote-sellers/",
       "file": "US/UT/ut-tax-out-of-state-remote-sellers.txt"
+    },
+    {
+      "title": "Utah State Tax Commission: Grocery Food Sales & Use Tax",
+      "edition": "Read 2026-12-25 in Chrome",
+      "url": "https://tax.utah.gov/sales/food-rate",
+      "file": "US/UT/ut-tax-grocery-food-sales-and-use-tax.txt"
+    },
+    {
+      "title": "Utah Legislature briefing paper: Utah's General Sales & Use Tax",
+      "edition": "October 2017",
+      "url": "https://le.utah.gov/documents/2017salestax.pdf",
+      "file": "US/UT/ut-le-2017-sales-tax-briefing.pdf"
+    },
+    {
+      "title": "Utah Code 59-12-104 Exemptions",
+      "edition": "Effective 7/1/2026, read 2026-12-25",
+      "url": "https://le.utah.gov/xcode/Title59/Chapter12/C59-12-S104_2026050620260701.html",
+      "file": "US/UT/ut-code-59-12-104.html"
     }
   ]
 }

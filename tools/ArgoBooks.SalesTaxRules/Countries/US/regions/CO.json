@@ -62,6 +62,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "co-groceries",
+      "name": "Colorado exempt groceries",
+      "treatment": "Exempt",
+      "region": "CO",
+      "productKind": "groceries"
+    },
+    {
+      "id": "co-medicine",
+      "name": "Colorado exempt medicine",
+      "treatment": "Exempt",
+      "region": "CO",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -86,6 +100,18 @@
       "edition": "Revised May 2026",
       "url": "https://tax.colorado.gov/sites/default/files/documents/Sales_Tax_Guide_May_2026.pdf",
       "file": "US/CO/CO-Sales-Tax-Guide-May-2026.pdf"
+    },
+    {
+      "title": "Colorado Department of Revenue: FYI Sales 4, Taxable and Tax Exempt Sales of Food and Related Items",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.colorado.gov/sites/tax/files/Sales%204.pdf",
+      "file": "US/CO/CO-Sales-4-food.pdf"
+    },
+    {
+      "title": "Colorado Department of Revenue: Sales & Use Tax Topics, Medical Exemptions (July 2022)",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.colorado.gov/sites/tax/files/documents/SUTT_Medical_Exemptions_July_2022.pdf",
+      "file": "US/CO/CO-SUTT-Medical-Exemptions-July-2022.pdf"
     }
   ]
 }

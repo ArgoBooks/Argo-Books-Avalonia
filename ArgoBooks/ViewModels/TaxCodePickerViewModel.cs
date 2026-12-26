@@ -55,6 +55,7 @@ public sealed record TaxKindOption(string Id, string Name)
             "alcohol" => "Alcohol".Translate(),
             "books" => "Books".Translate(),
             "newspapers" => "Newspapers".Translate(),
+            "clothing" => "Clothing".Translate(),
             "childrensClothing" => "Children's clothing".Translate(),
             "medicine" => "Medicine".Translate(),
             "medicalDevices" => "Medical devices".Translate(),
@@ -151,8 +152,18 @@ public partial class TaxCodePickerViewModel : ViewModelBase
     public void ShowCommon(string? codeId)
     {
         _showingCommon = true;
-        SelectedOption = codeId == null ? null : Options.FirstOrDefault(o => o.Id == codeId);
+        SelectedOption = codeId == null ? null : Options.FirstOrDefault(o => o.Id == codeId) ?? JoinedOption(codeId);
         _showingCommon = false;
+    }
+
+    // A kind code charged with the owner's local rate is made per sale, so the list gains it once a line holds it.
+    private TaxCodeOption? JoinedOption(string codeId)
+    {
+        if (codeId.IndexOf(TaxCodeCatalog.LocalJoin) <= 0 || Data is not { } data
+            || new TaxCodeCatalog(data, _rules()).Resolve(codeId, _date()) is not { } code) return null;
+        var option = new TaxCodeOption(code.Id, code.Name, TreatmentText(code.Treatment));
+        Options.Add(option);
+        return option;
     }
 
     partial void OnSelectedOptionChanged(TaxCodeOption? value)

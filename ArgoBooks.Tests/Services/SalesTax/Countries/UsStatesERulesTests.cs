@@ -272,7 +272,6 @@ public class UsStatesERulesTests
     [Theory]
     [InlineData("DE")]
     [InlineData("MT")]
-    [InlineData("NH")]
     [InlineData("OR")]
     public void NoSalesTaxStates_HaveNoAgencyPartCodeOrThreshold(string region)
     {
@@ -282,6 +281,16 @@ public class UsStatesERulesTests
         Assert.DoesNotContain(Rules.Thresholds, t => t.Region == region);
         Assert.DoesNotContain(Rules.Parts, p => p.Id.StartsWith($"us-{region.ToLowerInvariant()}-", StringComparison.Ordinal));
         Assert.NotNull(Rules.Code("none"));
+    }
+
+    [Fact]
+    public void NewHampshire_HasNoDefaultCodeOrThreshold_OnlyItsMealsAndRoomsCodes()
+    {
+        // NH taxes at a glance: no general sales tax; the Meals and Rooms (Rentals) Tax applies to meals and rooms only.
+        Assert.DoesNotContain(Rules.Codes, c => c.Region == "NH" && c.IsDefault);
+        Assert.DoesNotContain(Rules.Thresholds, t => t.Region == "NH");
+        Assert.Equal(["accommodation", "restaurantMeals"], Rules.Codes.Where(c => c.Region == "NH").Select(c => c.ProductKind).Order());
+        Assert.True(Rules.Agency("us-nh")!.Optional);
     }
 
     [Theory]

@@ -63,6 +63,34 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "mn-groceries",
+      "name": "Minnesota exempt groceries",
+      "treatment": "Exempt",
+      "region": "MN",
+      "productKind": "groceries"
+    },
+    {
+      "id": "mn-medicine",
+      "name": "Minnesota exempt medicine",
+      "treatment": "Exempt",
+      "region": "MN",
+      "productKind": "medicine"
+    },
+    {
+      "id": "mn-clothing",
+      "name": "Minnesota exempt clothing",
+      "treatment": "Exempt",
+      "region": "MN",
+      "productKind": "clothing"
+    },
+    {
+      "id": "mn-childrens-clothing",
+      "name": "Minnesota exempt children's clothing",
+      "treatment": "Exempt",
+      "region": "MN",
+      "productKind": "childrensClothing"
     }
   ],
   "thresholds": [
@@ -99,6 +127,12 @@
       "edition": "Updated March 13, 2026",
       "url": "https://www.revenue.state.mn.us/sales-tax-faqs-remote-sellers",
       "file": "US/MN/mn-revenue-sales-tax-remote-sellers.txt"
+    },
+    {
+      "title": "Minnesota Statutes 297A.67: Exemptions for necessities (subd. 2 food and food ingredients, subd. 7 drugs, subd. 8 clothing)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.revisor.mn.gov/statutes/cite/297A.67",
+      "file": "US/MN/MN-statute-297A.67.html"
     }
   ]
 }

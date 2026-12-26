@@ -56,6 +56,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "in-groceries",
+      "name": "Indiana exempt groceries",
+      "treatment": "Exempt",
+      "region": "IN",
+      "productKind": "groceries"
+    },
+    {
+      "id": "in-medicine",
+      "name": "Indiana exempt medicine",
+      "treatment": "Exempt",
+      "region": "IN",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -86,6 +100,18 @@
       "edition": "Read 2026-12-21",
       "url": "https://www.in.gov/dor/i-am-a/individual/tax-filing-deadlines/",
       "file": "US/IN/IN-tax-filing-deadlines.html"
+    },
+    {
+      "title": "Indiana Department of Revenue: Sales Tax Information Bulletin #29, Sales of Food",
+      "edition": "November 2026; read 2026-12-25",
+      "url": "https://secure.in.gov/dor/files/reference/sib29.pdf",
+      "file": "US/IN/IN-sib29-food.pdf"
+    },
+    {
+      "title": "Indiana Department of Revenue: Sales Tax Information Bulletin #48, Sales Tax Application to Medical Profession",
+      "edition": "November 2026; read 2026-12-25",
+      "url": "https://www.in.gov/dA/0d4b292f47/sib48.pdf?language_id=1",
+      "file": "US/IN/IN-sib48-drugs.pdf"
     }
   ]
 }

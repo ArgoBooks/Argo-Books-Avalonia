@@ -62,6 +62,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "wa-groceries",
+      "name": "Washington exempt groceries",
+      "treatment": "Exempt",
+      "region": "WA",
+      "productKind": "groceries"
+    },
+    {
+      "id": "wa-medicine",
+      "name": "Washington exempt medicine",
+      "treatment": "Exempt",
+      "region": "WA",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -98,6 +112,24 @@
       "edition": "WSR 96-12-024, effective 6/30/96",
       "url": "https://app.leg.wa.gov/wac/default.aspx?cite=458-20-199",
       "file": "US/WA/wa-wac-458-20-199.html"
+    },
+    {
+      "title": "RCW 82.08.0293 Exemptions, Sales of food and food ingredients",
+      "edition": "Read 2026-12-25",
+      "url": "https://app.leg.wa.gov/RCW/default.aspx?cite=82.08.0293",
+      "file": "US/WA/wa-rcw-82.08.0293-food.html"
+    },
+    {
+      "title": "RCW 82.08.0281 Exemptions, Sales of prescription drugs",
+      "edition": "Read 2026-12-25",
+      "url": "https://app.leg.wa.gov/RCW/default.aspx?cite=82.08.0281",
+      "file": "US/WA/wa-rcw-82.08.0281-prescription-drugs.html"
+    },
+    {
+      "title": "RCW 82.14.020 Definitions (local sales and use tax taxable event)",
+      "edition": "Read 2026-12-25",
+      "url": "https://app.leg.wa.gov/RCW/default.aspx?cite=82.14.020",
+      "file": "US/WA/wa-rcw-82.14.020-definitions.html"
     }
   ]
 }

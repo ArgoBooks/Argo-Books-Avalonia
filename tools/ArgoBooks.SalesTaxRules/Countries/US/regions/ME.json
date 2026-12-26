@@ -55,6 +55,34 @@
         }
       ],
       "claimableShare": 0
+    },
+    {
+      "id": "us-me-prepared-food",
+      "name": "Maine sales tax on prepared food and liquor served in licensed establishments",
+      "agencyId": "us-me",
+      "rates": [
+        {
+          "from": "2013-10-01",
+          "percent": 8
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-me-lodging",
+      "name": "Maine sales tax on lodging",
+      "agencyId": "us-me",
+      "rates": [
+        {
+          "from": "2013-10-01",
+          "percent": 8
+        },
+        {
+          "from": "2016-01-01",
+          "percent": 9
+        }
+      ],
+      "claimableShare": 0
     }
   ],
   "codes": [
@@ -69,6 +97,56 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "me-restaurant-meals",
+      "name": "Maine prepared food {rate}",
+      "treatment": "Standard",
+      "region": "ME",
+      "parts": [
+        {
+          "partId": "us-me-prepared-food"
+        }
+      ],
+      "productKind": "restaurantMeals"
+    },
+    {
+      "id": "me-alcohol",
+      "name": "Maine liquor served in licensed establishments {rate}",
+      "treatment": "Standard",
+      "region": "ME",
+      "parts": [
+        {
+          "partId": "us-me-prepared-food"
+        }
+      ],
+      "productKind": "alcohol"
+    },
+    {
+      "id": "me-accommodation",
+      "name": "Maine lodging {rate}",
+      "treatment": "Standard",
+      "region": "ME",
+      "parts": [
+        {
+          "partId": "us-me-lodging"
+        }
+      ],
+      "productKind": "accommodation"
+    },
+    {
+      "id": "me-groceries",
+      "name": "Maine exempt groceries",
+      "treatment": "Exempt",
+      "region": "ME",
+      "productKind": "groceries"
+    },
+    {
+      "id": "me-medicine",
+      "name": "Maine exempt medicine",
+      "treatment": "Exempt",
+      "region": "ME",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -105,6 +183,12 @@
       "edition": "Read 2026-12-21",
       "url": "https://legislature.maine.gov/statutes/36/title36sec1951-A.html",
       "file": "US/ME/ME-36MRS-1951-A.html"
+    },
+    {
+      "title": "36 MRS 1760 Exemptions (3 grocery staples, 5 prescription medicines)",
+      "edition": "Data extracted 10/05/2026, read 2026-12-25",
+      "url": "https://legislature.maine.gov/statutes/36/title36sec1760.html",
+      "file": "US/ME/ME-36MRS-1760.html"
     }
   ]
 }

@@ -62,7 +62,7 @@ public class UsRulesTests
         // RCW 82.08.050(9)(a): a quoted selling price is presumed not to include the tax.
         Assert.Equal("USD", Rules.Currency);
         Assert.False(Rules.PricesIncludeTax);
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         Assert.Equal(new DateTime(2027, 6, 1), Rules.ReviewBy);
     }
 

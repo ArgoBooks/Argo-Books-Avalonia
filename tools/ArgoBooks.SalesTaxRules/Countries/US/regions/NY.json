@@ -46,6 +46,18 @@
         }
       ],
       "claimableShare": 0
+    },
+    {
+      "id": "us-ny-clothing",
+      "name": "New York State sales tax on clothing and footwear under $110",
+      "agencyId": "us-ny",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 0
+        }
+      ],
+      "claimableShare": 0
     }
   ],
   "codes": [
@@ -60,6 +72,48 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "ny-groceries",
+      "name": "New York exempt groceries",
+      "treatment": "Exempt",
+      "region": "NY",
+      "productKind": "groceries"
+    },
+    {
+      "id": "ny-medicine",
+      "name": "New York exempt medicine",
+      "treatment": "Exempt",
+      "region": "NY",
+      "productKind": "medicine"
+    },
+    {
+      "id": "ny-clothing",
+      "name": "New York clothing under $110 {rate}",
+      "treatment": "Reduced",
+      "region": "NY",
+      "parts": [
+        {
+          "partId": "us-ny-clothing"
+        }
+      ],
+      "productKind": "clothing",
+      "priceUnder": 110,
+      "keepsLocalTax": true
+    },
+    {
+      "id": "ny-childrens-clothing",
+      "name": "New York children's clothing under $110 {rate}",
+      "treatment": "Reduced",
+      "region": "NY",
+      "parts": [
+        {
+          "partId": "us-ny-clothing"
+        }
+      ],
+      "productKind": "childrensClothing",
+      "priceUnder": 110,
+      "keepsLocalTax": true
     }
   ],
   "thresholds": [
@@ -102,6 +156,24 @@
       "edition": "Read 2026-12-21",
       "url": "https://www.tax.ny.gov/bus/st/register.htm",
       "file": "US/NY/NY-register.html"
+    },
+    {
+      "title": "NY Tax Department: Publication 718-C, Sales and Use Tax Rates on Clothing and Footwear",
+      "edition": "(2/25), effective March 1, 2025; read 2026-12-25",
+      "url": "https://www.tax.ny.gov/pdf/publications/sales/pub718c.pdf",
+      "file": "US/NY/NY-pub718c.pdf"
+    },
+    {
+      "title": "NY Tax Bulletin TB-ST-283: Food and Food Products Sold by Food Stores and Similar Establishments",
+      "edition": "Updated October 16, 2026; read 2026-12-25",
+      "url": "https://www.tax.ny.gov/pubs_and_bulls/tg_bulletins/st/food_sold_by_food_stores.htm",
+      "file": "US/NY/NY-TB-ST-283-food-sold-by-food-stores.html"
+    },
+    {
+      "title": "NY Tax Bulletin TB-ST-193: Drugstores and Pharmacies",
+      "edition": "Updated October 16, 2026; read 2026-12-25",
+      "url": "https://tax.ny.gov/pubs_and_bulls/tg_bulletins/st/drugstores.htm",
+      "file": "US/NY/NY-TB-ST-193-drugstores.html"
     }
   ]
 }

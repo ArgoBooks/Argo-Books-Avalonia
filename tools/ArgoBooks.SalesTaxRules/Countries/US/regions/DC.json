@@ -115,6 +115,20 @@
         }
       ],
       "productKind": "alcohol"
+    },
+    {
+      "id": "dc-groceries",
+      "name": "District of Columbia exempt groceries",
+      "treatment": "Exempt",
+      "region": "DC",
+      "productKind": "groceries"
+    },
+    {
+      "id": "dc-medicine",
+      "name": "District of Columbia exempt medicine",
+      "treatment": "Exempt",
+      "region": "DC",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -151,6 +165,18 @@
       "edition": "Read 2026-12-23",
       "url": "https://code.dccouncil.gov/us/dc/council/code/sections/47-2002.02",
       "file": "US/DC/DC-code-47-2002.02.html"
+    },
+    {
+      "title": "D.C. Code 47-2001 Definitions (47-2001(n)(2)(E): eligible foods are not a retail sale)",
+      "edition": "Read 2026-12-25",
+      "url": "https://code.dccouncil.gov/us/dc/council/code/sections/47-2001",
+      "file": "US/DC/DC-code-47-2001.html"
+    },
+    {
+      "title": "D.C. Code 47-2005 Exemptions (47-2005(14): medicines, pharmaceuticals, and drugs)",
+      "edition": "Read 2026-12-25",
+      "url": "https://code.dccouncil.gov/us/dc/council/code/sections/47-2005",
+      "file": "US/DC/DC-code-47-2005.html"
     }
   ]
 }

@@ -48,6 +48,22 @@
         }
       ],
       "claimableShare": 0
+    },
+    {
+      "id": "us-ms-groceries",
+      "name": "Mississippi sales tax on groceries",
+      "agencyId": "us-ms",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 7
+        },
+        {
+          "from": "2025-07-01",
+          "percent": 5
+        }
+      ],
+      "claimableShare": 0
     }
   ],
   "codes": [
@@ -62,6 +78,25 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "ms-groceries",
+      "name": "Mississippi groceries {rate}",
+      "treatment": "Reduced",
+      "region": "MS",
+      "parts": [
+        {
+          "partId": "us-ms-groceries"
+        }
+      ],
+      "productKind": "groceries"
+    },
+    {
+      "id": "ms-medicine",
+      "name": "Mississippi exempt medicine",
+      "treatment": "Exempt",
+      "region": "MS",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -92,6 +127,18 @@
       "edition": "Read 2026-12-22",
       "url": "https://www.dor.ms.gov/sites/default/files/notices-technical-bulletins/Online%2520Seller%2520Guidance.pdf",
       "file": "US/MS/ms-dor-online-seller-guidance.txt"
+    },
+    {
+      "title": "Mississippi Department of Revenue: Reduced Sales Tax on Groceries Begins July 1 (7% to 5%)",
+      "edition": "May 1, 2025; read 2026-12-25",
+      "url": "https://www.dor.ms.gov/news/reduced-sales-tax-groceries-begins-july-1",
+      "file": "US/MS/MS-reduced-sales-tax-groceries-begins-july-1.html"
+    },
+    {
+      "title": "Mississippi Department of Revenue: Sales Tax Exemptions (retail sales of prescription medicines and drugs)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.dor.ms.gov/business/sales-use-tax/sales-tax-exemptions",
+      "file": "US/MS/MS-sales-tax-exemptions.html"
     }
   ]
 }

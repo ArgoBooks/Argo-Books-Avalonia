@@ -58,8 +58,8 @@ public static class IntegrationTaxCodes
     /// <summary>Whether a sale, purchase, invoice, quote, recurring template or category names the code.</summary>
     public static bool InUse(CompanyData data, string codeId)
     {
-        bool Names(Transaction? t) => t != null && (t.TaxCodeId == codeId || t.LineItems.Any(l => l.TaxCodeId == codeId));
-        bool LinesName(IEnumerable<LineItem>? lines) => lines?.Any(l => l.TaxCodeId == codeId) == true;
+        bool Names(Transaction? t) => t != null && (TaxCodeCatalog.Names(t.TaxCodeId, codeId) || t.LineItems.Any(l => TaxCodeCatalog.Names(l.TaxCodeId, codeId)));
+        bool LinesName(IEnumerable<LineItem>? lines) => lines?.Any(l => TaxCodeCatalog.Names(l.TaxCodeId, codeId)) == true;
 
         return data.Revenues.Any(Names)
                || data.Expenses.Any(Names)

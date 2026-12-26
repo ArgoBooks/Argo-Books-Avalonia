@@ -1,3 +1,5 @@
 # US CO sources (read 2026-12-21)
 - CO-Sales-Tax-Guide-May-2026.pdf | Colorado Sales Tax Guide , revised May 2026 | https://tax.colorado.gov/sites/default/files/documents/Sales_Tax_Guide_May_2026.pdf
 - CO-leg-council-sales-and-use-taxes.txt, CO-leg-council-sales-tax-rate-history.png | Colorado Legislative Council Staff: Sales and Use Taxes (2.9 percent; rate history chart, 2.9% from 2001) | read 2026-12-22 | https://content.leg.colorado.gov/agencies/legislative-council-staff/sales-and-use-taxes%C2%A0
+- CO-Sales-4-food.pdf | FYI Sales 4, Taxable and Tax Exempt Sales of Food and Related Items (01/12; cities and counties may tax food, RTD/CD/RTA not due on state-exempt food) (read 2026-12-25) | https://tax.colorado.gov/sites/tax/files/Sales%204.pdf
+- CO-SUTT-Medical-Exemptions-July-2022.pdf | Sales & Use Tax Topics: Medical Exemptions (July 2022; prescription drugs exempt from state and state-administered local tax) (read 2026-12-25) | https://tax.colorado.gov/sites/tax/files/documents/SUTT_Medical_Exemptions_July_2022.pdf

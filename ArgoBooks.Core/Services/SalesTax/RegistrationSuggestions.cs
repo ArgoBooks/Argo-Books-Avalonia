@@ -67,7 +67,7 @@ public static class RegistrationSuggestions
     public static bool MissingRegion(CompanyInfo company, SalesTaxRulesService rules) =>
         NeedsRegion(company.Country, rules) && RegionCodes.Known(company.Country, company.ProvinceState) == null;
 
-    /// <summary>The company's region when its country's rules need one and hold no agency for it though it has a sales tax, such as Nevada, so its own sales are the owner's to check; otherwise null.</summary>
+    /// <summary>The company's region when its country's rules need one and hold no agency for it though it has a sales tax, so its own sales are the owner's to check; otherwise null.</summary>
     public static string? UncheckedRegion(CompanyInfo company, SalesTaxRulesService rules) =>
         rules.For(company.Country) is { } file && RegionCodes.Known(company.Country, company.ProvinceState) is { } region && ByRegion(file, region)
         && IsUnchecked(file, region)

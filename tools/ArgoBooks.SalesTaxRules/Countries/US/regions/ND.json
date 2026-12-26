@@ -53,6 +53,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "nd-groceries",
+      "name": "North Dakota exempt groceries",
+      "treatment": "Exempt",
+      "region": "ND",
+      "productKind": "groceries"
+    },
+    {
+      "id": "nd-medicine",
+      "name": "North Dakota exempt medicine",
+      "treatment": "Exempt",
+      "region": "ND",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [

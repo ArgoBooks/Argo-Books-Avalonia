@@ -55,6 +55,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "oh-groceries",
+      "name": "Ohio exempt groceries",
+      "treatment": "Exempt",
+      "region": "OH",
+      "productKind": "groceries"
+    },
+    {
+      "id": "oh-medicine",
+      "name": "Ohio exempt medicine",
+      "treatment": "Exempt",
+      "region": "OH",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -73,6 +87,18 @@
       "edition": "Read 2026-12-22 in Chrome",
       "url": "https://tax.ohio.gov/business/sales-and-use-tax",
       "file": "US/OH/oh-taxation-sales-and-use-tax.txt"
+    },
+    {
+      "title": "Ohio Department of Taxation: Information Release ST 2004-01, Food Definition (food for consumption off the premises is exempt)",
+      "edition": "Revised May 2015; read 2026-12-25",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/sales_and_use/information_releases/st200401.pdf",
+      "file": "US/OH/OH-IR-ST-2004-01-food.pdf"
+    },
+    {
+      "title": "Ohio Department of Taxation: Tax Expenditure Report FY 2026-2027 (1.30 prescription drugs, R.C. 5739.02(B)(18))",
+      "edition": "Read 2026-12-25",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/research/publications/Tax_Expenditure_Report_2026-2027_-_Final.pdf",
+      "file": "US/OH/OH-tax-expenditure-report-2026-2027.pdf"
     }
   ]
 }

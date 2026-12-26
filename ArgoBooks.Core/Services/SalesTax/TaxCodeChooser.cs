@@ -10,6 +10,12 @@ namespace ArgoBooks.Core.Services.SalesTax;
 /// <summary>A sale a tax code is chosen for; AmountBeforeTax, in the company's currency, counts the sale itself toward a bloc's distance-sales threshold, and Place, when set, is where the sale goes in place of the customer's address.</summary>
 public record SaleContext(DateTime Date, string? CustomerId, string? ProductId, bool IsService, decimal? AmountBeforeTax = null, SupplyPlace? Place = null);
 
+/// <summary>What is sold: the product's tax kind and its own price, which a code limited to cheaper items reads.</summary>
+internal readonly record struct SoldItem(string? Kind, decimal? Price)
+{
+    public static SoldItem None => new(null, null);
+}
+
 /// <summary>A purchase a tax code is chosen for.</summary>
 public record PurchaseContext(DateTime Date, string? SupplierId, string? ProductId, string? CategoryId, bool IsService);
 
@@ -51,7 +57,9 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         SupplyPlace home = HomePlace();
         Customer? customer = ctx.CustomerId is { } customerId ? data.GetCustomer(customerId) : null;
         SupplyPlace? destination = ctx.Place ?? PlaceOf(customer?.Address, home);
-        string? kind = ctx.ProductId is { } productId ? data.GetProduct(productId)?.TaxKind : null;
+        Product? product = ctx.ProductId is { } productId ? data.GetProduct(productId) : null;
+        string? kind = product?.TaxKind;
+        var item = new SoldItem(kind, product?.UnitPrice);
         bool toBusiness = !string.IsNullOrWhiteSpace(customer?.TaxNumber);
         PlaceException? exception = homeFile?.PlaceOfSupply.Exceptions.FirstOrDefault(e => kind != null && e.ProductKind == kind);
         string placeRule = exception?.Place ?? PlaceRule(homeFile, ctx.IsService);
@@ -65,7 +73,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
             }
 
             SupplyPlace place = placeRule == PlaceOfSupplyRule.Customer && destination != null ? destination : home;
-            return OwedAt(place, ctx.Date, customer, kind, ctx.IsService, viaBloc: false);
+            return OwedAt(place, ctx.Date, customer, item, ctx.IsService, viaBloc: false);
         }
 
         bool sameBloc = homeFile?.MemberOf is { } bloc && rules.MemberOf(destination.Country) == bloc;
@@ -84,11 +92,11 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
             if (exception.Place == PlaceOfSupplyRule.Customer && sameBloc && !toBusiness && BlocDistanceSales.Taxes(foreign, ctx.IsService, kind))
             {
                 return OwesDestinationInBloc(ctx, homeFile!.MemberOf!, home)
-                    ? OwedAt(destination, ctx.Date, customer, kind, ctx.IsService, viaBloc: true)
-                    : OwedAt(home, ctx.Date, customer, kind, ctx.IsService, viaBloc: false);
+                    ? OwedAt(destination, ctx.Date, customer, item, ctx.IsService, viaBloc: true)
+                    : OwedAt(home, ctx.Date, customer, item, ctx.IsService, viaBloc: false);
             }
 
-            return OwedAt(exception.Place == PlaceOfSupplyRule.Business ? home : destination, ctx.Date, customer, kind, ctx.IsService, viaBloc: false);
+            return OwedAt(exception.Place == PlaceOfSupplyRule.Business ? home : destination, ctx.Date, customer, item, ctx.IsService, viaBloc: false);
         }
 
         if (toBusiness && ctx.IsService)
@@ -98,7 +106,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
                 ? outside
                 : homeRule?.BusinessServicesAbroadCode ?? homeRule?.ExportCode, home, ctx.Date);
             return foreign?.ServicesToBusinesses == ForeignSellerRule.Owed
-                ? OwedAbroad(destination, ctx.Date, customer, kind, ctx.IsService, atHome)
+                ? OwedAbroad(destination, ctx.Date, customer, item, ctx.IsService, atHome)
                 : atHome;
         }
 
@@ -112,26 +120,26 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
             if (sameBloc)
             {
                 return OwesDestinationInBloc(ctx, homeFile!.MemberOf!, home)
-                    ? OwedAt(destination, ctx.Date, customer, kind, ctx.IsService, viaBloc: true)
-                    : OwedAt(home, ctx.Date, customer, kind, ctx.IsService, viaBloc: false);
+                    ? OwedAt(destination, ctx.Date, customer, item, ctx.IsService, viaBloc: true)
+                    : OwedAt(home, ctx.Date, customer, item, ctx.IsService, viaBloc: false);
             }
 
-            return OwedAbroad(destination, ctx.Date, customer, kind, ctx.IsService, HomeTreatment(homeFile, placeRule, home, ctx.Date, customer, kind, ctx.IsService));
+            return OwedAbroad(destination, ctx.Date, customer, item, ctx.IsService, HomeTreatment(homeFile, placeRule, home, ctx.Date, customer, item, ctx.IsService));
         }
 
-        return HomeTreatment(homeFile, placeRule, home, ctx.Date, customer, kind, ctx.IsService);
+        return HomeTreatment(homeFile, placeRule, home, ctx.Date, customer, item, ctx.IsService);
     }
 
     /// <summary>A sale abroad as the home country treats it: taxed at home where the seller's place decides, otherwise an export.</summary>
-    private TaxChoice HomeTreatment(SalesTaxRules? homeFile, string placeRule, SupplyPlace home, DateTime date, Customer? customer, string? kind, bool isService) =>
+    private TaxChoice HomeTreatment(SalesTaxRules? homeFile, string placeRule, SupplyPlace home, DateTime date, Customer? customer, SoldItem item, bool isService) =>
         placeRule == PlaceOfSupplyRule.Business
-            ? OwedAt(home, date, customer, kind, isService, viaBloc: false)
+            ? OwedAt(home, date, customer, item, isService, viaBloc: false)
             : AtHome(homeFile?.PlaceOfSupply.ExportCode, home, date);
 
     /// <summary>A sale the destination taxes: its code where the business is registered there, else <paramref name="atHome"/> placed there and marked unregistered so the may-need-to-register list counts it.</summary>
-    private TaxChoice OwedAbroad(SupplyPlace destination, DateTime date, Customer? customer, string? kind, bool isService, TaxChoice atHome)
+    private TaxChoice OwedAbroad(SupplyPlace destination, DateTime date, Customer? customer, SoldItem item, bool isService, TaxChoice atHome)
     {
-        TaxChoice owed = OwedAt(destination, date, customer, kind, isService, viaBloc: false);
+        TaxChoice owed = OwedAt(destination, date, customer, item, isService, viaBloc: false);
         return owed.Unregistered ? atHome with { Place = destination, Unregistered = true } : owed;
     }
 
@@ -189,7 +197,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         category == null ? null : category.PurchaseKind ?? SalesTaxKinds.GuessPurchaseKind(category.Name);
 
     /// <summary>A sale owed at a place: its default code where the business is registered, or no tax where it isn't.</summary>
-    private TaxChoice OwedAt(SupplyPlace place, DateTime date, Customer? customer, string? kind, bool isService, bool viaBloc)
+    private TaxChoice OwedAt(SupplyPlace place, DateTime date, Customer? customer, SoldItem item, bool isService, bool viaBloc)
     {
         SalesTaxRules? file = rules.For(place.Country);
         TaxRegistration? oss = null;
@@ -207,6 +215,14 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
             code = owner;
         }
 
+        (TaxCodeRule Rule, ResolvedTaxCode Code)? kindCode = file == null ? null : KindCode(file, place, date, item, oss);
+
+        // A place with no tax on most sales, such as New Hampshire, still taxes the kinds it lists for a business registered for them.
+        if (code == null && kindCode is { } listed)
+        {
+            return new TaxChoice(listed.Code.Id, place, listed.Code.Parts.FirstOrDefault()?.AgencyId, false);
+        }
+
         if (code == null && (file != null || !RegisteredIn(place.Country)))
         {
             return new TaxChoice(NoTaxCode(), place, null, true);
@@ -218,16 +234,18 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         }
 
         string? codeId = code?.Id;
-        ResolvedTaxCode? kindCode = file != null && kind != null
-            ? InRegionOrCountry(file, place, c => c.ForSales && c.ProductKind == kind)
-                .Select(c => catalog.Resolve(CodeId(file, c), date))
-                .FirstOrDefault(c => c != null && Covered(c, oss))
-            : null;
-        if (kindCode != null)
+        bool usSale = SameCountry(HomePlace().Country, UnitedStates) && SameCountry(place.Country, UnitedStates);
+        if (kindCode is { } byKind)
         {
-            codeId = kindCode.Id;
+            codeId = byKind.Code.Id;
+            if (usSale && byKind.Rule.KeepsLocalTax && ((customer == null ? null : LastUsedAt(place, date, customer.Id)) ?? OwnerCode(place, date)) is { } ownerCodeId
+                && data.TaxCodes.Any(c => c.Id == ownerCodeId)
+                && catalog.Resolve(TaxCodeCatalog.WithLocalTax(byKind.Code.Id, ownerCodeId), date) is { } withLocal && withLocal.Parts.Count > byKind.Code.Parts.Count)
+            {
+                codeId = withLocal.Id;
+            }
         }
-        else if (SameCountry(HomePlace().Country, UnitedStates) && SameCountry(place.Country, UnitedStates))
+        else if (usSale)
         {
             codeId = (customer == null ? null : LastUsedAt(place, date, customer.Id)) ?? OwnerCode(place, date) ?? codeId;
         }
@@ -241,6 +259,26 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
                          ?? catalog.Resolve(codeId, date)?.Parts.FirstOrDefault()?.AgencyId
                          ?? RegistrationIn(place.Country)?.AgencyId;
         return new TaxChoice(codeId, place, owedTo, false);
+    }
+
+    /// <summary>The code the place gives the item's kind, where the business is registered for it and the item's price is within the code's limit.</summary>
+    private (TaxCodeRule Rule, ResolvedTaxCode Code)? KindCode(SalesTaxRules file, SupplyPlace place, DateTime date, SoldItem item, TaxRegistration? oss)
+    {
+        if (item.Kind == null)
+        {
+            return null;
+        }
+
+        foreach (TaxCodeRule rule in InRegionOrCountry(file, place, c => c.ForSales && c.ProductKind == item.Kind
+                                                                          && (c.PriceUnder == null || item.Price < c.PriceUnder)))
+        {
+            if (catalog.Resolve(CodeId(file, rule), date) is { } code && Covered(code, oss))
+            {
+                return (rule, code);
+            }
+        }
+
+        return null;
     }
 
     private ResolvedTaxCode? DefaultSalesCode(SalesTaxRules file, SupplyPlace place, DateTime date, TaxRegistration? oss, bool isService) =>
@@ -266,7 +304,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
     {
         SalesTaxRules? homeFile = HomeFile;
         string? codeId = homeFile != null && code != null ? CodeId(homeFile, code) : NoTaxCode();
-        return new TaxChoice(codeId, home, OwedAt(home, date, null, null, false, viaBloc: false).OwedToAgencyId, false);
+        return new TaxChoice(codeId, home, OwedAt(home, date, null, SoldItem.None, false, viaBloc: false).OwedToAgencyId, false);
     }
 
     private TaxChoice Chosen(ResolvedTaxCode code, SupplyPlace place) =>
@@ -334,7 +372,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         return (codes.FirstOrDefault(c => c.IsDefault) ?? codes.FirstOrDefault())?.Id;
     }
 
-    /// <summary>Whether the code is owed to a custom agency in a country with rules, such as the update's codes for a US company with no state; a code for a region the file holds no agency for, such as Nevada, is the owner's own.</summary>
+    /// <summary>Whether the code is owed to a custom agency in a country with rules, such as the update's codes for a US company with no state; a code for a region the file holds no agency for is the owner's own.</summary>
     private bool StandIn(TaxCode code) => StandIn(code, rules);
 
     private static bool StandIn(TaxCode code, SalesTaxRulesService rules) =>
@@ -363,6 +401,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
     private string? ProductKindOf(string codeId)
     {
+        codeId = TaxCodeCatalog.KindPart(codeId);
         int colon = codeId.IndexOf(':');
         return colon > 0 && !codeId.StartsWith(TaxCodeCatalog.CustomPrefix, StringComparison.Ordinal)
             ? rules.For(codeId[..colon])?.Code(codeId[(colon + 1)..])?.ProductKind

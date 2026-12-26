@@ -41,6 +41,34 @@
         }
       ],
       "claimableShare": 0
+    },
+    {
+      "id": "us-va-groceries",
+      "name": "Virginia state sales and use tax on food for home consumption",
+      "agencyId": "us-va",
+      "rates": [
+        {
+          "from": "2005-07-01",
+          "percent": 1.5
+        },
+        {
+          "from": "2023-01-01",
+          "percent": 0
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-va-groceries-local",
+      "name": "Virginia local sales and use tax on food for home consumption",
+      "agencyId": "us-va",
+      "rates": [
+        {
+          "from": "2005-07-01",
+          "percent": 1
+        }
+      ],
+      "claimableShare": 0
     }
   ],
   "codes": [
@@ -55,6 +83,28 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "va-groceries",
+      "name": "Virginia groceries {rate}",
+      "treatment": "Reduced",
+      "region": "VA",
+      "parts": [
+        {
+          "partId": "us-va-groceries"
+        },
+        {
+          "partId": "us-va-groceries-local"
+        }
+      ],
+      "productKind": "groceries"
+    },
+    {
+      "id": "va-medicine",
+      "name": "Virginia exempt medicine",
+      "treatment": "Exempt",
+      "region": "VA",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -91,6 +141,24 @@
       "edition": "Published April 21, 2023",
       "url": "https://www.tax.virginia.gov/news/sales-tax-increase-pittsylvania-county-beginning-july-1-2023",
       "file": "US/VA/va-tax-news-pittsylvania-2023-state-4.3.txt"
+    },
+    {
+      "title": "Virginia Tax Bulletin 22-12: Grocery Tax Rate Reduction",
+      "edition": "October 31, 2022",
+      "url": "https://www.tax.virginia.gov/sites/default/files/inline-files/tb-22-12-grocery-tax-reduction.pdf",
+      "file": "US/VA/va-tb-22-12-grocery-tax-reduction.pdf"
+    },
+    {
+      "title": "Virginia Tax: Grocery Tax",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.tax.virginia.gov/grocery-tax",
+      "file": "US/VA/va-tax-grocery-tax.html"
+    },
+    {
+      "title": "Code of Virginia 58.1-609.10 Miscellaneous exemptions",
+      "edition": "Read 2026-12-25",
+      "url": "https://law.lis.virginia.gov/vacode/title58.1/chapter6/section58.1-609.10/",
+      "file": "US/VA/va-code-58.1-609.10-medical.html"
     }
   ]
 }

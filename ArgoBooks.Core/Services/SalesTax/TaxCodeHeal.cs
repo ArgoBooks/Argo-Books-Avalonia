@@ -258,7 +258,7 @@ public static class TaxCodeHeal
         private static bool IsHomeDefault(TaxCodeRule code) =>
             code.IsDefault && code.ForSales && code.Parts.Count > 0 && code.Within != TaxCodeRule.OtherRegion && code.Supply != TaxCodeRule.Services;
 
-        // A state the US file holds no agency for, such as Nevada, files with the owner's own agency, as a country Argo Books hasn't checked does.
+        // A state the US file holds no agency for files with the owner's own agency, as a country Argo Books hasn't checked does.
         private string UsStateAgency(string state) =>
             _file?.Agencies.FirstOrDefault(a => !a.Optional && SameRegion(a.Region, state))?.Id
             ?? (_file == null ? "us-" + state.ToLowerInvariant() : TaxCodeCatalog.CustomPrefix + UnitedStates);

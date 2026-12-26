@@ -1,2 +1,5 @@
 # US RI sources (read 2026-12-22)
 - ri-taxation-sales-use-tax.txt | Rhode Island Division of Taxation: Sales & Use Tax (Read 2026-12-22 in Chrome) | https://tax.ri.gov/tax-sections/sales-excise-taxes/sales-use-tax
+- ri-gl-44-18-30-exemptions.html | Rhode Island General Laws 44-18-30 Gross receipts exempt from sales and use taxes (Read 2026-12-25): (9) food and food ingredients, (10) prescription drugs, (27) clothing and footwear exempt up to $250 per item | http://webserver.rilegislature.gov/Statutes/TITLE44/44-18/44-18-30.htm
+- ri-reg-280-20-70-6-clothing.html | 280-RICR-20-70-6 Clothing regulation (effective 01/04/2022, read 2026-12-25): from October 1, 2012 the part of the price over $250.00 per item is taxable at 7% | https://rules.sos.ri.gov/Regulations/part/280-20-70-6
+- ri-reg-280-20-70-4-food.html | 280-RICR-20-70-4 Food and Food Ingredients regulation (effective 01/04/2022, read 2026-12-25): food and food ingredients exempt under 44-18-30(9) | https://rules.sos.ri.gov/Regulations/part/280-20-70-4

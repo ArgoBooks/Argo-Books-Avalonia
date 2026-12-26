@@ -63,6 +63,34 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "nj-groceries",
+      "name": "New Jersey exempt groceries",
+      "treatment": "Exempt",
+      "region": "NJ",
+      "productKind": "groceries"
+    },
+    {
+      "id": "nj-medicine",
+      "name": "New Jersey exempt medicine",
+      "treatment": "Exempt",
+      "region": "NJ",
+      "productKind": "medicine"
+    },
+    {
+      "id": "nj-clothing",
+      "name": "New Jersey exempt clothing",
+      "treatment": "Exempt",
+      "region": "NJ",
+      "productKind": "clothing"
+    },
+    {
+      "id": "nj-childrens-clothing",
+      "name": "New Jersey exempt children's clothing",
+      "treatment": "Exempt",
+      "region": "NJ",
+      "productKind": "childrensClothing"
     }
   ],
   "thresholds": [
@@ -93,6 +121,18 @@
       "edition": "Read 2026-12-22",
       "url": "https://www.nj.gov/treasury/taxation/remotesellers.shtml",
       "file": "US/NJ/nj-taxation-remote-sellers.txt"
+    },
+    {
+      "title": "New Jersey Division of Taxation: Sales Tax Guide (Publication S&U-4: food, clothing and footwear, prescription drugs exempt)",
+      "edition": "Rev. 07/22; read 2026-12-25",
+      "url": "https://nj.gov/treasury/taxation/pdf/pubs/sales/su4.pdf",
+      "file": "US/NJ/NJ-su4-sales-tax-guide.pdf"
+    },
+    {
+      "title": "New Jersey Division of Taxation: Technical Bulletin TB-63(R), drugs exempt from sales and use tax",
+      "edition": "Read 2026-12-25",
+      "url": "https://nj.gov/treasury/taxation/pdf/pubs/tb/tb63r.pdf",
+      "file": "US/NJ/NJ-tb63r-drugs.pdf"
     }
   ]
 }

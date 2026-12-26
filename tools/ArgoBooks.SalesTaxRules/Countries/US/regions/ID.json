@@ -69,6 +69,13 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "id-medicine",
+      "name": "Idaho exempt medicine",
+      "treatment": "Exempt",
+      "region": "ID",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -99,6 +106,18 @@
       "edition": "Read 2026-12-21, subsection (h)",
       "url": "https://legislature.idaho.gov/statutesrules/idstat/Title63/T63CH36/SECT63-3611/",
       "file": "US/ID/ID-63-3611.html"
+    },
+    {
+      "title": "Idaho Code 63-3622N Prescriptions",
+      "edition": "Read 2026-12-25",
+      "url": "https://legislature.idaho.gov/statutesrules/idstat/Title63/T63CH36/SECT63-3622N/",
+      "file": "US/ID/ID-63-3622N.html"
+    },
+    {
+      "title": "Idaho State Tax Commission: Food tax credit (offsets the sales tax paid on food)",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.idaho.gov/taxes/income-tax/individual-income/popular-credits-and-deductions/idaho-grocery-credit/",
+      "file": "US/ID/ID-food-tax-credit.html"
     }
   ]
 }

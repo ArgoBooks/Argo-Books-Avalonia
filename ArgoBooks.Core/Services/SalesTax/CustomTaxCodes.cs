@@ -22,7 +22,7 @@ public static class CustomTaxCodes
         SalesTaxRules? file = rules.For(home.Country);
         if (string.Equals(home.Country, UnitedStates, StringComparison.OrdinalIgnoreCase) && UsStates.CodeOf(home.Region) is { } state)
         {
-            // A state the US file holds no agency for, such as Nevada, files with the owner's own agency.
+            // A state the US file holds no agency for, as in a downloaded file missing one, files with the owner's own agency.
             string agency = file?.Agencies.FirstOrDefault(a => !a.Optional && string.Equals(a.Region, state, StringComparison.OrdinalIgnoreCase))?.Id
                             ?? (file == null ? "us-" + state.ToLowerInvariant() : TaxCodeCatalog.CustomPrefix + UnitedStates);
             TaxPartRule? part = file?.Parts.FirstOrDefault(p => p.AgencyId == agency);

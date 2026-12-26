@@ -48,6 +48,18 @@
         }
       ],
       "claimableShare": 0
+    },
+    {
+      "id": "us-sc-groceries",
+      "name": "South Carolina sales tax on unprepared food",
+      "agencyId": "us-sc",
+      "rates": [
+        {
+          "from": "2007-11-01",
+          "percent": 0
+        }
+      ],
+      "claimableShare": 0
     }
   ],
   "codes": [
@@ -62,6 +74,26 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "sc-groceries",
+      "name": "South Carolina groceries {rate}",
+      "treatment": "Reduced",
+      "region": "SC",
+      "parts": [
+        {
+          "partId": "us-sc-groceries"
+        }
+      ],
+      "productKind": "groceries",
+      "keepsLocalTax": true
+    },
+    {
+      "id": "sc-medicine",
+      "name": "South Carolina exempt medicine",
+      "treatment": "Exempt",
+      "region": "SC",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -92,6 +124,18 @@
       "edition": "Read 2026-12-22 in Chrome",
       "url": "https://dor.sc.gov/sales-use-tax-index/sales-tax/remote-sellers",
       "file": "US/SC/sc-dor-remote-sellers.txt"
+    },
+    {
+      "title": "SCDOR Sales and Use Tax Manual, Chapter 21: Unprepared Food Exemption",
+      "edition": "September 2025",
+      "url": "https://dor.sc.gov/resources-site/lawandpolicy/Documents/Chapter%2021%20-%20Unprepared%20Food%20Exemption.pdf",
+      "file": "US/SC/sc-manual-ch21-unprepared-food.pdf"
+    },
+    {
+      "title": "SCDOR Sales and Use Tax Manual, Chapter 9: Full Exemptions",
+      "edition": "September 2025",
+      "url": "https://dor.sc.gov/resources-site/lawandpolicy/Documents/Chapter%209%20-%20Exemptions.pdf",
+      "file": "US/SC/sc-manual-ch9-exemptions.pdf"
     }
   ]
 }

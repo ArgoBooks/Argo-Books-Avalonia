@@ -45,6 +45,30 @@
         }
       ],
       "claimableShare": 0
+    },
+    {
+      "id": "us-ct-meals",
+      "name": "Connecticut additional sales tax on meals",
+      "agencyId": "us-ct",
+      "rates": [
+        {
+          "from": "2019-10-01",
+          "percent": 1
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-ct-room-occupancy",
+      "name": "Connecticut room occupancy tax",
+      "agencyId": "us-ct",
+      "rates": [
+        {
+          "from": "2011-07-01",
+          "percent": 15
+        }
+      ],
+      "claimableShare": 0
     }
   ],
   "codes": [
@@ -59,6 +83,47 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "ct-restaurant-meals",
+      "name": "Connecticut meals {rate}",
+      "treatment": "Standard",
+      "region": "CT",
+      "parts": [
+        {
+          "partId": "us-ct-state"
+        },
+        {
+          "partId": "us-ct-meals"
+        }
+      ],
+      "productKind": "restaurantMeals"
+    },
+    {
+      "id": "ct-accommodation",
+      "name": "Connecticut hotel rooms {rate}",
+      "treatment": "Standard",
+      "region": "CT",
+      "parts": [
+        {
+          "partId": "us-ct-room-occupancy"
+        }
+      ],
+      "productKind": "accommodation"
+    },
+    {
+      "id": "ct-groceries",
+      "name": "Connecticut exempt groceries",
+      "treatment": "Exempt",
+      "region": "CT",
+      "productKind": "groceries"
+    },
+    {
+      "id": "ct-medicine",
+      "name": "Connecticut exempt medicine",
+      "treatment": "Exempt",
+      "region": "CT",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [

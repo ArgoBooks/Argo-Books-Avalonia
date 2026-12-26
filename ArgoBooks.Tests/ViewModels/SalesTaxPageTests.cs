@@ -335,7 +335,7 @@ public class SalesTaxPageTests : ModalViewModelTestBase, IDisposable
         Company.Settings.Company.Country = "United States";
         Company.Settings.Company.ProvinceState = "Nevada";
 
-        var page = new SalesTaxPageViewModel(SalesTaxTestRules.Service("US"), () => new DateTime(2027, 6, 15));
+        var page = new SalesTaxPageViewModel(SalesTaxTestRules.UsWithout("NV"), () => new DateTime(2027, 6, 15));
 
         Assert.False(page.NeedsState);
         Assert.True(page.HasHomeNote);

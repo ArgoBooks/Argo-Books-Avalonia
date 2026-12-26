@@ -15,7 +15,8 @@ public record ResolvedTaxCode(
     string Country,
     string? Region,
     IReadOnlyList<ResolvedPart> Parts,
-    string? InvoiceNote)
+    string? InvoiceNote,
+    decimal? ExemptPerItem = null)
 {
     /// <summary>The combined percent of the parts.</summary>
     public decimal Percent => Parts.Sum(p => p.Percent);
@@ -26,6 +27,19 @@ public class TaxCodeCatalog(CompanyData data, SalesTaxRulesService? rules = null
 {
     /// <summary>Starts the id of a code or agency the company made itself.</summary>
     public const string CustomPrefix = "custom:";
+
+    /// <summary>Joins a product kind code to the owner's code whose local rate it keeps, as in US:tn-groceries+custom:abc.</summary>
+    public const char LocalJoin = '+';
+
+    /// <summary>The id of a product kind code charged with the local part of the owner's code.</summary>
+    public static string WithLocalTax(string kindCodeId, string ownerCodeId) => kindCodeId + LocalJoin + ownerCodeId;
+
+    /// <summary>Whether a saved code id is the code, or a kind code charged with that code's local part.</summary>
+    public static bool Names(string? savedId, string codeId) =>
+        savedId == codeId || (savedId != null && savedId.EndsWith(LocalJoin + codeId, StringComparison.Ordinal));
+
+    /// <summary>The kind code a joined id starts with, or the id itself.</summary>
+    public static string KindPart(string codeId) => codeId.IndexOf(LocalJoin) is var join and > 0 ? codeId[..join] : codeId;
 
     /// <summary>The share of a new custom part's tax that can be claimed back: 0 where the country's tax is a sales tax, otherwise 1.</summary>
     public static decimal DefaultClaimableShare(string? country)
@@ -48,6 +62,12 @@ public class TaxCodeCatalog(CompanyData data, SalesTaxRulesService? rules = null
         if (data.TaxCodes.FirstOrDefault(c => c.Id == codeId) is { } custom)
         {
             return Resolve(custom);
+        }
+
+        int join = codeId.IndexOf(LocalJoin);
+        if (join > 0)
+        {
+            return ResolveWithLocal(codeId, codeId[..join], codeId[(join + 1)..], date);
         }
 
         int colon = codeId.IndexOf(':');
@@ -98,8 +118,58 @@ public class TaxCodeCatalog(CompanyData data, SalesTaxRulesService? rules = null
         }
 
         return new ResolvedTaxCode($"{file.Country}:{code.Id}", TaxCodeNames.Resolve(file, code, date), code.Treatment,
-            file.Country, code.Region, parts, code.InvoiceNote);
+            file.Country, code.Region, parts, code.InvoiceNote, code.ExemptPerItem);
     }
+
+    /// <summary>A kind code with the local part of the owner's code added, or the kind code alone once the owner's code is gone.</summary>
+    private ResolvedTaxCode? ResolveWithLocal(string codeId, string kindId, string ownerId, DateTime date)
+    {
+        int colon = kindId.IndexOf(':');
+        SalesTaxRules? file = colon > 0 ? _rules.For(kindId[..colon]) : null;
+        TaxCodeRule? kind = file?.Code(kindId[(colon + 1)..]);
+        if (file == null || kind == null)
+        {
+            return null;
+        }
+
+        ResolvedTaxCode kindCode = Resolve(file, kind, date);
+        List<ResolvedPart> local = data.TaxCodes.FirstOrDefault(c => c.Id == ownerId) is { } owner ? LocalParts(file, kind, kindCode, owner, date) : [];
+        return kindCode with
+        {
+            Id = codeId,
+            Name = TaxCodeNames.Resolve(file, kind, date, local.Sum(p => p.Percent)),
+            Parts = kindCode.Parts.Concat(local).ToList()
+        };
+    }
+
+    /// <summary>The parts of the owner's code beyond the state's general rate: parts owed to a local agency, and whatever the parts owed to the state hold above its rate.</summary>
+    public List<ResolvedPart> LocalParts(SalesTaxRules file, TaxCodeRule kind, ResolvedTaxCode kindCode, TaxCode owner, DateTime date)
+    {
+        TaxCodeRule? general = file.Codes.Where(c => c.IsDefault && c.ForSales && c.Region == kind.Region).OrderBy(c => c.Supply != null).FirstOrDefault();
+        ResolvedTaxCode? state = general == null ? null : Resolve(file, general, date);
+        decimal stateRate = state?.Percent ?? 0m;
+        HashSet<string> stateAgencies = kindCode.Parts.Concat(state?.Parts ?? []).Select(p => p.AgencyId).ToHashSet();
+
+        List<ResolvedPart> own = owner.Parts.Select(p => new ResolvedPart(p.AgencyId, p.Id, p.Name, p.Percent, p.ClaimableShare)).ToList();
+        List<ResolvedPart> owedToState = own.Where(p => stateAgencies.Contains(p.AgencyId)).ToList();
+        List<ResolvedPart> local = own.Where(p => !stateAgencies.Contains(p.AgencyId)).ToList();
+
+        // A part at exactly the state's rate is the state's own, so the owner's other parts are the local ones; one part holding both keeps only what lies above the state's rate.
+        if (owedToState.FirstOrDefault(p => p.Percent == stateRate) is { } stateOwn)
+        {
+            local.InsertRange(0, owedToState.Where(p => !ReferenceEquals(p, stateOwn)));
+        }
+        else if (owedToState.Count > 0 && owedToState.Sum(p => p.Percent) - stateRate is var above and > 0)
+        {
+            ResolvedPart first = owedToState[0];
+            local.Insert(0, first with { PartId = first.PartId + "-local", Name = LocalPartName, Percent = above });
+        }
+
+        return local.Where(p => p.Percent != 0).ToList();
+    }
+
+    /// <summary>The name of the local share taken out of an owner's part that holds the state and local rates together.</summary>
+    public const string LocalPartName = "Local sales tax";
 
     private static ResolvedTaxCode Resolve(TaxCode code) =>
         new(code.Id, code.Name, code.Treatment, code.Country, code.Region,

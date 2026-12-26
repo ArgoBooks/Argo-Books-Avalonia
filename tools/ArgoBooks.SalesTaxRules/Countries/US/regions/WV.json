@@ -48,6 +48,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "wv-groceries",
+      "name": "West Virginia exempt groceries",
+      "treatment": "Exempt",
+      "region": "WV",
+      "productKind": "groceries"
+    },
+    {
+      "id": "wv-medicine",
+      "name": "West Virginia exempt medicine",
+      "treatment": "Exempt",
+      "region": "WV",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -78,6 +92,30 @@
       "edition": "Read 2026-12-22",
       "url": "https://tax.wv.gov/Business/SalesAndUseTax/Ecommerce/RemoteSellers/Pages/RemoteSellersAndWestVirginiaTax.aspx",
       "file": "US/WV/wv-remote.html"
+    },
+    {
+      "title": "W. Va. Code 11-15-3a Rate of tax on food and food ingredients intended for human consumption",
+      "edition": "Read 2026-12-25",
+      "url": "https://code.wvlegislature.gov/11-15-3a/",
+      "file": "US/WV/wv-code-11-15-3a-food.html"
+    },
+    {
+      "title": "W. Va. Code 11-15-9 Exemptions",
+      "edition": "Read 2026-12-25",
+      "url": "https://code.wvlegislature.gov/11-15-9/",
+      "file": "US/WV/wv-code-11-15-9-exemptions.html"
+    },
+    {
+      "title": "W. Va. Code 8-13C-4 Municipal sales and service tax and use tax",
+      "edition": "Read 2026-12-25",
+      "url": "https://code.wvlegislature.gov/8-13C-4/",
+      "file": "US/WV/wv-code-8-13C-4-municipal.html"
+    },
+    {
+      "title": "West Virginia State Tax Department: Tax Expenditure Study, Consumers Sales and Service Tax and Use Tax",
+      "edition": "January 2025",
+      "url": "https://tax.wv.gov/Documents/Reports/TaxExpenditureStudy/ConsumersSalesAndServiceTaxAndUseTaxExpenditures.January.2025.pdf",
+      "file": "US/WV/wv-tax-expenditure-study-cst-2025-01.pdf"
     }
   ]
 }

@@ -38,6 +38,18 @@ public static class TaxPartMath
             .ToList();
     }
 
+    /// <summary>The amount a code taxes once the first part of each item's price it leaves untaxed is taken off, as Massachusetts does on clothing up to $175.</summary>
+    public static decimal Taxed(ResolvedTaxCode code, decimal amount, IEnumerable<(decimal Quantity, decimal UnitPrice)> items)
+    {
+        if (code.ExemptPerItem is not { } perItem || amount == 0)
+        {
+            return amount;
+        }
+
+        decimal untaxed = items.Sum(i => Math.Abs(i.Quantity) * Math.Min(Math.Max(i.UnitPrice, 0m), perItem));
+        return Math.Sign(amount) * Math.Max(0m, Math.Abs(amount) - untaxed);
+    }
+
     /// <summary>The parts with their amounts scaled so they add up to a tax typed by hand.</summary>
     public static List<RecordedTaxPart> ScaleTo(IReadOnlyList<RecordedTaxPart> parts, decimal tax)
     {

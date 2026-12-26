@@ -59,6 +59,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "wi-groceries",
+      "name": "Wisconsin exempt groceries",
+      "treatment": "Exempt",
+      "region": "WI",
+      "productKind": "groceries"
+    },
+    {
+      "id": "wi-medicine",
+      "name": "Wisconsin exempt medicine",
+      "treatment": "Exempt",
+      "region": "WI",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [

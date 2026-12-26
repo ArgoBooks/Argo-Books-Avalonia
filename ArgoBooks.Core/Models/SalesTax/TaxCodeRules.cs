@@ -120,6 +120,21 @@ public class TaxCodeRule
     [JsonPropertyName("invoiceNote")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? InvoiceNote { get; set; }
+
+    /// <summary>True when the owner's local rate at the place still applies on top of this code's state parts, as Tennessee's local tax does on food.</summary>
+    [JsonPropertyName("keepsLocalTax")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool KeepsLocalTax { get; set; }
+
+    /// <summary>The code applies only to a product whose own price is under this amount, as New York's clothing under $110; null for any price.</summary>
+    [JsonPropertyName("priceUnder")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? PriceUnder { get; set; }
+
+    /// <summary>The first this much of each item's price is not taxed and the parts apply to the rest, as Massachusetts clothing over $175; null when the whole price is taxed.</summary>
+    [JsonPropertyName("exemptPerItem")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? ExemptPerItem { get; set; }
 }
 
 /// <summary>A part in a code, with the code's own claimable share when it differs from the part's.</summary>

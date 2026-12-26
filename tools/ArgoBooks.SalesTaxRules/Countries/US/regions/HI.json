@@ -48,6 +48,90 @@
         }
       ],
       "claimableShare": 0
+    },
+    {
+      "id": "us-hi-passon",
+      "name": "Hawaii general excise tax passed on to customers",
+      "agencyId": "us-hi",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 4.1666
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-hi-passon-honolulu",
+      "name": "Hawaii general excise tax and Honolulu county surcharge passed on to customers",
+      "agencyId": "us-hi",
+      "rates": [
+        {
+          "from": "2007-01-01",
+          "percent": 4.712
+        },
+        {
+          "from": "2031-01-01",
+          "percent": 4.1666
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-hi-passon-kauai",
+      "name": "Hawaii general excise tax and Kauai county surcharge passed on to customers",
+      "agencyId": "us-hi",
+      "rates": [
+        {
+          "from": "2019-01-01",
+          "percent": 4.712
+        },
+        {
+          "from": "2031-01-01",
+          "percent": 4.1666
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-hi-passon-hawaii-county",
+      "name": "Hawaii general excise tax and Hawaii County surcharge passed on to customers",
+      "agencyId": "us-hi",
+      "rates": [
+        {
+          "from": "2019-01-01",
+          "percent": 4.4386
+        },
+        {
+          "from": "2020-01-01",
+          "percent": 4.712
+        },
+        {
+          "from": "2031-01-01",
+          "percent": 4.1666
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-hi-passon-maui",
+      "name": "Hawaii general excise tax and Maui county surcharge passed on to customers",
+      "agencyId": "us-hi",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 4.1666
+        },
+        {
+          "from": "2024-01-01",
+          "percent": 4.712
+        },
+        {
+          "from": "2031-01-01",
+          "percent": 4.1666
+        }
+      ],
+      "claimableShare": 0
     }
   ],
   "codes": [
@@ -58,10 +142,61 @@
       "region": "HI",
       "parts": [
         {
-          "partId": "us-hi-state"
+          "partId": "us-hi-passon"
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "hi-honolulu",
+      "name": "Hawaii GET with Oahu (Honolulu) surcharge {rate}",
+      "treatment": "Standard",
+      "region": "HI",
+      "parts": [
+        {
+          "partId": "us-hi-passon-honolulu"
+        }
+      ]
+    },
+    {
+      "id": "hi-kauai",
+      "name": "Hawaii GET with Kauai surcharge {rate}",
+      "treatment": "Standard",
+      "region": "HI",
+      "parts": [
+        {
+          "partId": "us-hi-passon-kauai"
+        }
+      ]
+    },
+    {
+      "id": "hi-hawaii-county",
+      "name": "Hawaii GET with Hawaii County surcharge {rate}",
+      "treatment": "Standard",
+      "region": "HI",
+      "parts": [
+        {
+          "partId": "us-hi-passon-hawaii-county"
+        }
+      ]
+    },
+    {
+      "id": "hi-maui",
+      "name": "Hawaii GET with Maui surcharge {rate}",
+      "treatment": "Standard",
+      "region": "HI",
+      "parts": [
+        {
+          "partId": "us-hi-passon-maui"
+        }
+      ]
+    },
+    {
+      "id": "hi-medicine",
+      "name": "Hawaii exempt medicine",
+      "treatment": "Exempt",
+      "region": "HI",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -92,6 +227,54 @@
       "edition": "Rev. May 2025",
       "url": "https://files.hawaii.gov/tax/legal/taxfacts/tf2025-37-1.pdf",
       "file": "US/HI/HI-Tax-Facts-37-1-2025.pdf"
+    },
+    {
+      "title": "Table of County Surcharge and Maximum General Excise Tax Pass-On Rates",
+      "edition": "September 2023",
+      "url": "https://files.hawaii.gov/tax/geninfo/info/table-of-maximum-ge-pass-on-rates_sep2023.pdf",
+      "file": "US/HI/HI-table-max-ge-pass-on-rates-sep2023.pdf"
+    },
+    {
+      "title": "Hawaii Department of Taxation: County Surcharge on General Excise and Use Tax",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.hawaii.gov/geninfo/countysurcharge/",
+      "file": "US/HI/HI-county-surcharge.html"
+    },
+    {
+      "title": "Tax Announcement 2023-05: Maui County Surcharge and Rate of Tax Visibly Passed on to Customers",
+      "edition": "September 25, 2023",
+      "url": "https://files.hawaii.gov/tax/news/announce/ann23-05.pdf",
+      "file": "US/HI/HI-ann23-05.pdf"
+    },
+    {
+      "title": "Tax Announcement 2018-14: Kauai County Surcharge and Rate of Tax Visibly Passed on to Customers",
+      "edition": "Read 2026-12-25",
+      "url": "https://files.hawaii.gov/tax/news/announce/ann18-14.pdf",
+      "file": "US/HI/HI-ann18-14.pdf"
+    },
+    {
+      "title": "Tax Announcement 2019-04: Hawaii County Surcharge and Rate of Tax Visibly Passed on to Customers",
+      "edition": "Read 2026-12-25",
+      "url": "https://files.hawaii.gov/tax/news/announce/ann19-04.pdf",
+      "file": "US/HI/HI-ann19-04.pdf"
+    },
+    {
+      "title": "Tax Announcement 2006-15: Oahu County Surcharge and Rate of Tax Visibly Passed on to Customers",
+      "edition": "Read 2026-12-25",
+      "url": "https://files.hawaii.gov/tax/news/announce/2004_09/ann06-15.pdf",
+      "file": "US/HI/HI-ann06-15.pdf"
+    },
+    {
+      "title": "County of Hawaii: General Excise Tax Surcharge (Maui with no surcharge at 4.1666%)",
+      "edition": "Updated December 2019, read 2026-12-25",
+      "url": "https://www.hawaiicounty.gov/departments/finance/budget/general-excise-tax-surcharge",
+      "file": "US/HI/HI-hawaii-county-get-surcharge.txt"
+    },
+    {
+      "title": "Hawaii Department of Taxation: General Excise Tax Exemptions (HRS 237-24.3(6) drugs and prosthetic devices)",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.hawaii.gov/get/exemptions-get/",
+      "file": "US/HI/HI-exemptions-get.html"
     }
   ]
 }

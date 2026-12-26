@@ -198,7 +198,7 @@ public class UsStatesARulesTests
         TaxCodeRule code = Rules.Code("ar-groceries")!;
         Assert.Equal(TaxTreatment.Reduced, code.Treatment);
         Assert.Equal("groceries", code.ProductKind);
-        Assert.Null(Percent("us-ar-groceries", new DateTime(2025, 12, 31)));
+        Assert.Equal(0.125m, Percent("us-ar-groceries", new DateTime(2025, 12, 31)));
         Assert.Equal(0m, Percent("us-ar-groceries", new DateTime(2026, 1, 1)));
         Assert.Equal(0.00m, Tax("us-ar-groceries", 100.00m, new DateTime(2027, 3, 15)));
     }

@@ -85,7 +85,15 @@
           "partId": "us-tn-groceries"
         }
       ],
-      "productKind": "groceries"
+      "productKind": "groceries",
+      "keepsLocalTax": true
+    },
+    {
+      "id": "tn-medicine",
+      "name": "Tennessee exempt medicine",
+      "treatment": "Exempt",
+      "region": "TN",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -116,6 +124,12 @@
       "edition": "Read 2026-12-22 in Chrome",
       "url": "https://www.tn.gov/revenue/taxes/sales-and-use-tax/out-of-state-dealers-marketplace-facilitators.html",
       "file": "US/TN/tn-revenue-out-of-state-dealers-marketplace-facilitators.txt"
+    },
+    {
+      "title": "Tennessee Department of Revenue: Sales and Use Tax Manual",
+      "edition": "August 2026",
+      "url": "https://www.tn.gov/content/dam/tn/revenue/documents/tax_manuals/august-2026/sales-use-tax-manual.pdf",
+      "file": "US/TN/tn-sales-use-tax-manual-august-2026.pdf"
     }
   ]
 }

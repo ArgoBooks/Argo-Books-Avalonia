@@ -142,13 +142,14 @@ public class RegistrationSuggestionsTests
     [InlineData("New Mexico")]
     public void TaxingStateWithNoFile_IsUnchecked_AndGetsTheOwnersAgency(string state)
     {
-        TaxRegistration reg = Assert.Single(RegistrationSuggestions.For("United States", state, UsRules));
+        SalesTaxRulesService rules = SalesTaxTestRules.UsWithout("NV", "NM");
+        TaxRegistration reg = Assert.Single(RegistrationSuggestions.For("United States", state, rules));
 
         Assert.Equal("custom:US", reg.AgencyId);
         Assert.Equal("US", reg.Country);
         Assert.True(reg.IsHome);
-        Assert.False(RegistrationSuggestions.MissingRegion(UsCompany(state), UsRules));
-        Assert.Equal(RegionCodes.Normalize("United States", state), RegistrationSuggestions.UncheckedRegion(UsCompany(state), UsRules));
+        Assert.False(RegistrationSuggestions.MissingRegion(UsCompany(state), rules));
+        Assert.Equal(RegionCodes.Normalize("United States", state), RegistrationSuggestions.UncheckedRegion(UsCompany(state), rules));
     }
 
     [Theory]

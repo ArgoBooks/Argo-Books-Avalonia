@@ -59,6 +59,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "ca-groceries",
+      "name": "California exempt groceries",
+      "treatment": "Exempt",
+      "region": "CA",
+      "productKind": "groceries"
+    },
+    {
+      "id": "ca-medicine",
+      "name": "California exempt medicine",
+      "treatment": "Exempt",
+      "region": "CA",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -83,6 +97,18 @@
       "edition": "Read 2026-12-21",
       "url": "https://cdtfa.ca.gov/taxes-and-fees/sales-use-tax-rates.htm",
       "file": "US/CA/CA-sales-use-tax-rates.html"
+    },
+    {
+      "title": "CDTFA Regulation 1602, Food Products",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.cdtfa.ca.gov/lawguides/vol1/sutr/1602.html",
+      "file": "US/CA/CA-reg-1602-food-products.html"
+    },
+    {
+      "title": "CDTFA Regulation 1591, Medicines and Medical Devices",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.cdtfa.ca.gov/lawguides/vol1/sutr/1591.html",
+      "file": "US/CA/CA-reg-1591-medicines.html"
     }
   ]
 }

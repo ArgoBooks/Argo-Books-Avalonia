@@ -45,6 +45,18 @@
         }
       ],
       "claimableShare": 0
+    },
+    {
+      "id": "us-mo-groceries",
+      "name": "Missouri state sales tax on food",
+      "agencyId": "us-mo",
+      "rates": [
+        {
+          "from": "1997-10-01",
+          "percent": 1.225
+        }
+      ],
+      "claimableShare": 0
     }
   ],
   "codes": [
@@ -59,6 +71,26 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "mo-groceries",
+      "name": "Missouri food {rate}",
+      "treatment": "Reduced",
+      "region": "MO",
+      "parts": [
+        {
+          "partId": "us-mo-groceries"
+        }
+      ],
+      "productKind": "groceries",
+      "keepsLocalTax": true
+    },
+    {
+      "id": "mo-medicine",
+      "name": "Missouri exempt medicine",
+      "treatment": "Exempt",
+      "region": "MO",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -89,6 +121,30 @@
       "edition": "Read 2026-12-22",
       "url": "https://dor.mo.gov/faq/taxation/business/remote-seller-and-marketplace-facilitator.html",
       "file": "US/MO/mo-dor-remote-seller-marketplace-facilitator-faq.txt"
+    },
+    {
+      "title": "Missouri Department of Revenue: Sales Tax Reduction on Food (4.225% to 1.225%; local sales taxes still apply)",
+      "edition": "Read 2026-12-25",
+      "url": "https://dor.mo.gov/taxation/business/tax-types/sales-use/reduction-on-food.html",
+      "file": "US/MO/MO-reduction-on-food.html"
+    },
+    {
+      "title": "Revised Statutes of Missouri 144.014: Food, retail sales of, rate of tax (one percent beginning October 1, 1997)",
+      "edition": "Read 2026-12-25",
+      "url": "https://revisor.mo.gov/main/OneSection.aspx?section=144.014",
+      "file": "US/MO/MO-RSMo-144.014.html"
+    },
+    {
+      "title": "Missouri Department of Revenue: Pharmacies and Drug Stores tax matrix (prescription drugs exempt)",
+      "edition": "Revision date 08-28-2025; read 2026-12-25",
+      "url": "https://dor.mo.gov/taxation/business/documents/Pharmacies-and-Drug-Stores.pdf",
+      "file": "US/MO/MO-dor-pharmacies-and-drug-stores.pdf"
+    },
+    {
+      "title": "Revised Statutes of Missouri 144.030: Exemptions (2(18) drugs dispensed on a lawful prescription)",
+      "edition": "Read 2026-12-25",
+      "url": "https://revisor.mo.gov/main/OneSection.aspx?section=144.030",
+      "file": "US/MO/MO-RSMo-144.030.html"
     }
   ]
 }

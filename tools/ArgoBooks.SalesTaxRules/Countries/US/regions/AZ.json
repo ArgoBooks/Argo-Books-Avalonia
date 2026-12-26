@@ -62,6 +62,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "az-groceries",
+      "name": "Arizona exempt groceries",
+      "treatment": "Exempt",
+      "region": "AZ",
+      "productKind": "groceries"
+    },
+    {
+      "id": "az-medicine",
+      "name": "Arizona exempt medicine",
+      "treatment": "Exempt",
+      "region": "AZ",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -110,6 +124,30 @@
       "edition": "Revised to January 1, 2026",
       "url": "https://www.azleg.gov/ars/42/05014.htm",
       "file": "US/AZ/AZ-ARS-42-5014.txt"
+    },
+    {
+      "title": "A.R.S. 42-5102 Tax exemption for sales of food; nonexempt sales",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.azleg.gov/ars/42/05102.htm",
+      "file": "US/AZ/AZ-ARS-42-5102.html"
+    },
+    {
+      "title": "A.R.S. 42-5061 Retail classification; definitions (A)(8) prescribed drugs",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.azleg.gov/ars/42/05061.htm",
+      "file": "US/AZ/AZ-ARS-42-5061.html"
+    },
+    {
+      "title": "A.R.S. 42-6103 County general excise tax (levied on businesses taxed under chapter 5, article 1)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.azleg.gov/ars/42/06103.htm",
+      "file": "US/AZ/AZ-ARS-42-6103.html"
+    },
+    {
+      "title": "A.R.S. 42-6015 Municipal transaction privilege tax; food; exemption",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.azleg.gov/ars/42/06015.htm",
+      "file": "US/AZ/AZ-ARS-42-6015.html"
     }
   ]
 }

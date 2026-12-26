@@ -749,7 +749,7 @@ public class TaxCodeHealTests
     [Fact]
     public void NevadaCompany_GetsTheOwnersAgency_AndItsOwnCodesTaxHomeSales()
     {
-        var rules = SalesTaxTestRules.Service("US");
+        var rules = SalesTaxTestRules.UsWithout("NV");
         var data = Company("United States", "NV");
         var sale = AddSale(data, 100m, 8.38m);
 
@@ -774,7 +774,7 @@ public class TaxCodeHealTests
     [Fact]
     public void NevadaCompany_AddingACode_OwesItToTheOwnersAgencyForNevada()
     {
-        var rules = SalesTaxTestRules.Service("US");
+        var rules = SalesTaxTestRules.UsWithout("NV");
         var data = Company("United States", "NV");
         TaxCodeHeal.HealIfNeeded(data, rules);
 

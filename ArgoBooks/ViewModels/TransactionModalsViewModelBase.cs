@@ -799,11 +799,16 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     /// <summary>What the code gives on the form's date, worked out afresh rather than taken as saved, or null when there is no code to work it out.</summary>
     private decimal? TaxTheCodeGives() =>
         ModalTaxCodeId is { } codeId && Catalog()?.Resolve(codeId, TaxDate) is { } code
-            ? TaxPartMath.Tax(TaxPartMath.Compute(code, TaxBase, ModalPricesIncludeTax))
+            ? TaxPartMath.Tax(TaxPartMath.Compute(code, TaxedBase(code), ModalPricesIncludeTax))
             : null;
 
     // The amount the tax is worked out on, as on an invoice with one line.
     private decimal TaxBase => Subtotal + ShippingAmount + FeeAmount - DiscountAmount;
+
+    private decimal TaxedBase(ResolvedTaxCode code) =>
+        TaxPartMath.Taxed(code, TaxBase, LineItems.Count > 0
+            ? LineItems.Select(li => (li.Quantity ?? 0m, li.UnitPrice ?? 0m)).ToList()
+            : [(ModalQuantity, ModalUnitPrice)]);
 
     private void ClearSavedTax()
     {
@@ -833,7 +838,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         }
         else
         {
-            parts = TaxPartMath.Compute(code!, TaxBase, ModalPricesIncludeTax);
+            parts = TaxPartMath.Compute(code!, TaxedBase(code!), ModalPricesIncludeTax);
             tax = TaxPartMath.Tax(parts);
         }
 

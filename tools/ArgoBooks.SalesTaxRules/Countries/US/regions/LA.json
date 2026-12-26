@@ -48,6 +48,36 @@
         }
       ],
       "claimableShare": 0
+    },
+    {
+      "id": "us-la-groceries",
+      "name": "Louisiana state sales tax on food for home consumption",
+      "agencyId": "us-la-remote",
+      "agencyForHomeRegion": {
+        "LA": "us-la"
+      },
+      "rates": [
+        {
+          "from": "2016-04-01",
+          "percent": 0
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-la-medicine",
+      "name": "Louisiana state sales tax on prescription drugs",
+      "agencyId": "us-la-remote",
+      "agencyForHomeRegion": {
+        "LA": "us-la"
+      },
+      "rates": [
+        {
+          "from": "2016-04-01",
+          "percent": 0
+        }
+      ],
+      "claimableShare": 0
     }
   ],
   "codes": [
@@ -62,6 +92,32 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "la-groceries",
+      "name": "Louisiana groceries {rate}",
+      "treatment": "Reduced",
+      "region": "LA",
+      "parts": [
+        {
+          "partId": "us-la-groceries"
+        }
+      ],
+      "productKind": "groceries",
+      "keepsLocalTax": true
+    },
+    {
+      "id": "la-medicine",
+      "name": "Louisiana medicine {rate}",
+      "treatment": "Reduced",
+      "region": "LA",
+      "parts": [
+        {
+          "partId": "us-la-medicine"
+        }
+      ],
+      "productKind": "medicine",
+      "keepsLocalTax": true
     }
   ],
   "thresholds": [
@@ -86,6 +142,18 @@
       "edition": "Edition 8/25",
       "url": "https://dam.ldr.la.gov/publications/1002-8-25.pdf",
       "file": "US/LA/LA-R-1002-8-25.pdf"
+    },
+    {
+      "title": "La. R.S. 47:337.9 Exemptions applicable to local tax (the listed state exemptions, and no other, apply to local sales taxes)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.legis.la.gov/Legis/LawPrint.aspx?d=208447",
+      "file": "US/LA/LA-RS-47-337.9.html"
+    },
+    {
+      "title": "La. R.S. 47:337.10 Optional exemptions (a political subdivision may adopt the R.S. 47:305.2(A) prescription drug exemption)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.legis.la.gov/Legis/LawPrint.aspx?d=208448",
+      "file": "US/LA/LA-RS-47-337.10.html"
     }
   ]
 }

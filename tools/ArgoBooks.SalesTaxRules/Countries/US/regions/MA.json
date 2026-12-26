@@ -59,6 +59,46 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "ma-groceries",
+      "name": "Massachusetts exempt groceries",
+      "treatment": "Exempt",
+      "region": "MA",
+      "productKind": "groceries"
+    },
+    {
+      "id": "ma-medicine",
+      "name": "Massachusetts exempt medicine",
+      "treatment": "Exempt",
+      "region": "MA",
+      "productKind": "medicine"
+    },
+    {
+      "id": "ma-clothing",
+      "name": "Massachusetts clothing over $175 {rate}",
+      "treatment": "Reduced",
+      "region": "MA",
+      "parts": [
+        {
+          "partId": "us-ma-state"
+        }
+      ],
+      "productKind": "clothing",
+      "exemptPerItem": 175
+    },
+    {
+      "id": "ma-childrens-clothing",
+      "name": "Massachusetts children's clothing over $175 {rate}",
+      "treatment": "Reduced",
+      "region": "MA",
+      "parts": [
+        {
+          "partId": "us-ma-state"
+        }
+      ],
+      "productKind": "childrensClothing",
+      "exemptPerItem": 175
     }
   ],
   "thresholds": [
@@ -77,6 +117,18 @@
       "edition": "Updated May 7, 2026",
       "url": "https://www.mass.gov/guides/sales-and-use-tax",
       "file": "US/MA/ma-dor-sales-and-use-tax-guide.txt"
+    },
+    {
+      "title": "Massachusetts Department of Revenue: Sales and Use Tax guide, exemption sections (food and clothing, apparel, meals, health care items)",
+      "edition": "Updated May 7, 2026; read 2026-12-25 in Chrome",
+      "url": "https://www.mass.gov/guides/sales-and-use-tax",
+      "file": "US/MA/ma-dor-sales-and-use-tax-guide-exemptions.txt"
+    },
+    {
+      "title": "Massachusetts General Laws chapter 64H section 6: Exemptions ((h) food, (k) clothing up to $175, (l) prescription medicine)",
+      "edition": "Read 2026-12-25",
+      "url": "https://malegislature.gov/Laws/GeneralLaws/PartI/TitleIX/Chapter64H/Section6",
+      "file": "US/MA/MA-MGL-64H-6.html"
     }
   ]
 }

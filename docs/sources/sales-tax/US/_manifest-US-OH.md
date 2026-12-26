@@ -1,2 +1,4 @@
 # US OH sources (read 2026-12-22)
 - oh-taxation-sales-and-use-tax.txt | Ohio Department of Taxation: Sales and Use Tax (Read 2026-12-22 in Chrome) | https://tax.ohio.gov/business/sales-and-use-tax
+- OH-IR-ST-2004-01-food.pdf (text copy OH-IR-ST-2004-01-food.txt) | Ohio Department of Taxation: Information Release ST 2004-01, Food Definition (food for consumption off the premises is exempt) (Revised May 2015; read 2026-12-25) | https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/sales_and_use/information_releases/st200401.pdf
+- OH-tax-expenditure-report-2026-2027.pdf (text copy OH-tax-expenditure-report-2026-2027.txt) | Ohio Department of Taxation: Tax Expenditure Report FY 2026-2027 (1.30 prescription drugs, R.C. 5739.02(B)(18)) (Read 2026-12-25) | https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/research/publications/Tax_Expenditure_Report_2026-2027_-_Final.pdf

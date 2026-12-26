@@ -402,6 +402,21 @@ public static partial class SalesTaxRulesValidator
             {
                 problems.Add($"Code '{code.Id}' is within '{code.Within}', which is not {TaxCodeRule.HomeRegion} or {TaxCodeRule.OtherRegion}.");
             }
+
+            if (code.KeepsLocalTax && (code.ProductKind == null || code.Parts.Count == 0 || code.Region == null))
+            {
+                problems.Add($"Code '{code.Id}' keeps local tax, so it needs a product kind, a region and at least one part.");
+            }
+
+            if ((code.PriceUnder is { } under && under <= 0) || (code.ExemptPerItem is { } exempt && exempt <= 0))
+            {
+                problems.Add($"Code '{code.Id}' has a price limit that is not above 0.");
+            }
+
+            if ((code.PriceUnder != null || code.ExemptPerItem != null) && code.ProductKind == null)
+            {
+                problems.Add($"Code '{code.Id}' has a price limit but no product kind.");
+            }
         }
 
         TaxCodeRule? none = rules.Code("none");

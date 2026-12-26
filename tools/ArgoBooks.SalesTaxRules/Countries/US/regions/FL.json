@@ -69,6 +69,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "fl-groceries",
+      "name": "Florida exempt groceries",
+      "treatment": "Exempt",
+      "region": "FL",
+      "productKind": "groceries"
+    },
+    {
+      "id": "fl-medicine",
+      "name": "Florida exempt medicine",
+      "treatment": "Exempt",
+      "region": "FL",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -93,6 +107,18 @@
       "edition": "Read 2026-12-21",
       "url": "https://floridarevenue.com/taxes/taxesfees/Pages/sales_tax.aspx",
       "file": "US/FL/FL-sales.html"
+    },
+    {
+      "title": "Florida Statutes 212.08 Sales, rental, use, consumption, distribution, and storage tax; specified exemptions ((1)(a) food products for human consumption; (2)(a) medicine dispensed according to an individual prescription)",
+      "edition": "Read 2026-12-25",
+      "url": "http://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0200-0299/0212/Sections/0212.08.html",
+      "file": "US/FL/FL-statute-212.08.html"
+    },
+    {
+      "title": "Florida Statutes 212.054 Discretionary sales surtax ((2)(a) surtax on transactions subject to the state tax)",
+      "edition": "Read 2026-12-25",
+      "url": "http://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0200-0299/0212/Sections/0212.054.html",
+      "file": "US/FL/FL-statute-212.054.html"
     }
   ]
 }

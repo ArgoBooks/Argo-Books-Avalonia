@@ -41,6 +41,10 @@
       "agencyId": "us-ar",
       "rates": [
         {
+          "from": "2019-01-01",
+          "percent": 0.125
+        },
+        {
           "from": "2026-01-01",
           "percent": 0
         }
@@ -71,7 +75,15 @@
           "partId": "us-ar-groceries"
         }
       ],
-      "productKind": "groceries"
+      "productKind": "groceries",
+      "keepsLocalTax": true
+    },
+    {
+      "id": "ar-medicine",
+      "name": "Arkansas exempt medicine",
+      "treatment": "Exempt",
+      "region": "AR",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -102,6 +114,24 @@
       "edition": "2026 table; read 2026-12-22",
       "url": "https://www.dfa.arkansas.gov/excise-tax/sales-and-use-tax/due-dates/",
       "file": "US/AR/AR-due-dates.txt"
+    },
+    {
+      "title": "Arkansas DFA: Arkansas State Revenue Tax Quarterly, Volume XXV, Qtr. No. 1, January to March 2019 (state rate on food reduced from 1.5% to 0.125%, effective January 1, 2019)",
+      "edition": "Read 2026-12-25",
+      "url": "https://dfa.arkansas.gov/wp-content/uploads/quarterly2019-1.pdf",
+      "file": "US/AR/AR-quarterly-2019-1.pdf"
+    },
+    {
+      "title": "Arkansas DFA: What's New in Sales Tax for 2025 (Act 1008: food stays subject to city and county sales taxes)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/Whatsnew2025.pdf",
+      "file": "US/AR/AR-whats-new-2025.pdf"
+    },
+    {
+      "title": "Arkansas Gross Receipts Tax Rules, GR-38 Exemptions from tax: prescription drugs and oxygen; GR-91 Local gross receipts taxes (Arkansas Register, 2006)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.sos.arkansas.gov/uploads/rulesRegs/Arkansas%20Register/2006/nov_dec_2006/006.05.06-005.pdf",
+      "file": "US/AR/AR-gross-receipts-tax-rules-2006.pdf"
     }
   ]
 }

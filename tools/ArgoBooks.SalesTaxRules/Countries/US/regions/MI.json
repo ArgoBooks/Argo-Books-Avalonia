@@ -62,6 +62,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "mi-groceries",
+      "name": "Michigan exempt groceries",
+      "treatment": "Exempt",
+      "region": "MI",
+      "productKind": "groceries"
+    },
+    {
+      "id": "mi-medicine",
+      "name": "Michigan exempt medicine",
+      "treatment": "Exempt",
+      "region": "MI",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -86,6 +100,12 @@
       "edition": "Read 2026-12-22",
       "url": "https://www.michigan.gov/taxes/business-taxes/sales-use-tax/resources/sales-and-use-tax-information-for-remote-sellers",
       "file": "US/MI/mi-treasury-remote-sellers.txt"
+    },
+    {
+      "title": "Michigan Compiled Laws 205.54g: Sales exempt from tax (prescription drugs and food or food ingredients, except prepared food)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.legislature.mi.gov/Laws/MCL?objectName=mcl-205-54g",
+      "file": "US/MI/MI-MCL-205-54g.html"
     }
   ]
 }

@@ -52,6 +52,13 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "sd-medicine",
+      "name": "South Dakota exempt medicine",
+      "treatment": "Exempt",
+      "region": "SD",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -82,6 +89,18 @@
       "edition": "Read 2026-12-22",
       "url": "https://dor.sd.gov/businesses/taxes/sales-use-tax/2023-legislative-updates/",
       "file": "US/SD/SD-2023-legislative-updates.html"
+    },
+    {
+      "title": "South Dakota Department of Revenue: Health Services, Drugs, and Medical Devices tax fact",
+      "edition": "July 2023",
+      "url": "https://dor.sd.gov/media/skpmuvgy/health-services.pdf",
+      "file": "US/SD/SD-health-services-drugs-medical-devices.pdf"
+    },
+    {
+      "title": "South Dakota Department of Revenue: Sales and Use Tax Guide",
+      "edition": "July 2026",
+      "url": "https://dor.sd.gov/media/avyep2sr/2026-7_sales-use-tax-guide.pdf",
+      "file": "US/SD/SD-sales-use-tax-guide-2026-7.pdf"
     }
   ]
 }

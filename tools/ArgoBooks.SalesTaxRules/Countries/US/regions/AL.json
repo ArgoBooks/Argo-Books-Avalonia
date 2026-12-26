@@ -96,7 +96,15 @@
           "partId": "us-al-groceries"
         }
       ],
-      "productKind": "groceries"
+      "productKind": "groceries",
+      "keepsLocalTax": true
+    },
+    {
+      "id": "al-medicine",
+      "name": "Alabama exempt medicine",
+      "treatment": "Exempt",
+      "region": "AL",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [],
@@ -130,6 +138,12 @@
       "edition": "Read 2026-12-21",
       "url": "https://www.revenue.alabama.gov/sales-use/tax-rates/",
       "file": "US/AL/AL-tax-rates.html"
+    },
+    {
+      "title": "Alabama Department of Revenue: Sales and Use Tax Rule 810-6-3-.47.01 Prescription Drugs",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.revenue.alabama.gov/wp-content/uploads/2021/12/810-6-3-.47.01.pdf",
+      "file": "US/AL/AL-rule-810-6-3-.47.01.pdf"
     }
   ]
 }

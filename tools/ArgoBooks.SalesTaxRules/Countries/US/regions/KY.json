@@ -48,6 +48,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "ky-groceries",
+      "name": "Kentucky exempt groceries",
+      "treatment": "Exempt",
+      "region": "KY",
+      "productKind": "groceries"
+    },
+    {
+      "id": "ky-medicine",
+      "name": "Kentucky exempt medicine",
+      "treatment": "Exempt",
+      "region": "KY",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -78,6 +92,18 @@
       "edition": "Effective June 20, 2005",
       "url": "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=28929",
       "file": "US/KY/KY-KRS-139.540.pdf"
+    },
+    {
+      "title": "KRS 139.485 Exemption of food items -- Definitions",
+      "edition": "Read 2026-12-25",
+      "url": "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=28898",
+      "file": "US/KY/KY-KRS-139.485.pdf"
+    },
+    {
+      "title": "KRS 139.472 Exemption for certain medical items (prescription drugs)",
+      "edition": "Read 2026-12-25",
+      "url": "https://apps.legislature.ky.gov/law/statutes/statute.aspx?id=53349",
+      "file": "US/KY/KY-KRS-139.472.pdf"
     }
   ]
 }

@@ -59,6 +59,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "wy-groceries",
+      "name": "Wyoming exempt groceries",
+      "treatment": "Exempt",
+      "region": "WY",
+      "productKind": "groceries"
+    },
+    {
+      "id": "wy-medicine",
+      "name": "Wyoming exempt medicine",
+      "treatment": "Exempt",
+      "region": "WY",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [

@@ -62,6 +62,20 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "ne-groceries",
+      "name": "Nebraska exempt groceries",
+      "treatment": "Exempt",
+      "region": "NE",
+      "productKind": "groceries"
+    },
+    {
+      "id": "ne-medicine",
+      "name": "Nebraska exempt medicine",
+      "treatment": "Exempt",
+      "region": "NE",
+      "productKind": "medicine"
     }
   ],
   "thresholds": [
@@ -92,6 +106,24 @@
       "edition": "Read 2026-12-22",
       "url": "https://revenue.nebraska.gov/about/chapter-1-sales-and-use-tax",
       "file": "US/NE/ne-dor-reg-1-010-sales-and-use-tax-return.txt"
+    },
+    {
+      "title": "Nebraska Revised Statutes 77-2704.24: Food or food ingredients; exemptions",
+      "edition": "Read 2026-12-25",
+      "url": "https://nebraskalegislature.gov/laws/statutes.php?statute=77-2704.24",
+      "file": "US/NE/NE-statute-77-2704.24.html"
+    },
+    {
+      "title": "Nebraska Revised Statutes 77-2704.09: Insulin; prescription drugs; exemptions",
+      "edition": "Read 2026-12-25",
+      "url": "https://nebraskalegislature.gov/laws/statutes.php?statute=77-2704.09",
+      "file": "US/NE/NE-statute-77-2704.09.html"
+    },
+    {
+      "title": "Nebraska Department of Revenue: Nebraska Sales Tax Exemptions information guide (insulin and prescription medicines)",
+      "edition": "Read 2026-12-25",
+      "url": "https://revenue.nebraska.gov/about/information-guides/nebraska-sales-tax-exemptions",
+      "file": "US/NE/NE-sales-tax-exemptions-guide.html"
     }
   ]
 }

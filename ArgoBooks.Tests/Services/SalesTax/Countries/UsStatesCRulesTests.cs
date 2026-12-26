@@ -9,7 +9,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.Services.SalesTax.Countries;
 
-// Maryland, Massachusetts, Michigan, Minnesota, Mississippi, Missouri, Nebraska and New Jersey (Nevada and New Mexico have no file: their saved pages give no due date and no state rate). Every expected value is read from the official pages saved under Sales tax sources\US\{ST}\.
+// Maryland, Massachusetts, Michigan, Minnesota, Mississippi, Missouri, Nebraska and New Jersey (Nevada and New Mexico are in UsNevadaNewMexicoRulesTests). Every expected value is read from the official pages saved under Sales tax sources\US\{ST}\.
 public class UsStatesCRulesTests
 {
     private static readonly DateTime SaleDate = new(2027, 3, 15);
@@ -51,15 +51,6 @@ public class UsStatesCRulesTests
     public void ValidatorPasses()
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
-    }
-
-    // NV: the saved pages give a rate and thresholds but no due date. NM: no state gross receipts rate, due date or frequency page could be read.
-    [Theory]
-    [InlineData("us-nv")]
-    [InlineData("us-nm")]
-    public void StatesWithoutOfficialFigures_HaveNoAgency(string agencyId)
-    {
-        Assert.Null(Rules.Agency(agencyId));
     }
 
     [Theory]
@@ -177,14 +168,6 @@ public class UsStatesCRulesTests
         ResolvedTaxCode resolved = new TaxCodeCatalog(new CompanyData(), SalesTaxTestRules.Service("US")).Resolve("US:" + codeId, SaleDate)!;
 
         Assert.Equal(expected, resolved.Name);
-    }
-
-    // The MS rates page gives no start date for its 5% groceries rate, so no groceries code is offered.
-    [Fact]
-    public void Mississippi_HasNoGroceriesCode()
-    {
-        Assert.Null(Rules.Code("ms-groceries"));
-        Assert.DoesNotContain(Rules.Parts, p => p.Id == "us-ms-groceries");
     }
 
     // MD page: "Tax Rates ... 6 percent" on the "sales and use tax"; NJ and MS name their tax as the pages do.

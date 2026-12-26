@@ -62,6 +62,34 @@
         }
       ],
       "isDefault": true
+    },
+    {
+      "id": "pa-groceries",
+      "name": "Pennsylvania exempt groceries",
+      "treatment": "Exempt",
+      "region": "PA",
+      "productKind": "groceries"
+    },
+    {
+      "id": "pa-medicine",
+      "name": "Pennsylvania exempt medicine",
+      "treatment": "Exempt",
+      "region": "PA",
+      "productKind": "medicine"
+    },
+    {
+      "id": "pa-clothing",
+      "name": "Pennsylvania exempt clothing",
+      "treatment": "Exempt",
+      "region": "PA",
+      "productKind": "clothing"
+    },
+    {
+      "id": "pa-childrens-clothing",
+      "name": "Pennsylvania exempt children's clothing",
+      "treatment": "Exempt",
+      "region": "PA",
+      "productKind": "childrensClothing"
     }
   ],
   "thresholds": [

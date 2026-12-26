@@ -22,8 +22,9 @@ public class SalesTaxKindsTests
     [Fact]
     public void TheVocabulariesAreFixed()
     {
-        Assert.Equal(19, SalesTaxKinds.ProductKinds.Count);
+        Assert.Equal(20, SalesTaxKinds.ProductKinds.Count);
         Assert.Contains("freshProduce", SalesTaxKinds.ProductKinds);
+        Assert.Contains("clothing", SalesTaxKinds.ProductKinds);
         Assert.Contains("childrensClothing", SalesTaxKinds.ProductKinds);
         Assert.Equal(["general", "meals", "entertainment", "vehicles", "fuel", "travel", "gifts", "phone", "capital"], SalesTaxKinds.PurchaseKinds);
     }

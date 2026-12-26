@@ -49,6 +49,18 @@ internal static class SalesTaxTestRules
         return new SalesTaxRulesService(new UsCachePlatformService(cache), new[] { "ZZ", "ZY", "ZB" }.Select(Fixture));
     }
 
+    /// <summary>The real US rules with the named states taken out, as a file that holds no agency for a state with a sales tax, plus the three made-up fixtures.</summary>
+    public static SalesTaxRulesService UsWithout(params string[] states)
+    {
+        SalesTaxRules us = Copy("US");
+        var agencies = us.Agencies.Where(a => states.Contains(a.Region, StringComparer.OrdinalIgnoreCase)).Select(a => a.Id).ToHashSet();
+        us.Agencies.RemoveAll(a => agencies.Contains(a.Id));
+        us.Parts.RemoveAll(p => agencies.Contains(p.AgencyId));
+        us.Codes.RemoveAll(c => states.Contains(c.Region, StringComparer.OrdinalIgnoreCase));
+        us.Thresholds.RemoveAll(t => t.AgencyId is { } id && agencies.Contains(id));
+        return With(new[] { us }.Concat(new[] { "ZZ", "ZY", "ZB" }.Select(Fixture)).ToArray());
+    }
+
     /// <summary>A rules service holding only the files given, with an empty cache.</summary>
     public static SalesTaxRulesService With(params SalesTaxRules[] files)
     {
