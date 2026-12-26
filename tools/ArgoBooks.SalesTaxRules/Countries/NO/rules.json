@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "NO",
   "name": "Norway",
-  "revision": 3,
+  "revision": 4,
   "currency": "NOK",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -20,7 +20,7 @@
       ],
       "filingMethods": [ "regular" ],
       "numberFormats": [
-        { "format": "Foretaksregisteret, org.nr. {number} MVA", "businessTypes": [ "Corporation" ] },
+        { "format": "Foretaksregisteret, org.nr. {number} MVA", "businessTypes": [ "Limited Company", "Corporation" ] },
         { "format": "Org.nr. {number} MVA" }
       ]
     },

@@ -284,6 +284,7 @@ public class NoRulesTests
     [InlineData(null, "123456789", "Org.nr. 123456789 MVA")]
     [InlineData(CompanyInfo.SoleProprietorship, "123456789", "Org.nr. 123456789 MVA")]
     [InlineData(CompanyInfo.Corporation, "123456789", "Foretaksregisteret, org.nr. 123456789 MVA")]
+    [InlineData(CompanyInfo.LimitedCompany, "123456789", "Foretaksregisteret, org.nr. 123456789 MVA")]
     [InlineData(null, "123 456 789 MVA", "Org.nr. 123 456 789 MVA")]
     public void NumberLine_OrgNrMva(string? businessType, string number, string expected)
     {
