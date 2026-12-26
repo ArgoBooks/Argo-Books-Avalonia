@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "ZW",
   "name": "Zimbabwe",
-  "revision": 1,
+  "revision": 2,
   "currency": "ZWG",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-03-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -12,6 +12,7 @@
       "id": "zw-zimra",
       "name": "Zimbabwe Revenue Authority",
       "currency": "ZWG",
+      "paidInCurrencies": [ "USD" ],
       "frequencies": [ "Monthly", "TwoMonthly" ],
       "defaultFrequency": "Monthly",
       "due": [
@@ -66,6 +67,7 @@
     { "agencyId": "zw-zimra", "amount": 25000, "currency": "USD", "basis": "previous12Months", "text": "ZIMRA asks traders to register for VAT once taxable supplies pass US$25,000 (or the ZiG equivalent) in 12 months." }
   ],
   "sources": [
+    { "title": "ZIMRA Public Notice 24 of 2022, declaration and payment of tax in foreign currency (VAT Act s.38(4): tax is paid in the currency of the transaction)", "edition": "Issued 2022-04-01", "url": "https://www.zimra.co.zw/public-notices?download=2161%3Apublic-notice-24-of-2022-declaration-of-tax-in-foreign-currency", "file": "ZW/zimra-public-notice-24-of-2022.pdf" },
     { "title": "Value Added Tax Act [Chapter 23:12]", "edition": "ZIMRA updated copy, amended to Act 11 of 2014", "url": "https://www.zimra.co.zw/legislation/17-acts?download=187%3Avalue-added-tax-act-chapter-23-12-updated&start=40", "file": "ZW/vat-act.pdf" },
     { "title": "ZIMRA Mechanics of VAT", "edition": "Read 2026-12-22", "url": "https://www.zimra.co.zw/domestic-taxes/vat/mechanics-of-vat", "file": "ZW/mechanics-of-vat.html" },
     { "title": "ZIMRA Public Notice 7 of 2026, change of VAT rate to 15.5%", "edition": "Issued 2026-02-09", "url": "https://www.zimra.co.zw/public-notices?download=4441%3Apublic-notice-07-of-2026-change-of-vat-rate-on-submission-of-return-category-a", "file": "ZW/public-notice-07-2026-vat-rate-change.pdf" },

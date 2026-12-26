@@ -14,3 +14,7 @@
 | faq-vat-category.txt | ZIMRA FAQ, How do I know my VAT category (A and B bi-monthly, C monthly, D set by Commissioner) | read 2026-12-22 | https://www.zimra.co.zw/frequently-asked-questions/1953-how-do-i-know-my-vat-category |
 
 Not obtained: the 2027 National Budget Statement (zimtreasury.gov.zw refused: self signed certificate). No ZIMRA notice on a 2027 VAT change was found on the public notices page (page 1 read 2026-12-22).
+
+## Added 2026-12-25
+
+- zimra-public-notice-24-of-2022.pdf (text .txt): ZIMRA Public Notice 24 of 2022 (issued 1 April 2022), https://www.zimra.co.zw/public-notices?download=2161%3Apublic-notice-24-of-2022-declaration-of-tax-in-foreign-currency. Section 4A of the Finance Act and s.38(4) of the VAT Act require tax to be paid in the currency of the transaction (paidInCurrencies USD).

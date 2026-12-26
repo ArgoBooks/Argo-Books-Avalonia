@@ -22,6 +22,19 @@ public class SalesTaxDueDatesTests
         Assert.Equal(new DateTime(2027, 5, 7), SalesTaxDueDates.For(SalesTaxTestRules.Fixture("ZZ"), "zz-tax", EndOfQ1, SalesTaxFrequency.Quarterly));
     }
 
+    // The quarter ending 30 June 2027 is due 7 August 2027, a Saturday.
+    [Theory]
+    [InlineData(null, 7)]
+    [InlineData(TaxAgencyRule.WeekendBefore, 6)]
+    [InlineData(TaxAgencyRule.WeekendAfter, 9)]
+    public void AWeekendDate_MovesAsTheAgencySays(string? weekend, int day)
+    {
+        SalesTaxRules rules = SalesTaxTestRules.Fixture("ZZ");
+        rules.Agencies[0].Weekend = weekend;
+
+        Assert.Equal(new DateTime(2027, 8, day), SalesTaxDueDates.For(rules, "zz-tax", new DateTime(2027, 6, 30), SalesTaxFrequency.Quarterly));
+    }
+
     [Fact]
     public void UncheckedOrNoRule_GiveNoDate()
     {

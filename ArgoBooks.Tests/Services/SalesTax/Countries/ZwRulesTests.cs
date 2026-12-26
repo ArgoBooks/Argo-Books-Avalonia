@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
@@ -173,6 +174,21 @@ public class ZwRulesTests
         FilingMethodRule method = Assert.Single(Rules.FilingMethods);
         Assert.Equal(FilingMethodKind.Regular, method.Kind);
         Assert.False(method.CashBasisAllowed);
+    }
+
+    [Theory(DisplayName = "ZIMRA Public Notice 24 of 2022 and VAT Act s.38(4): tax is paid in the currency of the transaction, so a business keeping its books in US dollars pays ZIMRA in US dollars")]
+    [InlineData("USD", "USD")]
+    [InlineData("ZWG", "ZWG")]
+    [InlineData("EUR", "ZWG")]
+    public void PaidInTheCurrencyOfTrade(string bookCurrency, string expected)
+    {
+        var data = new CompanyData();
+        data.Settings.Localization.Currency = bookCurrency;
+        var reg = new TaxRegistration { Id = "zw", Country = "ZW", AgencyId = "zw-zimra", IsHome = true };
+        data.Settings.Company.SalesTaxRegistrations.Add(reg);
+
+        Assert.Equal(["USD"], Rules.Agency("zw-zimra")!.PaidInCurrencies!);
+        Assert.Equal(expected, SalesTaxRegistrations.CurrencyOf(data, reg, SalesTaxTestRules.Service("ZW")));
     }
 
     [Fact]

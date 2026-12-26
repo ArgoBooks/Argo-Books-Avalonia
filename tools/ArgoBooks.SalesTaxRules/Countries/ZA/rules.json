@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "ZA",
   "name": "South Africa",
-  "revision": 1,
+  "revision": 2,
   "currency": "ZAR",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -14,13 +14,79 @@
       "currency": "ZAR",
       "frequencies": [ "Monthly", "TwoMonthly", "HalfYearly", "Yearly" ],
       "defaultFrequency": "TwoMonthly",
+      "defaultYearStartMonth": 3,
       "due": [
-        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 25 },
-        { "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 25 },
-        { "frequency": "HalfYearly", "rule": "dayOfMonth", "months": 1, "day": 25 },
-        { "frequency": "Yearly", "rule": "dayOfMonth", "months": 1, "day": 25 }
+        {
+          "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 25,
+          "exceptions": [
+            { "periodEndMonth": 1, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 31, "filingMethods": [ "efiling" ] }
+          ]
+        },
+        {
+          "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 25,
+          "exceptions": [
+            { "periodEndMonth": 1, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 31, "filingMethods": [ "efiling" ] }
+          ]
+        },
+        {
+          "frequency": "HalfYearly", "rule": "dayOfMonth", "months": 1, "day": 25,
+          "exceptions": [
+            { "periodEndMonth": 1, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 31, "filingMethods": [ "efiling" ] }
+          ]
+        },
+        {
+          "frequency": "Yearly", "rule": "dayOfMonth", "months": 1, "day": 25,
+          "exceptions": [
+            { "periodEndMonth": 1, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 31, "filingMethods": [ "efiling" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 31, "filingMethods": [ "efiling" ] }
+          ]
+        }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular", "efiling" ],
+      "weekend": "before"
     }
   ],
   "parts": [
@@ -61,7 +127,8 @@
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Standard VAT 201 return", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+    { "id": "regular", "name": "VAT 201 return by the 25th", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true },
+    { "id": "efiling", "name": "VAT 201 on eFiling, paid electronically (last business day of the month)", "kind": "Regular", "cashBasisAllowed": true }
   ],
   "thresholds": [
     { "agencyId": "za-sars", "amount": 2300000, "currency": "ZAR", "basis": "previous12Months", "text": "You must register for VAT once your taxable supplies pass R2,300,000 in any 12 months." },

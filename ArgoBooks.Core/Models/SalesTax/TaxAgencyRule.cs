@@ -6,6 +6,9 @@ namespace ArgoBooks.Core.Models.SalesTax;
 /// <summary>A government body a business files sales tax returns with.</summary>
 public class TaxAgencyRule
 {
+    public const string WeekendBefore = "before";
+    public const string WeekendAfter = "after";
+
     /// <summary>Lowercase with the country first, such as ca-cra.</summary>
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
@@ -20,6 +23,11 @@ public class TaxAgencyRule
 
     [JsonPropertyName("currency")]
     public string Currency { get; set; } = string.Empty;
+
+    /// <summary>Other currencies the agency takes tax in from a business that trades in them, such as US dollars in Zimbabwe.</summary>
+    [JsonPropertyName("paidInCurrencies")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? PaidInCurrencies { get; set; }
 
     [JsonPropertyName("frequencies")]
     public List<SalesTaxFrequency> Frequencies { get; set; } = [];
@@ -50,6 +58,11 @@ public class TaxAgencyRule
     [JsonPropertyName("numberFormats")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<NumberFormatRule>? NumberFormats { get; set; }
+
+    /// <summary>Where a due date on a Saturday or Sunday moves: before to the Friday, after to the Monday, or null to stay put.</summary>
+    [JsonPropertyName("weekend")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Weekend { get; set; }
 }
 
 /// <summary>The words local law or custom prints around a registration number, such as "Org.nr. {number} MVA" in Norway.</summary>

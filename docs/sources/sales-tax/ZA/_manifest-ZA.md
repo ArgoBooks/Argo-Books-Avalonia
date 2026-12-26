@@ -11,3 +11,7 @@
 | turnover-tax.html | SARS Turnover Tax | read 2026-12-21 | https://www.sars.gov.za/types-of-tax/turnover-tax/ |
 
 .txt files are text extracts of the html/pdf. Page numbers cited are the guide's printed page numbers.
+
+## Added 2026-12-25
+
+- VAT404-guide.txt (Issue 15) s.28 note: return and payment by the 25th, or the last working day before it on a weekend or holiday; on eFiling with electronic payment, the last business day of the month. Added the efiling method and the weekend move to the Friday. SARS tax periods page: category D ends in February and August, category E at the year of assessment end, so the year starts in March.

@@ -9,13 +9,27 @@ public static class SalesTaxDueDates
     /// <summary>The due date of a return for a period ending on <paramref name="periodEnd"/>, or null when the country is unchecked or the agency has no rule for the frequency; a bloc's file gives its One Stop Shop rule.</summary>
     public static DateTime? For(SalesTaxRules? rules, string agencyId, DateTime periodEnd, SalesTaxFrequency frequency, string? businessType = null, string? filingMethodId = null)
     {
-        List<DueRule>? due = rules?.Bloc != null ? rules.Bloc.OssDue : rules?.Agency(agencyId)?.Due;
+        TaxAgencyRule? agency = rules?.Bloc != null ? null : rules?.Agency(agencyId);
+        List<DueRule>? due = rules?.Bloc != null ? rules.Bloc.OssDue : agency?.Due;
         if (due?.FirstOrDefault(d => d.Frequency == frequency) is not { } rule)
         {
             return null;
         }
 
-        DateTime end = periodEnd.Date;
+        return OffTheWeekend(Unmoved(rule, periodEnd.Date, businessType, filingMethodId), agency?.Weekend);
+    }
+
+    private static DateTime OffTheWeekend(DateTime date, string? weekend) => (weekend, date.DayOfWeek) switch
+    {
+        (TaxAgencyRule.WeekendBefore, DayOfWeek.Saturday) => date.AddDays(-1),
+        (TaxAgencyRule.WeekendBefore, DayOfWeek.Sunday) => date.AddDays(-2),
+        (TaxAgencyRule.WeekendAfter, DayOfWeek.Saturday) => date.AddDays(2),
+        (TaxAgencyRule.WeekendAfter, DayOfWeek.Sunday) => date.AddDays(1),
+        _ => date,
+    };
+
+    private static DateTime Unmoved(DueRule rule, DateTime end, string? businessType, string? filingMethodId)
+    {
         if (rule.Rule == DueRule.DaysAfterEnd)
         {
             return end.AddDays(rule.Days ?? 0);

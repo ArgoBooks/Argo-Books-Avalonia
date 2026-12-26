@@ -13,12 +13,19 @@ public static class SalesTaxRegistrations
     public static TaxRegistration? ForAgency(CompanyData data, string agencyId) =>
         Of(data).FirstOrDefault(r => r.AgencyId == agencyId);
 
-    /// <summary>The currency the agency is paid in, the home country's for a One Stop Shop registration, or the company's own for a custom agency.</summary>
+    /// <summary>The currency the agency is paid in, the home country's for a One Stop Shop registration, or the company's own for a custom agency or one the agency also takes.</summary>
     public static string CurrencyOf(CompanyData data, TaxRegistration reg, SalesTaxRulesService? rules = null)
     {
         SalesTaxRules? file = RulesOf(reg, rules);
-        string? currency = reg.IsOss ? file?.Currency : file?.Agency(reg.AgencyId)?.Currency;
-        return string.IsNullOrEmpty(currency) ? data.Settings.Localization.Currency : currency;
+        TaxAgencyRule? agency = reg.IsOss ? null : file?.Agency(reg.AgencyId);
+        string companyCurrency = data.Settings.Localization.Currency;
+        if (agency?.PaidInCurrencies?.Contains(companyCurrency, StringComparer.OrdinalIgnoreCase) == true)
+        {
+            return companyCurrency;
+        }
+
+        string? currency = reg.IsOss ? file?.Currency : agency?.Currency;
+        return string.IsNullOrEmpty(currency) ? companyCurrency : currency;
     }
 
     /// <summary>The agency's name from its rules file, or "{Country} tax authority" for a custom agency.</summary>

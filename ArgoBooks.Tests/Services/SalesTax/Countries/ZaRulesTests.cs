@@ -148,13 +148,39 @@ public class ZaRulesTests
         Assert.True(Rules.PricesIncludeTax);
     }
 
-    [Fact(DisplayName = "VAT 404 p.27: the payments basis is the cash basis, and no simplified VAT scheme is published")]
-    public void FilingMethods_OnlyRegularWithCashBasis()
+    [Fact(DisplayName = "VAT 404 p.27: the payments basis is the cash basis, and no simplified VAT scheme is published; a return is filed on paper by the 25th or on eFiling")]
+    public void FilingMethods_ManualAndEFilingWithCashBasis()
     {
-        FilingMethodRule method = Assert.Single(Rules.FilingMethods);
+        Assert.Equal(["regular", "efiling"], Rules.FilingMethods.Select(m => m.Id));
+        Assert.Equal(["regular", "efiling"], Rules.Agency("za-sars")!.FilingMethods);
+        Assert.All(Rules.FilingMethods, m =>
+        {
+            Assert.Equal(FilingMethodKind.Regular, m.Kind);
+            Assert.True(m.CashBasisAllowed);
+        });
+        Assert.True(Rules.FilingMethods.Single(m => m.Id == "regular").IsDefault);
+    }
 
-        Assert.Equal(FilingMethodKind.Regular, method.Kind);
-        Assert.True(method.CashBasisAllowed);
+    // 2027-02-28, 2027-07-31 and 2027-09-25 fall on a weekend; 2027-04-30 is a Friday.
+    [Theory(DisplayName = "VAT 404 s.28 note: the 25th, or the last business day of the month on eFiling, moving back to the Friday when it falls on a weekend")]
+    [InlineData("regular", SalesTaxFrequency.TwoMonthly, "2027-08-31", "2027-09-24")]
+    [InlineData("regular", SalesTaxFrequency.Monthly, "2027-01-31", "2027-02-25")]
+    [InlineData("efiling", SalesTaxFrequency.Monthly, "2027-01-31", "2027-02-26")]
+    [InlineData("efiling", SalesTaxFrequency.TwoMonthly, "2027-03-31", "2027-04-30")]
+    [InlineData("efiling", SalesTaxFrequency.HalfYearly, "2027-06-30", "2027-07-30")]
+    [InlineData("efiling", SalesTaxFrequency.Yearly, "2027-02-28", "2027-03-31")]
+    public void DueDates_ByFilingMethod(string method, SalesTaxFrequency frequency, string periodEnd, string expected)
+    {
+        DateTime? due = SalesTaxDueDates.For(Rules, "za-sars", DateTime.Parse(periodEnd, System.Globalization.CultureInfo.InvariantCulture), frequency, filingMethodId: method);
+
+        Assert.Equal(DateTime.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), due);
+    }
+
+    [Fact(DisplayName = "SARS tax periods page: category D ends in February and August, category E at the end of February, so the year starts in March")]
+    public void YearStartsInMarch()
+    {
+        Assert.Equal(3, Rules.Agency("za-sars")!.DefaultYearStartMonth);
+        Assert.Equal(TaxAgencyRule.WeekendBefore, Rules.Agency("za-sars")!.Weekend);
     }
 
     [Fact(DisplayName = "SARS tax periods page: categories A to E file every 2 months, monthly, every 6 months or yearly")]

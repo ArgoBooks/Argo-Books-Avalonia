@@ -21,6 +21,7 @@ public static partial class SalesTaxRulesValidator
     private static readonly HashSet<string> Bases = [FilingMethodRule.TaxIncluded, FilingMethodRule.TaxExcluded, FilingMethodRule.Tax];
 
     private static readonly HashSet<string> ThresholdBases = [ThresholdRule.CalendarYear, ThresholdRule.Previous12Months];
+    private static readonly HashSet<string> WeekendMoves = [TaxAgencyRule.WeekendBefore, TaxAgencyRule.WeekendAfter];
 
     private static readonly TaxTreatment[] UntaxedTreatments = [TaxTreatment.ZeroRated, TaxTreatment.Exempt, TaxTreatment.OutOfScope];
 
@@ -171,6 +172,18 @@ public static partial class SalesTaxRulesValidator
             }
 
             CheckDue($"Agency '{agency.Id}'", agency.Frequencies, agency.Due, rules, agency.FilingMethods, problems);
+            foreach (string currency in agency.PaidInCurrencies ?? [])
+            {
+                if (!CurrencyPattern().IsMatch(currency))
+                {
+                    problems.Add($"Agency '{agency.Id}' takes currency '{currency}', which is not a three-letter currency code.");
+                }
+            }
+
+            if (agency.Weekend != null)
+            {
+                CheckValue($"Agency '{agency.Id}' weekend", agency.Weekend, WeekendMoves, problems);
+            }
 
             if (agency.NumberPattern != null && !IsRegex(agency.NumberPattern))
             {
