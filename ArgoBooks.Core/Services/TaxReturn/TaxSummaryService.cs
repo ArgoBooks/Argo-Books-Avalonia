@@ -75,14 +75,25 @@ public static class TaxSummaryService
     public static bool HasSummary(CompanyData data) =>
         CraFormat.IsCanada(data.Settings.Company.Country) || CraFormat.IsUnitedStates(data.Settings.Company.Country);
 
-    /// <summary>The years up to this one with sales or expenses, newest first.</summary>
-    public static List<int> Years(CompanyData data) =>
-        data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date))
-            .Where(d => d.Year >= 1900 && d.Year <= DateTime.Today.Year)
-            .Select(d => d.Year)
+    /// <summary>The tax years up to this one with sales or expenses, newest first, each named by the year its financial year ends in.</summary>
+    public static List<int> Years(CompanyData data)
+    {
+        var start = FinancialYear.For(data);
+        var current = CurrentYear(data);
+        return data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date))
+            .Where(d => d.Year >= 1900)
+            .Select(start.EndYearOf)
+            .Where(y => y <= current)
             .Distinct()
             .OrderDescending()
             .ToList();
+    }
+
+    /// <summary>The tax year today falls in.</summary>
+    public static int CurrentYear(CompanyData data) => FinancialYear.For(data).EndYearOf(DateTime.Today);
+
+    /// <summary>The first and last day of a tax year: the calendar year, or the financial year ending in it when the company's starts on another day.</summary>
+    public static (DateTime Start, DateTime End) Period(CompanyData data, int year) => FinancialYear.For(data).Ending(year);
 
     /// <summary>The business-use shares stored for the year, else a copy of the latest earlier year's, else a vehicle used only for business and no home. A new year's vehicle share comes from the latest earlier mileage log unless a stored year is newer than that log.</summary>
     public static TaxSummaryYear InputsFor(CompanyData data, int year)
@@ -127,7 +138,8 @@ public static class TaxSummaryService
     {
         var currency = form == TaxForm.T2125 ? "CAD" : "USD";
         var inputs = InputsFor(data, year);
-        var service = new AccountingReportDataService(data, new ReportFilters { StartDate = new DateTime(year, 1, 1), EndDate = new DateTime(year, 12, 31) })
+        var (start, end) = Period(data, year);
+        var service = new AccountingReportDataService(data, new ReportFilters { StartDate = start, EndDate = end })
         {
             SalesTaxRules = rules
         };
@@ -143,18 +155,18 @@ public static class TaxSummaryService
     /// <summary>Every date whose exchange rate the year's summary converts at, up to today, for the window to fetch.</summary>
     public static IReadOnlyList<DateTime> RateDates(CompanyData data, int year)
     {
-        var start = new DateTime(year, 1, 1);
-        var end = new DateTime(year, 12, 31);
+        var (start, end) = Period(data, year);
+        bool InYear(DateTime date) => date.Date >= start && date.Date <= end;
         var dates = DisplayCurrency.RangeDates(data, start, end).ToList();
         dates.Add(start.AddDays(-1));
-        foreach (var asset in data.Assets.Where(a => AssetDepreciation.Between(a, start, end) != 0 || a.DisposedDate?.Year == year))
+        foreach (var asset in data.Assets.Where(a => AssetDepreciation.Between(a, start, end) != 0 || a.DisposedDate is { } gone && InYear(gone)))
         {
             dates.Add(asset.PurchaseDate);
             if (asset.DisposedDate is { } gone)
                 dates.Add(gone);
         }
-        dates.AddRange(PayrollBooks.RecordedRuns(data).Where(r => r.PayDate.Year == year).Select(r => r.PayDate));
-        dates.AddRange(data.Payments.Where(p => p.IsBadDebt && p.Date.Year == year).Select(p => p.Date));
+        dates.AddRange(PayrollBooks.RecordedRuns(data).Where(r => InYear(r.PayDate)).Select(r => r.PayDate));
+        dates.AddRange(data.Payments.Where(p => p.IsBadDebt && InYear(p.Date)).Select(p => p.Date));
 
         var today = DateTime.Today;
         return dates.Select(d => d.Date).Where(d => d <= today).Distinct().Order().ToList();
@@ -196,9 +208,9 @@ public static class TaxSummaryService
 
         private bool IsT2125 => form == TaxForm.T2125;
 
-        private DateTime YearStart => new(year, 1, 1);
+        private DateTime YearStart => Period(data, year).Start;
 
-        private DateTime YearEnd => new(year, 12, 31);
+        private DateTime YearEnd => Period(data, year).End;
 
         /// <summary>The day closing inventory is valued at: the year's end, or today while the year is still running.</summary>
         private DateTime ClosingDate => YearEnd < DateTime.Today ? YearEnd : DateTime.Today;
@@ -562,7 +574,7 @@ public static class TaxSummaryService
                 _notes.Add($"Line 9936 leaves out {string.Join(", ", withoutCca)} because they don't follow a CCA class. Choose their CCA classes on the Assets page.");
 
             var report = IsT2125 ? "in the CCA schedule" : "on Form 4797";
-            foreach (var asset in data.Assets.Where(a => a.DisposedDate?.Year == year))
+            foreach (var asset in data.Assets.Where(a => a.DisposedDate is { } gone && gone.Date >= YearStart && gone.Date <= YearEnd))
             {
                 _notes.Add(asset.DisposalKind == AssetDisposalKind.Sold
                     ? $"The gain or loss on selling {asset.Name} in {year} isn't included: report the sale {report}."

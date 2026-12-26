@@ -152,6 +152,46 @@ public class EditCompanyModalViewModelTests
     }
 
     [Fact]
+    public void FinancialYear_FollowsTheCountryUntilChosen()
+    {
+        _viewModel.Open("Test Company", country: "Canada");
+        Assert.Equal(Core.Models.YearStart.January, _viewModel.SelectedFinancialYearOption?.Value);
+        Assert.Null(_viewModel.FinancialYearStartToSave);
+
+        _viewModel.Country = "Australia";
+        Assert.Equal(new Core.Models.YearStart(7, 1), _viewModel.SelectedFinancialYearOption?.Value);
+        Assert.Null(_viewModel.FinancialYearStartToSave);
+
+        _viewModel.SelectedFinancialYearOption = _viewModel.FinancialYearOptions.Single(o => o.Value == new Core.Models.YearStart(10, 1));
+        _viewModel.Country = "New Zealand";
+
+        Assert.Equal(new Core.Models.YearStart(10, 1), _viewModel.FinancialYearStartToSave);
+        Assert.True(_viewModel.HasChanges);
+    }
+
+    [Fact]
+    public void FinancialYear_UkSoleTraderStartsOn6April()
+    {
+        _viewModel.Open("Test Company", businessType: "Limited Company", country: "United Kingdom");
+        Assert.Equal(Core.Models.YearStart.January, _viewModel.SelectedFinancialYearOption?.Value);
+
+        _viewModel.SelectedBusinessTypeOption = _viewModel.BusinessTypeOptions.Single(o => o.Value == "Sole Proprietorship");
+
+        Assert.Equal(new Core.Models.YearStart(4, 6), _viewModel.SelectedFinancialYearOption?.Value);
+        Assert.Equal("6 April", _viewModel.SelectedFinancialYearOption?.Label);
+    }
+
+    [Fact]
+    public void FinancialYear_AStoredStartIsShownAndKept()
+    {
+        _viewModel.Open("Test Company", country: "Canada", financialYearStart: new Core.Models.YearStart(2, 1));
+
+        Assert.Equal(new Core.Models.YearStart(2, 1), _viewModel.SelectedFinancialYearOption?.Value);
+        Assert.Equal(new Core.Models.YearStart(2, 1), _viewModel.FinancialYearStartToSave);
+        Assert.False(_viewModel.HasChanges);
+    }
+
+    [Fact]
     public void BusinessTypes_SavedTypeOutsideTheListIsKept()
     {
         _viewModel.Open("Test Company", businessType: "Corporation", country: "United States");

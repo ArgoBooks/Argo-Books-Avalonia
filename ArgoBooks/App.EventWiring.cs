@@ -893,6 +893,7 @@ public partial class App
                     // Capture old values for undo
                     var oldName = settings.Company.Name;
                     var oldBusinessType = settings.Company.BusinessType;
+                    var oldYearStart = FinancialYear.Stored(settings.Company);
                     var oldIndustry = settings.Company.Industry;
                     var oldPhone = settings.Company.Phone;
                     var oldEmail = settings.Company.Email;
@@ -914,9 +915,21 @@ public partial class App
 
                     var nameChanged = oldName != args.CompanyName;
 
+                    void SetYearStart(YearStart? start)
+                    {
+                        settings.Company.FinancialYearStartMonth = start?.Month;
+                        settings.Company.FinancialYearStartDay = start?.Day;
+                    }
+
+                    // The history names a start the company didn't set as following the country.
+                    string YearStartText(YearStart? start) => start is { } set
+                        ? $"{set.Month:00}-{set.Day:00}"
+                        : "Country's usual";
+
                     // Apply new values
                     settings.Company.Name = args.CompanyName;
                     settings.Company.BusinessType = args.BusinessType;
+                    SetYearStart(args.FinancialYearStart);
                     settings.Company.Industry = args.Industry;
                     settings.Company.Phone = args.Phone;
                     settings.Company.Email = args.Email;
@@ -988,6 +1001,7 @@ public partial class App
                     // Record undo/redo action only if non-currency fields changed
                     var newName = args.CompanyName;
                     var newBusinessType = args.BusinessType;
+                    var newYearStart = args.FinancialYearStart;
                     var newIndustry = args.Industry;
                     var newPhone = args.Phone;
                     var newEmail = args.Email;
@@ -999,6 +1013,7 @@ public partial class App
 
                     var hasNonCurrencyChanges = oldName != newName
                         || oldBusinessType != newBusinessType
+                        || oldYearStart != newYearStart
                         || oldIndustry != newIndustry
                         || oldPhone != newPhone
                         || oldEmail != args.Email
@@ -1022,6 +1037,8 @@ public partial class App
                     }
                     Track("Name", oldName, newName);
                     Track("Business type", oldBusinessType, newBusinessType);
+                    if (oldYearStart != newYearStart)
+                        Track("Financial year starts", YearStartText(oldYearStart), YearStartText(newYearStart));
                     Track("Industry", oldIndustry, newIndustry);
                     Track("Phone", oldPhone, newPhone);
                     Track("Email", oldEmail, newEmail);
@@ -1040,6 +1057,7 @@ public partial class App
                         // Restore old values
                         settings.Company.Name = oldName;
                         settings.Company.BusinessType = oldBusinessType;
+                        SetYearStart(oldYearStart);
                         settings.Company.Industry = oldIndustry;
                         settings.Company.Phone = oldPhone;
                         settings.Company.Email = oldEmail;
@@ -1062,6 +1080,7 @@ public partial class App
                         // Re-apply new values
                         settings.Company.Name = newName;
                         settings.Company.BusinessType = newBusinessType;
+                        SetYearStart(newYearStart);
                         settings.Company.Industry = newIndustry;
                         settings.Company.Phone = newPhone;
                         settings.Company.Email = newEmail;

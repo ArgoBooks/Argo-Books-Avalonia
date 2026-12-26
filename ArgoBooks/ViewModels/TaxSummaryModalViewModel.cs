@@ -308,14 +308,14 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
 
         if (AvailableYears.Count == 0)
         {
-            AvailableYears.Add(DateTime.Today.Year);
+            AvailableYears.Add(TaxSummaryService.CurrentYear(data));
         }
 
         _stateOnOpen = StoredState(data);
 
         // Reselect before lifting the guard, so the refill produces one rebuild here rather than one from the setter as well.
         SelectedYear = null;
-        SelectedYear = AvailableYears.FirstOrDefault(y => y < DateTime.Today.Year, AvailableYears[0]);
+        SelectedYear = AvailableYears.FirstOrDefault(y => y < TaxSummaryService.CurrentYear(data), AvailableYears[0]);
         _refillingYears = false;
 
         if (App.PendingConversionService is { } conversions)

@@ -171,6 +171,47 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         return BusinessTypes.LocalForms(country, value) is { } forms ? $"{label} ({forms})" : label;
     }
 
+    /// <summary>The days a financial year can start on.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<FinancialYearOption> _financialYearOptions = [];
+
+    [ObservableProperty]
+    private FinancialYearOption? _selectedFinancialYearOption;
+
+    // Set once the person picks a start other than the country's, after which a change of country or business type leaves it alone.
+    private bool _financialYearChosen;
+
+    private bool _showingFinancialYear;
+
+    private YearStart? _originalFinancialYearStart;
+
+    /// <summary>The start to save, or null when it is the country's usual one, so the company follows its country.</summary>
+    public YearStart? FinancialYearStartToSave =>
+        SelectedFinancialYearOption is { } option && option.Value != FinancialYear.DefaultFor(Country, BusinessType) ? option.Value : null;
+
+    public static string FinancialYearLabel(YearStart start) =>
+        start.Day == 1 ? TaxRegistrationText.Month(start.Month) : "6 April".Translate();
+
+    private void ShowFinancialYear(YearStart? stored = null)
+    {
+        if (FinancialYearOptions.Count == 0)
+            return;
+        var wanted = stored ?? (_financialYearChosen && SelectedFinancialYearOption is { } kept
+            ? kept.Value
+            : FinancialYear.DefaultFor(Country, BusinessType));
+        _showingFinancialYear = true;
+        SelectedFinancialYearOption = FinancialYearOptions.FirstOrDefault(o => o.Value == wanted);
+        _showingFinancialYear = false;
+        OnPropertyChanged(nameof(HasChanges));
+    }
+
+    partial void OnSelectedFinancialYearOptionChanged(FinancialYearOption? value)
+    {
+        if (!_showingFinancialYear && value != null)
+            _financialYearChosen = value.Value != FinancialYear.DefaultFor(Country, BusinessType);
+        OnPropertyChanged(nameof(HasChanges));
+    }
+
     private void ShowBusinessTypes()
     {
         _showingBusinessTypes = true;
@@ -224,6 +265,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         !StrEq(CompanyName, _originalCompanyName) ||
         !StrEq(BusinessType, _originalBusinessType) ||
         !StrEq(Industry, _originalIndustry) ||
+        FinancialYearStartToSave != _originalFinancialYearStart ||
         LogoSource != _originalLogo ||
         !StrEq(PhoneNumber, _originalPhoneNumber) ||
         SelectedPhoneCountry != _originalSelectedPhoneCountry ||
@@ -410,7 +452,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         string? contextMessage = null,
         OpeningBalance? openingBalance = null,
         IEnumerable<TaxRegistration>? registrations = null,
-        IEnumerable<string>? filedRegistrationIds = null)
+        IEnumerable<string>? filedRegistrationIds = null,
+        YearStart? financialYearStart = null)
     {
         _opening = true;
         ContextMessage = contextMessage;
@@ -499,6 +542,10 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         ProvinceState = provinceState;
         Email = email ?? "";
         ShowBusinessTypes();
+        FinancialYearOptions = FinancialYear.Choices.Select(y => new FinancialYearOption(y, FinancialYearLabel(y))).ToList();
+        _originalFinancialYearStart = financialYearStart;
+        _financialYearChosen = financialYearStart != null;
+        ShowFinancialYear(financialYearStart);
 
         RegistrationError = null;
         _registrationsEdited = false;
@@ -526,6 +573,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         _originalCompanyName = CompanyName;
         _originalBusinessType = BusinessType;
         _originalIndustry = Industry;
+        _originalFinancialYearStart = FinancialYearStartToSave;
         _originalLogo = LogoSource;
         _originalPhoneNumber = PhoneNumber;
         _originalSelectedPhoneCountry = SelectedPhoneCountry;
@@ -804,6 +852,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         {
             CompanyName = CompanyName,
             BusinessType = BusinessType,
+            FinancialYearStart = FinancialYearStartToSave,
             Industry = Industry,
             LogoSource = LogoSource,
             LogoPath = LogoPath,
@@ -971,6 +1020,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     {
         if (!_showingBusinessTypes && SelectedBusinessTypeOption?.Value != value)
             ShowBusinessTypes();
+        ShowFinancialYear();
         OnPropertyChanged(nameof(HasChanges));
     }
     partial void OnOpeningBalanceTextChanged(string value) => OnPropertyChanged(nameof(HasChanges));
@@ -983,6 +1033,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanSave));
         OnPropertyChanged(nameof(HasChanges));
         ShowBusinessTypes();
+        ShowFinancialYear();
         SuggestRegistrations();
     }
     partial void OnCityChanged(string? value) => OnPropertyChanged(nameof(HasChanges));
@@ -1023,6 +1074,12 @@ public sealed record BusinessTypeOption(string Value, string Label)
     public override string ToString() => Label;
 }
 
+/// <summary>A day a financial year can start on, with its name.</summary>
+public sealed record FinancialYearOption(YearStart Value, string Label)
+{
+    public override string ToString() => Label;
+}
+
 /// <summary>
 /// Event args for when company is edited.
 /// </summary>
@@ -1030,6 +1087,10 @@ public class CompanyEditedEventArgs : EventArgs
 {
     public string CompanyName { get; set; } = "";
     public string? BusinessType { get; set; }
+
+    /// <summary>The financial year start the company set, or null to follow its country.</summary>
+    public YearStart? FinancialYearStart { get; set; }
+
     public string? Industry { get; set; }
     public Bitmap? LogoSource { get; set; }
     public string? LogoPath { get; set; }

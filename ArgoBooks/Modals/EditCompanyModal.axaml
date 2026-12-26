@@ -73,7 +73,7 @@
                         </Grid>
 
                         <!-- Two column layout for fields -->
-                        <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,16,Auto,16,Auto,16,Auto,16,Auto,16,Auto">
+                        <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,16,Auto,16,Auto,16,Auto,16,Auto,16,Auto,16,Auto">
                             <!-- Business Type -->
                             <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6">
                                 <TextBlock Text="{loc:Loc 'Business Type'}"
@@ -147,8 +147,23 @@
                                 <controls:RegionInput Country="{Binding Country}" Value="{Binding ProvinceState, Mode=TwoWay}" />
                             </StackPanel>
 
-                            <!-- City -->
+                            <!-- Financial year -->
                             <StackPanel Grid.Row="6" Grid.Column="0" Spacing="6">
+                                <TextBlock Text="{loc:Loc 'Financial year starts'}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox ItemsSource="{Binding FinancialYearOptions}"
+                                          SelectedItem="{Binding SelectedFinancialYearOption}"
+                                          DisplayMemberBinding="{Binding Label}"
+                                          Classes="form-combobox"
+                                          HorizontalAlignment="Stretch" />
+                                <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"
+                                           Text="{loc:Loc 'Reports use it for This Year and Last Year.'}" />
+                            </StackPanel>
+
+                            <!-- City -->
+                            <StackPanel Grid.Row="8" Grid.Column="0" Spacing="6">
                                 <TextBlock Text="{loc:Loc City}"
                                            FontSize="13"
                                            FontWeight="Medium"
@@ -160,7 +175,7 @@
                             </StackPanel>
 
                             <!-- Address -->
-                            <StackPanel Grid.Row="6" Grid.Column="2" Spacing="6">
+                            <StackPanel Grid.Row="8" Grid.Column="2" Spacing="6">
                                 <TextBlock Text="{loc:Loc Address}"
                                            FontSize="13"
                                            FontWeight="Medium"
@@ -172,7 +187,7 @@
                             </StackPanel>
 
                             <!-- Company Logo -->
-                            <StackPanel Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3" Spacing="6">
+                            <StackPanel Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="3" Spacing="6">
                                 <TextBlock Text="{loc:Loc 'Company Logo'}"
                                            FontSize="13"
                                            FontWeight="Medium"
@@ -220,7 +235,7 @@
                                 </Grid>
                             </StackPanel>
                             <!-- Opening bank balance: one line until the person chooses to set or change it -->
-                            <StackPanel Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="3" Spacing="6">
+                            <StackPanel Grid.Row="12" Grid.Column="0" Grid.ColumnSpan="3" Spacing="6">
                                 <Grid ColumnDefinitions="Auto,Auto,*" IsVisible="{Binding !IsEditingOpeningBalance}">
                                     <TextBlock Grid.Column="0"
                                                Text="{loc:Loc 'Opening bank balance'}"

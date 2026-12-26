@@ -14,6 +14,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SkiaSharp;
 using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Shared.Telemetry;
 
 namespace ArgoBooks.ViewModels;
@@ -2814,7 +2815,8 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         }
         else if (!string.IsNullOrEmpty(SelectedDatePreset))
         {
-            var (start, end) = DatePresetNames.GetDateRange(SelectedDatePreset, App.CompanyManager?.CompanyData?.GetEarliestDate());
+            var data = App.CompanyManager?.CompanyData;
+            var (start, end) = DatePresetNames.GetDateRange(SelectedDatePreset, data?.GetEarliestDate(), FinancialYear.For(data));
             Configuration.Filters.StartDate = start;
             Configuration.Filters.EndDate = end;
         }

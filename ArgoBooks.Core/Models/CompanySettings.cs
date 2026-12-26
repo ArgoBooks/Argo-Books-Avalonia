@@ -226,6 +226,16 @@ public class CompanyInfo
     public string Name { get; set; } = string.Empty;
     [JsonPropertyName("businessType")]
     public string? BusinessType { get; set; }
+
+    /// <summary>The month the financial year starts in, or null to follow the country (see <see cref="FinancialYear"/>).</summary>
+    [JsonPropertyName("financialYearStartMonth")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? FinancialYearStartMonth { get; set; }
+
+    /// <summary>The day of that month it starts on, which is 6 for the United Kingdom's tax year and otherwise 1.</summary>
+    [JsonPropertyName("financialYearStartDay")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? FinancialYearStartDay { get; set; }
     [JsonPropertyName("industry")]
     public string? Industry { get; set; }
     [JsonPropertyName("email")]

@@ -1436,4 +1436,37 @@ public class TaxSummaryTests : IDisposable
         public string GetMachineId() => "test-machine-id";
         public StringComparer PathComparer => StringComparer.Ordinal;
     }
+
+    [Fact]
+    public void AFinancialYear_IsNamedByTheYearItEndsIn_AndCoversItsOwnDays()
+    {
+        var data = American();
+        data.Settings.Company.FinancialYearStartMonth = 2;
+        data.Settings.Company.FinancialYearStartDay = 1;
+        Sell(data, 100m);
+        data.Revenues.Add(new Revenue
+        {
+            Id = "R-JAN", Date = new DateTime(2026, 1, 20), OriginalCurrency = "USD", Subtotal = 50m, Total = 50m, TotalUSD = 50m,
+            LineItems = [new LineItem { Description = "Sale", Quantity = 1, UnitPrice = 50m }]
+        });
+        data.Revenues.Add(new Revenue
+        {
+            Id = "R-FEB", Date = new DateTime(2026, 2, 1), OriginalCurrency = "USD", Subtotal = 7m, Total = 7m, TotalUSD = 7m,
+            LineItems = [new LineItem { Description = "Sale", Quantity = 1, UnitPrice = 7m }]
+        });
+
+        Assert.Equal((new DateTime(2025, 2, 1), new DateTime(2026, 1, 31)), TaxSummaryService.Period(data, 2026));
+        Assert.Equal(150m, Amount(TaxSummaryService.Build(data, TaxForm.ScheduleC, 2026), "C1"));
+        Assert.Contains(2027, TaxSummaryService.Years(data));
+        Assert.Contains(2026, TaxSummaryService.Years(data));
+    }
+
+    [Fact]
+    public void ACalendarYearCompany_KeepsTheCalendarYear()
+    {
+        var data = Canadian();
+
+        Assert.Equal((new DateTime(2026, 1, 1), new DateTime(2026, 12, 31)), TaxSummaryService.Period(data, 2026));
+        Assert.Equal(DateTime.Today.Year, TaxSummaryService.CurrentYear(data));
+    }
 }

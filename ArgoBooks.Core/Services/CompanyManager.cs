@@ -2535,6 +2535,8 @@ public class CompanyManager : IDisposable
         var company = toWrite.Company;
         company.Name = saved.Company.Name;
         company.BusinessType = saved.Company.BusinessType;
+        company.FinancialYearStartMonth = saved.Company.FinancialYearStartMonth;
+        company.FinancialYearStartDay = saved.Company.FinancialYearStartDay;
         company.Industry = saved.Company.Industry;
         company.Phone = saved.Company.Phone;
         company.Country = saved.Company.Country;

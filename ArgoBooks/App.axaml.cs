@@ -3277,7 +3277,8 @@ public partial class App : Application
             contextMessage,
             CompanyManager.CompanyData.Settings.OpeningBalance,
             CompanyManager.CompanyData.Settings.Company.SalesTaxRegistrations,
-            CompanyManager.CompanyData.SalesTaxFilings.SelectMany(f => f.RegistrationIds));
+            CompanyManager.CompanyData.SalesTaxFilings.SelectMany(f => f.RegistrationIds),
+            FinancialYear.Stored(CompanyManager.CompanyData.Settings.Company));
     }
 
     /// <summary>
