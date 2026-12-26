@@ -42,6 +42,11 @@ public class TaxAgencyRule
     public bool Optional { get; set; }
 
     /// <summary>How documents print the business's number with the agency, the first whose business types match; with none, the agency's name comes before the number.</summary>
+    /// <summary>A regular expression a well-formed registration number matches once spaces are removed and letters capitalised, used only to warn about a likely typing mistake.</summary>
+    [JsonPropertyName("numberPattern")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NumberPattern { get; set; }
+
     [JsonPropertyName("numberFormats")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<NumberFormatRule>? NumberFormats { get; set; }

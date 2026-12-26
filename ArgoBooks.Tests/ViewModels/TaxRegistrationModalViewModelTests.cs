@@ -24,6 +24,20 @@ public class TaxRegistrationModalViewModelTests
     }
 
     [Fact]
+    public void ANumberOutsideTheAgencysFormat_ShowsAWarning_ButStillSaves()
+    {
+        var modal = Opened("United Kingdom", null, "GB");
+        Choose(modal, "GB", "gb-hmrc", "regular");
+
+        modal.Number = "GB 123 4567 89";
+        Assert.Null(modal.NumberWarning);
+
+        modal.Number = "GB 123 4567";
+        Assert.Contains("HM Revenue and Customs", modal.NumberWarning);
+        Assert.True(modal.CanSave);
+    }
+
+    [Fact]
     public void TheAgencyListForZZ_HoldsItsAgencies_AndTheOneStopShopAtHome()
     {
         var modal = Opened("ZZ", null);

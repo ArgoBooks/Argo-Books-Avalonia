@@ -149,6 +149,17 @@ public class SaRulesTests
         Assert.Equal(ThresholdRule.Previous12Months, threshold.Basis);
     }
 
+    // ZATCA SMEs Guidelines: the tax number is fifteen digits.
+    [Theory]
+    [InlineData("310123456700003", false)]
+    [InlineData("310 1234 5670 0003", false)]
+    [InlineData("31012345670000", true)]
+    [InlineData("3101234567000031", true)]
+    public void NumberFormatCheck(string number, bool looksWrong)
+    {
+        Assert.Equal(looksWrong, SalesTaxRegistrations.NumberLooksWrong(Rules.Agency("sa-zatca"), number));
+    }
+
     [Fact]
     public void ValidatorPasses()
     {

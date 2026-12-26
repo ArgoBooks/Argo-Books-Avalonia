@@ -76,7 +76,13 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
     private bool _cashBasis;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NumberWarning))]
     private string _number = string.Empty;
+
+    /// <summary>A note that the number does not look like the agency's usual format, or null; the number still saves.</summary>
+    public string? NumberWarning => SalesTaxRegistrations.NumberLooksWrong(Agency(), Number)
+        ? "This number does not match the usual format for {0}.".TranslateFormat(SelectedAgency?.Name ?? string.Empty)
+        : null;
 
     public bool HasSchemeOptions => SchemeOptions.Count > 0;
 
@@ -224,6 +230,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
 
     partial void OnSelectedAgencyChanged(RegistrationChoice? value)
     {
+        OnPropertyChanged(nameof(NumberWarning));
         if (_loading) return;
         Error = null;
         LoadAgencyChoices();

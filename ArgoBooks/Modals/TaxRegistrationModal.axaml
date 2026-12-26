@@ -170,6 +170,11 @@
                                              Text="{Binding Number, Mode=TwoWay}"
                                              PlaceholderText="{loc:Loc 'Optional'}"
                                              MaxLength="50" />
+                                    <TextBlock Text="{Binding NumberWarning}"
+                                               IsVisible="{Binding NumberWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource WarningBrush}" />
                                 </StackPanel>
 
                                 <TextBlock Text="{Binding Error}"

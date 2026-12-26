@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "SA",
   "name": "Saudi Arabia",
-  "revision": 1,
+  "revision": 2,
   "currency": "SAR",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -18,7 +18,8 @@
         { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 },
         { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular" ],
+      "numberPattern": "^\\d{15}$"
     }
   ],
   "parts": [
@@ -59,6 +60,7 @@
     { "agencyId": "sa-zatca", "amount": 375000, "currency": "SAR", "basis": "previous12Months", "text": "ZATCA requires a resident seller to register for VAT once taxable supplies pass SAR 375,000 in twelve months." }
   ],
   "sources": [
+    { "title": "ZATCA SMEs Guidelines: the tax number is a fifteen-digit number", "edition": "Undated, read 2026-12-25", "url": "https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/(SMEs)%20Guidelines%20%E2%80%93%20Zatca%201.pdf", "file": "SA/sme.pdf" },
     { "title": "ZATCA Guideline for Tax Invoicing and Records under VAT Provisions", "edition": "Version 3, May 2026", "url": "https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-for-Tax-Invoicing-and-Records-under-VAT-Provisions.pdf", "file": "SA/invoicing-guideline.pdf" },
     { "title": "ZATCA Guideline for Amendments to the Implementing Regulation of VAT", "edition": "Issue 1, April 2025", "url": "https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Amendments-to-the-Implementing-Regulation-of-%28VAT%29.PDF", "file": "SA/amendments.pdf" },
     { "title": "ZATCA Guideline for the Real Estate Sector under VAT Provision", "edition": "Issue 3.0, May 2026", "url": "https://zatca.gov.sa/en/HelpCenter/guidelines/Documents/Guideline-For-the-Real-Estate-Sector-under-VAT-Provision.pdf", "file": "SA/realestate.pdf" }

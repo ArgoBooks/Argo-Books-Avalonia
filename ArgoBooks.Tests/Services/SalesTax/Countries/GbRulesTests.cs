@@ -659,7 +659,7 @@ public class GbRulesTests
     [Fact]
     public void FileDates_AndSources()
     {
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         // The next announced change: energy-saving materials go back to 5% on 1 April 2027.
         Assert.Equal(new DateTime(2027, 4, 1), Rules.ReviewBy);
         Assert.Contains(Rules.Sources, s => s.Url == "https://www.gov.uk/vat-rates");
@@ -671,6 +671,22 @@ public class GbRulesTests
     public void ValidatorPasses()
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
+    }
+
+    #endregion
+
+    #region Registration number
+
+    // HMRC Register for VAT: the VAT registration number is 9 digits, and invoices carry it as the VAT registration number (VAT Notice 700, 16.3.1).
+    [Theory]
+    [InlineData("GB 123 4567 89", false)]
+    [InlineData("123456789", false)]
+    [InlineData("GB123456789001", false)]
+    [InlineData("GB 123 4567 8", true)]
+    [InlineData("DE123456789", true)]
+    public void NumberFormatCheck(string number, bool looksWrong)
+    {
+        Assert.Equal(looksWrong, SalesTaxRegistrations.NumberLooksWrong(Rules.Agency("gb-hmrc"), number));
     }
 
     #endregion

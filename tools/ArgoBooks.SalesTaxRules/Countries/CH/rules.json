@@ -45,6 +45,7 @@
         "regular",
         "saldo"
       ],
+      "numberPattern": "^CHE-?\\d{3}\\.?\\d{3}\\.?\\d{3}(MWST|TVA|IVA)?$",
       "numberFormats": [
         {
           "format": "{number} MWST"

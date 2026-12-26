@@ -312,6 +312,18 @@ public class ChRulesTests
         Assert.Equal(expected, NumberLine("Switzerland", "ch-estv", number));
     }
 
+    // ESTV UID page: the number is CHE followed by nine digits in three groups, with MWST, TVA or IVA after it.
+    [Theory]
+    [InlineData("CHE-123.456.789", false)]
+    [InlineData("CHE-123.456.789 MWST", false)]
+    [InlineData("che123456789 tva", false)]
+    [InlineData("CHE-123.456.78", true)]
+    [InlineData("123.456.789", true)]
+    public void NumberFormatCheck(string number, bool looksWrong)
+    {
+        Assert.Equal(looksWrong, SalesTaxRegistrations.NumberLooksWrong(Rules.Agency("ch-estv"), number));
+    }
+
     private static TaxChoice SaleTo(Address address, bool isService = false, string? taxNumber = null, params string[] files)
     {
         var data = new CompanyData();

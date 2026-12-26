@@ -41,6 +41,7 @@
         "regular",
         "flat"
       ],
+      "numberPattern": "^(GB)?\\d{9}(\\d{3})?$",
       "numberFormats": [
         {
           "format": "VAT registration number: {number}"

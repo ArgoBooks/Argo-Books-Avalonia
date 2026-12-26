@@ -172,6 +172,11 @@ public static partial class SalesTaxRulesValidator
 
             CheckDue($"Agency '{agency.Id}'", agency.Frequencies, agency.Due, rules, agency.FilingMethods, problems);
 
+            if (agency.NumberPattern != null && !IsRegex(agency.NumberPattern))
+            {
+                problems.Add($"Agency '{agency.Id}' has a number pattern '{agency.NumberPattern}' that is not a valid regular expression.");
+            }
+
             foreach (NumberFormatRule format in agency.NumberFormats ?? [])
             {
                 if (format.Format?.Contains(NumberFormatRule.Placeholder, StringComparison.Ordinal) != true)
@@ -192,6 +197,19 @@ public static partial class SalesTaxRulesValidator
                     problems.Add($"Agency '{agency.Id}' lists filing method '{method}', which the file does not have.");
                 }
             }
+        }
+    }
+
+    private static bool IsRegex(string pattern)
+    {
+        try
+        {
+            _ = new Regex(pattern, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+            return pattern.Length > 0;
+        }
+        catch (ArgumentException)
+        {
+            return false;
         }
     }
 

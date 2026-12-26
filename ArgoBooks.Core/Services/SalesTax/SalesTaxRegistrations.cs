@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.SalesTax;
@@ -40,6 +41,18 @@ public static class SalesTaxRegistrations
             .DistinctBy(r => r.Number!.Trim())
             .Select(r => NumberLine(data, r, rules))
             .ToList();
+
+    /// <summary>Whether a number typed for the agency fails the agency's usual format, so the person can check it before it prints on every invoice.</summary>
+    public static bool NumberLooksWrong(TaxAgencyRule? agency, string? number)
+    {
+        if (agency?.NumberPattern is not { Length: > 0 } pattern || string.IsNullOrWhiteSpace(number))
+        {
+            return false;
+        }
+
+        string compact = string.Concat(number.Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
+        return !Regex.IsMatch(compact, pattern, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+    }
 
     private static string NumberLine(CompanyData data, TaxRegistration reg, SalesTaxRulesService? rules)
     {
