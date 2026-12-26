@@ -3,7 +3,7 @@
   "country": "BE",
   "name": "Belgium",
   "memberOf": "EU",
-  "revision": 1,
+  "revision": 2,
   "currency": "EUR",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-25",
@@ -45,7 +45,7 @@
     { "id": "plant-protection", "name": "VAT {rate} (plant protection products)", "treatment": "Standard", "parts": [ { "partId": "be-vat-plant-protection" } ] },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
     { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
-    { "id": "small-business", "name": "Small business franchise, no VAT", "treatment": "Exempt", "forPurchases": false },
+    { "id": "small-business", "name": "Small business franchise, no VAT", "treatment": "Exempt", "forPurchases": false, "invoiceNote": "Régime particulier de la franchise de taxe / Bijzondere vrijstellingsregeling van belasting" },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
     { "id": "exempt-healthcare", "name": "Exempt (medical care)", "treatment": "Exempt", "productKind": "healthcare" },
     { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
@@ -96,6 +96,7 @@
     { "title": "PwC, BDO, KPMG, Grant Thornton and OECCBB summaries (rates by product, March 2026 accommodation and plant protection changes, 2027 threshold)", "edition": "Read 2026-12-25", "url": "https://taxsummaries.pwc.com/belgium/corporate/other-taxes", "file": "BE/firm-summaries-2026.txt" },
     { "title": "BDO Belgium, Common deductible income tax and VAT costs", "edition": "January 2024", "url": "https://www.bdo.be/getmedia/76cadc25-9216-4664-8fc3-11de05ef8264/2024_01_Deductible-expenses-AY-2025-EN_1.pdf", "file": "BE/bdo-deductible-expenses-ay2025.txt" },
     { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 132 and 135", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
-    { "title": "Directive 98/6/EC on consumer protection in the indication of the prices of products, art. 2(a)", "edition": "Read 2026-12-23", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31998L0006", "file": "GR/eurlex-directive-98-6-ec-price-indication.txt" }
+    { "title": "Directive 98/6/EC on consumer protection in the indication of the prices of products, art. 2(a)", "edition": "Read 2026-12-23", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31998L0006", "file": "GR/eurlex-directive-98-6-ec-price-indication.txt" },
+    { "title": "AR/KB du 15 décembre 2024 modifiant l'AR n° 1 (art. 5, § 1er, 10° quater: mention de la franchise sur la facture)", "edition": "Moniteur belge 2024-12-24, NUMAC 2024011655", "url": "https://etaamb.openjustice.be/fr/arrete-royal-du-15-decembre-2024_n2024011655", "file": "BE/MB-AR-2024-12-15-modif-AR-1-franchise-mention-facture-fr.html" }
   ]
 }

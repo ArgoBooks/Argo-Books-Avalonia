@@ -35,3 +35,7 @@ Not found on an official page: a flat-rate or simplified small business VAT sche
 ## Added 2026-12-25
 
 - Invoice notes on export (Articles 146 and 138 of the Directive) added 2026-12-25 from the Directive already listed.
+
+## Added 2026-12-25 (invoice wording and currency)
+
+- EE-emta-arvele-margitavad-viited.txt: EMTA: Arvele märgitavad viited (references to print on invoices) and its subpages (Updated 2025-11-05, read 2026-12-25), https://www.emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksuarvestus-ja-arved/arvele-margitavad-viited

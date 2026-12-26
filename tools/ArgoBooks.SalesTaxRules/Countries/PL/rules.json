@@ -3,7 +3,7 @@
   "country": "PL",
   "name": "Poland",
   "memberOf": "EU",
-  "revision": 4,
+  "revision": 5,
   "currency": "PLN",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -11,6 +11,7 @@
   "agencies": [
     {
       "id": "pl-ksa",
+      "homeCurrencyTax": { "rateDay": "lastWorkingDayBefore" },
       "name": "Krajowa Administracja Skarbowa (Urząd Skarbowy)",
       "currency": "PLN",
       "frequencies": [ "Monthly", "Quarterly" ],
@@ -56,7 +57,7 @@
     { "id": "accommodation", "name": "VAT {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "pl-vat-8" } ], "productKind": "accommodation", "forPurchases": false },
     { "id": "passenger-transport", "name": "VAT {rate} (passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "pl-vat-8" } ], "productKind": "passengerTransport" },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
-    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "Zwolnione z VAT" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "Zwolnione z VAT, art. 43 ust. 1 ustawy o VAT" },
     { "id": "small-business", "name": "Exempt (small business, art. 113 ust. 1)", "treatment": "Exempt", "forPurchases": false, "invoiceNote": "Zwolnienie z VAT na podstawie art. 113 ust. 1 ustawy o VAT" },
     { "id": "split-payment", "name": "VAT {rate} (split payment, Annex 15 over PLN 15,000)", "treatment": "Standard", "parts": [ { "partId": "pl-vat-23" } ], "forPurchases": false, "invoiceNote": "mechanizm podzielonej płatności" },
     { "id": "exempt-healthcare", "name": "Exempt (medical care)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "Zwolnione z VAT, art. 43 ust. 1 pkt 19 ustawy o VAT" },
@@ -85,7 +86,7 @@
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true, "cashBasisNote": "metoda kasowa" }
   ],
   "thresholds": [
     { "agencyId": "pl-ksa", "amount": 240000, "currency": "PLN", "basis": "calendarYear", "text": "Poland lets a business based there stay VAT exempt while its sales stay at or under PLN 240,000.00 in the previous and the current year." }

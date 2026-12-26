@@ -3,7 +3,7 @@
   "country": "EE",
   "name": "Estonia",
   "memberOf": "EU",
-  "revision": 3,
+  "revision": 4,
   "currency": "EUR",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-01-01",
@@ -37,12 +37,12 @@
     { "id": "accommodation", "name": "Käibemaks {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "ee-vat-accommodation" } ], "productKind": "accommodation" },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
     { "id": "export", "name": "Zero-rated export or supply to another EU country", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "VAT exempt export or intra-Community supply, Articles 146 and 138 of Directive 2006/112/EC" },
-    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "VAT exempt" },
-    { "id": "healthcare", "name": "Exempt (healthcare)", "treatment": "Exempt", "productKind": "healthcare", "forPurchases": false, "invoiceNote": "VAT exempt, Article 132(1)(b) and (c) of Directive 2006/112/EC" },
-    { "id": "education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "forPurchases": false, "invoiceNote": "VAT exempt, Article 132(1)(i) and (j) of Directive 2006/112/EC" },
-    { "id": "insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "forPurchases": false, "invoiceNote": "VAT exempt, Article 135(1)(a) of Directive 2006/112/EC" },
-    { "id": "financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false, "invoiceNote": "VAT exempt, Article 135(1)(b) to (g) of Directive 2006/112/EC" },
-    { "id": "rent", "name": "Exempt (rent of property)", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false, "invoiceNote": "VAT exempt, Article 135(1)(l) of Directive 2006/112/EC" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "Maksuvaba käive (KMS § 16)" },
+    { "id": "healthcare", "name": "Exempt (healthcare)", "treatment": "Exempt", "productKind": "healthcare", "forPurchases": false, "invoiceNote": "Maksuvaba käive (KMS § 16 lg 1 p 2)" },
+    { "id": "education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "forPurchases": false, "invoiceNote": "Maksuvaba käive (KMS § 16 lg 1 p 6)" },
+    { "id": "insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "forPurchases": false, "invoiceNote": "Maksuvaba käive (KMS § 16 lg 2 p 1)" },
+    { "id": "financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false, "invoiceNote": "Maksuvaba käive (KMS § 16 lg 2¹)" },
+    { "id": "rent", "name": "Exempt (rent of property)", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false, "invoiceNote": "Maksuvaba käive (KMS § 16 lg 2 p 2)" },
     { "id": "reverse-charge-purchase", "name": "Reverse charge käibemaks {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "ee-vat-standard" } ], "forSales": false },
     { "id": "reverse-charge-sale", "name": "Reverse charge (pöördmaksustamine)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "pöördmaksustamine" },
     { "id": "meals", "name": "Käibemaks {rate} (meals and guests, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ee-vat-standard", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
@@ -64,7 +64,7 @@
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true, "cashBasisNote": "kassapõhine käibemaksuarvestus" }
   ],
   "thresholds": [
     { "agencyId": "ee-emta", "amount": 40000, "currency": "EUR", "basis": "calendarYear", "text": "Estonia asks businesses to register for VAT once taxable sales in Estonia pass EUR 40,000 from the start of the calendar year." },
@@ -90,6 +90,7 @@
     { "title": "EMTA Siseriikliku pöördmaksustamise olemus", "edition": "Read 2026-12-21", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/erisatted-ja-kinnisasja-maksustamine/siseriikliku-poordmaksustamise-olemus", "file": "EE/siseriiklik-poordmaksustamine.txt" },
     { "title": "EMTA Käibe tekkimise koht ei ole Eesti", "edition": "Read 2026-12-21", "url": "https://emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/teenuste-maksustamine/kaibe-tekkimise-koht-ei-ole-eesti", "file": "EE/tekkimise-koht-ei-ole-eesti.txt" },
     { "title": "EMTA Maksumuudatused 2027. aastal", "edition": "Read 2026-12-21", "url": "https://emta.ee/uudised/maksumuudatused-2027-aastal", "file": "EE/muudatused-2027.html.txt" },
-    { "title": "Kauba ja teenuse hinna avaldamise ja kauba hinna alandamisest teavitamise nõuded", "edition": "In force from 2022-05-28", "url": "https://www.riigiteataja.ee/akt/126042022004", "file": "EE/hinna-avaldamine-maarus.txt" }
+    { "title": "Kauba ja teenuse hinna avaldamise ja kauba hinna alandamisest teavitamise nõuded", "edition": "In force from 2022-05-28", "url": "https://www.riigiteataja.ee/akt/126042022004", "file": "EE/hinna-avaldamine-maarus.txt" },
+    { "title": "EMTA: Arvele märgitavad viited (references to print on invoices) and its subpages", "edition": "Updated 2025-11-05, read 2026-12-25", "url": "https://www.emta.ee/ariklient/maksud-ja-tasumine/kaibemaks/kaibemaksuarvestus-ja-arved/arvele-margitavad-viited", "file": "EE/EE-emta-arvele-margitavad-viited.txt" }
   ]
 }

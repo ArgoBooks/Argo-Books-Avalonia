@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "AE",
   "name": "United Arab Emirates",
-  "revision": 2,
+  "revision": 3,
   "currency": "AED",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -10,6 +10,8 @@
   "agencies": [
     {
       "id": "ae-fta",
+      "invoiceTitle": "Tax Invoice",
+      "homeCurrencyTax": { "rateDay": "taxPoint" },
       "name": "Federal Tax Authority",
       "currency": "AED",
       "frequencies": [ "Monthly", "Quarterly" ],

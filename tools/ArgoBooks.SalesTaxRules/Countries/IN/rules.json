@@ -2,7 +2,7 @@
   "formatVersion": 2,
   "country": "IN",
   "name": "India",
-  "revision": 2,
+  "revision": 3,
   "currency": "INR",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -10,6 +10,7 @@
   "agencies": [
     {
       "id": "in-gst",
+      "numberFormats": [ { "format": "GSTIN: {number}" } ],
       "name": "GST (CBIC and State tax departments, GST portal)",
       "currency": "INR",
       "frequencies": ["Monthly", "Quarterly"],

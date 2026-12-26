@@ -33,3 +33,7 @@ All pages are from the Autoridade Tributaria e Aduaneira (info.portaldasfinancas
 |---|---|---|---|
 | dre-decreto-lei-138-1990-art1-precos.txt | Decreto-Lei 138/90 art. 1 (n.3 in the original text: price includes all taxes) | original 1990-04-26 | https://diariodarepublica.pt/dr/detalhe/decreto-lei/138-1990-332222 |
 | asae-faq-afixacao-de-precos.txt | ASAE Afixacao de precos ("preco total incluidas todas as taxas e impostos") | read 2026-12-22 | https://www.asae.gov.pt/perguntas-frequentes1/area-economica/precos/afixacao-de-precos.aspx |
+
+## Added 2026-12-25 (invoice wording and currency)
+
+- PT-AT-tabela-codigos-motivo-isencao-v4.pdf: AT: Tabela dos Códigos de Motivo de Isenção (CIVA art. 36.º n.º 5 e)) (V4.0 of 2026-06-18), https://info.portaldasfinancas.gov.pt/pt/apoio_ao_contribuinte/Negocios/Faturacao/Regras_mecanismos_comunicacao/e_Fatura/e_Fatura_Comunicacao_elementos_docs_faturacao_2022_seguintes/Documents/Tabela_Codigos_Motivo_Isencao.pdf

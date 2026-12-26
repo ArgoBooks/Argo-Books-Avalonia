@@ -35,3 +35,7 @@ The 2024 rates were read in the versions effective 1.7.2024 to 31.12.2024 (ZZ_20
 
 - Council Directive 2006/112/EC (consolidated 14.04.2025), arts. 132, 135, 138, 146 and 226(11): read 2026-12-25 for the exemption references on invoice notes; file EU/eurlex-directive-2006-112-ec-consolidated.txt.
 - Codes on reduced parts now carry treatment Reduced; eu-supply code added for intra-Community supplies (Article 138).
+
+## Added 2026-12-25 (invoice wording and currency)
+
+- SK-222-2004-20261219.txt: Act 222/2004 Z. z., § 26, § 68d and § 74 (invoice contents) (In force from 2026-12-19), https://static.slov-lex.sk/static/SK/ZZ/2004/222/20261219.html

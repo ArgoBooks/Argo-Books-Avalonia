@@ -3,14 +3,15 @@
   "country": "HR",
   "name": "Croatia",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-03-31",
   "pricesIncludeTax": true,
   "agencies": [
     {
       "id": "hr-pu",
+      "homeCurrencyTax": { "rateDay": "taxPoint" },
       "name": "Porezna uprava (Croatian Tax Administration)",
       "currency": "EUR",
       "frequencies": [ "Monthly", "Quarterly" ],

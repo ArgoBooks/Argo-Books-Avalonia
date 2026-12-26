@@ -25,3 +25,7 @@ Refused: www4.skatteverket.se/rattsligvagledning/* (Request Rejected for automat
 ## Added 2026-12-25
 
 - Council Directive 2006/112/EC (consolidated 14.04.2025), arts. 132, 135, 138, 146 and 226(11): read 2026-12-25 for the exemption references on invoice notes; file EU/eurlex-directive-2006-112-ec-consolidated.txt.
+
+## Added 2026-12-25 (invoice wording and currency)
+
+- SE-ml-2023-200-to-2026-1918.txt: Mervärdesskattelag (2023:200), 17 kap. 24 § and 10 kap. (Through SFS 2026:1918), https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/mervardesskattelag-2023200_sfs-2023-200/

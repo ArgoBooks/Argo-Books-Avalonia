@@ -3,7 +3,7 @@
   "country": "LU",
   "name": "Luxembourg",
   "memberOf": "EU",
-  "revision": 3,
+  "revision": 4,
   "currency": "EUR",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-25",
@@ -284,48 +284,56 @@
       "id": "financial",
       "name": "Exempt (financial services)",
       "treatment": "Exempt",
-      "productKind": "financialServices"
+      "productKind": "financialServices",
+      "invoiceNote": "Exonération – article 44, paragraphe 1er, lettres c) et d) de la loi TVA"
     },
     {
       "id": "insurance",
       "name": "Exempt (insurance)",
       "treatment": "Exempt",
-      "productKind": "insurance"
+      "productKind": "insurance",
+      "invoiceNote": "Exonération – article 44, paragraphe 1er, lettre i) de la loi TVA"
     },
     {
       "id": "education",
       "name": "Exempt (education)",
       "treatment": "Exempt",
-      "productKind": "education"
+      "productKind": "education",
+      "invoiceNote": "Exonération – article 44, paragraphe 1er, lettre q) de la loi TVA"
     },
     {
       "id": "healthcare",
       "name": "Exempt (health care)",
       "treatment": "Exempt",
-      "productKind": "healthcare"
+      "productKind": "healthcare",
+      "invoiceNote": "Exonération – article 44, paragraphe 1er, lettres l) et m) de la loi TVA"
     },
     {
       "id": "residential-rent",
       "name": "Exempt (residential rent)",
       "treatment": "Exempt",
-      "productKind": "residentialRent"
+      "productKind": "residentialRent",
+      "invoiceNote": "Exonération – article 44, paragraphe 1er, lettre g) de la loi TVA"
     },
     {
       "id": "land",
       "name": "Exempt (land and buildings)",
       "treatment": "Exempt",
-      "productKind": "land"
+      "productKind": "land",
+      "invoiceNote": "Exonération – article 44, paragraphe 1er, lettre f) de la loi TVA"
     },
     {
       "id": "zero",
       "name": "Zero-rated",
-      "treatment": "ZeroRated"
+      "treatment": "ZeroRated",
+      "invoiceNote": "Exonération – article 43 de la loi TVA"
     },
     {
       "id": "franchise",
       "name": "Small business franchise, no VAT",
       "treatment": "Exempt",
-      "forPurchases": false
+      "forPurchases": false,
+      "invoiceNote": "TVA non applicable – Article 57bis de la loi modifiée du 12 février 1979"
     },
     {
       "id": "farm",
@@ -340,7 +348,8 @@
     {
       "id": "exempt",
       "name": "Exempt",
-      "treatment": "Exempt"
+      "treatment": "Exempt",
+      "invoiceNote": "Opération exonérée (article 44 de la loi TVA)"
     },
     {
       "id": "none",
@@ -483,6 +492,7 @@
       "edition": "read 2026-12-21",
       "url": "https://guichet.public.lu/fr/citoyens/justice/protection-consommateur/indication-prix/indication-produits-services.html",
       "file": "price-display.html"
-    }
+    },
+    { "title": "Loi TVA du 12 février 1979, texte coordonné, art. 43, 44 and 63", "edition": "Coordinated to 2026-01-01", "url": "https://pfi.public.lu/dam-assets/pdf/legislation/tva/loi/loi-tva-2026-01-01.pdf", "file": "LU/LU-loi-tva-2026-01-01.pdf" }
   ]
 }

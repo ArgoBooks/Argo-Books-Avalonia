@@ -16,3 +16,8 @@
 | BD-btw-personenvervoer.txt | Btw-tarief personenvervoer (9%: public transport, taxi, coach, boat) | read 2026-12-23 | https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/tarieven_en_vrijstellingen/diensten_9_btw/personenvervoer |
 | BD-btw-voedingsmiddelen.txt | Btw-tarief voedingsmiddelen (9%, food and soft drinks in horeca and takeaway) | read 2026-12-23 | https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/tarieven_en_vrijstellingen/goederen_9_btw/voedingsmiddelen/voedingsmiddelen |
 | BD-btw-vrijstellingen.txt | Vrijstellingen van btw (financial services and insurance, health care, education, immovable property) | read 2026-12-23 | https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/tarieven_en_vrijstellingen/vrijstellingen/vrijstellingen |
+
+## Added 2026-12-25 (invoice wording and currency)
+
+- NL-belastingdienst-vrijgestelde-prestaties.html: Belastingdienst: U levert vrijgestelde goederen of diensten (factuureisen) (Read 2026-12-25), https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/administratie_bijhouden/facturen_maken/factuureisen/aangepaste_regels_facturen/u_levert_vrijgestelde_goederen_of_diensten
+- NL-belastingdienst-kor-facturen.html: Belastingdienst: U maakt gebruik van de kleineondernemersregeling (factuureisen); Wet OB 1968 art. 25a lid 4 (Read 2026-12-25), https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/administratie_bijhouden/facturen_maken/factuureisen/aangepaste_regels_facturen/u_maakt_gebruik_van_de_kleineondernemersregeling

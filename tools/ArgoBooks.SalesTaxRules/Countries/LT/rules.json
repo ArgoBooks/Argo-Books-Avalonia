@@ -3,14 +3,15 @@
   "country": "LT",
   "name": "Lithuania",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
     {
       "id": "lt-vmi",
+      "homeCurrencyTax": { "rateDay": "taxPoint" },
       "name": "Valstybinė mokesčių inspekcija (VMI)",
       "currency": "EUR",
       "frequencies": [ "Monthly", "Quarterly", "HalfYearly" ],

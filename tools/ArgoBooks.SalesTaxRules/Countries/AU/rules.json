@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "AU",
   "name": "Australia",
-  "revision": 2,
+  "revision": 3,
   "currency": "AUD",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -10,6 +10,8 @@
   "agencies": [
     {
       "id": "au-ato",
+      "numberFormats": [ { "format": "ABN {number}" } ],
+      "invoiceTitle": "Tax Invoice",
       "name": "Australian Taxation Office",
       "currency": "AUD",
       "frequencies": [ "Monthly", "Quarterly", "Yearly" ],

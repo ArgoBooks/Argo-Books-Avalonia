@@ -3,7 +3,7 @@
   "country": "CZ",
   "name": "Czechia",
   "memberOf": "EU",
-  "revision": 4,
+  "revision": 5,
   "currency": "CZK",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-01-01",
@@ -11,6 +11,7 @@
   "agencies": [
     {
       "id": "cz-fs",
+      "homeCurrencyTax": { "rateDay": "taxPoint" },
       "name": "Czech Financial Administration (Finanční správa)",
       "currency": "CZK",
       "frequencies": [ "Monthly", "Quarterly" ],

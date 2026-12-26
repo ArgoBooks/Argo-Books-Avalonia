@@ -3,7 +3,7 @@
   "country": "ES",
   "name": "Spain",
   "memberOf": "EU",
-  "revision": 3,
+  "revision": 4,
   "currency": "EUR",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-01-01",
@@ -262,7 +262,7 @@
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true },
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true, "cashBasisNote": "Régimen especial del criterio de caja" },
     {
       "id": "equivalence-surcharge",
       "name": "Equivalence surcharge (retailer)",

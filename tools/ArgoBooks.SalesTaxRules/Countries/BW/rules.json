@@ -2,14 +2,15 @@
   "formatVersion": 1,
   "country": "BW",
   "name": "Botswana",
-  "revision": 1,
+  "revision": 2,
   "currency": "BWP",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
     {
       "id": "bw-burs",
+      "invoiceTitle": "Tax Invoice",
       "name": "Botswana Unified Revenue Service",
       "currency": "BWP",
       "frequencies": [ "Monthly", "TwoMonthly" ],

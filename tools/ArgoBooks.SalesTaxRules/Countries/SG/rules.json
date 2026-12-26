@@ -2,14 +2,16 @@
   "formatVersion": 1,
   "country": "SG",
   "name": "Singapore",
-  "revision": 1,
+  "revision": 2,
   "currency": "SGD",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
     {
       "id": "sg-iras",
+      "numberFormats": [ { "format": "GST Reg No.: {number}" } ],
+      "invoiceTitle": "Tax Invoice",
       "name": "Inland Revenue Authority of Singapore",
       "currency": "SGD",
       "frequencies": [ "Monthly", "Quarterly" ],

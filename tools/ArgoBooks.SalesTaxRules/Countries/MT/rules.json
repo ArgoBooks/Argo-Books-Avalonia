@@ -3,7 +3,7 @@
   "country": "MT",
   "name": "Malta",
   "memberOf": "EU",
-  "revision": 3,
+  "revision": 4,
   "currency": "EUR",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-25",
@@ -168,54 +168,63 @@
       "id": "groceries",
       "name": "Zero-rated (food)",
       "treatment": "ZeroRated",
-      "productKind": "groceries"
+      "productKind": "groceries",
+      "invoiceNote": "Exempt with credit supply – Fifth Schedule, Part One, item 9, VAT Act (Cap. 406)"
     },
     {
       "id": "medicine",
       "name": "Zero-rated (pharmaceutical goods)",
       "treatment": "ZeroRated",
-      "productKind": "medicine"
+      "productKind": "medicine",
+      "invoiceNote": "Exempt with credit supply – Fifth Schedule, Part One, item 10, VAT Act (Cap. 406)"
     },
     {
       "id": "financial",
       "name": "Exempt (financial services)",
       "treatment": "Exempt",
-      "productKind": "financialServices"
+      "productKind": "financialServices",
+      "invoiceNote": "Exempt without credit supply – Fifth Schedule, Part Two, item 3, VAT Act (Cap. 406)"
     },
     {
       "id": "insurance",
       "name": "Exempt (insurance)",
       "treatment": "Exempt",
-      "productKind": "insurance"
+      "productKind": "insurance",
+      "invoiceNote": "Exempt without credit supply – Fifth Schedule, Part Two, item 2, VAT Act (Cap. 406)"
     },
     {
       "id": "education",
       "name": "Exempt (education)",
       "treatment": "Exempt",
-      "productKind": "education"
+      "productKind": "education",
+      "invoiceNote": "Exempt without credit supply – Fifth Schedule, Part Two, item 12, VAT Act (Cap. 406)"
     },
     {
       "id": "healthcare",
       "name": "Exempt (health care)",
       "treatment": "Exempt",
-      "productKind": "healthcare"
+      "productKind": "healthcare",
+      "invoiceNote": "Exempt without credit supply – Fifth Schedule, Part Two, item 11, VAT Act (Cap. 406)"
     },
     {
       "id": "residential-rent",
       "name": "Exempt (residential rent)",
       "treatment": "Exempt",
-      "productKind": "residentialRent"
+      "productKind": "residentialRent",
+      "invoiceNote": "Exempt without credit supply – Fifth Schedule, Part Two, item 1(1), VAT Act (Cap. 406)"
     },
     {
       "id": "land",
       "name": "Exempt (land and buildings)",
       "treatment": "Exempt",
-      "productKind": "land"
+      "productKind": "land",
+      "invoiceNote": "Exempt without credit supply – Fifth Schedule, Part Two, item 1(2), VAT Act (Cap. 406)"
     },
     {
       "id": "zero",
       "name": "Zero-rated",
-      "treatment": "ZeroRated"
+      "treatment": "ZeroRated",
+      "invoiceNote": "Exempt with credit supply – Fifth Schedule, Part One, VAT Act (Cap. 406)"
     },
     {
       "id": "small-enterprise",
@@ -226,7 +235,8 @@
     {
       "id": "exempt",
       "name": "Exempt",
-      "treatment": "Exempt"
+      "treatment": "Exempt",
+      "invoiceNote": "Exempt without credit supply – Fifth Schedule, Part Two, VAT Act (Cap. 406)"
     },
     {
       "id": "none",
@@ -356,6 +366,7 @@
       "edition": "point in time 2026-10-01, amendments to L.N. 86 of 2026",
       "url": "https://legislation.mt/eli/cap/406/eng/pdf",
       "file": "legislation-mt-cap-406-vat-act.pdf"
-    }
+    },
+    { "title": "VAT Act (Cap. 406), Fifth Schedule and Twelfth Schedule item 3", "edition": "Version of 2026-10-01", "url": "https://legislation.mt/eli/cap/406/eng", "file": "MT/MT-cap406-2026-10-01.txt" }
   ]
 }

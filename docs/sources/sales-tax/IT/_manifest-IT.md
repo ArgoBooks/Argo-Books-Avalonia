@@ -86,3 +86,6 @@ Important: from 1 January 2027 the Testo unico IVA (D.Lgs. 19 gennaio 2026, n. 1
 
 ### Prices
 - D.Lgs. 206/2005 art. 13 c.1 a) "prezzo di vendita: il prezzo finale ... comprensivo dell'IVA e di ogni altra imposta" (the selling price shown to consumers includes IVA).
+
+## Added 2026-12-26 (forfettario invoice)
+- AdE-fattura-elettronica-Allegato-A-specifiche-tecniche-v1.10-2026-11.pdf: Agenzia delle Entrate, Allegato A Specifiche tecniche fattura elettronica, versione 1.10 (published 20/11/2026, usable from 11/01/2027): RegimeFiscale "RF19 Regime forfetario (Artt. 232-243, D.Lgs. 117/2026)", Natura "N2.2 non soggette – altri casi". No printed wording is prescribed by law or AdE for forfettari. https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-10

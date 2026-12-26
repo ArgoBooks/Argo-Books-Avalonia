@@ -3,7 +3,7 @@
   "country": "RO",
   "name": "Romania",
   "memberOf": "EU",
-  "revision": 3,
+  "revision": 4,
   "currency": "RON",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -11,6 +11,7 @@
   "agencies": [
     {
       "id": "ro-anaf",
+      "homeCurrencyTax": { "rateDay": "taxPoint" },
       "name": "ANAF (Agenția Națională de Administrare Fiscală)",
       "currency": "RON",
       "frequencies": [ "Monthly", "Quarterly" ],
@@ -66,7 +67,7 @@
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+    { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true, "cashBasisNote": "TVA la încasare" }
   ],
   "thresholds": [
     { "agencyId": "ro-anaf", "amount": 395000, "currency": "RON", "basis": "calendarYear", "text": "Romania exempts small enterprises from VAT until annual turnover passes RON 395,000.00." },

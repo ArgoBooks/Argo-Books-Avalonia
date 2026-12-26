@@ -72,3 +72,12 @@ Saved 2026-12-21. All files are pages of the French tax authority (DGFiP: impots
 | bofip-BOI-TVA-BASE-20-10.html | Fait générateur et exigibilité - Livraisons de biens | version in force from 21/12/2022 | https://bofip.impots.gouv.fr/doctrine/BOI-TVA-BASE-20-10 | Goods: VAT due on delivery |
 | bofip-BOI-TVA-BASE-20-20.html | Fait générateur et exigibilité - Prestations de services | version in force from 07/11/2018 | https://bofip.impots.gouv.fr/doctrine/BOI-TVA-BASE-20-20 | Services: VAT due on payment received ("l'encaissement"), or on invoicing by option ("d'après les débits") |
 | sp-affichage-prix-F23175.html | Affichage des prix : règles à respecter | checked 02/07/2024 | https://entreprendre.service-public.gouv.fr/vosdroits/F23175 | "Le prix est exprimé en euros toutes taxes comprises (TTC)": consumer prices include VAT |
+
+## Added 2026-12-25 (invoice wording and currency)
+
+- FR-service-public-F31808.html: Service-Public Entreprendre: Mentions obligatoires sur une facture (late payment penalties, EUR 40 indemnity, discount mention) (Read 2026-12-25), https://entreprendre.service-public.gouv.fr/vosdroits/F31808
+
+## Added 2026-12-26 (franchise invoice mention, CGI to CIBS)
+
+- bofip-BOI-RES-TVA-000253-20261007-transition-CGI-CIBS.pdf: BOI-RES-TVA-000253-20261007, RES - TVA - Dispositions transitoires liées à l'entrée en vigueur de l'ordonnance codifiant la TVA dans le CIBS, published 07/10/2026, § 3.1: invoice mentions may refer to the CGI until 30 June 2028 (ordonnance 2025-1247 art. 46 II). https://bofip.impots.gouv.fr/bofip/14901-PGP.html/identifiant=BOI-RES-TVA-000253-20261007
+- JORF-ordonnance-2025-1247-recodification-TVA-CIBS.pdf: Ordonnance n° 2025-1247 du 17 décembre 2025 (JORF text, copy hosted by aida.ineris.fr). CIBS art. L. 223-3 defines the franchised business; art. L. 233-3 concerns European institutions, so the "L.233-3" on impots-micro-tva.html is a typo and "L. 223-3" on impots-regimes-tva.html is right.

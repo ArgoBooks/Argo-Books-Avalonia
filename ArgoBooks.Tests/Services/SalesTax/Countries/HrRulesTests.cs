@@ -385,7 +385,7 @@ public class HrRulesTests
     [Fact]
     public void FileDates_AndSources()
     {
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         Assert.Equal(new DateTime(2027, 3, 31), Rules.ReviewBy);
         Assert.Contains(Rules.Sources, s => s.Url.Contains("zakon.hr/z/1455"));
         Assert.Contains(Rules.Sources, s => s.Url.StartsWith("https://narodne-novine.nn.hr/"));

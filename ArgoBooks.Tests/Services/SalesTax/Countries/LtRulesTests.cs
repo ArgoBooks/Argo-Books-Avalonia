@@ -334,7 +334,7 @@ public class LtRulesTests
     [Fact]
     public void FileDates_AndSources()
     {
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         Assert.Equal(new DateTime(2027, 12, 21), Rules.ReviewBy);
         Assert.Contains(Rules.Sources, s => s.Url.Contains("TAIS.163423"));
         Assert.Contains(Rules.Sources, s => s.Url.StartsWith("https://www.vmi.lt/"));

@@ -34,3 +34,9 @@ The RIS pages www.ris.bka.gv.at answer automated requests with a security check,
 - Prices: Preisauszeichnungsgesetz § 9 Abs. 1 "Die Preise sind einschließlich der Umsatzsteuer sowie aller sonstigen Abgaben und Zuschläge auszuzeichnen (Bruttopreise)".
 - Not modelled: the PV module 0% rate (§ 28 Abs. 62, supplies before 2025-04-01, or before 2026-01-01 under a contract made before 2025-03-07, ended); Vorsteuerpauschalierung and the farmers' flat rate (§ 22), which are input tax estimates and not return methods the shared shapes express.
 | usp-ausfuhr-innergemeinschaftliche-lieferung.txt | USP Ausfuhrlieferung/Innergemeinschaftliche Lieferung: the invoice for an exempt intra-Community supply carries the customer's UID and a note of the exemption | Read 2026-12-23 | https://www.usp.gv.at/themen/steuern-finanzen/umsatzsteuer-ueberblick/weitere-informationen-zur-umsatzsteuer/umsaetze-mit-auslandsbezug/ausfuhr-innergemeinschaftliche-lieferung.html |
+
+## Added 2026-12-26 (small business invoice note)
+
+- wko-wien-rechnungsmuster-kleinunternehmer-2026-07.docx: WKO Wien, Rechnungsmuster Kleinunternehmer ("Stand: Juli 2026"), note "Umsatzsteuerbefreit – Kleinunternehmer gem. § 6 Abs. 1 Z 27 UStG". https://www.wko.at/wien/steuern/rechnung-kleinunternehmen-muster.docx
+- wko-kleinunternehmerregelung-umsatzsteuer.html: WKO, Kleinunternehmerregelung (Umsatzsteuer) ("Stand: 01.06.2026"), example note "Umsatzsteuerfrei aufgrund der Kleinunternehmerregelung". https://www.wko.at/service/steuern/Kleinunternehmerregelung-(Umsatzsteuer).html
+- The statutory rule is UStG § 11 Abs. 1 Z 3 lit. e in ustg-1994-ris.txt: "im Falle einer Steuerbefreiung einen Hinweis, dass für diese Lieferung oder sonstige Leistung eine Steuerbefreiung gilt". No wording is prescribed.

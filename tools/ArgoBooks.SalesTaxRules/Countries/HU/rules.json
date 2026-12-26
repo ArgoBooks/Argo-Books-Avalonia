@@ -3,7 +3,7 @@
   "country": "HU",
   "name": "Hungary",
   "memberOf": "EU",
-  "revision": 3,
+  "revision": 4,
   "currency": "HUF",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -11,6 +11,7 @@
   "agencies": [
     {
       "id": "hu-nav",
+      "homeCurrencyTax": { "rateDay": "taxPoint" },
       "name": "National Tax and Customs Administration (NAV)",
       "currency": "HUF",
       "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
@@ -40,15 +41,15 @@
     { "id": "medicine", "name": "VAT {rate} (medicines)", "treatment": "Reduced", "parts": [ { "partId": "hu-vat-5" } ], "productKind": "medicine" },
     { "id": "rx-medicine", "name": "VAT {rate} (prescription-only medicines)", "treatment": "Reduced", "parts": [ { "partId": "hu-vat-rx-medicine" } ] },
     { "id": "newspapers", "name": "Zero-rated daily newspapers", "treatment": "ZeroRated", "productKind": "newspapers" },
-    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "VAT exempt" },
-    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "VAT exempt, Article 135(1)(b) to (g) of Directive 2006/112/EC" },
-    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "VAT exempt, Article 135(1)(a) of Directive 2006/112/EC" },
-    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "VAT exempt, Article 132(1)(i) and (j) of Directive 2006/112/EC" },
-    { "id": "exempt-healthcare", "name": "Exempt (healthcare)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "VAT exempt, Article 132(1)(b) and (c) of Directive 2006/112/EC" },
-    { "id": "exempt-rent", "name": "Exempt (rent of property)", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "VAT exempt, Article 135(1)(l) of Directive 2006/112/EC" },
-    { "id": "exempt-land", "name": "Exempt (land and used buildings)", "treatment": "Exempt", "productKind": "land", "invoiceNote": "VAT exempt, Article 135(1)(j) and (k) of Directive 2006/112/EC" },
-    { "id": "small-business", "name": "Small-business exempt (alanyi adómentes)", "treatment": "Exempt", "forPurchases": false, "invoiceNote": "Alanyi adómentes (Áfa tv. 187. § (1))" },
-    { "id": "export", "name": "Zero-rated export outside the EU", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "VAT exempt export, Article 146 of Directive 2006/112/EC" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "Adómentes" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "Adómentes, Áfa tv. 86. § (1) b)–g)" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "Adómentes, Áfa tv. 86. § (1) a)" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "Adómentes, Áfa tv. 85. § (1) i)–j)" },
+    { "id": "exempt-healthcare", "name": "Exempt (healthcare)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "Adómentes, Áfa tv. 85. § (1) b), c), e)" },
+    { "id": "exempt-rent", "name": "Exempt (rent of property)", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "Adómentes, Áfa tv. 86. § (1) l)" },
+    { "id": "exempt-land", "name": "Exempt (land and used buildings)", "treatment": "Exempt", "productKind": "land", "invoiceNote": "Adómentes, Áfa tv. 86. § (1) j)–k)" },
+    { "id": "small-business", "name": "Small-business exempt (alanyi adómentes)", "treatment": "Exempt", "forPurchases": false, "invoiceNote": "Alanyi adómentes (Áfa tv. 187. §)" },
+    { "id": "export", "name": "Zero-rated export outside the EU", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Adómentes termékexport (Áfa tv. 98. §)" },
     { "id": "eu-supply", "name": "Zero-rated supply of goods to an EU business", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Adómentes Közösségen belüli termékértékesítés (Áfa tv. 89. §)" },
     { "id": "services-abroad", "name": "Services to a business abroad (reverse charge)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Fordított adózás" },
     { "id": "reverse-charge-purchase", "name": "Reverse charge VAT {rate} (services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "hu-vat-27" } ], "forSales": false },
@@ -76,7 +77,7 @@
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true, "cashBasisNote": "pénzforgalmi elszámolás" }
   ],
   "thresholds": [
     { "agencyId": "hu-nav", "amount": 22000000, "currency": "HUF", "basis": "calendarYear", "text": "A seller in Hungary can stay VAT exempt (alanyi adómentes) while yearly sales stay at or below HUF 22,000,000 for 2027, and charges VAT above it." }

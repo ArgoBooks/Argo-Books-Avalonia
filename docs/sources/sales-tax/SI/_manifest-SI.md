@@ -16,3 +16,8 @@ NOT OBTAINED: the text of ZDDV-1 article 66 (input VAT restrictions) and Praviln
 
 - Council Directive 2006/112/EC (consolidated 14.04.2025), arts. 132, 135, 138, 146 and 226(11): read 2026-12-25 for the exemption references on invoice notes; file EU/eurlex-directive-2006-112-ec-consolidated.txt.
 - ZDDV-1 art. 94(1): small taxpayer exemption note "Oproščeno plačila DDV po prvem odstavku 94. člena ZDDV-1" on code small-business.
+
+## Added 2026-12-25 (invoice wording and currency)
+
+- SI-zddv-1-npb20.txt: ZDDV-1, art. 82(1)(12), 42, 44 and 52 (Unofficial consolidated text NPB 20 (to ZDDV-1O)), https://pisrs.si/pregledPredpisa?id=ZAKO4701
+- SI-furs-racuni.txt: FURS: Računi, podrobnejši opis (2026), https://www.fu.gov.si/davki_in_druge_dajatve/podrocja/davek_na_dodano_vrednost_ddv/

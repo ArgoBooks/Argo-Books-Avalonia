@@ -508,4 +508,195 @@ public class InvoiceParticularsTests
         Assert.Contains(problems, p => p.Contains("cash basis note"));
         Assert.Contains(problems, p => p.Contains("consumer invoice title"));
     }
+
+    // ---- Countries' own rules ----
+
+    private static readonly Lazy<SalesTaxRulesService> Countries = new(() =>
+        SalesTaxTestRules.Service("PL", "AU", "DE", "SA", "NL", "FR", "HU", "GB", "SK"));
+
+    private static RecordedTaxPart Charged(string agencyId, string name, decimal percent, decimal taxable, decimal amount) =>
+        new() { AgencyId = agencyId, PartId = agencyId + "-part", Name = name, Percent = percent, Taxable = taxable, Amount = amount };
+
+    [Fact]
+    public void APolishInvoiceInEuros_ShowsTheVatInZloty_AtTheRateOfTheWorkingDayBefore()
+    {
+        var data = Company("Poland", "pl-ksa");
+        var invoice = Invoice(Line("PL:standard", 100m));
+        invoice.OriginalCurrency = "EUR";
+        invoice.TaxParts = [Charged("pl-ksa", "VAT", 23m, 100m, 23m)];
+        invoice.TaxAmount = 23m;
+        DateTime? asked = null;
+
+        var html = Decoded(Renderer(Countries.Value, (from, to, date) =>
+        {
+            asked = date;
+            return from == "EUR" && to == "PLN" ? 4.2817m : null;
+        }).RenderInvoice(invoice, InvoiceTemplateFactory.CreateProfessionalTemplate(), data, "€"));
+
+        // Art. 31a ustawy o VAT: the NBP rate of the last working day before the tax point, here Friday 12 March.
+        Assert.Equal(new DateTime(2027, 3, 12), asked);
+        Assert.Contains("98.48 PLN", html);
+        Assert.Contains("Exchange rate on March 12, 2027: 1 EUR = 4.2817 PLN", html);
+    }
+
+    [Fact]
+    public void ASlovakInvoiceInDollars_TakesTheRateOfTheDayBefore()
+    {
+        var data = Company("Slovakia", "sk-fs");
+        var invoice = Invoice(Line("SK:standard", 100m));
+        invoice.OriginalCurrency = "USD";
+        invoice.TaxParts = [Charged("sk-fs", "VAT", 23m, 100m, 23m)];
+        invoice.TaxAmount = 23m;
+        DateTime? asked = null;
+
+        Renderer(Countries.Value, (_, _, date) => { asked = date; return 0.9m; })
+            .RenderInvoice(invoice, InvoiceTemplateFactory.CreateProfessionalTemplate(), data, "$");
+
+        Assert.Equal(new DateTime(2027, 3, 14), asked);
+    }
+
+    [Fact]
+    public void ABritishInvoiceInEuros_ShowsTheVatInSterling()
+    {
+        var data = Company("United Kingdom", "gb-hmrc");
+        var invoice = Invoice(Line("GB:standard", 100m));
+        invoice.TaxParts = [Charged("gb-hmrc", "VAT", 20m, 100m, 20m)];
+        invoice.TaxAmount = 20m;
+
+        var html = Decoded(Renderer(Countries.Value, (_, _, _) => 0.85m)
+            .RenderInvoice(invoice, InvoiceTemplateFactory.CreateProfessionalTemplate(), data, "€"));
+
+        Assert.Contains("VAT in GBP: £17.00 GBP", html);
+    }
+
+    [Fact]
+    public void AnAustralianRegisteredSeller_GetsATaxInvoice_WithItsAbn()
+    {
+        var data = Company("Australia", "au-ato", number: "51 824 753 556");
+        AddCustomer(data, "53 004 085 616", "Harbour Pty Ltd");
+
+        var html = Renderer(Countries.Value).RenderInvoice(Invoice(Line("AU:gst", 100m)), InvoiceTemplateFactory.CreateProfessionalTemplate(), data);
+
+        Assert.Contains(">TAX INVOICE<", html);
+        Assert.Contains("ABN 51 824 753 556", html);
+        Assert.Contains("ABN 53 004 085 616", html);
+    }
+
+    [Fact]
+    public void ASaudiSaleToAConsumer_IsASimplifiedTaxInvoice()
+    {
+        var data = Company("Saudi Arabia", "sa-zatca");
+        var customer = AddCustomer(data);
+        var template = InvoiceTemplateFactory.CreateModernTemplate();
+
+        Assert.Contains("فاتورة ضريبية مبسطة / Simplified Tax Invoice", Renderer(Countries.Value).RenderInvoice(Invoice(Line("SA:standard", 100m)), template, data));
+
+        customer.TaxNumber = "300000000000003";
+        var business = Renderer(Countries.Value).RenderInvoice(Invoice(Line("SA:standard", 100m)), template, data);
+        Assert.Contains(">فاتورة ضريبية / Tax Invoice<", business);
+        Assert.Contains("VAT registration number: 300000000000003", business);
+    }
+
+    [Fact]
+    public void AGermanReverseChargeSale_PrintsTheWordingAndTheCustomersVatNumber()
+    {
+        var data = Company("Germany", "de-fa");
+        AddCustomer(data, "FR40303265045", "Société Durand SARL", "France");
+
+        var html = Decoded(Renderer(Countries.Value).RenderInvoice(Invoice(Line("DE:reverse-charge-sale", 100m)), InvoiceTemplateFactory.CreateProfessionalTemplate(), data, "€"));
+
+        Assert.Contains("Steuerschuldnerschaft des Leistungsempfängers", html);
+        Assert.Contains("Société Durand SARL", html);
+        Assert.Contains("FR40303265045", html);
+        Assert.Contains("Reverse charge", html);
+    }
+
+    [Fact]
+    public void ADutchSmallBusinessInvoice_PrintsTheSchemeAndNoVatColumn()
+    {
+        var data = Company("Netherlands", "nl-bd");
+
+        var html = Renderer(Countries.Value).RenderInvoice(Invoice(Line("NL:kor", 100m)), InvoiceTemplateFactory.CreateProfessionalTemplate(), data, "€");
+
+        Assert.Contains("Kleineondernemersregeling (KOR) toegepast", html);
+        Assert.DoesNotContain("VAT %", html);
+    }
+
+    [Fact]
+    public void AHungarianRegistrationOnCashBasis_PrintsPenzforgalmiElszamolas()
+    {
+        var data = Company("Hungary", "hu-nav");
+        data.Settings.Company.SalesTaxRegistrations[0].CashBasis = true;
+
+        var html = Decoded(Renderer(Countries.Value).RenderInvoice(Invoice(Line("HU:standard", 100m)), InvoiceTemplateFactory.CreateProfessionalTemplate(), data));
+
+        Assert.Contains("pénzforgalmi elszámolás", html);
+    }
+
+    [Fact]
+    public void AFrenchInvoiceToABusiness_StatesTheLatePaymentTerms()
+    {
+        var data = Company("France", "fr-dgfip");
+        var customer = AddCustomer(data);
+        var template = InvoiceTemplateFactory.CreateProfessionalTemplate();
+        var invoice = Invoice(Line("FR:standard", 100m));
+
+        Assert.DoesNotContain("indemnité forfaitaire", Decoded(Renderer(Countries.Value).RenderInvoice(invoice, template, data, "€")));
+
+        customer.TaxNumber = "FR40303265045";
+        var html = Decoded(Renderer(Countries.Value).RenderInvoice(invoice, template, data, "€"));
+        Assert.Contains("majoré de 10 points", html);
+        Assert.Contains("indemnité forfaitaire pour frais de recouvrement de 40 €", html);
+        Assert.Contains("Escompte pour paiement anticipé : néant.", html);
+    }
+
+    // Each wording is the one the country's law or tax authority names, from the source listed in its rules file.
+    [Theory]
+    [InlineData("SE", "export", "Undantag från skatteplikt enligt 10 kap. 64 § mervärdesskattelagen")]
+    [InlineData("PT", "exempt-healthcare", "Isento artigo 9.º, n.º 1 do CIVA")]
+    [InlineData("SK", "exempt", "Dodanie je oslobodené od dane")]
+    [InlineData("GR", "reverse-charge-sale", "Αντίστροφη επιβάρυνση")]
+    [InlineData("HU", "small-business", "Alanyi adómentes (Áfa tv. 187. §)")]
+    [InlineData("MT", "groceries", "Exempt with credit supply – Fifth Schedule, Part One, item 9, VAT Act (Cap. 406)")]
+    [InlineData("FR", "healthcare", "Exonération de TVA, art. 261-4-1° du CGI")]
+    [InlineData("NL", "kor", "Kleineondernemersregeling (KOR) toegepast")]
+    [InlineData("FR", "franchise", "TVA non applicable, art. 293 B du CGI")]
+    [InlineData("BE", "small-business", "Régime particulier de la franchise de taxe / Bijzondere vrijstellingsregeling van belasting")]
+    [InlineData("GR", "small-business", "χωρίς φόρο προστιθέμενης αξίας-απαλλαγή μικρών επιχειρήσεων")]
+    [InlineData("LU", "franchise", "TVA non applicable – Article 57bis de la loi modifiée du 12 février 1979")]
+    [InlineData("PT", "small-business", "IVA - regime de isenção")]
+    [InlineData("IT", "forfettario", "Operazione senza applicazione dell'IVA, regime forfetario (artt. 232-243 D.Lgs. 117/2026)")]
+    public void ExemptAndExportCodes_CarryTheLawsWording(string cc, string codeId, string expected)
+    {
+        Assert.Equal(expected, SalesTaxTestRules.Load(cc).Code(codeId)!.InvoiceNote);
+    }
+
+    [Theory]
+    [InlineData("PL", HomeCurrencyTaxRule.LastWorkingDayBefore)]
+    [InlineData("SK", HomeCurrencyTaxRule.DayBefore)]
+    [InlineData("CZ", HomeCurrencyTaxRule.TaxPoint)]
+    [InlineData("HU", HomeCurrencyTaxRule.TaxPoint)]
+    [InlineData("RO", HomeCurrencyTaxRule.TaxPoint)]
+    [InlineData("LT", HomeCurrencyTaxRule.TaxPoint)]
+    [InlineData("GB", HomeCurrencyTaxRule.TaxPoint)]
+    [InlineData("AE", HomeCurrencyTaxRule.TaxPoint)]
+    [InlineData("SA", HomeCurrencyTaxRule.TaxPoint)]
+    [InlineData("SE", HomeCurrencyTaxRule.TaxPoint)]
+    [InlineData("HR", HomeCurrencyTaxRule.TaxPoint)]
+    public void ForeignCurrencyInvoices_ShowTheTaxInTheHomeCurrency(string cc, string rateDay)
+    {
+        Assert.Equal(rateDay, SalesTaxTestRules.Load(cc).Agencies[0].HomeCurrencyTax?.RateDay);
+    }
+
+    [Theory]
+    [InlineData("AU", "Tax Invoice")]
+    [InlineData("SG", "Tax Invoice")]
+    [InlineData("AE", "Tax Invoice")]
+    [InlineData("BW", "Tax Invoice")]
+    [InlineData("TH", "ใบกำกับภาษี / Tax Invoice")]
+    [InlineData("SA", "فاتورة ضريبية / Tax Invoice")]
+    public void RegisteredSellers_TakeTheLawsTitle(string cc, string title)
+    {
+        Assert.Equal(title, SalesTaxTestRules.Load(cc).Agencies[0].InvoiceTitle);
+    }
 }

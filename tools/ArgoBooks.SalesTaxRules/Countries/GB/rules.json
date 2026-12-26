@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "GB",
   "name": "United Kingdom",
-  "revision": 3,
+  "revision": 4,
   "currency": "GBP",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-04-01",
@@ -10,6 +10,7 @@
   "agencies": [
     {
       "id": "gb-hmrc",
+      "homeCurrencyTax": { "rateDay": "taxPoint" },
       "name": "HM Revenue and Customs",
       "currency": "GBP",
       "frequencies": [
@@ -938,6 +939,7 @@
       "edition": "Updated 5 February 2026",
       "url": "https://www.gov.uk/guidance/charging-and-reclaiming-vat-on-goods-and-services-related-to-private-school-fees",
       "file": "GB/govuk-vat-private-school-fees.html"
-    }
+    },
+    { "title": "HMRC VAT Notice 700: The VAT Guide, 7.6 (values in a foreign currency) and 16.4 (invoicing in a foreign currency)", "edition": "Read 2026-12-25", "url": "https://www.gov.uk/guidance/vat-guide-notice-700", "file": "GB/GB-notice-700.txt" }
   ]
 }

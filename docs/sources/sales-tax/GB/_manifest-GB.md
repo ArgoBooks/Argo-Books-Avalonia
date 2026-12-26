@@ -31,3 +31,7 @@ All files saved 2026-12-21 from GOV.UK (HM Revenue and Customs, the tax authorit
 | govuk-vensav2083.html | HMRC internal manual VENSAV2083: VAT rates applying to qualifying energy-saving materials with commencement dates (table) | 16 May 2024 (saved 2026-12-22) | https://www.gov.uk/hmrc-internal-manuals/vat-energy-saving-materials-and-grant-funded-heating-supplies/vensav2083 | Energy-saving materials: "1 April 2022 to 31 March 2027: zero rated GB", "From 1 April 2027: reduced rated" |
 | govuk-vensav3035.html | HMRC internal manual VENSAV3035: Energy-saving materials: rules applying to Great Britain from 1 April 2022 | saved 2026-12-22 | https://www.gov.uk/hmrc-internal-manuals/vat-energy-saving-materials-and-grant-funded-heating-supplies/vensav3035 | Same GB zero-rate start, supporting page |
 | govuk-vat-private-school-fees.html | Charging and reclaiming VAT on goods and services related to private school fees | 5 February 2026 (saved 2026-12-22) | https://www.gov.uk/guidance/charging-and-reclaiming-vat-on-goods-and-services-related-to-private-school-fees | "Since 1 January 2025, all education services and vocational training provided by private schools in the UK for a charge have been subject to VAT at the standard rate of 20%" (Overview), so the exempt `education` code covers eligible bodies other than private schools only |
+
+## Added 2026-12-25 (invoice wording and currency)
+
+- GB-notice-700.txt: HMRC VAT Notice 700: The VAT Guide, 7.6 and 16.4 (foreign currency invoices) (Read 2026-12-25), https://www.gov.uk/guidance/vat-guide-notice-700

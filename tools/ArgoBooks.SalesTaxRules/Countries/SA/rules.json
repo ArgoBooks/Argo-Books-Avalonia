@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "SA",
   "name": "Saudi Arabia",
-  "revision": 2,
+  "revision": 3,
   "currency": "SAR",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -10,6 +10,10 @@
   "agencies": [
     {
       "id": "sa-zatca",
+      "numberFormats": [ { "format": "VAT registration number: {number}" } ],
+      "consumerInvoiceTitle": "فاتورة ضريبية مبسطة / Simplified Tax Invoice",
+      "invoiceTitle": "فاتورة ضريبية / Tax Invoice",
+      "homeCurrencyTax": { "rateDay": "taxPoint" },
       "name": "Zakat, Tax and Customs Authority (ZATCA)",
       "currency": "SAR",
       "frequencies": [ "Monthly", "Quarterly" ],

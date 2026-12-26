@@ -37,3 +37,7 @@ Read on 2026-12-21. Hungarian is the only official language of these sources; qu
 
 - Council Directive 2006/112/EC (consolidated 14.04.2025), arts. 132, 135, 138, 146 and 226(11): read 2026-12-25 for the exemption references on invoice notes; file EU/eurlex-directive-2006-112-ec-consolidated.txt.
 - Áfa tv. 187. § (1): "Alanyi adómentes" note on small-business.
+
+## Added 2026-12-25 (invoice wording and currency)
+
+- HU-afa-tv-2026-12.txt: Áfa tv. 169. § h), m) and n), 85-86. §, 98. §, 187. § (Time state 2026-12-01 to 2026-12-31), https://net.jogtar.hu/jogszabaly?docid=a0700127.tv

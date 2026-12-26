@@ -21,3 +21,7 @@ Key wording:
 - Law art. 61(3) and (5): reverse charge for listed goods (phones, consoles, laptops, metals; above EUR 10,000 for some) and for services from non-established suppliers.
 - Law art. 58(2): agricultural flat rate 12% (not modelled).
 - Price display page: prices shown to consumers include VAT and other taxes.
+
+## Added 2026-12-25 (invoice wording and currency)
+
+- LU-loi-tva-2026-01-01.pdf: Loi TVA du 12 février 1979, texte coordonné, art. 43, 44 and 63 (Coordinated to 2026-01-01), https://pfi.public.lu/dam-assets/pdf/legislation/tva/loi/loi-tva-2026-01-01.pdf

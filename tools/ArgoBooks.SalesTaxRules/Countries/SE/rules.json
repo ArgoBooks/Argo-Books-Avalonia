@@ -3,7 +3,7 @@
   "country": "SE",
   "name": "Sweden",
   "memberOf": "EU",
-  "revision": 3,
+  "revision": 4,
   "currency": "SEK",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -11,6 +11,7 @@
   "agencies": [
     {
       "id": "se-skv",
+      "homeCurrencyTax": { "rateDay": "taxPoint" },
       "name": "Skatteverket",
       "currency": "SEK",
       "frequencies": [
@@ -450,20 +451,21 @@
     {
       "id": "zero",
       "name": "Zero-rated",
-      "treatment": "ZeroRated"
+      "treatment": "ZeroRated",
+      "invoiceNote": "Undantag från skatteplikt"
     },
     {
       "id": "export",
       "name": "Zero-rated export",
       "treatment": "ZeroRated",
       "forPurchases": false,
-      "invoiceNote": "VAT exempt export, Article 146 of Directive 2006/112/EC"
+      "invoiceNote": "Undantag från skatteplikt enligt 10 kap. 64 § mervärdesskattelagen"
     },
     {
       "id": "exempt",
       "name": "Exempt",
       "treatment": "Exempt",
-      "invoiceNote": "VAT exempt"
+      "invoiceNote": "Undantag från skatteplikt"
     },
     {
       "id": "healthcare",
@@ -471,7 +473,7 @@
       "treatment": "Exempt",
       "productKind": "healthcare",
       "forPurchases": false,
-      "invoiceNote": "VAT exempt, Article 132(1)(b) and (c) of Directive 2006/112/EC"
+      "invoiceNote": "Undantag från skatteplikt enligt 10 kap. 6 § mervärdesskattelagen"
     },
     {
       "id": "financial-services",
@@ -479,7 +481,7 @@
       "treatment": "Exempt",
       "productKind": "financialServices",
       "forPurchases": false,
-      "invoiceNote": "VAT exempt, Article 135(1)(b) to (g) of Directive 2006/112/EC"
+      "invoiceNote": "Undantag från skatteplikt enligt 10 kap. 33 § mervärdesskattelagen"
     },
     {
       "id": "insurance",
@@ -487,7 +489,7 @@
       "treatment": "Exempt",
       "productKind": "insurance",
       "forPurchases": false,
-      "invoiceNote": "VAT exempt, Article 135(1)(a) of Directive 2006/112/EC"
+      "invoiceNote": "Undantag från skatteplikt enligt 10 kap. 32 § mervärdesskattelagen"
     },
     {
       "id": "residential-rent",
@@ -495,7 +497,7 @@
       "treatment": "Exempt",
       "productKind": "residentialRent",
       "forPurchases": false,
-      "invoiceNote": "VAT exempt, Article 135(1)(l) of Directive 2006/112/EC"
+      "invoiceNote": "Undantag från skatteplikt enligt 10 kap. 35 § mervärdesskattelagen"
     },
     {
       "id": "education",
@@ -503,7 +505,7 @@
       "treatment": "Exempt",
       "productKind": "education",
       "forPurchases": false,
-      "invoiceNote": "VAT exempt, Article 132(1)(i) and (j) of Directive 2006/112/EC"
+      "invoiceNote": "Undantag från skatteplikt enligt 10 kap. 15 § mervärdesskattelagen"
     },
     {
       "id": "land",
@@ -511,7 +513,7 @@
       "treatment": "Exempt",
       "productKind": "land",
       "forPurchases": false,
-      "invoiceNote": "VAT exempt, Article 135(1)(j) and (k) of Directive 2006/112/EC"
+      "invoiceNote": "Undantag från skatteplikt enligt 10 kap. 35 § mervärdesskattelagen"
     },
     {
       "id": "meals",
@@ -740,6 +742,7 @@
       "edition": "Consolidated 14.04.2025",
       "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414",
       "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt"
-    }
+    },
+    { "title": "Mervärdesskattelag (2023:200), 17 kap. 24 § and 10 kap.", "edition": "Through SFS 2026:1918", "url": "https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/mervardesskattelag-2023200_sfs-2023-200/", "file": "SE/SE-ml-2023-200-to-2026-1918.txt" }
   ]
 }

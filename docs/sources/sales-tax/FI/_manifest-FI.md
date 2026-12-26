@@ -17,3 +17,8 @@
 | KKV-price-information.txt | Price information (consumer prices incl. taxes) | read 2026-12-21 | https://www.kkv.fi/en/consumer-affairs/marketing-sales-and-indicating-prices/price-information/ |
 | FI-laki-706-2012-arvonlisaverolain-muuttamisesta.pdf / .txt | Laki arvonlisäverolain muuttamisesta 706/2012 (general rate 24% from 1 January 2013) | published 7.12.2012, read 2026-12-22 | https://finlex.fi/api/media/statute/111682/mainPdf/main.pdf |
 | VAT-payment-basis.txt | Pienyrityksen maksuperusteinen alv (payment-based VAT up to EUR 500,000) | updated 29.5.2026, read 2026-12-25 | https://vero.fi/yritykset-ja-yhteisot/verot-ja-maksut/arvonlisaverotus/pienyrityksen-maksuperusteinen-alv/ |
+
+## Added 2026-12-25 (invoice wording and currency)
+
+- FI-arvonlisaverolaki-1501-1993-to-989-2026.txt: Arvonlisäverolaki 1501/1993, § 209 e and the exemption sections (Consolidated to 989/2026), https://www.finlex.fi/fi/laki/ajantasa/1993/19931501
+- FI-vero-laskutusvaatimukset.txt: Vero: Laskutusvaatimukset arvonlisäverotuksessa (VH/3634/00.01.00/2023) (2023-09-01), https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/48090/

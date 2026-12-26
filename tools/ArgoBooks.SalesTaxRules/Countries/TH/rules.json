@@ -2,14 +2,16 @@
   "formatVersion": 1,
   "country": "TH",
   "name": "Thailand",
-  "revision": 2,
+  "revision": 3,
   "currency": "THB",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-09-01",
   "pricesIncludeTax": false,
   "agencies": [
     {
       "id": "th-rd",
+      "numberFormats": [ { "format": "เลขประจำตัวผู้เสียภาษีอากร {number}" } ],
+      "invoiceTitle": "ใบกำกับภาษี / Tax Invoice",
       "name": "Revenue Department",
       "currency": "THB",
       "frequencies": [ "Monthly" ],
