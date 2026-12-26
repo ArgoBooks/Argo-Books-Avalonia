@@ -21,11 +21,10 @@ public partial class InvoiceHtmlRenderer(
     ITranslationProvider? translations = null,
     Func<string, string, DateTime, decimal?>? exchangeRate = null)
 {
-    /// <summary>The translations a renderer given none prints its tax wording with; the app sets it to the language it shows.</summary>
-    public static ITranslationProvider DefaultTranslations { get; set; } = DefaultTranslationProvider.Instance;
-
     private readonly SalesTaxRulesService _rules = rules ?? SalesTaxRulesService.Shared;
-    private readonly ITranslationProvider _t = translations ?? DefaultTranslations;
+
+    // The templates print their own labels in English, so the tax wording is English too and the whole invoice reads in one language.
+    private readonly ITranslationProvider _t = translations ?? DefaultTranslationProvider.Instance;
     private readonly Func<string, string, DateTime, decimal?> _rate = exchangeRate ?? CachedRate;
 
     // Rendering never waits on the network, so it reads only rates already fetched; the windows that show an invoice fetch the one it needs first.
