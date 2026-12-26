@@ -16,6 +16,7 @@ public class CurrencyCountryMatcherTests
     [InlineData("United States", "USD")]
     [InlineData("France", "EUR")]
     [InlineData("Germany", "EUR")]
+    [InlineData("Bulgaria", "EUR")]
     [InlineData("Japan", "JPY")]
     [InlineData("Australia", "AUD")]
     [InlineData("India", "INR")]

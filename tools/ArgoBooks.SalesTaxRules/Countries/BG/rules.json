@@ -1,1 +1,77 @@
-{ "country": "BG", "name": "Bulgaria", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "BG",
+  "name": "Bulgaria",
+  "memberOf": "EU",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-25",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "bg-nra",
+      "name": "National Revenue Agency (НАП)",
+      "currency": "EUR",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 14 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "bg-vat", "name": "VAT", "agencyId": "bg-nra", "rates": [ { "from": "2007-01-01", "percent": 20 } ], "aliases": [ "ДДС" ] },
+    { "id": "bg-vat-reduced", "name": "VAT (reduced)", "agencyId": "bg-nra", "rates": [ { "from": "2025-01-01", "percent": 9 } ], "aliases": [ "ДДС" ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "bg-vat" } ], "isDefault": true },
+    { "id": "reduced-accommodation", "name": "VAT {rate} (hotel accommodation)", "treatment": "Reduced", "parts": [ { "partId": "bg-vat-reduced" } ], "productKind": "accommodation" },
+    { "id": "reduced-books", "name": "VAT {rate} (books and periodicals)", "treatment": "Reduced", "parts": [ { "partId": "bg-vat-reduced" } ], "productKind": "books" },
+    { "id": "reduced-newspapers", "name": "VAT {rate} (newspapers and periodicals)", "treatment": "Reduced", "parts": [ { "partId": "bg-vat-reduced" } ], "productKind": "newspapers" },
+    { "id": "reduced-baby", "name": "VAT {rate} (baby food, nappies and baby hygiene products)", "treatment": "Reduced", "parts": [ { "partId": "bg-vat-reduced" } ] },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "VAT exempt export, Article 146 of Directive 2006/112/EC" },
+    { "id": "eu-supply", "name": "Zero-rated supply of goods to an EU business", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "VAT exempt intra-Community supply, Article 138 of Directive 2006/112/EC" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-healthcare", "name": "Exempt (medical care)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "VAT exempt, Article 132(1)(b) and (c) of Directive 2006/112/EC" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "VAT exempt, Article 132(1)(i) and (j) of Directive 2006/112/EC" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "VAT exempt, Article 135(1)(b) to (g) of Directive 2006/112/EC" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "VAT exempt, Article 135(1)(a) of Directive 2006/112/EC" },
+    { "id": "exempt-residential-rent", "name": "Exempt (letting of homes)", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "VAT exempt, Article 135(1)(l) of Directive 2006/112/EC" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge VAT {rate} (services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "bg-vat" } ], "forSales": false },
+    { "id": "eu-acquisition", "name": "Reverse charge VAT {rate} (goods from the EU)", "treatment": "ReverseCharge", "parts": [ { "partId": "bg-vat" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge (services to a business abroad)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Reverse charge" }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "businessGoodsInBlocCode": "eu-supply",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [
+    { "agencyId": "bg-nra", "amount": 60000, "currency": "EUR", "basis": "calendarYear", "text": "Bulgaria asks businesses to register for VAT once taxable sales in the country pass EUR 60,000.00 in a calendar year from 2027 (EUR 51,130.00 in 2026), rising to EUR 70,000.00 in 2028 and EUR 75,000.00 in 2029." }
+  ],
+  "sources": [
+    { "title": "Закон за изменение и допълнение на Закона за данък върху добавената стойност (VAT Act amendment: national threshold EUR 60,000 from 2027, 70,000 from 2028, 75,000 from 2029; ZDDS first published in ДВ бр. 63 of 2006, in force 1 January 2007)", "edition": "Държавен вестник бр. 110 of 8.12.2026, in force 1 January 2027", "url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248036", "file": "BG/dv-110-2026-zid-zdds.txt" },
+    { "title": "Ministry of Innovation and Growth: VAT accounting and refund (20% standard, 9% on hotel accommodation, books and periodicals, baby food, nappies and hygiene products; return by the 14th of the following month)", "edition": "Updated last 18.06.2025", "url": "https://www.mi.government.bg/en/general/otchitane-i-vazstanovyavane-na-dds/", "file": "BG/mi-government-vat-accounting.txt" },
+    { "title": "Your Europe: VAT rules and rates (Bulgaria 20% standard, 9% reduced)", "edition": "Last checked 13/07/2026", "url": "https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm", "file": "BG/youreurope-vat-rates.txt" },
+    { "title": "European Commission: Bulgaria SME rules (calendar-year threshold, no transitional period once passed)", "edition": "Read 2026-12-22", "url": "https://sme-vat-rules.ec.europa.eu/national-vat-rules/bulgaria-sme-rules_en", "file": "BG/ec-sme-vat-rules-bulgaria.txt" },
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 44, 58, 132, 135, 138, 146, 196 and 226", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
+    { "title": "Council Regulation (EU) 2025/1409 (euro in Bulgaria from 1 January 2026, 1 EUR = 1.95583 BGN)", "edition": "OJ L, 2025", "url": "https://eur-lex.europa.eu/eli/reg/2025/1409/oj", "file": "BG/eurlex-reg-2025-1409.txt" },
+    { "title": "Directive 98/6/EC on consumer protection in the indication of prices, art. 2(a) (selling price includes VAT)", "edition": "Read 2026-12-25", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:31998L0006", "file": "BG/eurlex-directive-98-6-ec.txt" }
+  ]
+}
