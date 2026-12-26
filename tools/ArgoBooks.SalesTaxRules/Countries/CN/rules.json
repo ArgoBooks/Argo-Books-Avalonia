@@ -1,11 +1,11 @@
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "country": "CN",
   "name": "China",
-  "revision": 1,
+  "revision": 2,
   "currency": "CNY",
-  "checkedOn": "2026-12-21",
-  "reviewBy": "2027-12-21",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-01-15",
   "pricesIncludeTax": true,
   "agencies": [
     {
@@ -18,7 +18,42 @@
         { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 15 },
         { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 15 }
       ],
-      "filingMethods": [ "regular", "small-scale" ]
+      "filingMethods": [ "regular", "small-scale" ],
+      "movesOffWeekends": true,
+      "dueDateMoves": [
+        { "from": "2026-01-15", "to": "2026-01-20" },
+        { "from": "2026-02-15", "to": "2026-02-24" },
+        { "from": "2026-03-15", "to": "2026-03-16" },
+        { "from": "2026-04-15", "to": "2026-04-20" },
+        { "from": "2026-05-15", "to": "2026-05-22" },
+        { "from": "2026-08-15", "to": "2026-08-17" },
+        { "from": "2026-10-15", "to": "2026-10-26" },
+        { "from": "2026-11-15", "to": "2026-11-16" }
+      ],
+      "surcharges": [
+        {
+          "id": "cn-umct",
+          "name": "Urban maintenance and construction tax",
+          "rates": [
+            { "option": "city", "name": "City district (construction tax 7%)", "from": "2021-09-01", "percent": 7 },
+            { "option": "county", "name": "County seat or town (construction tax 5%)", "from": "2021-09-01", "percent": 5 },
+            { "option": "other", "name": "Elsewhere (construction tax 1%)", "from": "2021-09-01", "percent": 1 }
+          ],
+          "reliefs": [ { "from": "2023-01-01", "to": "2027-12-31", "share": 0.5, "filingMethods": [ "small-scale" ], "businessTypes": [ "Sole Proprietorship" ] } ]
+        },
+        {
+          "id": "cn-education",
+          "name": "Education surcharge",
+          "rates": [ { "from": "2021-09-01", "percent": 3 } ],
+          "reliefs": [ { "from": "2023-01-01", "to": "2027-12-31", "share": 0.5, "filingMethods": [ "small-scale" ], "businessTypes": [ "Sole Proprietorship" ] } ]
+        },
+        {
+          "id": "cn-local-education",
+          "name": "Local education surcharge",
+          "rates": [ { "from": "2021-09-01", "percent": 2 } ],
+          "reliefs": [ { "from": "2023-01-01", "to": "2027-12-31", "share": 0.5, "filingMethods": [ "small-scale" ], "businessTypes": [ "Sole Proprietorship" ] } ]
+        }
+      ]
     }
   ],
   "parts": [
@@ -116,6 +151,10 @@
     { "agencyId": "cn-sta", "amount": 5000000, "currency": "CNY", "basis": "previous12Months", "text": "Register as a general VAT taxpayer once taxable sales pass CN¥5,000,000 a year." }
   ],
   "sources": [
+    { "title": "Urban Maintenance and Construction Tax Law, articles 2, 4 and 11 (7% city, 5% county or town, 1% elsewhere, on VAT actually paid)", "edition": "In force 2021-09-01, read 2026-12-25", "url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5193055/content.html", "file": "CN/umct-law.html" },
+    { "title": "MOF notice 财综〔2010〕98号 on the local education surcharge (2% of VAT actually paid)", "edition": "2010-11-07, read 2026-12-25", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5194201/content.html", "file": "CN/caizong-2010-98.html" },
+    { "title": "Jiangsu Tax Bureau answer: which documents set construction tax 7%, education surcharge 3% and local education surcharge 2%", "edition": "2021-09-10, read 2026-12-25", "url": "https://jiangsu.chinatax.gov.cn/art/2021/9/10/art_16876_1324.html", "file": "CN/js-surcharge-rates.html" },
+    { "title": "MOF and STA Announcement 2023 No. 12 (construction tax, education surcharge and local education surcharge halved for small-scale taxpayers, small low-profit enterprises and individual businesses, 2023-01-01 to 2027-12-31)", "edition": "2023-08-02, read 2026-12-25", "url": "https://jiangsu.chinatax.gov.cn/art/2023/8/2/art_8349_429588.html", "file": "CN/mof-sta-2023-12.html" },
     { "title": "Value-Added Tax Law of the People's Republic of China", "edition": "Adopted 2024-12-25, in force 2026-01-01", "url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html", "file": "CN/vat-law.html" },
     { "title": "Implementing Regulations of the VAT Law (State Council Order No. 826)", "edition": "2025-12-25, in force 2026-01-01", "url": "https://fgk.chinatax.gov.cn/zcfgk/c100010/c5246349/content.html", "file": "CN/vat-law-regs.html" },
     { "title": "MOF and STA Announcement 2026 No. 10 on VAT incentives after the VAT Law", "edition": "2026-01-30, in force 2026-01-01", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5247434/content.html", "file": "CN/mof-sta-2026-10.html" },
@@ -124,7 +163,7 @@
     { "title": "STA interpretation of Announcement 2026 No. 4", "edition": "2026-01-30", "url": "https://fgk.chinatax.gov.cn/zcfgk/c100015/c5247429/content.html", "file": "CN/sta-2026-4-interpretation.html" },
     { "title": "Jiangsu Tax Bureau filing guide: VAT small-scale taxpayer returns", "edition": "2025-12-31", "url": "https://jiangsu.chinatax.gov.cn/art/2025/12/31/art_16717_362477.html", "file": "CN/js-small-scale-filing.html" },
     { "title": "MOF and STA Announcement 2023 No. 19 on small-scale taxpayer VAT relief", "edition": "2023-08-01", "url": "https://www.gov.cn/zhengce/zhengceku/202308/content_6896287.htm", "file": "CN/mof-sta-2023-19.html" },
-    { "title": "STA General Office notice on 2026 filing deadlines", "edition": "2025-12-10", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102424/c5245729/content.html", "file": "CN/sta-2026-filing-calendar.html" },
+    { "title": "STA General Office notice on 2026 filing deadlines (税总办征科函〔2025〕64号: 20 Jan, 24 Feb, 16 Mar, 20 Apr, 22 May, 17 Aug, 26 Oct, 16 Nov; made under article 109 of the Implementing Rules of the Tax Collection and Administration Law, which moves a deadline on a rest day to the next working day; the 2027 notice was not yet published on 2026-12-25)", "edition": "2025-12-10, read 2026-12-25", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102424/c5245729/content.html", "file": "CN/sta-2026-filing-calendar.html" },
     { "title": "MOF, STA and GAC Announcement 2019 No. 39 on deepening VAT reform", "edition": "2019-03-20, in force 2019-04-01", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5202330/content.html", "file": "CN/mof-sta-gac-2019-39.html" },
     { "title": "MOF and SAT notice Caishui [2016] No. 36 on the nationwide VAT pilot for services, with attachment 1 Implementation Measures", "edition": "2016-03-23, in force 2016-05-01", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5203752/content.html", "file": "CN/mof-sat-2016-36.html" }
   ]

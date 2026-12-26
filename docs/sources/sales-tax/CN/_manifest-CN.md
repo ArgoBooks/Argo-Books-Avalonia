@@ -59,3 +59,10 @@ Every file has an .html original and a .txt extract made from it. The official s
   - "本通知附件规定的内容，除另有规定执行时间外，自2016年5月1日起执行": the attachments apply from 2016-05-01.
 - mof-sat-2016-36-att1.doc | Attachment 1 to Caishui [2016] No. 36: Implementation Measures of the VAT pilot (营业税改征增值税试点实施办法) | 2016-03-23, in force 2016-05-01 | https://fgk.chinatax.gov.cn/zcfgk/c102416/c5203752/5203752/files/营业税改征增值税试点实施办法.doc (the .txt is the UTF-16 text pulled from the Word file)
   - Art. 15(1) "纳税人发生应税行为，除本条第（二）项、第（三）项、第（四）项规定外，税率为6％": services and intangibles are taxed at 6% except transport, postal, basic telecom, construction, property leasing, property sales, land use rights (then 11%), movable property leasing (then 17%) and cross-border zero-rated sales.
+
+Added 2026-12-25:
+
+- umct-law.html | Urban Maintenance and Construction Tax Law, articles 2, 4 and 11 (7% city, 5% county or town, 1% elsewhere, on VAT actually paid) | In force 2021-09-01, read 2026-12-25 | https://fgk.chinatax.gov.cn/zcfgk/c100009/c5193055/content.html (read online 2026-12-25, not saved: no download access from that session)
+- caizong-2010-98.html | MOF notice 财综〔2010〕98号 on the local education surcharge (2% of VAT actually paid) | 2010-11-07, read 2026-12-25 | https://fgk.chinatax.gov.cn/zcfgk/c102416/c5194201/content.html (read online 2026-12-25, not saved: no download access from that session)
+- js-surcharge-rates.html | Jiangsu Tax Bureau answer: which documents set construction tax 7%, education surcharge 3% and local education surcharge 2% | 2021-09-10, read 2026-12-25 | https://jiangsu.chinatax.gov.cn/art/2021/9/10/art_16876_1324.html (read online 2026-12-25, not saved: no download access from that session)
+- mof-sta-2023-12.html | MOF and STA Announcement 2023 No. 12 (construction tax, education surcharge and local education surcharge halved for small-scale taxpayers, small low-profit enterprises and individual businesses, 2023-01-01 to 2027-12-31) | 2023-08-02, read 2026-12-25 | https://jiangsu.chinatax.gov.cn/art/2023/8/2/art_8349_429588.html (read online 2026-12-25, not saved: no download access from that session)
