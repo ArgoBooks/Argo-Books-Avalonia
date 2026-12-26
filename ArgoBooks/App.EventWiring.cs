@@ -638,6 +638,7 @@ public partial class App
             {
                 Name = args.CompanyName,
                 Industry = args.Industry,
+                BusinessType = args.BusinessType,
                 Country = args.Country,
                 ProvinceState = args.ProvinceState,
                 SalesTaxRegistrations = args.SalesTaxRegistrations

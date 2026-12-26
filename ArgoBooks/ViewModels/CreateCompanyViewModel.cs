@@ -62,6 +62,29 @@ public partial class CreateCompanyViewModel : ViewModelBase
 
     public string[] Industries { get; } = Core.Models.IndustryNames.All;
 
+    /// <summary>Asked here because it decides which tax forms and dashboard cards the company opens with.</summary>
+    [ObservableProperty]
+    private string? _businessType;
+
+    /// <summary>The business types the chosen country offers.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<BusinessTypeOption> _businessTypeOptions = BusinessTypeOptionsFor(null);
+
+    [ObservableProperty]
+    private BusinessTypeOption? _selectedBusinessTypeOption;
+
+    private static IReadOnlyList<BusinessTypeOption> BusinessTypeOptionsFor(string? country) =>
+        Core.Models.BusinessTypes.OptionsFor(country)
+            .Select(v => new BusinessTypeOption(v, EditCompanyModalViewModel.BusinessTypeLabel(v, country)))
+            .ToList();
+
+    partial void OnSelectedBusinessTypeOptionChanged(BusinessTypeOption? value)
+    {
+        // The list reports no choice while it is being refilled for a new country, which keeps the type if that country offers it.
+        if (value != null)
+            BusinessType = value.Value;
+    }
+
     [ObservableProperty]
     private string _selectedCurrency = "CAD - Canadian Dollar ($)";
 
@@ -197,6 +220,7 @@ public partial class CreateCompanyViewModel : ViewModelBase
     public bool HasChanges =>
         !string.IsNullOrEmpty(CompanyName) ||
         !string.IsNullOrEmpty(Industry) ||
+        !string.IsNullOrEmpty(BusinessType) ||
         SelectedCurrency != "CAD - Canadian Dollar ($)" ||
         !string.IsNullOrWhiteSpace(OpeningBalanceText) ||
         !string.IsNullOrEmpty(Country) ||
@@ -345,6 +369,7 @@ public partial class CreateCompanyViewModel : ViewModelBase
         {
             CompanyName = CompanyName!.Trim(),
             Industry = Industry,
+            BusinessType = BusinessType,
             Country = Country,
             ProvinceState = IsProvinceRequired ? ProvinceState : null,
             DefaultCurrency = CurrencyInfo.ParseCodeFromDisplayString(SelectedCurrency),
@@ -389,6 +414,8 @@ public partial class CreateCompanyViewModel : ViewModelBase
         CurrentStep = 1;
         CompanyName = null;
         Industry = null;
+        BusinessType = null;
+        SelectedBusinessTypeOption = null;
         SelectedCurrency = "CAD - Canadian Dollar ($)";
         OpeningBalanceText = "";
         OpeningBalanceError = null;
@@ -477,6 +504,10 @@ public partial class CreateCompanyViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsStep1Valid));
         OnPropertyChanged(nameof(CanCreate));
         SuggestRegistrations();
+        var kept = BusinessType;
+        BusinessTypeOptions = BusinessTypeOptionsFor(value);
+        SelectedBusinessTypeOption = BusinessTypeOptions.FirstOrDefault(o => o.Value == kept);
+        BusinessType = SelectedBusinessTypeOption?.Value;
     }
 
     partial void OnProvinceStateChanged(string? value)
@@ -503,6 +534,7 @@ public class CompanyCreatedEventArgs : EventArgs
 {
     public required string CompanyName { get; init; }
     public string? Industry { get; init; }
+    public string? BusinessType { get; init; }
     public string? Country { get; init; }
     public string? ProvinceState { get; init; }
     public string? DefaultCurrency { get; init; }

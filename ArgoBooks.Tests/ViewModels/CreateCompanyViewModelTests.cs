@@ -389,6 +389,37 @@ public class CreateCompanyViewModelTests
         Assert.Equal("Formex", created?.CompanyName);
     }
 
+    // The business type decides the dashboard's tax card and the Tax Summary form, so a new company must carry it.
+    [Fact]
+    public void CreateCommand_PassesTheChosenBusinessType()
+    {
+        _viewModel.CompanyName = "Formex";
+        _viewModel.Country = "United States";
+        _viewModel.ProvinceState = "TX";
+        _viewModel.SelectedBusinessTypeOption = _viewModel.BusinessTypeOptions.First(o => o.Value == ArgoBooks.Core.Models.CompanyInfo.SoleProprietorship);
+        CompanyCreatedEventArgs? created = null;
+        _viewModel.CompanyCreated += (_, args) => created = args;
+
+        _viewModel.CreateCompanyCommand.Execute(null);
+
+        Assert.Equal(ArgoBooks.Core.Models.CompanyInfo.SoleProprietorship, created?.BusinessType);
+    }
+
+    [Fact]
+    public void ChangingCountry_KeepsATypeTheNewCountryOffersAndDropsOneItDoesNot()
+    {
+        _viewModel.Country = "United States";
+        _viewModel.SelectedBusinessTypeOption = _viewModel.BusinessTypeOptions.First(o => o.Value == ArgoBooks.Core.Models.CompanyInfo.SoleProprietorship);
+        _viewModel.Country = "Canada";
+        Assert.Equal(ArgoBooks.Core.Models.CompanyInfo.SoleProprietorship, _viewModel.BusinessType);
+        Assert.Equal(ArgoBooks.Core.Models.CompanyInfo.SoleProprietorship, _viewModel.SelectedBusinessTypeOption?.Value);
+
+        _viewModel.Country = "United States";
+        _viewModel.SelectedBusinessTypeOption = _viewModel.BusinessTypeOptions.First(o => o.Value == ArgoBooks.Core.Models.CompanyInfo.SCorporation);
+        _viewModel.Country = "Canada";
+        Assert.Null(_viewModel.BusinessType);
+    }
+
     #endregion
 
     #region Sales Tax Registrations
