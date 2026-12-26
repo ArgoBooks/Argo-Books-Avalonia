@@ -166,6 +166,21 @@ public class JpRulesTests
         Assert.Equal(0.7m, Share(food, "jp-ct-food"));
     }
 
+    // NTA invoice system page: 80% claimable for purchases to 2026-09-30, then 70%, 50% from 2028-10-01, 30% from 2030-10-01 and none from 2031-10-01.
+    [Theory]
+    [InlineData("no-invoice-80", "no-invoice-food-80", "0.8", "to 2026-09-30")]
+    [InlineData("no-invoice", "no-invoice-food", "0.7", "2026-10-01 to 2028-09-30")]
+    [InlineData("no-invoice-50", "no-invoice-food-50", "0.5", "2028-10-01 to 2030-09-30")]
+    [InlineData("no-invoice-30", "no-invoice-food-30", "0.3", "2030-10-01 to 2031-09-30")]
+    public void NoInvoicePurchases_EachStepHasItsDatedCode(string standardId, string foodId, string share, string dates)
+    {
+        Assert.Equal(decimal.Parse(share, System.Globalization.CultureInfo.InvariantCulture), Share(Code(standardId), "jp-ct"));
+        Assert.Equal(decimal.Parse(share, System.Globalization.CultureInfo.InvariantCulture), Share(Code(foodId), "jp-ct-food"));
+        Assert.Contains(dates, Code(standardId).Name);
+        Assert.Contains(dates, Code(foodId).Name);
+        Assert.False(Code(standardId).ForSales);
+    }
+
     // No.6497 and No.6498: Japan limits input tax by the supplier's invoice registration, not by meals, entertainment or vehicles, so no purchase kind has its own code.
     [Fact]
     public void NoPurchaseKindIsRestricted()
@@ -447,7 +462,7 @@ public class JpRulesTests
         Assert.Equal("JPY", Rules.Currency);
         // No.6902: prices shown to consumers must include the tax.
         Assert.True(Rules.PricesIncludeTax);
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         // The 30% special rule starts with 2027 periods, the first change after the check.
         Assert.Equal(new DateTime(2027, 1, 1), Rules.ReviewBy);
         Assert.NotEmpty(Rules.Sources);

@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "JP",
   "name": "Japan",
-  "revision": 1,
+  "revision": 2,
   "currency": "JPY",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-01-01",
   "pricesIncludeTax": true,
   "agencies": [
@@ -64,8 +64,14 @@
     { "id": "insurance", "name": "Non-taxable insurance", "treatment": "Exempt", "productKind": "insurance" },
     { "id": "healthcare", "name": "Non-taxable public health insurance care", "treatment": "Exempt", "productKind": "healthcare" },
     { "id": "education", "name": "Non-taxable school tuition", "treatment": "Exempt", "productKind": "education" },
-    { "id": "no-invoice", "name": "Consumption tax {rate} (supplier not invoice-registered, 70% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jp-ct", "claimableShare": 0.7 } ], "forSales": false },
-    { "id": "no-invoice-food", "name": "Consumption tax {rate} (food, supplier not invoice-registered, 70% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jp-ct-food", "claimableShare": 0.7 } ], "forSales": false },
+    { "id": "no-invoice-80", "name": "Consumption tax {rate} (supplier not invoice-registered, 80% claimable, purchases to 2026-09-30)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jp-ct", "claimableShare": 0.8 } ], "forSales": false },
+    { "id": "no-invoice-food-80", "name": "Consumption tax {rate} (food, supplier not invoice-registered, 80% claimable, purchases to 2026-09-30)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jp-ct-food", "claimableShare": 0.8 } ], "forSales": false },
+    { "id": "no-invoice", "name": "Consumption tax {rate} (supplier not invoice-registered, 70% claimable, purchases 2026-10-01 to 2028-09-30)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jp-ct", "claimableShare": 0.7 } ], "forSales": false },
+    { "id": "no-invoice-food", "name": "Consumption tax {rate} (food, supplier not invoice-registered, 70% claimable, purchases 2026-10-01 to 2028-09-30)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jp-ct-food", "claimableShare": 0.7 } ], "forSales": false },
+    { "id": "no-invoice-50", "name": "Consumption tax {rate} (supplier not invoice-registered, 50% claimable, purchases 2028-10-01 to 2030-09-30)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jp-ct", "claimableShare": 0.5 } ], "forSales": false },
+    { "id": "no-invoice-food-50", "name": "Consumption tax {rate} (food, supplier not invoice-registered, 50% claimable, purchases 2028-10-01 to 2030-09-30)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jp-ct-food", "claimableShare": 0.5 } ], "forSales": false },
+    { "id": "no-invoice-30", "name": "Consumption tax {rate} (supplier not invoice-registered, 30% claimable, purchases 2030-10-01 to 2031-09-30)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jp-ct", "claimableShare": 0.3 } ], "forSales": false },
+    { "id": "no-invoice-food-30", "name": "Consumption tax {rate} (food, supplier not invoice-registered, 30% claimable, purchases 2030-10-01 to 2031-09-30)", "treatment": "PartlyClaimable", "parts": [ { "partId": "jp-ct-food", "claimableShare": 0.3 } ], "forSales": false },
     { "id": "reverse-charge", "name": "Reverse charge consumption tax {rate} (business digital services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "jp-ct" } ], "forSales": false }
   ],
   "placeOfSupply": {
@@ -152,7 +158,7 @@
     { "title": "NTA Tax Answer No.6498 適格請求書等保存方式 (invoice system, transitional deduction, special rules)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6498.htm", "file": "NTA-taxanswer-6498.txt" },
     { "title": "NTA Tax Answer No.6497 仕入税額控除のために保存する帳簿および請求書等の記載事項", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6497.htm", "file": "NTA-taxanswer-6497.txt" },
     { "title": "NTA Tax Answer No.6351 納付税額の計算のしかた (working out the tax owed)", "edition": "令和8年4月1日現在法令等", "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6351.htm", "file": "NTA-taxanswer-6351.txt" },
-    { "title": "NTA 令和8年度税制改正特集 (30% special rule for 2027 and 2028, 70% transitional deduction)", "edition": "Read 2026-12-21", "url": "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/invoice-review/index.htm", "file": "NTA-invoice-review-r8-index.txt" },
+    { "title": "NTA 令和8年度税制改正特集 (30% special rule for 2027 and 2028; transitional deduction 80% from 2023-10-01 for three years, 70% from 2026-10-01, 50% from 2028-10-01, 30% from 2030-10-01, none from 2031-10-01)", "edition": "Read 2026-12-25", "url": "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/invoice-review/index.htm", "file": "NTA-invoice-review-r8-index.txt" },
     { "title": "NTA leaflet インボイス制度に関するお知らせ 令和8年度税制改正特集 (80% to 70%, 50%, 30%, none)", "edition": "令和8年9月", "url": "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/0026004-066_01.pdf", "file": "NTA-r8-kaisei-0026004-066_01.pdf" },
     { "title": "NTA ２割特例の概要 (20% special rule)", "edition": "Read 2026-12-21", "url": "https://www.nta.go.jp/publication/pamph/shohi/kaisei/202304/01.htm", "file": "NTA-2wari-gaiyo-202304.txt" },
     { "title": "NTA ２割特例 特設ページ", "edition": "Read 2026-12-21", "url": "https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/invoice_2tokurei.htm", "file": "NTA-2tokurei.txt" }
