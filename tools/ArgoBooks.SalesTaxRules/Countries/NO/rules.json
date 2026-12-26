@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "NO",
   "name": "Norway",
-  "revision": 2,
+  "revision": 3,
   "currency": "NOK",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -18,7 +18,11 @@
         { "frequency": "TwoMonthly", "rule": "endOfMonth", "months": 1, "days": 10, "exceptions": [ { "periodEndMonth": 6, "months": 2, "day": 31 } ] },
         { "frequency": "Yearly", "rule": "endOfMonth", "months": 2, "days": 10 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular" ],
+      "numberFormats": [
+        { "format": "Foretaksregisteret, org.nr. {number} MVA", "businessTypes": [ "Corporation" ] },
+        { "format": "Org.nr. {number} MVA" }
+      ]
     },
     {
       "id": "no-voec",
@@ -86,6 +90,7 @@
     { "agencyId": "no-voec", "amount": 50000, "currency": "NOK", "basis": "previous12Months", "text": "A seller outside Norway registers in VOEC once sales to Norwegian consumers pass NOK 50,000 in any 12 months." }
   ],
   "sources": [
+    { "title": "Bokføringsforskriften § 5-1-2: the organisation number is followed by MVA, and an AS, ASA or branch prints Foretaksregisteret", "edition": "Read 2026-12-25, amended from 1 January 2028", "url": "https://lovdata.no/dokument/SF/forskrift/2004-12-01-1558/KAPITTEL_5", "file": "NO/NO-bokforingsforskriften-5-1-2.txt" },
     { "title": "Skatteetaten: VAT rates (satser for merverdiavgift)", "edition": "Read 2026-12-21, year 2026", "url": "https://www.skatteetaten.no/satser/merverdiavgift/", "file": "NO/NO-skatteetaten-mva-satser.txt" },
     { "title": "Skatteetaten: VAT rates for 2007 (standard 25%, food 14%)", "edition": "Read 2026-12-22, year 2007", "url": "https://www.skatteetaten.no/satser/merverdiavgift/?year=2007", "file": "NO/NO-skatteetaten-mva-satser-2007.txt" },
     { "title": "Skatteetaten: VAT rates for 2012 (food 15%)", "edition": "Read 2026-12-22, year 2012", "url": "https://www.skatteetaten.no/satser/merverdiavgift/?year=2012", "file": "NO/NO-skatteetaten-mva-satser-2012.txt" },

@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "AE",
   "name": "United Arab Emirates",
-  "revision": 1,
+  "revision": 2,
   "currency": "AED",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -18,7 +18,8 @@
         { "frequency": "Monthly", "rule": "daysAfterEnd", "months": 0, "days": 28 },
         { "frequency": "Quarterly", "rule": "daysAfterEnd", "months": 0, "days": 28 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular" ],
+      "numberFormats": [ { "format": "TRN: {number}" } ]
     }
   ],
   "parts": [

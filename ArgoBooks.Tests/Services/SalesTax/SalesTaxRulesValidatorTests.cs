@@ -114,6 +114,8 @@ public class SalesTaxRulesValidatorTests
         { "covered area is the country itself", r => r.PlaceOfSupply.CoveredAreas = [new CoveredArea { Country = r.Country }], "Covered area country" },
         { "covered area country lowercase", r => r.PlaceOfSupply.CoveredAreas = [new CoveredArea { Country = "li" }], "'li'" },
         { "covered area with an empty postal code", r => r.PlaceOfSupply.CoveredAreas = [new CoveredArea { Country = "LI", PostalCodes = [" "] }], "empty postal code" },
+        { "number format without the number", r => r.Agencies[0].NumberFormats = [new NumberFormatRule { Format = "VAT number" }], "without {number}" },
+        { "number format with an empty business type", r => r.Agencies[0].NumberFormats = [new NumberFormatRule { Format = "{number}", BusinessTypes = [""] }], "empty business type" },
     };
 
     [Fact]

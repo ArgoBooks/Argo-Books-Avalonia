@@ -1,4 +1,6 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
@@ -267,6 +269,25 @@ public class NoRulesTests
             Assert.Equal(ThresholdRule.Previous12Months, threshold.Basis);
             Assert.Contains("50,000", threshold.Text);
         }
+    }
+
+    private static string NumberLine(string country, string agencyId, string number, string? businessType = null)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = country;
+        data.Settings.Company.BusinessType = businessType;
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "home", Country = SalesTaxRegistrations.CountryOf(agencyId)!, AgencyId = agencyId, IsHome = true, Number = number });
+        return Assert.Single(SalesTaxRegistrations.NumberLines(data, SalesTaxTestRules.Service(SalesTaxRegistrations.CountryOf(agencyId)!)));
+    }
+
+    [Theory(DisplayName = "Invoices print the organisation number followed by MVA, with Foretaksregisteret for an AS (bokføringsforskriften § 5-1-2)")]
+    [InlineData(null, "123456789", "Org.nr. 123456789 MVA")]
+    [InlineData(CompanyInfo.SoleProprietorship, "123456789", "Org.nr. 123456789 MVA")]
+    [InlineData(CompanyInfo.Corporation, "123456789", "Foretaksregisteret, org.nr. 123456789 MVA")]
+    [InlineData(null, "123 456 789 MVA", "Org.nr. 123 456 789 MVA")]
+    public void NumberLine_OrgNrMva(string? businessType, string number, string expected)
+    {
+        Assert.Equal(expected, NumberLine("Norway", "no-skatteetaten", number, businessType));
     }
 
     [Fact]

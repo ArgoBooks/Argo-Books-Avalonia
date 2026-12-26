@@ -390,7 +390,7 @@ public class InvoiceTaxWordingRenderTests
 
         var html = Renderer().RenderInvoice(invoice, Template(type), data, "£");
 
-        var number = html.IndexOf("HM Revenue and Customs: GB 123 4567 89", StringComparison.Ordinal);
+        var number = html.IndexOf("VAT registration number: GB 123 4567 89", StringComparison.Ordinal);
         Assert.True(number > html.IndexOf("1 High Street", StringComparison.Ordinal), "The number is printed after the address.");
     }
 
@@ -470,7 +470,7 @@ public class InvoiceTaxWordingRenderTests
 
         Assert.Contains("Prices include tax.", text);
         Assert.Contains("VAT 20%: £20.00", text);
-        Assert.Contains("HM Revenue and Customs: GB 123 4567 89", text);
+        Assert.Contains("VAT registration number: GB 123 4567 89", text);
 
         var reverse = Renderer().RenderPlainText(Coded("ZZ:reverse-charge-sale", 100m, 0m),
             InvoiceTemplateFactory.CreateProfessionalTemplate(), Company("Zedland", null, "zz-tax"));

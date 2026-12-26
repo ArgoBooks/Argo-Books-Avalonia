@@ -40,6 +40,26 @@ public class TaxAgencyRule
     /// <summary>True when a business may register with the agency but is never required to.</summary>
     [JsonPropertyName("optional")]
     public bool Optional { get; set; }
+
+    /// <summary>How documents print the business's number with the agency, the first whose business types match; with none, the agency's name comes before the number.</summary>
+    [JsonPropertyName("numberFormats")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<NumberFormatRule>? NumberFormats { get; set; }
+}
+
+/// <summary>The words local law or custom prints around a registration number, such as "Org.nr. {number} MVA" in Norway.</summary>
+public class NumberFormatRule
+{
+    public const string Placeholder = "{number}";
+
+    /// <summary>The printed text, with {number} where the number goes.</summary>
+    [JsonPropertyName("format")]
+    public string Format { get; set; } = string.Empty;
+
+    /// <summary>The company business types the format is for, such as CompanyInfo.Corporation; null means every business.</summary>
+    [JsonPropertyName("businessTypes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? BusinessTypes { get; set; }
 }
 
 /// <summary>When a return for a period of one frequency is due.</summary>

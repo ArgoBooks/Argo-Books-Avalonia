@@ -172,6 +172,19 @@ public static partial class SalesTaxRulesValidator
 
             CheckDue($"Agency '{agency.Id}'", agency.Frequencies, agency.Due, rules, agency.FilingMethods, problems);
 
+            foreach (NumberFormatRule format in agency.NumberFormats ?? [])
+            {
+                if (format.Format?.Contains(NumberFormatRule.Placeholder, StringComparison.Ordinal) != true)
+                {
+                    problems.Add($"Agency '{agency.Id}' has a number format '{format.Format}' without {NumberFormatRule.Placeholder}.");
+                }
+
+                if (format.BusinessTypes?.Any(string.IsNullOrWhiteSpace) == true)
+                {
+                    problems.Add($"Agency '{agency.Id}' has a number format with an empty business type.");
+                }
+            }
+
             foreach (string method in agency.FilingMethods)
             {
                 if (rules.FilingMethods.All(m => m.Id != method))

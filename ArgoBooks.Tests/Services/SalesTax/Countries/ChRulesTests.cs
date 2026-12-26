@@ -294,6 +294,24 @@ public class ChRulesTests
         Assert.Equal("CHF", Rules.Currency);
     }
 
+    private static string NumberLine(string country, string agencyId, string number, string? businessType = null)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = country;
+        data.Settings.Company.BusinessType = businessType;
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "home", Country = SalesTaxRegistrations.CountryOf(agencyId)!, AgencyId = agencyId, IsHome = true, Number = number });
+        return Assert.Single(SalesTaxRegistrations.NumberLines(data, SalesTaxTestRules.Service(SalesTaxRegistrations.CountryOf(agencyId)!)));
+    }
+
+    // ESTV UID page: the VAT number is the UID followed by MWST; a number typed with MWST keeps it once.
+    [Theory]
+    [InlineData("CHE-123.456.789", "CHE-123.456.789 MWST")]
+    [InlineData("CHE-123.456.789 MWST", "CHE-123.456.789 MWST")]
+    public void NumberLine_UidMwst(string number, string expected)
+    {
+        Assert.Equal(expected, NumberLine("Switzerland", "ch-estv", number));
+    }
+
     private static TaxChoice SaleTo(Address address, bool isService = false, string? taxNumber = null, params string[] files)
     {
         var data = new CompanyData();

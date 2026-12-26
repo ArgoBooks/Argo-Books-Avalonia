@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.SalesTax;
 
 namespace ArgoBooks.Core.Services.SalesTax;
@@ -32,13 +33,44 @@ public static class SalesTaxRegistrations
         return (rules ?? SalesTaxRulesService.Shared).For(country)?.Agency(agencyId)?.Name ?? agencyId;
     }
 
-    /// <summary>The business's registration numbers as a document prints them, such as "Canada Revenue Agency: 123456789RT0001", each number once.</summary>
+    /// <summary>The business's registration numbers as a document prints them, such as "Canada Revenue Agency: 123456789RT0001" or the agency's own format, each number once.</summary>
     public static List<string> NumberLines(CompanyData data, SalesTaxRulesService? rules = null) =>
         Of(data)
             .Where(r => !string.IsNullOrWhiteSpace(r.Number))
             .DistinctBy(r => r.Number!.Trim())
-            .Select(r => $"{AgencyName(data, r.AgencyId, rules)}: {r.Number!.Trim()}")
+            .Select(r => NumberLine(data, r, rules))
             .ToList();
+
+    private static string NumberLine(CompanyData data, TaxRegistration reg, SalesTaxRulesService? rules)
+    {
+        string number = reg.Number!.Trim();
+        string? businessType = data.Settings.Company.BusinessType;
+        NumberFormatRule? format = reg.IsOss
+            ? null
+            : RulesOf(reg, rules)?.Agency(reg.AgencyId)?.NumberFormats?
+                .FirstOrDefault(f => f.BusinessTypes == null || f.BusinessTypes.Any(t => BusinessTypes.Is(businessType, t)));
+        int at = format?.Format.IndexOf(NumberFormatRule.Placeholder, StringComparison.Ordinal) ?? -1;
+        if (at < 0)
+        {
+            return $"{AgencyName(data, reg.AgencyId, rules)}: {number}";
+        }
+
+        string before = format!.Format[..at];
+        string after = format.Format[(at + NumberFormatRule.Placeholder.Length)..];
+
+        // A number typed with its label already, such as "CHE-123.456.789 MWST", keeps the label once.
+        if (before.Trim().Length > 0 && number.StartsWith(before.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            before = string.Empty;
+        }
+
+        if (after.Trim().Length > 0 && number.EndsWith(after.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            after = string.Empty;
+        }
+
+        return before + number + after;
+    }
 
     /// <summary>The rules file the registration follows, or null for a country Argo Books hasn't checked.</summary>
     public static SalesTaxRules? RulesOf(TaxRegistration reg, SalesTaxRulesService? rules = null) =>

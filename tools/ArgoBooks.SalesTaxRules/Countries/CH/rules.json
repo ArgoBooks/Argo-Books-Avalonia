@@ -44,6 +44,11 @@
       "filingMethods": [
         "regular",
         "saldo"
+      ],
+      "numberFormats": [
+        {
+          "format": "{number} MWST"
+        }
       ]
     }
   ],
@@ -447,6 +452,12 @@
       "edition": "Stand der Gesetzgebung 1 January 2025",
       "url": "https://www.estv2.admin.ch/stp/ds/d-grundsaetze-der-mehrwertsteuer-de.pdf",
       "file": "CH/grundsaetze.pdf"
+    },
+    {
+      "title": "ESTV Unternehmens-Identifikationsnummer (UID): the VAT number is the UID followed by MWST",
+      "edition": "Updated 27 November 2026, read 2026-12-25",
+      "url": "https://www.estv.admin.ch/de/unternehmens-identifikationsnummer-uid",
+      "file": "CH/estv-uid.txt"
     }
   ]
 }

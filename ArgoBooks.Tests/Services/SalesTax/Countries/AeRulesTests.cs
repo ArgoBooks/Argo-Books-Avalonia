@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
@@ -95,6 +96,17 @@ public class AeRulesTests
         Assert.Equal(TaxTreatment.PartlyClaimable, code.Treatment);
         Assert.Equal(50.00m, Tax(code.Id, 1000.00m, SaleDate));
         Assert.Equal(0m, Claimable(code.Id, 1000.00m));
+    }
+
+    // Exec. Reg. Art. 59(1)(b): a tax invoice carries the supplier's Tax Registration Number, printed as TRN.
+    [Fact]
+    public void NumberLine_Trn()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "United Arab Emirates";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "home", Country = "AE", AgencyId = "ae-fta", IsHome = true, Number = "100123456700003" });
+
+        Assert.Equal(["TRN: 100123456700003"], SalesTaxRegistrations.NumberLines(data, SalesTaxTestRules.Service("AE")));
     }
 
     // Decree-Law Art. 54(1): input tax on goods and services used for taxable supplies is recoverable in full.
