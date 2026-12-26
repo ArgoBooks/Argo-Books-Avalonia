@@ -399,6 +399,58 @@ public static class Regions
         Region.Named("Zuid-Holland", "ZH", "South Holland"),
     ];
 
+    // Indian states and union territories as addresses write them, which sales tax compares by their ISO 3166-2 codes.
+    public static IReadOnlyList<Region> India { get; } =
+    [
+        Region.Named("Andaman and Nicobar Islands", "AN"),
+        Region.Named("Andhra Pradesh", "AP"),
+        Region.Named("Arunachal Pradesh", "AR"),
+        Region.Named("Assam", "AS"),
+        Region.Named("Bihar", "BR"),
+        Region.Named("Chandigarh", "CH"),
+        Region.Named("Chhattisgarh", "CG"),
+        Region.Named("Dadra and Nagar Haveli and Daman and Diu", "DH"),
+        Region.Named("Delhi", "DL"),
+        Region.Named("Goa", "GA"),
+        Region.Named("Gujarat", "GJ"),
+        Region.Named("Haryana", "HR"),
+        Region.Named("Himachal Pradesh", "HP"),
+        Region.Named("Jammu and Kashmir", "JK"),
+        Region.Named("Jharkhand", "JH"),
+        Region.Named("Karnataka", "KA"),
+        Region.Named("Kerala", "KL"),
+        Region.Named("Ladakh", "LA"),
+        Region.Named("Lakshadweep", "LD"),
+        Region.Named("Madhya Pradesh", "MP"),
+        Region.Named("Maharashtra", "MH"),
+        Region.Named("Manipur", "MN"),
+        Region.Named("Meghalaya", "ML"),
+        Region.Named("Mizoram", "MZ"),
+        Region.Named("Nagaland", "NL"),
+        Region.Named("Odisha", "OD"),
+        Region.Named("Puducherry", "PY"),
+        Region.Named("Punjab", "PB"),
+        Region.Named("Rajasthan", "RJ"),
+        Region.Named("Sikkim", "SK"),
+        Region.Named("Tamil Nadu", "TN"),
+        Region.Named("Telangana", "TS"),
+        Region.Named("Tripura", "TR"),
+        Region.Named("Uttar Pradesh", "UP"),
+        Region.Named("Uttarakhand", "UK"),
+        Region.Named("West Bengal", "WB"),
+    ];
+
+    public static IReadOnlyList<Region> Pakistan { get; } =
+    [
+        Region.Named("Azad Jammu and Kashmir", "JK"),
+        Region.Named("Balochistan", "BA"),
+        Region.Named("Gilgit-Baltistan", "GB"),
+        Region.Named("Islamabad", "IS"),
+        Region.Named("Khyber Pakhtunkhwa", "KP"),
+        Region.Named("Punjab", "PB"),
+        Region.Named("Sindh", "SD"),
+    ];
+
     public static IReadOnlyList<Region> NewZealand { get; } =
     [
         Region.Named("Auckland", "AUK"),
@@ -549,6 +601,8 @@ public static class Regions
         ["France"] = new(France, "FR", "Region", "Select a region"),
         ["Netherlands"] = new(Netherlands, "NL", "Province", "Select a province"),
         ["New Zealand"] = new(NewZealand, "NZ", "Region", "Select a region"),
+        ["India"] = new(India, "IN", "State", "Select a state"),
+        ["Pakistan"] = new(Pakistan, "PK", "Province", "Select a province"),
         ["United Kingdom"] = new(UnitedKingdom, "GB", "County", "Select a county"),
     };
 

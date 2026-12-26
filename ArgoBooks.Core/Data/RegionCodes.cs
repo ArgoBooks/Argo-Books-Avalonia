@@ -4,7 +4,7 @@ using ArgoBooks.Core.Services.Payroll.Us;
 
 namespace ArgoBooks.Core.Data;
 
-/// <summary>The two-letter code of a Canadian province or US state, which rules files match regions by.</summary>
+/// <summary>The two-letter code of a Canadian province, US state, Indian state or union territory, or Pakistani province, which rules files match regions by.</summary>
 public static class RegionCodes
 {
     private static readonly Dictionary<string, string> CanadianProvinces = new(StringComparer.OrdinalIgnoreCase)
@@ -24,7 +24,90 @@ public static class RegionCodes
         ["YT"] = "Yukon",
     };
 
-    /// <summary>The region's code when the country is Canada or the US and the region is a code or an English or accented name, otherwise the region trimmed, or null when blank.</summary>
+    // ISO 3166-2:IN codes, so a sale's state and the business's own compare the same whether typed as a code or a name.
+    private static readonly Dictionary<string, string> IndianStates = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["AN"] = "Andaman and Nicobar Islands",
+        ["AP"] = "Andhra Pradesh",
+        ["AR"] = "Arunachal Pradesh",
+        ["AS"] = "Assam",
+        ["BR"] = "Bihar",
+        ["CH"] = "Chandigarh",
+        ["CG"] = "Chhattisgarh",
+        ["DH"] = "Dadra and Nagar Haveli and Daman and Diu",
+        ["DL"] = "Delhi",
+        ["GA"] = "Goa",
+        ["GJ"] = "Gujarat",
+        ["HR"] = "Haryana",
+        ["HP"] = "Himachal Pradesh",
+        ["JK"] = "Jammu and Kashmir",
+        ["JH"] = "Jharkhand",
+        ["KA"] = "Karnataka",
+        ["KL"] = "Kerala",
+        ["LA"] = "Ladakh",
+        ["LD"] = "Lakshadweep",
+        ["MP"] = "Madhya Pradesh",
+        ["MH"] = "Maharashtra",
+        ["MN"] = "Manipur",
+        ["ML"] = "Meghalaya",
+        ["MZ"] = "Mizoram",
+        ["NL"] = "Nagaland",
+        ["OD"] = "Odisha",
+        ["PY"] = "Puducherry",
+        ["PB"] = "Punjab",
+        ["RJ"] = "Rajasthan",
+        ["SK"] = "Sikkim",
+        ["TN"] = "Tamil Nadu",
+        ["TS"] = "Telangana",
+        ["TR"] = "Tripura",
+        ["UP"] = "Uttar Pradesh",
+        ["UK"] = "Uttarakhand",
+        ["WB"] = "West Bengal",
+    };
+
+    // Older codes and spellings still seen in addresses, each with the code it means now.
+    private static readonly Dictionary<string, string> IndianAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["CT"] = "CG",
+        ["OR"] = "OD",
+        ["UT"] = "UK",
+        ["TG"] = "TS",
+        ["DN"] = "DH",
+        ["DD"] = "DH",
+        ["Orissa"] = "OD",
+        ["Uttaranchal"] = "UK",
+        ["Pondicherry"] = "PY",
+        ["Tamilnadu"] = "TN",
+        ["NCT of Delhi"] = "DL",
+        ["New Delhi"] = "DL",
+        ["Jammu & Kashmir"] = "JK",
+        ["Andaman & Nicobar Islands"] = "AN",
+        ["Daman and Diu"] = "DH",
+        ["Dadra and Nagar Haveli"] = "DH",
+    };
+
+    private static readonly Dictionary<string, string> PakistaniProvinces = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["BA"] = "Balochistan",
+        ["GB"] = "Gilgit-Baltistan",
+        ["IS"] = "Islamabad",
+        ["JK"] = "Azad Jammu and Kashmir",
+        ["KP"] = "Khyber Pakhtunkhwa",
+        ["PB"] = "Punjab",
+        ["SD"] = "Sindh",
+    };
+
+    private static readonly Dictionary<string, string> PakistaniAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Islamabad Capital Territory"] = "IS",
+        ["ICT"] = "IS",
+        ["Baluchistan"] = "BA",
+        ["KPK"] = "KP",
+        ["Khyber-Pakhtunkhwa"] = "KP",
+        ["Azad Kashmir"] = "JK",
+    };
+
+    /// <summary>The region's code when the country is Canada, the US, India or Pakistan and the region is a code or an English or accented name, otherwise the region trimmed, or null when blank.</summary>
     public static string? Normalize(string? country, string? region)
     {
         if (string.IsNullOrWhiteSpace(region))
@@ -38,6 +121,8 @@ public static class RegionCodes
             "CA" => CanadianProvince(trimmed) ?? trimmed,
             "US" => UsStates.CodeOf(trimmed) ?? trimmed,
             "ES" => SpanishTerritory(trimmed) ?? trimmed,
+            "IN" => CodeIn(IndianStates, IndianAliases, trimmed) ?? trimmed,
+            "PK" => CodeIn(PakistaniProvinces, PakistaniAliases, trimmed) ?? trimmed,
             _ => trimmed
         };
     }
@@ -51,7 +136,7 @@ public static class RegionCodes
         "Canarias", "Islas Canarias", "Canary Islands", "Las Palmas", "Santa Cruz de Tenerife"
     };
 
-    /// <summary>The code of the Canadian province or US state the region names, or elsewhere the region trimmed; null when it is blank or names no province or state.</summary>
+    /// <summary>The code of the Canadian, Indian or Pakistani province or the US or Indian state the region names, or elsewhere the region trimmed; null when it is blank or names none.</summary>
     public static string? Known(string? country, string? region)
     {
         string? code = Normalize(country, region);
@@ -59,17 +144,33 @@ public static class RegionCodes
         {
             "CA" => code != null && CanadianProvinces.ContainsKey(code) ? code : null,
             "US" => UsStates.CodeOf(code) != null ? code : null,
+            "IN" => code != null && IndianStates.ContainsKey(code) ? code : null,
+            "PK" => code != null && PakistaniProvinces.ContainsKey(code) ? code : null,
             _ => code
         };
     }
 
-    /// <summary>The English name of a Canadian province or US state code, or the code itself elsewhere.</summary>
+    /// <summary>The English name of a Canadian, Indian or Pakistani province or a US or Indian state code, or the code itself elsewhere.</summary>
     public static string NameOf(string? country, string code) => Countries.Find(country)?.Code switch
     {
         "CA" => CanadianProvinces.GetValueOrDefault(code, code),
         "US" => UsStates.Name(code),
+        "IN" => IndianStates.GetValueOrDefault(code, code),
+        "PK" => PakistaniProvinces.GetValueOrDefault(code, code),
         _ => code
     };
+
+    private static string? CodeIn(Dictionary<string, string> names, Dictionary<string, string> aliases, string value)
+    {
+        if (names.ContainsKey(value))
+        {
+            return value.ToUpperInvariant();
+        }
+
+        string plain = WithoutAccents(value).Replace(" & ", " and ");
+        return names.FirstOrDefault(p => string.Equals(p.Value, plain, StringComparison.OrdinalIgnoreCase)).Key
+               ?? aliases.GetValueOrDefault(value);
+    }
 
     private static string? CanadianProvince(string value)
     {

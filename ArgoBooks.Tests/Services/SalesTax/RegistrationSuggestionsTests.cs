@@ -94,6 +94,16 @@ public class RegistrationSuggestionsTests
     [InlineData("United States", "TX", "TX")]
     [InlineData("Germany", " Bayern ", "Bayern")]
     [InlineData("Canada", " ", null)]
+    [InlineData("India", "MH", "MH")]
+    [InlineData("India", "Maharashtra", "MH")]
+    [InlineData("IN", "maharashtra ", "MH")]
+    [InlineData("India", "Orissa", "OD")]
+    [InlineData("India", "Jammu & Kashmir", "JK")]
+    [InlineData("India", "TG", "TS")]
+    [InlineData("Pakistan", "Khyber Pakhtunkhwa", "KP")]
+    [InlineData("Pakistan", "KPK", "KP")]
+    [InlineData("Pakistan", "Islamabad Capital Territory", "IS")]
+    [InlineData("Pakistan", "Punjab", "PB")]
     public void RegionNames_MapToCodes(string country, string region, string? expected)
     {
         Assert.Equal(expected, RegionCodes.Normalize(country, region));
