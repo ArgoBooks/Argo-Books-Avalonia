@@ -9,7 +9,7 @@ public static partial class SalesTaxKinds
 {
     public static IReadOnlyList<string> ProductKinds { get; } =
     [
-        "standard", "groceries", "restaurantMeals", "alcohol", "books", "newspapers", "childrensClothing", "medicine",
+        "standard", "groceries", "freshProduce", "restaurantMeals", "alcohol", "books", "newspapers", "childrensClothing", "medicine",
         "medicalDevices", "digitalServices", "passengerTransport", "accommodation", "financialServices", "insurance",
         "education", "healthcare", "residentialRent", "land",
     ];

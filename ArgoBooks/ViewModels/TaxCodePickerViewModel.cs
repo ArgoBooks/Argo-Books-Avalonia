@@ -50,6 +50,7 @@ public sealed record TaxKindOption(string Id, string Name)
         {
             "standard" => "Standard".Translate(),
             "groceries" => "Groceries".Translate(),
+            "freshProduce" => "Fresh fruit and vegetables".Translate(),
             "restaurantMeals" => "Restaurant meals".Translate(),
             "alcohol" => "Alcohol".Translate(),
             "books" => "Books".Translate(),

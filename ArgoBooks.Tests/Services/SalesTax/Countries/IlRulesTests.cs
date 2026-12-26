@@ -1,4 +1,7 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
@@ -131,14 +134,75 @@ public class IlRulesTests
         Assert.Equal("il-ita", threshold.AgencyId);
     }
 
-    // The saved pages describe no cash basis or small-business flat scheme beyond the exempt dealer status.
+    // The saved pages describe no cash basis or small-business flat scheme beyond the exempt dealer status; the detailed report is the regular method filed later.
     [Fact]
     public void NoSimplifiedSchemes()
     {
-        FilingMethodRule method = Assert.Single(Rules.FilingMethods);
+        Assert.Equal(["regular", "detailed"], Rules.FilingMethods.Select(m => m.Id));
+        Assert.All(Rules.FilingMethods, m => Assert.Equal(FilingMethodKind.Regular, m.Kind));
+        Assert.All(Rules.FilingMethods, m => Assert.False(m.CashBasisAllowed));
+        Assert.Equal("regular", Assert.Single(Rules.FilingMethods, m => m.IsDefault).Id);
+    }
 
-        Assert.Equal(FilingMethodKind.Regular, method.Kind);
-        Assert.False(method.CashBasisAllowed);
+    // Reporting dates page (pa151025-2): detailed periodic VAT reports are due on the 23rd; regular reports stay on the 15th.
+    [Theory]
+    [InlineData(SalesTaxFrequency.Monthly, "2027-01-31", "detailed", "2027-02-23")]
+    [InlineData(SalesTaxFrequency.Monthly, "2027-12-31", "detailed", "2028-01-23")]
+    [InlineData(SalesTaxFrequency.TwoMonthly, "2027-04-30", "detailed", "2027-05-23")]
+    [InlineData(SalesTaxFrequency.Monthly, "2027-01-31", "regular", "2027-02-15")]
+    [InlineData(SalesTaxFrequency.TwoMonthly, "2027-04-30", "regular", "2027-05-15")]
+    public void DueDates_DetailedReport(SalesTaxFrequency frequency, string periodEnd, string method, string expected)
+    {
+        DateTime end = DateTime.Parse(periodEnd, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(DateTime.Parse(expected, System.Globalization.CultureInfo.InvariantCulture),
+            SalesTaxDueDates.For(Rules, "il-ita", end, frequency, filingMethodId: method));
+    }
+
+    // VAT Law s.30(a)(13): unprocessed fruit and vegetables of designated kinds are zero-rated; other food keeps 18%.
+    [Fact]
+    public void FreshFruitAndVegetables_ZeroRated()
+    {
+        TaxCodeRule code = Rules.Codes.Single(c => c.ProductKind == "freshProduce");
+
+        Assert.Equal(TaxTreatment.ZeroRated, code.Treatment);
+        Assert.Empty(code.Parts);
+        Assert.DoesNotContain(Rules.Codes, c => c.ProductKind == "groceries");
+        Assert.Equal("IL:fresh-produce", SalesTaxTestRules.KindSale("IL", null, ["il-ita"], "Israel", null, "freshProduce", SaleDate).CodeId);
+        Assert.Equal("IL:standard", SalesTaxTestRules.KindSale("IL", null, ["il-ita"], "Israel", null, "groceries", SaleDate).CodeId);
+    }
+
+    // VAT Regulations 1976, reg. 14: no input tax on a private car, which includes a commercial vehicle up to 3,500 kg; reg. 15A and 16: none on staff benefits or hospitality.
+    [Theory]
+    [InlineData("vehicles", "Company car", "IL:vehicles")]
+    [InlineData("meals", "Meals", "IL:meals")]
+    [InlineData("entertainment", "Client entertainment", "IL:entertainment")]
+    [InlineData(null, "Office supplies", "IL:standard")]
+    public void BlockedInputTax(string? kind, string category, string expected)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Israel";
+        data.Settings.Localization.Currency = "ILS";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "home", Country = "IL", AgencyId = "il-ita", IsHome = true });
+        data.Suppliers.Add(new Supplier { Id = "sup-1", Address = new Address { Country = "Israel" } });
+        data.Categories.Add(new Category { Id = "cat-1", Name = category, Type = CategoryType.Expense, PurchaseKind = kind });
+        SalesTaxRulesService rules = SalesTaxTestRules.Service("IL");
+
+        TaxChoice choice = new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules).ForPurchase(new PurchaseContext(SaleDate, "sup-1", null, "cat-1", false));
+
+        Assert.Equal(expected, choice.CodeId);
+        if (Rules.Code(expected[3..])!.Treatment == TaxTreatment.PartlyClaimable)
+        {
+            Assert.Equal(0m, Assert.Single(Rules.Code(expected[3..])!.Parts).ClaimableShare);
+            Assert.Equal(180.00m, Tax(expected[3..], 1000.00m, SaleDate));
+        }
+    }
+
+    // The exempt-dealer ceiling is re-indexed every 1 January, so the file asks for a check in mid-January.
+    [Fact]
+    public void ReviewedAfterTheYearlyIndexation()
+    {
+        Assert.Equal(new DateTime(2027, 1, 15), Rules.ReviewBy);
     }
 
     [Fact]

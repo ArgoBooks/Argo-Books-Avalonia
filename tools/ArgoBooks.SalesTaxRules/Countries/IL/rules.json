@@ -2,10 +2,10 @@
   "formatVersion": 1,
   "country": "IL",
   "name": "Israel",
-  "revision": 2,
+  "revision": 3,
   "currency": "ILS",
-  "checkedOn": "2026-12-21",
-  "reviewBy": "2027-12-21",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-01-15",
   "pricesIncludeTax": true,
   "agencies": [
     {
@@ -15,10 +15,42 @@
       "frequencies": [ "Monthly", "TwoMonthly" ],
       "defaultFrequency": "TwoMonthly",
       "due": [
-        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 15 },
-        { "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 15 }
+        {
+          "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 15,
+          "exceptions": [
+            { "periodEndMonth": 1, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 23, "filingMethods": [ "detailed" ] }
+          ]
+        },
+        {
+          "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 15,
+          "exceptions": [
+            { "periodEndMonth": 1, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 23, "filingMethods": [ "detailed" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 23, "filingMethods": [ "detailed" ] }
+          ]
+        }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular", "detailed" ]
     }
   ],
   "parts": [
@@ -32,7 +64,11 @@
   "codes": [
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
     { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "il-vat" } ], "isDefault": true },
-    { "id": "il-export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false }
+    { "id": "il-export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "fresh-produce", "name": "Zero-rated (fresh fruit and vegetables)", "treatment": "ZeroRated", "productKind": "freshProduce" },
+    { "id": "vehicles", "name": "VAT {rate} (private car or van up to 3,500 kg, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "il-vat", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "meals", "name": "VAT {rate} (hospitality and staff meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "il-vat", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "VAT {rate} (hospitality and staff benefits, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "il-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false }
   ],
   "placeOfSupply": {
     "goods": "customer",
@@ -40,7 +76,8 @@
     "exportCode": "il-export"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true },
+    { "id": "detailed", "name": "Regular method, detailed report (PCN874)", "kind": "Regular" }
   ],
   "thresholds": [
     { "agencyId": "il-ita", "amount": 122833, "currency": "ILS", "basis": "calendarYear", "text": "Israel treats a dealer as exempt while yearly turnover stays at or under NIS 122,833; above it, register for VAT." }
@@ -51,6 +88,8 @@
     { "title": "Knesset Plenum approves order raising VAT rate from 17% to 18%, beginning in 2025", "edition": "12 March 2024", "url": "https://main.knesset.gov.il/EN/News/PressReleases/Pages/press12324w.aspx", "file": "IL/knesset-vat-rate-17-to-18-from-2025-01-01.txt" },
     { "title": "Value added tax (VAT)", "edition": "Page of 02.03.2026", "url": "https://www.gov.il/en/departments/topics/value_added_tax/govil-landing-page", "file": "IL/govil-vat-topic-landing.txt" },
     { "title": "Value Added Tax Law, 1975 (consolidated Hebrew text), section 30(a)(1): exported goods at the zero rate", "edition": "PDF of 2026-07-16", "url": "https://www.btl.gov.il/Laws1/00_0022_000000.pdf", "file": "IL/btl-vat-law-1975.pdf" },
+    { "title": "Value Added Tax Law, 1975 (consolidated Hebrew text), section 30(a)(13): unprocessed fruit and vegetables of designated kinds at the zero rate", "edition": "PDF of 2026-07-16", "url": "https://www.btl.gov.il/Laws1/00_0022_000000.pdf", "file": "IL/btl-vat-law-1975.pdf" },
+    { "title": "Value Added Tax Regulations, 1976 (consolidated Hebrew text), regulations 14, 15A and 16: no input tax on private cars, staff benefits or hospitality", "edition": "Read 2026-12-25", "url": "https://www.btl.gov.il/Laws1/02_0022_100000.pdf", "file": "IL/btl-vat-regulations-1976.pdf" },
     { "title": "VAT Order (rate of tax on a transaction and on the import of goods), 2005, consolidated: 17%, and 18% from 1.1.2025", "edition": "PDF of 2024-03-11", "url": "https://www.btl.gov.il/Laws1/03_0022_000228.pdf", "file": "IL/btl-vat-rate-order-2005-consolidated.pdf" },
     { "title": "National Insurance Institute circular 2032: VAT rate reduced to 17% from 1 October 2015", "edition": "06.10.2015", "url": "https://www.btl.gov.il/benefits/HozrimGimlaot/Hozrim/%d7%97%d7%95%d7%96%d7%a8%202032-%20%d7%94%d7%95%d7%a8%d7%93%d7%aa%20%d7%a9%d7%99%d7%a2%d7%95%d7%a8%20%d7%94%d7%9e%d7%a2%d7%9e%20%d7%9c%2017%20%d7%90%d7%97%d7%95%d7%96%20%d7%94%d7%97%d7%9c%20%d7%9e%d7%99%d7%95%d7%9d%2001.10.2015.pdf", "file": "IL/btl-circular-2032-vat-17-from-2015-10-01.pdf" }
   ]
