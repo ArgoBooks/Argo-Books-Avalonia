@@ -135,6 +135,11 @@ public class TaxCodeRule
     [JsonPropertyName("exemptPerItem")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public decimal? ExemptPerItem { get; set; }
+
+    /// <summary>True when the law forbids an invoice with this code to mention the tax at all, such as the Dutch small business scheme, so no rate is printed.</summary>
+    [JsonPropertyName("noTaxMention")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NoTaxMention { get; set; }
 }
 
 /// <summary>A part in a code, with the code's own claimable share when it differs from the part's.</summary>

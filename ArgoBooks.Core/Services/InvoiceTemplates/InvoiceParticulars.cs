@@ -135,9 +135,10 @@ public static class InvoiceParticulars
         return TaxCodeNames.Percent(code.Percent);
     }
 
-    /// <summary>True when a line's code is one an invoice reports a rate for, which leaves out the "No tax" kind a business with no registration uses.</summary>
+    /// <summary>True when a line's code is one an invoice reports a rate for, which leaves out sales outside the tax, such as a business with no registration makes, and codes whose invoices may not mention tax.</summary>
     public static bool ShowsRate(ResolvedTaxCode? code) =>
-        code != null && (code.Treatment != TaxTreatment.OutOfScope || code.InvoiceNote != null || code.Id.Contains("reverse-charge", StringComparison.OrdinalIgnoreCase));
+        code != null && !code.NoTaxMention
+        && (code.Treatment != TaxTreatment.OutOfScope || code.Id.Contains("reverse-charge", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The amount before tax of each line that carries no tax, with the invoice's discount, fee and shipping shared over the lines as the tax is.</summary>
     public static List<TaxSummaryRow> UntaxedRows(Invoice invoice, Func<string?, ResolvedTaxCode?> codeOf, ITranslationProvider t)

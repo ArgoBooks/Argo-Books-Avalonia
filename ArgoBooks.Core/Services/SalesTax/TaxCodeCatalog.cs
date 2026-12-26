@@ -16,7 +16,8 @@ public record ResolvedTaxCode(
     string? Region,
     IReadOnlyList<ResolvedPart> Parts,
     string? InvoiceNote,
-    decimal? ExemptPerItem = null)
+    decimal? ExemptPerItem = null,
+    bool NoTaxMention = false)
 {
     /// <summary>The combined percent of the parts.</summary>
     public decimal Percent => Parts.Sum(p => p.Percent);
@@ -116,7 +117,7 @@ public class TaxCodeCatalog(CompanyData data, SalesTaxRulesService? rules = null
         }
 
         return new ResolvedTaxCode($"{file.Country}:{code.Id}", TaxCodeNames.Resolve(file, code, date), code.Treatment,
-            file.Country, code.Region, parts, code.InvoiceNote, code.ExemptPerItem);
+            file.Country, code.Region, parts, code.InvoiceNote, code.ExemptPerItem, code.NoTaxMention);
     }
 
     /// <summary>A kind code with the local part of the owner's code added, or the kind code alone once the owner's code is gone.</summary>
