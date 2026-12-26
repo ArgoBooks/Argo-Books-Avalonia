@@ -71,6 +71,10 @@ public class SalesTaxRulesService
             ? blocRule
             : ForeignSellersIn(country);
 
+    /// <summary>The code of the country whose tax covers a place in another country, such as CH for an address in Liechtenstein, or null when the place's own country taxes it.</summary>
+    public string? CoveringCountry(string country, string? postalCode) =>
+        LoadAll().Values.FirstOrDefault(r => r.Bloc == null && r.PlaceOfSupply.CoveredAreas?.Any(a => a.Covers(country, postalCode)) == true)?.Country;
+
     private SalesTaxRules? BlocListing(string? country)
     {
         if (string.IsNullOrWhiteSpace(country))

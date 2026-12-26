@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "CH",
   "name": "Switzerland",
-  "revision": 1,
+  "revision": 2,
   "currency": "CHF",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -265,7 +265,18 @@
     "services": "customer",
     "exportCode": "export",
     "businessServicesAbroadCode": "services-abroad",
-    "importedServicesCode": "reverse-charge-purchase"
+    "importedServicesCode": "reverse-charge-purchase",
+    "coveredAreas": [
+      {
+        "country": "LI"
+      },
+      {
+        "country": "DE",
+        "postalCodes": [
+          "78266"
+        ]
+      }
+    ]
   },
   "foreignSellers": {
     "goodsToConsumers": "owed",
@@ -430,6 +441,12 @@
       "edition": "28 September 2026",
       "url": "https://www.parlament.ch/de/services/news/Seiten/2026/20260928165216338194158159026_bsd110.aspx",
       "file": "CH/parl-sondersatz-2026-09.txt"
+    },
+    {
+      "title": "ESTV Grundsaetze der Mehrwertsteuer 4.1.1: Liechtenstein and Buesingen am Hochrhein are Swiss VAT territory",
+      "edition": "Stand der Gesetzgebung 1 January 2025",
+      "url": "https://www.estv2.admin.ch/stp/ds/d-grundsaetze-der-mehrwertsteuer-de.pdf",
+      "file": "CH/grundsaetze.pdf"
     }
   ]
 }

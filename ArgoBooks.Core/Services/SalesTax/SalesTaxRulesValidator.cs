@@ -375,6 +375,19 @@ public static partial class SalesTaxRulesValidator
             problems.Add($"Place of supply names the code for goods to businesses in the bloc '{place.BusinessGoodsInBlocCode}', but {rules.Country} is not a member of a bloc.");
         }
 
+        foreach (CoveredArea area in place.CoveredAreas ?? [])
+        {
+            if (!CountryPattern().IsMatch(area.Country ?? string.Empty) || string.Equals(area.Country, rules.Country, StringComparison.OrdinalIgnoreCase))
+            {
+                problems.Add($"Covered area country '{area.Country}' is not another country's two-letter capital code.");
+            }
+
+            if (area.PostalCodes is { } codes && (codes.Count == 0 || codes.Any(string.IsNullOrWhiteSpace)))
+            {
+                problems.Add($"Covered area '{area.Country}' has an empty postal code list or an empty postal code.");
+            }
+        }
+
         var territoryOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < (place.Territories?.Count ?? 0); i++)
         {

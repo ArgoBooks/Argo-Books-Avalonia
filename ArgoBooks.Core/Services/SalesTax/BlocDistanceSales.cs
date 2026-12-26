@@ -70,6 +70,11 @@ internal static class BlocDistanceSales
         }
 
         string country = rules.For(address.Country)?.Country ?? Countries.Find(address.Country)?.Code ?? address.Country.Trim().ToUpperInvariant();
+        if (rules.CoveringCountry(country, address.ZipCode) is { } covering)
+        {
+            return new SupplyPlace { Country = covering, Region = string.Equals(covering, home.Country, StringComparison.OrdinalIgnoreCase) ? home.Region : null };
+        }
+
         string? region = RegionCodes.Normalize(country, address.State);
         if (region == null && string.Equals(country, home.Country, StringComparison.OrdinalIgnoreCase))
         {

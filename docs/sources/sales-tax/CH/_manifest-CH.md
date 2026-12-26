@@ -12,3 +12,5 @@
 - vote.json: Federal Chancellery open data: results of the 29 November 2026 vote (VAT increase for the AHV rejected), Timestamp 2026-12-01, https://ogd-static.voteinfo-app.ch/v1/ogd/sd-t-17-02-20261129-eidgAbstimmung.json
 - bundesrat-botschaft-sondersatz.txt: Federal Council: message on the accommodation special rate (3.8% limited to end of 2027), 15 April 2026, https://www.estv.admin.ch/de/newnsb/YeHeAeRjBLyDNc7n_u0ZD
 - parl-sondersatz-2026-09.txt: Parliament: National Council extends the accommodation rate to 2031, 28 September 2026, https://www.parlament.ch/de/services/news/Seiten/2026/20260928165216338194158159026_bsd110.aspx
+- estv-uid.txt: ESTV, Unternehmens-Identifikationsnummer (UID): the MWST number is the UID followed by MWST (or TVA, IVA), page updated 27 Nov 2026, read 2026-12-25, https://www.estv.admin.ch/de/unternehmens-identifikationsnummer-uid
+- grundsaetze.txt 4.1.1 (already saved): Liechtenstein and Büsingen am Hochrhein are Swiss VAT territory (Inland) under the customs treaties of 1923 and 1964.

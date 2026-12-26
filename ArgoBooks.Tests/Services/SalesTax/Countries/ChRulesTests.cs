@@ -1,5 +1,8 @@
 using System.Globalization;
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
@@ -289,6 +292,62 @@ public class ChRulesTests
     {
         Assert.True(Rules.PricesIncludeTax);
         Assert.Equal("CHF", Rules.Currency);
+    }
+
+    private static TaxChoice SaleTo(Address address, bool isService = false, string? taxNumber = null, params string[] files)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Switzerland";
+        data.Settings.Localization.Currency = "CHF";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "home", Country = "CH", AgencyId = "ch-estv", IsHome = true });
+        data.Customers.Add(new Customer { Id = "cus-1", Address = address, TaxNumber = taxNumber });
+        SalesTaxRulesService rules = SalesTaxTestRules.Service(["CH", .. files]);
+        return new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules).ForSale(new SaleContext(new DateTime(2027, 2, 15), "cus-1", null, isService));
+    }
+
+    // Grundsaetze 4.1.1: Liechtenstein and Buesingen am Hochrhein are Swiss VAT territory, so a sale there carries Swiss VAT rather than the export code.
+    [Fact]
+    public void SaleToLiechtenstein_IsTaxedAsInSwitzerland()
+    {
+        TaxChoice choice = SaleTo(new Address { Country = "Liechtenstein", ZipCode = "9490" });
+
+        Assert.Equal("CH:standard", choice.CodeId);
+        Assert.Equal("CH", choice.Place.Country);
+        Assert.Equal("CH:standard", SaleTo(new Address { Country = "LI" }, isService: true, taxNumber: "FL-0002.123.456-7").CodeId);
+    }
+
+    [Fact]
+    public void SaleToBuesingen_IsTaxedAsInSwitzerland_WhileTheRestOfGermanyIsAnExport()
+    {
+        Assert.Equal("CH:standard", SaleTo(new Address { Country = "Germany", ZipCode = "78266" }).CodeId);
+        Assert.Equal("CH:export", SaleTo(new Address { Country = "Germany", ZipCode = "78262" }).CodeId);
+        Assert.Equal("CH:export", SaleTo(new Address { Country = "Germany" }, files: "DE").CodeId);
+    }
+
+    // German VAT leaves Buesingen out of its territory too, so a German seller's goods to Buesingen are an export.
+    [Fact]
+    public void GermanSaleToBuesingen_IsAnExport()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Germany";
+        data.Settings.Localization.Currency = "EUR";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "home", Country = "DE", AgencyId = "de-fa", IsHome = true });
+        data.Customers.Add(new Customer { Id = "cus-1", Address = new Address { Country = "Germany", ZipCode = "78266" } });
+        data.Customers.Add(new Customer { Id = "cus-2", Address = new Address { Country = "Germany", ZipCode = "10115" } });
+        SalesTaxRulesService rules = SalesTaxTestRules.Service("CH", "DE", "EU");
+        var chooser = new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules);
+
+        Assert.Equal("DE:export", chooser.ForSale(new SaleContext(new DateTime(2027, 2, 15), "cus-1", null, false)).CodeId);
+        Assert.Equal("DE:standard", chooser.ForSale(new SaleContext(new DateTime(2027, 2, 15), "cus-2", null, false)).CodeId);
+    }
+
+    [Fact]
+    public void CoveredAreas()
+    {
+        List<CoveredArea> areas = Rules.PlaceOfSupply.CoveredAreas!;
+
+        Assert.Contains(areas, a => a.Country == "LI" && a.PostalCodes == null);
+        Assert.Contains(areas, a => a.Country == "DE" && a.PostalCodes!.SequenceEqual(["78266"]));
     }
 
     [Fact]

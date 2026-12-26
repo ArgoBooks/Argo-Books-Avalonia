@@ -111,6 +111,9 @@ public class SalesTaxRulesValidatorTests
         { "goods in bloc code without a bloc", r => { r.MemberOf = null; r.PlaceOfSupply.BusinessGoodsInBlocCode = "zero"; }, "goods to businesses in the bloc" },
         { "cash basis only where cash basis is not allowed", r => r.FilingMethods.Single(m => m.Id == "flat").CashBasisOnly = true, "cash basis only" },
         { "bloc member without a rule for sellers abroad", r => r.ForeignSellers = null, "sellers abroad" },
+        { "covered area is the country itself", r => r.PlaceOfSupply.CoveredAreas = [new CoveredArea { Country = r.Country }], "Covered area country" },
+        { "covered area country lowercase", r => r.PlaceOfSupply.CoveredAreas = [new CoveredArea { Country = "li" }], "'li'" },
+        { "covered area with an empty postal code", r => r.PlaceOfSupply.CoveredAreas = [new CoveredArea { Country = "LI", PostalCodes = [" "] }], "empty postal code" },
     };
 
     [Fact]

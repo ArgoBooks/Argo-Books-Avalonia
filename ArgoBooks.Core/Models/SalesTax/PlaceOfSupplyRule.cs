@@ -38,12 +38,34 @@ public class PlaceOfSupplyRule
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<List<string>>? Territories { get; set; }
 
+    /// <summary>Places in other countries that this country's tax treats as its own, such as Liechtenstein for Switzerland.</summary>
+    [JsonPropertyName("coveredAreas")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<CoveredArea>? CoveredAreas { get; set; }
+
     [JsonPropertyName("importedServicesCode")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ImportedServicesCode { get; set; }
 
     [JsonPropertyName("exceptions")]
     public List<PlaceException> Exceptions { get; set; } = [];
+}
+
+/// <summary>A country, or the postal codes of part of one, that another country's tax covers, such as Büsingen am Hochrhein in Germany for Switzerland.</summary>
+public class CoveredArea
+{
+    /// <summary>The ISO 3166 alpha-2 code.</summary>
+    [JsonPropertyName("country")]
+    public string Country { get; set; } = string.Empty;
+
+    /// <summary>The postal codes the area is limited to, or null for the whole country.</summary>
+    [JsonPropertyName("postalCodes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? PostalCodes { get; set; }
+
+    public bool Covers(string country, string? postalCode) =>
+        string.Equals(Country, country, StringComparison.OrdinalIgnoreCase)
+        && (PostalCodes == null || (postalCode != null && PostalCodes.Any(c => string.Equals(c.Trim(), postalCode.Trim(), StringComparison.OrdinalIgnoreCase))));
 }
 
 /// <summary>A product kind supplied somewhere other than the general rule says, such as land where it lies.</summary>
