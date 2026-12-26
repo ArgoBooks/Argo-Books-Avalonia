@@ -137,6 +137,21 @@ public class EditCompanyModalViewModelTests
     }
 
     [Fact]
+    public void BusinessTypes_ShowTheLocalLegalForms()
+    {
+        _viewModel.Open("Test Company", country: "Germany");
+
+        Assert.Equal(["Sole proprietorship (Einzelunternehmen)", "Partnership (GbR, OHG, KG)", "Limited company (GmbH, UG)",
+                "Corporation (AG)", "Non-profit (e.V., gGmbH)", "Other"],
+            _viewModel.BusinessTypeOptions.Select(o => o.Label));
+
+        _viewModel.Country = "Australia";
+
+        Assert.Equal(["Sole trader", "Partnership", "Limited company (Pty Ltd)", "Trust", "Non-profit", "Other"],
+            _viewModel.BusinessTypeOptions.Select(o => o.Label));
+    }
+
+    [Fact]
     public void BusinessTypes_SavedTypeOutsideTheListIsKept()
     {
         _viewModel.Open("Test Company", businessType: "Corporation", country: "United States");

@@ -146,23 +146,30 @@ public partial class EditCompanyModalViewModel : ViewModelBase
 
     private bool _showingBusinessTypes;
 
-    /// <summary>The name the country uses for a stored business type, such as "Sole trader" in the United Kingdom.</summary>
-    public static string BusinessTypeLabel(string value, string? country) => value switch
+    /// <summary>The name the country uses for a stored business type, such as "Sole trader" in the United Kingdom, with its local legal forms after it.</summary>
+    public static string BusinessTypeLabel(string value, string? country)
     {
-        CompanyInfo.SoleProprietorship => BusinessTypes.IsUnitedKingdom(country) ? "Sole trader".Translate() : "Sole proprietorship".Translate(),
-        CompanyInfo.Partnership => "Partnership".Translate(),
-        CompanyInfo.Corporation => "Corporation".Translate(),
-        CompanyInfo.Llc => "LLC".Translate(),
-        CompanyInfo.SCorporation => "S corporation".Translate(),
-        CompanyInfo.CCorporation => "C corporation".Translate(),
-        CompanyInfo.CoOperative => "Co-operative".Translate(),
-        CompanyInfo.LimitedCompany => "Limited company".Translate(),
-        CompanyInfo.Llp => "LLP".Translate(),
-        CompanyInfo.Charity => "Charity".Translate(),
-        CompanyInfo.NonProfit => "Non-profit".Translate(),
-        CompanyInfo.OtherBusinessType => "Other".Translate(),
-        _ => value.Translate()
-    };
+        var label = value switch
+        {
+            CompanyInfo.SoleProprietorship => BusinessTypes.SaysSoleTrader(country) ? "Sole trader".Translate() : "Sole proprietorship".Translate(),
+            CompanyInfo.Partnership => "Partnership".Translate(),
+            CompanyInfo.Corporation => "Corporation".Translate(),
+            CompanyInfo.Llc => "LLC".Translate(),
+            CompanyInfo.SCorporation => "S corporation".Translate(),
+            CompanyInfo.CCorporation => "C corporation".Translate(),
+            CompanyInfo.CoOperative => "Co-operative".Translate(),
+            CompanyInfo.LimitedCompany => "Limited company".Translate(),
+            CompanyInfo.Llp => "LLP".Translate(),
+            CompanyInfo.Charity => "Charity".Translate(),
+            CompanyInfo.NonProfit => "Non-profit".Translate(),
+            CompanyInfo.Trust => "Trust".Translate(),
+            CompanyInfo.LookThroughCompany => "Look-through company".Translate(),
+            CompanyInfo.HinduUndividedFamily => "Hindu undivided family".Translate(),
+            CompanyInfo.OtherBusinessType => "Other".Translate(),
+            _ => value.Translate()
+        };
+        return BusinessTypes.LocalForms(country, value) is { } forms ? $"{label} ({forms})" : label;
+    }
 
     private void ShowBusinessTypes()
     {

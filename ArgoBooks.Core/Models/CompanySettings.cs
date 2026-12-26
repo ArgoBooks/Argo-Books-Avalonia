@@ -212,6 +212,9 @@ public class CompanyInfo
     public const string Llp = "LLP";
     public const string Charity = "Charity";
     public const string NonProfit = "Non-Profit";
+    public const string Trust = "Trust";
+    public const string LookThroughCompany = "Look-Through Company";
+    public const string HinduUndividedFamily = "HUF";
     public const string OtherBusinessType = "Other";
 
     [JsonPropertyName("name")]
