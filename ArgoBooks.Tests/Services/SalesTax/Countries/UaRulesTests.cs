@@ -140,22 +140,29 @@ public class UaRulesTests
         Assert.True(Rules.PricesIncludeTax);
     }
 
-    [Fact(DisplayName = "Single tax group 3 without VAT is 5% of income (Tax Code art. 293.3 2)")]
+    private static decimal SingleTaxPercentOn(DateTime date) =>
+        Rules.FilingMethods.Single(m => m.Id == "single-tax").Rates.Where(r => r.From <= date).MaxBy(r => r.From)!.Percent;
+
+    [Fact(DisplayName = "Single tax group 3 without VAT is 5% of income (Tax Code art. 293.3 2), plus the 1% military levy from 2025 (section XX, 10, 16-1, 1.3 3)")]
     public void SingleTaxRate()
     {
         FilingMethodRule method = Rules.FilingMethods.Single(m => m.Id == "single-tax");
 
         Assert.Equal(FilingMethodKind.PercentOfSales, method.Kind);
         Assert.Equal(FilingMethodRule.TaxIncluded, method.Base);
-        Assert.Equal(5m, Assert.Single(method.Rates).Percent);
+        Assert.Single(method.Rates.Select(r => r.Option).Distinct());
+        Assert.Equal(5m, SingleTaxPercentOn(new DateTime(2024, 12, 31)));
+        Assert.Equal(6m, SingleTaxPercentOn(new DateTime(2025, 1, 1)));
     }
 
-    [Theory(DisplayName = "Single tax group 3 worked by hand: 5% of income including VAT (Tax Code art. 293.3 2)")]
-    [InlineData("100000", "5000.00")]
-    [InlineData("250000", "12500.00")]
-    public void SingleTaxByHand(string income, string owed)
+    [Theory(DisplayName = "Single tax group 3 worked by hand: 5% of income including VAT, and 1% military levy on top from 2025")]
+    [InlineData("2024-06-30", "100000", "5000.00")]
+    [InlineData("2024-12-31", "250000", "12500.00")]
+    [InlineData("2025-01-01", "100000", "6000.00")]
+    [InlineData("2027-03-31", "250000", "15000.00")]
+    public void SingleTaxByHand(string date, string income, string owed)
     {
-        decimal rate = Rules.FilingMethods.Single(m => m.Id == "single-tax").Rates.Single().Percent;
+        decimal rate = SingleTaxPercentOn(DateTime.Parse(date, System.Globalization.CultureInfo.InvariantCulture));
 
         Assert.Equal(decimal.Parse(owed, System.Globalization.CultureInfo.InvariantCulture),
             Math.Round(decimal.Parse(income, System.Globalization.CultureInfo.InvariantCulture) * rate / 100m, 2));

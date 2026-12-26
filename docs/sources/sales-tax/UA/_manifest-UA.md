@@ -21,3 +21,4 @@ Figures used from the Tax Code (article, original wording meaning):
 - Art. 188.1 and 194.1.1: tax is added to the price of goods and services.
 - Art. 291.4(3), 293.3, 295.3, 296.3, 297.1(3), 49.18.2: single tax group 3: income limit 1167 minimum wages, 3% of income if VAT is paid, 5% if VAT is included in the single tax; quarterly return within 40 days after quarter end; payment 10 days after.
 - Law 1023-XII Art. 15: the price of products must include all taxes paid by the consumer.
+- tax-code-2755-vi.txt (already saved), section XX subsection 10 point 16-1: group 3 single-tax payers (except e-residents) owe the military levy at 1% of income from 1 January 2025, shown on the single-tax return.

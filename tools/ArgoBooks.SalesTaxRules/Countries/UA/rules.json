@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "UA",
   "name": "Ukraine",
-  "revision": 1,
+  "revision": 2,
   "currency": "UAH",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -59,10 +59,13 @@
     { "id": "regular", "name": "Regular VAT return", "kind": "Regular", "isDefault": true },
     {
       "id": "single-tax",
-      "name": "Single tax, group 3 (5%, VAT included)",
+      "name": "Single tax, group 3, with the military levy (VAT included)",
       "kind": "PercentOfSales",
       "base": "taxIncluded",
-      "rates": [ { "option": "general", "name": "Single tax group 3 without VAT", "from": "2020-01-01", "percent": 5 } ]
+      "rates": [
+        { "option": "general", "name": "Single tax group 3 without VAT (5%)", "from": "2020-01-01", "percent": 5 },
+        { "option": "general", "name": "Single tax 5% and military levy 1%, group 3 without VAT", "from": "2025-01-01", "percent": 6 }
+      ]
     }
   ],
   "thresholds": [
@@ -71,6 +74,7 @@
   ],
   "sources": [
     { "title": "Tax Code of Ukraine No. 2755-VI, section V (VAT, arts. 180 to 208-1) and chapter 1 of section XIV (single tax, arts. 291 to 297)", "edition": "Edition of 13.12.2026", "url": "https://zakon.rada.gov.ua/laws/show/2755-17/print", "file": "UA/tax-code-2755-vi.txt" },
+    { "title": "Tax Code of Ukraine No. 2755-VI, section XX subsection 10 point 16-1 (military levy: group 3 single tax payers owe 1% of income from 1 January 2025, on the single tax return)", "edition": "Edition of 13.12.2026", "url": "https://zakon.rada.gov.ua/laws/show/2755-17/print", "file": "UA/tax-code-2755-vi.txt" },
     { "title": "Law of Ukraine On Consumer Rights Protection No. 1023-XII, art. 15 (prices include all taxes)", "edition": "Edition of 24.12.2024", "url": "https://zakon.rada.gov.ua/laws/show/1023-12/print", "file": "UA/consumer-rights-1023-xii.txt" }
   ]
 }
