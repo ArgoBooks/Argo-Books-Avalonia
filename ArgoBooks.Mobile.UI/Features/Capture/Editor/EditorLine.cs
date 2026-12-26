@@ -2,6 +2,7 @@ using ArgoBooks.Mobile.UI.Features.Capture.Logic;
 using ArgoBooks.Mobile.UI.Features.Capture.Model;
 using ArgoBooks.Mobile.UI.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Capture.Editor;
 
@@ -57,7 +58,7 @@ public sealed partial class EditorLine : ObservableObject
         }
     }
 
-    public string Title => string.IsNullOrWhiteSpace(Description) ? "Item" : Description;
+    public string Title => string.IsNullOrWhiteSpace(Description) ? "Item".Translate() : Description;
 
     public decimal Total => TaxMath.Round(Quantity * UnitPrice);
 

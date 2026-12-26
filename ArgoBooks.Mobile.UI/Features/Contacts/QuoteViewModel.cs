@@ -5,6 +5,7 @@ using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Contacts;
 
@@ -34,8 +35,8 @@ public sealed class QuoteViewModel : ContactDetailViewModel
 
         var facts = new List<Fact>
         {
-            new("Issued", ContactsText.Day(quote.IssueDate, today)),
-            new("Valid until", ContactsText.Day(quote.ValidUntil, today))
+            new("Issued".Translate(), ContactsText.Day(quote.IssueDate, today)),
+            new("Valid until".Translate(), ContactsText.Day(quote.ValidUntil, today))
         };
         var invoice = quote.ConvertedInvoiceId is { } invoiceId ? books.Lists.Invoices.FirstOrDefault(i => i.Id == invoiceId) : null;
 
@@ -55,8 +56,8 @@ public sealed class QuoteViewModel : ContactDetailViewModel
             {
                 Key = converted,
                 Route = Routes.Invoice(converted),
-                Title = invoice is null ? "Invoice" : "Invoice " + ContactsText.Number(invoice.Number),
-                Subtitle = "Made from this quote",
+                Title = invoice is null ? "Invoice".Translate() : "Invoice {0}".TranslateFormat(ContactsText.Number(invoice.Number)),
+                Subtitle = "Made from this quote".Translate(),
                 Icon = Icons.ReceiptLong,
                 IconTint = -1,
                 ShowChevron = true
@@ -65,7 +66,7 @@ public sealed class QuoteViewModel : ContactDetailViewModel
 
         var sections = new List<DetailSection>();
         if (related.Count > 0)
-            sections.Add(new DetailSection(invoice is null && quote.ConvertedInvoiceId is null ? ContactsText.SectionCustomer : "Customer and invoice", related));
+            sections.Add(new DetailSection(invoice is null && quote.ConvertedInvoiceId is null ? ContactsText.SectionCustomer : "Customer and invoice".Translate(), related));
         if (quote.History.Count > 0)
             sections.Add(new DetailSection(ContactsText.SectionHistory, HistoryRows(quote, books.GeneratedAt, today)));
 
@@ -73,7 +74,7 @@ public sealed class QuoteViewModel : ContactDetailViewModel
         {
             Name = string.IsNullOrWhiteSpace(quote.CustomerName) ? ContactsText.Quote : quote.CustomerName,
             AvatarName = quote.CustomerName,
-            Subtitle = "Quote " + ContactsText.Number(quote.Number),
+            Subtitle = "Quote {0}".TranslateFormat(ContactsText.Number(quote.Number)),
             HeroLabel = ContactsText.Total,
             HeroAmount = quote.Pending ? null : quote.Total,
             HeroText = quote.Pending ? ContactsText.Foreign(quote.OriginalTotal, quote.Currency) : null,
@@ -84,8 +85,8 @@ public sealed class QuoteViewModel : ContactDetailViewModel
             Facts = facts,
             Items = quote.Lines.Select(l => Line(l, Amount)).ToList(),
             Totals = totals,
-            ItemsNote = quote.Pending ? $"Shown in {quote.Currency} while the exchange rate is pending."
-                : foreign ? $"Quoted in {quote.Currency} as {ContactsText.Foreign(quote.OriginalTotal, quote.Currency)}." : null,
+            ItemsNote = quote.Pending ? "Shown in {0} while the exchange rate is pending.".TranslateFormat(quote.Currency)
+                : foreign ? "Quoted in {0} as {1}.".TranslateFormat(quote.Currency, ContactsText.Foreign(quote.OriginalTotal, quote.Currency)) : null,
             Sections = sections,
             Notes = quote.Notes
         };
@@ -95,7 +96,7 @@ public sealed class QuoteViewModel : ContactDetailViewModel
     {
         var title = ContactsText.First(line.ProductName, line.Description) ?? ContactsText.Quote;
         var each = $"{ProductsViewModel.Quantity(line.Quantity)} × {amount(line.UnitPrice)}";
-        var detail = ContactsText.Join([each, line.Discount > 0 ? $"{amount(line.Discount)} off" : null]);
+        var detail = ContactsText.Join([each, line.Discount > 0 ? "{0} off".TranslateFormat(amount(line.Discount)) : null]);
         if (!string.IsNullOrWhiteSpace(line.ProductName) && !string.IsNullOrWhiteSpace(line.Description) && line.Description != line.ProductName)
             detail += "\n" + line.Description.Trim();
         return new ItemLine(title, detail, amount(line.Amount));

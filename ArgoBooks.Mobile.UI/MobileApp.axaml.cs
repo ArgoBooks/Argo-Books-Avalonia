@@ -1,7 +1,9 @@
 using ArgoBooks.Mobile.UI.Features.More;
+using ArgoBooks.Mobile.UI.Localization;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Mobile.UI.Shell;
+using ArgoBooks.Shared.Localization;
 using ArgoBooks.Shared.Mobile;
 using ArgoBooks.Shared.Mobile.V2;
 using Avalonia;
@@ -90,6 +92,8 @@ public partial class MobileApp : Application
     {
         _platform = services;
         DisplaySettings.Current.Load(services.Preferences);
+        SharedText.Translator = PhoneLanguage.Translate;
+        PhoneLanguage.Load(services.Preferences);
     }
 
     public static void Haptic(HapticKind kind) => _platform?.Haptics.Perform(kind);

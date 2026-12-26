@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="https://argorobots.com/mobile"
              xmlns:ob="using:ArgoBooks.Mobile.UI.Features.Onboarding"
@@ -10,8 +11,8 @@
       <StackPanel VerticalAlignment="Center" Spacing="16" Margin="32,0">
         <m:Wordmark Height="40" HorizontalAlignment="Center" />
         <StackPanel Spacing="4" Margin="0,24,0,0">
-          <TextBlock Classes="title3" Text="Argo Books is locked" TextAlignment="Center" />
-          <TextBlock Classes="body secondary" Text="Unlock to see your books." TextAlignment="Center" TextWrapping="Wrap" />
+          <TextBlock Classes="title3" Text="{loc:Loc 'Argo Books is locked'}" TextAlignment="Center" />
+          <TextBlock Classes="body secondary" Text="{loc:Loc 'Unlock to see your books.'}" TextAlignment="Center" TextWrapping="Wrap" />
         </StackPanel>
       </StackPanel>
       <StackPanel Grid.Row="1" Margin="16,0,16,24" Spacing="12">

@@ -1,4 +1,5 @@
 <m:TabPage xmlns="https://github.com/avaloniaui"
+           xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
            xmlns:m="https://argorobots.com/mobile"
            xmlns:home="using:ArgoBooks.Mobile.UI.Features.Home"
@@ -14,9 +15,9 @@
   <m:TabPage.HeaderTrailing>
     <StackPanel Orientation="Horizontal" Spacing="0">
       <Button Theme="{StaticResource IconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.Search}" Command="{Binding OpenSearchCommand}"
-              AutomationProperties.Name="Search your books" />
+              AutomationProperties.Name="{loc:Loc 'Search your books'}" />
       <Button Theme="{StaticResource PlainButton}" Width="48" Height="48" CornerRadius="24" Command="{Binding OpenMoreCommand}"
-              AutomationProperties.Name="More">
+              AutomationProperties.Name="{loc:Loc 'More'}">
         <m:Avatar Size="32" CornerRadius="10" DisplayName="{Binding Title}" HorizontalAlignment="Center" VerticalAlignment="Center" />
       </Button>
     </StackPanel>
@@ -98,7 +99,7 @@
             <StackPanel Orientation="Horizontal" Spacing="0" VerticalAlignment="Center">
               <TextBlock Classes="callout medium secondary" Text="{Binding Hero.Label, FallbackValue=''}" VerticalAlignment="Center" />
               <Button Theme="{StaticResource PlainButton}" Width="40" Height="40" CornerRadius="20" Margin="2,0,0,0"
-                      Command="{Binding ToggleHideAmountsCommand}" AutomationProperties.Name="Hide or show amounts">
+                      Command="{Binding ToggleHideAmountsCommand}" AutomationProperties.Name="{loc:Loc 'Hide or show amounts'}">
                 <Panel>
                   <PathIcon Data="{x:Static m:Icons.Visibility}" Width="20" Height="20" Foreground="{DynamicResource TextSecondaryBrush}"
                             IsVisible="{Binding !AmountsHidden}" />
@@ -108,7 +109,7 @@
               </Button>
             </StackPanel>
             <Button Grid.Column="2" Theme="{StaticResource ValueChip}" Content="{Binding PeriodName}" Command="{Binding OpenPeriodCommand}"
-                    VerticalAlignment="Center" AutomationProperties.Name="Choose a period" />
+                    VerticalAlignment="Center" AutomationProperties.Name="{loc:Loc 'Choose a period'}" />
           </Grid>
           <m:MoneyText Classes="display" Amount="{Binding Hero.Amount, FallbackValue={x:Null}}" Format="Headline" Margin="0,4,0,0" MaxLines="1" />
           <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,6,0,0" IsVisible="{Binding Hero.Delta, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
@@ -127,20 +128,20 @@
 
       <!-- Money in, money out, who owes you and margin, two by two. -->
       <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,12,Auto">
-        <m:KpiTile Label="Money in" Amount="{Binding MoneyIn.Amount, FallbackValue={x:Null}}" TrendBrush="{DynamicResource ChartMoneyInBrush}"
+        <m:KpiTile Label="{loc:Loc 'Money in'}" Amount="{Binding MoneyIn.Amount, FallbackValue={x:Null}}" TrendBrush="{DynamicResource ChartMoneyInBrush}"
                    Trend="{Binding MoneyIn.Trend, FallbackValue={x:Null}}" DeltaText="{Binding MoneyIn.Delta.Text, FallbackValue={x:Null}}"
                    DeltaTone="{Binding MoneyIn.Delta.Tone, FallbackValue=Neutral}" DeltaUp="{Binding MoneyIn.Delta.Up, FallbackValue={x:Null}}"
                    Command="{Binding OpenRouteCommand}" CommandParameter="transactions?segment=in" />
-        <m:KpiTile Grid.Column="2" Label="Money out" Amount="{Binding MoneyOut.Amount, FallbackValue={x:Null}}" TrendBrush="{DynamicResource ChartMoneyOutBrush}"
+        <m:KpiTile Grid.Column="2" Label="{loc:Loc 'Money out'}" Amount="{Binding MoneyOut.Amount, FallbackValue={x:Null}}" TrendBrush="{DynamicResource ChartMoneyOutBrush}"
                    Trend="{Binding MoneyOut.Trend, FallbackValue={x:Null}}" DeltaText="{Binding MoneyOut.Delta.Text, FallbackValue={x:Null}}"
                    DeltaTone="{Binding MoneyOut.Delta.Tone, FallbackValue=Neutral}" DeltaUp="{Binding MoneyOut.Delta.Up, FallbackValue={x:Null}}"
                    Command="{Binding OpenRouteCommand}" CommandParameter="transactions?segment=out" />
-        <m:KpiTile Grid.Row="2" Label="Who owes you" Amount="{Binding Owed.Amount, FallbackValue={x:Null}}"
+        <m:KpiTile Grid.Row="2" Label="{loc:Loc 'Who owes you'}" Amount="{Binding Owed.Amount, FallbackValue={x:Null}}"
                    DeltaText="{Binding Owed.Delta.Text, FallbackValue={x:Null}}" PillText="{Binding Owed.PillText, FallbackValue={x:Null}}" PillKind="Critical"
                    Command="{Binding OpenRouteCommand}" CommandParameter="invoices?filter=outstanding">
           <home:AgingStrip Amounts="{Binding OwedByAge}" VerticalAlignment="Center" />
         </m:KpiTile>
-        <m:KpiTile Grid.Row="2" Grid.Column="2" Label="Profit margin" Value="{Binding Margin.Value, FallbackValue={x:Null}}" TrendBrush="{DynamicResource ChartProfitBrush}"
+        <m:KpiTile Grid.Row="2" Grid.Column="2" Label="{loc:Loc 'Profit margin'}" Value="{Binding Margin.Value, FallbackValue={x:Null}}" TrendBrush="{DynamicResource ChartProfitBrush}"
                    Trend="{Binding Margin.Trend, FallbackValue={x:Null}}" DeltaText="{Binding Margin.Delta.Text, FallbackValue={x:Null}}"
                    Command="{Binding OpenRouteCommand}" CommandParameter="reports/profit-loss" />
       </Grid>
@@ -224,7 +225,7 @@
               <TextBlock Classes="caption secondary" Text="{Binding PeriodName}" />
               <TextBlock Classes="caption secondary" Text=" · " />
               <m:MoneyText Classes="caption secondary tnum" Amount="{Binding Spending.Total, FallbackValue={x:Null}}" />
-              <TextBlock Classes="caption secondary" Text=" before tax" />
+              <TextBlock Classes="caption secondary" Text="{loc:Loc 'before tax'}" Margin="3,0,0,0" />
             </StackPanel>
           </StackPanel>
           <ItemsControl ItemsSource="{Binding Spending.Items, FallbackValue={x:Null}}" IsVisible="{Binding HasSpending}">

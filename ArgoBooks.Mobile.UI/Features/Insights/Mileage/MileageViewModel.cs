@@ -1,9 +1,11 @@
+using System.Globalization;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Insights;
 
@@ -48,8 +50,8 @@ public sealed partial class MileageViewModel : InsightsViewModel
     public partial bool CanLog { get; private set; }
 
     public string EmptyMessage => CanLog
-        ? "Trips you log here or on your computer show up here."
-        : "Trips you log on your computer show up here. Update Argo Books on your computer to log trips from this phone too.";
+        ? "Trips you log here or on your computer show up here.".Translate()
+        : "Trips you log on your computer show up here. Update Argo Books on your computer to log trips from this phone too.".Translate();
 
     protected override void OnBooksChanged() => Rebuild();
 
@@ -135,14 +137,14 @@ public sealed partial class MileageViewModel : InsightsViewModel
                 DateText.MonthShort(first)[..1],
                 (double)distance,
                 DateText.Month(first),
-                $"{InsightsFormat.Distance(distance, unit)} · {InsightsFormat.Count(inMonth.Count, "trip", "trips")}");
+                $"{InsightsFormat.Distance(distance, unit)} · {InsightsFormat.Count(inMonth.Count, "1 trip".Translate(), "{0} trips".Translate())}");
         }).ToList();
         var summary = new MileageSummary(
-            "Driven this year",
+            "Driven this year".Translate(),
             InsightsFormat.Distance(thisYear.Sum(e => e.Distance), unit),
-            $"{InsightsFormat.Count(thisYear.Count, "trip", "trips")} in {today.Year}",
+            InsightsFormat.Count(thisYear.Count, "1 trip in {1}".Translate(), "{0} trips in {1}".Translate(), today.Year.ToString(CultureInfo.InvariantCulture)),
             months,
-            "By month");
+            "By month".Translate());
 
         var items = new List<object> { summary };
         foreach (var month in entries.GroupBy(e => (e.Date.Year, e.Date.Month)))
@@ -151,7 +153,7 @@ public sealed partial class MileageViewModel : InsightsViewModel
             var first = new DateOnly(month.Key.Year, month.Key.Month, 1);
             items.Add(new TripMonth(
                 DateText.Month(first),
-                $"{InsightsFormat.Distance(list.Sum(e => e.Distance), unit)} · {InsightsFormat.Count(list.Count, "trip", "trips")}",
+                $"{InsightsFormat.Distance(list.Sum(e => e.Distance), unit)} · {InsightsFormat.Count(list.Count, "1 trip".Translate(), "{0} trips".Translate())}",
                 list.Select((e, i) => Row(e, unit, today) with { HasDivider = i > 0 }).ToList()));
         }
         Items = items;
@@ -159,7 +161,7 @@ public sealed partial class MileageViewModel : InsightsViewModel
 
     private static TripRow Row(TripEntry entry, string unit, DateOnly today)
     {
-        var title = !string.IsNullOrWhiteSpace(entry.WhereTo) ? entry.WhereTo : !string.IsNullOrWhiteSpace(entry.Purpose) ? entry.Purpose : "Trip";
+        var title = !string.IsNullOrWhiteSpace(entry.WhereTo) ? entry.WhereTo : !string.IsNullOrWhiteSpace(entry.Purpose) ? entry.Purpose : "Trip".Translate();
         var parts = new[] { string.Equals(title, entry.Purpose, StringComparison.Ordinal) ? null : entry.Purpose, entry.CarName }
             .Where(p => !string.IsNullOrWhiteSpace(p));
         return new TripRow(entry.Id, title, string.Join(" · ", parts), InsightsFormat.Distance(entry.Distance, unit), DateText.Short(entry.Date, today), entry.Pending);

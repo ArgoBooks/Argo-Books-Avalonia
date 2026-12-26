@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="https://argorobots.com/mobile"
              xmlns:ed="using:ArgoBooks.Mobile.UI.Features.Capture.Editor"
@@ -181,14 +182,14 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <m:ListRow Classes="compact" Title="Add item" Icon="{x:Static m:Icons.Add}" Command="{Binding EditLineCommand}" />
+            <m:ListRow Classes="compact" Title="{loc:Loc 'Add item'}" Icon="{x:Static m:Icons.Add}" Command="{Binding EditLineCommand}" />
           </StackPanel>
         </StackPanel>
       </m:ListCard>
     </ed:MarkedField>
 
     <Button Theme="{StaticResource TextButton}" HorizontalAlignment="Left" Margin="-12,-8,0,-8" IsVisible="{Binding !HasLines}"
-            m:ButtonAssist.Icon="{x:Static m:Icons.Add}" Content="Add items" Command="{Binding EditLineCommand}" />
+            m:ButtonAssist.Icon="{x:Static m:Icons.Add}" Content="{loc:Loc 'Add items'}" Command="{Binding EditLineCommand}" />
 
     <ed:MarkedField Label="{x:Static cap:Strings.Notes}">
       <m:PickerField Text="{Binding NoteText}" Placeholder="{x:Static cap:Strings.NotesPlaceholder}" Icon="{x:Static m:Icons.Notes}"

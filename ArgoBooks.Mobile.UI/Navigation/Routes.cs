@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Navigation;
 
@@ -100,14 +101,14 @@ public static class Routes
         var first = Split(path).FirstOrDefault() ?? path;
         return first switch
         {
-            "home" => "Home",
-            "transactions" => "Transactions",
-            "invoices" => "Invoices",
-            "more" => "More",
-            "capture" => "Scan",
-            "transaction" => path.EndsWith("new", StringComparison.Ordinal) ? "Add transaction" : "Transaction",
-            "invoice" => path.EndsWith("new", StringComparison.Ordinal) ? "New invoice" : "Invoice",
-            "trip" => path.EndsWith("new", StringComparison.Ordinal) ? "Log a trip" : "Trip",
+            "home" => "Home".Translate(),
+            "transactions" => "Transactions".Translate(),
+            "invoices" => "Invoices".Translate(),
+            "more" => "More".Translate(),
+            "capture" => "Scan".Translate(),
+            "transaction" => path.EndsWith("new", StringComparison.Ordinal) ? "Add transaction".Translate() : "Transaction".Translate(),
+            "invoice" => path.EndsWith("new", StringComparison.Ordinal) ? "New invoice".Translate() : "Invoice".Translate(),
+            "trip" => path.EndsWith("new", StringComparison.Ordinal) ? "Log a trip".Translate() : "Trip".Translate(),
             _ => char.ToUpperInvariant(first[0]) + first[1..].Replace('-', ' ')
         };
     }

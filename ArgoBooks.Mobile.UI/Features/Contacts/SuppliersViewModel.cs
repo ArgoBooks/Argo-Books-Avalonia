@@ -5,6 +5,7 @@ using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Contacts;
 
@@ -79,8 +80,8 @@ public sealed class SuppliersViewModel : ContactListViewModel
         rows.AddRange(suppliers.Select(s => Row(s, SpentBy(s), today)));
 
         var spent = suppliers.Sum(SpentBy);
-        var count = ContactsText.Count(rows.Count, "supplier", "suppliers");
-        var summary = spent > 0 ? $"{count} · {Money.Display(spent)} spent this year" : count;
+        var count = ContactsText.Count(rows.Count, "1 supplier".Translate(), "{0} suppliers".Translate());
+        var summary = spent > 0 ? "{0} · {1} spent this year".TranslateFormat(count, Money.Display(spent)) : count;
         return new ContactListResult(rows, books.Lists.Suppliers.Count + waiting, summary);
     }
 
@@ -110,7 +111,7 @@ public sealed class SuppliersViewModel : ContactListViewModel
     {
         var parts = new List<string?>
         {
-            supplier.IsContractor ? "Contractor" : null,
+            supplier.IsContractor ? "Contractor".Translate() : null,
             ContactsText.First(supplier.ContactPerson, supplier.Email, supplier.Phone, supplier.Website)
         };
         if (SortIndex == SortByRecent && supplier.LastActivity is { } last)
@@ -124,7 +125,7 @@ public sealed class SuppliersViewModel : ContactListViewModel
             Subtitle = ContactsText.Join(parts),
             Amount = spentThisYear > 0 ? spentThisYear : null,
             Direction = MoneyDirection.Out,
-            PillText = owes ? "Unpaid bills" : null,
+            PillText = owes ? "Unpaid bills".Translate() : null,
             PillKind = PillKind.Warning
         };
     }

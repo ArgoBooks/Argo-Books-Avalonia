@@ -2,6 +2,7 @@ using ArgoBooks.Mobile.UI.Controls;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Shell;
 using ArgoBooks.Shared.Sync.V2;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Invoices;
 
@@ -59,9 +60,9 @@ public sealed class AppInvoiceUi : IInvoiceUi
 
     public Task OpenUrlAsync(string url) => MobileApp.Launcher.OpenUrlAsync(url);
 
-    public static SheetOptions CustomerSheetOptions => new() { Title = "Customer", FullHeight = true, ScrollContent = false };
+    public static SheetOptions CustomerSheetOptions => new() { Title = "Customer".Translate(), FullHeight = true, ScrollContent = false };
 
-    public static SheetOptions ProductSheetOptions => new() { Title = "Add an item", FullHeight = true, ScrollContent = false };
+    public static SheetOptions ProductSheetOptions => new() { Title = "Add an item".Translate(), FullHeight = true, ScrollContent = false };
 
-    public static SheetOptions LineSheetOptions(bool isNew) => new() { Title = isNew ? "Add an item" : "Change item", IsTask = true };
+    public static SheetOptions LineSheetOptions(bool isNew) => new() { Title = isNew ? "Add an item".Translate() : "Change item".Translate(), IsTask = true };
 }

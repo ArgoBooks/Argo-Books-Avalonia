@@ -36,3 +36,5 @@ dotnet run -- --languages fr,de,es,ja
 
 ## Output
 Files are saved to `./languages/` (e.g., `en.json`, `fr.json`, `de.json`).
+
+The phone app's labels are read from `ArgoBooks.Mobile.UI` too: its `{loc:Loc '...'}` markup and the strings it hands to `.Translate()` and `.TranslateFormat()`. They go into the same language files, so a label the desktop already translates is translated on the phone as well. Every run also writes `ArgoBooks.Mobile.UI/Localization/Languages/<iso>.json`, each language file cut down to the phone's labels, which the phone app carries inside it. Don't edit those by hand either.

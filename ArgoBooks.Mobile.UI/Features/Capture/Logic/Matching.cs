@@ -1,4 +1,5 @@
 using System.Text;
+using ArgoBooks.Mobile.UI.Localization;
 using ArgoBooks.Shared.Sync.V2;
 
 namespace ArgoBooks.Mobile.UI.Features.Capture.Logic;
@@ -78,10 +79,25 @@ public static class PaymentMethods
     /// <summary>The methods the computer accepts, or the usual ones when the books haven't said.</summary>
     public static IReadOnlyList<SnapChoice> Choices(PhoneSnapshot? books) =>
         books?.Capabilities.PaymentMethods is { Count: > 0 } methods
-            ? methods
-            : [new SnapChoice { Value = "Cash", Label = "Cash" }, new SnapChoice { Value = "CreditCard", Label = "Credit Card" },
-               new SnapChoice { Value = "DebitCard", Label = "Debit Card" }, new SnapChoice { Value = "BankTransfer", Label = "Bank Transfer" },
-               new SnapChoice { Value = "Check", Label = "Check" }];
+            ? Shown(methods)
+            : Shown([new SnapChoice { Value = "Cash" }, new SnapChoice { Value = "CreditCard" }, new SnapChoice { Value = "DebitCard" },
+               new SnapChoice { Value = "BankTransfer" }, new SnapChoice { Value = "Check" }]);
+
+    /// <summary>The choices with the phone's words for the usual methods.</summary>
+    public static IReadOnlyList<SnapChoice> Shown(IEnumerable<SnapChoice> methods) =>
+        methods.Select(m => new SnapChoice { Value = m.Value, Label = MethodLabel(m.Value, m.Label) }).ToList();
+
+    // The computer names the usual methods in English, so the phone puts them in its own language.
+    public static string MethodLabel(string? value, string? label) => value switch
+    {
+        "Cash" => "Cash".Translate(),
+        "CreditCard" => "Credit Card".Translate(),
+        "DebitCard" => "Debit Card".Translate(),
+        "BankTransfer" => "Bank Transfer".Translate(),
+        "Check" => "Check".Translate(),
+        "Other" => "Other".Translate(),
+        _ => label ?? value ?? string.Empty
+    };
 
     /// <summary>The computer's value for a method named on a receipt ("Credit Card") or kept from before ("CreditCard"), or null when it has none like it.</summary>
     public static string? ValueFor(PhoneSnapshot? books, string? method)

@@ -4,6 +4,7 @@ using ArgoBooks.Mobile.UI.ViewModels;
 using ArgoBooks.Shared.Mobile.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.More;
 
@@ -73,8 +74,8 @@ public sealed partial class CompaniesViewModel : BooksViewModel
     {
         var actions = new List<SheetAction>();
         if (!row.IsCurrent)
-            actions.Add(new SheetAction("Switch to this company", Icons.SwapVert));
-        actions.Add(new SheetAction("Remove from this phone", Icons.Logout, "Your computer keeps everything"));
+            actions.Add(new SheetAction("Switch to this company".Translate(), Icons.SwapVert));
+        actions.Add(new SheetAction("Remove from this phone".Translate(), Icons.Logout, "Your computer keeps everything".Translate()));
         var picked = await ActionSheet.ShowAsync(row.Name, actions);
         if (picked is not { } index)
             return;
@@ -113,8 +114,8 @@ public sealed partial class CompaniesViewModel : BooksViewModel
             var status = books.Status;
             var waiting = books.Pending.Count(p => p.State is PendingState.Ready or PendingState.Sending or PendingState.Sent);
             var needALook = books.Pending.Count(p => p.NeedsAttention);
-            var detail = needALook > 0 ? (needALook == 1 ? "1 needs a look" : $"{needALook} need a look")
-                : waiting > 0 ? $"{waiting} waiting to send"
+            var detail = needALook > 0 ? (needALook == 1 ? "1 needs a look".Translate() : "{0} need a look".TranslateFormat(needALook))
+                : waiting > 0 ? "{0} waiting to send".TranslateFormat(waiting)
                 : null;
             return new CompanyRow(books, books.CompanyName, MoreViewModel.Freshness(status, now), books.CompanyUid == current, detail, needALook > 0)
             {

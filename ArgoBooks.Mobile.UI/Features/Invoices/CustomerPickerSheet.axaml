@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="https://argorobots.com/mobile"
              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Invoices"
@@ -6,13 +7,13 @@
              x:DataType="local:CustomerPickerViewModel">
   <Panel>
     <DockPanel IsVisible="{Binding IsPicking}">
-      <TextBox DockPanel.Dock="Top" Classes="search" Text="{Binding SearchText}" PlaceholderText="Search customers" Margin="0,0,0,8" />
+      <TextBox DockPanel.Dock="Top" Classes="search" Text="{Binding SearchText}" PlaceholderText="{loc:Loc 'Search customers'}" Margin="0,0,0,8" />
       <Button DockPanel.Dock="Top" Theme="{StaticResource PlainButton}" Command="{Binding StartNewCommand}" HorizontalAlignment="Stretch" Margin="-16,0">
         <Grid ColumnDefinitions="Auto,*" Margin="16,10">
           <m:IconTile Icon="{x:Static m:Icons.Add}" Size="40" Tint="-1" Margin="0,0,12,0" />
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-            <TextBlock Classes="body-strong brand" Text="New customer" />
-            <TextBlock Classes="callout secondary" Text="Your computer adds them with the invoice" TextWrapping="Wrap" />
+            <TextBlock Classes="body-strong brand" Text="{loc:Loc 'New customer'}" />
+            <TextBlock Classes="callout secondary" Text="{loc:Loc 'Your computer adds them with the invoice'}" TextWrapping="Wrap" />
           </StackPanel>
         </Grid>
       </Button>
@@ -53,17 +54,17 @@
     </DockPanel>
 
     <StackPanel Spacing="16" IsVisible="{Binding IsAddingNew}">
-      <TextBlock Classes="body-strong" Text="New customer" />
-      <m:FormField Label="Name" IsRequired="True" Message="{Binding NameMessage}">
-        <TextBox Text="{Binding NewName}" PlaceholderText="Person or business name" MaxLength="200" />
+      <TextBlock Classes="body-strong" Text="{loc:Loc 'New customer'}" />
+      <m:FormField Label="{loc:Loc 'Name'}" IsRequired="True" Message="{Binding NameMessage}">
+        <TextBox Text="{Binding NewName}" PlaceholderText="{loc:Loc 'Person or business name'}" MaxLength="200" />
       </m:FormField>
-      <m:FormField Label="Email (optional)" Message="{Binding EmailMessage}">
+      <m:FormField Label="{loc:Loc 'Email (optional)'}" Message="{Binding EmailMessage}">
         <TextBox Text="{Binding NewEmail}" PlaceholderText="name@example.com" MaxLength="200" />
       </m:FormField>
-      <m:FormField Label="Phone (optional)">
+      <m:FormField Label="{loc:Loc 'Phone (optional)'}">
         <TextBox Text="{Binding NewPhone}" PlaceholderText="555-123-4567" MaxLength="50" />
       </m:FormField>
-      <TextBlock Classes="caption secondary" Text="Your computer adds them to your customers when it adds the invoice." TextWrapping="Wrap" />
+      <TextBlock Classes="caption secondary" Text="{loc:Loc 'Your computer adds them to your customers when it adds the invoice.'}" TextWrapping="Wrap" />
       <Border Classes="card" Padding="0" IsVisible="{Binding HasNameMatch}">
         <Border CornerRadius="16" ClipToBounds="True">
           <Button Theme="{StaticResource PlainButton}" Command="{Binding UseMatchCommand}" HorizontalAlignment="Stretch">
@@ -78,7 +79,7 @@
         </Border>
       </Border>
       <Grid ColumnDefinitions="*,12,2*">
-        <Button Theme="{StaticResource OutlineButton}" Content="Back" HorizontalAlignment="Stretch" Command="{Binding CancelNewCommand}" />
+        <Button Theme="{StaticResource OutlineButton}" Content="{loc:Loc 'Back'}" HorizontalAlignment="Stretch" Command="{Binding CancelNewCommand}" />
         <Button Grid.Column="2" Theme="{StaticResource PrimaryButton}" Content="{Binding UseNewText}" HorizontalAlignment="Stretch" Command="{Binding UseNewCommand}" />
       </Grid>
     </StackPanel>

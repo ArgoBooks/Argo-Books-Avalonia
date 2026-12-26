@@ -9,6 +9,7 @@ using Avalonia;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Invoices;
 
@@ -294,15 +295,15 @@ public sealed partial class InvoicesViewModel : BooksViewModel
             SummaryNote = null;
             CountLine = null;
             if (Books is null)
-                SetEmpty(Icons.Link, "Pair this phone to see your invoices", "Open Argo Books on your computer, then pair this phone from Settings.",
-                    "Pair this phone", new RelayCommand(() => _ui.Open("settings/pair")));
+                SetEmpty(Icons.Link, "Pair this phone to see your invoices".Translate(), "Open Argo Books on your computer, then pair this phone from Settings.".Translate(),
+                    "Pair this phone".Translate(), new RelayCommand(() => _ui.Open("settings/pair")));
             else
-                SetEmpty(Icons.Schedule, "Your books are on their way", "Keep Argo Books open on your computer for a moment.", null, null);
+                SetEmpty(Icons.Schedule, "Your books are on their way".Translate(), "Keep Argo Books open on your computer for a moment.".Translate(), null, null);
             return;
         }
 
         BuildSummary(books, today);
-        SummaryNote = books.Figures.Receivables.Pending ? "Part of this waits for an exchange rate on your computer." : null;
+        SummaryNote = books.Figures.Receivables.Pending ? "Part of this waits for an exchange rate on your computer.".Translate() : null;
 
         var query = SearchText.Trim();
         var phoneMade = Filter is InvoiceFilter.All or InvoiceFilter.Outstanding
@@ -318,7 +319,7 @@ public sealed partial class InvoicesViewModel : BooksViewModel
         var shown = books.Lists.Invoices.Where(i => InFilter(i, today) && Matches(i, query)).ToList();
         var items = new List<object>();
         if (phoneMade.Count > 0)
-            AddGroup(items, "From this phone", null, phoneMade.Select(p => PhoneRow(p, books)).ToList());
+            AddGroup(items, "From this phone".Translate(), null, phoneMade.Select(p => PhoneRow(p, books)).ToList());
         foreach (var (title, trailing, invoices) in Group(shown, today))
             AddGroup(items, title, trailing, invoices.Select(i => BookRow(i, today, paymentsOnTheirWay.GetValueOrDefault(i.Id))).ToList());
         Items = items;
@@ -330,20 +331,20 @@ public sealed partial class InvoicesViewModel : BooksViewModel
             return;
         }
         if (books.Lists.Invoices.Count == 0 && query.Length == 0 && Filter == InvoiceFilter.All)
-            SetEmpty(Icons.ReceiptLong, "No invoices yet", "Invoices you make here or on your computer show up here.", "New invoice", NewInvoiceCommand);
+            SetEmpty(Icons.ReceiptLong, "No invoices yet".Translate(), "Invoices you make here or on your computer show up here.".Translate(), "New invoice".Translate(), NewInvoiceCommand);
         else if (query.Length > 0)
-            SetEmpty(Icons.Search, $"No invoices match \u201C{query}\u201D", "Try a customer's name, an invoice number or an item.", "Clear search", ClearFiltersCommand);
+            SetEmpty(Icons.Search, "No invoices match “{0}”".TranslateFormat(query), "Try a customer's name, an invoice number or an item.".Translate(), "Clear search".Translate(), ClearFiltersCommand);
         else
         {
             var (title, message) = Filter switch
             {
-                InvoiceFilter.Outstanding => ("Nothing left to collect", "Every invoice you've sent is paid."),
-                InvoiceFilter.Overdue => ("Nothing overdue", "Invoices that pass their due date show up here."),
-                InvoiceFilter.Paid => ("No paid invoices yet", "Invoices show up here once they're paid in full."),
-                InvoiceFilter.Drafts => ("No drafts", "Invoices you start on your computer and haven't sent show up here."),
-                _ => ("Nothing matches these filters", "Try another filter.")
+                InvoiceFilter.Outstanding => ("Nothing left to collect".Translate(), "Every invoice you've sent is paid.".Translate()),
+                InvoiceFilter.Overdue => ("Nothing overdue".Translate(), "Invoices that pass their due date show up here.".Translate()),
+                InvoiceFilter.Paid => ("No paid invoices yet".Translate(), "Invoices show up here once they're paid in full.".Translate()),
+                InvoiceFilter.Drafts => ("No drafts".Translate(), "Invoices you start on your computer and haven't sent show up here.".Translate()),
+                _ => ("Nothing matches these filters".Translate(), "Try another filter.".Translate())
             };
-            SetEmpty(Icons.FilterList, title, message, "Show all invoices", ClearFiltersCommand);
+            SetEmpty(Icons.FilterList, title, message, "Show all invoices".Translate(), ClearFiltersCommand);
         }
     }
 
@@ -383,11 +384,11 @@ public sealed partial class InvoicesViewModel : BooksViewModel
             .SelectMany(i => i.Payments)
             .Where(p => p.Amount > 0 && !p.IsRefund && !p.IsCreditNote && !p.IsBadDebt && p.Date >= monthStart && p.Date <= today)
             .Sum(p => p.Amount);
-        OutstandingFigure = new SummaryFigure("Outstanding", receivables.Outstanding, Count(receivables.OutstandingCount, "invoice"),
+        OutstandingFigure = new SummaryFigure("Outstanding".Translate(), receivables.Outstanding, Count(receivables.OutstandingCount),
             ShowFilterCommand.WithParameter(InvoiceFilter.Outstanding));
-        OverdueFigure = new SummaryFigure("Overdue", receivables.Overdue, Count(receivables.OverdueCount, "invoice"),
+        OverdueFigure = new SummaryFigure("Overdue".Translate(), receivables.Overdue, Count(receivables.OverdueCount),
             ShowFilterCommand.WithParameter(InvoiceFilter.Overdue), receivables.OverdueCount > 0);
-        PaidFigure = new SummaryFigure("Paid", paid, "this month", ShowFilterCommand.WithParameter(InvoiceFilter.Paid));
+        PaidFigure = new SummaryFigure("Paid".Translate(), paid, "this month".Translate(), ShowFilterCommand.WithParameter(InvoiceFilter.Paid));
     }
 
     private bool InFilter(SnapInvoice invoice, DateOnly today) => Filter switch
@@ -408,9 +409,9 @@ public sealed partial class InvoicesViewModel : BooksViewModel
                 var late = invoices.Where(i => InvoiceLook.IsOverdue(i, today)).OrderBy(i => i.DueDate).ToList();
                 var onTime = invoices.Where(i => !InvoiceLook.IsOverdue(i, today)).OrderBy(i => i.DueDate).ToList();
                 if (late.Count > 0)
-                    yield return ("Overdue", SumOfBalances(late), late);
+                    yield return ("Overdue".Translate(), SumOfBalances(late), late);
                 if (onTime.Count > 0)
-                    yield return ("Not due yet", SumOfBalances(onTime), onTime);
+                    yield return ("Not due yet".Translate(), SumOfBalances(onTime), onTime);
                 break;
             }
             case InvoiceFilter.Overdue:
@@ -418,10 +419,10 @@ public sealed partial class InvoicesViewModel : BooksViewModel
                 // Oldest debts first, in the same age bands as the receivables report.
                 (string Title, Func<int, bool> Holds)[] bands =
                 [
-                    ("Over 90 days overdue", d => d > 90),
-                    ("61 to 90 days overdue", d => d is > 60 and <= 90),
-                    ("31 to 60 days overdue", d => d is > 30 and <= 60),
-                    ("1 to 30 days overdue", d => d <= 30)
+                    ("Over 90 days overdue".Translate(), d => d > 90),
+                    ("61 to 90 days overdue".Translate(), d => d is > 60 and <= 90),
+                    ("31 to 60 days overdue".Translate(), d => d is > 30 and <= 60),
+                    ("1 to 30 days overdue".Translate(), d => d <= 30)
                 ];
                 foreach (var (title, holds) in bands)
                 {
@@ -465,15 +466,15 @@ public sealed partial class InvoicesViewModel : BooksViewModel
     private InvoiceRowItem BookRow(SnapInvoice invoice, DateOnly today, PendingItem? paymentOnItsWay)
     {
         var currency = InvoiceLook.CurrencyOf(invoice);
-        var detail = string.IsNullOrWhiteSpace(invoice.Number) ? "Invoice" : invoice.Number;
+        var detail = string.IsNullOrWhiteSpace(invoice.Number) ? "Invoice".Translate() : invoice.Number;
         if (invoice.Pending)
-            detail += $" \u00B7 In {invoice.Currency}, rate pending";
+            detail += " \u00B7 " + "In {0}, rate pending".TranslateFormat(invoice.Currency);
         else if (invoice.IsOpen && invoice.AmountPaid > 0)
-            detail += $" \u00B7 {Money.Display(invoice.AmountPaid, currency: currency)} paid";
+            detail += " \u00B7 " + "{0} paid".TranslateFormat(Money.Display(invoice.AmountPaid, currency: currency));
         return new InvoiceRowItem
         {
             Id = invoice.Id,
-            CustomerName = string.IsNullOrWhiteSpace(invoice.CustomerName) ? "Customer" : invoice.CustomerName,
+            CustomerName = string.IsNullOrWhiteSpace(invoice.CustomerName) ? "Customer".Translate() : invoice.CustomerName,
             Subtitle = InvoiceLook.DueText(invoice, today),
             Detail = detail,
             Note = paymentOnItsWay is null ? null : InvoiceLook.PendingPaymentNote(paymentOnItsWay, InvoiceLook.OriginalCurrencyOf(invoice)),
@@ -489,14 +490,14 @@ public sealed partial class InvoicesViewModel : BooksViewModel
         var subtitle = item.State switch
         {
             PendingState.Booked when item.Result?.RecordLabel is { Length: > 0 } number => number,
-            PendingState.Rejected or PendingState.Held => "Tap to see what it needs",
-            PendingState.Draft => "Not sent to your computer yet",
-            _ => "Waiting for your computer"
+            PendingState.Rejected or PendingState.Held => "Tap to see what it needs".Translate(),
+            PendingState.Draft => "Not sent to your computer yet".Translate(),
+            _ => "Waiting for your computer".Translate()
         };
         return new InvoiceRowItem
         {
             Id = item.Id,
-            CustomerName = string.IsNullOrWhiteSpace(item.Title) ? "New invoice" : item.Title,
+            CustomerName = string.IsNullOrWhiteSpace(item.Title) ? "New invoice".Translate() : item.Title,
             Subtitle = subtitle,
             Amount = item.Amount,
             Currency = DisplaySettings.Current.Currency,
@@ -526,16 +527,17 @@ public sealed partial class InvoicesViewModel : BooksViewModel
 
     private string CountText(IReadOnlyList<SnapInvoice> invoices, int fromPhone)
     {
-        var count = Count(invoices.Count + fromPhone, "invoice");
+        var total = invoices.Count + fromPhone;
         if (SearchText.Trim().Length > 0)
-            return count + (invoices.Count + fromPhone == 1 ? " matches" : " match");
+            return total == 1 ? "1 invoice matches".Translate() : "{0} invoices match".TranslateFormat(total.ToString("N0", PhoneLanguage.Culture));
+        var count = Count(total);
         var open = invoices.Where(i => i.IsOpen && !i.Pending).ToList();
         if (Filter is InvoiceFilter.Outstanding or InvoiceFilter.Overdue && open.Count > 0)
-            return $"{count} \u00B7 {Money.Display(open.Sum(i => i.Balance))} to collect";
+            return count + " \u00B7 " + "{0} to collect".TranslateFormat(Money.Display(open.Sum(i => i.Balance)));
         return count;
     }
 
-    private static string Count(int count, string noun) => count == 1 ? $"1 {noun}" : $"{count:N0} {noun}s";
+    private static string Count(int count) => StringExtensions.Plural(count, "1 invoice".Translate(), "{0} invoices".Translate());
 }
 
 internal static class CommandParameters

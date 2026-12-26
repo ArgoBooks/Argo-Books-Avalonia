@@ -6,6 +6,7 @@ using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Contacts;
 
@@ -40,31 +41,31 @@ public sealed class ProductViewModel : ContactDetailViewModel
 
         var facts = new List<Fact>();
         if (!bought && product.CostPrice > 0)
-            facts.Add(new Fact("Cost", Money.Display(product.CostPrice)));
+            facts.Add(new Fact("Cost".Translate(), Money.Display(product.CostPrice)));
         if (!bought && product.UnitPrice > 0 && product.CostPrice > 0)
-            facts.Add(new Fact("Margin", MarginText(product.UnitPrice, product.CostPrice)));
+            facts.Add(new Fact("Margin".Translate(), MarginText(product.UnitPrice, product.CostPrice)));
         if (stock)
         {
             if (product.Available is { } available && available != product.InStock)
-                facts.Add(new Fact("Available", ProductsViewModel.Quantity(available)));
-            facts.Add(new Fact("Reorder at", ProductsViewModel.Quantity(product.ReorderPoint)));
+                facts.Add(new Fact("Available".Translate(), ProductsViewModel.Quantity(available)));
+            facts.Add(new Fact("Reorder at".Translate(), ProductsViewModel.Quantity(product.ReorderPoint)));
         }
         facts.Add(Moved(books, product, SnapTransactionKind.Revenue, ContactsText.SoldThisYear, today));
         facts.Add(Moved(books, product, SnapTransactionKind.Expense, ContactsText.BoughtThisYear, today));
         if (!string.IsNullOrWhiteSpace(product.CategoryName))
-            facts.Add(new Fact("Category", product.CategoryName));
-        facts.Add(new Fact("Kind", KindText(product)));
+            facts.Add(new Fact("Category".Translate(), product.CategoryName));
+        facts.Add(new Fact("Kind".Translate(), KindText(product)));
         if (!string.IsNullOrWhiteSpace(product.Unit) && !string.Equals(product.Unit, "Each", StringComparison.OrdinalIgnoreCase))
-            facts.Add(new Fact("Sold by", product.Unit));
+            facts.Add(new Fact("Sold by".Translate(), product.Unit));
         if (!string.Equals(product.Status, "Active", StringComparison.OrdinalIgnoreCase) && product.Status.Length > 0)
-            facts.Add(new Fact("Status", product.Status));
+            facts.Add(new Fact("Status".Translate(), product.Status));
 
         var sections = new List<DetailSection>();
         if (product.SupplierId is { } supplierId && books.Lists.Suppliers.FirstOrDefault(s => s.Id == supplierId) is { } supplier)
         {
             sections.Add(new DetailSection(ContactsText.Supplier,
             [
-                new ContactRow { Key = supplier.Id, Route = Routes.Supplier(supplier.Id), Title = supplier.Name, Subtitle = "Usually bought from", ShowChevron = true }
+                new ContactRow { Key = supplier.Id, Route = Routes.Supplier(supplier.Id), Title = supplier.Name, Subtitle = "Usually bought from".Translate(), ShowChevron = true }
             ]));
         }
         if (ActivitySection(books, product, today) is { } activity)
@@ -77,12 +78,12 @@ public sealed class ProductViewModel : ContactDetailViewModel
             Icon = ProductsViewModel.IconFor(product),
             IconTint = Names.TintIndex(product.CategoryName ?? product.Name),
             Subtitle = ContactsText.Join([product.Sku, product.CategoryName]),
-            HeroLabel = bought ? "Cost" : "Price",
+            HeroLabel = bought ? "Cost".Translate() : "Price".Translate(),
             HeroAmount = price > 0 ? price : null,
-            HeroText = price > 0 ? null : "No set price",
+            HeroText = price > 0 ? null : "No set price".Translate(),
             PillText = pill,
             PillKind = PillKind.Warning,
-            HeroNote = stock ? $"{ProductsViewModel.Quantity(product.InStock ?? 0)} in stock" : null,
+            HeroNote = stock ? "{0} in stock".TranslateFormat(ProductsViewModel.Quantity(product.InStock ?? 0)) : null,
             Facts = facts,
             Sections = sections,
             NotesTitle = ContactsText.SectionDescription,
@@ -102,15 +103,15 @@ public sealed class ProductViewModel : ContactDetailViewModel
     {
         var (quantity, amount, count) = ContactFigures.LinesFor(books, product.Id, kind, today.Year);
         return count == 0
-            ? new Fact(label, "None")
-            : new Fact(label, $"{ProductsViewModel.Quantity(quantity)} for {Money.Display(amount)}", "Before tax");
+            ? new Fact(label, "None".Translate())
+            : new Fact(label, "{0} for {1}".TranslateFormat(ProductsViewModel.Quantity(quantity), Money.Display(amount)), "Before tax".Translate());
     }
 
     private static string KindText(SnapProduct product) => product.Type switch
     {
-        "Expense" => ProductsViewModel.IsProduct(product) ? "Product you buy" : "Service you buy",
-        "Rental" => "Rented out",
-        _ => ProductsViewModel.IsProduct(product) ? "Product you sell" : "Service you sell"
+        "Expense" => ProductsViewModel.IsProduct(product) ? "Product you buy".Translate() : "Service you buy".Translate(),
+        "Rental" => "Rented out".Translate(),
+        _ => ProductsViewModel.IsProduct(product) ? "Product you sell".Translate() : "Service you sell".Translate()
     };
 
     private static DetailSection? ActivitySection(PhoneSnapshot books, SnapProduct product, DateOnly today)
@@ -142,6 +143,6 @@ public sealed class ProductViewModel : ContactDetailViewModel
             };
         }).ToList();
         return new DetailSection(ContactsText.SectionActivity, rows,
-            moved.Count > rows.Count ? $"Showing {rows.Count} of {moved.Count} sales and purchases" : null);
+            moved.Count > rows.Count ? "Showing {0} of {1} sales and purchases".TranslateFormat(rows.Count, moved.Count) : null);
     }
 }

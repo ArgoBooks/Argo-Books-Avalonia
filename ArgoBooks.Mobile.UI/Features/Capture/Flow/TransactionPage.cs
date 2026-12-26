@@ -11,6 +11,7 @@ using ArgoBooks.Shared.Sync.V2;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Capture.Flow;
 
@@ -35,7 +36,7 @@ public sealed class TransactionPage : DetailPage, IBackAware, INavigationAware
         var attach = new Button();
         attach.Bind(ThemeProperty, attach.GetResourceObservable("IconButton"));
         ButtonAssist.SetIcon(attach, Icons.AttachFile);
-        ToolTip.SetTip(attach, "Add a receipt photo");
+        ToolTip.SetTip(attach, "Add a receipt photo".Translate());
         attach.Click += async (_, _) => await AddPhotoAsync();
         attach.IsVisible = deps is not null && editor.Mode == EditorMode.Manual;
         Actions = attach;

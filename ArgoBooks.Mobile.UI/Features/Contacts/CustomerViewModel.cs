@@ -5,6 +5,7 @@ using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Contacts;
 
@@ -68,29 +69,29 @@ public sealed class CustomerViewModel : ContactDetailViewModel
     {
         if (customer.Balance <= 0)
             return ContactsText.NothingOwed;
-        var open = ContactsText.Count(customer.OpenInvoiceCount, "open invoice", "open invoices");
+        var open = ContactsText.Count(customer.OpenInvoiceCount, "1 open invoice".Translate(), "{0} open invoices".Translate());
         var text = customer.Overdue <= 0 ? open
-            : customer.Overdue >= customer.Balance ? $"{open}, all overdue"
-            : $"{open} · {Money.Display(customer.Overdue)} overdue";
-        return customer.Pending ? text + " · part waits for an exchange rate" : text;
+            : customer.Overdue >= customer.Balance ? "{0}, all overdue".TranslateFormat(open)
+            : "{0} · {1} overdue".TranslateFormat(open, Money.Display(customer.Overdue));
+        return customer.Pending ? "{0} · part waits for an exchange rate".TranslateFormat(text) : text;
     }
 
     private static List<Fact> Facts(PhoneSnapshot books, SnapCustomer customer, DateOnly today)
     {
         var facts = new List<Fact>();
         if (ContactFigures.HasOlderSales(books, customer))
-            facts.Add(new Fact("Customer since", "Before " + DateText.Month(books.HistoryFrom)));
+            facts.Add(new Fact("Customer since".Translate(), "Before {0}".TranslateFormat(DateText.Month(books.HistoryFrom))));
         else if (ContactFigures.FirstSeen(books, customer.Id) is { } first)
-            facts.Add(new Fact("Customer since", DateText.Month(first)));
+            facts.Add(new Fact("Customer since".Translate(), DateText.Month(first)));
         if (customer.LastActivity is { } last)
-            facts.Add(new Fact("Last activity", ContactsText.Day(last, today)));
-        facts.Add(new Fact("Billed this year", Money.Display(ContactFigures.BilledTo(books, customer.Id, today.Year))));
-        facts.Add(new Fact("Paid this year", Money.Display(ContactFigures.PaidBy(books, customer.Id, today.Year))));
-        facts.Add(new Fact("Lifetime sales", Money.Display(customer.LifetimeSales)));
+            facts.Add(new Fact("Last activity".Translate(), ContactsText.Day(last, today)));
+        facts.Add(new Fact("Billed this year".Translate(), Money.Display(ContactFigures.BilledTo(books, customer.Id, today.Year))));
+        facts.Add(new Fact("Paid this year".Translate(), Money.Display(ContactFigures.PaidBy(books, customer.Id, today.Year))));
+        facts.Add(new Fact("Lifetime sales".Translate(), Money.Display(customer.LifetimeSales)));
         if (!string.Equals(customer.Status, "Active", StringComparison.OrdinalIgnoreCase) && customer.Status.Length > 0)
-            facts.Add(new Fact("Status", customer.Status));
+            facts.Add(new Fact("Status".Translate(), customer.Status));
         if (customer.Tags.Count > 0)
-            facts.Add(new Fact("Tags", string.Join(", ", customer.Tags)));
+            facts.Add(new Fact("Tags".Translate(), string.Join(", ", customer.Tags)));
         return facts;
     }
 
@@ -104,15 +105,15 @@ public sealed class CustomerViewModel : ContactDetailViewModel
         var others = invoices.Where(i => !i.IsOpen).OrderByDescending(i => i.IssueDate).Take(Math.Max(0, MaxRows - open.Count - rows.Count));
         rows.AddRange(open.Concat(others).Select(i => InvoiceRow(i, today)));
         return rows.Count == 0 ? null : new DetailSection(ContactsText.SectionInvoices, rows,
-            invoices.Count > rows.Count(r => r.Pending is null) ? $"Showing {rows.Count(r => r.Pending is null)} of {invoices.Count} invoices" : null);
+            invoices.Count > rows.Count(r => r.Pending is null) ? "Showing {0} of {1} invoices".TranslateFormat(rows.Count(r => r.Pending is null), invoices.Count) : null);
     }
 
     public static ContactRow InvoiceRow(SnapInvoice invoice, DateOnly today)
     {
         var (pill, kind, icon) = ContactsText.InvoicePill(invoice.Status, invoice.StatusLabel);
-        var when = invoice.IsDraft ? "Not sent yet"
+        var when = invoice.IsDraft ? "Not sent yet".Translate()
             : invoice.IsOpen ? DateText.Due(invoice.DueDate, today)
-            : "Issued " + ContactsText.Day(invoice.IssueDate, today);
+            : "Issued {0}".TranslateFormat(ContactsText.Day(invoice.IssueDate, today));
         var amount = invoice.IsOpen ? invoice.Balance : invoice.Total;
         return new ContactRow
         {
@@ -136,7 +137,7 @@ public sealed class CustomerViewModel : ContactDetailViewModel
         var byId = invoices.ToDictionary(i => i.Id);
         var rows = waiting
             .Where(i => i.Kind == PhoneOpKinds.PaymentRecord && PendingLinks.Data<PaymentRecordData>(i) is { } data && byId.ContainsKey(data.InvoiceId))
-            .Select(i => PendingRow(i, "Payment", Icons.Payments, MoneyDirection.In))
+            .Select(i => PendingRow(i, "Payment".Translate(), Icons.Payments, MoneyDirection.In))
             .ToList();
         var paid = invoices
             .SelectMany(i => i.Payments.Select(p => (Invoice: i, Payment: p)))
@@ -144,7 +145,7 @@ public sealed class CustomerViewModel : ContactDetailViewModel
             .ToList();
         rows.AddRange(paid.Take(Math.Max(0, MaxRows - rows.Count)).Select(x => PaymentRow(x.Invoice, x.Payment, today)));
         return rows.Count == 0 ? null : new DetailSection(ContactsText.SectionPayments, rows,
-            paid.Count > rows.Count(r => r.Pending is null) ? $"Showing {rows.Count(r => r.Pending is null)} of {paid.Count} payments" : null);
+            paid.Count > rows.Count(r => r.Pending is null) ? "Showing {0} of {1} payments".TranslateFormat(rows.Count(r => r.Pending is null), paid.Count) : null);
     }
 
     public static ContactRow PaymentRow(SnapInvoice invoice, SnapPayment payment, DateOnly today)
@@ -152,10 +153,10 @@ public sealed class CustomerViewModel : ContactDetailViewModel
         var kind = ContactFigures.KindOf(payment);
         var title = kind switch
         {
-            ContactFigures.PaymentKind.WriteOff => "Written off",
-            ContactFigures.PaymentKind.CreditNote => "Credit note",
-            ContactFigures.PaymentKind.Refund => "Refund",
-            _ => ContactsText.First(payment.PaymentMethodLabel, payment.PaymentMethod) ?? "Payment"
+            ContactFigures.PaymentKind.WriteOff => "Written off".Translate(),
+            ContactFigures.PaymentKind.CreditNote => "Credit note".Translate(),
+            ContactFigures.PaymentKind.Refund => "Refund".Translate(),
+            _ => ContactsText.First(payment.PaymentMethodLabel, payment.PaymentMethod) ?? "Payment".Translate()
         };
         return new ContactRow
         {
@@ -181,7 +182,7 @@ public sealed class CustomerViewModel : ContactDetailViewModel
         var sales = ContactFigures.SalesTo(books, Id).OrderByDescending(t => t.Date).ToList();
         rows.AddRange(sales.Take(Math.Max(0, MaxRows - rows.Count)).Select(t => TransactionRow(t, today)));
         return rows.Count == 0 ? null : new DetailSection(ContactsText.SectionSales, rows,
-            sales.Count > rows.Count(r => r.Pending is null) ? $"Showing {rows.Count(r => r.Pending is null)} of {sales.Count} sales" : null);
+            sales.Count > rows.Count(r => r.Pending is null) ? "Showing {0} of {1} sales".TranslateFormat(rows.Count(r => r.Pending is null), sales.Count) : null);
     }
 
     private static string? Different(string? value, string other) =>

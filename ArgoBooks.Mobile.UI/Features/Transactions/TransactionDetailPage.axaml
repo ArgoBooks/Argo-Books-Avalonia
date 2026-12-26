@@ -1,4 +1,5 @@
 <m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:m="https://argorobots.com/mobile"
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Transactions"
@@ -41,7 +42,7 @@
   <m:DetailPage.Footer>
     <!-- Discard takes only its own width so a long primary label fits on a narrow phone. -->
     <Grid x:Name="FooterBar" ColumnDefinitions="Auto,*" ColumnSpacing="12">
-      <Button Theme="{StaticResource OutlineButton}" Content="Discard" Command="{Binding DiscardCommand}" HorizontalAlignment="Stretch"
+      <Button Theme="{StaticResource OutlineButton}" Content="{loc:Loc 'Discard'}" Command="{Binding DiscardCommand}" HorizontalAlignment="Stretch"
               IsVisible="{Binding CanDiscard}" Grid.ColumnSpan="{Binding DiscardSpan}" />
       <Button Theme="{StaticResource PrimaryButton}" Content="{Binding PrimaryText}" Command="{Binding PrimaryCommand}" HorizontalAlignment="Stretch"
               IsVisible="{Binding ShowPrimary}" Grid.Column="{Binding PrimaryColumn}" Grid.ColumnSpan="{Binding PrimarySpan}" />
@@ -50,8 +51,8 @@
 
   <Panel Margin="16,4,16,0">
     <StackPanel IsVisible="{Binding ShowLoading}" Margin="0,48,0,0">
-      <m:EmptyState Icon="{x:Static m:Icons.Sync}" Title="Your books are on their way"
-                    Message="Keep Argo Books open on your computer for a moment." />
+      <m:EmptyState Icon="{x:Static m:Icons.Sync}" Title="{loc:Loc 'Your books are on their way'}"
+                    Message="{loc:Loc 'Keep Argo Books open on your computer for a moment.'}" />
     </StackPanel>
 
     <StackPanel IsVisible="{Binding ShowMissing}" Margin="0,48,0,0">
@@ -227,14 +228,14 @@
                          IsVisible="{Binding ReceiptMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
           </Grid>
-          <Button Theme="{StaticResource TonalButton}" m:ButtonAssist.Icon="{x:Static m:Icons.PhotoCamera}" Content="Attach a receipt"
+          <Button Theme="{StaticResource TonalButton}" m:ButtonAssist.Icon="{x:Static m:Icons.PhotoCamera}" Content="{loc:Loc 'Attach a receipt'}"
                   HorizontalAlignment="Stretch" Command="{Binding AttachCommand}" IsVisible="{Binding CanAttach}" />
         </StackPanel>
       </Border>
 
       <Border Classes="card" IsVisible="{Binding HasNotes}">
         <StackPanel Spacing="4">
-          <TextBlock Classes="caption semibold secondary" Text="Notes" />
+          <TextBlock Classes="caption semibold secondary" Text="{loc:Loc 'Notes'}" />
           <TextBlock Classes="body" Text="{Binding Notes}" TextWrapping="Wrap" />
         </StackPanel>
       </Border>

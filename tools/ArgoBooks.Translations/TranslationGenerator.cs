@@ -193,6 +193,27 @@ public partial class TranslationGenerator
             }
         }
 
+        // The phone app asks for every label it translates by name, so only those calls are read there.
+        var phoneDirectory = Path.Combine(Path.GetDirectoryName(sourceDirectory) ?? sourceDirectory, "ArgoBooks.Mobile.UI");
+        if (Directory.Exists(phoneDirectory))
+        {
+            ReportProgress("Scanning ArgoBooks.Mobile.UI...", 0, 0);
+            foreach (var file in Directory.GetFiles(phoneDirectory, "*.axaml", SearchOption.AllDirectories))
+                CollectFromAxamlFile(file, PhoneStrings);
+            foreach (var file in Directory.GetFiles(phoneDirectory, "*.cs", SearchOption.AllDirectories))
+                CollectRequestedFromCsFile(file, PhoneStrings);
+
+            // The phone engine's messages, which the phone shows, live in ArgoBooks.Shared.
+            var sharedDirectory = Path.Combine(Path.GetDirectoryName(sourceDirectory) ?? sourceDirectory, "ArgoBooks.Shared");
+            if (Directory.Exists(sharedDirectory))
+            {
+                foreach (var file in Directory.GetFiles(sharedDirectory, "*.cs", SearchOption.AllDirectories))
+                    CollectRequestedFromCsFile(file, PhoneStrings);
+            }
+            foreach (var (key, text) in PhoneStrings)
+                AddString(strings, text);
+        }
+
         // Fetch plan feature strings from the pricing API so they get translated
         FetchPlanStrings(strings);
 
@@ -285,6 +306,28 @@ public partial class TranslationGenerator
 
                 AddString(strings, text);
             }
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogWarning($"Error scanning {filePath}: {ex.Message}");
+        }
+    }
+
+    /// <summary>The phone app's labels by key, a part of the strings collected, which the phone's own language files hold.</summary>
+    public Dictionary<string, string> PhoneStrings { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Collects only the strings a C# file hands to Translate or TranslateFormat.</summary>
+    private void CollectRequestedFromCsFile(string filePath, Dictionary<string, string> strings)
+    {
+        try
+        {
+            var content = LineCommentRegex().Replace(File.ReadAllText(filePath), "");
+            foreach (Match match in StringTranslateRegex().Matches(content))
+                AddString(strings, match.Groups[1].Value);
+            foreach (Match match in StringTranslateFormatRegex().Matches(content))
+                AddString(strings, match.Groups[1].Value);
+            foreach (Match match in TranslateWithArgRegex().Matches(content))
+                AddString(strings, match.Groups[1].Value);
         }
         catch (Exception ex)
         {
@@ -542,7 +585,9 @@ public partial class TranslationGenerator
                     case '"': sb.Append('"'); i++; continue;
                     case '\'': sb.Append('\''); i++; continue;
                     case '0': sb.Append('\0'); i++; continue;
-                    // Other escapes (\\u####, \\x##, etc.) are uncommon in user-facing
+                    case 'u' when i + 5 < source.Length && int.TryParse(source.AsSpan(i + 2, 4), System.Globalization.NumberStyles.HexNumber, null, out var code):
+                        sb.Append((char)code); i += 5; continue;
+                    // Other escapes (\\x##, etc.) are uncommon in user-facing
                     // strings; pass them through untouched rather than risk mis-interpreting.
                 }
             }

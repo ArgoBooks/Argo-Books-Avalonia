@@ -12,6 +12,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Capture.Flow;
 
@@ -110,13 +111,13 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
     [NotifyPropertyChangedFor(nameof(CanCombine), nameof(ImportTitle))]
     public partial IReadOnlyList<string> ImportFiles { get; set; } = [];
 
-    public IReadOnlyList<string> ImportModes { get; } = ["Separate receipts", "Pages of one receipt"];
+    public IReadOnlyList<string> ImportModes { get; } = ["Separate receipts".Translate(), "Pages of one receipt".Translate()];
 
     public bool CanCombine => ImportFiles.Count > 1 && ImportFiles.All(f => !ReadingCopy.IsPdf(f));
 
-    public string ImportTitle => ImportFiles.Count == 1 ? "1 file to add" : $"{ImportFiles.Count} files to add";
+    public string ImportTitle => StringExtensions.Plural(ImportFiles.Count, "1 file to add".Translate(), "{0} files to add".Translate());
 
-    public string CompanyLine => $"Goes into {CompanyName}";
+    public string CompanyLine => "Goes into {0}".TranslateFormat(CompanyName);
 
     public IReadOnlyList<string> Queue => _queue;
 
@@ -126,9 +127,9 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
     {
         CaptureStage.Review => Editor?.Title ?? Strings.ReviewReceipt,
         CaptureStage.Attach => Strings.AttachReceipt,
-        CaptureStage.ImportChoice => "Add receipts",
-        CaptureStage.Unavailable or CaptureStage.Starting => "Scan",
-        _ => _queue.Count > 1 ? Strings.QueuePosition(_index + 1, _queue.Count) : "Receipt"
+        CaptureStage.ImportChoice => "Add receipts".Translate(),
+        CaptureStage.Unavailable or CaptureStage.Starting => "Scan".Translate(),
+        _ => _queue.Count > 1 ? Strings.QueuePosition(_index + 1, _queue.Count) : "Receipt".Translate()
     };
 
     public bool IsWorking => Stage is CaptureStage.Starting or CaptureStage.Reading;
@@ -147,8 +148,8 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
         CaptureStage.NotAReceipt => Strings.NotAReceiptTitle,
         CaptureStage.TryAgain => Strings.SlowTitle,
         CaptureStage.Unavailable => _scannerProblem is null ? Strings.UnavailableTitle : Strings.ScannerProblemTitle,
-        CaptureStage.Locked => "This PDF is locked",
-        CaptureStage.Nothing => "Nothing to add",
+        CaptureStage.Locked => "This PDF is locked".Translate(),
+        CaptureStage.Nothing => "Nothing to add".Translate(),
         CaptureStage.Reading => Strings.Reading,
         _ => null
     };

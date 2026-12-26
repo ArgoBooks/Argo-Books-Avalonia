@@ -1,17 +1,18 @@
 <m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:m="https://argorobots.com/mobile"
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
               x:Class="ArgoBooks.Mobile.UI.Features.Insights.TripDetailPage"
               x:DataType="local:TripDetailViewModel" RefreshCommand="{Binding RefreshCommand}"
-              Title="Trip">
+              Title="{loc:Loc 'Trip'}">
   <StackPanel Margin="16,4,16,0" Spacing="12">
     <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
               Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
-                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
-    <m:EmptyState Icon="{x:Static m:Icons.DirectionsCar}" Title="This trip isn't in your books"
-                  Message="It may have been removed on your computer." Margin="0,64,0,0" IsVisible="{Binding ShowMissing}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="{loc:Loc 'Your books are on their way'}"
+                  Message="{loc:Loc 'Keep Argo Books open on your computer for a moment.'}" Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+    <m:EmptyState Icon="{x:Static m:Icons.DirectionsCar}" Title="{loc:Loc 'This trip isn','t in your books'}"
+                  Message="{loc:Loc 'It may have been removed on your computer.'}" Margin="0,64,0,0" IsVisible="{Binding ShowMissing}" />
 
     <StackPanel Spacing="12" IsVisible="{Binding Found}">
       <StackPanel Spacing="4" Margin="0,4,0,12">
@@ -45,7 +46,7 @@
         </ItemsControl>
       </m:ListCard>
 
-      <Button Theme="{StaticResource TonalButton}" Content="Edit trip" HorizontalAlignment="Stretch" Command="{Binding EditCommand}"
+      <Button Theme="{StaticResource TonalButton}" Content="{loc:Loc 'Edit trip'}" HorizontalAlignment="Stretch" Command="{Binding EditCommand}"
               m:ButtonAssist.Icon="{x:Static m:Icons.Edit}" IsVisible="{Binding CanEdit}" Margin="0,4,0,0" />
 
       <DockPanel Margin="4,8,4,0">

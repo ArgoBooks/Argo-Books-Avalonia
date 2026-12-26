@@ -4,6 +4,7 @@ using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Contacts;
 
@@ -20,11 +21,11 @@ public sealed class QuotesViewModel : ContactListViewModel
     {
         Start(
         [
-            (DraftChip, "Draft", "status"),
-            (SentChip, "Sent", "status"),
-            (AcceptedChip, "Accepted", "status"),
-            (DeclinedChip, "Declined", "status"),
-            (ExpiredChip, "Expired", "status")
+            (DraftChip, "Draft".Translate(), "status"),
+            (SentChip, "Sent".Translate(), "status"),
+            (AcceptedChip, "Accepted".Translate(), "status"),
+            (DeclinedChip, "Declined".Translate(), "status"),
+            (ExpiredChip, "Expired".Translate(), "status")
         ]);
     }
 
@@ -67,8 +68,8 @@ public sealed class QuotesViewModel : ContactListViewModel
         var rows = quotes.Select(q => Row(q, books, today)).ToList();
 
         var worth = quotes.Where(q => !q.Pending).Sum(q => q.Total);
-        var count = ContactsText.Count(rows.Count, "quote", "quotes");
-        var summary = worth > 0 ? $"{count} · {Money.Display(worth)} in all" : count;
+        var count = ContactsText.Count(rows.Count, "1 quote".Translate(), "{0} quotes".Translate());
+        var summary = worth > 0 ? "{0} · {1} in all".TranslateFormat(count, Money.Display(worth)) : count;
         return new ContactListResult(rows, books.Lists.Quotes.Count, summary);
     }
 
@@ -80,12 +81,12 @@ public sealed class QuotesViewModel : ContactListViewModel
             var days = quote.ValidUntil.DayNumber - today.DayNumber;
             return days switch
             {
-                0 => "Valid until today",
-                1 => "Valid until tomorrow",
-                _ => "Valid until " + ContactsText.Day(quote.ValidUntil, today)
+                0 => "Valid until today".Translate(),
+                1 => "Valid until tomorrow".Translate(),
+                _ => "Valid until {0}".TranslateFormat(ContactsText.Day(quote.ValidUntil, today))
             };
         }
-        return "Issued " + ContactsText.Day(quote.IssueDate, today);
+        return "Issued {0}".TranslateFormat(ContactsText.Day(quote.IssueDate, today));
     }
 
     private static ContactRow Row(SnapQuote quote, PhoneSnapshot books, DateOnly today)

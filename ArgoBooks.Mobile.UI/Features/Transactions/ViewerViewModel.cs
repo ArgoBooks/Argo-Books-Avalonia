@@ -1,6 +1,7 @@
 using ArgoBooks.Mobile.UI.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Transactions;
 
@@ -87,7 +88,7 @@ public sealed partial class ViewerViewModel : ObservableObject
     private void Update()
     {
         Current = Paths.Count == 0 ? null : Paths[Index];
-        CountText = Paths.Count > 1 ? $"{Index + 1} of {Paths.Count}" : string.Empty;
+        CountText = Paths.Count > 1 ? "{0} of {1}".TranslateFormat(Index + 1, Paths.Count) : string.Empty;
         IsImage = Current is not null && ReceiptPhotos.IsImage(Current);
         FileName = Current is null ? string.Empty : Path.GetFileName(Current);
         PreviousCommand.NotifyCanExecuteChanged();

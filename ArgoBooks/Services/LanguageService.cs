@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ArgoBooks.Core.Models.Telemetry;
@@ -6,6 +5,7 @@ using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Data;
 using ArgoBooks.Helpers;
+using ArgoBooks.Shared.Localization;
 
 namespace ArgoBooks.Services;
 
@@ -74,12 +74,6 @@ public partial class LanguageService
     /// Event raised when translations are being downloaded.
     /// </summary>
     public event EventHandler<TranslationProgressEventArgs>? TranslationProgress;
-
-    /// <summary>
-    /// Regex for extracting string key from text.
-    /// </summary>
-    [GeneratedRegex(@"[^\w{}]")]
-    private static partial Regex NonWordCharactersRegex();
 
     /// <summary>
     /// Private constructor for singleton pattern.
@@ -460,156 +454,36 @@ public partial class LanguageService
         if (string.IsNullOrEmpty(text))
             return text;
 
-        var decoded = DecodeHtmlEntities(text);
+        var decoded = TranslationText.DecodeHtmlEntities(text);
 
         // English shows the caller's own text, since several spellings of a label share one key.
         if (CurrentIsoCode == "en")
             return decoded;
 
-        // Look up in translation cache
-        var key = GetStringKey(text);
-        var result = GetCachedTranslationByKey(CurrentIsoCode, key);
+        EnsureLanguageLoaded(CurrentIsoCode);
+        var result = TranslationText.Find(text, CurrentIsoCode, _currentLanguageCache, _englishCache);
 
         // Log missing translations to console
         if (result == null)
         {
             if (text.Length < 100)
-                Console.WriteLine($"[TRANSLATE] Missing: '{decoded}' (key: {key}) for {CurrentIsoCode}");
+                Console.WriteLine($"[TRANSLATE] Missing: '{decoded}' (key: {GetStringKey(text)}) for {CurrentIsoCode}");
             return decoded;
         }
 
-        return _englishCache.TryGetValue(key, out var source) && DecodeHtmlEntities(source) is var english && english != decoded
-            ? MatchVariant(result, english, decoded, CurrentIsoCode)
-            : result;
+        return result;
     }
 
     /// <summary>Fits a translation to another spelling of its label that shares the key, keeping the caller's marks and capitals.</summary>
-    public static string MatchVariant(string translation, string english, string text, string isoCode)
-    {
-        var (textPrefix, textCore, textSuffix) = SplitMarks(text);
-        var (englishPrefix, englishCore, englishSuffix) = SplitMarks(english);
-
-        if (!SameWords(textCore, englishCore))
-            return text;
-        if (textCore.Length == 0 || englishCore.Length == 0)
-            return translation;
-
-        var marksDiffer = textPrefix != englishPrefix || textSuffix != englishSuffix;
-        var body = marksDiffer ? SplitMarks(translation).Core : translation;
-        if (body.Length == 0)
-            return translation;
-
-        if (IsAllCaps(textCore) && !IsAllCaps(englishCore))
-            body = body.ToUpper(CultureFor(isoCode));
-        else if (char.IsLower(textCore[0]) && char.IsUpper(englishCore[0]) && char.IsUpper(body[0]) && !NounCapitalLanguages.Contains(isoCode))
-            body = char.ToLower(body[0], CultureFor(isoCode)) + body[1..];
-        else if (char.IsUpper(textCore[0]) && char.IsLower(englishCore[0]) && char.IsLower(body[0]))
-            body = char.ToUpper(body[0], CultureFor(isoCode)) + body[1..];
-
-        return marksDiffer ? textPrefix + body + textSuffix : body;
-    }
-
-    /// <summary>Languages that write every noun with a capital, where lowering the first letter would be a spelling mistake.</summary>
-    private static readonly HashSet<string> NounCapitalLanguages = new(StringComparer.OrdinalIgnoreCase) { "de", "lb" };
-
-    /// <summary>Splits off the marks before and after a label's words, such as "← ", "(", "...", " #", "?" or " ($)".</summary>
-    private static (string Prefix, string Core, string Suffix) SplitMarks(string text)
-    {
-        var start = 0;
-        while (start < text.Length && !char.IsLetterOrDigit(text[start]) && text[start] != '{')
-            start++;
-
-        var end = text.Length;
-        while (end > start && !char.IsLetterOrDigit(text[end - 1]) && text[end - 1] != '}')
-            end--;
-
-        return (text[..start], text[start..end], text[end..]);
-    }
-
-    private static bool SameWords(string a, string b) =>
-        a.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).SequenceEqual(b.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant));
-
-    private static bool IsAllCaps(string text) =>
-        text.Any(char.IsLetter) && !text.Any(char.IsLower);
-
-    private static CultureInfo CultureFor(string isoCode)
-    {
-        try { return CultureInfo.GetCultureInfo(isoCode); }
-        catch (CultureNotFoundException) { return CultureInfo.InvariantCulture; }
-    }
-
-    /// <summary>
-    /// Gets a cached translation by key directly.
-    /// </summary>
-    private string? GetCachedTranslationByKey(string isoCode, string key)
-    {
-        if (isoCode == "en")
-        {
-            if (_englishCache.TryGetValue(key, out var cachedTranslation))
-            {
-                return DecodeHtmlEntities(cachedTranslation);
-            }
-        }
-        else
-        {
-            EnsureLanguageLoaded(isoCode);
-            if (_currentLanguageCache.TryGetValue(key, out var cachedTranslation))
-            {
-                return DecodeHtmlEntities(cachedTranslation);
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// Decodes common HTML/XML entities that may come from XAML markup extensions.
-    /// </summary>
-    private static string DecodeHtmlEntities(string text)
-    {
-        if (string.IsNullOrEmpty(text) || !text.Contains('&'))
-            return text;
-
-        return text
-            .Replace("&amp;", "&")
-            .Replace("&lt;", "<")
-            .Replace("&gt;", ">")
-            .Replace("&quot;", "\"")
-            .Replace("&apos;", "'");
-    }
+    public static string MatchVariant(string translation, string english, string text, string isoCode) =>
+        TranslationText.MatchVariant(translation, english, text, isoCode);
 
     /// <summary>
     /// Gets a unique key for a string using text content.
     /// </summary>
     /// <param name="text">The text to generate a key for.</param>
     /// <returns>A unique key for the string.</returns>
-    public static string GetStringKey(string text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-            return "";
-
-        // Decode HTML/XML entities that may not be decoded by XAML parser in markup extensions
-        var decodedText = text
-            .Replace("&amp;", "&")
-            .Replace("&lt;", "<")
-            .Replace("&gt;", ">")
-            .Replace("&quot;", "\"")
-            .Replace("&apos;", "'");
-
-        // Replace & with "amp" to match server-side key generation
-        var processedText = decodedText.ToLowerInvariant().Replace("&", "amp");
-
-        // Remove non-word characters (except placeholders like {0})
-        var cleanText = NonWordCharactersRegex().Replace(processedText, "");
-
-        // Limit length to avoid extremely long keys
-        if (cleanText.Length > 50)
-        {
-            cleanText = cleanText[..50];
-        }
-
-        return $"str_{cleanText}";
-    }
+    public static string GetStringKey(string text) => TranslationText.GetStringKey(text);
 
 }
 

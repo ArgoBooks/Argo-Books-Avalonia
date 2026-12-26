@@ -1,6 +1,7 @@
 using ArgoBooks.Mobile.UI.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Transactions;
 
@@ -99,20 +100,20 @@ public sealed partial class FiltersSheetModel : ObservableObject
         _today = today;
         Staged = current;
 
-        Period = new FilterChipGroup("Period", Periods.Key(PeriodChoice.AllTime));
+        Period = new FilterChipGroup("Period".Translate(), Periods.Key(PeriodChoice.AllTime));
         foreach (var choice in Periods.Choices)
             Period.Add(Periods.Key(choice), Periods.Label(choice));
         CustomOption = Period.Add(CustomKey, CustomLabel(current));
         Period.Select(Periods.Key(current.Period));
 
-        Category = new FilterChipGroup("Category", AnyKey);
-        Category.Add(AnyKey, "All categories");
+        Category = new FilterChipGroup("Category".Translate(), AnyKey);
+        Category.Add(AnyKey, "All categories".Translate());
         foreach (var (key, label) in categories)
             Category.Add(key, label);
         Category.Select(current.Category ?? AnyKey);
 
-        Method = new FilterChipGroup("Payment method", AnyKey);
-        Method.Add(AnyKey, "All payment methods");
+        Method = new FilterChipGroup("Payment method".Translate(), AnyKey);
+        Method.Add(AnyKey, "All payment methods".Translate());
         foreach (var (key, label) in methods)
             Method.Add(key, label);
         Method.Select(current.PaymentMethod ?? AnyKey);
@@ -188,7 +189,7 @@ public sealed partial class FiltersSheetModel : ObservableObject
     }
 
     private string CustomLabel(TransactionFilter filter) =>
-        filter.Period == PeriodChoice.Custom && filter.Custom is { } range ? Periods.RangeText(range, _today) : "Custom dates";
+        filter.Period == PeriodChoice.Custom && filter.Custom is { } range ? Periods.RangeText(range, _today) : "Custom dates".Translate();
 
     private void Restage()
     {
@@ -206,7 +207,7 @@ public sealed partial class FiltersSheetModel : ObservableObject
     private void Recount()
     {
         Matches = _count(Staged);
-        ShowText = Matches == 0 ? "Nothing to show" : "Show " + TransactionList.Plural(Matches, "transaction", "transactions");
+        ShowText = Matches == 0 ? "Nothing to show" : (Matches == 1 ? "Show 1 transaction".Translate() : "Show {0} transactions".TranslateFormat(Matches.ToString("N0", PhoneLanguage.Culture)));
         CanShow = Matches > 0;
         CanClear = Staged.HasFilters;
     }
@@ -335,14 +336,14 @@ public sealed partial class RangeSheetModel : ObservableObject
     {
         MonthTitle = DateText.Month(Month);
         var range = Range;
-        FromText = From is { } from ? DateText.Short(from, Today) : "Pick a day";
-        ToText = To is { } to ? DateText.Short(to, Today) : From is null ? "Pick a day" : "Pick the last day";
+        FromText = From is { } from ? DateText.Short(from, Today) : "Pick a day".Translate();
+        ToText = To is { } to ? DateText.Short(to, Today) : From is null ? "Pick a day".Translate() : "Pick the last day".Translate();
         PickingEnd = From is not null && To is null;
         var count = range is { } r ? _count(r) : 0;
         CanShow = range is not null && count > 0;
-        ShowText = range is null ? "Pick the first day"
-            : count == 0 ? "Nothing on these days"
-            : "Show " + TransactionList.Plural(count, "transaction", "transactions");
+        ShowText = range is null ? "Pick the first day".Translate()
+            : count == 0 ? "Nothing on these days".Translate()
+            : count == 1 ? "Show 1 transaction".Translate() : "Show {0} transactions".TranslateFormat(count.ToString("N0", PhoneLanguage.Culture));
 
         var offset = WeekStartsMonday ? ((int)Month.DayOfWeek + 6) % 7 : (int)Month.DayOfWeek;
         var first = Month.AddDays(-offset);

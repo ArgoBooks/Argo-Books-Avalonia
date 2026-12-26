@@ -6,6 +6,7 @@ using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Contacts;
 
@@ -109,7 +110,7 @@ public abstract partial class ContactListViewModel : ContactsViewModel
     public string ClearText => HasCheckedChips ? ContactsText.ClearFilters : ContactsText.ClearSearch;
 
     /// <summary>"Nothing matches these filters", or "Nothing matches “zebra”" when only the search narrows the list.</summary>
-    public string FilteredText => HasCheckedChips || string.IsNullOrWhiteSpace(Search) ? ContactsText.FilteredTitle : $"Nothing matches \u201C{Search.Trim()}\u201D";
+    public string FilteredText => HasCheckedChips || string.IsNullOrWhiteSpace(Search) ? ContactsText.FilteredTitle : "Nothing matches \u201C{0}\u201D".TranslateFormat(Search.Trim());
 
     /// <summary>Sets the chips and sort choices, then builds the first rows; derived constructors call it last.</summary>
     protected void Start(IEnumerable<(string Key, string Text, string Group)> chips, IReadOnlyList<string>? sortOptions = null)

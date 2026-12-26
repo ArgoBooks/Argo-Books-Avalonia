@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="https://argorobots.com/mobile"
              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Transactions"
@@ -36,13 +37,13 @@
     <Grid ColumnDefinitions="*,12,*">
       <Border Classes="end" Classes.active="{Binding !PickingEnd}">
         <StackPanel Spacing="2">
-          <TextBlock Classes="caption semibold secondary" Text="From" />
+          <TextBlock Classes="caption semibold secondary" Text="{loc:Loc 'From'}" />
           <TextBlock Classes="body-strong" Text="{Binding FromText}" />
         </StackPanel>
       </Border>
       <Border Grid.Column="2" Classes="end" Classes.active="{Binding PickingEnd}">
         <StackPanel Spacing="2">
-          <TextBlock Classes="caption semibold secondary" Text="To" />
+          <TextBlock Classes="caption semibold secondary" Text="{loc:Loc 'To'}" />
           <TextBlock Classes="body-strong" Text="{Binding ToText}" />
         </StackPanel>
       </Border>

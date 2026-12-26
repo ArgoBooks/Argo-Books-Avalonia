@@ -7,6 +7,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Insights;
 
@@ -35,7 +36,7 @@ public sealed partial class NewTripViewModel : InsightsViewModel
         Rebuild();
     }
 
-    public string Title => _editing is null ? "Log a trip" : "Edit trip";
+    public string Title => _editing is null ? "Log a trip".Translate() : "Edit trip".Translate();
 
     [ObservableProperty]
     public partial DateOnly Date { get; set; }
@@ -98,9 +99,9 @@ public sealed partial class NewTripViewModel : InsightsViewModel
     /// <summary>Why the last press of Save didn't save, beside the button, from the same checks as the messages under each field.</summary>
     public string? SaveBlockedText => WhereToMessage ?? PurposeMessage ?? DistanceMessage ?? Problem;
 
-    public static string DistanceLabel => "Distance" + Strings.RequiredMark;
+    public static string DistanceLabel => "Distance".Translate() + Strings.RequiredMark;
 
-    public static string DistancePrompt => "Tap to enter the distance" + Strings.RequiredMark;
+    public static string DistancePrompt => "Tap to enter the distance".Translate() + Strings.RequiredMark;
 
     public string DateLabel => InsightsFormat.FieldDate(Date);
 
@@ -148,9 +149,9 @@ public sealed partial class NewTripViewModel : InsightsViewModel
     /// <summary>The messages for a trip, each saying what to do, or nulls when it can be saved.</summary>
     public static (string? WhereTo, string? Purpose, string? Distance) Validate(string? whereTo, string? purpose, decimal distance) =>
     (
-        string.IsNullOrWhiteSpace(whereTo) ? "Enter where you went." : null,
-        string.IsNullOrWhiteSpace(purpose) ? "Enter what the trip was for." : null,
-        Math.Round(distance, 1, MidpointRounding.AwayFromZero) <= 0 ? "Enter a distance above zero." : null
+        string.IsNullOrWhiteSpace(whereTo) ? "Enter where you went.".Translate() : null,
+        string.IsNullOrWhiteSpace(purpose) ? "Enter what the trip was for.".Translate() : null,
+        Math.Round(distance, 1, MidpointRounding.AwayFromZero) <= 0 ? "Enter a distance above zero.".Translate() : null
     );
 
     /// <summary>The trip as the computer takes it: trimmed words and the distance to one decimal place, as the computer keeps it.</summary>
@@ -180,7 +181,7 @@ public sealed partial class NewTripViewModel : InsightsViewModel
     private async Task PickDateAsync()
     {
         var today = DateText.Today;
-        if (await DateSheet.PickAsync("Date", Date, today, today) is { } day)
+        if (await DateSheet.PickAsync("Date".Translate(), Date, today, today) is { } day)
             Date = day;
     }
 
@@ -202,7 +203,7 @@ public sealed partial class NewTripViewModel : InsightsViewModel
             .ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(c => new Choice(c.Id, c.Name, CarKindText(c, c.Id == main?.Id)))
             .ToList();
-        if (await ChoiceSheet.PickAsync("Car", choices, CarId ?? main?.Id) is { } picked)
+        if (await ChoiceSheet.PickAsync("Car".Translate(), choices, CarId ?? main?.Id) is { } picked)
             CarId = picked == main?.Id && CarId is null ? null : picked;
     }
 
@@ -217,7 +218,7 @@ public sealed partial class NewTripViewModel : InsightsViewModel
             return;
         if (Books is not { } books)
         {
-            Problem = "Pair this phone with a company first.";
+            Problem = "Pair this phone with a company first.".Translate();
             return;
         }
 
@@ -254,7 +255,7 @@ public sealed partial class NewTripViewModel : InsightsViewModel
     {
         // Without the app around it (tests, the renderer) there is nobody to ask, so the trip is let go.
         if (IsDirty && MobileApp.HasRoot
-            && !await ConfirmSheet.AskAsync(new ConfirmRequest("Discard this trip?", "What you entered here won't be kept.", "Discard") { CancelText = "Keep editing" }))
+            && !await ConfirmSheet.AskAsync(new ConfirmRequest("Discard this trip?".Translate(), "What you entered here won't be kept.".Translate(), "Discard".Translate()) { CancelText = "Keep editing".Translate() }))
             return;
         _changed = false;
         if (MobileApp.HasRoot)
@@ -262,16 +263,16 @@ public sealed partial class NewTripViewModel : InsightsViewModel
     }
 
     private string SavedText(IBooks books) =>
-        !books.Supports(PhoneOpKinds.TripAdd) ? "Trip saved. It waits on this phone until your computer is updated."
-            : books.Status.Online ? "Trip saved. It goes to your computer next."
-            : "Trip saved. It sends when you're back online.";
+        !books.Supports(PhoneOpKinds.TripAdd) ? "Trip saved. It waits on this phone until your computer is updated.".Translate()
+            : books.Status.Online ? "Trip saved. It goes to your computer next.".Translate()
+            : "Trip saved. It sends when you're back online.".Translate();
 
     private static string CarKindText(SnapCar car, bool isMain)
     {
         var kind = string.Equals(car.Kind, "Personal", StringComparison.OrdinalIgnoreCase)
-            ? string.IsNullOrWhiteSpace(car.OwnerName) ? "Personal car" : $"{car.OwnerName}'s own car"
-            : "Business car";
-        return isMain ? kind + " · Your main car" : kind;
+            ? string.IsNullOrWhiteSpace(car.OwnerName) ? "Personal car".Translate() : "{0}'s own car".TranslateFormat(car.OwnerName)
+            : "Business car".Translate();
+        return isMain ? "{0} · Your main car".TranslateFormat(kind) : kind;
     }
 
     private void Rebuild()
@@ -283,7 +284,7 @@ public sealed partial class NewTripViewModel : InsightsViewModel
         if (books is not null)
         {
             var car = string.IsNullOrEmpty(CarId) ? MileageViewModel.MainCar(books) : books.Lists.Cars.FirstOrDefault(c => c.Id == CarId);
-            CarText = car?.Name ?? "My car";
+            CarText = car?.Name ?? "My car".Translate();
             PurposeSuggestions = books.Lists.Trips
                 .Where(t => !string.IsNullOrWhiteSpace(t.Purpose))
                 .GroupBy(t => t.Purpose.Trim(), StringComparer.CurrentCultureIgnoreCase)
@@ -294,10 +295,10 @@ public sealed partial class NewTripViewModel : InsightsViewModel
                 .ToList();
         }
         UpdateNote = Books is { } b && books is not null && !b.Supports(PhoneOpKinds.TripAdd)
-            ? "Update Argo Books on your computer so it can add trips from this phone. Trips wait here until then."
+            ? "Update Argo Books on your computer so it can add trips from this phone. Trips wait here until then.".Translate()
             : null;
         LockedNote = _editing is { CanEdit: false } && Books?.FindPending(_editing.Id) is { CanEdit: false }
-            ? "This trip is already on its way to your computer, so it can't be changed here."
+            ? "This trip is already on its way to your computer, so it can't be changed here.".Translate()
             : null;
         OnPropertyChanged(nameof(CanSave));
     }

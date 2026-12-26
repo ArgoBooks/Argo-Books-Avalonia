@@ -1,4 +1,5 @@
 using ArgoBooks.Mobile.UI.Platform;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.More;
 
@@ -46,9 +47,9 @@ public sealed class PhoneSettings(IPreferences preferences)
     /// <summary>The words after "Lock after": "Immediately", "1 minute", "5 minutes" or "15 minutes".</summary>
     public static string LockAfterText(int seconds) => seconds switch
     {
-        0 => "Immediately",
-        60 => "1 minute",
-        300 => "5 minutes",
-        _ => "15 minutes"
+        0 => "Immediately".Translate(),
+        60 => "1 minute".Translate(),
+        300 => "5 minutes".Translate(),
+        _ => "15 minutes".Translate()
     };
 }

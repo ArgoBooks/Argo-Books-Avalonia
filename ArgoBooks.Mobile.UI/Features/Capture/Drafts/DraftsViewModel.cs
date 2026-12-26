@@ -8,6 +8,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Capture.Drafts;
 
@@ -59,7 +60,7 @@ public sealed partial class DraftsViewModel : BooksViewModel
 
     public bool IsEmpty => Rows.Count == 0;
 
-    public string CountText => Rows.Count == 1 ? "1 receipt" : $"{Rows.Count} receipts";
+    public string CountText => StringExtensions.Plural(Rows.Count, "1 receipt".Translate(), "{0} receipts".Translate());
 
     protected override void OnBooksChanged() => Load();
 

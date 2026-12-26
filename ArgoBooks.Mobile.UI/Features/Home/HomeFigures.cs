@@ -5,6 +5,7 @@ using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Home;
 
@@ -53,7 +54,7 @@ public sealed record QuickAction(string Key, string Text, string Route);
 /// <summary>One choice in the period sheet.</summary>
 public sealed record PeriodRow(string Key, string Title, string Range, decimal NetProfit, bool IsSelected)
 {
-    public string ProfitWord => NetProfit < 0 ? "Loss" : "Profit";
+    public string ProfitWord => NetProfit < 0 ? "Loss".Translate() : "Profit".Translate();
 }
 
 /// <summary>One company in the switcher.</summary>
@@ -96,9 +97,9 @@ public static class HomeFigures
             return null;
         var change = new PercentChange((decimal)Math.Clamp(value, -1_000_000d, 1_000_000d));
         if (change.IsSteady)
-            return new Delta(longWords ? "About the same as " + previous : "About the same", DeltaTone.Neutral, null);
+            return new Delta(longWords ? "About the same as {0}".TranslateFormat(previous) : "About the same".Translate(), DeltaTone.Neutral, null);
         var up = value > 0;
-        return new Delta($"{change.Text} vs {previous}", up == upIsGood ? DeltaTone.Good : DeltaTone.NotGood, up);
+        return new Delta("{0} vs {1}".TranslateFormat(change.Text, previous), up == upIsGood ? DeltaTone.Good : DeltaTone.NotGood, up);
     }
 
     public static HeroFigures Hero(SnapPeriod period)
@@ -123,9 +124,9 @@ public static class HomeFigures
     {
         var owed = books.Figures.Receivables;
         Delta? open = owed.OverdueCount == 0 && owed.OutstandingCount > 0
-            ? new Delta(HomeText.Count(owed.OutstandingCount, "invoice open", "invoices open"), DeltaTone.Neutral, null)
+            ? new Delta(HomeText.Count(owed.OutstandingCount, "1 invoice open".Translate(), "{0} invoices open".Translate()), DeltaTone.Neutral, null)
             : null;
-        return new KpiFigures(owed.Outstanding, null, open, null, owed.OverdueCount > 0 ? owed.OverdueCount.ToString(CultureInfo.InvariantCulture) + " overdue" : null);
+        return new KpiFigures(owed.Outstanding, null, open, null, owed.OverdueCount > 0 ? "{0} overdue".TranslateFormat(owed.OverdueCount.ToString(CultureInfo.InvariantCulture)) : null);
     }
 
     public static KpiFigures Margin(PhoneSnapshot books, SnapPeriod period)
@@ -188,17 +189,17 @@ public static class HomeFigures
             var things = HomeText.Things(toSend);
             string? detail = null;
             if (!status.Online)
-                detail = toSend.Count == 1 ? "It sends when you're back online." : "They send when you're back online.";
+                detail = toSend.Count == 1 ? "It sends when you're back online.".Translate() : "They send when you're back online.".Translate();
             else if (sent.Count > 0)
-                detail = HomeText.Things(sent) + " sent, waiting for your computer.";
-            return new OutboxFigures(sending ? "Sending " + things : things + " waiting to send", detail, status.Online, sending, false);
+                detail = "{0} sent, waiting for your computer.".TranslateFormat(HomeText.Things(sent));
+            return new OutboxFigures(sending ? "Sending {0}".TranslateFormat(things) : "{0} waiting to send".TranslateFormat(things), detail, status.Online, sending, false);
         }
         if (sent.Count > 0)
         {
             var detail = status.ComputerLastSeenAt is { } seen
-                ? "Your computer last synced " + RelativeTime.Format(Utc(seen), now) + "."
-                : sent.Count == 1 ? "Open Argo Books on your computer to add it." : "Open Argo Books on your computer to add them.";
-            return new OutboxFigures(HomeText.Things(sent) + " waiting for your computer", detail, false, false, true);
+                ? "Your computer last synced {0}.".TranslateFormat(RelativeTime.Format(Utc(seen), now))
+                : sent.Count == 1 ? "Open Argo Books on your computer to add it.".Translate() : "Open Argo Books on your computer to add them.".Translate();
+            return new OutboxFigures("{0} waiting for your computer".TranslateFormat(HomeText.Things(sent)), detail, false, false, true);
         }
         return null;
     }
@@ -215,19 +216,19 @@ public static class HomeFigures
                 .Select(i => i.CustomerName.Trim())
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            items.Add(new NeedsLookItem(NeedsLookKind.OverdueInvoices, HomeText.Count(owed.OverdueCount, "overdue invoice", "overdue invoices"),
+            items.Add(new NeedsLookItem(NeedsLookKind.OverdueInvoices, HomeText.Count(owed.OverdueCount, "1 overdue invoice".Translate(), "{0} overdue invoices".Translate()),
                 names.Count > 0 ? HomeText.Names(names) : null, owed.Overdue, null, null, HomeText.Remind, "invoices?filter=overdue"));
         }
 
         var drafts = pending.Count(p => p.State == PendingState.Draft);
         if (drafts > 0)
-            items.Add(new NeedsLookItem(NeedsLookKind.Drafts, HomeText.Count(drafts, "receipt to finish", "receipts to finish"),
-                drafts == 1 ? "Check the details, then send it to your computer." : "Check the details, then send them to your computer.",
+            items.Add(new NeedsLookItem(NeedsLookKind.Drafts, HomeText.Count(drafts, "1 receipt to finish".Translate(), "{0} receipts to finish".Translate()),
+                drafts == 1 ? "Check the details, then send it to your computer.".Translate() : "Check the details, then send them to your computer.".Translate(),
                 null, null, null, null, Routes.Drafts));
 
         var attention = pending.Where(p => p.NeedsAttention).ToList();
         if (attention.Count > 0)
-            items.Add(new NeedsLookItem(NeedsLookKind.NeedsAttention, attention.Count == 1 ? "1 item needs a look" : $"{attention.Count} items need a look",
+            items.Add(new NeedsLookItem(NeedsLookKind.NeedsAttention, attention.Count == 1 ? "1 item needs a look".Translate() : "{0} items need a look".TranslateFormat(attention.Count),
                 FirstText(attention[0].Error, attention[0].Title), null, null, null, null, "activity"));
 
         if (books is not null)
@@ -235,7 +236,7 @@ public static class HomeFigures
             foreach (var row in SalesTaxDue(books, today))
             {
                 var foreign = !string.Equals(row.Currency, currency.Code, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(row.Currency);
-                items.Add(new NeedsLookItem(NeedsLookKind.SalesTax, row.Agency, $"{row.PeriodLabel} sales tax \u00B7 {DateText.Due(row.DueDate!.Value, today)}",
+                items.Add(new NeedsLookItem(NeedsLookKind.SalesTax, row.Agency, "{0} sales tax · {1}".TranslateFormat(row.PeriodLabel, DateText.Due(row.DueDate!.Value, today)),
                     foreign ? null : row.Owed,
                     foreign ? Money.Display(row.Owed, MoneyStyle.Exact, MoneyDirection.None, ForeignCurrency(row.Currency)) : null,
                     row.Pending ? HomeText.RatePending : null, null, "salestax"));
@@ -261,7 +262,7 @@ public static class HomeFigures
             return new SpendingFigures([], set?.Total ?? 0m, set?.Pending ?? false);
         var top = set.Categories.Where(c => c.Amount > 0).OrderByDescending(c => c.Amount).Take(SpendingCount).ToList();
         var rest = set.Total - top.Sum(c => c.Amount);
-        var rows = top.Select(c => (Name: string.IsNullOrWhiteSpace(c.Name) ? "Uncategorized" : c.Name, c.Amount)).ToList();
+        var rows = top.Select(c => (Name: string.IsNullOrWhiteSpace(c.Name) ? "Uncategorized".Translate() : c.Name, c.Amount)).ToList();
         if (rest >= 0.01m)
             rows.Add((HomeText.EverythingElse, rest));
         var largest = rows.Count == 0 ? 0m : rows.Max(r => r.Amount);
@@ -312,12 +313,12 @@ public static class HomeFigures
 
     public static IReadOnlyList<QuickAction> QuickActions(PhoneSnapshot? books) =>
     [
-        new("scan", "Scan receipt", Routes.Scan),
-        new("expense", "Add expense", Routes.NewExpense),
-        new("invoice", "New invoice", Routes.NewInvoice),
+        new("scan", "Scan receipt".Translate(), Routes.Scan),
+        new("expense", "Add expense".Translate(), Routes.NewExpense),
+        new("invoice", "New invoice".Translate(), Routes.NewInvoice),
         books?.Company.Features.Mileage == false
-            ? new QuickAction("revenue", "Add revenue", Routes.NewRevenue)
-            : new QuickAction("trip", "Log a trip", Routes.NewTrip)
+            ? new QuickAction("revenue", "Add revenue".Translate(), Routes.NewRevenue)
+            : new QuickAction("trip", "Log a trip".Translate(), Routes.NewTrip)
     ];
 
     /// <summary>The period sheet's rows with each period's dates and profit.</summary>
@@ -339,8 +340,8 @@ public static class HomeFigures
             var (detail, attention) = Freshness(books, now);
             var waiting = books.Pending.Count(p => p.IsOnlyOnPhone && p.State != PendingState.Draft);
             if (waiting > 0)
-                detail += " \u00B7 " + waiting.ToString(CultureInfo.InvariantCulture) + " waiting to send";
-            var name = string.IsNullOrWhiteSpace(books.CompanyName) ? "Company" : books.CompanyName;
+                detail += " \u00B7 " + "{0} waiting to send".TranslateFormat(waiting.ToString(CultureInfo.InvariantCulture));
+            var name = string.IsNullOrWhiteSpace(books.CompanyName) ? "Company".Translate() : books.CompanyName;
             return new CompanyRow(books.CompanyUid, name, detail, string.Equals(books.CompanyUid, current, StringComparison.Ordinal), attention);
         }).ToList();
     }
@@ -353,23 +354,23 @@ public static class HomeFigures
         var local = Utc(updated).ToLocalTime();
         var day = DateOnly.FromDateTime(local.DateTime);
         var today = DateOnly.FromDateTime(now.LocalDateTime);
-        var when = day == today ? DateText.Time(local) : day == today.AddDays(-1) ? "yesterday" : DateText.Day(day, today);
-        return "Showing your books from " + when;
+        var when = day == today ? DateText.Time(local) : day == today.AddDays(-1) ? "yesterday".Translate() : DateText.Day(day, today);
+        return "Showing your books from {0}".TranslateFormat(when);
     }
 
     private static (string Detail, bool Attention) Freshness(IBooks books, DateTimeOffset now)
     {
         var status = books.Status;
         if (status.Revoked)
-            return ("Disconnected from your computer", true);
+            return ("Disconnected from your computer".Translate(), true);
         if (status.NeedsPairing)
-            return ("Pair again to see the latest books", true);
+            return ("Pair again to see the latest books".Translate(), true);
         if (status.AppNeedsUpdate)
-            return ("Update this app to see the latest books", true);
+            return ("Update this app to see the latest books".Translate(), true);
         if (books.Snapshot is null || status.WaitingForFirstSync)
-            return ("Waiting for your computer", false);
+            return ("Waiting for your computer".Translate(), false);
         if (status.BooksUpdatedAt is not { } updated)
-            return ("Not updated yet", false);
+            return ("Not updated yet".Translate(), false);
         return (RelativeTime.Updated(Utc(updated), now), status.Stale || status.IsStaleAt(now.UtcDateTime));
     }
 
@@ -391,7 +392,7 @@ public static class HomeFigures
     {
         var revenue = t.Kind == SnapTransactionKind.Revenue;
         var direction = revenue ? MoneyDirection.In : MoneyDirection.Out;
-        var name = FirstText(t.CounterpartyName, t.Description, revenue ? "Revenue" : "Expense");
+        var name = FirstText(t.CounterpartyName, t.Description, revenue ? "Revenue".Translate() : "Expense".Translate());
         var detail = string.IsNullOrWhiteSpace(t.CounterpartyName) ? t.CategoryName : FirstText(t.CategoryName, t.Description);
         var subtitle = string.IsNullOrWhiteSpace(detail) ? DateText.Day(t.Date, today) : detail + " \u00B7 " + DateText.Day(t.Date, today);
         var (amount, text, meta) = Amount(t.Total, t.OriginalTotal, t.Currency, t.Pending, direction, currency);
@@ -400,15 +401,15 @@ public static class HomeFigures
 
     private static ActivityItem InvoiceRow(SnapInvoice invoice, PendingItem? booked, DateOnly today, CurrencyInfo currency)
     {
-        var name = FirstText(invoice.CustomerName, "Invoice");
-        var number = string.IsNullOrWhiteSpace(invoice.Number) ? "Invoice" : "Invoice " + invoice.Number;
+        var name = FirstText(invoice.CustomerName, "Invoice".Translate());
+        var number = string.IsNullOrWhiteSpace(invoice.Number) ? "Invoice".Translate() : "Invoice {0}".TranslateFormat(invoice.Number);
         var (amount, text, meta) = Amount(invoice.Total, invoice.OriginalTotal, invoice.Currency, invoice.Pending, MoneyDirection.None, currency);
         var (pill, kind) = booked is not null
             ? ((string?)null, PillKind.Neutral)
-            : invoice.IsOverdue ? (Words(invoice.StatusLabel, "Overdue"), PillKind.Critical)
-            : invoice.IsDraft ? (Words(invoice.StatusLabel, "Draft"), PillKind.Neutral)
-            : invoice.IsOpen ? (Words(invoice.StatusLabel, "Sent"), PillKind.Info)
-            : (Words(invoice.StatusLabel, "Paid"), PillKind.Success);
+            : invoice.IsOverdue ? (Words(invoice.StatusLabel, "Overdue".Translate()), PillKind.Critical)
+            : invoice.IsDraft ? (Words(invoice.StatusLabel, "Draft".Translate()), PillKind.Neutral)
+            : invoice.IsOpen ? (Words(invoice.StatusLabel, "Sent".Translate()), PillKind.Info)
+            : (Words(invoice.StatusLabel, "Paid".Translate()), PillKind.Success);
         return new ActivityItem(name, number + " \u00B7 " + DateText.Day(invoice.IssueDate, today), name, amount, MoneyDirection.None, text, meta, false,
             booked, pill, kind, Routes.Invoice(invoice.Id));
     }
@@ -446,7 +447,7 @@ public static class HomeFigures
     // The computer writes some labels in title case ("Partially Refunded"); the phone writes sentence case.
     private static string Words(string? label, string fallback)
     {
-        var text = string.IsNullOrWhiteSpace(label) ? fallback : label.Trim();
-        return text.Length <= 1 ? text : text[0] + text[1..].ToLowerInvariant();
+        var text = string.IsNullOrWhiteSpace(label) ? fallback : Contacts.ContactsText.StatusText(label.Trim());
+        return text.Length <= 1 ? text : text[0] + text[1..].ToLower(PhoneLanguage.Culture);
     }
 }

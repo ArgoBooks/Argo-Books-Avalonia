@@ -5,6 +5,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Invoices;
 
@@ -25,7 +26,7 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
         OnBooksChanged();
     }
 
-    public SheetOptions SheetOptions => new() { Title = IsEdit ? "Change payment" : "Record a payment", IsTask = true, ScrollContent = false };
+    public SheetOptions SheetOptions => new() { Title = IsEdit ? "Change payment".Translate() : "Record a payment".Translate(), IsTask = true, ScrollContent = false };
 
     public string InvoiceId { get; }
 
@@ -62,16 +63,16 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
     [NotifyPropertyChangedFor(nameof(SaveText))]
     public partial bool IsSaving { get; private set; }
 
-    public string SaveText => IsEdit ? "Save payment" : "Record payment";
+    public string SaveText => IsEdit ? "Save payment".Translate() : "Record payment".Translate();
 
-    public static string AmountLabel => "Amount received" + Capture.Strings.RequiredMark;
+    public static string AmountLabel => "Amount received".Translate() + Capture.Strings.RequiredMark;
 
     public string DateLabel => DateText.Day(Date);
 
     public string MethodText => MethodLabel(Method);
 
     public IReadOnlyList<SnapChoice> Methods =>
-        Snapshot?.Capabilities.PaymentMethods is { Count: > 0 } methods ? methods : [new SnapChoice { Value = "BankTransfer", Label = "Bank Transfer" }];
+        Capture.Logic.PaymentMethods.Shown(Snapshot?.Capabilities.PaymentMethods is { Count: > 0 } methods ? methods : [new SnapChoice { Value = "BankTransfer" }]);
 
     protected override void OnBooksChanged()
     {
@@ -81,7 +82,7 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
         {
             ContextLine = null;
             CanSave = false;
-            Message = books is null ? "Your books are still on their way to this phone." : "This invoice isn't on this phone any more.";
+            Message = books is null ? "Your books are still on their way to this phone.".Translate() : "This invoice isn't on this phone any more.".Translate();
             return;
         }
 
@@ -94,8 +95,8 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
             .Where(p => p.Id != _editId && InvoiceLook.IsUnbookedPaymentFor(p, invoice) && InvoiceLook.IsInFlight(p))
             .Sum(p => InvoiceLook.PaymentAmount(p) ?? 0m);
         LeftToPay = Math.Max(0m, balance - inFlight);
-        var number = string.IsNullOrWhiteSpace(invoice.Number) ? "Invoice" : invoice.Number;
-        ContextLine = $"{number} \u00B7 {invoice.CustomerName} \u00B7 {Money.Display(LeftToPay, currency: Currency)} left to pay";
+        var number = string.IsNullOrWhiteSpace(invoice.Number) ? "Invoice".Translate() : invoice.Number;
+        ContextLine = "{0} \u00B7 {1} \u00B7 {2} left to pay".TranslateFormat(number, invoice.CustomerName, Money.Display(LeftToPay, currency: Currency));
         CanSave = Books?.Supports(PhoneOpKinds.PaymentRecord) == true && (LeftToPay > 0 || IsEdit);
 
         if (!_filled)
@@ -104,8 +105,8 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
             Fill(books, invoice);
         }
         Message = CanSave ? OverMessage() : Books?.Supports(PhoneOpKinds.PaymentRecord) == true
-            ? "This invoice has nothing left to pay."
-            : "Your computer needs a newer version of Argo Books to take payments from your phone.";
+            ? "This invoice has nothing left to pay.".Translate()
+            : "Your computer needs a newer version of Argo Books to take payments from your phone.".Translate();
     }
 
     partial void OnAmountChanged(decimal value)
@@ -121,14 +122,14 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
     [RelayCommand]
     private async Task PickDateAsync()
     {
-        if (await _ui.PickDateAsync("Payment date", Date, DateText.Today) is { } picked)
+        if (await _ui.PickDateAsync("Payment date".Translate(), Date, DateText.Today) is { } picked)
             Date = picked;
     }
 
     [RelayCommand]
     private async Task PickMethodAsync()
     {
-        if (await _ui.PickOptionAsync("Payment method", Methods, Method) is { } picked)
+        if (await _ui.PickOptionAsync("Payment method".Translate(), Methods, Method) is { } picked)
             Method = picked;
     }
 
@@ -166,7 +167,7 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
             if (outcome.Saved)
             {
                 _ui.CloseSheet(outcome.Item);
-                _ui.Toast("Payment saved. It goes to your computer next.");
+                _ui.Toast("Payment saved. It goes to your computer next.".Translate());
             }
             else
             {
@@ -187,7 +188,7 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
         if (await books.DiscardAsync(id))
         {
             _ui.CloseSheet();
-            _ui.Toast("Payment removed.");
+            _ui.Toast("Payment removed.".Translate());
         }
     }
 
@@ -195,17 +196,17 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
     public string? Check()
     {
         if (Amount <= 0)
-            return "Enter the amount you received.";
+            return "Enter the amount you received.".Translate();
         if (OverMessage() is { } over)
             return over;
         if (Date > DateText.Today)
-            return "Pick today or an earlier day.";
+            return "Pick today or an earlier day.".Translate();
         return null;
     }
 
     private string? OverMessage() =>
         _invoice is not null && Amount > LeftToPay
-            ? $"That's more than the {Money.Display(LeftToPay, currency: Currency)} left to pay. Enter {Money.Display(LeftToPay, currency: Currency)} or less."
+            ? "That's more than the {0} left to pay. Enter {0} or less.".TranslateFormat(Money.Display(LeftToPay, currency: Currency))
             : null;
 
     private void Fill(PhoneSnapshot books, SnapInvoice invoice)
@@ -230,6 +231,6 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
     {
         var choice = Methods.FirstOrDefault(c => string.Equals(c.Value, method, StringComparison.OrdinalIgnoreCase));
         var label = InvoiceLook.SentenceCase(choice?.Label ?? method);
-        return label.Length == 0 ? "Choose a method" : label;
+        return label.Length == 0 ? "Choose a method".Translate() : label;
     }
 }

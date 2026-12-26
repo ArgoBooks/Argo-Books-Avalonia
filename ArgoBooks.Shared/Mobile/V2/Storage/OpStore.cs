@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using ArgoBooks.Shared.Sync;
 using ArgoBooks.Shared.Sync.V2;
+using ArgoBooks.Shared.Localization;
 
 namespace ArgoBooks.Shared.Mobile.V2.Storage;
 
@@ -219,8 +220,8 @@ internal sealed partial class OpStore(string opsDirectory, LocalVault vault, str
             Kind = "unknown",
             State = PendingState.Rejected,
             Code = PendingCodes.Unreadable,
-            Error = "This item can't be opened on this phone. Its photos are kept.",
-            Title = "Item that can't be opened",
+            Error = SharedText.Translate("This item can't be opened on this phone. Its photos are kept."),
+            Title = SharedText.Translate("Item that can't be opened"),
             Attachments = files.Select(f => new OpAttachment { File = f, MimeType = MimeTypeOf(f) }).ToList(),
             CreatedAt = System.IO.Directory.GetCreationTimeUtc(dir),
             UpdatedAt = System.IO.Directory.GetLastWriteTimeUtc(dir),

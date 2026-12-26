@@ -4,6 +4,7 @@ using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Contacts;
 
@@ -34,28 +35,28 @@ public sealed class SupplierViewModel : ContactDetailViewModel
 
         var facts = new List<Fact>
         {
-            new("Spent last year", Money.Display(lastYear)),
-            new("Spent in all", Money.Display(supplier.TotalSpent))
+            new("Spent last year".Translate(), Money.Display(lastYear)),
+            new("Spent in all".Translate(), Money.Display(supplier.TotalSpent))
         };
         if (supplier.LastActivity is { } last)
-            facts.Add(new Fact("Last expense", ContactsText.Day(last, today)));
+            facts.Add(new Fact("Last expense".Translate(), ContactsText.Day(last, today)));
         if (owes)
-            facts.Add(new Fact("Unpaid bills", Money.Display(supplier.Owed)));
+            facts.Add(new Fact("Unpaid bills".Translate(), Money.Display(supplier.Owed)));
         if (!string.IsNullOrWhiteSpace(supplier.PaymentTerms))
-            facts.Add(new Fact("Payment terms", supplier.PaymentTerms.Trim()));
+            facts.Add(new Fact("Payment terms".Translate(), supplier.PaymentTerms.Trim()));
         if (supplier.IsContractor)
-            facts.Add(new Fact("Type", "Contractor"));
+            facts.Add(new Fact("Type".Translate(), "Contractor".Translate()));
 
         return new DetailContent
         {
             Name = supplier.Name,
             AvatarName = supplier.Name,
-            Subtitle = ContactsText.Join([supplier.IsContractor ? "Contractor" : null, supplier.ContactPerson]),
+            Subtitle = ContactsText.Join([supplier.IsContractor ? "Contractor".Translate() : null, supplier.ContactPerson]),
             HeroLabel = ContactsText.SpentThisYear,
             HeroAmount = thisYear,
-            PillText = owes ? "Unpaid bills" : null,
+            PillText = owes ? "Unpaid bills".Translate() : null,
             PillKind = PillKind.Warning,
-            HeroNote = lastYear > 0 ? $"{Money.Display(lastYear)} last year" : "Nothing last year",
+            HeroNote = lastYear > 0 ? "{0} last year".TranslateFormat(Money.Display(lastYear)) : "Nothing last year".Translate(),
             ContactLines = ContactLinesFor(supplier.Phone, supplier.Email, supplier.Address, supplier.Website, supplier.ContactPerson),
             Facts = facts,
             Sections = ExpenseSection(books, pending, today) is { } section ? [section] : [],
@@ -74,6 +75,6 @@ public sealed class SupplierViewModel : ContactDetailViewModel
         rows.AddRange(expenses.Take(Math.Max(0, MaxRows - rows.Count)).Select(t => TransactionRow(t, today)));
         var shown = rows.Count(r => r.Pending is null);
         return rows.Count == 0 ? null : new DetailSection(ContactsText.SectionExpenses, rows,
-            expenses.Count > shown ? $"Showing {shown} of {expenses.Count} expenses" : null);
+            expenses.Count > shown ? "Showing {0} of {1} expenses".TranslateFormat(shown, expenses.Count) : null);
     }
 }

@@ -1,4 +1,5 @@
 <m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:m="https://argorobots.com/mobile"
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
@@ -9,7 +10,7 @@
     <StackPanel Spacing="8">
       <TextBlock Classes="caption critical" Text="{Binding SaveBlockedText}" TextWrapping="Wrap" TextAlignment="Center"
                  IsVisible="{Binding SaveBlockedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-      <Button Theme="{StaticResource PrimaryButton}" Content="Save trip" HorizontalAlignment="Stretch" Command="{Binding SaveCommand}"
+      <Button Theme="{StaticResource PrimaryButton}" Content="{loc:Loc 'Save trip'}" HorizontalAlignment="Stretch" Command="{Binding SaveCommand}"
               IsEnabled="{Binding CanSave}" m:ButtonAssist.IsBusy="{Binding IsSaving}" />
     </StackPanel>
   </m:DetailPage.Footer>
@@ -38,18 +39,18 @@
       </StackPanel>
     </Button>
 
-    <m:FormField Label="Date">
+    <m:FormField Label="{loc:Loc 'Date'}">
       <m:PickerField Text="{Binding DateLabel}" Icon="{x:Static m:Icons.Calendar}" Command="{Binding PickDateCommand}" />
     </m:FormField>
 
-    <m:FormField Label="Where to" IsRequired="True" Message="{Binding WhereToMessage}">
-      <TextBox Text="{Binding WhereTo}" PlaceholderText="A client, a supplier, the bank"
+    <m:FormField Label="{loc:Loc 'Where to'}" IsRequired="True" Message="{Binding WhereToMessage}">
+      <TextBox Text="{Binding WhereTo}" PlaceholderText="{loc:Loc 'A client, a supplier, the bank'}"
                Classes.invalid="{Binding WhereToMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     </m:FormField>
 
     <StackPanel Spacing="8">
-      <m:FormField Label="Purpose" IsRequired="True" Message="{Binding PurposeMessage}">
-        <TextBox Text="{Binding Purpose}" PlaceholderText="What the trip was for"
+      <m:FormField Label="{loc:Loc 'Purpose'}" IsRequired="True" Message="{Binding PurposeMessage}">
+        <TextBox Text="{Binding Purpose}" PlaceholderText="{loc:Loc 'What the trip was for'}"
                  Classes.invalid="{Binding PurposeMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       </m:FormField>
       <ItemsControl ItemsSource="{Binding PurposeSuggestions}">
@@ -72,7 +73,7 @@
       </ItemsControl>
     </StackPanel>
 
-    <m:FormField Label="Car" IsVisible="{Binding HasCars}">
+    <m:FormField Label="{loc:Loc 'Car'}" IsVisible="{Binding HasCars}">
       <m:PickerField Text="{Binding CarText}" Icon="{x:Static m:Icons.DirectionsCar}" Command="{Binding PickCarCommand}" />
     </m:FormField>
   </StackPanel>

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows.Input;
 using ArgoBooks.Mobile.UI.Formatting;
 using Avalonia.Media;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Transactions;
 
@@ -125,7 +126,7 @@ public static class DetailText
     /// <summary>"GST 5%" or just "GST" when the rate is unknown.</summary>
     public static string TaxLabel(string? name, decimal? percent)
     {
-        var label = string.IsNullOrWhiteSpace(name) ? "Tax" : name.Trim();
+        var label = string.IsNullOrWhiteSpace(name) ? "Tax".Translate() : name.Trim();
         if (percent is not { } rate || rate == 0 || label.Contains('%'))
             return label;
         return label + " " + rate.ToString("0.###", CultureInfo.InvariantCulture) + "%";
@@ -133,13 +134,13 @@ public static class DetailText
 
     /// <summary>"Tue, Sep 8, 2025": the weekday helps people place a receipt.</summary>
     public static string Date(DateOnly date) =>
-        date.ToString(DisplaySettings.Current.DayFirst ? "ddd d MMM yyyy" : "ddd, MMM d, yyyy", CultureInfo.GetCultureInfo("en-US"));
+        date.ToString(DisplaySettings.Current.DayFirst ? "ddd d MMM yyyy" : "ddd, MMM d, yyyy", PhoneLanguage.Culture);
 
     /// <summary>Where a booked record came from, as far as the books can tell.</summary>
     public static string ReceiptSource(string? source) => source switch
     {
-        "AI Scanned" => "Scanned on your computer",
-        "Mobile" => "Scanned on a phone",
-        _ => "On your computer"
+        "AI Scanned" => "Scanned on your computer".Translate(),
+        "Mobile" => "Scanned on a phone".Translate(),
+        _ => "On your computer".Translate()
     };
 }

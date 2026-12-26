@@ -9,6 +9,7 @@ using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Transactions;
 
@@ -44,7 +45,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
     public partial TransactionDetailState State { get; private set; }
 
     [ObservableProperty]
-    public partial string PageTitle { get; private set; } = "Transaction";
+    public partial string PageTitle { get; private set; } = "Transaction".Translate();
 
     [ObservableProperty]
     public partial string Title { get; private set; } = string.Empty;
@@ -87,7 +88,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
     public partial IReadOnlyList<DetailFact> Facts { get; private set; } = [];
 
     [ObservableProperty]
-    public partial string ItemsTitle { get; private set; } = "Items";
+    public partial string ItemsTitle { get; private set; } = "Items".Translate();
 
     [ObservableProperty]
     public partial IReadOnlyList<DetailLine> Lines { get; private set; } = [];
@@ -166,7 +167,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
 
     public bool FirstPhotoIsFile => FirstPhoto is { IsImage: false };
 
-    public string? MorePhotosText => Photos.Count > 1 ? $"1 of {Photos.Count} \u00B7 tap to see all" : null;
+    public string? MorePhotosText => Photos.Count > 1 ? "1 of {0} · tap to see all".TranslateFormat(Photos.Count) : null;
 
     public bool ShowReceiptPlaceholder => Receipt != ReceiptState.OnPhone;
 
@@ -216,10 +217,10 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
     private string SendNowText(IBooks books)
     {
         if (books.FindPending(_id) is { WaitingForWifi: true })
-            return "It sends on Wi-Fi. To send photos on mobile data, turn it on in Settings.";
+            return "It sends on Wi-Fi. To send photos on mobile data, turn it on in Settings.".Translate();
         if (books.Status.SendsHeldUntil is { } until)
-            return $"The server asked this phone to wait. It sends after {DateText.Time(new DateTimeOffset(DateTime.SpecifyKind(until, DateTimeKind.Utc)).ToLocalTime())}.";
-        return books.Status.Online ? "Sending it again" : "It sends when you're back online";
+            return "The server asked this phone to wait. It sends after {0}.".TranslateFormat(DateText.Time(new DateTimeOffset(DateTime.SpecifyKind(until, DateTimeKind.Utc)).ToLocalTime()));
+        return books.Status.Online ? "Sending it again".Translate() : "It sends when you're back online".Translate();
     }
 
     [RelayCommand]
@@ -249,24 +250,24 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
     {
         if (_busy || Books is not { } books || books.FindPending(_id) is not { } item)
             return;
-        var kind = PendingDescriber.KindName(item.Kind).ToLowerInvariant();
+        var kind = PhoneLanguage.MidSentence(PendingDescriber.KindName(item.Kind));
         var message = item.IsOnlyOnPhone || item.State is PendingState.Draft or PendingState.Rejected
-            ? "It hasn't reached your computer, so this removes it from this phone for good."
-            : "This removes it from this phone. Anything your computer already has stays in your books.";
-        var title = item.State == PendingState.Draft ? "Discard this receipt?" : $"Discard this {kind}?";
-        if (!await _host.ConfirmAsync(new ConfirmRequest(title, message, "Discard")))
+            ? "It hasn't reached your computer, so this removes it from this phone for good.".Translate()
+            : "This removes it from this phone. Anything your computer already has stays in your books.".Translate();
+        var title = item.State == PendingState.Draft ? "Discard this receipt?".Translate() : "Discard this {0}?".TranslateFormat(kind);
+        if (!await _host.ConfirmAsync(new ConfirmRequest(title, message, "Discard".Translate())))
             return;
         _busy = true;
         try
         {
             if (await books.DiscardAsync(_id))
             {
-                _host.Snackbar("Discarded", Icons.DeleteOutline);
+                _host.Snackbar("Discarded".Translate(), Icons.DeleteOutline);
                 _host.Back();
             }
             else
             {
-                _host.Snackbar("It's already on its way to your computer", Icons.CloudUpload);
+                _host.Snackbar("It's already on its way to your computer".Translate(), Icons.CloudUpload);
             }
         }
         finally
@@ -307,11 +308,11 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
             return;
         }
         Clear();
-        PageTitle = "Transaction";
-        MissingTitle = _isPending ? "This isn't on this phone anymore" : "This transaction isn't in your books";
+        PageTitle = "Transaction".Translate();
+        MissingTitle = _isPending ? "This isn't on this phone anymore".Translate() : "This transaction isn't in your books".Translate();
         MissingMessage = _isPending
-            ? "It was discarded, or your computer added it and this phone has tidied it away."
-            : "It may have been deleted on your computer. Pull down on the list to get the latest books.";
+            ? "It was discarded, or your computer added it and this phone has tidied it away.".Translate()
+            : "It may have been deleted on your computer. Pull down on the list to get the latest books.".Translate();
         SetState(TransactionDetailState.Missing);
     }
 
@@ -337,7 +338,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         var source = pending.FirstOrDefault(p => p.Kind is PhoneOpKinds.ExpenseAdd or PhoneOpKinds.RevenueAdd
             && (p.Id == t.PhoneUid || p.Result?.RecordId == t.Id));
 
-        PageTitle = isRefund ? "Refund" : isRevenue ? "Revenue" : "Expense";
+        PageTitle = isRefund ? "Refund".Translate() : isRevenue ? "Revenue".Translate() : "Expense".Translate();
         Title = TransactionRows.TitleOf(t);
         Subtitle = BookedSubtitle(t, Title);
         LeadingName = t.CounterpartyName;
@@ -349,18 +350,18 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
 
         var (pill, kind, icon) = TransactionRows.PillFor(t, Today);
         if (pill is null && ratePending)
-            (pill, kind, icon) = ("Rate pending", PillKind.Info, Icons.Schedule);
+            (pill, kind, icon) = ("Rate pending".Translate(), PillKind.Info, Icons.Schedule);
         if (pill is null && (isRevenue ? string.Equals(t.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase) : t.IsBill && t.IsPaid))
-            (pill, kind, icon) = ("Paid", PillKind.Success, Icons.Check);
+            (pill, kind, icon) = ("Paid".Translate(), PillKind.Success, Icons.Check);
         if (pill is null && t.NeedsReview)
-            (pill, kind, icon) = ("Marked to check", PillKind.Info, null);
+            (pill, kind, icon) = ("Marked to check".Translate(), PillKind.Info, null);
         PillText = pill;
         PillKind = kind;
         PillIcon = icon;
 
         Facts = BookedFacts(books, t, isRevenue, source);
         (Lines, Sums) = BookedItems(t, isRefund, currency);
-        ItemsTitle = isRefund ? "Returned" : "Items";
+        ItemsTitle = isRefund ? "Returned".Translate() : "Items".Translate();
         Notes = string.IsNullOrWhiteSpace(t.Notes) ? null : t.Notes.Trim();
 
         var photos = new List<string>();
@@ -375,24 +376,24 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         if (Photos.Count > 0)
         {
             Receipt = ReceiptState.OnPhone;
-            ReceiptTitle = "Receipt";
+            ReceiptTitle = "Receipt".Translate();
         }
         else if (t.HasReceipt)
         {
             Receipt = ReceiptState.OnComputer;
-            ReceiptTitle = "Receipt is on your computer";
-            ReceiptMessage = string.IsNullOrWhiteSpace(t.ReceiptFileName) ? "Open it in Argo Books on your computer." : t.ReceiptFileName;
+            ReceiptTitle = "Receipt is on your computer".Translate();
+            ReceiptMessage = string.IsNullOrWhiteSpace(t.ReceiptFileName) ? "Open it in Argo Books on your computer.".Translate() : t.ReceiptFileName;
         }
         else
         {
             Receipt = ReceiptState.None;
-            ReceiptTitle = "No receipt";
-            ReceiptMessage = isRefund ? "Keep the refund slip with it for tax time."
-                : isRevenue ? "Keep a copy of the sale with it."
-                : "Keep the receipt with this expense for tax time.";
+            ReceiptTitle = "No receipt".Translate();
+            ReceiptMessage = isRefund ? "Keep the refund slip with it for tax time.".Translate()
+                : isRevenue ? "Keep a copy of the sale with it.".Translate()
+                : "Keep the receipt with this expense for tax time.".Translate();
             CanAttach = true;
         }
-        QuietNote = "Edit this on your computer.";
+        QuietNote = "Edit this on your computer.".Translate();
         SetState(TransactionDetailState.Record);
     }
 
@@ -406,28 +407,28 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
 
     private List<DetailFact> BookedFacts(PhoneSnapshot books, SnapTransaction t, bool isRevenue, PendingItem? source)
     {
-        var facts = new List<DetailFact> { Fact("Date", DetailText.Date(t.Date)) };
+        var facts = new List<DetailFact> { Fact("Date".Translate(), DetailText.Date(t.Date)) };
         if (!string.IsNullOrWhiteSpace(t.CounterpartyName))
-            facts.Add(Fact(isRevenue ? "Customer" : "Supplier", t.CounterpartyName, CounterpartyRoute(books, t.CounterpartyId, isRevenue)));
+            facts.Add(Fact(isRevenue ? "Customer".Translate() : "Supplier".Translate(), t.CounterpartyName, CounterpartyRoute(books, t.CounterpartyId, isRevenue)));
         if (TransactionRows.IsMeaningful(t.CategoryName))
-            facts.Add(Fact("Category", t.CategoryName));
+            facts.Add(Fact("Category".Translate(), t.CategoryName));
         var method = string.IsNullOrWhiteSpace(t.PaymentMethodLabel)
             ? TransactionEntries.LabelFor(TransactionEntries.PaymentLabels(books), t.PaymentMethod)
             : t.PaymentMethodLabel;
         if (!string.IsNullOrWhiteSpace(method))
-            facts.Add(Fact("Payment method", method));
+            facts.Add(Fact("Payment method".Translate(), method));
         if (t.InvoiceId is { } invoiceId && !string.IsNullOrEmpty(invoiceId))
         {
             var invoice = books.Lists.Invoices.FirstOrDefault(i => i.Id == invoiceId);
-            facts.Add(Fact("Invoice", invoice is null ? invoiceId : TransactionEntries.InvoiceNumber(invoice),
+            facts.Add(Fact("Invoice".Translate(), invoice is null ? invoiceId : TransactionEntries.InvoiceNumber(invoice),
                 invoice is null ? null : Routes.Invoice(invoiceId)));
         }
         if (t.DueDate is { } due && !(t.IsPaid || string.Equals(t.PaymentStatus, "Paid", StringComparison.OrdinalIgnoreCase)))
-            facts.Add(Fact("Due", DetailText.Date(due)));
+            facts.Add(Fact("Due".Translate(), DetailText.Date(due)));
         if (t.PaidDate is { } paid && paid != t.Date)
-            facts.Add(Fact("Paid on", DetailText.Date(paid)));
-        facts.Add(Fact("Reference", t.Id));
-        facts.Add(Fact("Created", CreatedFrom(books, t, source)));
+            facts.Add(Fact("Paid on".Translate(), DetailText.Date(paid)));
+        facts.Add(Fact("Reference".Translate(), t.Id));
+        facts.Add(Fact("Created".Translate(), CreatedFrom(books, t, source)));
         return facts;
     }
 
@@ -436,7 +437,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         if (source is not null)
             return TransactionRows.SourceText(source.Source);
         if (!string.IsNullOrEmpty(t.PhoneUid))
-            return "On a phone";
+            return "On a phone".Translate();
         var receipt = books.Lists.Receipts.FirstOrDefault(r => t.ReceiptIds.Contains(r.Id) || r.TransactionId == t.Id);
         return DetailText.ReceiptSource(receipt?.Source);
     }
@@ -447,13 +448,13 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         for (var i = 0; i < t.Lines.Count; i++)
         {
             var line = t.Lines[i];
-            var title = FirstText(line.Description, line.ProductName) ?? "Item";
+            var title = FirstText(line.Description, line.ProductName) ?? "Item".Translate();
             // A refund's lines carry the original sale prices, which would read as the money returned.
             var detail = isRefund
-                ? line.Quantity > 1 ? DetailText.Quantity(line.Quantity) + " returned" : null
+                ? line.Quantity > 1 ? "{0} returned".TranslateFormat(DetailText.Quantity(line.Quantity)) : null
                 : DetailText.QuantityTimesPrice(line.Quantity, line.UnitPrice, line.Amount, currency);
             if (!isRefund && line.Discount != 0)
-                detail = (detail is null ? string.Empty : detail + " \u00B7 ") + Money.Display(Math.Abs(line.Discount), currency: currency) + " off";
+                detail = (detail is null ? string.Empty : detail + " \u00B7 ") + "{0} off".TranslateFormat(Money.Display(Math.Abs(line.Discount), currency: currency));
             lines.Add(new DetailLine
             {
                 Title = title,
@@ -467,7 +468,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         var sums = new List<DetailSum>();
         if (isRefund)
         {
-            sums.Add(new DetailSum { Label = "Refunded", Amount = t.Total, Currency = currency, IsTotal = true });
+            sums.Add(new DetailSum { Label = "Refunded".Translate(), Amount = t.Total, Currency = currency, IsTotal = true });
             return (lines, sums);
         }
         var parts = t.TaxParts.Where(p => p.Amount != 0).ToList();
@@ -475,18 +476,18 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         if (!hasExtras && (lines.Count == 0 || IsJustTheTotal(t.Lines.Select(l => (l.Quantity, l.Amount)), t.Total)))
             return ([], sums);
         if (hasExtras && t.Subtotal != 0)
-            sums.Add(new DetailSum { Label = "Subtotal", Amount = t.Subtotal, Currency = currency });
+            sums.Add(new DetailSum { Label = "Subtotal".Translate(), Amount = t.Subtotal, Currency = currency });
         if (t.Discount != 0)
-            sums.Add(new DetailSum { Label = "Discount", Amount = -Math.Abs(t.Discount), Currency = currency });
+            sums.Add(new DetailSum { Label = "Discount".Translate(), Amount = -Math.Abs(t.Discount), Currency = currency });
         if (t.Shipping != 0)
-            sums.Add(new DetailSum { Label = "Shipping", Amount = t.Shipping, Currency = currency });
+            sums.Add(new DetailSum { Label = "Shipping".Translate(), Amount = t.Shipping, Currency = currency });
         if (t.Fee != 0)
-            sums.Add(new DetailSum { Label = "Fee", Amount = t.Fee, Currency = currency });
+            sums.Add(new DetailSum { Label = "Fee".Translate(), Amount = t.Fee, Currency = currency });
         if (parts.Count > 0)
             sums.AddRange(parts.Select(p => new DetailSum { Label = DetailText.TaxLabel(p.Name, p.Percent), Amount = p.Amount, Currency = currency }));
         else if (t.Tax != 0)
-            sums.Add(new DetailSum { Label = "Tax", Amount = t.Tax, Currency = currency });
-        sums.Add(new DetailSum { Label = "Total", Amount = t.Total, Currency = currency, IsTotal = true });
+            sums.Add(new DetailSum { Label = "Tax".Translate(), Amount = t.Tax, Currency = currency });
+        sums.Add(new DetailSum { Label = "Total".Translate(), Amount = t.Total, Currency = currency, IsTotal = true });
         return (lines, sums);
     }
 
@@ -499,7 +500,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         var kindName = PendingDescriber.KindName(item.Kind);
         var isDraft = item.State == PendingState.Draft;
 
-        PageTitle = isDraft ? "Receipt to review" : kindName;
+        PageTitle = isDraft ? "Receipt to review".Translate() : kindName;
         Title = string.IsNullOrWhiteSpace(item.Title) ? kindName : item.Title;
         var named = !string.IsNullOrWhiteSpace(data?.CounterpartyName);
         LeadingName = named ? data!.CounterpartyName : null;
@@ -518,31 +519,31 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
 
         var facts = new List<DetailFact>();
         if ((data?.Date ?? item.Date) is { } date && date != default)
-            facts.Add(Fact("Date", DetailText.Date(date)));
+            facts.Add(Fact("Date".Translate(), DetailText.Date(date)));
         if (data is not null)
         {
             if (named)
-                facts.Add(Fact(isRevenue ? "Customer" : "Supplier", data.CounterpartyName!,
+                facts.Add(Fact(isRevenue ? "Customer".Translate() : "Supplier".Translate(), data.CounterpartyName!,
                     books is null ? null : CounterpartyRoute(books, data.CounterpartyId, isRevenue)));
             if (!string.IsNullOrWhiteSpace(data.PaymentMethod))
-                facts.Add(Fact("Payment method", TransactionEntries.LabelFor(TransactionEntries.PaymentLabels(books), data.PaymentMethod)));
+                facts.Add(Fact("Payment method".Translate(), TransactionEntries.LabelFor(TransactionEntries.PaymentLabels(books), data.PaymentMethod)));
             if (!string.IsNullOrWhiteSpace(data.ReceiptNumber))
-                facts.Add(Fact("Receipt number", data.ReceiptNumber.Trim()));
+                facts.Add(Fact("Receipt number".Translate(), data.ReceiptNumber.Trim()));
             if (!string.IsNullOrWhiteSpace(data.SupplierTaxNumber))
-                facts.Add(Fact("Supplier's tax number", data.SupplierTaxNumber.Trim()));
+                facts.Add(Fact("Supplier's tax number".Translate(), data.SupplierTaxNumber.Trim()));
             if (!string.IsNullOrWhiteSpace(data.Currency) && books is not null
                 && !string.Equals(data.Currency, books.Company.Currency.Code, StringComparison.OrdinalIgnoreCase))
-                facts.Add(Fact("Currency", data.Currency.ToUpperInvariant()));
+                facts.Add(Fact("Currency".Translate(), data.Currency.ToUpperInvariant()));
         }
         if (item.Kind == PhoneOpKinds.ReceiptAttach && TransactionEntries.Read<ReceiptAttachData>(item.Op) is { } attach)
         {
             var target = books?.Lists.Transactions.FirstOrDefault(t => t.Id == attach.TransactionId);
-            facts.Add(Fact("For", target is null ? attach.TransactionId : TransactionRows.TitleOf(target),
+            facts.Add(Fact("For".Translate(), target is null ? attach.TransactionId : TransactionRows.TitleOf(target),
                 target is null ? null : Routes.Transaction(target.Id)));
         }
         facts.AddRange(OtherKindFacts(books, item));
         if (isTransaction || isDraft)
-            facts.Add(Fact("Created", TransactionRows.SourceText(item.Source)));
+            facts.Add(Fact("Created".Translate(), TransactionRows.SourceText(item.Source)));
         Facts = facts;
 
         if (data is not null)
@@ -553,13 +554,13 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         if (Photos.Count > 0)
         {
             Receipt = ReceiptState.OnPhone;
-            ReceiptTitle = item.Attachments.Count == 1 ? "Receipt" : "Receipt photos";
+            ReceiptTitle = item.Attachments.Count == 1 ? "Receipt".Translate() : "Receipt photos".Translate();
         }
         else
         {
             Receipt = ReceiptState.None;
-            ReceiptTitle = "No receipt";
-            ReceiptMessage = item.CanEdit && isTransaction ? "You can add a photo when you edit it." : null;
+            ReceiptTitle = "No receipt".Translate();
+            ReceiptMessage = item.CanEdit && isTransaction ? "You can add a photo when you edit it.".Translate() : null;
         }
 
         var editRoute = isDraft
@@ -568,27 +569,27 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         switch (item.State)
         {
             case PendingState.Draft when editRoute is not null:
-                PrimaryText = "Finish this receipt";
+                PrimaryText = "Finish this receipt".Translate();
                 _primaryRoute = editRoute;
                 break;
             case PendingState.Rejected when editRoute is not null && item.Code != PhoneOpCodes.UnsupportedKind:
-                PrimaryText = "Edit and send again";
+                PrimaryText = "Edit and send again".Translate();
                 _primaryRoute = editRoute;
                 break;
             case PendingState.Rejected or PendingState.Held:
-                PrimaryText = "Try again";
+                PrimaryText = "Try again".Translate();
                 _primaryRetries = true;
                 break;
             case PendingState.Ready when !item.WaitingForComputerUpdate:
-                PrimaryText = "Send now";
+                PrimaryText = "Send now".Translate();
                 _primaryRetries = true;
                 break;
             case PendingState.Sent when item.StillWaiting:
-                PrimaryText = "Send again";
+                PrimaryText = "Send again".Translate();
                 _primaryRetries = true;
                 break;
             case PendingState.Booked when PendingRoutes.Open(item) is { } booked && booked != Routes.Pending(item.Id):
-                PrimaryText = "Open in your books";
+                PrimaryText = "Open in your books".Translate();
                 _primaryRoute = booked;
                 break;
         }
@@ -603,31 +604,31 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         {
             case PhoneOpKinds.TripAdd when TransactionEntries.Read<TripAddData>(item.Op) is { } trip:
                 if (!string.IsNullOrWhiteSpace(trip.WhereTo))
-                    yield return Fact("Where to", trip.WhereTo.Trim());
+                    yield return Fact("Where to".Translate(), trip.WhereTo.Trim());
                 if (!string.IsNullOrWhiteSpace(trip.Purpose))
-                    yield return Fact("Purpose", trip.Purpose.Trim());
+                    yield return Fact("Purpose".Translate(), trip.Purpose.Trim());
                 if (trip.Distance > 0)
                     yield return Fact("Distance", trip.Distance.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture));
                 break;
             case PhoneOpKinds.InvoiceCreate when TransactionEntries.Read<InvoiceCreateData>(item.Op) is { } invoice:
                 var customer = invoice.NewCustomer?.Name ?? books?.Lists.Customers.FirstOrDefault(c => c.Id == invoice.CustomerId)?.Name;
                 if (!string.IsNullOrWhiteSpace(customer))
-                    yield return Fact("Customer", customer.Trim(), invoice.NewCustomer is null && books?.Lists.Customers.Any(c => c.Id == invoice.CustomerId) == true ? Routes.Customer(invoice.CustomerId!) : null);
+                    yield return Fact("Customer".Translate(), customer.Trim(), invoice.NewCustomer is null && books?.Lists.Customers.Any(c => c.Id == invoice.CustomerId) == true ? Routes.Customer(invoice.CustomerId!) : null);
                 if (invoice.DueDate != default)
-                    yield return Fact("Due", DetailText.Date(invoice.DueDate));
+                    yield return Fact("Due".Translate(), DetailText.Date(invoice.DueDate));
                 if (invoice.Send && !string.IsNullOrWhiteSpace(invoice.SendTo))
-                    yield return Fact("Send to", invoice.SendTo.Trim());
+                    yield return Fact("Send to".Translate(), invoice.SendTo.Trim());
                 break;
             case PhoneOpKinds.PaymentRecord when TransactionEntries.Read<PaymentRecordData>(item.Op) is { } payment:
                 yield return InvoiceFact(books, payment.InvoiceId);
-                yield return Fact("Payment method", TransactionEntries.LabelFor(TransactionEntries.PaymentLabels(books), payment.PaymentMethod));
+                yield return Fact("Payment method".Translate(), TransactionEntries.LabelFor(TransactionEntries.PaymentLabels(books), payment.PaymentMethod));
                 if (!string.IsNullOrWhiteSpace(payment.Reference))
-                    yield return Fact("Reference", payment.Reference.Trim());
+                    yield return Fact("Reference".Translate(), payment.Reference.Trim());
                 break;
             case PhoneOpKinds.InvoiceRemind when TransactionEntries.Read<InvoiceRemindData>(item.Op) is { } reminder:
                 yield return InvoiceFact(books, reminder.InvoiceId);
                 if (!string.IsNullOrWhiteSpace(reminder.SendTo))
-                    yield return Fact("Send to", reminder.SendTo.Trim());
+                    yield return Fact("Send to".Translate(), reminder.SendTo.Trim());
                 break;
         }
     }
@@ -635,7 +636,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
     private DetailFact InvoiceFact(PhoneSnapshot? books, string invoiceId)
     {
         var invoice = books?.Lists.Invoices.FirstOrDefault(i => i.Id == invoiceId);
-        return Fact("Invoice", invoice is null ? invoiceId : $"{invoice.Number} \u00b7 {invoice.CustomerName}", invoice is null ? null : Routes.Invoice(invoice.Id));
+        return Fact("Invoice".Translate(), invoice is null ? invoiceId : $"{invoice.Number} \u00b7 {invoice.CustomerName}", invoice is null ? null : Routes.Invoice(invoice.Id));
     }
 
     private static string? PhoneSubtitle(PendingItem item, TransactionAddData? data, string title)
@@ -665,7 +666,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
                 var amount = decimal.Round(l.Quantity * l.UnitPrice, 2);
                 return new DetailLine
                 {
-                    Title = string.IsNullOrWhiteSpace(l.Description) ? "Item" : l.Description.Trim(),
+                    Title = string.IsNullOrWhiteSpace(l.Description) ? "Item".Translate() : l.Description.Trim(),
                     Detail = DetailText.QuantityTimesPrice(l.Quantity, l.UnitPrice, amount, null),
                     Amount = amount,
                     ShowDivider = i > 0
@@ -678,12 +679,12 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         if (!hasTax && (lines.Count == 0 || IsJustTheTotal(data.Lines.Select(l => (l.Quantity, l.Quantity * l.UnitPrice)), data.Total)))
             return ([], sums);
         if (hasTax && data.Subtotal != 0)
-            sums.Add(new DetailSum { Label = "Subtotal", Amount = data.Subtotal });
+            sums.Add(new DetailSum { Label = "Subtotal".Translate(), Amount = data.Subtotal });
         if (taxes.Count > 0)
             sums.AddRange(taxes.Select(t => new DetailSum { Label = DetailText.TaxLabel(t.Name, t.Percent), Amount = t.Amount }));
         else if (data.Tax != 0)
-            sums.Add(new DetailSum { Label = "Tax", Amount = data.Tax });
-        sums.Add(new DetailSum { Label = "Total", Amount = data.Total, IsTotal = true });
+            sums.Add(new DetailSum { Label = "Tax".Translate(), Amount = data.Tax });
+        sums.Add(new DetailSum { Label = "Total".Translate(), Amount = data.Total, IsTotal = true });
         return (lines, sums);
     }
 
@@ -693,36 +694,36 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         var steps = new List<(string Text, string? Detail, StepState State)>();
         if (item.State == PendingState.Draft)
         {
-            steps.Add(("Photo saved on this phone", When(item.CreatedAt), StepState.Done));
-            steps.Add(("Check the details", "Then it's sent to your computer", StepState.Current));
-            steps.Add(("Added to your books", null, StepState.Upcoming));
+            steps.Add(("Photo saved on this phone".Translate(), When(item.CreatedAt), StepState.Done));
+            steps.Add(("Check the details".Translate(), "Then it's sent to your computer".Translate(), StepState.Current));
+            steps.Add(("Added to your books".Translate(), null, StepState.Upcoming));
         }
         else
         {
-            steps.Add(("Saved on this phone", When(item.CreatedAt), StepState.Done));
+            steps.Add(("Saved on this phone".Translate(), When(item.CreatedAt), StepState.Done));
             var sent = item.SentAt is not null || item.State is PendingState.Sent or PendingState.Booked or PendingState.Held
                 || (item.State == PendingState.Rejected && item.Code != PendingCodes.TooLarge);
             if (sent)
-                steps.Add(("Sent to your computer", item.SentAt is { } at ? When(at) : null, StepState.Done));
+                steps.Add(("Sent to your computer".Translate(), item.SentAt is { } at ? When(at) : null, StepState.Done));
             else if (item.State == PendingState.Rejected)
-                steps.Add(("Sent to your computer", "Not sent yet", StepState.Attention));
+                steps.Add(("Sent to your computer".Translate(), "Not sent yet".Translate(), StepState.Attention));
             else
-                steps.Add(("Sent to your computer", item.State switch
+                steps.Add(("Sent to your computer".Translate(), item.State switch
                 {
-                    PendingState.Sending => "Sending now",
-                    _ when item.WaitingForComputerUpdate => "Waiting for an update to Argo Books on your computer",
-                    _ when item.WaitingForWifi => "Sends on Wi-Fi, or turn on Photos on mobile data in Settings",
-                    _ => "Sends when this phone is online"
+                    PendingState.Sending => "Sending now".Translate(),
+                    _ when item.WaitingForComputerUpdate => "Waiting for an update to Argo Books on your computer".Translate(),
+                    _ when item.WaitingForWifi => "Sends on Wi-Fi, or turn on Photos on mobile data in Settings".Translate(),
+                    _ => "Sends when this phone is online".Translate()
                 }, StepState.Current));
 
             var last = item.State switch
             {
-                PendingState.Booked => ("Added to your books", item.BookedAt is { } booked ? When(booked) : null, StepState.Done),
-                PendingState.Rejected when sent => ("Added to your books", "Your computer needs a change first", StepState.Attention),
-                PendingState.Held => ("Added to your books", "Your computer is keeping it for now", StepState.Attention),
-                PendingState.Sent when item.StillWaiting => ("Added to your books", "Still waiting for your computer", StepState.Current),
-                PendingState.Sent => ("Added to your books", "Next time Argo Books is open on your computer", StepState.Current),
-                _ => ("Added to your books", (string?)null, StepState.Upcoming)
+                PendingState.Booked => ("Added to your books".Translate(), item.BookedAt is { } booked ? When(booked) : null, StepState.Done),
+                PendingState.Rejected when sent => ("Added to your books".Translate(), "Your computer needs a change first".Translate(), StepState.Attention),
+                PendingState.Held => ("Added to your books".Translate(), "Your computer is keeping it for now".Translate(), StepState.Attention),
+                PendingState.Sent when item.StillWaiting => ("Added to your books".Translate(), "Still waiting for your computer".Translate(), StepState.Current),
+                PendingState.Sent => ("Added to your books".Translate(), "Next time Argo Books is open on your computer".Translate(), StepState.Current),
+                _ => ("Added to your books".Translate(), (string?)null, StepState.Upcoming)
             };
             steps.Add(last);
         }
@@ -736,23 +737,23 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         {
             var message = !string.IsNullOrWhiteSpace(item.Error) ? item.Error.Trim() : item.Code switch
             {
-                PendingCodes.TooLarge => "The photos are too large to send. Edit it to keep fewer pages, then send it again.",
-                PendingCodes.Unreadable => "This phone can't open its saved details. The photos are kept, so you can add it again from them.",
-                PhoneOpCodes.NotFound => "Something it refers to is no longer in your books. Edit it and send it again.",
-                PhoneOpCodes.UnsupportedKind => "Argo Books on your computer needs an update before it can add this.",
-                _ => "Your computer didn't add it. Edit it and send it again, or discard it."
+                PendingCodes.TooLarge => "The photos are too large to send. Edit it to keep fewer pages, then send it again.".Translate(),
+                PendingCodes.Unreadable => "This phone can't open its saved details. The photos are kept, so you can add it again from them.".Translate(),
+                PhoneOpCodes.NotFound => "Something it refers to is no longer in your books. Edit it and send it again.".Translate(),
+                PhoneOpCodes.UnsupportedKind => "Argo Books on your computer needs an update before it can add this.".Translate(),
+                _ => "Your computer didn't add it. Edit it and send it again, or discard it.".Translate()
             };
-            return ("This needs a look", message);
+            return ("This needs a look".Translate(), message);
         }
         if (item.State == PendingState.Held)
         {
             var message = !string.IsNullOrWhiteSpace(item.Error)
                 ? item.Error.Trim()
-                : "Your computer is keeping this until Argo Books there is updated, then adds it.";
-            return ("Waiting on your computer", message);
+                : "Your computer is keeping this until Argo Books there is updated, then adds it.".Translate();
+            return ("Waiting on your computer".Translate(), message);
         }
         if (item.State == PendingState.Sent && item.StillWaiting)
-            return ("Still waiting", "Your computer hasn't added this in over a week. Open Argo Books on your computer, or send it again.");
+            return ("Still waiting".Translate(), "Your computer hasn't added this in over a week. Open Argo Books on your computer, or send it again.".Translate());
         return (null, null);
     }
 

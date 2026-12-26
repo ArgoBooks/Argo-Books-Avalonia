@@ -2,6 +2,7 @@ using System.Text.Json;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Platform;
 
@@ -45,17 +46,17 @@ public sealed record WidgetSummary(
 
         var currency = snapshot.Company.Currency;
         string Amount(decimal value, bool pending, string sign = "") =>
-            hideAmounts ? Money.HiddenText : pending ? "Pending" : sign + currency.Format(value);
+            hideAmounts ? Money.HiddenText : pending ? "Pending".Translate() : sign + currency.Format(value);
 
         var receivables = snapshot.Figures.Receivables;
         var owedNote = receivables.OutstandingCount switch
         {
-            0 => "Nothing outstanding",
-            1 => "1 invoice",
-            var n => $"{n} invoices",
+            0 => "Nothing outstanding".Translate(),
+            1 => "1 invoice".Translate(),
+            var n => "{0} invoices".TranslateFormat(n),
         };
         if (receivables.OverdueCount > 0)
-            owedNote += $", {receivables.OverdueCount} overdue";
+            owedNote = "{0}, {1} overdue".TranslateFormat(owedNote, receivables.OverdueCount);
 
         var month = snapshot.Figures.Periods.FirstOrDefault(p => p.Key == SnapPeriodKeys.ThisMonth);
         var moneyIn = month is null ? null : Amount(month.Revenue, month.RevenuePending, month.Revenue > 0 ? "+" : "");

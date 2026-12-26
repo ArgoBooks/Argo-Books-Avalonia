@@ -1,10 +1,11 @@
 <m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:m="https://argorobots.com/mobile"
               xmlns:more="using:ArgoBooks.Mobile.UI.Features.More"
               x:Class="ArgoBooks.Mobile.UI.Features.More.SettingsPage"
               x:DataType="more:SettingsViewModel"
-              Title="Settings">
+              Title="{loc:Loc 'Settings'}">
   <m:DetailPage.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
@@ -23,17 +24,17 @@
   </m:DetailPage.Styles>
 
   <StackPanel Margin="16,0,16,0">
-    <TextBlock Classes="group caption semibold secondary" Text="Security" Margin="4,8,4,8" />
+    <TextBlock Classes="group caption semibold secondary" Text="{loc:Loc 'Security'}" Margin="4,8,4,8" />
     <m:ListCard>
       <StackPanel>
-        <m:ListRow Title="App lock" Subtitle="Fingerprint or PIN to open"
+        <m:ListRow Title="{loc:Loc 'App lock'}" Subtitle="{loc:Loc 'Fingerprint or PIN to open'}"
                    Icon="{x:Static m:Icons.Fingerprint}" Command="{Binding ToggleLockCommand}">
           <m:ListRow.TrailingContent>
             <ToggleButton Theme="{StaticResource SettingSwitch}" IsChecked="{Binding LockEnabled, Mode=OneWay}" IsHitTestVisible="False" />
           </m:ListRow.TrailingContent>
         </m:ListRow>
         <Border Classes="row-divider" IsVisible="{Binding LockEnabled}" />
-        <m:ListRow Classes="single" Title="Lock after" Icon="{x:Static m:Icons.Schedule}" ShowChevron="True"
+        <m:ListRow Classes="single" Title="{loc:Loc 'Lock after'}" Icon="{x:Static m:Icons.Schedule}" ShowChevron="True"
                    Command="{Binding ChooseLockAfterCommand}" IsVisible="{Binding LockEnabled}">
           <m:ListRow.TrailingContent>
             <TextBlock Classes="callout secondary" Text="{Binding LockAfterText}" />
@@ -48,33 +49,36 @@
       <TextBlock Grid.Column="1" Classes="callout warning" Text="{Binding LockMessage}" TextWrapping="Wrap" />
     </Grid>
 
-    <TextBlock Classes="group caption semibold secondary" Text="Display" />
+    <TextBlock Classes="group caption semibold secondary" Text="{loc:Loc 'Display'}" />
     <m:ListCard>
       <StackPanel>
         <StackPanel Margin="16,12,16,16" Spacing="12">
           <Grid ColumnDefinitions="Auto,*">
             <m:IconTile Icon="{x:Static m:Icons.Palette}" Margin="0,0,12,0" />
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-              <TextBlock Classes="body-strong" Text="Theme" />
-              <TextBlock Classes="callout secondary" Text="System matches your phone" TextTrimming="CharacterEllipsis" MaxLines="1" />
+              <TextBlock Classes="body-strong" Text="{loc:Loc 'Theme'}" />
+              <TextBlock Classes="callout secondary" Text="{loc:Loc 'System matches your phone'}" TextTrimming="CharacterEllipsis" MaxLines="1" />
             </StackPanel>
           </Grid>
           <m:SegmentedControl Items="{Binding ThemeChoices}" SelectedIndex="{Binding ThemeIndex}" Margin="52,0,0,0" />
         </StackPanel>
         <Border Classes="row-divider" />
-        <m:ListRow Title="Hide amounts" Subtitle="Show ••••• instead"
+        <m:ListRow Title="{loc:Loc 'Hide amounts'}" Subtitle="{loc:Loc 'Show ••••• instead'}"
                    Icon="{x:Static m:Icons.VisibilityOff}" Command="{Binding ToggleHideAmountsCommand}">
           <m:ListRow.TrailingContent>
             <ToggleButton Theme="{StaticResource SettingSwitch}" IsChecked="{Binding HideAmounts, Mode=OneWay}" IsHitTestVisible="False" />
           </m:ListRow.TrailingContent>
         </m:ListRow>
+        <Border Classes="row-divider" />
+        <m:ListRow Title="{loc:Loc 'Language'}" Subtitle="{Binding LanguageText}"
+                   Icon="{x:Static m:Icons.Language}" Command="{Binding ChooseLanguageCommand}" ShowChevron="True" />
       </StackPanel>
     </m:ListCard>
 
-    <TextBlock Classes="group caption semibold secondary" Text="Sending" />
+    <TextBlock Classes="group caption semibold secondary" Text="{loc:Loc 'Sending'}" />
     <m:ListCard>
       <StackPanel>
-        <m:ListRow Title="Photos on mobile data" Subtitle="{Binding PhotosOnMobileDataText}"
+        <m:ListRow Title="{loc:Loc 'Photos on mobile data'}" Subtitle="{Binding PhotosOnMobileDataText}"
                    Icon="{x:Static m:Icons.SignalCellular}" Command="{Binding TogglePhotosOnMobileDataCommand}">
           <m:ListRow.TrailingContent>
             <ToggleButton Theme="{StaticResource SettingSwitch}" IsChecked="{Binding PhotosOnMobileData, Mode=OneWay}" IsHitTestVisible="False" />
@@ -85,8 +89,8 @@
           <Grid ColumnDefinitions="Auto,*">
             <m:IconTile Icon="{x:Static m:Icons.DocumentScanner}" Margin="0,0,12,0" />
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-              <TextBlock Classes="body-strong" Text="AI receipt reading" />
-              <TextBlock Classes="callout secondary" Text="Fills in the details from a receipt photo" TextWrapping="Wrap" />
+              <TextBlock Classes="body-strong" Text="{loc:Loc 'AI receipt reading'}" />
+              <TextBlock Classes="callout secondary" Text="{loc:Loc 'Fills in the details from a receipt photo'}" TextWrapping="Wrap" />
             </StackPanel>
           </Grid>
           <StackPanel Margin="52,0,0,0" Spacing="8" IsVisible="{Binding ScanUsageKnown}">
@@ -100,13 +104,13 @@
       </StackPanel>
     </m:ListCard>
 
-    <TextBlock Classes="group caption semibold secondary" Text="About" />
+    <TextBlock Classes="group caption semibold secondary" Text="{loc:Loc 'About'}" />
     <m:ListCard>
       <StackPanel>
-        <m:ListRow Title="About Argo Books" Subtitle="{Binding VersionText}" Icon="{x:Static m:Icons.InfoOutline}" ShowChevron="True"
+        <m:ListRow Title="{loc:Loc 'About Argo Books'}" Subtitle="{Binding VersionText}" Icon="{x:Static m:Icons.InfoOutline}" ShowChevron="True"
                    Command="{Binding OpenCommand}" CommandParameter="{x:Static more:MoreRoutes.About}" />
         <Border Classes="row-divider" />
-        <m:ListRow Title="Privacy" Subtitle="How your books stay private" Icon="{x:Static m:Icons.VerifiedUser}" ShowChevron="True"
+        <m:ListRow Title="{loc:Loc 'Privacy'}" Subtitle="{loc:Loc 'How your books stay private'}" Icon="{x:Static m:Icons.VerifiedUser}" ShowChevron="True"
                    Command="{Binding OpenCommand}" CommandParameter="{x:Static more:MoreRoutes.Privacy}" />
       </StackPanel>
     </m:ListCard>
@@ -119,7 +123,7 @@
             <PathIcon Data="{x:Static m:Icons.Logout}" Width="20" Height="20" Foreground="{DynamicResource CriticalFgBrush}" />
           </Border>
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-            <TextBlock Classes="body-strong critical" Text="Remove this phone" />
+            <TextBlock Classes="body-strong critical" Text="{loc:Loc 'Remove this phone'}" />
             <TextBlock Classes="callout secondary" Text="{Binding RemoveSubtitle}" TextWrapping="Wrap" />
           </StackPanel>
         </Grid>

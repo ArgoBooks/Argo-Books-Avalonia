@@ -5,6 +5,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Insights;
 
@@ -13,17 +14,17 @@ public static class PayrollWords
 {
     public static (string Text, PillKind Kind) RunStatus(string status) => status switch
     {
-        "Approved" => ("Approved", PillKind.Success),
-        "Draft" => ("Draft", PillKind.Warning),
-        "Void" => ("Void", PillKind.Neutral),
+        "Approved" => ("Approved".Translate(), PillKind.Success),
+        "Draft" => ("Draft".Translate(), PillKind.Warning),
+        "Void" => ("Void".Translate(), PillKind.Neutral),
         _ => (InsightsFormat.SentenceCase(status), PillKind.Neutral)
     };
 
     public static (string Text, PillKind Kind) EmployeeStatus(string status) => status switch
     {
-        "Active" => ("Active", PillKind.Success),
-        "Left" => ("Left", PillKind.Neutral),
-        "Archived" => ("Archived", PillKind.Neutral),
+        "Active" => ("Active".Translate(), PillKind.Success),
+        "Left" => ("Left".Translate(), PillKind.Neutral),
+        "Archived" => ("Archived".Translate(), PillKind.Neutral),
         _ => (InsightsFormat.SentenceCase(status), PillKind.Neutral)
     };
 
@@ -111,18 +112,18 @@ public sealed partial class PayrollViewModel : InsightsViewModel
         HasEmployees = people.Count > 0;
         var active = people.Count(e => e.Status == "Active");
         EmployeesText = active == people.Count
-            ? InsightsFormat.Count(people.Count, "person", "people")
-            : $"{active} active of {people.Count}";
+            ? InsightsFormat.Count(people.Count, "1 person".Translate(), "{0} people".Translate())
+            : "{0} active of {1}".TranslateFormat(active, people.Count);
 
         var year = DateText.Today.Year;
         var counted = runs.Where(r => r.PayDate.Year == year && r.Status == "Approved").ToList();
-        YearLabel = $"Net pay in {year}";
+        YearLabel = "Net pay in {0}".TranslateFormat(year.ToString(System.Globalization.CultureInfo.InvariantCulture));
         YearGross = counted.Sum(r => r.TotalGross);
         YearDeductions = counted.Sum(r => r.TotalWithheld);
         YearNet = counted.Sum(r => r.TotalNetPay);
         YearCaption = counted.Count == 0
-            ? "No approved pay runs yet this year"
-            : $"Across {InsightsFormat.Count(counted.Count, "approved pay run", "approved pay runs")}";
+            ? "No approved pay runs yet this year".Translate()
+            : "Across {0}".TranslateFormat(InsightsFormat.Count(counted.Count, "1 approved pay run".Translate(), "{0} approved pay runs".Translate()));
 
         Years = runs
             .OrderByDescending(r => r.PayDate)
@@ -135,8 +136,8 @@ public sealed partial class PayrollViewModel : InsightsViewModel
     private static PayRunRow Row(SnapPayRun run)
     {
         var (text, kind) = PayrollWords.RunStatus(run.Status);
-        var paid = run.Status == "Approved" ? "Paid" : "Pay day";
-        var subtitle = $"{paid} {DateText.Short(run.PayDate)} · {InsightsFormat.Count(run.EmployeeCount, "person", "people")}";
+        var paid = run.Status == "Approved" ? "Paid {0}".TranslateFormat(DateText.Short(run.PayDate)) : "Pay day {0}".TranslateFormat(DateText.Short(run.PayDate));
+        var subtitle = paid + " · " + InsightsFormat.Count(run.EmployeeCount, "1 person".Translate(), "{0} people".Translate());
         return new PayRunRow(run.Id, PayrollWords.Period(run), subtitle, run.TotalGross, run.TotalWithheld, run.TotalNetPay, text, kind);
     }
 }
@@ -187,18 +188,18 @@ public sealed partial class PayRunDetailViewModel : InsightsViewModel
         if (Run is not { } run)
             return;
         Period = PayrollWords.Period(run);
-        var people = InsightsFormat.Count(run.EmployeeCount, "person", "people");
+        var people = InsightsFormat.Count(run.EmployeeCount, "1 person".Translate(), "{0} people".Translate());
         Subtitle = run.Status switch
         {
-            "Approved" => "Paid to " + people,
-            "Void" => "Cancelled on your computer",
-            _ => "Waiting for approval · " + people
+            "Approved" => "Paid to {0}".TranslateFormat(people),
+            "Void" => "Cancelled on your computer".Translate(),
+            _ => "Waiting for approval · {0}".TranslateFormat(people)
         };
         (StatusText, StatusKind) = PayrollWords.RunStatus(run.Status);
         Facts =
         [
-            new Fact("Pay day", DateText.Long(run.PayDate)),
-            new Fact("Pay period", InsightsFormat.DateWithYear(run.PeriodStart) + " to " + InsightsFormat.DateWithYear(run.PeriodEnd)) { HasDivider = true }
+            new Fact("Pay day".Translate(), DateText.Long(run.PayDate)),
+            new Fact("Pay period".Translate(), "{0} to {1}".TranslateFormat(InsightsFormat.DateWithYear(run.PeriodStart), InsightsFormat.DateWithYear(run.PeriodEnd))) { HasDivider = true }
         ];
     }
 }
@@ -248,8 +249,8 @@ public sealed partial class EmployeesViewModel : InsightsViewModel
         Former = Rows(people.Where(e => e.Status != "Active"));
         HasCurrent = Current.Count > 0;
         HasFormer = Former.Count > 0;
-        CurrentTitle = $"Working here · {Current.Count}";
-        FormerTitle = $"No longer here · {Former.Count}";
+        CurrentTitle = "Working here · {0}".TranslateFormat(Current.Count);
+        FormerTitle = "No longer here · {0}".TranslateFormat(Former.Count);
         ShowEmpty = Snapshot is not null && people.Count == 0;
     }
 
@@ -258,7 +259,7 @@ public sealed partial class EmployeesViewModel : InsightsViewModel
             .Select((e, i) =>
             {
                 var (text, kind) = PayrollWords.EmployeeStatus(e.Status);
-                return new EmployeeRow(e.Name, string.IsNullOrWhiteSpace(e.Role) ? "Employee" : e.Role, text, kind) { HasDivider = i > 0 };
+                return new EmployeeRow(e.Name, string.IsNullOrWhiteSpace(e.Role) ? "Employee".Translate() : e.Role, text, kind) { HasDivider = i > 0 };
             })
             .ToList();
 }

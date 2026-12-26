@@ -10,6 +10,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Capture.Editor;
 
@@ -176,7 +177,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
 
     public bool CounterpartyIsNew => Counterparty is { IsNew: true };
 
-    public string? CounterpartyHelper => CounterpartyIsNew ? (IsExpense ? "New supplier. Your computer adds it." : "New customer. Your computer adds it.") : MemoryText;
+    public string? CounterpartyHelper => CounterpartyIsNew ? (IsExpense ? "New supplier. Your computer adds it.".Translate() : "New customer. Your computer adds it.".Translate()) : MemoryText;
 
     public Avalonia.Media.Geometry CounterpartyIcon => IsExpense ? Icons.Store : Icons.Person;
 
@@ -189,11 +190,11 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
                 return null;
             var fields = new List<string>();
             if (_categoryFromDefaults)
-                fields.Add("category");
+                fields.Add("category".Translate());
             if (_taxFromDefaults)
-                fields.Add("tax");
+                fields.Add("tax".Translate());
             if (_paymentFromDefaults)
-                fields.Add(IsExpense ? "payment" : "how it was paid");
+                fields.Add(IsExpense ? "payment".Translate() : "how it was paid".Translate());
             return fields.Count == 0 ? null : Strings.FromLast(fields, c.Name, IsExpense);
         }
     }
@@ -212,7 +213,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
 
     public string PaymentText => PaymentMethods.LabelFor(Snapshot, PaymentMethod);
 
-    public string? PaymentHelper => Read?.CardLast4 is { Length: > 0 } last4 && PaymentMethod is "CreditCard" or "DebitCard" ? $"Card ending {last4}" : null;
+    public string? PaymentHelper => Read?.CardLast4 is { Length: > 0 } last4 && PaymentMethod is "CreditCard" or "DebitCard" ? "Card ending {0}".TranslateFormat(last4) : null;
 
     public string TaxText => TaxOption?.Kind switch
     {
@@ -228,7 +229,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
 
     public bool HasLines => Lines.Count > 0;
 
-    public string ItemsHeader => Lines.Count == 1 ? "1 item" : $"{Lines.Count} items";
+    public string ItemsHeader => StringExtensions.Plural(Lines.Count, "1 item".Translate(), "{0} items".Translate());
 
     public string ItemsSumText => Money.Format(Lines.Sum(l => l.Total), currency: EntryCurrency);
 
@@ -456,7 +457,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
     private async Task PickCategoryAsync()
     {
         var suggested = Counterparty?.Defaults?.ProductId is { } id ? CategoryChoices.Find(Snapshot, id) : null;
-        var note = suggested is null || Counterparty is null ? null : (IsExpense ? $"Your last {Counterparty.Name} receipt" : $"Your last sale to {Counterparty.Name}");
+        var note = suggested is null || Counterparty is null ? null : (IsExpense ? "Your last {0} receipt".TranslateFormat(Counterparty.Name) : "Your last sale to {0}".TranslateFormat(Counterparty.Name));
         if (await _sheets.PickCategoryAsync(Snapshot, IsExpense, Category, suggested, note) is { } picked)
         {
             Category = picked;

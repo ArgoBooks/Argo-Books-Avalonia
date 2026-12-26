@@ -3,6 +3,7 @@ using ArgoBooks.Mobile.UI.Features.Capture.Model;
 using ArgoBooks.Mobile.UI.Features.SampleBooks;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Shared.Mobile.V2;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.More;
 
@@ -16,20 +17,20 @@ public static class CompanyRemoval
         if (SampleBooksActions.IsSample(books))
             return SampleBooksActions.LeaveConfirmation;
         var request = new ConfirmRequest(
-            $"Remove {books.CompanyName}?",
-            "Its books leave this phone. Your computer keeps everything, and you can pair this phone again any time.",
-            "Remove this phone");
+            "Remove {0}?".TranslateFormat(books.CompanyName),
+            "Its books leave this phone. Your computer keeps everything, and you can pair this phone again any time.".Translate(),
+            "Remove this phone".Translate());
         var onlyHere = books.Pending.Count(p => p.IsOnlyOnPhone);
         if (onlyHere == 0)
             return request;
         var warning = onlyHere == 1
-            ? "1 thing you made on this phone hasn't reached your computer yet. It waits here until it's sent or you discard it, and removing the phone deletes it."
-            : $"{onlyHere} things you made on this phone haven't reached your computer yet. They wait here until they're sent or you discard them, and removing the phone deletes them.";
+            ? "1 thing you made on this phone hasn't reached your computer yet. It waits here until it's sent or you discard it, and removing the phone deletes it.".Translate()
+            : "{0} things you made on this phone haven't reached your computer yet. They wait here until they're sent or you discard them, and removing the phone deletes them.".TranslateFormat(onlyHere);
         return request with
         {
             Warning = warning,
-            ConfirmText = "Remove anyway",
-            ExtraText = isCurrent ? (onlyHere == 1 ? "See the item" : $"See the {onlyHere} items") : null
+            ConfirmText = "Remove anyway".Translate(),
+            ExtraText = isCurrent ? (onlyHere == 1 ? "See the item".Translate() : "See the {0} items".TranslateFormat(onlyHere)) : null
         };
     }
 
@@ -53,14 +54,14 @@ public static class CompanyRemoval
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            MobileApp.Snackbars.Show("This phone couldn't remove it just now. Try again.", icon: Icons.InfoOutline);
+            MobileApp.Snackbars.Show("This phone couldn't remove it just now. Try again.".Translate(), icon: Icons.InfoOutline);
             return false;
         }
 
         if (hub.Companies.Count == 0)
             MobileApp.Navigator.ShowRoot(Routes.Onboarding);
         else
-            MobileApp.Snackbars.Show($"Removed {name} from this phone.", icon: Icons.Check);
+            MobileApp.Snackbars.Show("Removed {0} from this phone.".TranslateFormat(name), icon: Icons.Check);
         return true;
     }
 

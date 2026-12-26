@@ -4,6 +4,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Insights;
 
@@ -85,29 +86,29 @@ public sealed partial class ReportsViewModel : InsightsViewModel
 
         var bottom = year is null ? null : ReportLayout.GrandTotal(year.ProfitAndLoss);
         var profit = bottom?.Value ?? thisYear?.NetProfit;
-        tiles.Add(new ReportTile("reports/profit-loss", "Profit and loss", profit, bottom?.Value is null ? bottom?.Amount : null,
-            profit < 0 ? "Loss this year" : "Profit this year"));
+        tiles.Add(new ReportTile("reports/profit-loss", "Profit and loss".Translate(), profit, bottom?.Value is null ? bottom?.Amount : null,
+            profit < 0 ? "Loss this year".Translate() : "Profit this year".Translate()));
 
         var equity = year?.BalanceSheet.Rows.LastOrDefault(r => r.Kind == SnapReportRowKind.Total);
-        tiles.Add(new ReportTile("reports/balance-sheet", "Balance sheet", equity?.Value, equity?.Value is null ? equity?.Amount : null,
-            equity is null ? "What you own and owe" : InsightsFormat.SentenceCase(equity.Label) + ", " + DateText.Short(year!.To)));
+        tiles.Add(new ReportTile("reports/balance-sheet", "Balance sheet".Translate(), equity?.Value, equity?.Value is null ? equity?.Amount : null,
+            equity is null ? "What you own and owe".Translate() : "{0}, {1}".TranslateFormat(InsightsFormat.SentenceCase(equity.Label), DateText.Short(year!.To))));
 
         var months = CashFlowViewModel.LastTwelve(books.Figures.CashFlow);
         decimal? net = months.Count == 0 ? null : months.Sum(m => m.MoneyIn - m.MoneyOut);
-        tiles.Add(new ReportTile("reports/cash-flow", "Cash flow", net, null, "Net, last 12 months"));
+        tiles.Add(new ReportTile("reports/cash-flow", "Cash flow".Translate(), net, null, "Net, last 12 months".Translate()));
 
         var spending = books.Figures.TopExpenseCategories.FirstOrDefault(c => c.PeriodKey == SnapPeriodKeys.ThisYear);
-        tiles.Add(new ReportTile("reports/spending", "Spending", spending?.Total, null,
-            "Spent this year"));
+        tiles.Add(new ReportTile("reports/spending", "Spending".Translate(), spending?.Total, null,
+            "Spent this year".Translate()));
 
         var sales = thisYear is null ? null : BreakdownViewModel.SalesByCustomer(books, thisYear);
-        tiles.Add(new ReportTile("reports/sales", "Sales by customer", sales?.Total, null,
-            sales is null || sales.Count == 0 ? "This year" : "From " + InsightsFormat.Count(sales.Count, "customer", "customers")));
+        tiles.Add(new ReportTile("reports/sales", "Sales by customer".Translate(), sales?.Total, null,
+            sales is null || sales.Count == 0 ? "This year".Translate() : InsightsFormat.Count(sales.Count, "From 1 customer".Translate(), "From {0} customers".Translate())));
 
         var owed = books.Figures.Receivables;
-        tiles.Add(new ReportTile("reports/receivables", "Who owes you", owed.Outstanding, null,
-            InsightsFormat.Count(owed.OutstandingCount, "invoice", "invoices"),
-            owed.OverdueCount > 0 ? $"{owed.OverdueCount} overdue" : null, PillKind.Critical));
+        tiles.Add(new ReportTile("reports/receivables", "Who owes you".Translate(), owed.Outstanding, null,
+            InsightsFormat.Count(owed.OutstandingCount, "1 invoice".Translate(), "{0} invoices".Translate()),
+            owed.OverdueCount > 0 ? "{0} overdue".TranslateFormat(owed.OverdueCount) : null, PillKind.Critical));
         Tiles = tiles;
 
         SalesTax = SalesTaxViewModel.BuildCards(books, company, DateText.Today).FirstOrDefault();
@@ -120,7 +121,7 @@ public sealed partial class ReportsViewModel : InsightsViewModel
         ShowPayroll = books.Company.Features.Payroll && (books.Lists.PayRuns.Count > 0 || books.Lists.Employees.Count > 0);
         var latest = books.Lists.PayRuns.Where(r => r.Status != "Void").OrderByDescending(r => r.PayDate).FirstOrDefault();
         PayrollAmount = latest?.TotalNetPay;
-        PayrollMeta = latest is null ? null : "Paid " + DateText.Short(latest.PayDate);
+        PayrollMeta = latest is null ? null : "Paid {0}".TranslateFormat(DateText.Short(latest.PayDate));
         OnPropertyChanged(nameof(ShowRecords));
         OnPropertyChanged(nameof(ShowRecordsDivider));
     }

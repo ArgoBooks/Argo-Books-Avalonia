@@ -5,6 +5,7 @@ using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Invoices;
 
@@ -49,28 +50,28 @@ public static class InvoiceLook
     {
         var key = Key(invoice.Status);
         if (invoice.IsDraft || key == "draft")
-            return new PillLook("Draft", PillKind.Neutral);
+            return new PillLook("Draft".Translate(), PillKind.Neutral);
         switch (key)
         {
             case "paid":
-                return new PillLook("Paid", PillKind.Success, Icons.Check);
+                return new PillLook("Paid".Translate(), PillKind.Success, Icons.Check);
             case "cancelled":
-                return new PillLook("Cancelled", PillKind.Neutral);
+                return new PillLook("Cancelled".Translate(), PillKind.Neutral);
             case "writtenoff":
-                return new PillLook("Written off", PillKind.Neutral);
+                return new PillLook("Written off".Translate(), PillKind.Neutral);
             case "refunded":
-                return new PillLook("Refunded", PillKind.Neutral);
+                return new PillLook("Refunded".Translate(), PillKind.Neutral);
             case "partiallyrefunded":
-                return new PillLook("Partly refunded", PillKind.Neutral);
+                return new PillLook("Partly refunded".Translate(), PillKind.Neutral);
         }
         if (IsOverdue(invoice, today))
-            return new PillLook("Overdue", PillKind.Critical, Icons.WarningOutline);
+            return new PillLook("Overdue".Translate(), PillKind.Critical, Icons.WarningOutline);
         return key switch
         {
-            "partial" => new PillLook("Partly paid", PillKind.Partial),
-            "sent" => new PillLook("Sent", PillKind.Info),
-            "viewed" => new PillLook("Viewed", PillKind.Info),
-            "pending" => new PillLook("Not sent", PillKind.Neutral),
+            "partial" => new PillLook("Partly paid".Translate(), PillKind.Partial),
+            "sent" => new PillLook("Sent".Translate(), PillKind.Info),
+            "viewed" => new PillLook("Viewed".Translate(), PillKind.Info),
+            "pending" => new PillLook("Not sent".Translate(), PillKind.Neutral),
             _ => new PillLook(SentenceCase(string.IsNullOrWhiteSpace(invoice.StatusLabel) ? invoice.Status : invoice.StatusLabel), PillKind.Neutral)
         };
     }
@@ -80,21 +81,21 @@ public static class InvoiceLook
     {
         var key = Key(invoice.Status);
         if (invoice.IsDraft || key == "draft")
-            return "Not sent yet";
+            return "Not sent yet".Translate();
         switch (key)
         {
             case "cancelled":
-                return "Cancelled";
+                return "Cancelled".Translate();
             case "writtenoff":
-                return "Written off";
+                return "Written off".Translate();
             case "refunded":
-                return "Refunded";
+                return "Refunded".Translate();
         }
         if (invoice.IsOpen)
             return DateText.Due(invoice.DueDate, today);
         if (LastPaymentDate(invoice) is { } paid)
-            return "Paid " + DateText.Short(paid, today);
-        return key == "paid" ? "Paid" : "Due " + DateText.Short(invoice.DueDate, today);
+            return "Paid {0}".TranslateFormat(DateText.Short(paid, today));
+        return key == "paid" ? "Paid".Translate() : "Due {0}".TranslateFormat(DateText.Short(invoice.DueDate, today));
     }
 
     /// <summary>The day the latest money came in, ignoring refunds, credit notes and write-offs.</summary>
@@ -109,9 +110,9 @@ public static class InvoiceLook
         var days = due.DayNumber - issue.DayNumber;
         return days switch
         {
-            <= 0 => "On receipt",
-            1 => "1 day",
-            _ => $"{days} days"
+            <= 0 => "On receipt".Translate(),
+            1 => "1 day".Translate(),
+            _ => "{0} days".TranslateFormat(days)
         };
     }
 
@@ -119,22 +120,22 @@ public static class InvoiceLook
     public static string PaymentTitle(SnapPayment payment)
     {
         if (payment.IsBadDebt)
-            return "Written off";
+            return "Written off".Translate();
         if (payment.IsCreditNote)
-            return "Credit note";
+            return "Credit note".Translate();
         if (payment.IsRefund)
-            return "Refund";
+            return "Refund".Translate();
         if (payment.IsOnline)
-            return "Paid online";
+            return "Paid online".Translate();
         var method = SentenceCase(string.IsNullOrWhiteSpace(payment.PaymentMethodLabel) ? payment.PaymentMethod : payment.PaymentMethodLabel);
-        return method.Length == 0 ? "Payment" : method;
+        return method.Length == 0 ? "Payment".Translate() : method;
     }
 
     public static string PaymentSubtitle(SnapPayment payment, DateOnly today)
     {
         var parts = new List<string> { DateText.Short(payment.Date, today) };
         if (payment.IsOnline && !payment.IsRefund)
-            parts.Add("Through your payment page");
+            parts.Add("Through your payment page".Translate());
         else if (payment.IsRefund && !payment.IsBadDebt && !payment.IsCreditNote && !string.IsNullOrWhiteSpace(payment.PaymentMethodLabel))
             parts.Add(SentenceCase(payment.PaymentMethodLabel));
         if (!string.IsNullOrWhiteSpace(payment.Reference))
@@ -177,7 +178,7 @@ public static class InvoiceLook
     /// <summary>"GST (5%)"; a rate of 7.5 shows as 7.5%.</summary>
     public static string TaxLabel(SnapTaxPart part)
     {
-        var name = string.IsNullOrWhiteSpace(part.Name) ? "Tax" : part.Name.Trim();
+        var name = string.IsNullOrWhiteSpace(part.Name) ? "Tax".Translate() : part.Name.Trim();
         return part.Percent == 0 ? name : $"{name} ({Percent(part.Percent)})";
     }
 
@@ -197,14 +198,14 @@ public static class InvoiceLook
     /// <summary>What a history entry says in the phone's words; unknown ones keep the computer's.</summary>
     public static string HistoryTitle(string action) => Key(action) switch
     {
-        "created" => "Created",
-        "sent" => "Sent",
-        "resent" => "Sent again",
-        "publishedtoportal" => "Ready to pay online",
-        "refundissued" => "Refund issued",
-        "converted" => "Made from a quote",
-        "accepted" => "Accepted",
-        "declined" => "Declined",
+        "created" => "Created".Translate(),
+        "sent" => "Sent".Translate(),
+        "resent" => "Sent again".Translate(),
+        "publishedtoportal" => "Ready to pay online".Translate(),
+        "refundissued" => "Refund issued".Translate(),
+        "converted" => "Made from a quote".Translate(),
+        "accepted" => "Accepted".Translate(),
+        "declined" => "Declined".Translate(),
         _ => SentenceCase(action)
     };
 
@@ -293,13 +294,16 @@ public static class InvoiceLook
     public static string PendingPaymentNote(PendingItem item, CurrencyInfo currency)
     {
         var amount = PaymentAmount(item) is { } value ? Money.Display(value, MoneyStyle.Exact, MoneyDirection.None, currency) : null;
-        var what = amount is null ? "Payment" : amount + " payment";
-        return item.State switch
+        return (item.State, amount) switch
         {
-            PendingState.Rejected or PendingState.Held => what + " needs a look",
-            PendingState.Sending => amount is null ? "Sending a payment" : $"Sending a {amount} payment",
-            PendingState.Sent => what + " waiting for your computer",
-            _ => what + " waiting to send"
+            (PendingState.Rejected or PendingState.Held, null) => "Payment needs a look".Translate(),
+            (PendingState.Rejected or PendingState.Held, _) => "{0} payment needs a look".TranslateFormat(amount),
+            (PendingState.Sending, null) => "Sending a payment".Translate(),
+            (PendingState.Sending, _) => "Sending a {0} payment".TranslateFormat(amount),
+            (PendingState.Sent, null) => "Payment waiting for your computer".Translate(),
+            (PendingState.Sent, _) => "{0} payment waiting for your computer".TranslateFormat(amount),
+            (_, null) => "Payment waiting to send".Translate(),
+            _ => "{0} payment waiting to send".TranslateFormat(amount)
         };
     }
 }

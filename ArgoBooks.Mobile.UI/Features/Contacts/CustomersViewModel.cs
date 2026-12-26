@@ -5,6 +5,7 @@ using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Contacts;
 
@@ -83,8 +84,8 @@ public sealed class CustomersViewModel : ContactListViewModel
         rows.AddRange(customers.Select(c => Row(c, today)));
 
         var owed = customers.Sum(c => c.Balance);
-        var count = ContactsText.Count(rows.Count, "customer", "customers");
-        var summary = owed > 0 ? $"{count} · {Money.Display(owed)} owed" : count;
+        var count = ContactsText.Count(rows.Count, "1 customer".Translate(), "{0} customers".Translate());
+        var summary = owed > 0 ? "{0} · {1} owed".TranslateFormat(count, Money.Display(owed)) : count;
         return new ContactListResult(rows, books.Lists.Customers.Count + rows.Count - customers.Count, summary);
     }
 

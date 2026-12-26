@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="https://argorobots.com/mobile"
              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
@@ -17,15 +18,15 @@
     <Border Background="{DynamicResource FillSubtleBrush}" CornerRadius="12" Padding="12,10">
       <StackPanel Spacing="8">
         <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Classes="callout secondary" Text="Collected from customers" TextWrapping="Wrap" />
+          <TextBlock Classes="callout secondary" Text="{loc:Loc 'Collected from customers'}" TextWrapping="Wrap" />
           <m:MoneyText Grid.Column="1" Classes="callout" Amount="{Binding Collected}" Currency="{Binding Currency}" Margin="12,0,0,0" />
         </Grid>
         <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasRefunded}">
-          <TextBlock Classes="callout secondary" Text="Refunded to customers" TextWrapping="Wrap" />
+          <TextBlock Classes="callout secondary" Text="{loc:Loc 'Refunded to customers'}" TextWrapping="Wrap" />
           <m:MoneyText Grid.Column="1" Classes="callout" Amount="{Binding Refunded}" Currency="{Binding Currency}" Margin="12,0,0,0" />
         </Grid>
         <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Classes="callout secondary" Text="You can claim back" TextWrapping="Wrap" />
+          <TextBlock Classes="callout secondary" Text="{loc:Loc 'You can claim back'}" TextWrapping="Wrap" />
           <m:MoneyText Grid.Column="1" Classes="callout" Amount="{Binding Claimable}" Currency="{Binding Currency}" Margin="12,0,0,0" />
         </Grid>
         <Border Classes="hairline" Margin="0,2" />
@@ -42,6 +43,6 @@
       <TextBlock Classes="callout secondary" Text="{Binding DueText}" VerticalAlignment="Center" TextWrapping="Wrap" />
     </StackPanel>
     <TextBlock Classes="caption tertiary" TextWrapping="Wrap" IsVisible="{Binding IsPending}"
-               Text="Some amounts wait for an exchange rate, so what this period owes may change." />
+               Text="{loc:Loc 'Some amounts wait for an exchange rate, so what this period owes may change.'}" />
   </StackPanel>
 </UserControl>

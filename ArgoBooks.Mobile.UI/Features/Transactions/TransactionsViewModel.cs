@@ -7,6 +7,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Transactions;
 
@@ -31,7 +32,7 @@ public sealed partial class TransactionsViewModel : BooksViewModel
         RebuildEntries();
     }
 
-    public IReadOnlyList<string> Segments { get; } = ["All", "Money in", "Money out"];
+    public IReadOnlyList<string> Segments { get; } = ["All".Translate(), "Money in".Translate(), "Money out".Translate()];
 
     [ObservableProperty]
     public partial TransactionFilter Filter { get; private set; } = TransactionFilter.Default;
@@ -73,31 +74,31 @@ public sealed partial class TransactionsViewModel : BooksViewModel
     public partial string? ClearActionText { get; private set; }
 
     [ObservableProperty]
-    public partial string PeriodText { get; private set; } = "All time";
+    public partial string PeriodText { get; private set; } = "All time".Translate();
 
     [ObservableProperty]
     public partial bool PeriodSet { get; private set; }
 
     [ObservableProperty]
-    public partial string CategoryText { get; private set; } = "All categories";
+    public partial string CategoryText { get; private set; } = "All categories".Translate();
 
     [ObservableProperty]
     public partial bool CategorySet { get; private set; }
 
     [ObservableProperty]
-    public partial string MethodText { get; private set; } = "All payment methods";
+    public partial string MethodText { get; private set; } = "All payment methods".Translate();
 
     [ObservableProperty]
     public partial bool MethodSet { get; private set; }
 
     [ObservableProperty]
-    public partial string ReceiptChipText { get; private set; } = "Has receipt";
+    public partial string ReceiptChipText { get; private set; } = "Has receipt".Translate();
 
     [ObservableProperty]
     public partial string? CounterpartyText { get; private set; }
 
     [ObservableProperty]
-    public partial string FiltersText { get; private set; } = "Filters";
+    public partial string FiltersText { get; private set; } = "Filters".Translate();
 
     [ObservableProperty]
     public partial bool FiltersSet { get; private set; }
@@ -106,7 +107,7 @@ public sealed partial class TransactionsViewModel : BooksViewModel
     public partial bool ShowClear { get; private set; }
 
     [ObservableProperty]
-    public partial string FabText { get; private set; } = "Add";
+    public partial string FabText { get; private set; } = "Add".Translate();
 
     [ObservableProperty]
     public partial SyncNotice? Notice { get; private set; }
@@ -222,11 +223,11 @@ public sealed partial class TransactionsViewModel : BooksViewModel
         var without = Filter with { Period = PeriodChoice.AllTime, Custom = null };
         var options = Periods.Choices
             .Select(p => new ChoiceOption(Periods.Key(p), Periods.Label(p), Number(Count(without with { Period = p })), Filter.Period == p))
-            .Append(new ChoiceOption(FiltersSheetModel.CustomKey, "Custom dates",
+            .Append(new ChoiceOption(FiltersSheetModel.CustomKey, "Custom dates".Translate(),
                 Filter is { Period: PeriodChoice.Custom, Custom: { } range } ? Periods.RangeText(range, today) : null,
                 Filter.Period == PeriodChoice.Custom))
             .ToList();
-        var picked = await _host.ChooseAsync(new ChoiceSheetModel("Period", options));
+        var picked = await _host.ChooseAsync(new ChoiceSheetModel("Period".Translate(), options));
         if (picked is null)
             return;
         if (picked.Key == FiltersSheetModel.CustomKey)
@@ -241,9 +242,9 @@ public sealed partial class TransactionsViewModel : BooksViewModel
     [RelayCommand]
     private async Task ChooseCategoryAsync()
     {
-        var options = new List<ChoiceOption> { new(string.Empty, "All categories", null, Filter.Category is null) };
+        var options = new List<ChoiceOption> { new(string.Empty, "All categories".Translate(), null, Filter.Category is null) };
         options.AddRange(Categories().Select(c => new ChoiceOption(c.Name, c.Name, Number(c.Count), c.Name.Equals(Filter.Category, StringComparison.OrdinalIgnoreCase))));
-        var picked = await _host.ChooseAsync(new ChoiceSheetModel("Category", options));
+        var picked = await _host.ChooseAsync(new ChoiceSheetModel("Category".Translate(), options));
         if (picked is not null)
             SetFilter(Filter with { Category = Blank(picked.Key) });
     }
@@ -251,9 +252,9 @@ public sealed partial class TransactionsViewModel : BooksViewModel
     [RelayCommand]
     private async Task ChooseMethodAsync()
     {
-        var options = new List<ChoiceOption> { new(string.Empty, "All payment methods", null, Filter.PaymentMethod is null) };
+        var options = new List<ChoiceOption> { new(string.Empty, "All payment methods".Translate(), null, Filter.PaymentMethod is null) };
         options.AddRange(Methods().Select(m => new ChoiceOption(m.Value, m.Label, Number(m.Count), m.Value.Equals(Filter.PaymentMethod, StringComparison.OrdinalIgnoreCase))));
-        var picked = await _host.ChooseAsync(new ChoiceSheetModel("Payment method", options));
+        var picked = await _host.ChooseAsync(new ChoiceSheetModel("Payment method".Translate(), options));
         if (picked is not null)
             SetFilter(Filter with { PaymentMethod = Blank(picked.Key) });
     }
@@ -411,9 +412,9 @@ public sealed partial class TransactionsViewModel : BooksViewModel
         HistoryNote = HistoryText(filter, today, visible.Count);
         FabText = filter.Segment switch
         {
-            TransactionSegment.MoneyOut => "Add expense",
-            TransactionSegment.MoneyIn => "Add revenue",
-            _ => "Add"
+            TransactionSegment.MoneyOut => "Add expense".Translate(),
+            TransactionSegment.MoneyIn => "Add revenue".Translate(),
+            _ => "Add".Translate()
         };
     }
 
@@ -429,35 +430,35 @@ public sealed partial class TransactionsViewModel : BooksViewModel
         {
             State = TransactionListState.FirstSync;
             EmptyIcon = Icons.Sync;
-            EmptyTitle = "Your books are on their way";
-            EmptyMessage = "Keep Argo Books open on your computer for a moment.";
+            EmptyTitle = "Your books are on their way".Translate();
+            EmptyMessage = "Keep Argo Books open on your computer for a moment.".Translate();
         }
         else if (filter.IsSearching)
         {
             State = TransactionListState.NoResults;
             EmptyIcon = Icons.Search;
-            EmptyTitle = $"No results for \u201C{filter.Search.Trim()}\u201D";
+            EmptyTitle = "No results for “{0}”".TranslateFormat(filter.Search.Trim());
             EmptyMessage = filter.HasFilters
-                ? "Try another word, or search without the filters."
-                : "Try a name, an amount such as 84.20, or a reference.";
-            ClearActionText = "Clear search";
+                ? "Try another word, or search without the filters.".Translate()
+                : "Try a name, an amount such as 84.20, or a reference.".Translate();
+            ClearActionText = "Clear search".Translate();
         }
         else if (filter.HasFilters)
         {
             State = TransactionListState.Filtered;
             EmptyIcon = Icons.FilterList;
-            EmptyTitle = "Nothing matches these filters";
-            EmptyMessage = filter.Period == PeriodChoice.AllTime ? "Try another category or payment method." : "Try a longer period, or another category.";
-            ClearActionText = "Clear filters";
+            EmptyTitle = "Nothing matches these filters".Translate();
+            EmptyMessage = filter.Period == PeriodChoice.AllTime ? "Try another category or payment method.".Translate() : "Try a longer period, or another category.".Translate();
+            ClearActionText = "Clear filters".Translate();
         }
         else
         {
             State = TransactionListState.NothingYet;
             (EmptyIcon, EmptyTitle, EmptyMessage, EmptyActionText) = filter.Segment switch
             {
-                TransactionSegment.MoneyIn => (Icons.Payments, "No revenue yet", "Revenue you add here or on your computer shows up here.", "Add revenue"),
-                TransactionSegment.MoneyOut => (Icons.ShoppingBag, "No expenses yet", "Expenses you add here or on your computer show up here.", "Add expense"),
-                _ => ((Geometry)Icons.ReceiptLong, "No transactions yet", "Expenses and revenue you add here or on your computer show up here.", "Add expense")
+                TransactionSegment.MoneyIn => (Icons.Payments, "No revenue yet".Translate(), "Revenue you add here or on your computer shows up here.".Translate(), "Add revenue".Translate()),
+                TransactionSegment.MoneyOut => (Icons.ShoppingBag, "No expenses yet".Translate(), "Expenses you add here or on your computer show up here.".Translate(), "Add expense".Translate()),
+                _ => ((Geometry)Icons.ReceiptLong, "No transactions yet".Translate(), "Expenses and revenue you add here or on your computer show up here.".Translate(), "Add expense".Translate())
             };
         }
         OnPropertyChanged(nameof(ShowList));
@@ -471,16 +472,16 @@ public sealed partial class TransactionsViewModel : BooksViewModel
     {
         PeriodText = Periods.Label(filter.Period, filter.Custom, today);
         PeriodSet = filter.Period != PeriodChoice.AllTime;
-        CategoryText = filter.Category ?? "All categories";
+        CategoryText = filter.Category ?? "All categories".Translate();
         CategorySet = filter.Category is not null;
         MethodText = filter.PaymentMethod is { } method
             ? TransactionEntries.LabelFor(TransactionEntries.PaymentLabels(Snapshot), method)
-            : "All payment methods";
+            : "All payment methods".Translate();
         MethodSet = filter.PaymentMethod is not null;
-        ReceiptChipText = filter.Receipt == ReceiptChoice.Without ? "No receipt" : "Has receipt";
-        CounterpartyText = filter.CounterpartyId is null ? null : filter.CounterpartyName ?? "One supplier or customer";
+        ReceiptChipText = filter.Receipt == ReceiptChoice.Without ? "No receipt".Translate() : "Has receipt".Translate();
+        CounterpartyText = filter.CounterpartyId is null ? null : filter.CounterpartyName ?? "One supplier or customer".Translate();
         FiltersSet = filter.HasFilters;
-        FiltersText = filter.HasFilters ? $"Filters \u00B7 {filter.Count}" : "Filters";
+        FiltersText = filter.HasFilters ? "Filters · {0}".TranslateFormat(filter.Count) : "Filters".Translate();
         ShowClear = filter.HasFilters;
     }
 
@@ -503,7 +504,7 @@ public sealed partial class TransactionsViewModel : BooksViewModel
             return null;
         if (filter.Range(today) is { } range && range.From >= books.HistoryFrom)
             return null;
-        return $"This phone keeps transactions from {DateText.Short(books.HistoryFrom, today)}. Older ones are on your computer.";
+        return "This phone keeps transactions from {0}. Older ones are on your computer.".TranslateFormat(DateText.Short(books.HistoryFrom, today));
     }
 
     private string? CounterpartyName(string id) =>

@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using ArgoBooks.Shared.Sync.V2;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Controls;
 
@@ -30,9 +31,9 @@ public sealed class DateSheet : StackPanel
         Spacing = 8;
 
         var quick = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 0, 0, 8) };
-        quick.Children.Add(QuickChip("Today", today));
+        quick.Children.Add(QuickChip("Today".Translate(), today));
         if (today.AddDays(-1) <= _latest)
-            quick.Children.Add(QuickChip("Yesterday", today.AddDays(-1)));
+            quick.Children.Add(QuickChip("Yesterday".Translate(), today.AddDays(-1)));
         Children.Add(quick);
 
         _monthTitle = new TextBlock { Classes = { "title3" }, VerticalAlignment = VerticalAlignment.Center };
@@ -53,7 +54,7 @@ public sealed class DateSheet : StackPanel
             var day = (DayOfWeek)(((int)first + i) % 7);
             weekdays.Children.Add(new TextBlock
             {
-                Text = CultureInfo.GetCultureInfo("en-US").DateTimeFormat.GetAbbreviatedDayName(day)[..1],
+                Text = PhoneLanguage.Culture.DateTimeFormat.GetShortestDayName(day),
                 Classes = { "caption", "semibold", "tertiary" },
                 HorizontalAlignment = HorizontalAlignment.Center
             });

@@ -1,10 +1,11 @@
 <m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:m="https://argorobots.com/mobile"
               xmlns:more="using:ArgoBooks.Mobile.UI.Features.More"
               x:Class="ArgoBooks.Mobile.UI.Features.More.CompaniesPage"
               x:DataType="more:CompaniesViewModel" RefreshCommand="{Binding RefreshCommand}"
-              Title="Companies">
+              Title="{loc:Loc 'Companies'}">
   <StackPanel Margin="16,8,16,0" Spacing="12">
     <m:ListCard IsVisible="{Binding HasCompanies}">
       <ItemsControl ItemsSource="{Binding Rows}">
@@ -39,14 +40,14 @@
       </ItemsControl>
     </m:ListCard>
 
-    <m:EmptyState Icon="{x:Static m:Icons.Business}" Title="No companies yet"
-                  Message="Pair this phone with Argo Books on your computer to bring a company's books here."
+    <m:EmptyState Icon="{x:Static m:Icons.Business}" Title="{loc:Loc 'No companies yet'}"
+                  Message="{loc:Loc 'Pair this phone with Argo Books on your computer to bring a company','s books here.'}"
                   Margin="0,24,0,0" IsVisible="{Binding !HasCompanies}" />
 
-    <Button Theme="{StaticResource TonalButton}" m:ButtonAssist.Icon="{x:Static m:Icons.Add}" Content="Add a company"
+    <Button Theme="{StaticResource TonalButton}" m:ButtonAssist.Icon="{x:Static m:Icons.Add}" Content="{loc:Loc 'Add a company'}"
             HorizontalAlignment="Stretch" Command="{Binding AddCommand}" />
 
     <TextBlock Classes="caption secondary" TextWrapping="Wrap" Margin="4,0"
-               Text="Each company pairs on its own, from its file in Argo Books on your computer. Removing one deletes its books from this phone only; anything not yet sent waits here until it's sent or you discard it." />
+               Text="{loc:Loc 'Each company pairs on its own, from its file in Argo Books on your computer. Removing one deletes its books from this phone only; anything not yet sent waits here until it','s sent or you discard it.'}" />
   </StackPanel>
 </m:DetailPage>

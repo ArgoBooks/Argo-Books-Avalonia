@@ -7,13 +7,14 @@ using ArgoBooks.Shared.Sync.V2;
 using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Insights;
 
 /// <summary>One age group of what customers owe, with its bar shaded darker as it ages.</summary>
 public sealed record AgingMeter(string Label, decimal Amount, double Fraction, string? ShareText, bool IsOverdue, int Shade)
 {
-    public string? PillText => IsOverdue ? "Overdue" : null;
+    public string? PillText => IsOverdue ? "Overdue".Translate() : null;
 
     /// <summary>The first age group lightest and the oldest darkest, all one hue.</summary>
     public string FillKey => "Aging" + Math.Clamp(Shade, 0, 4) + "Brush";
@@ -32,7 +33,7 @@ public sealed record AgingGroup(string Title, decimal Amount, IReadOnlyList<Rece
 /// <summary>Who owes you by age: the computer's totals per age group, then the invoices that make up each group.</summary>
 public sealed partial class ReceivablesViewModel : InsightsViewModel
 {
-    public static readonly string[] BucketNames = ["Current", "1 to 30 days", "31 to 60 days", "61 to 90 days", "Over 90 days"];
+    public static string[] BucketNames => ["Current".Translate(), "1 to 30 days".Translate(), "31 to 60 days".Translate(), "61 to 90 days".Translate(), "Over 90 days".Translate()];
 
     public ReceivablesViewModel(IBooksHub? hub = null) : base(hub)
     {
@@ -100,9 +101,9 @@ public sealed partial class ReceivablesViewModel : InsightsViewModel
         HasOwed = owed.Outstanding > 0 || open.Count > 0;
         ShowEmpty = !HasOwed;
         Outstanding = owed.Outstanding;
-        CountText = InsightsFormat.Count(owed.OutstandingCount, "invoice", "invoices");
-        OverdueText = owed.OverdueCount > 0 ? $"{owed.OverdueCount} overdue" : null;
-        Note = owed.Pending || aging.Pending ? "Some invoices wait for an exchange rate, so these totals may change." : null;
+        CountText = InsightsFormat.Count(owed.OutstandingCount, "1 invoice".Translate(), "{0} invoices".Translate());
+        OverdueText = owed.OverdueCount > 0 ? "{0} overdue".TranslateFormat(owed.OverdueCount) : null;
+        Note = owed.Pending || aging.Pending ? "Some invoices wait for an exchange rate, so these totals may change.".Translate() : null;
 
         decimal[] amounts = [aging.Current, aging.Days1To30, aging.Days31To60, aging.Days61To90, aging.Over90];
         var largest = amounts.Max();
@@ -131,8 +132,8 @@ public sealed partial class ReceivablesViewModel : InsightsViewModel
     {
         var percent = amount / total * 100;
         return percent < 0.5m
-            ? "Under 1% of what you're owed"
-            : Math.Round(percent, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture) + "% of what you're owed";
+            ? "Under 1% of what you're owed".Translate()
+            : "{0}% of what you're owed".TranslateFormat(Math.Round(percent, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture));
     }
 
     // A row waiting for an exchange rate shows its own currency, never the company's.
@@ -143,7 +144,7 @@ public sealed partial class ReceivablesViewModel : InsightsViewModel
         {
             var currency = InsightsFormat.CurrencyFor(invoice.Currency, company);
             return new ReceivableRow(invoice.Id, invoice.CustomerName, subtitle, null,
-                Money.Display(invoice.OriginalBalance, MoneyStyle.Exact, MoneyDirection.None, currency), "Rate pending");
+                Money.Display(invoice.OriginalBalance, MoneyStyle.Exact, MoneyDirection.None, currency), "Rate pending".Translate());
         }
         return new ReceivableRow(invoice.Id, invoice.CustomerName, subtitle, invoice.Balance, null, null);
     }
