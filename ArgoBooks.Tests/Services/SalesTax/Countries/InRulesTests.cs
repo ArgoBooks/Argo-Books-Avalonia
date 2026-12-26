@@ -98,6 +98,21 @@ public class InRulesTests
         Assert.Equal(Percent(igst), Rules.Part(Code(between).Parts[0].PartId)!.PercentOn(start));
     }
 
+    [Theory(DisplayName = "Notification 1/2017-CT(R) and IT(R): 12% and 28% until Notification 9/2025-CT(R) took effect on 22 September 2025")]
+    [InlineData("cgst-sgst-12", "igst-12", "60.00", "120.00")]
+    [InlineData("cgst-sgst-28", "igst-28", "140.00", "280.00")]
+    public void OldSlabs_ForSalesBefore22September2025(string within, string between, string eachHalf, string igst)
+    {
+        var date = new DateTime(2025, 9, 21);
+
+        Assert.Equal(TaxCodeRule.HomeRegion, Code(within).Within);
+        Assert.Equal(TaxCodeRule.OtherRegion, Code(between).Within);
+        Assert.False(Code(within).IsDefault);
+        Assert.Contains("to 21 Sep 2025", Code(within).Name);
+        Assert.Equal(new[] { Percent(eachHalf), Percent(eachHalf) }, PartTaxes(within, 1000.00m, date));
+        Assert.Equal(new[] { Percent(igst) }, PartTaxes(between, 1000.00m, date));
+    }
+
     [Theory(DisplayName = "Notification 9/2025-CT(R) para 2: the 40% and 1.5% rates start on 22 September 2025")]
     [InlineData("cgst-sgst-40", "igst-40")]
     [InlineData("cgst-sgst-1.5", "igst-1.5")]
@@ -352,7 +367,7 @@ public class InRulesTests
         TaxChoice choice = Chooser(data).ForSale(new SaleContext(SaleDate, guest, "prd-1", true));
 
         Assert.Equal("IN:hotel-cgst-sgst", choice.CodeId);
-        Assert.Equal("Goa", choice.Place.Region);
+        Assert.Equal("GA", choice.Place.Region);
     }
 
     [Theory(DisplayName = "IGST Act s.7 and s.8: a purchase from a supplier in the buyer's State carries CGST + SGST, from another State IGST")]
@@ -541,7 +556,7 @@ public class InRulesTests
     public void ValidatorPasses()
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         Assert.Equal(new DateTime(2027, 12, 21), Rules.ReviewBy);
     }
 

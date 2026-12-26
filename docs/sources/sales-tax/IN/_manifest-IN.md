@@ -42,3 +42,8 @@ Collected 2026-12-21 (first pass) and 2026-12-22 (wave 2). Notifications are the
 | delhi-weights-measures-faq.pdf | Government of NCT of Delhi, Weights and Measures Department, FAQs (manual 17), Q11: packaged goods carry the "Maximum Retail Price (inclusive of all taxes)" under the Legal Metrology (Packaged Commodities) Rules 2011 | Read 2026-12-22 | https://weightnmeasures.delhi.gov.in/sites/default/files/inline-files/w_m_manual_17-faqs.pdf |
 
 Not reachable on 2026-12-22 (not needed once the Delhi FAQ was saved): https://consumeraffairs.nic.in/organisation-and-units/division/legal-metrology/updated-package-commodity-rule (connection timed out) and https://legalmetrology.nagaland.gov.in/documents/11/9_The_Legal_Metrology_Package_Commodities_Rules_2011.pdf (expired certificate).
+
+Added 2026-12-25:
+
+- cbic-cgst-rule-61.html | CGST Rules 2017, rule 61(1) table: quarterly GSTR-3B due the 22nd or the 24th by the State or Union territory of the principal place of business | Read 2026-12-25 | https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter8/rule61_v1.00.html (read online 2026-12-25, not saved: no download access from that session)
+- gstn-faq-qrmp-iff.pdf | GSTN FAQs on QRMP scheme (Q8: PMT-06 payment due the 25th of the next month for the first two months of the quarter) | Read 2026-12-25 | https://tutorial.gst.gov.in/downloads/news/faq_on_qrmp_iff.pdf (read online 2026-12-25, not saved: no download access from that session)

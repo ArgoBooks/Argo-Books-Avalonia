@@ -1,10 +1,10 @@
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "country": "IN",
   "name": "India",
-  "revision": 1,
+  "revision": 2,
   "currency": "INR",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -26,8 +26,13 @@
             { "periodEndMonth": 3, "months": 1, "day": 18, "filingMethods": ["composition"] },
             { "periodEndMonth": 6, "months": 1, "day": 18, "filingMethods": ["composition"] },
             { "periodEndMonth": 9, "months": 1, "day": 18, "filingMethods": ["composition"] },
-            { "periodEndMonth": 12, "months": 1, "day": 18, "filingMethods": ["composition"] }
-          ]
+            { "periodEndMonth": 12, "months": 1, "day": 18, "filingMethods": ["composition"] },
+            { "periodEndMonth": 3, "months": 1, "day": 24, "regions": ["HP", "PB", "UK", "HR", "RJ", "UP", "BR", "SK", "AR", "NL", "MN", "MZ", "TR", "ML", "AS", "WB", "JH", "OD", "JK", "LA", "CH", "DL"] },
+            { "periodEndMonth": 6, "months": 1, "day": 24, "regions": ["HP", "PB", "UK", "HR", "RJ", "UP", "BR", "SK", "AR", "NL", "MN", "MZ", "TR", "ML", "AS", "WB", "JH", "OD", "JK", "LA", "CH", "DL"] },
+            { "periodEndMonth": 9, "months": 1, "day": 24, "regions": ["HP", "PB", "UK", "HR", "RJ", "UP", "BR", "SK", "AR", "NL", "MN", "MZ", "TR", "ML", "AS", "WB", "JH", "OD", "JK", "LA", "CH", "DL"] },
+            { "periodEndMonth": 12, "months": 1, "day": 24, "regions": ["HP", "PB", "UK", "HR", "RJ", "UP", "BR", "SK", "AR", "NL", "MN", "MZ", "TR", "ML", "AS", "WB", "JH", "OD", "JK", "LA", "CH", "DL"] }
+          ],
+          "monthlyPayments": { "day": 25, "lastMonthWithReturn": true, "filingMethods": ["regular"] }
         }
       ],
       "filingMethods": ["regular", "composition"]
@@ -60,6 +65,12 @@
     { "id": "in-cgst-vehicles", "name": "CGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 14}, {"from": "2025-09-22", "percent": 9}], "aliases": ["Central tax", "Central GST"] },
     { "id": "in-sgst-vehicles", "name": "SGST/UTGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 14}, {"from": "2025-09-22", "percent": 9}], "aliases": ["SGST", "UTGST", "State tax", "Union territory tax"] },
     { "id": "in-igst-vehicles", "name": "IGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 28}, {"from": "2025-09-22", "percent": 18}], "aliases": ["Integrated tax", "Integrated GST"] },
+    { "id": "in-cgst-6", "name": "CGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 6}], "aliases": ["Central tax", "Central GST"] },
+    { "id": "in-sgst-6", "name": "SGST/UTGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 6}], "aliases": ["SGST", "UTGST", "State tax", "Union territory tax"] },
+    { "id": "in-igst-12", "name": "IGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 12}], "aliases": ["Integrated tax", "Integrated GST"] },
+    { "id": "in-cgst-14", "name": "CGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 14}], "aliases": ["Central tax", "Central GST"] },
+    { "id": "in-sgst-14", "name": "SGST/UTGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 14}], "aliases": ["SGST", "UTGST", "State tax", "Union territory tax"] },
+    { "id": "in-igst-28", "name": "IGST", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 28}], "aliases": ["Integrated tax", "Integrated GST"] },
     { "id": "in-composition", "name": "Composition levy", "agencyId": "in-gst", "rates": [{"from": "2017-07-01", "percent": 0}], "aliases": [] }
   ],
   "codes": [
@@ -76,6 +87,10 @@
     { "id": "igst-0.25", "name": "IGST {rate}", "treatment": "Reduced", "within": "otherRegion", "parts": [{"partId": "in-igst-0.25"}] },
     { "id": "cgst-sgst-1.5", "name": "CGST {rate:in-cgst-0.75} + SGST {rate:in-sgst-0.75}", "treatment": "Reduced", "within": "homeRegion", "parts": [{"partId": "in-cgst-0.75"}, {"partId": "in-sgst-0.75"}] },
     { "id": "igst-1.5", "name": "IGST {rate}", "treatment": "Reduced", "within": "otherRegion", "parts": [{"partId": "in-igst-1.5"}] },
+    { "id": "cgst-sgst-12", "name": "CGST {rate:in-cgst-6} + SGST {rate:in-sgst-6} (12% rate, sales to 21 Sep 2025)", "treatment": "Reduced", "within": "homeRegion", "parts": [{"partId": "in-cgst-6"}, {"partId": "in-sgst-6"}] },
+    { "id": "igst-12", "name": "IGST {rate} (12% rate, sales to 21 Sep 2025)", "treatment": "Reduced", "within": "otherRegion", "parts": [{"partId": "in-igst-12"}] },
+    { "id": "cgst-sgst-28", "name": "CGST {rate:in-cgst-14} + SGST {rate:in-sgst-14} (28% rate, sales to 21 Sep 2025)", "treatment": "Standard", "within": "homeRegion", "parts": [{"partId": "in-cgst-14"}, {"partId": "in-sgst-14"}] },
+    { "id": "igst-28", "name": "IGST {rate} (28% rate, sales to 21 Sep 2025)", "treatment": "Standard", "within": "otherRegion", "parts": [{"partId": "in-igst-28"}] },
     {
       "id": "medicine-cgst-sgst",
       "name": "CGST {rate:in-cgst-medicine} + SGST {rate:in-sgst-medicine} (medicines)",
@@ -370,6 +385,8 @@
       "file": "IN/gst-flyer-composition-levy.pdf"
     },
     { "title": "GST portal user guide: FAQs on Form GST CMP-08", "edition": "Read 2026-12-21", "url": "https://tutorial.gst.gov.in/userguide/returns/FAQs_CMP02.htm", "file": "IN/tutorial-CMP08-FAQ.html" },
+    { "title": "CGST Rules 2017, rule 61(1) table: quarterly GSTR-3B due the 22nd or the 24th by the State or Union territory of the principal place of business", "edition": "Read 2026-12-25", "url": "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter8/rule61_v1.00.html", "file": "IN/cbic-cgst-rule-61.html" },
+    { "title": "GSTN FAQs on QRMP scheme (Q8: PMT-06 payment due the 25th of the next month for the first two months of the quarter)", "edition": "Read 2026-12-25", "url": "https://tutorial.gst.gov.in/downloads/news/faq_on_qrmp_iff.pdf", "file": "IN/gstn-faq-qrmp-iff.pdf" },
     { "title": "GST portal user guide: FAQs on Form GSTR-3B", "edition": "Read 2026-12-21", "url": "https://tutorial.gst.gov.in/userguide/returns/GSTR3B.htm", "file": "IN/tutorial-GSTR3B-FAQ.html" },
     {
       "title": "PIB, Ministry of Finance: FAQs on the GST rate notifications of 17 September 2025",
