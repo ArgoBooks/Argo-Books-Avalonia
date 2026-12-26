@@ -107,12 +107,20 @@ public class IsRulesTests
         Assert.Equal(new DateTime(2027, 2, 5), Due(SalesTaxFrequency.Monthly, new DateTime(2026, 12, 31)));
     }
 
-    [Fact(DisplayName = "Agency offers two-month and monthly periods, two-month by default")]
+    [Fact(DisplayName = "A calendar-year period is due 5 February of the next year (Regulation 667/1995 art. 8: 2025 due 5 February 2026)")]
+    public void YearlyDue()
+    {
+        Assert.Equal(new DateTime(2026, 2, 5), SalesTaxDueDates.For(Rules, "is-rsk", new DateTime(2025, 12, 31), SalesTaxFrequency.Yearly));
+        Assert.Equal(new DateTime(2028, 2, 5), SalesTaxDueDates.For(Rules, "is-rsk", new DateTime(2027, 12, 31), SalesTaxFrequency.Yearly));
+    }
+
+    [Fact(DisplayName = "Agency offers two-month, monthly and yearly periods, two-month by default (Regulation 667/1995 art. 1, 3 and 4)")]
     public void Frequencies()
     {
         TaxAgencyRule agency = Rules.Agency("is-rsk")!;
         Assert.Equal(SalesTaxFrequency.TwoMonthly, agency.DefaultFrequency);
         Assert.Contains(SalesTaxFrequency.Monthly, agency.Frequencies);
+        Assert.Contains(SalesTaxFrequency.Yearly, agency.Frequencies);
     }
 
     [Fact(DisplayName = "Registration thresholds ISK 2,000,000 over 12 months, residents and foreign e-service sellers (Act 50/1988 art. 4 item 3, Skatturinn VAT page)")]

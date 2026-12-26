@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "IS",
   "name": "Iceland",
-  "revision": 1,
+  "revision": 2,
   "currency": "ISK",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -12,11 +12,12 @@
       "id": "is-rsk",
       "name": "Skatturinn (Iceland Revenue and Customs)",
       "currency": "ISK",
-      "frequencies": [ "TwoMonthly", "Monthly" ],
+      "frequencies": [ "TwoMonthly", "Monthly", "Yearly" ],
       "defaultFrequency": "TwoMonthly",
       "due": [
         { "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 2, "day": 5 },
-        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 2, "day": 5 }
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 2, "day": 5 },
+        { "frequency": "Yearly", "rule": "dayOfMonth", "months": 2, "day": 5 }
       ],
       "filingMethods": [ "regular" ]
     }
@@ -64,6 +65,7 @@
   ],
   "sources": [
     { "title": "Lög um virðisaukaskatt nr. 50/1988, articles 4, 14 and 24", "edition": "158a, 1 October 2026", "url": "https://www.althingi.is/lagas/nuna/1988050.html", "file": "IS/althingi-law-50-1988-vat-act-articles-4-14-24.txt" },
-    { "title": "Skatturinn: Value Added Tax (VAT)", "edition": "read 2026-12-22", "url": "https://www.skatturinn.is/english/companies/value-added-tax/", "file": "IS/skatturinn-value-added-tax-page.txt" }
+    { "title": "Skatturinn: Value Added Tax (VAT)", "edition": "read 2026-12-22", "url": "https://www.skatturinn.is/english/companies/value-added-tax/", "file": "IS/skatturinn-value-added-tax-page.txt" },
+    { "title": "Reglugerð nr. 667/1995 um framtal og skil á virðisaukaskatti, articles 3 and 8 (calendar-year period below ISK 4,000,000, due 5 February)", "edition": "In force from 24 April 2024, document of 18 November 2026", "url": "https://files.reglugerd.is/pdf/0667-1995/current", "file": "IS/reglugerd-667-1995.pdf" }
   ]
 }
