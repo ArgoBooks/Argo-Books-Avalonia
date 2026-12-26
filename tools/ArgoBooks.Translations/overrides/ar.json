@@ -862,6 +862,7 @@
   "Every two months": "كل شهرين",
   "Every two weeks": "كل أسبوعين",
   "Exchange rate on {0}": "سعر الصرف في {0}",
+  "{0} rate on {1}": "سعر {0} في {1}",
   "Exempt": "معفى",
   "Exempt from CPP": "معفى من CPP",
   "Exempt from EI": "معفى من EI",

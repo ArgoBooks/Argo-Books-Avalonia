@@ -859,6 +859,7 @@
   "Every two months": "每兩個月",
   "Every two weeks": "每兩週",
   "Exchange rate on {0}": "{0}的匯率",
+  "{0} rate on {1}": "{1}的{0}匯率",
   "Exempt": "免稅",
   "Exempt from CPP": "豁免 CPP",
   "Exempt from EI": "豁免 EI",

@@ -783,8 +783,7 @@ public static class SalesTaxReturns
             return null;
         }
 
-        decimal rate = ExchangeRateService.Instance?.GetExchangeRate(need.From, need.To, need.Date) ?? -1m;
-        return rate > 0 ? (need.To, rate) : null;
+        return InvoiceParticulars.ConversionRate(need) is (var rate, _) ? (need.To, rate) : null;
     }
 
     private static decimal UsdPerUnit(Transaction record) => record.Total == 0 ? 0m : record.EffectiveTotalUSD / record.Total;

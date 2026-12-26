@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.CentralBankRates;
 using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services.InvoiceTemplates;
@@ -122,6 +123,10 @@ public static class InvoiceParticulars
         return null;
     }
 
+    /// <summary>The exchanges the company's invoices need to show their tax in the seller's currency, each once.</summary>
+    public static List<HomeCurrencyRate> HomeCurrencyRates(CompanyData data, SalesTaxRulesService? rules = null) =>
+        data.Invoices.Select(i => HomeCurrencyRateFor(i, data, rules)).OfType<HomeCurrencyRate>().Distinct().ToList();
+
     /// <summary>The day whose rate the law converts with, counted from the tax point.</summary>
     public static DateTime RateDate(DateTime taxPoint, string rateDay)
     {
@@ -204,20 +209,47 @@ public static class InvoiceParticulars
         return rows.Select(r => r with { Net = Math.Max(0m, TaxPartMath.Round(r.Net)) }).ToList();
     }
 
-    /// <summary>The rate the invoice needs to show its tax in the seller's currency that has not been fetched yet, or null.</summary>
-    public static HomeCurrencyRate? MissingRate(Invoice invoice, CompanyData data, SalesTaxRulesService? rules = null) =>
-        HomeCurrencyRateFor(invoice, data, rules) is { } need && ExchangeRateService.Instance is { } service
-        && service.GetExchangeRate(need.From, need.To, need.Date) <= 0 ? need : null;
+    /// <summary>The app's own rate for the exchange, from rates already fetched, or null.</summary>
+    public static decimal? CachedRate(string from, string to, DateTime date) =>
+        ExchangeRateService.Instance?.GetExchangeRate(from, to, date) is decimal rate && rate > 0 ? rate : null;
 
-    /// <summary>Fetches the rate an invoice needs to show its tax in the seller's currency, so the next render has it; does nothing offline.</summary>
+    /// <summary>The central bank's rate the law names for the exchange, from rates already fetched, or null.</summary>
+    public static CentralBankRate? CachedBankRate(HomeCurrencyRate need) => CentralBankRateService.Instance?.TryGet(need);
+
+    /// <summary>The rate the invoice converts its tax to the seller's currency at: the central bank's the law names once it has been fetched, otherwise the app's own rate for the day. Null when neither is here yet.</summary>
+    public static (decimal Rate, CentralBankRate? Bank)? ConversionRate(HomeCurrencyRate need,
+        Func<HomeCurrencyRate, CentralBankRate?>? bankRate = null, Func<string, string, DateTime, decimal?>? rate = null)
+    {
+        if ((bankRate ?? CachedBankRate)(need) is { Rate: > 0 } bank)
+            return (bank.Rate, bank);
+        return (rate ?? CachedRate)(need.From, need.To, need.Date) is { } own and > 0 ? (own, null) : null;
+    }
+
+    /// <summary>The rate the invoice needs to show its tax in the seller's currency that has not been fetched yet, or null.</summary>
+    public static HomeCurrencyRate? MissingRate(Invoice invoice, CompanyData data, SalesTaxRulesService? rules = null)
+    {
+        if (HomeCurrencyRateFor(invoice, data, rules) is not { } need || ExchangeRateService.Instance is null)
+            return null;
+        if (CachedBankRate(need) != null)
+            return null;
+        // The bank's rate is waited for while it can still arrive, so the invoice is not drawn first at the app's own rate and then redrawn at the bank's.
+        if (CentralBankRateService.Instance is { } banks && !banks.IsSettled(need))
+            return need;
+        return CachedRate(need.From, need.To, need.Date) == null ? need : null;
+    }
+
+    /// <summary>Fetches the rate an invoice needs to show its tax in the seller's currency, so the next render has it: the central bank's the law names, or the app's own when the bank has none; does nothing offline.</summary>
     public static async Task WarmHomeCurrencyRateAsync(Invoice invoice, CompanyData data, SalesTaxRulesService? rules = null)
     {
-        if (HomeCurrencyRateFor(invoice, data, rules) is not { } need || ExchangeRateService.Instance is not { } service)
+        if (HomeCurrencyRateFor(invoice, data, rules) is not { } need)
             return;
 
         try
         {
-            await service.GetExchangeRateAsync(need.From, need.To, need.Date);
+            if (CentralBankRateService.Instance is { } banks && await banks.FetchAsync(need) != null)
+                return;
+            if (ExchangeRateService.Instance is { } service)
+                await service.GetExchangeRateAsync(need.From, need.To, need.Date);
         }
         catch (Exception)
         {

@@ -862,6 +862,7 @@
   "Every two months": "Каждые два месяца",
   "Every two weeks": "Каждые две недели",
   "Exchange rate on {0}": "Обменный курс на {0}",
+  "{0} rate on {1}": "Курс {0} на {1}",
   "Exempt": "Не облагается",
   "Exempt from CPP": "Освобожден от CPP",
   "Exempt from EI": "Освобожден от EI",

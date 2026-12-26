@@ -860,6 +860,7 @@
   "Every two months": "هر دو ماه یک بار",
   "Every two weeks": "هر دو هفته یک بار",
   "Exchange rate on {0}": "نرخ ارز در {0}",
+  "{0} rate on {1}": "نرخ {0} در {1}",
   "Exempt": "معاف",
   "Exempt from CPP": "معاف از CPP",
   "Exempt from EI": "معاف از بیمه بیکاری",

@@ -859,6 +859,7 @@
   "Every two months": "2개월마다",
   "Every two weeks": "2주마다",
   "Exchange rate on {0}": "{0} 환율",
+  "{0} rate on {1}": "{1} {0} 환율",
   "Exempt": "면제",
   "Exempt from CPP": "CPP 면제",
   "Exempt from EI": "EI 면제",

@@ -9,6 +9,7 @@ using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.CentralBankRates;
 
 namespace ArgoBooks.Core.Services.InvoiceTemplates;
 
@@ -19,17 +20,15 @@ namespace ArgoBooks.Core.Services.InvoiceTemplates;
 public partial class InvoiceHtmlRenderer(
     SalesTaxRulesService? rules = null,
     ITranslationProvider? translations = null,
-    Func<string, string, DateTime, decimal?>? exchangeRate = null)
+    Func<string, string, DateTime, decimal?>? exchangeRate = null,
+    Func<HomeCurrencyRate, CentralBankRate?>? centralBankRate = null)
 {
     private readonly SalesTaxRulesService _rules = rules ?? SalesTaxRulesService.Shared;
-
     // The templates print their own labels in English, so the tax wording is English too and the whole invoice reads in one language.
     private readonly ITranslationProvider _t = translations ?? DefaultTranslationProvider.Instance;
-    private readonly Func<string, string, DateTime, decimal?> _rate = exchangeRate ?? CachedRate;
-
     // Rendering never waits on the network, so it reads only rates already fetched; the windows that show an invoice fetch the one it needs first.
-    private static decimal? CachedRate(string from, string to, DateTime date) =>
-        ExchangeRateService.Instance?.GetExchangeRate(from, to, date) is decimal rate && rate > 0 ? rate : null;
+    private readonly Func<string, string, DateTime, decimal?> _rate = exchangeRate ?? InvoiceParticulars.CachedRate;
+    private readonly Func<HomeCurrencyRate, CentralBankRate?> _bankRate = centralBankRate ?? InvoiceParticulars.CachedBankRate;
 
     // All money amounts on an invoice are formatted with InvariantCulture so a non-US machine locale can't render a hybrid like "$1.234,56" on a customer-facing document.
     private static string Money(decimal amount, int decimals) =>
@@ -465,12 +464,15 @@ public partial class InvoiceHtmlRenderer(
 
         if (!editable && InvoiceParticulars.HomeCurrencyRateFor(invoice, data, _rules) is { } need
             && InvoiceParticulars.TaxFor(invoice, need.AgencyId) is var tax && tax > 0
-            && _rate(need.From, need.To, need.Date) is { } rate)
+            && InvoiceParticulars.ConversionRate(need, _bankRate, _rate) is (var rate, var bank))
         {
             var places = CurrencyInfo.GetByCode(need.To).DecimalPlaces;
             var converted = InvoiceParticulars.Convert(tax, rate, need.To);
             homeTax = $"{string.Format(_t.Translate("{0} in {1}"), systemLabel, need.To)}: {CurrencyInfo.GetSymbol(need.To)}{Money(converted, places)} {need.To}";
-            homeRate = $"{string.Format(_t.Translate("Exchange rate on {0}"), InvoiceDate(need.Date))}: 1 {need.From} = {InvoiceParticulars.RateText(rate)} {need.To}";
+            var source = bank == null
+                ? string.Format(_t.Translate("Exchange rate on {0}"), InvoiceDate(need.Date))
+                : string.Format(_t.Translate("{0} rate on {1}"), bank.Bank, InvoiceDate(bank.PublishedOn)) + (bank.Table == null ? string.Empty : $" ({bank.Table})");
+            homeRate = $"{source}: 1 {need.From} = {InvoiceParticulars.RateText(rate)} {need.To}";
         }
 
         return new Extras(title, companyName, taxLine, showSupply, InvoiceDate(supplied),

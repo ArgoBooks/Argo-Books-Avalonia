@@ -862,6 +862,7 @@
   "Every two months": "Iga kahe kuu järel",
   "Every two weeks": "Iga kahe nädala järel",
   "Exchange rate on {0}": "Vahetuskurss {0} seisuga",
+  "{0} rate on {1}": "{0} kurss {1} seisuga",
   "Exempt": "Maksuvaba",
   "Exempt from CPP": "CPP-st vabastatud",
   "Exempt from EI": "EI-st vabastatud",

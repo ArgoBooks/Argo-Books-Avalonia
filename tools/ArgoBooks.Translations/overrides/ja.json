@@ -859,6 +859,7 @@
   "Every two months": "2か月ごとに",
   "Every two weeks": "2週間ごとに",
   "Exchange rate on {0}": "{0}の為替レート",
+  "{0} rate on {1}": "{1}の{0}レート",
   "Exempt": "免除",
   "Exempt from CPP": "CPPの免除",
   "Exempt from EI": "EI免除",

@@ -859,6 +859,7 @@
   "Every two months": "כל חודשיים",
   "Every two weeks": "כל שבועיים",
   "Exchange rate on {0}": "שער החליפין ב-{0}",
+  "{0} rate on {1}": "שער {0} ב-{1}",
   "Exempt": "פטור",
   "Exempt from CPP": "פטור מ-CPP",
   "Exempt from EI": "פטור מ-EI",

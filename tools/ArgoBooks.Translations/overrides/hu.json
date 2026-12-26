@@ -861,6 +861,7 @@
   "Every two months": "Kéthavonta",
   "Every two weeks": "Kéthetente",
   "Exchange rate on {0}": "Árfolyam: {0}",
+  "{0} rate on {1}": "{0}-árfolyam: {1}",
   "Exempt": "Mentes",
   "Exempt from CPP": "CPP-mentes",
   "Exempt from EI": "EI-mentes",

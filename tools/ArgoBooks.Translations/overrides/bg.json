@@ -859,6 +859,7 @@
   "Every two months": "На всеки два месеца",
   "Every two weeks": "На всеки две седмици",
   "Exchange rate on {0}": "Обменен курс към {0}",
+  "{0} rate on {1}": "Курс на {0} към {1}",
   "Exempt": "Освободено",
   "Exempt from CPP": "Освободен от CPP",
   "Exempt from EI": "Освободен от EI",
