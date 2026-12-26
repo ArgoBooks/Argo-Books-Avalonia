@@ -117,7 +117,7 @@
                                                FontSize="14"
                                                FontWeight="Medium"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    <TextBlock Text="{loc:Loc 'Match a bank statement against recorded transactions'}"
+                                    <TextBlock Text="{loc:Loc 'Import transactions from a bank statement'}"
                                                FontSize="12"
                                                TextWrapping="Wrap"
                                                Foreground="{DynamicResource TextTertiaryBrush}" />
