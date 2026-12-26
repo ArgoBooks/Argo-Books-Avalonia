@@ -1,6 +1,7 @@
 using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
@@ -28,14 +29,51 @@ public static class TaxSummaryService
     /// <summary>Lines shown even at zero that aren't totals: the forms' home lines, and Schedule C's other income, which the books never fill.</summary>
     private static readonly string[] AlwaysShown = ["9945", "C6", "C30"];
 
-    /// <summary>The form for the company's country, or null outside Canada and the United States.</summary>
-    public static TaxForm? FormFor(CompanyData data)
+    /// <summary>The form for the company's country and business type, or null outside Canada and the United States or where the business files another return.</summary>
+    public static TaxForm? FormFor(CompanyData data) =>
+        FormFor(data.Settings.Company.Country, data.Settings.Company.BusinessType);
+
+    /// <summary>A type that isn't set, or isn't one of the country's, gets the form, so an empty field never hides the summary.</summary>
+    public static TaxForm? FormFor(string? country, string? businessType)
     {
-        var country = data.Settings.Company.Country;
+        if (OtherReturnFor(country, businessType) != null)
+            return null;
         return CraFormat.IsCanada(country) ? TaxForm.T2125
             : CraFormat.IsUnitedStates(country) ? TaxForm.ScheduleC
             : null;
     }
+
+    public static OtherTaxReturn? OtherReturnFor(CompanyData data) =>
+        OtherReturnFor(data.Settings.Company.Country, data.Settings.Company.BusinessType);
+
+    /// <summary>The return the business files instead of the T2125 or Schedule C, or null when one of those is its form.</summary>
+    public static OtherTaxReturn? OtherReturnFor(string? country, string? businessType)
+    {
+        bool Is(string type) => BusinessTypes.Is(businessType, type);
+
+        if (CraFormat.IsCanada(country))
+        {
+            return Is(CompanyInfo.Corporation) ? OtherTaxReturn.CanadianCorporation
+                : Is(CompanyInfo.CoOperative) ? OtherTaxReturn.CanadianCoOperative
+                : Is(CompanyInfo.NonProfit) ? OtherTaxReturn.CanadianNonProfit
+                : null;
+        }
+
+        if (CraFormat.IsUnitedStates(country))
+        {
+            return Is(CompanyInfo.Partnership) ? OtherTaxReturn.UsPartnership
+                : Is(CompanyInfo.SCorporation) ? OtherTaxReturn.UsSCorporation
+                : Is(CompanyInfo.CCorporation) ? OtherTaxReturn.UsCCorporation
+                : Is(CompanyInfo.NonProfit) ? OtherTaxReturn.UsNonProfit
+                : null;
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether the country has a tax return summary, whether or not this business type files the form it covers.</summary>
+    public static bool HasSummary(CompanyData data) =>
+        CraFormat.IsCanada(data.Settings.Company.Country) || CraFormat.IsUnitedStates(data.Settings.Company.Country);
 
     /// <summary>The years up to this one with sales or expenses, newest first.</summary>
     public static List<int> Years(CompanyData data) =>

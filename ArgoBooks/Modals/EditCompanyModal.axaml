@@ -80,8 +80,9 @@
                                            FontSize="13"
                                            FontWeight="Medium"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <ComboBox ItemsSource="{Binding BusinessTypes}"
-                                          SelectedItem="{Binding BusinessType}"
+                                <ComboBox ItemsSource="{Binding BusinessTypeOptions}"
+                                          SelectedItem="{Binding SelectedBusinessTypeOption}"
+                                          DisplayMemberBinding="{Binding Label}"
                                           Classes="form-combobox"
                                           PlaceholderText="{loc:Loc 'Select business type'}"
                                           HorizontalAlignment="Stretch" />

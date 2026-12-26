@@ -137,18 +137,49 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     /// </summary>
     public IReadOnlyList<string> Currencies => Data.Currencies.All;
 
-    /// <summary>
-    /// Available business types (shared data source).
-    /// </summary>
-    public static string[] BusinessTypes { get; } =
-    [
-        CompanyInfo.SoleProprietorship,
-        "Partnership",
-        "Corporation",
-        "LLC",
-        "Non-Profit",
-        "Other"
-    ];
+    /// <summary>The business types the country offers, plus the saved one if the country doesn't offer it.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<BusinessTypeOption> _businessTypeOptions = [];
+
+    [ObservableProperty]
+    private BusinessTypeOption? _selectedBusinessTypeOption;
+
+    private bool _showingBusinessTypes;
+
+    /// <summary>The name the country uses for a stored business type, such as "Sole trader" in the United Kingdom.</summary>
+    public static string BusinessTypeLabel(string value, string? country) => value switch
+    {
+        CompanyInfo.SoleProprietorship => BusinessTypes.IsUnitedKingdom(country) ? "Sole trader".Translate() : "Sole proprietorship".Translate(),
+        CompanyInfo.Partnership => "Partnership".Translate(),
+        CompanyInfo.Corporation => "Corporation".Translate(),
+        CompanyInfo.Llc => "LLC".Translate(),
+        CompanyInfo.SCorporation => "S corporation".Translate(),
+        CompanyInfo.CCorporation => "C corporation".Translate(),
+        CompanyInfo.CoOperative => "Co-operative".Translate(),
+        CompanyInfo.LimitedCompany => "Limited company".Translate(),
+        CompanyInfo.Llp => "LLP".Translate(),
+        CompanyInfo.Charity => "Charity".Translate(),
+        CompanyInfo.NonProfit => "Non-profit".Translate(),
+        CompanyInfo.OtherBusinessType => "Other".Translate(),
+        _ => value.Translate()
+    };
+
+    private void ShowBusinessTypes()
+    {
+        _showingBusinessTypes = true;
+        BusinessTypeOptions = BusinessTypes.OptionsFor(Country, BusinessType, _originalBusinessType)
+            .Select(v => new BusinessTypeOption(v, BusinessTypeLabel(v, Country)))
+            .ToList();
+        SelectedBusinessTypeOption = BusinessTypeOptions.FirstOrDefault(o => o.Value == BusinessType);
+        _showingBusinessTypes = false;
+    }
+
+    partial void OnSelectedBusinessTypeOptionChanged(BusinessTypeOption? value)
+    {
+        // The list reports no choice while it is being refilled, which is not the person clearing the type.
+        if (!_showingBusinessTypes && value != null)
+            BusinessType = value.Value;
+    }
 
     /// <summary>
     /// Available industries (shared data source).
@@ -460,6 +491,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         Address = address;
         ProvinceState = provinceState;
         Email = email ?? "";
+        ShowBusinessTypes();
 
         RegistrationError = null;
         _registrationsEdited = false;
@@ -928,7 +960,12 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         if (!value) RegistrationModal.IsOpen = false;
     }
 
-    partial void OnBusinessTypeChanged(string? value) => OnPropertyChanged(nameof(HasChanges));
+    partial void OnBusinessTypeChanged(string? value)
+    {
+        if (!_showingBusinessTypes && SelectedBusinessTypeOption?.Value != value)
+            ShowBusinessTypes();
+        OnPropertyChanged(nameof(HasChanges));
+    }
     partial void OnOpeningBalanceTextChanged(string value) => OnPropertyChanged(nameof(HasChanges));
     partial void OnIndustryChanged(string? value) => OnPropertyChanged(nameof(HasChanges));
     partial void OnPhoneNumberChanged(string value) => OnPropertyChanged(nameof(HasChanges));
@@ -938,6 +975,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsProvinceRequired));
         OnPropertyChanged(nameof(CanSave));
         OnPropertyChanged(nameof(HasChanges));
+        ShowBusinessTypes();
         SuggestRegistrations();
     }
     partial void OnCityChanged(string? value) => OnPropertyChanged(nameof(HasChanges));
@@ -970,6 +1008,12 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     /// Event raised when the logo browse button is clicked.
     /// </summary>
     public event EventHandler? BrowseLogoRequested;
+}
+
+/// <summary>A business type as stored, with the name the company's country uses for it.</summary>
+public sealed record BusinessTypeOption(string Value, string Label)
+{
+    public override string ToString() => Label;
 }
 
 /// <summary>

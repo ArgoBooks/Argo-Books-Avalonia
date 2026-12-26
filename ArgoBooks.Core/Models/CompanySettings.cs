@@ -201,6 +201,19 @@ public class CompanyInfo
     /// <summary>The business type a sole owner picks, which some due dates depend on.</summary>
     public const string SoleProprietorship = "Sole Proprietorship";
 
+    // The stored text is the same in every country, so a company keeps its type and its due dates when its country changes.
+    public const string Partnership = "Partnership";
+    public const string Corporation = "Corporation";
+    public const string Llc = "LLC";
+    public const string SCorporation = "S Corporation";
+    public const string CCorporation = "C Corporation";
+    public const string CoOperative = "Co-operative";
+    public const string LimitedCompany = "Limited Company";
+    public const string Llp = "LLP";
+    public const string Charity = "Charity";
+    public const string NonProfit = "Non-Profit";
+    public const string OtherBusinessType = "Other";
+
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
     [JsonPropertyName("businessType")]

@@ -110,18 +110,55 @@ public class EditCompanyModalViewModelTests
     #region Data Lists Tests
 
     [Fact]
-    public void BusinessTypes_IsPopulated()
+    public void BusinessTypes_FollowTheCountry()
     {
-        Assert.NotEmpty(EditCompanyModalViewModel.BusinessTypes);
+        _viewModel.Open("Test Company", country: "United States");
+
+        Assert.Equal(["Sole proprietorship", "Partnership", "LLC", "S corporation", "C corporation", "Non-profit", "Other"],
+            _viewModel.BusinessTypeOptions.Select(o => o.Label));
+
+        _viewModel.Country = "Canada";
+
+        Assert.Equal(["Sole proprietorship", "Partnership", "Corporation", "Co-operative", "Non-profit", "Other"],
+            _viewModel.BusinessTypeOptions.Select(o => o.Label));
     }
 
     [Fact]
-    public void BusinessTypes_ContainsExpectedTypes()
+    public void BusinessTypes_UkSoleTraderStoresSoleProprietorship()
     {
-        Assert.Contains("Sole Proprietorship", EditCompanyModalViewModel.BusinessTypes);
-        Assert.Contains("Corporation", EditCompanyModalViewModel.BusinessTypes);
-        Assert.Contains("LLC", EditCompanyModalViewModel.BusinessTypes);
-        Assert.Contains("Non-Profit", EditCompanyModalViewModel.BusinessTypes);
+        _viewModel.Open("Test Company", country: "United Kingdom");
+
+        Assert.Equal(["Sole trader", "Partnership", "Limited company", "LLP", "Charity", "Other"],
+            _viewModel.BusinessTypeOptions.Select(o => o.Label));
+
+        _viewModel.SelectedBusinessTypeOption = _viewModel.BusinessTypeOptions.Single(o => o.Label == "Sole trader");
+
+        Assert.Equal("Sole Proprietorship", _viewModel.BusinessType);
+    }
+
+    [Fact]
+    public void BusinessTypes_SavedTypeOutsideTheListIsKept()
+    {
+        _viewModel.Open("Test Company", businessType: "Corporation", country: "United States");
+
+        Assert.Equal("Corporation", _viewModel.SelectedBusinessTypeOption?.Value);
+        Assert.Equal("Corporation", _viewModel.BusinessType);
+
+        _viewModel.Country = "United Kingdom";
+
+        Assert.Equal("Corporation", _viewModel.SelectedBusinessTypeOption?.Value);
+        Assert.Equal("Corporation", _viewModel.BusinessType);
+    }
+
+    [Fact]
+    public void BusinessTypes_SoleProprietorshipStaysSelectedAcrossCountries()
+    {
+        _viewModel.Open("Test Company", businessType: "Sole Proprietorship", country: "Canada");
+
+        _viewModel.Country = "United Kingdom";
+
+        Assert.Equal("Sole trader", _viewModel.SelectedBusinessTypeOption?.Label);
+        Assert.Equal("Sole Proprietorship", _viewModel.BusinessType);
     }
 
     [Fact]

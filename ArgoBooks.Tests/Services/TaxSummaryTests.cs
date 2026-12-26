@@ -665,6 +665,36 @@ public class TaxSummaryTests : IDisposable
         Assert.Null(TaxSummaryService.FormFor(Company("France", "EUR")));
     }
 
+    [Theory]
+    [InlineData("Canada", null, TaxForm.T2125, null)]
+    [InlineData("Canada", "Sole Proprietorship", TaxForm.T2125, null)]
+    [InlineData("Canada", "Partnership", TaxForm.T2125, null)]
+    [InlineData("Canada", "Other", TaxForm.T2125, null)]
+    [InlineData("Canada", "LLC", TaxForm.T2125, null)]
+    [InlineData("Canada", "Corporation", null, OtherTaxReturn.CanadianCorporation)]
+    [InlineData("Canada", "Co-operative", null, OtherTaxReturn.CanadianCoOperative)]
+    [InlineData("Canada", "Non-Profit", null, OtherTaxReturn.CanadianNonProfit)]
+    [InlineData("United States", null, TaxForm.ScheduleC, null)]
+    [InlineData("United States", "", TaxForm.ScheduleC, null)]
+    [InlineData("United States", "Sole Proprietorship", TaxForm.ScheduleC, null)]
+    [InlineData("United States", "LLC", TaxForm.ScheduleC, null)]
+    [InlineData("United States", "Other", TaxForm.ScheduleC, null)]
+    [InlineData("United States", "Corporation", TaxForm.ScheduleC, null)]
+    [InlineData("United States", "Partnership", null, OtherTaxReturn.UsPartnership)]
+    [InlineData("United States", "S Corporation", null, OtherTaxReturn.UsSCorporation)]
+    [InlineData("United States", "C Corporation", null, OtherTaxReturn.UsCCorporation)]
+    [InlineData("United States", "Non-Profit", null, OtherTaxReturn.UsNonProfit)]
+    [InlineData("France", "Corporation", null, null)]
+    public void Form_FollowsTheBusinessType(string country, string? businessType, TaxForm? form, OtherTaxReturn? other)
+    {
+        var data = Company(country, "USD");
+        data.Settings.Company.BusinessType = businessType;
+
+        Assert.Equal(form, TaxSummaryService.FormFor(data));
+        Assert.Equal(other, TaxSummaryService.OtherReturnFor(data));
+        Assert.Equal(country != "France", TaxSummaryService.HasSummary(data));
+    }
+
     [Fact]
     public void Years_LeaveOutNextYear()
     {

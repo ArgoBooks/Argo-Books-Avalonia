@@ -153,7 +153,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
     private void OpenSendToAccountant() => App.SendToAccountantModalViewModel?.Open();
 
     /// <summary>Whether the company is in Canada or the United States, the countries whose tax form the summary fills in.</summary>
-    public bool ShowTaxSummary => App.CompanyManager?.CompanyData is { } data && TaxSummaryService.FormFor(data) != null;
+    public bool ShowTaxSummary => App.CompanyManager?.CompanyData is { } data && TaxSummaryService.HasSummary(data);
 
     [RelayCommand]
     private void OpenTaxSummary() => App.TaxSummaryModalViewModel?.Open();
