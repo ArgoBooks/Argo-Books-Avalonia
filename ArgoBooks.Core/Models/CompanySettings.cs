@@ -231,6 +231,11 @@ public class CompanyInfo
     [JsonPropertyName("businessType")]
     public string? BusinessType { get; set; }
 
+    /// <summary>True for a company saved as a corporation before its country listed limited companies apart, so its type shows without a legal form it may not have.</summary>
+    [JsonPropertyName("corporationFromBefore")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CorporationFromBefore { get; set; }
+
     /// <summary>The month the financial year starts in, or null to follow the country (see <see cref="FinancialYear"/>).</summary>
     [JsonPropertyName("financialYearStartMonth")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

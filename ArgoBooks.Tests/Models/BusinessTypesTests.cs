@@ -145,4 +145,20 @@ public class BusinessTypesTests
         Assert.Equal(new DateTime(2026, 12, 15),
             SalesTaxDueDates.For(SalesTaxTestRules.Load("FR"), "fr-dgfip", monthEnd, SalesTaxFrequency.Monthly, soleProprietorship));
     }
+
+    [Theory]
+    [InlineData("Germany", "Corporation", "2.0.27", true)]
+    [InlineData("Germany", "Corporation", "2.0.28", false)]
+    [InlineData("Germany", "Limited Company", "2.0.27", false)]
+    [InlineData("Canada", "Corporation", "2.0.27", false)]
+    public void ACorporationSavedBeforeLimitedCompaniesWereListed_IsMarked(string country, string type, string version, bool marked)
+    {
+        var settings = new CompanySettings { AppVersion = version };
+        settings.Company.Country = country;
+        settings.Company.BusinessType = type;
+
+        BusinessTypes.MarkCorporationFromBefore(settings);
+
+        Assert.Equal(marked, settings.Company.CorporationFromBefore);
+    }
 }

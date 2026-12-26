@@ -894,6 +894,7 @@ public partial class App
                     // Capture old values for undo
                     var oldName = settings.Company.Name;
                     var oldBusinessType = settings.Company.BusinessType;
+                    var oldCorporationFromBefore = settings.Company.CorporationFromBefore;
                     var oldYearStart = FinancialYear.Stored(settings.Company);
                     var oldIndustry = settings.Company.Industry;
                     var oldPhone = settings.Company.Phone;
@@ -930,6 +931,9 @@ public partial class App
                     // Apply new values
                     settings.Company.Name = args.CompanyName;
                     settings.Company.BusinessType = args.BusinessType;
+                    if (oldBusinessType != args.BusinessType)
+                        settings.Company.CorporationFromBefore = false;
+                    var newCorporationFromBefore = settings.Company.CorporationFromBefore;
                     SetYearStart(args.FinancialYearStart);
                     settings.Company.Industry = args.Industry;
                     settings.Company.Phone = args.Phone;
@@ -1058,6 +1062,7 @@ public partial class App
                         // Restore old values
                         settings.Company.Name = oldName;
                         settings.Company.BusinessType = oldBusinessType;
+                        settings.Company.CorporationFromBefore = oldCorporationFromBefore;
                         SetYearStart(oldYearStart);
                         settings.Company.Industry = oldIndustry;
                         settings.Company.Phone = oldPhone;
@@ -1081,6 +1086,7 @@ public partial class App
                         // Re-apply new values
                         settings.Company.Name = newName;
                         settings.Company.BusinessType = newBusinessType;
+                        settings.Company.CorporationFromBefore = newCorporationFromBefore;
                         SetYearStart(newYearStart);
                         settings.Company.Industry = newIndustry;
                         settings.Company.Phone = newPhone;

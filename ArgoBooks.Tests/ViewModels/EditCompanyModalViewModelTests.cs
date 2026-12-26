@@ -152,6 +152,27 @@ public class EditCompanyModalViewModelTests
     }
 
     [Fact]
+    public void ACorporationFromBefore_ShowsNoLegalForm()
+    {
+        _viewModel.Open("Test Company", businessType: "Corporation", country: "Germany", corporationFromBefore: true);
+
+        Assert.Equal("Corporation", _viewModel.SelectedBusinessTypeOption?.Label);
+        Assert.Contains("Limited company (GmbH, UG)", _viewModel.BusinessTypeOptions.Select(o => o.Label));
+    }
+
+    [Fact]
+    public void NoBusinessType_SaysOneIsNeeded()
+    {
+        _viewModel.Open("Test Company", country: "Canada");
+        Assert.True(_viewModel.IsBusinessTypeMissing);
+        Assert.False(_viewModel.CanSave);
+
+        _viewModel.BusinessType = "Corporation";
+
+        Assert.False(_viewModel.IsBusinessTypeMissing);
+    }
+
+    [Fact]
     public void FinancialYear_FollowsTheCountryUntilChosen()
     {
         _viewModel.Open("Test Company", country: "Canada");

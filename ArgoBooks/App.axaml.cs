@@ -3279,7 +3279,8 @@ public partial class App : Application
             CompanyManager.CompanyData.Settings.OpeningBalance,
             CompanyManager.CompanyData.Settings.Company.SalesTaxRegistrations,
             CompanyManager.CompanyData.SalesTaxFilings.SelectMany(f => f.RegistrationIds),
-            FinancialYear.Stored(CompanyManager.CompanyData.Settings.Company));
+            FinancialYear.Stored(CompanyManager.CompanyData.Settings.Company),
+            CompanyManager.CompanyData.Settings.Company.CorporationFromBefore);
     }
 
     /// <summary>

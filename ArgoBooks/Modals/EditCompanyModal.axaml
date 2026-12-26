@@ -89,6 +89,11 @@
                                           Classes="form-combobox"
                                           PlaceholderText="{loc:Loc 'Select business type'}"
                                           HorizontalAlignment="Stretch" />
+                                <TextBlock Text="{loc:Loc 'Choose a business type to save.'}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding IsBusinessTypeMissing}" />
                             </StackPanel>
 
                             <!-- Industry -->

@@ -99,6 +99,19 @@ public static class BusinessTypes
     /// <summary>Whether the country calls a sole proprietor a sole trader.</summary>
     public static bool SaysSoleTrader(string? country) => Countries.Find(country)?.Code is { } code && SoleTraderCountries.Contains(code);
 
+    /// <summary>The first version that lists limited companies apart from corporations.</summary>
+    public static readonly Version LimitedApart = new(2, 0, 28);
+
+    /// <summary>Marks a company saved as a corporation before its country listed limited companies apart, since most companies saved that way are limited ones.</summary>
+    public static void MarkCorporationFromBefore(CompanySettings settings)
+    {
+        var company = settings.Company;
+        if (!Is(company.BusinessType, Corporation) || Version.TryParse(settings.AppVersion, out var saved) && saved >= LimitedApart)
+            return;
+        if (LocalForms(company.Country, Corporation) != null && For(company.Country).Contains(Limited))
+            company.CorporationFromBefore = true;
+    }
+
     /// <summary>Whether a saved type is this one, ignoring case as the sales tax due dates do.</summary>
     public static bool Is(string? saved, string type) => string.Equals(saved?.Trim(), type, StringComparison.OrdinalIgnoreCase);
 }

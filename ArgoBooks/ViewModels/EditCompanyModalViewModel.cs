@@ -147,7 +147,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     private bool _showingBusinessTypes;
 
     /// <summary>The name the country uses for a stored business type, such as "Sole trader" in the United Kingdom, with its local legal forms after it.</summary>
-    public static string BusinessTypeLabel(string value, string? country)
+    public static string BusinessTypeLabel(string value, string? country, bool corporationFromBefore = false)
     {
         var label = value switch
         {
@@ -168,6 +168,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
             CompanyInfo.OtherBusinessType => "Other".Translate(),
             _ => value.Translate()
         };
+        if (corporationFromBefore && value == CompanyInfo.Corporation)
+            return label;
         return BusinessTypes.LocalForms(country, value) is { } forms ? $"{label} ({forms})" : label;
     }
 
@@ -182,6 +184,9 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     private bool _financialYearChosen;
 
     private bool _showingFinancialYear;
+
+    // A company saved as a corporation before limited companies were listed apart may be either, so its type shows without a legal form.
+    private bool _corporationFromBefore;
 
     private YearStart? _originalFinancialYearStart;
 
@@ -216,7 +221,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     {
         _showingBusinessTypes = true;
         BusinessTypeOptions = BusinessTypes.OptionsFor(Country, BusinessType, _originalBusinessType)
-            .Select(v => new BusinessTypeOption(v, BusinessTypeLabel(v, Country)))
+            .Select(v => new BusinessTypeOption(v, BusinessTypeLabel(v, Country, _corporationFromBefore)))
             .ToList();
         SelectedBusinessTypeOption = BusinessTypeOptions.FirstOrDefault(o => o.Value == BusinessType);
         _showingBusinessTypes = false;
@@ -289,6 +294,9 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     public bool CanSave => !string.IsNullOrWhiteSpace(CompanyName) && !string.IsNullOrWhiteSpace(Country)
                            && !string.IsNullOrWhiteSpace(BusinessType)
                            && (!IsProvinceRequired || !string.IsNullOrWhiteSpace(ProvinceState));
+
+    /// <summary>True while no business type is chosen, which keeps the company from saving.</summary>
+    public bool IsBusinessTypeMissing => string.IsNullOrWhiteSpace(BusinessType);
 
     /// <summary>Whether the country needs a province or state: Canada's decides the claim on purchases, and a country whose rules tax by state needs it for every sale.</summary>
     public bool IsProvinceRequired => PurchaseTax.NeedsProvince(Country) || RegistrationSuggestions.NeedsRegion(Country, _rules);
@@ -454,9 +462,11 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         OpeningBalance? openingBalance = null,
         IEnumerable<TaxRegistration>? registrations = null,
         IEnumerable<string>? filedRegistrationIds = null,
-        YearStart? financialYearStart = null)
+        YearStart? financialYearStart = null,
+        bool corporationFromBefore = false)
     {
         _opening = true;
+        _corporationFromBefore = corporationFromBefore;
         ContextMessage = contextMessage;
         _originalOpeningBalance = openingBalance;
         OpeningBalanceText = openingBalance?.Amount.ToString("0.00", CultureInfo.InvariantCulture) ?? "";
@@ -1023,6 +1033,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
             ShowBusinessTypes();
         ShowFinancialYear();
         OnPropertyChanged(nameof(CanSave));
+        OnPropertyChanged(nameof(IsBusinessTypeMissing));
         OnPropertyChanged(nameof(HasChanges));
     }
     partial void OnOpeningBalanceTextChanged(string value) => OnPropertyChanged(nameof(HasChanges));

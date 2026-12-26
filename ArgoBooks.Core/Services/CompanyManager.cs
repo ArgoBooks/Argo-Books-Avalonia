@@ -959,6 +959,7 @@ public class CompanyManager : IDisposable
             // Not marked as a change, so opening a file never asks to save it; the next open gives the same trips the same car.
             MileageLog.AssignCarless(CompanyData);
             MileageLog.KeepKilometresFromBefore(CompanyData);
+            BusinessTypes.MarkCorporationFromBefore(CompanyData.Settings);
 
             CurrentFilePath = filePath;
             _currentPassword = password;
