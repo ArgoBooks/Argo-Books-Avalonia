@@ -862,6 +862,7 @@
   "Every two months": "Alle zwei Monate",
   "Every two weeks": "Alle zwei Wochen",
   "Exchange rate on {0}": "Wechselkurs am {0}",
+  "{0} rate on {1}": "{0}-Kurs am {1}",
   "Exempt": "Befreit",
   "Exempt from CPP": "Befreit vom CPP",
   "Exempt from EI": "Befreit von EI",

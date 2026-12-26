@@ -863,6 +863,7 @@
   "Every two months": "हर दो महीने में",
   "Every two weeks": "हर दो सप्ताह में",
   "Exchange rate on {0}": "{0} को विनिमय दर",
+  "{0} rate on {1}": "{1} को {0} दर",
   "Exempt": "छूट प्राप्त",
   "Exempt from CPP": "CPP से छूट",
   "Exempt from EI": "EI से छूट",

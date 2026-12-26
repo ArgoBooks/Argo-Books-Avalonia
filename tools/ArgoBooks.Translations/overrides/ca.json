@@ -863,6 +863,7 @@
   "Every two months": "Cada dos mesos",
   "Every two weeks": "Cada dues setmanes",
   "Exchange rate on {0}": "Tipus de canvi a {0}",
+  "{0} rate on {1}": "Tipus de canvi del {0} a {1}",
   "Exempt": "Exempt",
   "Exempt from CPP": "Exempt del CPP",
   "Exempt from EI": "Exempt de l'EI",

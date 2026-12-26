@@ -862,6 +862,7 @@
   "Every two months": "Joka toinen kuukausi",
   "Every two weeks": "Joka toinen viikko",
   "Exchange rate on {0}": "Vaihtokurssi {0}",
+  "{0} rate on {1}": "{0}:n kurssi {1}",
   "Exempt": "Vapautettu",
   "Exempt from CPP": "Vapautettu CPP:stä",
   "Exempt from EI": "Vapautettu EI:stä",

@@ -861,6 +861,7 @@
   "Every two months": "Každé dva měsíce",
   "Every two weeks": "Každé dva týdny",
   "Exchange rate on {0}": "Směnný kurz ke dni {0}",
+  "{0} rate on {1}": "Kurz {0} ke dni {1}",
   "Exempt": "Osvobozeno",
   "Exempt from CPP": "Osvobozeno od CPP",
   "Exempt from EI": "Osvobozeno od EI",

@@ -860,6 +860,7 @@
   "Every two months": "প্রতি দুই মাসে",
   "Every two weeks": "প্রতি দুই সপ্তাহে",
   "Exchange rate on {0}": "{0} তারিখের বিনিময় হার",
+  "{0} rate on {1}": "{1} তারিখের {0} হার",
   "Exempt": "অব্যাহতিপ্রাপ্ত",
   "Exempt from CPP": "CPP থেকে অব্যাহতিপ্রাপ্ত",
   "Exempt from EI": "EI থেকে অব্যাহতিপ্রাপ্ত",

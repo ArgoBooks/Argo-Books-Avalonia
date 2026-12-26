@@ -17,6 +17,7 @@ using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.CentralBankRates;
 using ArgoBooks.Core.Services.Integrations;
 using ArgoBooks.Core.Services.Layout;
 using ArgoBooks.Core.Services.Sync;
@@ -2744,6 +2745,10 @@ public partial class App : Application
             // fallback, unpriced dates) are actually recorded when an import can't get rates.
             var exchangeService = new ExchangeRateService(ErrorLogger, TelemetryManager);
             await exchangeService.InitializeAsync();
+
+            var centralBanks = new CentralBankRateService(PlatformServiceFactory.GetPlatformService(), new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, ErrorLogger);
+            await centralBanks.LoadAsync();
+            CentralBankRateService.Instance = centralBanks;
         }
         catch (Exception ex)
         {
