@@ -185,8 +185,9 @@ public static class UnregisteredSales
             string currency = threshold?.Currency is { Length: > 0 } thresholdCurrency
                 ? thresholdCurrency
                 : file?.Currency is { Length: > 0 } fileCurrency ? fileCurrency : data.Settings.Localization.Currency;
-            return new Line(country, region, name, currency, threshold?.Amount, string.IsNullOrEmpty(threshold?.Text) ? null : threshold.Text,
-                registered, Window(threshold?.Basis), new Sum());
+            (DateTime Start, DateTime End) window = Window(threshold?.Basis);
+            return new Line(country, region, name, currency, threshold?.AmountOn(window.End), string.IsNullOrEmpty(threshold?.Text) ? null : threshold.Text,
+                registered, window, new Sum());
         }
 
         private static string CountryName(string country, SalesTaxRules? file) => Countries.Find(country)?.Name ?? file?.Name ?? country;

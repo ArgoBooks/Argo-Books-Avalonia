@@ -271,6 +271,25 @@ public class UsKindCodeChooserTests
         Assert.Equal(expectedCode, choice.CodeId);
     }
 
+    // Publication 718-C Part 1: clothing under $110 in New York City and ten counties is free of state and local tax, MCTD included.
+    [Fact]
+    public void NewYork_Clothing_InALocalityThatExemptsIt_CarriesNoTax()
+    {
+        CompanyData data = Company("New York", "us-ny");
+        data.Settings.Company.SalesTaxRegistrations[0].Options = ["clothing-exempt-locally"];
+        data.TaxCodes.Add(OwnerCode("custom:nyc", "NY", ("us-ny", "New York State", 4m), ("us-ny", "New York City and MCTD", 4.875m)));
+
+        TaxChoice under = Sale(data, AddProduct(data, "clothing", 50m));
+        TaxChoice children = Sale(data, AddProduct(data, "childrensClothing", 50m));
+        TaxChoice over = Sale(data, AddProduct(data, "clothing", 150m));
+
+        Assert.Equal("US:ny-clothing", under.CodeId);
+        Assert.Equal(0.00m, TaxOn(data, under.CodeId, 50m));
+        Assert.Equal("US:ny-childrens-clothing", children.CodeId);
+        Assert.Equal("custom:nyc", over.CodeId);
+        Assert.Equal(13.31m, TaxOn(data, over.CodeId, 150m));
+    }
+
     // TN Sales and Use Tax Manual: food carries the 4% state rate plus the local rate, here 2.75% above Tennessee's 7%.
     [Fact]
     public void Tennessee_OwnersCodeOwedToTheirOwnAgency_AddsOnlyWhatLiesAboveTheStateRate()

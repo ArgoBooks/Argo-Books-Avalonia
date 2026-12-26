@@ -3,7 +3,7 @@
   "country": "BE",
   "name": "Belgium",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-25",
@@ -85,7 +85,7 @@
     }
   ],
   "thresholds": [
-    { "agencyId": "be-spf", "amount": 26000, "currency": "EUR", "basis": "calendarYear", "text": "A business established in Belgium may use the small business franchise and charge no VAT while its yearly turnover stays at or below EUR 26,000 in 2027, rising by EUR 1,000 a year to EUR 30,000 from 2031. Turnover under the franchise is reported by 31 March." }
+    { "agencyId": "be-spf", "amount": 25000, "steps": [ { "from": "2027-01-01", "amount": 26000 }, { "from": "2028-01-01", "amount": 27000 }, { "from": "2029-01-01", "amount": 28000 }, { "from": "2030-01-01", "amount": 29000 }, { "from": "2031-01-01", "amount": 30000 } ], "currency": "EUR", "basis": "calendarYear", "text": "A business established in Belgium may use the small business franchise and charge no VAT while its yearly turnover stays at or below EUR 25,000 in 2026 and EUR 26,000 in 2027, rising by EUR 1,000 a year to EUR 30,000 from 2031. Turnover under the franchise is reported by 31 March." }
   ],
   "sources": [
     { "title": "FPS Finance, VAT rates", "edition": "Read 2026-12-22", "url": "https://finance.belgium.be/en/enterprises/vat/vat-obligation/rates-and-calculation/vat-rates", "file": "BE/fps-finance-vat-rates.txt" },

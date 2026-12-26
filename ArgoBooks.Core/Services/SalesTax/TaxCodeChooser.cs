@@ -244,7 +244,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         if (kindCode is { } byKind)
         {
             codeId = byKind.Code.Id;
-            if (usSale && byKind.Rule.KeepsLocalTax && ((customer == null ? null : LastUsedAt(place, date, customer.Id)) ?? OwnerCode(place, date)) is { } ownerCodeId
+            if (usSale && byKind.Rule.KeepsLocalTax && !LocalExempts(file!, byKind.Rule) && ((customer == null ? null : LastUsedAt(place, date, customer.Id)) ?? OwnerCode(place, date)) is { } ownerCodeId
                 && data.TaxCodes.Any(c => c.Id == ownerCodeId)
                 && catalog.Resolve(TaxCodeCatalog.WithLocalTax(byKind.Code.Id, ownerCodeId), date) is { } withLocal && withLocal.Parts.Count > byKind.Code.Parts.Count)
             {
@@ -286,6 +286,12 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
         return null;
     }
+
+    /// <summary>Whether the business ticked the registration option saying its locality charges no local tax on the code's kind.</summary>
+    private bool LocalExempts(SalesTaxRules file, TaxCodeRule rule) =>
+        rule.LocalExemptOption is { } option
+        && Registrations.Any(r => !r.IsOss && r.Options?.Contains(option, StringComparer.OrdinalIgnoreCase) == true
+                                  && file.Agency(r.AgencyId)?.RegistrationOptions?.Any(o => o.Id == option) == true);
 
     private ResolvedTaxCode? DefaultSalesCode(SalesTaxRules file, SupplyPlace place, DateTime date, TaxRegistration? oss, bool isService) =>
         Defaults(InRegionOrCountry(file, place, c => c.IsDefault && c.ForSales), isService)

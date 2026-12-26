@@ -89,6 +89,12 @@ public static partial class SalesTaxRulesValidator
             problems.Add($"The file is in format version {rules.FormatVersion}, but this app reads versions 1 to {SalesTaxRules.CurrentFormatVersion}.");
         }
 
+        // An app built for format version 1 ignores these fields and would work out wrong amounts or dates, so a file using them must say version 2.
+        if (rules.FormatVersion == 1 && VersionTwoFields(rules) is { Count: > 0 } newer)
+        {
+            problems.Add($"The file uses {string.Join(", ", newer)}, which need format version 2.");
+        }
+
         if (!CountryPattern().IsMatch(rules.Country ?? string.Empty)
             || !(CodesOutsideTheCountryList.Contains(rules.Country!) || extraCountries.Contains(rules.Country!) || Countries.All.Any(c => c.Code == rules.Country)))
         {
@@ -154,7 +160,38 @@ public static partial class SalesTaxRulesValidator
             }
 
             CheckValue("A threshold's basis", threshold.Basis, ThresholdBases, problems);
+
+            if (threshold.Amount < 0 || threshold.Steps?.Any(t => t.Amount < 0) == true)
+            {
+                problems.Add($"A threshold for '{threshold.AgencyId ?? threshold.Region ?? rules.Country}' has an amount below 0.");
+            }
+
+            if (threshold.Steps is { } steps && (steps.Count == 0 || steps.Zip(steps.Skip(1)).Any(p => p.Second.From <= p.First.From)))
+            {
+                problems.Add($"A threshold for '{threshold.AgencyId ?? threshold.Region ?? rules.Country}' lists its steps out of date order or lists none.");
+            }
         }
+    }
+
+    /// <summary>The fields the file uses that came in with format version 2.</summary>
+    internal static List<string> VersionTwoFields(SalesTaxRules rules)
+    {
+        var used = new List<string>();
+        void Note(bool uses, string field)
+        {
+            if (uses) used.Add(field);
+        }
+
+        Note(rules.Codes.Any(c => c.KeepsLocalTax), "keepsLocalTax");
+        Note(rules.Codes.Any(c => c.LocalExemptOption != null), "localExemptOption");
+        Note(rules.Codes.Any(c => c.PriceUnder != null), "priceUnder");
+        Note(rules.Codes.Any(c => c.ExemptPerItem != null), "exemptPerItem");
+        Note(rules.Agencies.Any(a => a.Due.Any(d => d.Exceptions.Any(e => e.Regions != null))), "regions");
+        Note(rules.Agencies.Any(a => a.Due.Any(d => d.MonthlyPayments != null)), "monthlyPayments");
+        Note(rules.Agencies.Any(a => a.DueDateMoves != null), "dueDateMoves");
+        Note(rules.Agencies.Any(a => a.Surcharges != null), "surcharges");
+        Note(rules.FilingMethods.Any(m => m.Base == FilingMethodRule.Turnover), "the turnover base");
+        return used;
     }
 
     private static void CheckAgencies(SalesTaxRules rules, List<string> problems)
@@ -277,6 +314,15 @@ public static partial class SalesTaxRulesValidator
             }
         }
 
+        var optionIds = new HashSet<string>();
+        foreach (RegistrationOptionRule option in agency.RegistrationOptions ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(option.Id) || !optionIds.Add(option.Id) || string.IsNullOrWhiteSpace(option.Name))
+            {
+                problems.Add($"Agency '{agency.Id}' has a registration option with an empty or repeated id '{option.Id}', or no name.");
+            }
+        }
+
         var seen = new HashSet<string>();
         foreach (SurchargeRule surcharge in agency.Surcharges ?? [])
         {
@@ -313,6 +359,11 @@ public static partial class SalesTaxRulesValidator
                 if (relief.To.Date < relief.From.Date)
                 {
                     problems.Add($"Surcharge '{surcharge.Id}' has a relief ending {Day(relief.To)} before it starts {Day(relief.From)}.");
+                }
+
+                foreach (string option in (relief.Options ?? []).Where(o => !optionIds.Contains(o)))
+                {
+                    problems.Add($"Surcharge '{surcharge.Id}' has a relief for registration option '{option}', which agency '{agency.Id}' does not offer.");
                 }
 
                 foreach (string method in relief.FilingMethods.Where(m => rules.FilingMethods.All(f => f.Id != m)))
@@ -494,6 +545,12 @@ public static partial class SalesTaxRulesValidator
             if (code.KeepsLocalTax && (code.ProductKind == null || code.Parts.Count == 0 || code.Region == null))
             {
                 problems.Add($"Code '{code.Id}' keeps local tax, so it needs a product kind, a region and at least one part.");
+            }
+
+            if (code.LocalExemptOption is { } localOption && (!code.KeepsLocalTax
+                    || !rules.Agencies.Any(a => a.Region == code.Region && a.RegistrationOptions?.Any(o => o.Id == localOption) == true)))
+            {
+                problems.Add($"Code '{code.Id}' names local exemption option '{localOption}', so it must keep local tax and an agency of its region must offer the option.");
             }
 
             if ((code.PriceUnder is { } under && under <= 0) || (code.ExemptPerItem is { } exempt && exempt <= 0))

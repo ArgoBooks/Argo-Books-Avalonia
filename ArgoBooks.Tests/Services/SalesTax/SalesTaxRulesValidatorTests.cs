@@ -282,4 +282,45 @@ public class SalesTaxRulesValidatorTests
         Assert.Contains(problems, p => p.Contains("advance", StringComparison.Ordinal));
         Assert.Contains(problems, p => p.Contains("interest", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void FieldsAVersionOneAppIgnores_NeedFormatVersionTwo()
+    {
+        SalesTaxRules rules = SalesTaxTestRules.Copy("US");
+        rules.FormatVersion = 1;
+
+        string problem = Assert.Single(SalesTaxRulesValidator.Validate(rules));
+
+        Assert.Contains("keepsLocalTax", problem, StringComparison.Ordinal);
+        Assert.Contains("priceUnder", problem, StringComparison.Ordinal);
+        Assert.Contains("exemptPerItem", problem, StringComparison.Ordinal);
+        Assert.Contains("format version 2", problem, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EveryCountryFile_UsingVersionTwoFields_IsAtVersionTwo()
+    {
+        foreach (SalesTaxRules rules in SalesTaxTestRules.Every().All())
+        {
+            Assert.True(rules.FormatVersion >= 2 || SalesTaxRulesValidator.VersionTwoFields(rules).Count == 0, rules.Country);
+        }
+    }
+
+    [Fact]
+    public void AReliefForAnOptionTheAgencyDoesNotOffer_IsNamed()
+    {
+        SalesTaxRules rules = SalesTaxTestRules.Copy("CN");
+        rules.Agencies[0].Surcharges![0].Reliefs[0].Options = ["missing"];
+
+        Assert.Contains(SalesTaxRulesValidator.Validate(rules), p => p.Contains("'missing'", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ThresholdStepsOutOfOrder_AreNamed()
+    {
+        SalesTaxRules rules = SalesTaxTestRules.Copy("BE");
+        rules.Thresholds[0].Steps!.Reverse();
+
+        Assert.Contains(SalesTaxRulesValidator.Validate(rules), p => p.Contains("out of date order", StringComparison.Ordinal));
+    }
 }

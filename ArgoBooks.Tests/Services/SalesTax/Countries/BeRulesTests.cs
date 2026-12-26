@@ -86,11 +86,18 @@ public class BeRulesTests
             SalesTaxDueDates.For(Rules, "be-spf", DateTime.Parse(periodEnd, CultureInfo.InvariantCulture), frequency));
     }
 
-    [Fact(DisplayName = "Small business franchise: EUR 26,000 for 2027 (bill DOC 56 1593 art. 24)")]
-    public void Franchise()
+    [Theory(DisplayName = "Small business franchise: EUR 25,000 to 2026, then 26,000 in 2027 rising by 1,000 a year to 30,000 from 2031 (DOC 56 1593 art. 24)")]
+    [InlineData("2026-12-31", 25000)]
+    [InlineData("2027-01-01", 26000)]
+    [InlineData("2028-01-01", 27000)]
+    [InlineData("2029-01-01", 28000)]
+    [InlineData("2030-12-31", 29000)]
+    [InlineData("2031-01-01", 30000)]
+    [InlineData("2040-06-30", 30000)]
+    public void Franchise(string day, int amount)
     {
         ThresholdRule threshold = Assert.Single(Rules.Thresholds);
-        Assert.Equal(26000m, threshold.Amount);
+        Assert.Equal((decimal)amount, threshold.AmountOn(DateTime.Parse(day, CultureInfo.InvariantCulture)));
         Assert.Equal(ThresholdRule.CalendarYear, threshold.Basis);
 
         FilingMethodRule method = Rules.FilingMethods.Single(m => m.Id == "small-business");

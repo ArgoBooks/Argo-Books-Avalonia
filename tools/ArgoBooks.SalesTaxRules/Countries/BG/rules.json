@@ -3,7 +3,7 @@
   "country": "BG",
   "name": "Bulgaria",
   "memberOf": "EU",
-  "revision": 1,
+  "revision": 2,
   "currency": "EUR",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-25",
@@ -63,7 +63,7 @@
     { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
   ],
   "thresholds": [
-    { "agencyId": "bg-nra", "amount": 60000, "currency": "EUR", "basis": "calendarYear", "text": "Bulgaria asks businesses to register for VAT once taxable sales in the country pass EUR 60,000.00 in a calendar year from 2027 (EUR 51,130.00 in 2026), rising to EUR 70,000.00 in 2028 and EUR 75,000.00 in 2029." }
+    { "agencyId": "bg-nra", "amount": 51130, "steps": [ { "from": "2027-01-01", "amount": 60000 }, { "from": "2028-01-01", "amount": 70000 }, { "from": "2029-01-01", "amount": 75000 } ], "currency": "EUR", "basis": "calendarYear", "text": "Bulgaria asks businesses to register for VAT once taxable sales in the country pass EUR 60,000.00 in a calendar year from 2027 (EUR 51,130.00 in 2026), rising to EUR 70,000.00 in 2028 and EUR 75,000.00 in 2029." }
   ],
   "sources": [
     { "title": "Закон за изменение и допълнение на Закона за данък върху добавената стойност (VAT Act amendment: national threshold EUR 60,000 from 2027, 70,000 from 2028, 75,000 from 2029; ZDDS first published in ДВ бр. 63 of 2006, in force 1 January 2007)", "edition": "Държавен вестник бр. 110 of 8.12.2026, in force 1 January 2027", "url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248036", "file": "BG/dv-110-2026-zid-zdds.txt" },

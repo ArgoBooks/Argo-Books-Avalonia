@@ -126,6 +126,11 @@ public class TaxCodeRule
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool KeepsLocalTax { get; set; }
 
+    /// <summary>The registration option a business ticks when its locality charges no local tax on this kind either, so the code is used without the owner's local rate, as in New York City for clothing under $110.</summary>
+    [JsonPropertyName("localExemptOption")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LocalExemptOption { get; set; }
+
     /// <summary>The code applies only to a product whose own price is under this amount, as New York's clothing under $110; null for any price.</summary>
     [JsonPropertyName("priceUnder")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

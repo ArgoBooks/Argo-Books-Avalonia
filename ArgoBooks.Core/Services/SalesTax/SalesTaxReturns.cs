@@ -150,7 +150,8 @@ public static class SalesTaxReturns
             decimal share = surcharge.Reliefs
                 .Where(r => r.From.Date <= day && r.To.Date >= day
                             && (r.FilingMethods.Contains(reg.FilingMethodId, StringComparer.OrdinalIgnoreCase)
-                                || (businessType != null && r.BusinessTypes.Contains(businessType, StringComparer.OrdinalIgnoreCase))))
+                                || (businessType != null && r.BusinessTypes.Contains(businessType, StringComparer.OrdinalIgnoreCase))
+                                || r.Options?.Any(o => reg.Options?.Contains(o, StringComparer.OrdinalIgnoreCase) == true) == true))
                 .Select(r => r.Share)
                 .DefaultIfEmpty(1m)
                 .Min();

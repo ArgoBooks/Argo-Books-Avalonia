@@ -58,6 +58,22 @@ public class UnregisteredSalesTests
         Assert.Equal(10000m, place.Threshold);
     }
 
+    // DOC 56 1593 art. 24: Belgium's franchise is EUR 25,000 to 2026 and EUR 26,000 for 2027.
+    [Theory]
+    [InlineData(2026, 25000)]
+    [InlineData(2027, 26000)]
+    public void Threshold_IsTheAmountForTheYearShown(int year, int expected)
+    {
+        SalesTaxRulesService rules = SalesTaxTestRules.Service("CA", "BE", "EU");
+        CompanyData data = Company("Canada", "ON", "CAD", Registration("CA", "ca-cra"));
+        Sale(data, "CA:none", 1000.00m, "CAD", "BE", date: new DateTime(year, 6, 1));
+
+        UnregisteredPlace place = Assert.Single(UnregisteredSales.ByPlace(data, year, rules, new DateTime(year, 12, 31)));
+
+        Assert.Equal("BE", place.Country);
+        Assert.Equal((decimal)expected, place.Threshold);
+    }
+
     [Fact]
     public void SalesInAnotherYear_NotCounted()
     {

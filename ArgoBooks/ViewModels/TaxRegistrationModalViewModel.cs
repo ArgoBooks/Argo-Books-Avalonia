@@ -53,6 +53,9 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
     /// <summary>The choices an agency's surcharges are charged by, such as where in China the business is located.</summary>
     public ObservableCollection<RegistrationChoice> SurchargeOptions { get; } = [];
 
+    /// <summary>The agency's yes-or-no questions about the business, such as whether it is a small low-profit enterprise in China.</summary>
+    public ObservableCollection<RegistrationOptionRow> RegistrationOptions { get; } = [];
+
     [ObservableProperty]
     private RegistrationChoice? _selectedCountry;
 
@@ -136,6 +139,8 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
 
     public bool HasSurchargeOptions => SurchargeOptions.Count > 0;
 
+    public bool HasRegistrationOptions => RegistrationOptions.Count > 0;
+
     /// <summary>Shown for a scheme with a first-year reduction, which counts from the day the business joined it.</summary>
     public bool ShowSchemeStart => Method()?.FirstYearReductionPoints != null;
 
@@ -196,6 +201,8 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
             SelectedAgency = AgencyOptions.First(a => a.Id == registration.AgencyId);
             LoadAgencyChoices();
             SelectedSurchargeOption = Pick(SurchargeOptions, registration.SurchargeOption ?? string.Empty);
+            foreach (var option in RegistrationOptions)
+                option.IsChecked = registration.Options?.Contains(option.Id, StringComparer.OrdinalIgnoreCase) == true;
             SelectedFrequency = Pick(FrequencyOptions, registration.Frequency.ToString());
             SelectedYearStart = Pick(YearStartOptions, registration.YearStartMonth.ToString());
             SelectedFilingMethod = Pick(FilingMethodOptions, registration.FilingMethodId);
@@ -240,6 +247,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
             SelectedSchemeOption = null;
             SelectedSurchargeOption = null;
             SurchargeOptions.Clear();
+            RegistrationOptions.Clear();
             AgencyOptions.Clear();
             FrequencyOptions.Clear();
             FilingMethodOptions.Clear();
@@ -294,6 +302,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
         LoadAgencyChoices();
         SelectedSurchargeOption = SurchargeOptions.FirstOrDefault();
         OnPropertyChanged(nameof(HasSurchargeOptions));
+        OnPropertyChanged(nameof(HasRegistrationOptions));
         var agency = Agency();
         SelectedFrequency = Pick(FrequencyOptions, (agency?.DefaultFrequency ?? DefaultFrequency()).ToString());
         SelectedYearStart = Pick(YearStartOptions, (agency?.DefaultYearStartMonth ?? 1).ToString());
@@ -351,8 +360,12 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
         FrequencyOptions.Clear();
         FilingMethodOptions.Clear();
         SurchargeOptions.Clear();
+        RegistrationOptions.Clear();
         if (SelectedAgency == null)
             return;
+
+        foreach (var option in Agency()?.RegistrationOptions ?? [])
+            RegistrationOptions.Add(new RegistrationOptionRow(option.Id, option.Name, option.Text));
 
         foreach (var rate in (Agency()?.Surcharges ?? []).SelectMany(s => s.Rates).Where(r => r.Option != null).DistinctBy(r => r.Option))
             SurchargeOptions.Add(new RegistrationChoice(rate.Option!, rate.Name ?? rate.Option!));
@@ -389,6 +402,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(HasSchemeOptions));
         OnPropertyChanged(nameof(HasSurchargeOptions));
+        OnPropertyChanged(nameof(HasRegistrationOptions));
         OnPropertyChanged(nameof(ShowSchemeStart));
         OnPropertyChanged(nameof(ShowCashBasis));
         OnPropertyChanged(nameof(CashBasisLocked));
@@ -449,12 +463,28 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
             IsHome = IsHomeCountry,
             IsOss = oss,
             DueExtended = ShowDueExtension && DueExtended,
+            Options = RegistrationOptions.Where(o => o.IsChecked).Select(o => o.Id).ToList() is { Count: > 0 } ticked ? ticked : null,
             Advances = Advances()
         };
 
         IsOpen = false;
         Saved?.Invoke(this, registration);
     }
+}
+
+/// <summary>One of an agency's yes-or-no questions in the registration window, with whether the business ticked it.</summary>
+public partial class RegistrationOptionRow(string id, string name, string? text) : ObservableObject
+{
+    public string Id { get; } = id;
+
+    public string Name { get; } = name;
+
+    public string? Text { get; } = text;
+
+    public bool HasText => !string.IsNullOrWhiteSpace(Text);
+
+    [ObservableProperty]
+    private bool _isChecked;
 }
 
 /// <summary>One entry in a registration picker: the id saved and the name shown.</summary>

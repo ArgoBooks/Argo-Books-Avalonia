@@ -89,6 +89,11 @@ public class TaxAgencyRule
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SurchargeRule>? Surcharges { get; set; }
 
+    /// <summary>Yes-or-no facts about the business that the registration window asks for and some rules depend on, such as China's small low-profit enterprises.</summary>
+    [JsonPropertyName("registrationOptions")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<RegistrationOptionRule>? RegistrationOptions { get; set; }
+
     /// <summary>The heading the law gives the invoice of a business registered with this agency, such as "Tax Invoice".</summary>
     [JsonPropertyName("invoiceTitle")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -240,6 +245,25 @@ public class SurchargeRelief
 
     [JsonPropertyName("businessTypes")]
     public List<string> BusinessTypes { get; set; } = [];
+
+    /// <summary>The agency's registration options that get the relief when ticked.</summary>
+    [JsonPropertyName("options")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Options { get; set; }
+}
+
+/// <summary>A yes-or-no fact the registration window asks the business, with the box's wording and a line explaining it.</summary>
+public class RegistrationOptionRule
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("text")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Text { get; set; }
 }
 
 /// <summary>When a return for a period of one frequency is due.</summary>
@@ -341,11 +365,21 @@ public class ThresholdRule
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Region { get; set; }
 
+    /// <summary>The amount before the first of <see cref="Steps"/>, or always when there are none.</summary>
     [JsonPropertyName("amount")]
     public decimal Amount { get; set; }
 
+    /// <summary>Later amounts by start date, oldest first, such as Belgium's franchise rising each January to 2031; null when the amount never changes.</summary>
+    [JsonPropertyName("steps")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ThresholdStep>? Steps { get; set; }
+
     [JsonPropertyName("currency")]
     public string Currency { get; set; } = string.Empty;
+
+    /// <summary>The amount in force on the day.</summary>
+    public decimal AmountOn(DateTime day) =>
+        Steps?.LastOrDefault(s => s.From.Date <= day.Date) is { } step ? step.Amount : Amount;
 
     /// <summary>One of calendarYear or previous12Months.</summary>
     [JsonPropertyName("basis")]
@@ -353,4 +387,14 @@ public class ThresholdRule
 
     [JsonPropertyName("text")]
     public string Text { get; set; } = string.Empty;
+}
+
+/// <summary>A threshold amount from a start date.</summary>
+public class ThresholdStep
+{
+    [JsonPropertyName("from")]
+    public DateTime From { get; set; }
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
 }

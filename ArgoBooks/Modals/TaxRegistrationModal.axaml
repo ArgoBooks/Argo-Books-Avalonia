@@ -151,6 +151,30 @@
                                     </ComboBox>
                                 </StackPanel>
 
+                                <!-- Facts about the business some rules depend on, such as China's halved surcharges for small low-profit enterprises -->
+                                <ItemsControl ItemsSource="{Binding RegistrationOptions}" IsVisible="{Binding HasRegistrationOptions}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="12" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:RegistrationOptionRow">
+                                            <StackPanel Spacing="4">
+                                                <CheckBox IsChecked="{Binding IsChecked}">
+                                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                                </CheckBox>
+                                                <TextBlock Text="{Binding Text}"
+                                                           IsVisible="{Binding HasText}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Margin="28,0,0,0"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
                                 <!-- A scheme's first-year reduction runs for a year from the VAT registration date (VAT Notice 733 §4.7) -->
                                 <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding ShowSchemeStart}">
                                     <StackPanel Grid.Column="0" Spacing="6">

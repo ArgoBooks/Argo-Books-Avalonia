@@ -49,12 +49,17 @@ public class BgRulesTests
         Assert.Equal(new[] { SalesTaxFrequency.Monthly }, Rules.Agency("bg-nra")!.Frequencies);
     }
 
-    [Fact(DisplayName = "Registration threshold is EUR 60,000 a calendar year from 2027 (ZDDS art. 96(7), DV 110/2026)")]
-    public void Threshold()
+    [Theory(DisplayName = "Registration threshold is EUR 51,130 in 2026, 60,000 from 2027, 70,000 from 2028 and 75,000 from 2029 (ZDDS art. 96(7), DV 110/2026)")]
+    [InlineData("2026-12-31", 51130)]
+    [InlineData("2027-01-01", 60000)]
+    [InlineData("2027-12-31", 60000)]
+    [InlineData("2028-01-01", 70000)]
+    [InlineData("2029-01-01", 75000)]
+    public void Threshold(string day, int amount)
     {
         ThresholdRule threshold = Assert.Single(Rules.Thresholds);
 
-        Assert.Equal(60000m, threshold.Amount);
+        Assert.Equal((decimal)amount, threshold.AmountOn(DateTime.Parse(day, System.Globalization.CultureInfo.InvariantCulture)));
         Assert.Equal("EUR", threshold.Currency);
         Assert.Equal(ThresholdRule.CalendarYear, threshold.Basis);
     }

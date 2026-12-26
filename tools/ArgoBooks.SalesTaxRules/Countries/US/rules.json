@@ -1,8 +1,8 @@
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "country": "US",
   "name": "United States",
-  "revision": 5,
+  "revision": 6,
   "currency": "USD",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-06-01",

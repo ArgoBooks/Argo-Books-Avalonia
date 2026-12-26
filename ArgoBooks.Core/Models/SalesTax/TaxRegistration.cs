@@ -66,6 +66,11 @@ public class TaxRegistration
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool DueExtended { get; set; }
 
+    /// <summary>The ids of the agency's registration options the business ticked, such as a small low-profit enterprise in China.</summary>
+    [JsonPropertyName("options")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Options { get; set; }
+
     /// <summary>The payments on account made for each tax year, in the registration's currency.</summary>
     [JsonPropertyName("advances")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

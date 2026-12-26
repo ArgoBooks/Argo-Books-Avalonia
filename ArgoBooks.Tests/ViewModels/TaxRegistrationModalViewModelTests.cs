@@ -292,4 +292,37 @@ public class TaxRegistrationModalViewModelTests
         Assert.Contains("Cash basis", TaxRegistrationText.Details(reg, rules));
         Assert.True(ArgoBooks.Core.Services.SalesTax.SalesTaxReturns.UsesCashBasis(reg, rules));
     }
+
+    [Fact]
+    public void AnAgencysRegistrationOption_IsAsked_SavedWhenTicked_AndShownAgainOnEdit()
+    {
+        var modal = Opened("China", null, "CN");
+        Choose(modal, "CN", "cn-sta", "regular");
+        TaxRegistration? saved = null;
+        modal.Saved += (_, r) => saved = r;
+
+        var option = Assert.Single(modal.RegistrationOptions);
+        Assert.Equal("small-low-profit", option.Id);
+        Assert.True(modal.HasRegistrationOptions);
+        option.IsChecked = true;
+        modal.SaveCommand.Execute(null);
+
+        Assert.Equal(["small-low-profit"], saved!.Options);
+        modal.OpenEdit(saved, "China", null);
+        Assert.True(Assert.Single(modal.RegistrationOptions).IsChecked);
+    }
+
+    [Fact]
+    public void AnAgencyWithoutOptions_SavesNone()
+    {
+        var modal = Opened("ZZ", null);
+        Choose(modal, "ZZ", "zz-tax", "regular");
+        TaxRegistration? saved = null;
+        modal.Saved += (_, r) => saved = r;
+
+        modal.SaveCommand.Execute(null);
+
+        Assert.False(modal.HasRegistrationOptions);
+        Assert.Null(saved!.Options);
+    }
 }

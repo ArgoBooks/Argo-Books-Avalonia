@@ -2,7 +2,7 @@
   "formatVersion": 2,
   "country": "CN",
   "name": "China",
-  "revision": 2,
+  "revision": 3,
   "currency": "CNY",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-01-15",
@@ -30,6 +30,13 @@
         { "from": "2026-10-15", "to": "2026-10-26" },
         { "from": "2026-11-15", "to": "2026-11-16" }
       ],
+      "registrationOptions": [
+        {
+          "id": "small-low-profit",
+          "name": "Small low-profit enterprise (小型微利企业)",
+          "text": "Tick this if the business is in a non-restricted industry with yearly taxable income up to CNY 3 million, up to 300 staff and total assets up to CNY 50 million. Its construction tax and education surcharges are then halved to the end of 2027, as for small-scale taxpayers (MOF and STA Announcement 2023 No. 12)."
+        }
+      ],
       "surcharges": [
         {
           "id": "cn-umct",
@@ -39,19 +46,19 @@
             { "option": "county", "name": "County seat or town (construction tax 5%)", "from": "2021-09-01", "percent": 5 },
             { "option": "other", "name": "Elsewhere (construction tax 1%)", "from": "2021-09-01", "percent": 1 }
           ],
-          "reliefs": [ { "from": "2023-01-01", "to": "2027-12-31", "share": 0.5, "filingMethods": [ "small-scale" ], "businessTypes": [ "Sole Proprietorship" ] } ]
+          "reliefs": [ { "from": "2023-01-01", "to": "2027-12-31", "share": 0.5, "filingMethods": [ "small-scale" ], "businessTypes": [ "Sole Proprietorship" ], "options": [ "small-low-profit" ] } ]
         },
         {
           "id": "cn-education",
           "name": "Education surcharge",
           "rates": [ { "from": "2021-09-01", "percent": 3 } ],
-          "reliefs": [ { "from": "2023-01-01", "to": "2027-12-31", "share": 0.5, "filingMethods": [ "small-scale" ], "businessTypes": [ "Sole Proprietorship" ] } ]
+          "reliefs": [ { "from": "2023-01-01", "to": "2027-12-31", "share": 0.5, "filingMethods": [ "small-scale" ], "businessTypes": [ "Sole Proprietorship" ], "options": [ "small-low-profit" ] } ]
         },
         {
           "id": "cn-local-education",
           "name": "Local education surcharge",
           "rates": [ { "from": "2021-09-01", "percent": 2 } ],
-          "reliefs": [ { "from": "2023-01-01", "to": "2027-12-31", "share": 0.5, "filingMethods": [ "small-scale" ], "businessTypes": [ "Sole Proprietorship" ] } ]
+          "reliefs": [ { "from": "2023-01-01", "to": "2027-12-31", "share": 0.5, "filingMethods": [ "small-scale" ], "businessTypes": [ "Sole Proprietorship" ], "options": [ "small-low-profit" ] } ]
         }
       ]
     }

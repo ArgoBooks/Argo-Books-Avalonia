@@ -31,6 +31,13 @@
       ],
       "filingMethods": [
         "regular"
+      ],
+      "registrationOptions": [
+        {
+          "id": "clothing-exempt-locally",
+          "name": "My locality exempts clothing and footwear under $110 from local tax too",
+          "text": "Tick this if you sell in New York City or the counties of Chautauqua, Chenango (outside the city of Norwich), Columbia, Delaware, Dutchess, Greene, Hamilton, Monroe, Putnam or Tioga. Clothing and footwear under $110 then carry no state or local tax (Publication 718-C)."
+        }
       ]
     }
   ],
@@ -99,7 +106,8 @@
       ],
       "productKind": "clothing",
       "priceUnder": 110,
-      "keepsLocalTax": true
+      "keepsLocalTax": true,
+      "localExemptOption": "clothing-exempt-locally"
     },
     {
       "id": "ny-childrens-clothing",
@@ -113,7 +121,8 @@
       ],
       "productKind": "childrensClothing",
       "priceUnder": 110,
-      "keepsLocalTax": true
+      "keepsLocalTax": true,
+      "localExemptOption": "clothing-exempt-locally"
     }
   ],
   "thresholds": [

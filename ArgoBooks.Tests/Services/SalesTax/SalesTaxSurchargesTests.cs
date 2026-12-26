@@ -134,4 +134,22 @@ public class SalesTaxSurchargesTests
 
         Assert.Equal(25000.00m, SalesTaxReturns.For(data, sscl, Q1, rules: SriLanka).Owed);
     }
+
+    // MOF/STA 2023 No. 12 art. 2: small low-profit enterprises pay half the surcharges to 31 Dec 2027, even as general taxpayers.
+    [Fact]
+    public void China_SmallLowProfitEnterprise_PaysHalfTheSurcharges()
+    {
+        TaxRegistration reg = ChinaGeneral();
+        reg.Options = ["small-low-profit"];
+        CompanyData data = SalesTaxSchemesTests.Company("China", null, "CNY", reg);
+        SalesTaxSchemesTests.Sale(data, China, "CN:vat-13", 10000.00m, new DateTime(2027, 2, 15), "CNY");
+
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, reg, Feb2027, rules: China);
+
+        Assert.Equal(45.50m, amounts.Surcharges.Single(s => s.Id == "cn-umct").Amount);
+        Assert.Equal(19.50m, amounts.Surcharges.Single(s => s.Id == "cn-education").Amount);
+        Assert.Equal(13.00m, amounts.Surcharges.Single(s => s.Id == "cn-local-education").Amount);
+        SalesTaxSchemesTests.Sale(data, China, "CN:vat-13", 10000.00m, new DateTime(2028, 2, 15), "CNY");
+        Assert.Equal(91.00m, SalesTaxReturns.For(data, reg, Feb2028, rules: China).Surcharges.Single(s => s.Id == "cn-umct").Amount);
+    }
 }
