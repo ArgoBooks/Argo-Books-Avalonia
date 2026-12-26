@@ -11,3 +11,8 @@ All from FURS (Finančna uprava RS), read 2026-12-21. Text extracts saved next t
 - FURS-vprasanja-2019.docx / .txt: Vprašanja davčnih zavezancev s področja DDV (2019), cites 66. člen ZDDV-1.
 
 NOT OBTAINED: the text of ZDDV-1 article 66 (input VAT restrictions) and Pravilnik; pisrs.si is JavaScript only, uradni-list.si returns 403.
+
+## Added 2026-12-25
+
+- Council Directive 2006/112/EC (consolidated 14.04.2025), arts. 132, 135, 138, 146 and 226(11): read 2026-12-25 for the exemption references on invoice notes; file EU/eurlex-directive-2006-112-ec-consolidated.txt.
+- ZDDV-1 art. 94(1): small taxpayer exemption note "Oproščeno plačila DDV po prvem odstavku 94. člena ZDDV-1" on code small-business.

@@ -346,7 +346,7 @@ public class DkRulesTests
     [Fact]
     public void ReviewDate_IsWithinAYear()
     {
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         Assert.Equal(new DateTime(2027, 12, 21), Rules.ReviewBy);
     }
 

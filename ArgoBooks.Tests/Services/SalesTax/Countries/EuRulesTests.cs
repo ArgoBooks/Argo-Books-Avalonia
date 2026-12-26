@@ -346,7 +346,7 @@ public class EuRulesTests
     {
         List<SalesTaxRules> withCode = MemberFiles().Where(f => f.PlaceOfSupply.BusinessGoodsInBlocCode != null).ToList();
 
-        Assert.Equal(["AT", "DE", "FR", "HR", "HU", "IE", "LV"], withCode.Select(f => f.Country).Order());
+        Assert.Equal(["AT", "BG", "DE", "FR", "HR", "HU", "IE", "LV", "SK"], withCode.Select(f => f.Country).Order());
         Assert.All(withCode, file =>
         {
             TaxCodeRule code = file.Code(file.PlaceOfSupply.BusinessGoodsInBlocCode!)!;

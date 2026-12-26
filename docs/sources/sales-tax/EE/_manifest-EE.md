@@ -31,3 +31,7 @@ All text versions are the page text saved with scripts and navigation removed. O
 | hinna-avaldamine-maarus.txt | Kauba ja teenuse hinna avaldamise ja kauba hinna alandamisest teavitamise nõuded (regulation 14, § 2 lg 3: sale price includes VAT) | in force from 28.05.2022 | https://www.riigiteataja.ee/akt/126042022004 |
 
 Not found on an official page: a flat-rate or simplified small business VAT scheme (Estonia has none; below 40,000 EUR a business is not registered).
+
+## Added 2026-12-25
+
+- Invoice notes on export (Articles 146 and 138 of the Directive) added 2026-12-25 from the Directive already listed.

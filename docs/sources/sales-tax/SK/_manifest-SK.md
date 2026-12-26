@@ -30,3 +30,8 @@ The 2024 rates were read in the versions effective 1.7.2024 to 31.12.2024 (ZZ_20
 - Exemptions with right to deduct: section 43 supply of goods to another member state to a customer identified there, section 47 export. Exemptions without right to deduct: sections 28 to 42 (post, health care section 29, social help, education section 31, insurance section 37, property section 38, financial services section 39, lotteries and others); section 49(3).
 - Prices include VAT: Prices Act section 2(3) "Ak nie je dohodnute alebo osobitnym predpisom ustanovene inak, sucastou ceny je aj dan z pridanej hodnoty".
 - Changes after 2026: the 1.1.2027 version changes registration procedure wording (section 4(7)); the next version is 1.7.2028 when the car rule of section 85n ends. No rate change is announced.
+
+## Added 2026-12-25
+
+- Council Directive 2006/112/EC (consolidated 14.04.2025), arts. 132, 135, 138, 146 and 226(11): read 2026-12-25 for the exemption references on invoice notes; file EU/eurlex-directive-2006-112-ec-consolidated.txt.
+- Codes on reduced parts now carry treatment Reduced; eu-supply code added for intra-Community supplies (Article 138).

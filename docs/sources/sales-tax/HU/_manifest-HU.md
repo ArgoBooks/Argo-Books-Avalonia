@@ -32,3 +32,8 @@ Read on 2026-12-21. Hungarian is the only official language of these sources; qu
 - Return frequency: Art. 2. melléklet B) 3.1.1 quarterly as the rule; 3.1.2 monthly when the settled tax of the second year before was positive and at least HUF 1,000,000 (and for group registrations, intermediary customs representatives, new businesses in their first two years); 3.1.3 yearly when the settled tax of the second year before was below HUF 250,000 in absolute value and net sales were at most HUF 50,000,000 without a Community VAT number; 3.4 an exempt-by-choice taxable person returns monthly.
 - Return and payment dates: Art. 2. melléklet B) 1.1, "A havi adóbevallást a tárgyhónapot követő hó huszadik napjáig, az évközi bevallást a negyedévet követő hó huszadik napjáig" (monthly by the 20th of the next month, quarterly by the 20th of the month after the quarter); 2.1, yearly "az adóévet követő év február huszonötödikéig" (by 25 February of the next year). Art. 3. melléklet 2.1.1 to 2.1.3: the net tax is paid by the same dates. The law states no roll to the next working day for these dates, so the file uses the dates as written.
 - Electronic filing (184. §): the return is submitted on the NAV form or approved from the NAV-prepared draft; from 2027-07-01 the large monthly filers named in 383. § (2) must use the draft (183. § (2a)); it does not change any date.
+
+## Added 2026-12-25
+
+- Council Directive 2006/112/EC (consolidated 14.04.2025), arts. 132, 135, 138, 146 and 226(11): read 2026-12-25 for the exemption references on invoice notes; file EU/eurlex-directive-2006-112-ec-consolidated.txt.
+- Áfa tv. 187. § (1): "Alanyi adómentes" note on small-business.

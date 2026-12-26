@@ -3,9 +3,9 @@
   "country": "DK",
   "name": "Denmark",
   "memberOf": "EU",
-  "revision": 1,
+  "revision": 2,
   "currency": "DKK",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -42,15 +42,15 @@
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
     { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "dk-vat-25" } ], "isDefault": true },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
-    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
-    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
-    { "id": "healthcare", "name": "Exempt healthcare", "treatment": "Exempt", "productKind": "healthcare", "forPurchases": false },
-    { "id": "education", "name": "Exempt education", "treatment": "Exempt", "productKind": "education", "forPurchases": false },
-    { "id": "financial-services", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false },
-    { "id": "insurance", "name": "Exempt insurance", "treatment": "Exempt", "productKind": "insurance", "forPurchases": false },
-    { "id": "residential-rent", "name": "Exempt rent", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false },
-    { "id": "land", "name": "Exempt sale of property", "treatment": "Exempt", "productKind": "land", "forPurchases": false },
-    { "id": "passenger-transport", "name": "Exempt passenger transport", "treatment": "Exempt", "productKind": "passengerTransport", "forPurchases": false },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "VAT exempt export, Article 146 of Directive 2006/112/EC" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "VAT exempt" },
+    { "id": "healthcare", "name": "Exempt healthcare", "treatment": "Exempt", "productKind": "healthcare", "forPurchases": false, "invoiceNote": "VAT exempt, Article 132(1)(b) and (c) of Directive 2006/112/EC" },
+    { "id": "education", "name": "Exempt education", "treatment": "Exempt", "productKind": "education", "forPurchases": false, "invoiceNote": "VAT exempt, Article 132(1)(i) and (j) of Directive 2006/112/EC" },
+    { "id": "financial-services", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false, "invoiceNote": "VAT exempt, Article 135(1)(b) to (g) of Directive 2006/112/EC" },
+    { "id": "insurance", "name": "Exempt insurance", "treatment": "Exempt", "productKind": "insurance", "forPurchases": false, "invoiceNote": "VAT exempt, Article 135(1)(a) of Directive 2006/112/EC" },
+    { "id": "residential-rent", "name": "Exempt rent", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false, "invoiceNote": "VAT exempt, Article 135(1)(l) of Directive 2006/112/EC" },
+    { "id": "land", "name": "Exempt sale of property", "treatment": "Exempt", "productKind": "land", "forPurchases": false, "invoiceNote": "VAT exempt, Article 135(1)(j) and (k) of Directive 2006/112/EC" },
+    { "id": "passenger-transport", "name": "Exempt passenger transport", "treatment": "Exempt", "productKind": "passengerTransport", "forPurchases": false, "invoiceNote": "Momsfri personbefordring, momsloven § 13, stk. 1, nr. 15" },
     {
       "id": "meals",
       "name": "VAT {rate} (restaurant meals, 25% claimable)",
@@ -246,6 +246,12 @@
       "edition": "Read 2026-12-22",
       "url": "https://forbrugerombudsmanden.dk/find-sager/sager/markedsfoeringsloven/sager-efter-markedsfoeringsloven/vildledning/angivelse-af-priser-med-og-uden-moms",
       "file": "DK/fo-priser-moms.txt"
+    },
+    {
+      "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 132, 135, 138, 146 and 226(11) (exemptions and the reference an invoice gives)",
+      "edition": "Consolidated 14.04.2025",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414",
+      "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt"
     }
   ]
 }

@@ -3,9 +3,9 @@
   "country": "SE",
   "name": "Sweden",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "SEK",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -456,54 +456,62 @@
       "id": "export",
       "name": "Zero-rated export",
       "treatment": "ZeroRated",
-      "forPurchases": false
+      "forPurchases": false,
+      "invoiceNote": "VAT exempt export, Article 146 of Directive 2006/112/EC"
     },
     {
       "id": "exempt",
       "name": "Exempt",
-      "treatment": "Exempt"
+      "treatment": "Exempt",
+      "invoiceNote": "VAT exempt"
     },
     {
       "id": "healthcare",
       "name": "Exempt healthcare",
       "treatment": "Exempt",
       "productKind": "healthcare",
-      "forPurchases": false
+      "forPurchases": false,
+      "invoiceNote": "VAT exempt, Article 132(1)(b) and (c) of Directive 2006/112/EC"
     },
     {
       "id": "financial-services",
       "name": "Exempt financial services",
       "treatment": "Exempt",
       "productKind": "financialServices",
-      "forPurchases": false
+      "forPurchases": false,
+      "invoiceNote": "VAT exempt, Article 135(1)(b) to (g) of Directive 2006/112/EC"
     },
     {
       "id": "insurance",
       "name": "Exempt insurance",
       "treatment": "Exempt",
       "productKind": "insurance",
-      "forPurchases": false
+      "forPurchases": false,
+      "invoiceNote": "VAT exempt, Article 135(1)(a) of Directive 2006/112/EC"
     },
     {
       "id": "residential-rent",
       "name": "Exempt rent",
       "treatment": "Exempt",
       "productKind": "residentialRent",
-      "forPurchases": false
+      "forPurchases": false,
+      "invoiceNote": "VAT exempt, Article 135(1)(l) of Directive 2006/112/EC"
     },
     {
       "id": "education",
       "name": "Exempt education",
       "treatment": "Exempt",
       "productKind": "education",
-      "forPurchases": false
+      "forPurchases": false,
+      "invoiceNote": "VAT exempt, Article 132(1)(i) and (j) of Directive 2006/112/EC"
     },
     {
       "id": "land",
       "name": "Exempt sale of property",
       "treatment": "Exempt",
       "productKind": "land",
-      "forPurchases": false
+      "forPurchases": false,
+      "invoiceNote": "VAT exempt, Article 135(1)(j) and (k) of Directive 2006/112/EC"
     },
     {
       "id": "meals",
@@ -726,6 +734,12 @@
       "edition": "Read 2026-12-21",
       "url": "https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/prisinformationslag-2004347_sfs-2004-347/",
       "file": "SE/SE-prisinformationslag.txt"
+    },
+    {
+      "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 132, 135, 138, 146 and 226(11) (exemptions and the reference an invoice gives)",
+      "edition": "Consolidated 14.04.2025",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414",
+      "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt"
     }
   ]
 }

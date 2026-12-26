@@ -33,3 +33,8 @@ Text files extracted from the official pages; each URL is listed in the rules fi
 - satser.txt
 
 Not read: retsinformation.dk page is JavaScript only, so the law is the official PDF https://www.retsinformation.dk/api/pdf/241297 (momsloven-lbk209-2024.pdf).
+
+## Added 2026-12-25
+
+- Council Directive 2006/112/EC (consolidated 14.04.2025), arts. 132, 135, 138, 146 and 226(11): read 2026-12-25 for the exemption references on invoice notes; file EU/eurlex-directive-2006-112-ec-consolidated.txt.
+- momsloven-lbk209-2024.txt § 13, stk. 1, nr. 15: personbefordring is exempt (invoice note on passenger-transport).

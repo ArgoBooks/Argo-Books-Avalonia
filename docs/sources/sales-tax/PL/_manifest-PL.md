@@ -12,3 +12,7 @@
 | amend-1745.pdf / .txt | Ustawa z dnia 6 listopada 2026 r. zmieniajaca ustawe o VAT (from 2026-12-31, no rate or limit change found) | Dz.U. 2026 poz. 1745 | https://api.sejm.gov.pl/eli/acts/DU/2026/1745/text.pdf |
 
 Not saved: the taxi flat rate (art. 114) base could not be confirmed from the law text, so it is not in the rules file.
+
+## Added 2026-12-25
+
+- VAT Act (Dz.U. 2026 poz. 1263) art. 113 ust. 1 (small-business exemption note) and the split payment mechanism for Annex 15 goods over PLN 15,000 ("mechanizm podzielonej płatności"); read 2026-12-25 from the Act already listed.

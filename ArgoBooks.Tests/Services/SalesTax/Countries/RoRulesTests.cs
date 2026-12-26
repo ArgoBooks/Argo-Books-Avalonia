@@ -277,7 +277,7 @@ public class RoRulesTests
     [Fact]
     public void SmallBusinessThreshold_395000()
     {
-        ThresholdRule threshold = Assert.Single(Rules.Thresholds);
+        ThresholdRule threshold = Rules.Thresholds[0];
 
         Assert.Equal(395000m, threshold.Amount);
         Assert.Equal("RON", threshold.Currency);
@@ -330,7 +330,7 @@ public class RoRulesTests
     [Fact]
     public void FileDates_AndSources()
     {
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         Assert.Equal(new DateTime(2027, 12, 21), Rules.ReviewBy);
         Assert.Contains(Rules.Sources, s => s.Url.Contains("Cod_fiscal_norme_2023"));
         Assert.Contains(Rules.Sources, s => s.Url.Contains("tva_2025.pdf"));

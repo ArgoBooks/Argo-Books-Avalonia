@@ -21,3 +21,7 @@ File (in this folder), title, edition, URL
 Also saved: SE-aktuelltommoms, SE-sarskilda, SE-saljaeu, SE-saljautanforeu, SE-inkopeu, SE-inkoputanforeu, SE-kopavaror, SE-kopatjansteru, SE-kopatjanstutanfor, SE-handelandra, SE-betalaochfatillbaka, SE-deklareramoms, SE-momsregistrering, SE-ivissafall, SE-troskel-inkop (Skatteverket navigation and supporting pages).
 
 Refused: www4.skatteverket.se/rattsligvagledning/* (Request Rejected for automated fetch). Not needed for any figure; the same rates are on the Skatteverket page and in ML 2023:200.
+
+## Added 2026-12-25
+
+- Council Directive 2006/112/EC (consolidated 14.04.2025), arts. 132, 135, 138, 146 and 226(11): read 2026-12-25 for the exemption references on invoice notes; file EU/eurlex-directive-2006-112-ec-consolidated.txt.

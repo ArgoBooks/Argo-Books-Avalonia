@@ -3,9 +3,9 @@
   "country": "RO",
   "name": "Romania",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "RON",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -69,7 +69,8 @@
     { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
   ],
   "thresholds": [
-    { "agencyId": "ro-anaf", "amount": 395000, "currency": "RON", "basis": "calendarYear", "text": "Romania exempts small enterprises from VAT until annual turnover passes RON 395,000.00." }
+    { "agencyId": "ro-anaf", "amount": 395000, "currency": "RON", "basis": "calendarYear", "text": "Romania exempts small enterprises from VAT until annual turnover passes RON 395,000.00." },
+    { "agencyId": "ro-anaf", "amount": 5500000, "currency": "RON", "basis": "calendarYear", "text": "A VAT-registered business may account for VAT when it is paid (TVA la încasare) while its turnover stays at RON 5,500,000.00 or less from 2027 (RON 5,000,000.00 from 1 March to 31 December 2026)." }
   ],
   "sources": [
     { "title": "Legea nr. 227/2015 privind Codul fiscal with the methodological norms, Title VII VAT (art. 278, 282, 291, 292, 294, 297, 298, 307, 310, 319, 322, 323, 326, 331)", "edition": "Last updated by Legea nr. 204/2026; norms by HG 602/2025", "url": "https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm", "file": "Cod_fiscal_norme_2023.txt" },

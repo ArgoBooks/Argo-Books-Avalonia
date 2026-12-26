@@ -3,9 +3,9 @@
   "country": "SK",
   "name": "Slovakia",
   "memberOf": "EU",
-  "revision": 3,
+  "revision": 4,
   "currency": "EUR",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -57,20 +57,21 @@
   "codes": [
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
     { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "sk-vat" } ], "isDefault": true },
-    { "id": "reduced-19", "name": "VAT {rate} (reduced)", "treatment": "Standard", "parts": [ { "partId": "sk-vat-19" } ], "productKind": "groceries" },
-    { "id": "reduced-5", "name": "VAT {rate} (reduced)", "treatment": "Standard", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "medicine" },
-    { "id": "books", "name": "VAT {rate} (books)", "treatment": "Standard", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "books" },
-    { "id": "newspapers", "name": "VAT {rate} (newspapers)", "treatment": "Standard", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "newspapers" },
-    { "id": "accommodation", "name": "VAT {rate} (accommodation)", "treatment": "Standard", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "accommodation" },
-    { "id": "restaurant-meals", "name": "VAT {rate} (restaurant meals)", "treatment": "Standard", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "restaurantMeals" },
+    { "id": "reduced-19", "name": "VAT {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "sk-vat-19" } ], "productKind": "groceries" },
+    { "id": "reduced-5", "name": "VAT {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "medicine" },
+    { "id": "books", "name": "VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "books" },
+    { "id": "newspapers", "name": "VAT {rate} (newspapers)", "treatment": "Reduced", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "newspapers" },
+    { "id": "accommodation", "name": "VAT {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "accommodation" },
+    { "id": "restaurant-meals", "name": "VAT {rate} (restaurant meals)", "treatment": "Reduced", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "restaurantMeals" },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
-    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
-    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
-    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance" },
-    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices" },
-    { "id": "exempt-healthcare", "name": "Exempt (health care)", "treatment": "Exempt", "productKind": "healthcare" },
-    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
-    { "id": "exempt-residential-rent", "name": "Exempt (rent of property)", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "eu-supply", "name": "Zero-rated supply of goods to an EU business", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "VAT exempt intra-Community supply, Article 138 of Directive 2006/112/EC" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "VAT exempt export, Article 146 of Directive 2006/112/EC" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "Dodanie je oslobodené od dane" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "VAT exempt, Article 135(1)(a) of Directive 2006/112/EC" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "VAT exempt, Article 135(1)(b) to (g) of Directive 2006/112/EC" },
+    { "id": "exempt-healthcare", "name": "Exempt (health care)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "VAT exempt, Article 132(1)(b) and (c) of Directive 2006/112/EC" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "VAT exempt, Article 132(1)(i) and (j) of Directive 2006/112/EC" },
+    { "id": "exempt-residential-rent", "name": "Exempt (rent of property)", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "VAT exempt, Article 135(1)(l) of Directive 2006/112/EC" },
     { "id": "reverse-charge-purchase", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "sk-vat" } ], "forSales": false },
     { "id": "reverse-charge-sale", "name": "Reverse charge", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "prenesenie daňovej povinnosti (reverse charge)" },
     { "id": "meals", "name": "VAT {rate} (meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "sk-vat-5", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
@@ -84,6 +85,7 @@
     "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
     "exportCode": "export",
     "businessServicesAbroadCode": "reverse-charge-sale",
+    "businessGoodsInBlocCode": "eu-supply",
     "importedServicesCode": "reverse-charge-purchase"
   },
   "foreignSellers": {
@@ -104,6 +106,7 @@
     { "title": "Act 222/2004 Z. z. on value added tax, current version", "edition": "Version 2026-12-19 to 2026-12-31", "url": "https://www.slov-lex.sk/static/pdf/2004/222/ZZ_2004_222_20261219.pdf", "file": "zz-222-2004-20261219.pdf" },
     { "title": "Act 222/2004 Z. z. on value added tax, version with the 2025 rates", "edition": "Version 2025-01-01 to 2025-03-31", "url": "https://www.slov-lex.sk/static/pdf/2004/222/ZZ_2004_222_20250101.pdf", "file": "zz-222-2004-20250101.pdf" },
     { "title": "Act 222/2004 Z. z. on value added tax, version with the 2024 rates", "edition": "Version 2024-07-01 to 2024-12-31", "url": "https://www.slov-lex.sk/static/pdf/2004/222/ZZ_2004_222_20240701.pdf", "file": "zz-222-2004-20240701.txt" },
-    { "title": "Act 18/1996 Z. z. on prices", "edition": "Version 2026-01-01", "url": "https://www.slov-lex.sk/static/pdf/1996/18/ZZ_1996_18_20260101.pdf", "file": "cen-1996-18-20260101.pdf" }
+    { "title": "Act 18/1996 Z. z. on prices", "edition": "Version 2026-01-01", "url": "https://www.slov-lex.sk/static/pdf/1996/18/ZZ_1996_18_20260101.pdf", "file": "cen-1996-18-20260101.pdf" },
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 132, 135, 138, 146 and 226(11) (exemptions and the reference an invoice gives)", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" }
   ]
 }
