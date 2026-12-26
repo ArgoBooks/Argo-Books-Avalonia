@@ -42,6 +42,11 @@ public class SalesTaxFiling : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public decimal? Owed { get; set; }
 
+    /// <summary>The surcharges the return paid on top of the tax, such as China's city construction tax, which Owed includes.</summary>
+    [JsonPropertyName("surcharges")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<FiledSurcharge>? Surcharges { get; set; }
+
     /// <summary>The day the payment was made, or the refund received.</summary>
     [JsonPropertyName("paidDate")]
     public DateTime PaidDate { get; set; }

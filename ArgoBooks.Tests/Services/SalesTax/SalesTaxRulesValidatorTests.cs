@@ -119,6 +119,21 @@ public class SalesTaxRulesValidatorTests
         { "number pattern that is not a regular expression", r => r.Agencies[0].NumberPattern = "^(\\d{9}$", "not a valid regular expression" },
         { "number format without the number", r => r.Agencies[0].NumberFormats = [new NumberFormatRule { Format = "VAT number" }], "without {number}" },
         { "number format with an empty business type", r => r.Agencies[0].NumberFormats = [new NumberFormatRule { Format = "{number}", BusinessTypes = [""] }], "empty business type" },
+        { "due date moved back", r => r.Agencies[0].DueDateMoves = [new DueDateMove { From = new DateTime(2027, 5, 7), To = new DateTime(2027, 5, 6) }], "2027-05-06" },
+        { "surcharge above 100", r => r.Agencies[0].Surcharges = [Surcharge(101m)], "101" },
+        { "surcharge without rates", r => r.Agencies[0].Surcharges = [new SurchargeRule { Id = "zz-levy", Name = "Levy" }], "no rates" },
+        { "surcharge id repeated", r => r.Agencies[0].Surcharges = [Surcharge(1m), Surcharge(2m)], "repeated" },
+        { "surcharge relief share above 1", r => { SurchargeRule s = Surcharge(5m); s.Reliefs.Add(new SurchargeRelief { From = new DateTime(2027, 1, 1), To = new DateTime(2027, 12, 31), Share = 2m }); r.Agencies[0].Surcharges = [s]; }, "relief share" },
+        { "surcharge relief for a missing method", r => { SurchargeRule s = Surcharge(5m); s.Reliefs.Add(new SurchargeRelief { From = new DateTime(2027, 1, 1), To = new DateTime(2027, 12, 31), Share = 0.5m, FilingMethods = ["gone"] }); r.Agencies[0].Surcharges = [s]; }, "'gone'" },
+        { "due exception with no regions", r => r.Agencies[0].Due[0].Exceptions.Add(new DueException { PeriodEndMonth = 3, Months = 1, Day = 20, Regions = [] }), "empty region" },
+        { "monthly payments on day 32", r => r.Agencies[0].Due[0].MonthlyPayments = new MonthlyPaymentRule { Day = 32 }, "day 32" },
+        { "monthly payments for a missing method", r => r.Agencies[0].Due[0].MonthlyPayments = new MonthlyPaymentRule { Day = 20, FilingMethods = ["gone"] }, "'gone'" },
+        { "turnover levy not a percent of sales", r => r.FilingMethods.Single(m => m.Id == "deemed").Base = FilingMethodRule.Turnover, "levy on turnover" },
+    };
+
+    private static SurchargeRule Surcharge(decimal percent) => new()
+    {
+        Id = "zz-levy", Name = "Levy", Rates = [new SurchargeRate { From = new DateTime(2020, 1, 1), Percent = percent }]
     };
 
     [Fact]

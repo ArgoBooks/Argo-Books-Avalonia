@@ -18,7 +18,7 @@ public static partial class SalesTaxRulesValidator
 
     private static readonly HashSet<string> Places = [PlaceOfSupplyRule.Customer, PlaceOfSupplyRule.Business];
 
-    private static readonly HashSet<string> Bases = [FilingMethodRule.TaxIncluded, FilingMethodRule.TaxExcluded, FilingMethodRule.Tax];
+    private static readonly HashSet<string> Bases = [FilingMethodRule.TaxIncluded, FilingMethodRule.TaxExcluded, FilingMethodRule.Tax, FilingMethodRule.Turnover];
 
     private static readonly HashSet<string> ThresholdBases = [ThresholdRule.CalendarYear, ThresholdRule.Previous12Months];
     private static readonly HashSet<string> WeekendMoves = [TaxAgencyRule.WeekendBefore, TaxAgencyRule.WeekendAfter];
@@ -185,6 +185,8 @@ public static partial class SalesTaxRulesValidator
                 CheckValue($"Agency '{agency.Id}' weekend", agency.Weekend, WeekendMoves, problems);
             }
 
+            CheckMovesAndSurcharges(agency, rules, problems);
+
             if (agency.NumberPattern != null && !IsRegex(agency.NumberPattern))
             {
                 problems.Add($"Agency '{agency.Id}' has a number pattern '{agency.NumberPattern}' that is not a valid regular expression.");
@@ -253,6 +255,62 @@ public static partial class SalesTaxRulesValidator
         }
     }
 
+    private static void CheckMovesAndSurcharges(TaxAgencyRule agency, SalesTaxRules rules, List<string> problems)
+    {
+        foreach (DueDateMove move in agency.DueDateMoves ?? [])
+        {
+            if (move.To.Date < move.From.Date)
+            {
+                problems.Add($"Agency '{agency.Id}' moves due date {Day(move.From)} back to {Day(move.To)}.");
+            }
+        }
+
+        var seen = new HashSet<string>();
+        foreach (SurchargeRule surcharge in agency.Surcharges ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(surcharge.Id) || !seen.Add(surcharge.Id))
+            {
+                problems.Add($"Agency '{agency.Id}' has a surcharge with an empty or repeated id '{surcharge.Id}'.");
+            }
+
+            if (surcharge.Rates.Count == 0)
+            {
+                problems.Add($"Surcharge '{surcharge.Id}' has no rates.");
+            }
+
+            foreach (SurchargeRate rate in surcharge.Rates.Where(r => r.Percent is < 0 or > 100))
+            {
+                problems.Add($"Surcharge '{surcharge.Id}' has rate {Number(rate.Percent)}%, which is not 0 to 100.");
+            }
+
+            foreach (var option in surcharge.Rates.GroupBy(r => r.Option ?? string.Empty))
+            {
+                if (option.Select(r => r.From).Zip(option.Skip(1).Select(r => r.From)).Any(pair => pair.Second <= pair.First))
+                {
+                    problems.Add($"Surcharge '{surcharge.Id}' rates are not listed oldest first.");
+                }
+            }
+
+            foreach (SurchargeRelief relief in surcharge.Reliefs)
+            {
+                if (relief.Share is < 0 or > 1)
+                {
+                    problems.Add($"Surcharge '{surcharge.Id}' has a relief share of {Number(relief.Share)}, which is not 0 to 1.");
+                }
+
+                if (relief.To.Date < relief.From.Date)
+                {
+                    problems.Add($"Surcharge '{surcharge.Id}' has a relief ending {Day(relief.To)} before it starts {Day(relief.From)}.");
+                }
+
+                foreach (string method in relief.FilingMethods.Where(m => rules.FilingMethods.All(f => f.Id != m)))
+                {
+                    problems.Add($"Surcharge '{surcharge.Id}' has a relief for filing method '{method}', which the file does not have.");
+                }
+            }
+        }
+    }
+
     private static void CheckDue(string owner, List<SalesTaxFrequency> frequencies, List<DueRule> due, SalesTaxRules rules, List<string>? agencyMethods, List<string> problems)
     {
         foreach (SalesTaxFrequency frequency in frequencies)
@@ -283,6 +341,19 @@ public static partial class SalesTaxRulesValidator
                 problems.Add($"{owner} has a dayOfMonth rule for {rule.Frequency} returns on day {rule.Day}, which is not 1 to 31.");
             }
 
+            if (rule.MonthlyPayments is { Day: not (>= 1 and <= 31) } payments)
+            {
+                problems.Add($"{owner} has monthly payments for {rule.Frequency} returns on day {payments.Day}, which is not 1 to 31.");
+            }
+
+            foreach (string method in rule.MonthlyPayments?.FilingMethods ?? [])
+            {
+                if (rules.FilingMethods.All(m => m.Id != method))
+                {
+                    problems.Add($"{owner} has monthly payments for filing method '{method}', which the file does not have.");
+                }
+            }
+
             foreach (DueException exception in rule.Exceptions)
             {
                 foreach (string method in exception.FilingMethods ?? [])
@@ -305,6 +376,11 @@ public static partial class SalesTaxRulesValidator
                 if (exception.Day is { } day and not (>= 1 and <= 31))
                 {
                     problems.Add($"{owner} has a due exception on day {day}, which is not 1 to 31.");
+                }
+
+                if (exception.Regions?.Any(string.IsNullOrWhiteSpace) == true || exception.Regions?.Count == 0)
+                {
+                    problems.Add($"{owner} has a due exception for period end month {exception.PeriodEndMonth} with an empty region list or region.");
                 }
 
                 if (exception.BusinessTypes?.Any(string.IsNullOrWhiteSpace) == true)
@@ -533,6 +609,11 @@ public static partial class SalesTaxRulesValidator
             if (method.Kind != FilingMethodKind.Regular || method.Base != string.Empty)
             {
                 CheckValue($"Filing method '{method.Id}' base", method.Base, Bases, problems);
+            }
+
+            if (method.Base == FilingMethodRule.Turnover && (method.Kind != FilingMethodKind.PercentOfSales || method.CashBasisAllowed))
+            {
+                problems.Add($"Filing method '{method.Id}' is a levy on turnover, which must be PercentOfSales on the accrual basis.");
             }
 
             foreach (SchemeRateRule rate in method.Rates.Where(r => r.Percent is < 0 or > 100))

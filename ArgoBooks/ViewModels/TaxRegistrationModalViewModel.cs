@@ -50,6 +50,9 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
 
     public ObservableCollection<RegistrationChoice> SchemeOptions { get; } = [];
 
+    /// <summary>The choices an agency's surcharges are charged by, such as where in China the business is located.</summary>
+    public ObservableCollection<RegistrationChoice> SurchargeOptions { get; } = [];
+
     [ObservableProperty]
     private RegistrationChoice? _selectedCountry;
 
@@ -68,6 +71,9 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSave))]
     private RegistrationChoice? _selectedSchemeOption;
+
+    [ObservableProperty]
+    private RegistrationChoice? _selectedSurchargeOption;
 
     [ObservableProperty]
     private DateTimeOffset? _schemeStart;
@@ -128,6 +134,8 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
 
     public bool HasSchemeOptions => SchemeOptions.Count > 0;
 
+    public bool HasSurchargeOptions => SurchargeOptions.Count > 0;
+
     /// <summary>Shown for a scheme with a first-year reduction, which counts from the day the business joined it.</summary>
     public bool ShowSchemeStart => Method()?.FirstYearReductionPoints != null;
 
@@ -187,6 +195,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
                 AgencyOptions.Add(new RegistrationChoice(registration.AgencyId, TaxRegistrationText.AgencyName(registration, _rules)));
             SelectedAgency = AgencyOptions.First(a => a.Id == registration.AgencyId);
             LoadAgencyChoices();
+            SelectedSurchargeOption = Pick(SurchargeOptions, registration.SurchargeOption ?? string.Empty);
             SelectedFrequency = Pick(FrequencyOptions, registration.Frequency.ToString());
             SelectedYearStart = Pick(YearStartOptions, registration.YearStartMonth.ToString());
             SelectedFilingMethod = Pick(FilingMethodOptions, registration.FilingMethodId);
@@ -229,6 +238,8 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
             SelectedYearStart = null;
             SelectedFilingMethod = null;
             SelectedSchemeOption = null;
+            SelectedSurchargeOption = null;
+            SurchargeOptions.Clear();
             AgencyOptions.Clear();
             FrequencyOptions.Clear();
             FilingMethodOptions.Clear();
@@ -281,6 +292,8 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
         if (_loading) return;
         Error = null;
         LoadAgencyChoices();
+        SelectedSurchargeOption = SurchargeOptions.FirstOrDefault();
+        OnPropertyChanged(nameof(HasSurchargeOptions));
         var agency = Agency();
         SelectedFrequency = Pick(FrequencyOptions, (agency?.DefaultFrequency ?? DefaultFrequency()).ToString());
         SelectedYearStart = Pick(YearStartOptions, (agency?.DefaultYearStartMonth ?? 1).ToString());
@@ -337,8 +350,12 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
     {
         FrequencyOptions.Clear();
         FilingMethodOptions.Clear();
+        SurchargeOptions.Clear();
         if (SelectedAgency == null)
             return;
+
+        foreach (var rate in (Agency()?.Surcharges ?? []).SelectMany(s => s.Rates).Where(r => r.Option != null).DistinctBy(r => r.Option))
+            SurchargeOptions.Add(new RegistrationChoice(rate.Option!, rate.Name ?? rate.Option!));
 
         IEnumerable<SalesTaxFrequency> frequencies = Agency()?.Frequencies
             ?? (IsOssChosen && File?.MemberOf is { } bloc ? _rules.Bloc(bloc)?.Bloc?.OssFrequencies : null)
@@ -371,6 +388,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
     private void NotifyChoices()
     {
         OnPropertyChanged(nameof(HasSchemeOptions));
+        OnPropertyChanged(nameof(HasSurchargeOptions));
         OnPropertyChanged(nameof(ShowSchemeStart));
         OnPropertyChanged(nameof(ShowCashBasis));
         OnPropertyChanged(nameof(CashBasisLocked));
@@ -425,6 +443,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
             FilingMethodId = SelectedFilingMethod!.Id,
             CashBasis = ShowCashBasis && (CashBasis || CashBasisLocked),
             SchemeOption = HasSchemeOptions ? SelectedSchemeOption?.Id : null,
+            SurchargeOption = HasSurchargeOptions ? SelectedSurchargeOption?.Id : null,
             SchemeStart = ShowSchemeStart ? SchemeStart?.Date : null,
             Number = string.IsNullOrWhiteSpace(Number) ? null : Number.Trim(),
             IsHome = IsHomeCountry,

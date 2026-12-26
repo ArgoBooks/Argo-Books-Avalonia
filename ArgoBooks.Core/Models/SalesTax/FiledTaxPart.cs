@@ -1,5 +1,18 @@
 namespace ArgoBooks.Core.Models.SalesTax;
 
+/// <summary>One surcharge's amount as a return was filed with it.</summary>
+public class FiledSurcharge
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
+}
+
 /// <summary>One tax part's amounts as a return was filed with them.</summary>
 public class FiledTaxPart
 {

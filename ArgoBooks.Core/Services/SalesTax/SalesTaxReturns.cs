@@ -21,7 +21,13 @@ public record RegistrationAmounts(string Currency, IReadOnlyList<PartAmounts> Pa
 
     /// <summary>A payment on account taken off what the tax year's last period owes.</summary>
     public decimal Advance { get; init; }
+
+    /// <summary>The surcharges the agency charges on the tax owed, such as China's city construction tax, which Owed includes.</summary>
+    public IReadOnlyList<SurchargeAmount> Surcharges { get; init; } = [];
 }
+
+/// <summary>One surcharge on a period's tax, in the currency the return is worked out in.</summary>
+public record SurchargeAmount(string Id, string Name, decimal Amount);
 
 /// <summary>Tax on records in a period that carry tax but no tax parts yet, which one registration takes so no amount drops out of a return.</summary>
 public record WithoutPartsAmounts(decimal Collected, decimal Refunded, decimal ClaimedBack)
@@ -64,7 +70,12 @@ public static class SalesTaxReturns
         decimal owed = parts.Sum(p => p.Net);
         decimal kept = 0m;
         SchemeAmounts? scheme = null;
-        if (SalesTaxSchemes.MethodOf(reg, rules) is { } method)
+        if (SalesTaxSchemes.MethodOf(reg, rules) is { Base: FilingMethodRule.Turnover } levy)
+        {
+            scheme = new SchemeAmounts(Cents(TurnoverLevy(data, reg, levy, period, tally)), 0m);
+            owed = scheme.Remittance + parts.Sum(p => p.ReverseCharge - p.ClaimedBack);
+        }
+        else if (SalesTaxSchemes.MethodOf(reg, rules) is { } method)
         {
             List<SalesTaxSchemes.SchemeEntry> entries = SalesTaxSchemes.Entries(data, reg, method, rules).Where(e => InPeriod(e.Date, period)).ToList();
             // The scheme is worked out in the registration's currency, so each sale's amounts convert from it on that sale's date.
@@ -75,6 +86,9 @@ public static class SalesTaxReturns
             owed = schemeOwed + parts.Sum(p => p.ReverseCharge - p.ClaimedBack);
             kept = parts.Sum(p => p.Collected - p.Refunded) - schemeOwed;
         }
+
+        List<SurchargeAmount> surcharges = Surcharges(data, reg, period, owed, rules).Select(s => s with { Amount = Cents(s.Amount) }).ToList();
+        owed += surcharges.Sum(s => s.Amount);
 
         decimal advance = 0m;
         decimal interest = 0m;
@@ -97,7 +111,8 @@ public static class SalesTaxReturns
         {
             Scheme = scheme,
             Interest = interest,
-            Advance = advance
+            Advance = advance,
+            Surcharges = surcharges
         };
     }
 
@@ -112,6 +127,87 @@ public static class SalesTaxReturns
 
         int year = reg.YearStartMonth == 1 ? period.End.Year : period.End.Year - 1;
         return reg.Advances?.FirstOrDefault(a => a.Year == year) is { Amount: not 0 } entered ? entered.Amount : null;
+    }
+
+    /// <summary>Each surcharge the registration's agency charges on what the period owes, at the rates in force on its last day, with any relief the business has; nothing when the period owes nothing.</summary>
+    internal static List<SurchargeAmount> Surcharges(CompanyData data, TaxRegistration reg, SalesTaxPeriods.Period period, decimal owed, SalesTaxRulesService rules)
+    {
+        if (reg.IsOss || owed <= 0 || SalesTaxRegistrations.RulesOf(reg, rules)?.Agency(reg.AgencyId)?.Surcharges is not { Count: > 0 } surcharges)
+        {
+            return [];
+        }
+
+        DateTime day = period.End.Date;
+        string? businessType = reg.IsHome ? data.Settings.Company.BusinessType : null;
+        var amounts = new List<SurchargeAmount>();
+        foreach (SurchargeRule surcharge in surcharges)
+        {
+            if (SurchargeRateOn(surcharge, reg.SurchargeOption, day) is not { } percent)
+            {
+                continue;
+            }
+
+            decimal share = surcharge.Reliefs
+                .Where(r => r.From.Date <= day && r.To.Date >= day
+                            && (r.FilingMethods.Contains(reg.FilingMethodId, StringComparer.OrdinalIgnoreCase)
+                                || (businessType != null && r.BusinessTypes.Contains(businessType, StringComparer.OrdinalIgnoreCase))))
+                .Select(r => r.Share)
+                .DefaultIfEmpty(1m)
+                .Min();
+            amounts.Add(new SurchargeAmount(surcharge.Id, surcharge.Name, owed * percent / 100m * share));
+        }
+
+        return amounts;
+    }
+
+    /// <summary>The surcharge's percentage on the day for the option chosen, or its first option when none or an unknown one was chosen; null before its first rate.</summary>
+    internal static decimal? SurchargeRateOn(SurchargeRule surcharge, string? option, DateTime day)
+    {
+        List<string> options = surcharge.Rates.Select(r => r.Option).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        string? chosen = options.FirstOrDefault(o => string.Equals(o, option, StringComparison.OrdinalIgnoreCase)) ?? options.FirstOrDefault();
+        return surcharge.Rates
+            .Where(r => (r.Option == null || string.Equals(r.Option, chosen, StringComparison.OrdinalIgnoreCase)) && r.From.Date <= day.Date)
+            .MaxBy(r => r.From)?.Percent;
+    }
+
+    /// <summary>A levy on turnover, such as Sri Lanka's SSCL: the method's rate on every sale made in the registration's country, before tax and less refunds, counted on the day of each sale or refund whatever its tax code.</summary>
+    private static decimal TurnoverLevy(CompanyData data, TaxRegistration reg, FilingMethodRule method, SalesTaxPeriods.Period period, Tally tally)
+    {
+        List<string> options = method.Rates.Select(r => r.Option).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        string? option = options.Count == 1 && string.IsNullOrEmpty(reg.SchemeOption) ? options[0] : reg.SchemeOption;
+        decimal? PercentOn(DateTime date) => method.Rates
+            .Where(r => string.Equals(r.Option, option, StringComparison.OrdinalIgnoreCase) && r.From.Date <= date.Date)
+            .MaxBy(r => r.From)?.Percent;
+        bool AtHome(SupplyPlace? place) => place is not { Country.Length: > 0 } || string.Equals(place.Country, reg.Country, StringComparison.OrdinalIgnoreCase);
+
+        decimal levy = 0m;
+        void Count(decimal beforeTax, DateTime date, string recordCurrency, bool waiting, decimal usdPerUnit)
+        {
+            if (PercentOn(date) is not { } percent || beforeTax == 0)
+            {
+                return;
+            }
+
+            levy += (InCurrency(beforeTax, recordCurrency, waiting, usdPerUnit, date, tally.Currency) ?? tally.Wait()) * percent / 100m;
+        }
+
+        foreach (Revenue sale in data.Revenues.Where(r => InPeriod(r.Date, period) && AtHome(r.SupplyPlace)))
+        {
+            Count(sale.Total - sale.TaxAmount, sale.Date, sale.OriginalCurrency, sale.IsPendingConversion, UsdPerUnit(sale));
+        }
+
+        IReadOnlyDictionary<string, Invoice> invoices = ProfitCalculator.BuildInvoiceLookup(data.Invoices);
+        Dictionary<Payment, decimal> fees = RefundAggregator.FeesReturned(data.Payments);
+        foreach (Payment refund in data.Payments.Where(p => p.IsRefund && InPeriod(p.Date, period)))
+        {
+            if (AtHome(SaleOf(data, refund, invoices).Place))
+            {
+                Count(-RefundAggregator.SalesBeforeTax(refund, invoices, fees.GetValueOrDefault(refund)), refund.Date, refund.OriginalCurrency,
+                    refund.IsPendingConversion, UsdPerUnit(refund));
+            }
+        }
+
+        return levy;
     }
 
     /// <summary>Tax collected less refunded in the period on parts owed to an agency none of the company's registrations files, counted on each sale's and refund's own date in <paramref name="currency"/>, so it shows apart rather than drop out of the books.</summary>
@@ -179,15 +275,22 @@ public static class SalesTaxReturns
             Collected = amounts.Parts.Sum(p => p.Collected) + loose.Collected,
             Refunded = amounts.Parts.Sum(p => p.Refunded) + loose.Refunded,
             ClaimedBack = amounts.Parts.Sum(p => p.ClaimedBack) + loose.ClaimedBack,
-            Owed = amounts.Owed + loose.Net
+            Owed = amounts.Owed + loose.Net,
+            Surcharges = amounts.Surcharges.Count > 0
+                ? amounts.Surcharges.Select(s => new FiledSurcharge { Id = s.Id, Name = s.Name, Amount = s.Amount }).ToList()
+                : null
         };
     }
 
     /// <summary>The registration that takes a record without parts, from its code and place: the home one for a code of the home file, else the first in the place's country, or the business's own when it has no place, else the first home registration.</summary>
     public static Func<string?, SupplyPlace?, TaxRegistration?> WithoutPartsTaker(CompanyData data, SalesTaxRulesService? rules = null)
     {
+        rules ??= SalesTaxRulesService.Shared;
         string? home = HomeCountryOf(data, rules);
-        List<TaxRegistration> direct = SalesTaxRegistrations.Of(data).Where(r => !r.IsOss).ToList();
+        // A levy on turnover owes nothing on a record's tax, so its registration never takes tax without parts.
+        List<TaxRegistration> direct = SalesTaxRegistrations.Of(data)
+            .Where(r => !r.IsOss && SalesTaxSchemes.MethodOf(r, rules) is not { Base: FilingMethodRule.Turnover })
+            .ToList();
         return (codeId, place) => TakerOf(home, direct, codeId, place);
     }
 

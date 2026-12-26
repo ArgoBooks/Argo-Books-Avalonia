@@ -10,7 +10,11 @@ namespace ArgoBooks.Core.Services;
 public static class SalesTaxPeriods
 {
     /// <summary>One filing period, with the last day its return and payment are due, or null where Argo Books knows no due date.</summary>
-    public sealed record Period(DateTime Start, DateTime End, DateTime? DueDate);
+    public sealed record Period(DateTime Start, DateTime End, DateTime? DueDate)
+    {
+        /// <summary>Each month's tax that is paid ahead of the return, with the day it is due; empty when the period is paid with its return.</summary>
+        public IReadOnlyList<MonthlyPayment> Payments { get; init; } = [];
+    }
 
     /// <summary>What a period owes. A negative net is a refund due from the government.</summary>
     public sealed record Amounts(decimal Collected, decimal Refunded, decimal ClaimedBack)
@@ -113,15 +117,24 @@ public static class SalesTaxPeriods
         SalesTaxRulesService? rules = null)
     {
         var businessType = data.Settings.Company.BusinessType;
+        var region = HomeRegionOf(data, reg);
         var yearStartMonth = reg.YearStartMonth is >= 1 and <= 12 ? reg.YearStartMonth : 1;
         return Between(from, to, reg.Frequency, yearStartMonth)
-            .Select(p => p with { DueDate = SalesTaxDueDates.For(reg, p.End, rules, businessType) })
+            .Select(p => p with
+            {
+                DueDate = SalesTaxDueDates.For(reg, p.End, rules, businessType, region),
+                Payments = SalesTaxDueDates.PaymentsFor(reg, p.Start, p.End, rules)
+            })
             .SelectMany(p => Unfiled(p, filings))
             .Select(p => new Row(p, reg.Frequency, null) { Pending = IsPending(data, reg, p, rules) })
             .Concat(filings.Select(f => new Row(new Period(f.PeriodStart, f.PeriodEnd, f.DueDate), f.Frequency, f)))
             .OrderByDescending(r => r.Period.Start)
             .ToList();
     }
+
+    /// <summary>The business's own province or state code for a registration in its own country, whose due dates can depend on it, as India's quarterly returns do.</summary>
+    public static string? HomeRegionOf(CompanyData data, TaxRegistration reg) =>
+        reg.IsHome ? RegionCodes.Normalize(data.Settings.Company.Country, data.Settings.Company.ProvinceState) : null;
 
     /// <summary>
     /// The parts of <paramref name="period"/> no filed return covers. A return filed at another frequency can

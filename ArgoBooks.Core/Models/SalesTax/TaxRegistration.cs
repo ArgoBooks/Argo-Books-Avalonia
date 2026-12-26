@@ -37,6 +37,11 @@ public class TaxRegistration
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SchemeOption { get; set; }
 
+    /// <summary>The surcharge rate option chosen, such as where in China the business is located; null takes each surcharge's first option.</summary>
+    [JsonPropertyName("surchargeOption")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SurchargeOption { get; set; }
+
     /// <summary>The day the business registered for VAT, which a scheme's first-year reduction counts from (HMRC VAT Notice 733 §4.7).</summary>
     [JsonPropertyName("schemeStart")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

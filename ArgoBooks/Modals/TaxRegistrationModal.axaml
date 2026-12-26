@@ -136,6 +136,21 @@
                                     </StackPanel>
                                 </Grid>
 
+                                <!-- Surcharges on the tax owed, such as China's city construction tax, are charged by where the business is -->
+                                <StackPanel Spacing="6" IsVisible="{Binding HasSurchargeOptions}">
+                                    <TextBlock Classes="field-label" Text="{loc:Loc 'Surcharge rate'}" />
+                                    <ComboBox ItemsSource="{Binding SurchargeOptions}"
+                                              SelectedItem="{Binding SelectedSurchargeOption}"
+                                              Classes="form-combobox"
+                                              HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:RegistrationChoice">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+
                                 <!-- A scheme's first-year reduction runs for a year from the VAT registration date (VAT Notice 733 §4.7) -->
                                 <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding ShowSchemeStart}">
                                     <StackPanel Grid.Column="0" Spacing="6">

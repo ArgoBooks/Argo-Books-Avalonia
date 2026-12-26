@@ -316,8 +316,21 @@
                                             </table:ArgoTableCell.CellContent>
                                         </table:ArgoTableCell>
 
-                                        <table:ArgoTableCell Text="{Binding DueFormatted}"
-                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:SalesTaxPageViewModel)DataContext).ColumnWidths.DueColumnWidth}" />
+                                        <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:SalesTaxPageViewModel)DataContext).ColumnWidths.DueColumnWidth}">
+                                            <table:ArgoTableCell.CellContent>
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding DueFormatted}"
+                                                               FontSize="14"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{loc:Loc 'Paid monthly'}"
+                                                               FontSize="12"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                                               ToolTip.Tip="{Binding PaymentsHint}"
+                                                               IsVisible="{Binding HasPayments}" />
+                                                </StackPanel>
+                                            </table:ArgoTableCell.CellContent>
+                                        </table:ArgoTableCell>
 
                                         <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:SalesTaxPageViewModel)DataContext).ColumnWidths.StatusColumnWidth}">
                                             <table:ArgoTableCell.CellContent>

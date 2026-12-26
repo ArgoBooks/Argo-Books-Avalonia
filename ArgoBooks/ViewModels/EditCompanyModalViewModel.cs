@@ -1051,7 +1051,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     public static TaxRegistration Copy(TaxRegistration r) => new()
     {
         Id = r.Id, Country = r.Country, AgencyId = r.AgencyId, Frequency = r.Frequency, YearStartMonth = r.YearStartMonth,
-        FilingMethodId = r.FilingMethodId, CashBasis = r.CashBasis, SchemeOption = r.SchemeOption, SchemeStart = r.SchemeStart,
+        FilingMethodId = r.FilingMethodId, CashBasis = r.CashBasis, SchemeOption = r.SchemeOption, SurchargeOption = r.SurchargeOption, SchemeStart = r.SchemeStart,
         Number = r.Number, IsHome = r.IsHome, IsOss = r.IsOss, DueExtended = r.DueExtended,
         Advances = r.Advances?.Select(a => new SalesTaxAdvance { Year = a.Year, Amount = a.Amount }).ToList()
     };

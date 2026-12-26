@@ -7,7 +7,7 @@ namespace ArgoBooks.Core.Models.SalesTax;
 public class SalesTaxRules
 {
     /// <summary>The newest file layout this app reads; a downloaded or cached file with a higher number is refused.</summary>
-    public const int CurrentFormatVersion = 1;
+    public const int CurrentFormatVersion = 2;
 
     [JsonPropertyName("formatVersion")]
     public int FormatVersion { get; set; }

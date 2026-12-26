@@ -78,6 +78,16 @@ public class TaxAgencyRule
     [JsonPropertyName("interest")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<InterestRule>? Interest { get; set; }
+
+    /// <summary>Due dates the agency has moved for one year, such as for a public holiday, which take the place of the date the rules give.</summary>
+    [JsonPropertyName("dueDateMoves")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<DueDateMove>? DueDateMoves { get; set; }
+
+    /// <summary>Taxes charged on the sales tax a period owes, such as China's city construction tax, added to what the return pays.</summary>
+    [JsonPropertyName("surcharges")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<SurchargeRule>? Surcharges { get; set; }
 }
 
 /// <summary>The words local law or custom prints around a registration number, such as "Org.nr. {number} MVA" in Norway.</summary>
@@ -138,6 +148,73 @@ public class InterestRule
     public decimal Percent { get; set; }
 }
 
+/// <summary>A due date an agency moved: a return the rules date <see cref="From"/> is due on <see cref="To"/> instead.</summary>
+public class DueDateMove
+{
+    [JsonPropertyName("from")]
+    public DateTime From { get; set; }
+
+    [JsonPropertyName("to")]
+    public DateTime To { get; set; }
+}
+
+/// <summary>A tax charged as a percentage of the sales tax a period owes.</summary>
+public class SurchargeRule
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>The rates by start date; a rate with an option applies only to a registration that chose it, such as where the business is located.</summary>
+    [JsonPropertyName("rates")]
+    public List<SurchargeRate> Rates { get; set; } = [];
+
+    /// <summary>Times the surcharge is cut for some businesses, such as China's halving for small businesses to the end of 2027.</summary>
+    [JsonPropertyName("reliefs")]
+    public List<SurchargeRelief> Reliefs { get; set; } = [];
+}
+
+/// <summary>A surcharge's rate from a start date, for one option or for every registration.</summary>
+public class SurchargeRate
+{
+    [JsonPropertyName("option")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Option { get; set; }
+
+    [JsonPropertyName("name")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Name { get; set; }
+
+    [JsonPropertyName("from")]
+    public DateTime From { get; set; }
+
+    /// <summary>A percentage of the sales tax owed: 7 means 7%.</summary>
+    [JsonPropertyName("percent")]
+    public decimal Percent { get; set; }
+}
+
+/// <summary>A share of a surcharge a business pays between two dates when it files under one of the filing methods or is one of the business types.</summary>
+public class SurchargeRelief
+{
+    [JsonPropertyName("from")]
+    public DateTime From { get; set; }
+
+    [JsonPropertyName("to")]
+    public DateTime To { get; set; }
+
+    /// <summary>The share still paid, from 0 to 1: 0.5 halves the surcharge.</summary>
+    [JsonPropertyName("share")]
+    public decimal Share { get; set; }
+
+    [JsonPropertyName("filingMethods")]
+    public List<string> FilingMethods { get; set; } = [];
+
+    [JsonPropertyName("businessTypes")]
+    public List<string> BusinessTypes { get; set; } = [];
+}
+
 /// <summary>When a return for a period of one frequency is due.</summary>
 public class DueRule
 {
@@ -171,6 +248,27 @@ public class DueRule
     [JsonPropertyName("weekend")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Weekend { get; set; }
+
+    /// <summary>When the tax of each month of a longer period is paid ahead of the return, as under India's quarterly returns with monthly payments.</summary>
+    [JsonPropertyName("monthlyPayments")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MonthlyPaymentRule? MonthlyPayments { get; set; }
+}
+
+/// <summary>Each month's tax is paid by a day of the following month; with <see cref="LastMonthWithReturn"/> the period's last month is paid with the return instead.</summary>
+public class MonthlyPaymentRule
+{
+    [JsonPropertyName("day")]
+    public int Day { get; set; }
+
+    [JsonPropertyName("lastMonthWithReturn")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LastMonthWithReturn { get; set; }
+
+    /// <summary>The filing method ids that pay monthly; null means every method.</summary>
+    [JsonPropertyName("filingMethods")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? FilingMethods { get; set; }
 }
 
 /// <summary>A different due month and day for periods ending in one month of the year.</summary>
@@ -195,6 +293,11 @@ public class DueException
     [JsonPropertyName("filingMethods")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? FilingMethods { get; set; }
+
+    /// <summary>The province or state codes the exception is for, the business's own region; null means every region.</summary>
+    [JsonPropertyName("regions")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Regions { get; set; }
 }
 
 /// <summary>The sales above which a business must register.</summary>

@@ -289,6 +289,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
             returns.Scheme != null)).ToList();
         if (amounts.SchemeOwed is { } schemeOwed)
             parts.Add(SchemeLine(amounts.SchemeName, currency, schemeOwed));
+        parts.AddRange(returns.Surcharges.Select(s => SurchargeLine(s.Name, currency, s.Amount)));
         if (!loose.IsEmpty)
             parts.Add(WithoutPartsLine(currency, loose.Collected, loose.Refunded, loose.ClaimedBack));
 
@@ -310,12 +311,14 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         decimal looseRefunded = filing.Refunded - filing.Parts.Sum(p => p.Refunded);
         decimal looseClaimedBack = filing.ClaimedBack - filing.Parts.Sum(p => p.ClaimedBack);
         decimal looseNet = looseCollected - looseRefunded - looseClaimedBack;
+        List<FiledSurcharge> surcharges = filing.Surcharges ?? [];
 
         if (scheme != null)
         {
             decimal partsOwed = filing.Parts.Sum(p => p.ReverseCharge - p.ClaimedBack);
-            lines.Add(SchemeLine(scheme.Name, currency, native(filing.Amount - partsOwed - looseNet)));
+            lines.Add(SchemeLine(scheme.Name, currency, native(filing.Amount - partsOwed - looseNet - surcharges.Sum(s => s.Amount))));
         }
+        lines.AddRange(surcharges.Select(s => SurchargeLine(s.Name, currency, native(s.Amount))));
         if (looseCollected != 0 || looseRefunded != 0 || looseClaimedBack != 0)
             lines.Add(WithoutPartsLine(currency, native(looseCollected), native(looseRefunded), native(looseClaimedBack)));
 
@@ -331,6 +334,9 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     private static SalesTaxPartLine SchemeLine(string? schemeName, string currency, decimal owed) =>
         new(schemeName is { Length: > 0 } ? "Owed on sales under the {0}".TranslateFormat(schemeName) : "Owed on sales under the scheme".Translate(),
             currency, null, null, null, null, owed);
+
+    private static SalesTaxPartLine SurchargeLine(string name, string currency, decimal owed) =>
+        new(name, currency, null, null, null, null, owed);
 
     private static SalesTaxPartLine WithoutPartsLine(string currency, decimal collected, decimal refunded, decimal claimedBack) =>
         new("Tax without a tax code".Translate(), currency, collected, refunded, claimedBack, 0m, collected - refunded - claimedBack);
@@ -376,7 +382,19 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
 
         var next = waiting.Where(p => p.Period.DueDate != null).OrderBy(p => p.Period.DueDate).FirstOrDefault()
                    ?? rows.Where(p => p.Status == "Open" && p.Period.DueDate != null).OrderBy(p => p.Period.DueDate).FirstOrDefault();
-        if (next?.Period.DueDate is { } nextDue)
+        var payment = rows.Where(p => p.HasPayments && p.Status is "Open" or "Due" or "Overdue")
+            .SelectMany(p => p.Period.Payments.Where(m => m.Due >= today).Select(m => (Row: p, Payment: m)))
+            .OrderBy(x => x.Payment.Due)
+            .FirstOrDefault();
+        if (payment.Row != null && (next?.Period.DueDate is not { } returnDue || payment.Payment.Due < returnDue))
+        {
+            NextDue = DateFormatService.Format(payment.Payment.Due);
+            var days = (payment.Payment.Due - today).Days;
+            NextDueDetail = days == 0
+                ? "Payment due today".Translate()
+                : "In {0} days, the payment for {1}".TranslateFormat(days, payment.Payment.Month.ToString("MMMM yyyy"));
+        }
+        else if (next?.Period.DueDate is { } nextDue)
         {
             NextDue = DateFormatService.Format(nextDue);
             var days = (nextDue - today).Days;
@@ -666,6 +684,14 @@ public class SalesTaxPeriodRow
     public string RefundLabel => Filing == null ? "Refund due".Translate() : "Refunded".Translate();
 
     public string DueFormatted => Period.DueDate is { } due ? DateFormatService.Format(due) : string.Empty;
+
+    /// <summary>True for an unfiled period whose months are each paid ahead of the return.</summary>
+    public bool HasPayments => Filing == null && Period.Payments.Count > 0;
+
+    public string PaymentsHint => HasPayments
+        ? "Pay each month's tax ahead of the return: {0}".TranslateFormat(string.Join(", ",
+            Period.Payments.Select(p => "{0} by {1}".TranslateFormat(p.Month.ToString("MMMM yyyy"), DateFormatService.Format(p.Due)))))
+        : string.Empty;
 
     public bool CanFile => Status is "Due" or "Overdue" && !IsWaitingForRate;
 

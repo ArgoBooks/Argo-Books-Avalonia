@@ -17,6 +17,7 @@ public class FilingMethodRule
     public const string TaxIncluded = "taxIncluded";
     public const string TaxExcluded = "taxExcluded";
     public const string Tax = "tax";
+    public const string Turnover = "turnover";
 
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
@@ -39,7 +40,7 @@ public class FilingMethodRule
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool CashBasisOnly { get; set; }
 
-    /// <summary>What a scheme rate applies to: one of taxIncluded, taxExcluded or tax.</summary>
+    /// <summary>What a scheme rate applies to: one of taxIncluded, taxExcluded or tax, or turnover for a levy on every home sale before tax whatever its code, such as Sri Lanka's SSCL.</summary>
     [JsonPropertyName("base")]
     public string Base { get; set; } = string.Empty;
 
