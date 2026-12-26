@@ -138,7 +138,7 @@ public class SalesTaxDueDatesTests
     {
         SalesTaxRules india = SalesTaxTestRules.Load("IN");
 
-        Assert.Equal(new DateTime(2027, 4, day), SalesTaxDueDates.For(india, "in-gst", EndOfQ1, SalesTaxFrequency.Quarterly, null, "regular", state));
+        Assert.Equal(new DateTime(2027, 4, day), SalesTaxDueDates.For(india, "in-gst", EndOfQ1, SalesTaxFrequency.Quarterly, null, "regular", region: state));
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class SalesTaxDueDatesTests
     {
         SalesTaxRules india = SalesTaxTestRules.Load("IN");
 
-        Assert.Equal(new DateTime(2027, 4, 18), SalesTaxDueDates.For(india, "in-gst", EndOfQ1, SalesTaxFrequency.Quarterly, null, "composition", "DL"));
+        Assert.Equal(new DateTime(2027, 4, 18), SalesTaxDueDates.For(india, "in-gst", EndOfQ1, SalesTaxFrequency.Quarterly, null, "composition", region: "DL"));
     }
 
     [Fact]
