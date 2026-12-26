@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using ArgoBooks.Mobile.UI;
+using ArgoBooks.Mobile.UI.Localization;
 using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Mobile.UI.Platform.Fakes;
 using ArgoBooks.Mobile.UI.Screens;
@@ -98,11 +99,12 @@ internal static class Program
             {
                 foreach (var dark in themes)
                 {
-                    var path = Path.Combine(options.Out, $"{screen.Name}-{device.Name}-{(dark ? "dark" : "light")}.png");
+                    var language = options.Language is null ? string.Empty : "-" + options.Language;
+                    var path = Path.Combine(options.Out, $"{screen.Name}-{device.Name}-{(dark ? "dark" : "light")}{language}.png");
                     try
                     {
                         var watch = Stopwatch.StartNew();
-                        var size = Render(screen, device, dark, snapshot, fixture, now, path);
+                        var size = Render(screen, device, dark, snapshot, fixture, now, options.Language, path);
                         var note = size == new PixelSize(device.PixelWidth, device.PixelHeight) ? string.Empty : $"  (came out {size.Width}x{size.Height})";
                         Console.WriteLine($"{path}  {watch.ElapsedMilliseconds} ms{note}");
                     }
@@ -117,10 +119,12 @@ internal static class Program
         return failures == 0 ? 0 : 1;
     }
 
-    private static PixelSize Render(ScreenDefinition screen, ScreenDevice device, bool dark, PhoneSnapshot snapshot, string? fixture, DateTimeOffset now, string path)
+    private static PixelSize Render(ScreenDefinition screen, ScreenDevice device, bool dark, PhoneSnapshot snapshot, string? fixture, DateTimeOffset now, string? language, string path)
     {
         // Every screen starts from fresh fakes and the same clock, so one screen's states never leak into the next.
         MobileApp.UsePlatform(FakePlatform.Create(Path.Combine(Path.GetTempPath(), "argo-mobile-screens")));
+        if (language is not null)
+            PhoneLanguage.Use(language);
         MobileApp.Clock = new FixedClock(now);
         DisplaySettings.Current.HideAmounts = false;
         DisplaySettings.Current.ApplyCompany(snapshot.Company);
@@ -188,8 +192,9 @@ internal sealed class Options
           --device pixel9a|compact|all   default all
           --out <folder>            default ./screens
           --fixture <path>          sample books JSON (default: .superpowers/mobile/fixtures/sample-snapshot.json found upwards)
+          --language <code>         show the app in a language it ships, such as fr or zh-Hans (default English)
 
-        Files are named <screen>-<device>-<theme>.png.
+        Files are named <screen>-<device>-<theme>.png, with -<code> added when --language is given.
         """;
 
     public List<string> Screens { get; } = [];
@@ -199,6 +204,7 @@ internal sealed class Options
     public string Device { get; private set; } = "all";
     public string Out { get; private set; } = Path.Combine(Environment.CurrentDirectory, "screens");
     public string? Fixture { get; private set; }
+    public string? Language { get; private set; }
 
     public static Options? Parse(string[] args)
     {
@@ -215,6 +221,7 @@ internal sealed class Options
                 case "--device": options.Device = Next().ToLowerInvariant(); break;
                 case "--out": options.Out = Path.GetFullPath(Next()); break;
                 case "--fixture": options.Fixture = Path.GetFullPath(Next()); break;
+                case "--language": options.Language = Next(); break;
                 case "-h" or "--help": return null;
                 default:
                     Console.WriteLine($"Unknown option {args[i]}");
