@@ -18,6 +18,15 @@ public class PrRulesTests
     private static DateTime Due(string agencyId, DateTime periodEnd) =>
         SalesTaxDueDates.For(Rules, agencyId, periodEnd, SalesTaxFrequency.Monthly)!.Value;
 
+    [Theory]
+    [InlineData("Puerto Rico")]
+    [InlineData("PR")]
+    public void ACompanyInPuertoRico_FindsTheseRules(string country)
+    {
+        Assert.Equal("PR", SalesTaxTestRules.Service("PR").For(country)?.Country);
+        Assert.Equal(0m, TaxCodeCatalog.DefaultClaimableShare(country));
+    }
+
     [Fact(DisplayName = "Standard sale of 100.00: 10.5% state + 1% municipal (Hacienda DA 15-10 and CC RI 26-13)")]
     public void StandardSale()
     {
@@ -41,6 +50,25 @@ public class PrRulesTests
 
         var part = Assert.Single(parts);
         Assert.Equal(("pr-ivu-b2b", "pr-hacienda", 4.00m), part);
+    }
+
+    [Fact(DisplayName = "Certified restaurant prepared food: 7% = 6% state + 1% municipal from 2019-10-01 (DA 19-03, DA 19-06)")]
+    public void CertifiedRestaurant_ReducedRate()
+    {
+        TaxCodeRule code = Rules.Code("restaurant-certified")!;
+
+        Assert.Equal(TaxTreatment.Reduced, code.Treatment);
+        Assert.False(code.IsDefault);
+        // The certificate is per location and needs tax compliance, so the owner picks the code rather than a product kind applying it to every restaurant.
+        Assert.Null(code.ProductKind);
+        Assert.Null(Rules.Part("pr-ivu-state-restaurant")!.PercentOn(new DateTime(2019, 9, 30)));
+        Assert.Equal(6m, Rules.Part("pr-ivu-state-restaurant")!.PercentOn(new DateTime(2019, 10, 1)));
+
+        var parts = Parts("restaurant-certified", 100.00m, new DateTime(2027, 2, 15));
+        Assert.Equal(("pr-ivu-state-restaurant", "pr-hacienda", 6.00m), parts.Single(p => p.PartId == "pr-ivu-state-restaurant"));
+        Assert.Equal(("pr-ivu-municipal", "pr-municipal", 1.00m), parts.Single(p => p.PartId == "pr-ivu-municipal"));
+        Assert.Equal(0.46m, Parts("restaurant-certified", 6.50m, new DateTime(2027, 2, 15)).Sum(p => p.Amount));
+        Assert.Equal(0.75m, Parts("standard", 6.50m, new DateTime(2027, 2, 15)).Sum(p => p.Amount));
     }
 
     [Fact(DisplayName = "State rate: 6% the day before 2015-07-01, 10.5% on it (DA 15-10)")]

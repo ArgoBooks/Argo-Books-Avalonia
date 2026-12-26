@@ -25,6 +25,7 @@ public static class CurrencyCountryMatcher
     private static readonly Dictionary<string, string> CountryToCurrency = new(StringComparer.OrdinalIgnoreCase)
     {
         ["US"] = "USD",
+        ["PR"] = "USD",
         ["CA"] = "CAD",
         ["GB"] = "GBP",
         ["AU"] = "AUD",

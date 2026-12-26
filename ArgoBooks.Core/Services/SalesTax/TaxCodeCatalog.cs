@@ -44,9 +44,7 @@ public class TaxCodeCatalog(CompanyData data, SalesTaxRulesService? rules = null
     /// <summary>The share of a new custom part's tax that can be claimed back: 0 where the country's tax is a sales tax, otherwise 1.</summary>
     public static decimal DefaultClaimableShare(string? country)
     {
-        // Puerto Rico has rules but is not in the country list, so its code is named here.
-        string? name = string.Equals(country?.Trim(), "PR", StringComparison.OrdinalIgnoreCase) ? "Puerto Rico" : Countries.Find(country)?.Name;
-        return TaxSystems.For(name) == TaxSystem.SalesTax ? 0m : 1m;
+        return TaxSystems.For(Countries.Find(country)?.Name) == TaxSystem.SalesTax ? 0m : 1m;
     }
 
     private readonly SalesTaxRulesService _rules = rules ?? SalesTaxRulesService.Shared;

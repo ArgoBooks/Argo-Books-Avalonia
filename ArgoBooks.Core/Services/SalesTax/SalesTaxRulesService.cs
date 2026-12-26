@@ -140,7 +140,7 @@ public class SalesTaxRulesService
             return all.GetValueOrDefault(known.Code);
         }
 
-        // Puerto Rico has rules but is not in the country list, so its name is matched against the files themselves.
+        // A bloc such as the EU is not in the country list, so its name is matched against the files themselves.
         return all.Values.FirstOrDefault(r => string.Equals(r.Name, trimmed, StringComparison.OrdinalIgnoreCase));
     }
 

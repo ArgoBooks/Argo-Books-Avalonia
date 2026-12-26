@@ -9,8 +9,8 @@ namespace ArgoBooks.Core.Services.SalesTax;
 /// <summary>Checks a rules file is sound before the app uses it. An empty list means it is.</summary>
 public static partial class SalesTaxRulesValidator
 {
-    // EU is the One Stop Shop bloc, and Puerto Rico has its own rules though it is not in the country list.
-    private static readonly HashSet<string> CodesOutsideTheCountryList = ["EU", "PR"];
+    // EU is the One Stop Shop bloc, which has its own rules though it is not a country.
+    private static readonly HashSet<string> CodesOutsideTheCountryList = ["EU"];
 
     private static readonly HashSet<string> BlocCodes = ["EU"];
 
