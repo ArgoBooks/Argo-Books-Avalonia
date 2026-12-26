@@ -69,13 +69,16 @@ public static class SalesTaxRegistrations
             ? null
             : RulesOf(reg, rules)?.Agency(reg.AgencyId)?.NumberFormats?
                 .FirstOrDefault(f => f.BusinessTypes == null || f.BusinessTypes.Any(t => BusinessTypes.Is(businessType, t)));
-        int at = format?.Format.IndexOf(NumberFormatRule.Placeholder, StringComparison.Ordinal) ?? -1;
-        if (at < 0)
-        {
-            return $"{AgencyName(data, reg.AgencyId, rules)}: {number}";
-        }
+        return format?.Format.Contains(NumberFormatRule.Placeholder, StringComparison.Ordinal) == true
+            ? Formatted(format, number)
+            : $"{AgencyName(data, reg.AgencyId, rules)}: {number}";
+    }
 
-        string before = format!.Format[..at];
+    /// <summary>A number in the words of a format, such as "Org.nr. {number} MVA".</summary>
+    public static string Formatted(NumberFormatRule format, string number)
+    {
+        int at = format.Format.IndexOf(NumberFormatRule.Placeholder, StringComparison.Ordinal);
+        string before = format.Format[..at];
         string after = format.Format[(at + NumberFormatRule.Placeholder.Length)..];
 
         // A number typed with its label already, such as "CHE-123.456.789 MWST", keeps the label once.

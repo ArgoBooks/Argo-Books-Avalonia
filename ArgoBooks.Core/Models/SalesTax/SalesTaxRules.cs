@@ -44,6 +44,11 @@ public class SalesTaxRules
     [JsonPropertyName("pricesIncludeTax")]
     public bool PricesIncludeTax { get; set; }
 
+    /// <summary>Wording the law requires on every invoice a business in this country sends another business, registered or not, such as France's late-payment terms.</summary>
+    [JsonPropertyName("businessInvoiceNote")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BusinessInvoiceNote { get; set; }
+
     [JsonPropertyName("agencies")]
     public List<TaxAgencyRule> Agencies { get; set; } = [];
 

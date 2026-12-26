@@ -40,6 +40,11 @@ public class FilingMethodRule
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool CashBasisOnly { get; set; }
 
+    /// <summary>Wording the law requires on the invoices of a registration on this method that counts tax when it is paid.</summary>
+    [JsonPropertyName("cashBasisNote")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CashBasisNote { get; set; }
+
     /// <summary>What a scheme rate applies to: one of taxIncluded, taxExcluded or tax, or turnover for a levy on every home sale before tax whatever its code, such as Sri Lanka's SSCL.</summary>
     [JsonPropertyName("base")]
     public string Base { get; set; } = string.Empty;

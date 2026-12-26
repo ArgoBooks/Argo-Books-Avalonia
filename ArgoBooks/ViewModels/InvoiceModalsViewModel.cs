@@ -350,6 +350,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     [ObservableProperty]
     private DateTimeOffset? _modalDueDate = DateTimeOffset.Now.AddMonths(1);
 
+    /// <summary>The day the goods or work were supplied, when it is not the issue date.</summary>
+    [ObservableProperty]
+    private DateTimeOffset? _modalSupplyDate;
+
     [ObservableProperty]
     private string _modalStatus = "Draft";
 
@@ -446,7 +450,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     private sealed record LineState(string? ProductId, string Description, decimal? Quantity, decimal? UnitPrice, string? TaxCodeId);
 
     private sealed record EditState(
-        string? CustomerId, DateTimeOffset? IssueDate, DateTimeOffset? DueDate, string Status, string Notes,
+        string? CustomerId, DateTimeOffset? IssueDate, DateTimeOffset? DueDate, DateTimeOffset? SupplyDate, string Status, string Notes,
         decimal TaxRate, bool TaxIsFixed, decimal TaxAmount, bool PricesIncludeTax, decimal SecurityDeposit, decimal ShippingAmount,
         decimal CustomFeeAmount, bool CustomFeeIsPercent, decimal DiscountAmount, bool DiscountIsPercent,
         string CustomFeeLabel, string Currency, string? TemplateId,
@@ -457,7 +461,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     private EditState? _original;
 
     private EditState Capture() => new(
-        SelectedCustomer?.Id, ModalIssueDate, ModalDueDate, ModalStatus, ModalNotes,
+        SelectedCustomer?.Id, ModalIssueDate, ModalDueDate, ModalSupplyDate, ModalStatus, ModalNotes,
         TaxRate, TaxIsFixed, TaxAmount, PricesIncludeTax, SecurityDeposit, ShippingAmount,
         CustomFeeAmount, CustomFeeIsPercent, DiscountAmount, DiscountIsPercent,
         CustomFeeLabel ?? string.Empty, SelectedCurrencyCode, SelectedTemplate?.Id,
@@ -574,6 +578,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             ? text + " " + "You can still save it as a draft.".Translate()
             : null;
     partial void OnModalDueDateChanged(DateTimeOffset? value) => RegeneratePaper();
+    partial void OnModalSupplyDateChanged(DateTimeOffset? value) => RegeneratePaper();
+
+    // A supply date on the issue date says nothing the issue date does not, so it is not kept.
+    private DateTime? SavedSupplyDate =>
+        ModalSupplyDate is { } supplied && supplied.Date != (ModalIssueDate ?? DateTimeOffset.Now).Date ? supplied.DateTime : null;
 
     partial void OnSelectedCurrencyChanged(string value)
     {
@@ -660,6 +669,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     {
         if (field == "issueDate") ModalIssueDate = date;
         else if (field == "dueDate") ModalDueDate = date;
+        else if (field == "supplyDate") ModalSupplyDate = date;
     }
 
     #endregion
@@ -1011,6 +1021,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // issued in, not the user's display currency. See Calculations.md §2.
         var currencySymbol = CurrencyInfo.GetSymbol(invoice.OriginalCurrency);
         PreviewHtml = renderer.RenderInvoice(invoice, template, companyData, currencySymbol);
+        RedrawWhenRateArrives(invoice, companyData, () =>
+        {
+            if (_viewingInvoiceId == invoice.Id)
+                PreviewHtml = new InvoiceHtmlRenderer(TaxRules).RenderInvoice(invoice, template, companyData, currencySymbol);
+        });
 
         // Open modal in view-only preview mode
         ResetForm();
@@ -1098,6 +1113,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var termDays = Math.Max(0, (invoice.DueDate.Date - invoice.IssueDate.Date).Days);
         ModalIssueDate = DateTimeOffset.Now;
         ModalDueDate = DateTimeOffset.Now.AddDays(termDays);
+        ModalSupplyDate = null;
         ModalStatus = nameof(InvoiceStatus.Draft);
 
         IsEditMode = false;
@@ -1128,6 +1144,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         ModalIssueDate = new DateTimeOffset(invoice.IssueDate);
         RefreshModalIssueDateError();
         ModalDueDate = new DateTimeOffset(invoice.DueDate);
+        ModalSupplyDate = invoice.SupplyDate is { } supplied ? new DateTimeOffset(supplied) : null;
         ModalStatus = invoice.Status.ToString();
         ModalNotes = invoice.Notes;
         TaxRate = invoice.TaxRate;
@@ -1669,6 +1686,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             CustomerId = SelectedCustomer?.Id ?? string.Empty,
             IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now,
             DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1),
+            SupplyDate = SavedSupplyDate,
             TaxRate = TaxRate,
             TaxIsFixed = TaxIsFixed,
             CustomFeeLabel = CustomFeeLabel,
@@ -1721,11 +1739,26 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 previewInvoice, template, companyData, currencySymbol, editable: !IsEditorPreviewing,
                 DocumentLabels.Invoice with { TotalTaxLabel = "Total tax".Translate() });
             PreviewHtml = IsEditorPreviewing ? html : WithPaperTaxData(html);
+            RedrawWhenRateArrives(previewInvoice, companyData, GeneratePreviewHtml);
         }
         else
         {
             PreviewHtml = "<p>Unable to generate preview</p>";
         }
+    }
+
+    // An invoice in another currency shows its tax in the company's own at a rate the app may not have fetched yet, so it is drawn again once the rate arrives.
+    private void RedrawWhenRateArrives(Invoice invoice, CompanyData companyData, Action redraw)
+    {
+        if (InvoiceParticulars.MissingRate(invoice, companyData, TaxRules) == null)
+            return;
+
+        _ = Task.Run(async () =>
+        {
+            await InvoiceParticulars.WarmHomeCurrencyRateAsync(invoice, companyData, TaxRules);
+            if (InvoiceParticulars.MissingRate(invoice, companyData, TaxRules) == null)
+                Avalonia.Threading.Dispatcher.UIThread.Post(redraw);
+        });
     }
 
     [RelayCommand]
@@ -1893,6 +1926,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             invoice.CustomerId = SelectedCustomer!.Id!;
             invoice.IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now;
             invoice.DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1);
+            invoice.SupplyDate = SavedSupplyDate;
             invoice.TaxRate = TaxRate;
             invoice.TaxIsFixed = TaxIsFixed;
             invoice.SecurityDeposit = SecurityDeposit;
@@ -1946,6 +1980,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 CustomerId = SelectedCustomer!.Id!,
                 IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now,
                 DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1),
+                SupplyDate = SavedSupplyDate,
                 TaxRate = TaxRate,
                 TaxIsFixed = TaxIsFixed,
                 SecurityDeposit = SecurityDeposit,
@@ -2409,6 +2444,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             invoice.CustomerId = SelectedCustomer?.Id ?? string.Empty;
             invoice.IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now;
             invoice.DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1);
+            invoice.SupplyDate = SavedSupplyDate;
             invoice.TaxRate = TaxRate;
             invoice.TaxIsFixed = TaxIsFixed;
             invoice.SecurityDeposit = SecurityDeposit;
@@ -2431,6 +2467,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 CustomerId = SelectedCustomer?.Id ?? string.Empty,
                 IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now,
                 DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1),
+                SupplyDate = SavedSupplyDate,
                 TaxRate = TaxRate,
                 TaxIsFixed = TaxIsFixed,
                 SecurityDeposit = SecurityDeposit,
@@ -2577,7 +2614,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
     /// <summary>Everything saving a draft over itself changes, so undo can put it back.</summary>
     private sealed record DraftState(
-        string CustomerId, DateTime IssueDate, DateTime DueDate, List<LineItem> LineItems,
+        string CustomerId, DateTime IssueDate, DateTime DueDate, DateTime? SupplyDate, List<LineItem> LineItems,
         decimal Subtotal, decimal TaxRate, bool TaxIsFixed, decimal TaxAmount, decimal Total,
         List<RecordedTaxPart> TaxParts, bool PricesIncludeTax, SupplyPlace? SupplyPlace,
         decimal SecurityDeposit, decimal ShippingAmount,
@@ -2590,7 +2627,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         List<PendingConversion> Queued, ScheduleCopy? Schedule)
     {
         public static DraftState Of(Invoice i, CompanyData companyData) => new(
-            i.CustomerId, i.IssueDate, i.DueDate, [.. i.LineItems],
+            i.CustomerId, i.IssueDate, i.DueDate, i.SupplyDate, [.. i.LineItems],
             i.Subtotal, i.TaxRate, i.TaxIsFixed, i.TaxAmount, i.Total,
             [.. i.TaxParts], i.PricesIncludeTax, i.SupplyPlace,
             i.SecurityDeposit, i.ShippingAmount,
@@ -2608,6 +2645,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             i.CustomerId = CustomerId;
             i.IssueDate = IssueDate;
             i.DueDate = DueDate;
+            i.SupplyDate = SupplyDate;
             i.LineItems = [.. LineItems];
             i.Subtotal = Subtotal;
             i.TaxRate = TaxRate;
@@ -2711,6 +2749,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         SelectedCustomer = null;
         ModalIssueDate = DateTimeOffset.Now;
         ModalDueDate = DateTimeOffset.Now.AddMonths(1);
+        ModalSupplyDate = null;
         ModalStatus = "Draft";
         ModalNotes = string.Empty;
         TaxRate = 0;

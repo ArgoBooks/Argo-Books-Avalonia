@@ -20,6 +20,8 @@ public static partial class SalesTaxRulesValidator
 
     private static readonly HashSet<string> Bases = [FilingMethodRule.TaxIncluded, FilingMethodRule.TaxExcluded, FilingMethodRule.Tax, FilingMethodRule.Turnover];
 
+    private static readonly HashSet<string> RateDays = [HomeCurrencyTaxRule.TaxPoint, HomeCurrencyTaxRule.DayBefore, HomeCurrencyTaxRule.LastWorkingDayBefore];
+
     private static readonly HashSet<string> ThresholdBases = [ThresholdRule.CalendarYear, ThresholdRule.Previous12Months];
     private static readonly HashSet<string> WeekendMoves = [TaxAgencyRule.WeekendBefore, TaxAgencyRule.WeekendAfter];
 
@@ -219,6 +221,16 @@ public static partial class SalesTaxRulesValidator
 
     private static void CheckAgencyExtras(TaxAgencyRule agency, List<string> problems)
     {
+        if (agency.HomeCurrencyTax is { } homeCurrency)
+        {
+            CheckValue($"Agency '{agency.Id}' home currency rate day", homeCurrency.RateDay, RateDays, problems);
+        }
+
+        if (agency.ConsumerInvoiceTitle != null && agency.InvoiceTitle == null)
+        {
+            problems.Add($"Agency '{agency.Id}' has a consumer invoice title but no invoice title.");
+        }
+
         if (agency.DueExtension is { } extension
             && (string.IsNullOrWhiteSpace(extension.Name) || extension.Months is < 1 or > 12 || extension.Frequencies.Count == 0
                 || extension.Frequencies.Any(f => !agency.Frequencies.Contains(f))))
@@ -596,6 +608,11 @@ public static partial class SalesTaxRulesValidator
 
         foreach (FilingMethodRule method in rules.FilingMethods)
         {
+            if (method.CashBasisNote != null && !method.CashBasisAllowed)
+            {
+                problems.Add($"Filing method '{method.Id}' has a cash basis note but does not allow cash basis.");
+            }
+
             if (method.CashBasisOnly && !method.CashBasisAllowed)
             {
                 problems.Add($"Filing method '{method.Id}' is cash basis only but does not allow cash basis.");

@@ -195,6 +195,7 @@ public class PaymentPortalService : IInvoicePortal, IDisposable
             // Render the invoice HTML so the portal displays the exact desktop template
             if (template != null)
             {
+                await InvoiceParticulars.WarmHomeCurrencyRateAsync(invoice, companyData);
                 var renderer = new InvoiceHtmlRenderer();
                 publishRequest.CustomInvoiceHtml = renderer.RenderInvoice(
                     invoice, template, companyData, currencySymbol);

@@ -48,6 +48,11 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonPropertyName("dueDate")]
     public DateTime DueDate { get; set; }
 
+    /// <summary>The day the goods were delivered or the work was done, when it is not the issue date; the invoice prints it only then.</summary>
+    [JsonPropertyName("supplyDate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? SupplyDate { get; set; }
+
     /// <summary>
     /// Line items on the invoice.
     /// </summary>

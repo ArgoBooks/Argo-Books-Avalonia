@@ -38,6 +38,9 @@ public sealed record DocumentLabels
     /// </summary>
     public bool HidePaymentDetails { get; init; }
 
+    /// <summary>True when the document prints a supply date, which an invoice has and a quote does not.</summary>
+    public bool ShowsSupplyDate { get; init; } = true;
+
     /// <summary>The editor's label on the one box that holds a tax made of several parts.</summary>
     public string TotalTaxLabel { get; init; } = "Total tax";
 
@@ -54,7 +57,8 @@ public sealed record DocumentLabels
         DueDateLabel = "Valid Until",
         DueLabelShort = "Valid until",
         DueLabelShortUpper = "VALID UNTIL",
-        HidePaymentDetails = true
+        HidePaymentDetails = true,
+        ShowsSupplyDate = false
     };
 
     private static bool IsAllCaps(string? text)

@@ -2115,6 +2115,7 @@ public partial class App : Application
 
             // Initialize language service for localization
             LanguageService.Instance.Initialize();
+            ArgoBooks.Core.Services.InvoiceTemplates.InvoiceHtmlRenderer.DefaultTranslations = LanguageServiceTranslationProvider.Instance;
 
             // Apply global language setting
             if (SettingsService != null)

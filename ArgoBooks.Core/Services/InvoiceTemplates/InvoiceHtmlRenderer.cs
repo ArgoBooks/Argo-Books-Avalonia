@@ -15,9 +15,21 @@ namespace ArgoBooks.Core.Services.InvoiceTemplates;
 /// Renders invoice HTML from templates and data.
 /// Uses a simple mustache-like template syntax.
 /// </summary>
-public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
+public partial class InvoiceHtmlRenderer(
+    SalesTaxRulesService? rules = null,
+    ITranslationProvider? translations = null,
+    Func<string, string, DateTime, decimal?>? exchangeRate = null)
 {
+    /// <summary>The translations a renderer given none prints its tax wording with; the app sets it to the language it shows.</summary>
+    public static ITranslationProvider DefaultTranslations { get; set; } = DefaultTranslationProvider.Instance;
+
     private readonly SalesTaxRulesService _rules = rules ?? SalesTaxRulesService.Shared;
+    private readonly ITranslationProvider _t = translations ?? DefaultTranslations;
+    private readonly Func<string, string, DateTime, decimal?> _rate = exchangeRate ?? CachedRate;
+
+    // Rendering never waits on the network, so it reads only rates already fetched; the windows that show an invoice fetch the one it needs first.
+    private static decimal? CachedRate(string from, string to, DateTime date) =>
+        ExchangeRateService.Instance?.GetExchangeRate(from, to, date) is decimal rate && rate > 0 ? rate : null;
 
     // All money amounts on an invoice are formatted with InvariantCulture so a non-US machine locale can't render a hybrid like "$1.234,56" on a customer-facing document.
     private static string Money(decimal amount, int decimals) =>
@@ -57,7 +69,7 @@ public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
     private static bool IsHealed(Invoice invoice, IReadOnlyList<LineItem> taxLines) =>
         InvoiceMath.HasTaxCodes(taxLines) || invoice.TaxParts.Count > 0;
 
-    private TaxWording WordingFor(Invoice invoice, CompanyData data, IReadOnlyList<LineItem> taxLines)
+    private TaxWording WordingFor(Invoice invoice, CompanyData data, IReadOnlyList<LineItem> taxLines, Models.Entities.Customer? customer)
     {
         if (!IsHealed(invoice, taxLines))
             return TaxWording.None;
@@ -76,6 +88,10 @@ public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
 
         if (!reverseChargeNoted && invoice.TaxParts.Any(p => p.ReverseCharge))
             AddNote(notes, ReverseChargeNote);
+
+        foreach (var cashBasis in InvoiceParticulars.CashBasisNotes(data, _rules))
+            AddNote(notes, cashBasis);
+        AddNote(notes, InvoiceParticulars.BusinessNote(data, customer, _rules));
 
         var numbers = SalesTaxRegistrations.NumberLines(data, _rules);
         return new TaxWording(notes, numbers.Count > 0 ? string.Join(" \u2022 ", numbers) : null);
@@ -145,7 +161,7 @@ public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
 
         // Build the data context for template rendering
         var context = BuildContext(invoice, template, customer, companySettings, currencySymbol, lockAspectRatio: true, companyData.Payments, editable, labels,
-            taxLines, WordingFor(invoice, companyData, taxLines));
+            taxLines, WordingFor(invoice, companyData, taxLines, customer), companyData);
 
         html = ProcessTemplate(html, context);
 
@@ -244,12 +260,17 @@ public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
         var decimals = DecimalsFor(invoice);
         var sb = new StringBuilder();
 
+        var coded = InvoiceMath.HasTaxCodes(invoice.LineItems);
+        var printedParts = coded ? PrintedParts(invoice.TaxParts.Where(p => !p.ReverseCharge).ToList()) : [];
+        var included = coded && invoice.PricesIncludeTax && printedParts.Count > 0;
+        var extras = ExtrasFor(invoice, template, companyData, customer, labels, editable: false, coded, printedParts, included, currencySymbol, decimals);
+
         // Header
-        sb.AppendLine($"{labels.HeaderText ?? template.HeaderText}");
+        sb.AppendLine($"{labels.HeaderText ?? extras.Title ?? template.HeaderText}");
         sb.AppendLine(new string('=', 50));
         sb.AppendLine();
 
-        var wording = WordingFor(invoice, companyData, invoice.LineItems);
+        var wording = WordingFor(invoice, companyData, invoice.LineItems, customer);
 
         // Company info
         sb.AppendLine(companySettings.Company.Name);
@@ -265,16 +286,22 @@ public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
         sb.AppendLine($"{labels.NumberLabel}: {invoice.InvoiceNumber}");
         sb.AppendLine($"Date: {InvoiceDate(invoice.IssueDate)}");
         sb.AppendLine($"{labels.DueDateLabel}: {InvoiceDate(invoice.DueDate)}");
+        if (extras.ShowSupplyDate)
+            sb.AppendLine($"{_t.Translate("Date of supply")}: {extras.SupplyDate}");
         sb.AppendLine();
 
         // Bill to
         sb.AppendLine("BILL TO:");
         sb.AppendLine(customer?.Name ?? "Unknown Customer");
+        if (extras.CustomerCompanyName != null)
+            sb.AppendLine(extras.CustomerCompanyName);
         var customerAddress = customer?.Address.ToString();
         if (!string.IsNullOrWhiteSpace(customerAddress))
             sb.AppendLine(customerAddress);
         if (!string.IsNullOrWhiteSpace(customer?.Email))
             sb.AppendLine(customer.Email);
+        if (extras.CustomerTaxNumberLine != null)
+            sb.AppendLine(extras.CustomerTaxNumberLine);
         sb.AppendLine();
 
         // Line items
@@ -282,28 +309,36 @@ public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
         sb.AppendLine("ITEMS:");
         sb.AppendLine(new string('-', 50));
 
-        foreach (var item in invoice.LineItems)
+        foreach (var (item, index) in invoice.LineItems.Select((item, index) => (item, index)))
         {
             sb.AppendLine($"{item.Description}");
             var unit = UnitLabel(item.Unit);
             var qty = Quantity(item.Quantity) + (unit.Length > 0 ? $" {unit}" : string.Empty);
-            sb.AppendLine($"  {qty} x {currencySymbol}{Money(item.UnitPrice, decimals)} = {currencySymbol}{Money(item.Subtotal, decimals)}");
+            var rate = extras.ShowLineRates && extras.LineRates[index].Length > 0 ? $" ({extras.LineRateHeader.TrimEnd('%', ' ')} {extras.LineRates[index]})" : string.Empty;
+            sb.AppendLine($"  {qty} x {currencySymbol}{Money(item.UnitPrice, decimals)} = {currencySymbol}{Money(item.Subtotal, decimals)}{rate}");
         }
 
         sb.AppendLine(new string('-', 50));
 
-        var coded = InvoiceMath.HasTaxCodes(invoice.LineItems);
-        var printedParts = coded ? PrintedParts(invoice.TaxParts.Where(p => !p.ReverseCharge).ToList()) : [];
-        var included = coded && invoice.PricesIncludeTax && printedParts.Count > 0;
         foreach (var note in wording.Notes)
             sb.AppendLine(note);
         if (included)
         {
             sb.AppendLine(PricesIncludeTaxNote);
-            foreach (var part in printedParts)
-                sb.AppendLine($"{PartLabel(part)}: {currencySymbol}{Money(NonNegative(part.Amount), decimals)}");
+            if (extras.Summary.Count == 0)
+            {
+                foreach (var part in printedParts)
+                    sb.AppendLine($"{PartLabel(part)}: {currencySymbol}{Money(NonNegative(part.Amount), decimals)}");
+            }
         }
-        if (wording.Notes.Count > 0 || included)
+        foreach (var (label, net, tax) in extras.Summary)
+            sb.AppendLine($"{label}: {_t.Translate("Net")} {net}, {extras.SummaryTaxHeader} {tax}");
+        if (extras.HomeCurrencyTaxLine != null)
+        {
+            sb.AppendLine(extras.HomeCurrencyTaxLine);
+            sb.AppendLine(extras.HomeCurrencyRateLine);
+        }
+        if (wording.Notes.Count > 0 || included || extras.Summary.Count > 0 || extras.HomeCurrencyTaxLine != null)
             sb.AppendLine(new string('-', 50));
 
         // Totals
@@ -369,6 +404,105 @@ public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
         return sb.ToString();
     }
 
+    /// <summary>The particulars a country's law adds to an invoice, worked out once for the HTML and the plain text.</summary>
+    private sealed record Extras(
+        string? Title,
+        string? CustomerCompanyName,
+        string? CustomerTaxNumberLine,
+        bool ShowSupplyDate,
+        string SupplyDate,
+        string SupplyDateIso,
+        IReadOnlyList<string> LineRates,
+        bool ShowLineRates,
+        string LineRateHeader,
+        IReadOnlyList<(string Label, string Net, string Tax)> Summary,
+        string SummaryTaxHeader,
+        string? HomeCurrencyTaxLine,
+        string? HomeCurrencyRateLine)
+    {
+        public static readonly Extras None = new(null, null, null, false, string.Empty, string.Empty, [], false, string.Empty, [], string.Empty, null, null);
+    }
+
+    private Extras ExtrasFor(Invoice invoice, InvoiceTemplate template, CompanyData data, Models.Entities.Customer? customer, DocumentLabels labels,
+        bool editable, bool coded, IReadOnlyList<RecordedTaxPart> printedParts, bool taxIncluded, string currencySymbol, int decimals)
+    {
+        var systemLabel = TaxSystems.InvoiceLabel(TaxSystems.For(data.Settings.Company.Country));
+
+        var companyName = customer?.CompanyName?.Trim();
+        if (string.IsNullOrEmpty(companyName) || string.Equals(companyName, customer!.Name.Trim(), StringComparison.OrdinalIgnoreCase))
+            companyName = null;
+        var taxLine = string.IsNullOrWhiteSpace(customer?.TaxNumber)
+            ? null
+            : InvoiceParticulars.CustomerNumberLine(data, customer!.TaxNumber!, _rules) ?? $"{_t.Translate("Tax number")}: {customer.TaxNumber!.Trim()}";
+
+        var title = labels.HeaderText == null ? InvoiceParticulars.Title(template.HeaderText, data, customer, _rules) : null;
+
+        var supplied = invoice.SupplyDate ?? invoice.IssueDate;
+        var showSupply = labels.ShowsSupplyDate && (editable || supplied.Date != invoice.IssueDate.Date);
+
+        var catalog = new TaxCodeCatalog(data, _rules);
+        var codes = invoice.LineItems.Select(l => catalog.Resolve(l.TaxCodeId, invoice.IssueDate)).ToList();
+        var lineRates = invoice.LineItems.Select((l, i) => InvoiceParticulars.LineRate(l.TaxCodeId, codes[i], _t)).ToList();
+        var showLineRates = coded && codes.Any(InvoiceParticulars.ShowsRate);
+
+        List<(string, string, string)> summary = [];
+        string? homeTax = null, homeRate = null;
+        if (!editable && coded)
+        {
+            string Amount(decimal value) => $"{currencySymbol}{Money(NonNegative(value), decimals)}";
+            var rows = printedParts.Where(p => p.Percent != 0)
+                .Select(p => new TaxSummaryRow(PartLabel(p), p.Taxable, p.Amount))
+                .Concat(InvoiceParticulars.UntaxedRows(invoice, id => catalog.Resolve(id, invoice.IssueDate), _t))
+                .ToList();
+            var mixed = lineRates.Where((r, i) => InvoiceParticulars.ShowsRate(codes[i])).Distinct().Count() > 1;
+            if (rows.Count > 0 && (mixed || taxIncluded))
+                summary = rows.Select(r => (r.Label, Amount(r.Net), Amount(r.Tax))).ToList();
+        }
+
+        if (!editable && InvoiceParticulars.HomeCurrencyRateFor(invoice, data, _rules) is { } need
+            && InvoiceParticulars.TaxFor(invoice, need.AgencyId) is var tax && tax > 0
+            && _rate(need.From, need.To, need.Date) is { } rate)
+        {
+            var places = CurrencyInfo.GetByCode(need.To).DecimalPlaces;
+            var converted = InvoiceParticulars.Convert(tax, rate, need.To);
+            homeTax = $"{string.Format(_t.Translate("{0} in {1}"), systemLabel, need.To)}: {CurrencyInfo.GetSymbol(need.To)}{Money(converted, places)} {need.To}";
+            homeRate = $"{string.Format(_t.Translate("Exchange rate on {0}"), InvoiceDate(need.Date))}: 1 {need.From} = {InvoiceParticulars.RateText(rate)} {need.To}";
+        }
+
+        return new Extras(title, companyName, taxLine, showSupply, InvoiceDate(supplied),
+            supplied.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            lineRates, showLineRates, $"{systemLabel} %", summary, systemLabel, homeTax, homeRate);
+    }
+
+    // Built here rather than in each template, since every template prints the summary the same way under its tax notes.
+    private string? TaxDetailsHtml(Extras extras, InvoiceTemplate template)
+    {
+        if (extras.Summary.Count == 0 && extras.HomeCurrencyTaxLine == null)
+            return null;
+
+        static string E(string text) => WebUtility.HtmlEncode(text);
+        var color = E(template.TextColor);
+        var sb = new StringBuilder();
+        if (extras.Summary.Count > 0)
+        {
+            var cell = $"padding: 2px 0 2px 18px; font-size: 12px; color: {color}; text-align: right;";
+            sb.Append($"<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin: 6px 0 6px 0; border-collapse: collapse;\">");
+            sb.Append($"<tr><td style=\"padding: 2px 0; font-size: 12px; font-weight: 600; color: {color};\">{E(_t.Translate("Rate"))}</td>");
+            sb.Append($"<td style=\"{cell} font-weight: 600;\">{E(_t.Translate("Net"))}</td><td style=\"{cell} font-weight: 600;\">{E(extras.SummaryTaxHeader)}</td></tr>");
+            foreach (var (label, net, tax) in extras.Summary)
+                sb.Append($"<tr><td style=\"padding: 2px 0; font-size: 12px; color: {color};\">{E(label)}</td><td style=\"{cell}\">{E(net)}</td><td style=\"{cell}\">{E(tax)}</td></tr>");
+            sb.Append("</table>");
+        }
+
+        if (extras.HomeCurrencyTaxLine != null)
+        {
+            sb.Append($"<p style=\"margin: 0 0 4px 0; font-size: 13px; color: {color};\">{E(extras.HomeCurrencyTaxLine)}</p>");
+            sb.Append($"<p style=\"margin: 0 0 4px 0; font-size: 12px; color: {color};\">{E(extras.HomeCurrencyRateLine!)}</p>");
+        }
+
+        return sb.ToString();
+    }
+
     private Dictionary<string, object?> BuildContext(
         Invoice invoice,
         InvoiceTemplate template,
@@ -380,7 +514,8 @@ public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
         bool editable = false,
         DocumentLabels? labels = null,
         IReadOnlyList<LineItem>? taxLines = null,
-        TaxWording? wording = null)
+        TaxWording? wording = null,
+        CompanyData? data = null)
     {
         labels ??= DocumentLabels.Invoice;
         wording ??= TaxWording.None;
@@ -444,6 +579,13 @@ public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
                 ["PartAmount"] = $"{currencySymbol}{Money(NonNegative(p.Amount), decimals)}"
             }).ToList()
             : [];
+        var extras = data == null
+            ? Extras.None
+            : ExtrasFor(invoice, template, data, customer, labels, editable, coded, chargedParts, taxIncluded, currencySymbol, decimals);
+        // The summary names the net and tax at each rate, so the included-tax lines would say the same thing twice.
+        if (extras.Summary.Count > 0)
+            includedTaxRows = [];
+        var taxDetailsHtml = TaxDetailsHtml(extras, template);
         var taxNotes = wording.Notes.Select(n => new Dictionary<string, object?> { ["NoteText"] = n }).ToList();
         var taxLabel = TaxSystems.InvoiceLabel(TaxSystems.For(companySettings.Company.Country));
         if (onePartInBox)
@@ -471,7 +613,7 @@ public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
             ["BackgroundColor"] = template.BackgroundColor,
 
             // Template settings
-            ["HeaderText"] = labels.HeaderText ?? template.HeaderText,
+            ["HeaderText"] = labels.HeaderText ?? extras.Title ?? template.HeaderText,
             ["FooterText"] = template.FooterText,
             ["PaymentInstructions"] = template.PaymentInstructions,
             // Per-invoice overrides win over the template setting when present (invoice.X ?? template.X).
@@ -506,12 +648,20 @@ public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
             ["CustomerName"] = customer?.Name ?? string.Empty,
             ["CustomerAddress"] = FormatAddress(customer?.Address),
             ["CustomerEmail"] = customer?.Email,
+            ["CustomerCompanyName"] = extras.CustomerCompanyName,
+            ["CustomerTaxNumberLine"] = extras.CustomerTaxNumberLine,
 
             // Invoice details
             ["InvoiceNumber"] = invoice.InvoiceNumber,
             ["IssueDate"] = InvoiceDate(invoice.IssueDate),
             ["DueDate"] = InvoiceDate(invoice.DueDate),
             ["IsOverdue"] = isOverdue,
+            ["ShowSupplyDate"] = extras.ShowSupplyDate,
+            ["SupplyDateLabel"] = _t.Translate("Date of supply"),
+            ["SupplyDate"] = extras.SupplyDate,
+            ["SupplyDateIso"] = extras.SupplyDateIso,
+            ["ShowLineRates"] = extras.ShowLineRates,
+            ["LineRateHeader"] = extras.LineRateHeader,
 
             // Financial
             ["Subtotal"] = $"{currencySymbol}{Money(NonNegative(invoice.Subtotal), decimals)}",
@@ -524,7 +674,8 @@ public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
             // The tax row is always shown in the editor so it can be edited, even if the template
             // normally hides the breakdown.
             ["ShowTaxRow"] = editable || (template.ShowTaxBreakdown && (!coded || (chargedParts.Count == 0 && invoice.TaxAmount != 0))),
-            ["ShowTaxNotes"] = taxNotes.Count > 0 || taxIncluded,
+            ["ShowTaxNotes"] = taxNotes.Count > 0 || taxIncluded || taxDetailsHtml != null,
+            ["TaxDetailsHtml"] = taxDetailsHtml,
             ["TaxNotes"] = taxNotes,
             ["ShowPricesIncludeTax"] = taxIncluded,
             ["PricesIncludeTaxNote"] = PricesIncludeTaxNote,
@@ -592,7 +743,8 @@ public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
                 ["Amount"] = $"{currencySymbol}{Money(item.Subtotal, decimals)}",
                 // Carried onto the paper so the browser's live recompute can subtract it too; it has
                 // no editor of its own, and without it an edit anywhere restated the line at full price.
-                ["LineDiscountRaw"] = Raw(item.Discount)
+                ["LineDiscountRaw"] = Raw(item.Discount),
+                ["LineRate"] = i < extras.LineRates.Count ? extras.LineRates[i] : string.Empty
             }).ToList()
         };
 
@@ -708,7 +860,7 @@ public partial class InvoiceHtmlRenderer(SalesTaxRulesService? rules = null)
     // Fields whose values already contain safe HTML (e.g. <br> from FormatAddress)
     private static readonly HashSet<string> RawHtmlFields = new(StringComparer.Ordinal)
     {
-        "CustomerAddress", "CompanyAddress"
+        "CustomerAddress", "CompanyAddress", "TaxDetailsHtml"
     };
 
     private static string ProcessVariables(string template, Dictionary<string, object?> context)

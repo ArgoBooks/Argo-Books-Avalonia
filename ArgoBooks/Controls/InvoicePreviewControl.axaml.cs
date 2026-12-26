@@ -226,7 +226,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
     }
 
     // qty, rate and notes are free-text contenteditable.
-    var pickers = { customer: 1, description: 1, issueDate: 1, dueDate: 1 };
+    var pickers = { customer: 1, description: 1, issueDate: 1, dueDate: 1, supplyDate: 1 };
     var timers = {};
     document.querySelectorAll('[data-field]').forEach(function(el) {
         if (pickers[el.dataset.field]) return;
@@ -336,8 +336,8 @@ window.__totalsConfig = __TOTALS_CONFIG__;
     document.querySelectorAll(""[data-field='customer']"").forEach(function(el) { wirePicker(el, 'customer'); });
     window.addEventListener('scroll', positionDrop, true);
 
-    // ---- date editors (issue / due): click opens a native date input ----
-    document.querySelectorAll(""[data-field='issueDate'],[data-field='dueDate']"").forEach(function(el) {
+    // ---- date editors (issue / due / supply): click opens a native date input ----
+    document.querySelectorAll(""[data-field='issueDate'],[data-field='dueDate'],[data-field='supplyDate']"").forEach(function(el) {
         el.style.cursor = 'pointer';
         el.addEventListener('click', function() {
             var prev = document.getElementById('__dateInput'); if (prev) prev.remove();

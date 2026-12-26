@@ -58,6 +58,7 @@ public class InvoiceEmailService(ArgoEmailClient client) : IDisposable
             };
         }
 
+        await InvoiceParticulars.WarmHomeCurrencyRateAsync(invoice, companyData);
         InvoiceEmailRequest request;
         try
         {

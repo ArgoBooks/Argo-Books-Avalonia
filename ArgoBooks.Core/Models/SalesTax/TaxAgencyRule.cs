@@ -88,6 +88,33 @@ public class TaxAgencyRule
     [JsonPropertyName("surcharges")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SurchargeRule>? Surcharges { get; set; }
+
+    /// <summary>The heading the law gives the invoice of a business registered with this agency, such as "Tax Invoice".</summary>
+    [JsonPropertyName("invoiceTitle")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? InvoiceTitle { get; set; }
+
+    /// <summary>The heading for an invoice to a customer with no tax number, when the law names it differently, such as Saudi Arabia's simplified tax invoice.</summary>
+    [JsonPropertyName("consumerInvoiceTitle")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ConsumerInvoiceTitle { get; set; }
+
+    /// <summary>Set when an invoice in another currency must also show the tax in the agency's currency.</summary>
+    [JsonPropertyName("homeCurrencyTax")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public HomeCurrencyTaxRule? HomeCurrencyTax { get; set; }
+}
+
+/// <summary>Which day's exchange rate converts an invoice's tax into the agency's currency.</summary>
+public class HomeCurrencyTaxRule
+{
+    public const string TaxPoint = "taxPoint";
+    public const string DayBefore = "dayBefore";
+    public const string LastWorkingDayBefore = "lastWorkingDayBefore";
+
+    /// <summary>One of taxPoint (the day the tax is due on the sale), dayBefore or lastWorkingDayBefore.</summary>
+    [JsonPropertyName("rateDay")]
+    public string RateDay { get; set; } = TaxPoint;
 }
 
 /// <summary>The words local law or custom prints around a registration number, such as "Org.nr. {number} MVA" in Norway.</summary>
