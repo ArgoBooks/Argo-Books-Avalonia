@@ -356,6 +356,36 @@ public class InvoiceTaxCodeTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ASupplyDateBeforeTheIssueDate_ChargesTheRateOfTheSupplyDate()
+    {
+        var vm = Editor("NS", "ca-cra");
+        vm.ModalIssueDate = new DateTimeOffset(new DateTime(2025, 5, 1));
+        Price(vm, 0, 100.00m);
+        vm.SelectTaxCodeForLine(0, "CA:hst-ns");
+        Assert.Equal(14.00m, vm.TaxAmount);
+
+        vm.ModalSupplyDate = new DateTimeOffset(new DateTime(2025, 3, 15));
+
+        Assert.Equal(15.00m, vm.TaxAmount);
+    }
+
+    [Fact]
+    public void PickingABusinessCustomerAfterPricing_SaysThePricesNowLeaveTaxOut()
+    {
+        Company.Settings.Company.Country = "ZZ";
+        Company.Customers.Add(new ArgoBooks.Core.Models.Entities.Customer { Id = "CUS-B", Name = "Ana", CompanyName = "Acme Ltd" });
+        var vm = new InvoiceModalsViewModel(Rules);
+        vm.OpenCreateModal();
+        Price(vm, 0, 120m);
+        Assert.True(vm.PricesIncludeTax);
+
+        vm.SelectedCustomer = vm.CustomerOptions.First(c => c.Id == "CUS-B");
+
+        Assert.False(vm.PricesIncludeTax);
+        Assert.Contains("business", vm.PricesIncludeTaxNotice);
+    }
+
+    [Fact]
     public void AZedlandInvoice_StartsWithPricesIncludingTax()
     {
         Company.Settings.Company.Country = "ZZ";

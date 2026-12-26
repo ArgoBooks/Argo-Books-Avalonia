@@ -47,6 +47,25 @@ public class RecurringScheduleEditorViewModelTests : ModalViewModelTestBase
         return vm;
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("Acme Ltd", false)]
+    public async Task ANewRecurringSale_PricesTheWayANewInvoiceForTheCustomerWould(string? company, bool inside)
+    {
+        Company.Settings.Company.Country = "ZZ";
+        Company.Settings.Localization.Currency = "EUR";
+        Company.Customers.Add(new Customer { Id = "CUS-001", Name = "Ana", CompanyName = company });
+        var vm = new RecurringScheduleEditorViewModel(ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service());
+        vm.ShowNew(CategoryType.Revenue);
+        vm.Amount = "120";
+        vm.StartDate = new DateTimeOffset(DateTime.Today.AddMonths(1));
+        vm.SelectedCounterparty = vm.CounterpartyOptions.Single(o => o.Id == "CUS-001");
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(inside, Assert.Single(Company.RecurringTransactions).Template!.PricesIncludeTax);
+    }
+
     [Fact]
     public async Task Save_EntryDueNowWithNoRate_IsQueuedWithTheConversionService()
     {

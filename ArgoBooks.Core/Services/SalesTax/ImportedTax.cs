@@ -55,7 +55,7 @@ public static class ImportedTax
             taxGiven = true;
         }
 
-        bool inside = pricesIncludeTax ?? (taxGiven ? record.PricesIncludeTax : tax.Chooser.PricesIncludeTaxByDefault());
+        bool inside = pricesIncludeTax ?? (taxGiven ? record.PricesIncludeTax : tax.Chooser.PricesIncludeTaxByDefault(record is Revenue sale ? sale.CustomerId : null));
         record.PricesIncludeTax = inside;
 
         string? chosenId;
@@ -165,7 +165,7 @@ public static class ImportedTax
             taxGiven = true;
         }
 
-        if (!taxGiven && tax.Chooser.PricesIncludeTaxByDefault())
+        if (!taxGiven && tax.Chooser.PricesIncludeTaxByDefault(invoice.CustomerId))
         {
             CodeUncodedLines(invoice, code.Id);
             invoice.PricesIncludeTax = true;

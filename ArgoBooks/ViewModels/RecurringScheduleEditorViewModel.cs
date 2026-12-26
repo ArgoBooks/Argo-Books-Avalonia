@@ -74,7 +74,11 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
     /// <summary>Chooses the code again after the customer, supplier or product changes, as the transaction windows do.</summary>
     private void ChooseTaxCode()
     {
-        if (_loadingTax || ChoiceForSchedule() is not { } choice) return;
+        if (_loadingTax) return;
+        // A new schedule has no box for it, so its prices follow the customer as a new invoice's do.
+        if (_editingId == null)
+            _pricesIncludeTax = DefaultPricesIncludeTax();
+        if (ChoiceForSchedule() is not { } choice) return;
         _supplyPlace = choice.Place;
         TaxCodeId = choice.CodeId;
     }
@@ -89,14 +93,20 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
     [RelayCommand]
     private void AddTaxCode() => TaxPicker.OpenAddForm(code => SelectTaxCode(code.Id));
 
+    private bool DefaultPricesIncludeTax()
+    {
+        var customerId = _side == CategoryType.Revenue && !string.IsNullOrEmpty(SelectedCounterparty?.Id) ? SelectedCounterparty.Id : null;
+        return App.CompanyManager?.CompanyData is { } data
+               && new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules).PricesIncludeTaxByDefault(customerId);
+    }
+
     private void StartTax(Transaction? template)
     {
         TaxPicker.ForPurchases = _side == CategoryType.Expense;
         TaxPicker.Refresh();
         if (template == null)
         {
-            _pricesIncludeTax = App.CompanyManager?.CompanyData is { } data
-                                && new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules).PricesIncludeTaxByDefault();
+            _pricesIncludeTax = DefaultPricesIncludeTax();
             _supplyPlace = null;
             TaxCodeId = null;
             _loadingTax = false;

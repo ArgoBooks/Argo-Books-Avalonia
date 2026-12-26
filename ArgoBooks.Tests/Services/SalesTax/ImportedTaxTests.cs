@@ -47,6 +47,26 @@ public class ImportedTaxTests
         return taxCodes.Chooser.SalesRead;
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("Acme Ltd", false)]
+    public void AnImportedSaleWithNoTaxFigure_ReadsItsPricesTheWayANewInvoiceForTheCustomerWould(string? company, bool inside)
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Zedland";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-1", Country = "ZZ", AgencyId = "zz-tax", IsHome = true });
+        data.Customers.Add(new Customer { Id = "CUS-1", Name = "Ana", CompanyName = company, Address = new Address { Country = "Zedland" } });
+        var sale = new Revenue
+        {
+            Id = "SAL-1", Date = new DateTime(2027, 1, 5), CustomerId = "CUS-1", Quantity = 1, UnitPrice = 120m, Amount = 120m, Subtotal = 120m,
+            LineItems = [new LineItem { Description = "Chair", Quantity = 1, UnitPrice = 120m }]
+        };
+
+        ImportedTax.Apply(data, sale, SalesTaxTestRules.With(SalesTaxTestRules.Fixture("ZZ")), "ZZ:standard", taxGiven: false);
+
+        Assert.Equal(inside, sale.PricesIncludeTax);
+    }
+
     [Fact]
     public void AUsImportFiveTimesLonger_ReadsAboutFiveTimesAsManySales()
     {

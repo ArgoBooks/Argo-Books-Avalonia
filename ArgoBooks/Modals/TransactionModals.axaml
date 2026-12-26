@@ -346,6 +346,8 @@
                                     </StackPanel>
                                 </Grid>
                                 <CheckBox IsChecked="{Binding ModalPricesIncludeTax}" Content="{loc:Loc 'Prices include tax'}" />
+                                <TextBlock Text="{Binding PricesIncludeTaxNotice}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding PricesIncludeTaxNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="8,6"
                                         IsVisible="{Binding TaxCodeWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                                     <Grid ColumnDefinitions="Auto,6,*">

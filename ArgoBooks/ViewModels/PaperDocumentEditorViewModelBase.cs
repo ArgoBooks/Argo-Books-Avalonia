@@ -202,7 +202,14 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
         if (!IsLoadingDocument)
         {
             if (_pricesIncludeTaxFollowsCustomer)
+            {
+                var before = PricesIncludeTax;
                 SetDefaultPricesIncludeTax(value?.Id);
+                if (PricesIncludeTax != before && LineItems.Any(l => l.UnitPrice is > 0))
+                    PricesIncludeTaxNotice = PricesIncludeTax
+                        ? "Prices now include tax, since this customer is not a business. Check the total.".Translate()
+                        : "Prices now leave tax out, since this customer is a business. Check the total.".Translate();
+            }
             ChooseTaxCodes();
         }
         RegeneratePaper();
@@ -211,7 +218,10 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     partial void OnPricesIncludeTaxChanged(bool value)
     {
         if (!_settingDefaultPricesIncludeTax)
+        {
             _pricesIncludeTaxFollowsCustomer = false;
+            PricesIncludeTaxNotice = null;
+        }
         _taxOverride = null;
         OnTaxChanged();
         RegeneratePaper();
@@ -714,12 +724,17 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
         DocumentSupplyPlace = null;
         SetDefaultPricesIncludeTax(SelectedCustomer?.Id);
         _pricesIncludeTaxFollowsCustomer = true;
+        PricesIncludeTaxNotice = null;
         TaxPicker.Refresh();
         OnTaxChanged();
     }
 
     // True on a new document until the owner sets the prices-include-tax box, so picking a business customer can still switch it off.
     private bool _pricesIncludeTaxFollowsCustomer;
+
+    /// <summary>Tells the owner that picking the customer switched the prices-include-tax box, which changes the total of lines already priced.</summary>
+    [ObservableProperty]
+    private string? _pricesIncludeTaxNotice;
     private bool _settingDefaultPricesIncludeTax;
 
     private void SetDefaultPricesIncludeTax(string? customerId)
@@ -741,6 +756,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     {
         PricesIncludeTax = pricesIncludeTax;
         _pricesIncludeTaxFollowsCustomer = false;
+        PricesIncludeTaxNotice = null;
         _taxOverride = null;
         DocumentSupplyPlace = place == null ? null : new SupplyPlace { Country = place.Country, Region = place.Region };
         _savedTaxParts = parts.Select(p => p.Clone()).ToList();

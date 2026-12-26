@@ -308,6 +308,15 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     {
         CustomerTagWarning = IsRevenue ? RedTagWarning.For(App.CompanyManager?.CompanyData, value?.Id) : null;
         OnCounterpartyChanged(value);
+        if (_pricesIncludeTaxFollowsCounterparty && IsRevenue)
+        {
+            var before = ModalPricesIncludeTax;
+            SetDefaultPricesIncludeTax();
+            if (ModalPricesIncludeTax != before && Subtotal > 0)
+                PricesIncludeTaxNotice = ModalPricesIncludeTax
+                    ? "Prices now include tax, since this customer is not a business. Check the total.".Translate()
+                    : "Prices now leave tax out, since this customer is a business. Check the total.".Translate();
+        }
         ChooseTaxCode();
     }
 
@@ -706,8 +715,36 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     partial void OnModalPricesIncludeTaxChanged(bool value)
     {
+        if (!_settingDefaultPricesIncludeTax)
+        {
+            _pricesIncludeTaxFollowsCounterparty = false;
+            PricesIncludeTaxNotice = null;
+        }
         _taxOverride = null;
         UpdateTotals();
+    }
+
+    // True on a new record until the owner sets the prices-include-tax box, so picking a business customer can still switch it off.
+    private bool _pricesIncludeTaxFollowsCounterparty;
+    private bool _settingDefaultPricesIncludeTax;
+
+    /// <summary>Tells the owner that picking the customer switched the prices-include-tax box, which changes the total of an amount already typed.</summary>
+    [ObservableProperty]
+    private string? _pricesIncludeTaxNotice;
+
+    private void SetDefaultPricesIncludeTax()
+    {
+        _settingDefaultPricesIncludeTax = true;
+        try
+        {
+            var customerId = IsRevenue && !string.IsNullOrEmpty(SelectedCounterparty?.Id) ? SelectedCounterparty.Id : null;
+            ModalPricesIncludeTax = App.CompanyManager?.CompanyData is { } data
+                                    && new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules).PricesIncludeTaxByDefault(customerId);
+        }
+        finally
+        {
+            _settingDefaultPricesIncludeTax = false;
+        }
     }
 
     /// <summary>Gives the record a code picked by hand, whose parts are worked out afresh from the amount before tax.</summary>
@@ -766,8 +803,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         _taxPaused = false;
         ClearSavedTax();
         _supplyPlace = null;
-        ModalPricesIncludeTax = App.CompanyManager?.CompanyData is { } data
-                                && new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules).PricesIncludeTaxByDefault();
+        SetDefaultPricesIncludeTax();
+        _pricesIncludeTaxFollowsCounterparty = true;
+        PricesIncludeTaxNotice = null;
         TaxPicker.Refresh();
         ChooseTaxCode();
         UpdateTotals();
@@ -777,6 +815,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     private void LoadSavedTax(Transaction transaction)
     {
         ModalPricesIncludeTax = transaction.PricesIncludeTax;
+        _pricesIncludeTaxFollowsCounterparty = false;
+        PricesIncludeTaxNotice = null;
         ModalTaxCodeId = string.IsNullOrEmpty(transaction.TaxCodeId) ? null : transaction.TaxCodeId;
         _supplyPlace = transaction.SupplyPlace is { } place ? new SupplyPlace { Country = place.Country, Region = place.Region } : null;
         _taxOverride = null;
