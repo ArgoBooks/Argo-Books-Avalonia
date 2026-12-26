@@ -55,7 +55,7 @@ public sealed class InvoiceSendService(
         }
 
         var hasCodes = InvoiceMath.HasTaxCodes(lines);
-        var pricesIncludeTax = hasCodes && new TaxCodeChooser(data, catalog, rules).PricesIncludeTaxByDefault();
+        var pricesIncludeTax = hasCodes && new TaxCodeChooser(data, catalog, rules).PricesIncludeTaxByDefault(request.CustomerId);
         var subtotal = InvoiceMath.Subtotal(lines);
         var taxableBase = InvoiceMath.TaxableBase(subtotal, 0m, 0m, 0m);
         var parts = hasCodes

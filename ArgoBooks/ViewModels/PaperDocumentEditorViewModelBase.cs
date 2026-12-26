@@ -200,12 +200,18 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
         CustomerTagWarning = RedTagWarning.For(App.CompanyManager?.CompanyData, value?.Id);
         // Where the customer is decides each line's tax, so a saved document keeps its codes while it loads.
         if (!IsLoadingDocument)
+        {
+            if (_pricesIncludeTaxFollowsCustomer)
+                SetDefaultPricesIncludeTax(value?.Id);
             ChooseTaxCodes();
+        }
         RegeneratePaper();
     }
 
     partial void OnPricesIncludeTaxChanged(bool value)
     {
+        if (!_settingDefaultPricesIncludeTax)
+            _pricesIncludeTaxFollowsCustomer = false;
         _taxOverride = null;
         OnTaxChanged();
         RegeneratePaper();
@@ -692,16 +698,35 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     {
         ClearSavedTax();
         DocumentSupplyPlace = null;
-        PricesIncludeTax = App.CompanyManager?.CompanyData is { } data
-                           && new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules).PricesIncludeTaxByDefault();
+        SetDefaultPricesIncludeTax(SelectedCustomer?.Id);
+        _pricesIncludeTaxFollowsCustomer = true;
         TaxPicker.Refresh();
         OnTaxChanged();
+    }
+
+    // True on a new document until the owner sets the prices-include-tax box, so picking a business customer can still switch it off.
+    private bool _pricesIncludeTaxFollowsCustomer;
+    private bool _settingDefaultPricesIncludeTax;
+
+    private void SetDefaultPricesIncludeTax(string? customerId)
+    {
+        _settingDefaultPricesIncludeTax = true;
+        try
+        {
+            PricesIncludeTax = App.CompanyManager?.CompanyData is { } data
+                               && new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules).PricesIncludeTaxByDefault(customerId);
+        }
+        finally
+        {
+            _settingDefaultPricesIncludeTax = false;
+        }
     }
 
     /// <summary>Keeps a saved document's parts and tax until something they were worked out from changes, so opening and saving it changes no amount.</summary>
     protected void LoadSavedTax(IEnumerable<RecordedTaxPart> parts, decimal tax, bool pricesIncludeTax, SupplyPlace? place)
     {
         PricesIncludeTax = pricesIncludeTax;
+        _pricesIncludeTaxFollowsCustomer = false;
         _taxOverride = null;
         DocumentSupplyPlace = place == null ? null : new SupplyPlace { Country = place.Country, Region = place.Region };
         _savedTaxParts = parts.Select(p => p.Clone()).ToList();

@@ -365,7 +365,7 @@ public class InvoiceTaxWordingRenderTests
 
     [Theory]
     [MemberData(nameof(Templates))]
-    public void ATaxIncludedUkInvoice_RendersTheSentence_WithTheTaxPerPart(InvoiceTemplateType type)
+    public void ATaxIncludedUkInvoice_RendersTheSentence_WithTheNetAndTaxPerRate(InvoiceTemplateType type)
     {
         var data = Company("United Kingdom", null, "gb-hmrc");
         var invoice = Coded("GB:standard", 120m, 20m, Part("gb-vat", "VAT", 20m, 100m, 20.00m));
@@ -376,7 +376,7 @@ public class InvoiceTaxWordingRenderTests
         var html = System.Net.WebUtility.HtmlDecode(Renderer().RenderInvoice(invoice, Template(type), data, "£"));
 
         Assert.Contains("Prices include tax.", html);
-        Assert.Contains("VAT 20%: £20.00", html);
+        Assert.Matches(">VAT 20%</td><td[^>]*>£100.00</td><td[^>]*>£20.00</td>", html);
         Assert.DoesNotContain("data-out=\"taxPart\"", html);
         Assert.DoesNotContain("data-total=\"tax\"", html);
     }
@@ -469,7 +469,7 @@ public class InvoiceTaxWordingRenderTests
         var text = Renderer().RenderPlainText(invoice, InvoiceTemplateFactory.CreateProfessionalTemplate(), data, "£");
 
         Assert.Contains("Prices include tax.", text);
-        Assert.Contains("VAT 20%: £20.00", text);
+        Assert.Contains("VAT 20%: Net £100.00, VAT £20.00", text);
         Assert.Contains("VAT registration number: GB 123 4567 89", text);
 
         var reverse = Renderer().RenderPlainText(Coded("ZZ:reverse-charge-sale", 100m, 0m),

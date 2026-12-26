@@ -41,6 +41,10 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
     public bool PricesIncludeTaxByDefault() => HomeFile?.PricesIncludeTax ?? false;
 
+    /// <summary>Whether a new document for the customer starts with prices holding the tax: a business is quoted the price before tax, because the rule for showing the tax inside the price protects consumers only.</summary>
+    public bool PricesIncludeTaxByDefault(string? customerId) =>
+        PricesIncludeTaxByDefault() && !InvoiceTemplates.InvoiceParticulars.IsBusiness(string.IsNullOrEmpty(customerId) ? null : data.GetCustomer(customerId));
+
     /// <summary>The code a line of a new invoice or quote starts with, from where the customer is and what the product is; <paramref name="unsavedBeforeTax"/>, in the company's currency, is the document's own sale while it is not saved, which a distance-sales threshold counts.</summary>
     public static TaxChoice ForSaleLine(CompanyData data, SalesTaxRulesService rules, DateTime date, string? customerId, string? productId,
         decimal? unsavedBeforeTax = null)
