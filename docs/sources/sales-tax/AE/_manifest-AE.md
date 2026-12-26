@@ -19,3 +19,4 @@ Figures used:
 - Place of supply: Decree-Law Art. 27, 29, 30, 31.
 - Prices include tax: Decree-Law Art. 38.
 - No cash accounting or small-business scheme exists in these texts (searched "cash", "small business", "turnover").
+- vat-executive-regulation-2026.txt (already saved), art. 53(1)(b): no input tax on motor vehicles available for personal use; art. 41: healthcare services and related goods zero-rated. vat-decree-law-2025.txt art. 45(14): preventive and basic healthcare zero-rated.

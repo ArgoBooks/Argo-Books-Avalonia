@@ -40,6 +40,8 @@
     { "id": "exempt-land", "name": "Exempt bare land", "treatment": "Exempt", "productKind": "land", "forPurchases": false },
     { "id": "exempt-financial-services", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false },
     { "id": "entertainment", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ae-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "vehicles", "name": "VAT {rate} (vehicles available for personal use, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ae-vat", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "zero-healthcare", "name": "Zero-rated (preventive and basic healthcare)", "treatment": "ZeroRated", "productKind": "healthcare" },
     { "id": "reverse-charge", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "ae-vat" } ], "forSales": false }
   ],
   "placeOfSupply": {

@@ -98,6 +98,29 @@ public class AeRulesTests
         Assert.Equal(0m, Claimable(code.Id, 1000.00m));
     }
 
+    // Exec. Reg. Art. 53(1)(b): input tax on motor vehicles available for personal use is non-recoverable.
+    [Fact]
+    public void VehiclePurchase_NothingClaimable()
+    {
+        TaxCodeRule code = Rules.Codes.Single(c => c.PurchaseKind == "vehicles");
+
+        Assert.Equal(TaxTreatment.PartlyClaimable, code.Treatment);
+        Assert.False(code.ForSales);
+        Assert.Equal(5000.00m, Tax(code.Id, 100000.00m, SaleDate));
+        Assert.Equal(0m, Claimable(code.Id, 100000.00m));
+    }
+
+    // Decree-Law Art. 45(14) and Exec. Reg. Art. 41: preventive and basic healthcare services are zero-rated, so a clinic's sale carries no tax.
+    [Fact]
+    public void HealthcareSale_ZeroRated()
+    {
+        TaxCodeRule code = Rules.Codes.Single(c => c.ProductKind == "healthcare");
+
+        Assert.Equal(TaxTreatment.ZeroRated, code.Treatment);
+        Assert.Equal(0m, Tax(code.Id, 1000.00m, SaleDate));
+        Assert.Equal("AE:" + code.Id, SalesTaxTestRules.KindSale("AE", null, ["ae-fta"], "United Arab Emirates", null, "healthcare", SaleDate, isService: true).CodeId);
+    }
+
     // Exec. Reg. Art. 59(1)(b): a tax invoice carries the supplier's Tax Registration Number, printed as TRN.
     [Fact]
     public void NumberLine_Trn()
