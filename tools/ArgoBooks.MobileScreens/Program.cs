@@ -66,6 +66,32 @@ internal static class Program
         // The clock stops at 9:41 on the books' own today, so "Today" and "Due in 3 days" match the sample data.
         var now = new DateTimeOffset(DateTime.SpecifyKind(snapshot.Today.ToDateTime(new TimeOnly(9, 41)), DateTimeKind.Local));
 
+        var jobs = options.AppStore is { } storeFolder ? AppStoreJobs(storeFolder) : ScreenJobs(options);
+        if (jobs is null)
+            return 2;
+
+        var failures = 0;
+        foreach (var (screen, device, dark, path) in jobs)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                var watch = Stopwatch.StartNew();
+                var size = Render(screen, device, dark, snapshot, fixture, now, path);
+                var note = size == new PixelSize(device.PixelWidth, device.PixelHeight) ? string.Empty : $"  (came out {size.Width}x{size.Height})";
+                Console.WriteLine($"{path}  {watch.ElapsedMilliseconds} ms{note}");
+            }
+            catch (Exception ex)
+            {
+                failures++;
+                Console.WriteLine($"{screen.Name} {device.Name} {(dark ? "dark" : "light")} did not render: {ex}");
+            }
+        }
+        return failures == 0 ? 0 : 1;
+    }
+
+    private static List<(ScreenDefinition Screen, ScreenDevice Device, bool Dark, string Path)>? ScreenJobs(Options options)
+    {
         var screens = options.All || options.Screens.Count == 0
             ? ScreenCatalog.All.ToList()
             : ScreenCatalog.All.Where(s => options.Screens.Any(wanted =>
@@ -74,13 +100,17 @@ internal static class Program
         if (screens.Count == 0)
         {
             Console.WriteLine("No screen matches. Use --list to see them; end a name with * to take every screen that starts with it.");
-            return 2;
+            return null;
         }
 
-        var devices = options.Device switch
+        IReadOnlyList<ScreenDevice> devices = options.Device switch
         {
             "pixel9a" => [ScreenDevice.Pixel9a],
             "compact" => [ScreenDevice.Compact],
+            "iphone-6.9" => [ScreenDevice.IPhoneLarge],
+            "iphone-6.3" => [ScreenDevice.IPhoneMedium],
+            "iphone" => ScreenDevice.IPhones,
+            "all" => [.. ScreenDevice.All, .. ScreenDevice.IPhones],
             _ => ScreenDevice.All
         };
         var themes = options.Theme switch
@@ -90,31 +120,31 @@ internal static class Program
             _ => new[] { false, true }
         };
 
-        Directory.CreateDirectory(options.Out);
-        var failures = 0;
-        foreach (var screen in screens)
+        return [.. from screen in screens
+                   from device in devices
+                   from dark in themes
+                   select (screen, device, dark, Path.Combine(options.Out, $"{screen.Name}-{device.Name}-{(dark ? "dark" : "light")}.png"))];
+    }
+
+    private static List<(ScreenDefinition Screen, ScreenDevice Device, bool Dark, string Path)>? AppStoreJobs(string folder)
+    {
+        var missing = AppStore.Shots.Where(name => !ScreenCatalog.All.Any(s => s.Name == name)).ToList();
+        if (missing.Count > 0)
         {
-            foreach (var device in devices)
+            Console.WriteLine($"The App Store set names screens that are not registered: {string.Join(", ", missing)}");
+            return null;
+        }
+
+        var jobs = new List<(ScreenDefinition, ScreenDevice, bool, string)>();
+        foreach (var (device, subfolder) in AppStore.Folders)
+        {
+            for (var i = 0; i < AppStore.Shots.Length; i++)
             {
-                foreach (var dark in themes)
-                {
-                    var path = Path.Combine(options.Out, $"{screen.Name}-{device.Name}-{(dark ? "dark" : "light")}.png");
-                    try
-                    {
-                        var watch = Stopwatch.StartNew();
-                        var size = Render(screen, device, dark, snapshot, fixture, now, path);
-                        var note = size == new PixelSize(device.PixelWidth, device.PixelHeight) ? string.Empty : $"  (came out {size.Width}x{size.Height})";
-                        Console.WriteLine($"{path}  {watch.ElapsedMilliseconds} ms{note}");
-                    }
-                    catch (Exception ex)
-                    {
-                        failures++;
-                        Console.WriteLine($"{screen.Name} {device.Name} {(dark ? "dark" : "light")} did not render: {ex}");
-                    }
-                }
+                var screen = ScreenCatalog.All.First(s => s.Name == AppStore.Shots[i]);
+                jobs.Add((screen, device, false, Path.Combine(folder, subfolder, $"{i + 1:00}_{screen.Name}.png")));
             }
         }
-        return failures == 0 ? 0 : 1;
+        return jobs;
     }
 
     private static PixelSize Render(ScreenDefinition screen, ScreenDevice device, bool dark, PhoneSnapshot snapshot, string? fixture, DateTimeOffset now, string path)
@@ -145,6 +175,7 @@ internal static class Program
         using var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("The headless window rendered nothing.");
         var pixels = frame.PixelSize;
         var target = new PixelSize(device.PixelWidth, device.PixelHeight);
+        var seeThrough = 0;
         if (pixels.Width >= target.Width && pixels.Height >= target.Height && pixels != target)
         {
             // The headless window rounds its size up a pixel or two, so the picture is cut to the phone's exact size.
@@ -155,14 +186,16 @@ internal static class Program
                 var rect = new Rect(0, 0, target.Width, target.Height);
                 dc.DrawImage(frame, rect, rect);
             }
-            exact.Save(path, PngBitmapEncoderOptions.Default);
+            seeThrough = OpaquePng.Save(exact, path);
             pixels = exact.PixelSize;
         }
         else
         {
-            frame.Save(path, PngBitmapEncoderOptions.Default);
+            seeThrough = OpaquePng.Save(frame, path);
         }
         window.Close();
+        if (seeThrough > 0)
+            Console.WriteLine($"{path} had {seeThrough} see-through pixels, saved as if over black");
         return pixels;
     }
 
@@ -185,20 +218,24 @@ internal sealed class Options
           --screen <names>          screens to render, comma separated; end a name with * for every screen starting with it
           --all                     render every screen (the default when no --screen is given)
           --theme light|dark|both   default both
-          --device pixel9a|compact|all   default all
+          --device <name>           pixel9a, compact, iphone-6.9, iphone-6.3, android (the first two), iphone (the last two)
+                                    or all; default android
           --out <folder>            default ./screens
           --fixture <path>          sample books JSON (default: .superpowers/mobile/fixtures/sample-snapshot.json found upwards)
+          --app-store <folder>      render the App Store listing's ten screenshots, light, at both iPhone sizes, into the
+                                    size folders the App Store README names under <folder>
 
-        Files are named <screen>-<device>-<theme>.png.
+        Files are named <screen>-<device>-<theme>.png, or <order>_<screen>.png for --app-store.
         """;
 
     public List<string> Screens { get; } = [];
     public bool All { get; private set; }
     public bool List { get; private set; }
     public string Theme { get; private set; } = "both";
-    public string Device { get; private set; } = "all";
+    public string Device { get; private set; } = "android";
     public string Out { get; private set; } = Path.Combine(Environment.CurrentDirectory, "screens");
     public string? Fixture { get; private set; }
+    public string? AppStore { get; private set; }
 
     public static Options? Parse(string[] args)
     {
@@ -215,6 +252,7 @@ internal sealed class Options
                 case "--device": options.Device = Next().ToLowerInvariant(); break;
                 case "--out": options.Out = Path.GetFullPath(Next()); break;
                 case "--fixture": options.Fixture = Path.GetFullPath(Next()); break;
+                case "--app-store": options.AppStore = Path.GetFullPath(Next()); break;
                 case "-h" or "--help": return null;
                 default:
                     Console.WriteLine($"Unknown option {args[i]}");

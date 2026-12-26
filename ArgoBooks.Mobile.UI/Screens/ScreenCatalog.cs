@@ -35,13 +35,21 @@ public static class ScreenCatalog
     }
 }
 
-/// <summary>A device the screenshot tool renders at: pixels, density and the insets the real phone reports.</summary>
-public sealed record ScreenDevice(string Name, int PixelWidth, int PixelHeight, double Scale, Thickness SafeArea)
+/// <summary>A device the screenshot tool renders at: pixels, density, the insets the real phone reports, and whether it is an iPhone.</summary>
+public sealed record ScreenDevice(string Name, int PixelWidth, int PixelHeight, double Scale, Thickness SafeArea, bool IsIPhone = false)
 {
     public static ScreenDevice Pixel9a { get; } = new("pixel9a", 1080, 2424, 2.625, new Thickness(0, 40, 0, 24));
     public static ScreenDevice Compact { get; } = new("compact", 1080, 2340, 3.0, new Thickness(0, 32, 0, 24));
 
+    /// <summary>iPhone 17 Pro Max, the App Store's large Dynamic Island size.</summary>
+    public static ScreenDevice IPhoneLarge { get; } = new("iphone-6.9", 1320, 2868, 3.0, new Thickness(0, 62, 0, 34), IsIPhone: true);
+
+    /// <summary>iPhone 17 Pro, the App Store's medium Dynamic Island size, which every iPhone listing must have.</summary>
+    public static ScreenDevice IPhoneMedium { get; } = new("iphone-6.3", 1206, 2622, 3.0, new Thickness(0, 62, 0, 34), IsIPhone: true);
+
     public static IReadOnlyList<ScreenDevice> All { get; } = [Pixel9a, Compact];
+
+    public static IReadOnlyList<ScreenDevice> IPhones { get; } = [IPhoneLarge, IPhoneMedium];
 
     public Size LogicalSize => new(PixelWidth / Scale, PixelHeight / Scale);
 
