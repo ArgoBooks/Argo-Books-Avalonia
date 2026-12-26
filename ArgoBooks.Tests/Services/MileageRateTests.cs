@@ -66,7 +66,24 @@ public class MileageRateTests : IDisposable
         Assert.Equal(0.72m, rate2025.FirstTier);
         Assert.Equal(0.66m, rate2025.AfterTier);
 
-        Assert.Null(file.CanadaRateOn(new DateTime(2027, 1, 1)));
+        Assert.Null(file.CanadaRateOn(new DateTime(2024, 12, 31)));
+    }
+
+    [Fact(DisplayName = "Department of Finance, December 22, 2026: 2027 allowance is 77 cents for the first 5,000 km and 71 cents after, territories 81 and 75")]
+    public void BuiltIn_HasThe2027CanadianRates()
+    {
+        var file = MileageRateService.BuiltIn()!;
+
+        var rate2027 = file.CanadaRateOn(new DateTime(2027, 1, 1))!;
+        Assert.Equal(0.77m, rate2027.FirstTier);
+        Assert.Equal(0.71m, rate2027.AfterTier);
+        Assert.Equal(5000m, rate2027.TierLimit);
+        Assert.Equal(0.81m, rate2027.FirstTier + rate2027.TerritoryExtra);
+        Assert.Equal(0.75m, rate2027.AfterTier + rate2027.TerritoryExtra);
+        Assert.Equal(0.73m, file.CanadaRateOn(new DateTime(2026, 12, 31))!.FirstTier);
+        Assert.Equal(0.77m, file.CanadaRateOn(new DateTime(2027, 12, 31))!.FirstTier);
+        Assert.Null(file.CanadaRateOn(new DateTime(2028, 1, 1)));
+        Assert.Null(file.UsRateOn(new DateTime(2027, 1, 1)));
     }
 
     [Fact]

@@ -127,9 +127,9 @@ public class MileagePaybackTests
     {
         var data = Company();
         var sam = Staff(data, "Sam Lee");
-        var trip = Drive(data, PersonalCar(data, sam), "2027-02-01", 100m);
+        var trip = Drive(data, PersonalCar(data, sam), "2028-02-01", 100m);
 
-        var person = MileagePayback.OwedTo(data, sam.Id, new DateTime(2027, 12, 31))!;
+        var person = MileagePayback.OwedTo(data, sam.Id, new DateTime(2028, 12, 31))!;
 
         Assert.Same(trip, Assert.Single(person.Unpriced));
         Assert.Equal(0m, person.Amount);

@@ -3,7 +3,8 @@
   "reviewedOn": "2026-12-25",
   "canada": [
     { "from": "2025-01-01", "to": "2025-12-31", "firstTier": 0.72, "afterTier": 0.66, "tierLimit": 5000, "territoryExtra": 0.04 },
-    { "from": "2026-01-01", "to": "2026-12-31", "firstTier": 0.73, "afterTier": 0.67, "tierLimit": 5000, "territoryExtra": 0.04 }
+    { "from": "2026-01-01", "to": "2026-12-31", "firstTier": 0.73, "afterTier": 0.67, "tierLimit": 5000, "territoryExtra": 0.04 },
+    { "from": "2027-01-01", "to": "2027-12-31", "firstTier": 0.77, "afterTier": 0.71, "tierLimit": 5000, "territoryExtra": 0.04 }
   ],
   "unitedStates": [
     { "from": "2024-01-01", "to": "2024-12-31", "rate": 0.67 },
@@ -57,6 +58,7 @@
   ],
   "sources": [
     "Department of Finance Canada, announcement of the automobile deduction limits and expense benefit rates",
+    "Department of Finance Canada, Government announces the 2027 automobile deduction limits and expense benefit rates for businesses (December 22, 2026): https://www.canada.ca/en/department-finance/news/2026/12/government-announces-the-2027-automobile-deduction-limits-and-expense-benefit-rates-for-businesses.html",
     "CRA, Automobile and motor vehicle allowances: https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/benefits-allowances/automobile/automobile-motor-vehicle-allowances.html",
     "IRS, standard mileage rate notices and announcements (Announcement 2026-11 for the rate from July 1, 2026)",
     "HMRC, approved mileage allowance payments, 55p a mile for the first 10,000 business miles from 6 April 2026, 45p before, 25p after: https://www.gov.uk/expenses-and-benefits-business-travel-mileage/rules-for-tax",
