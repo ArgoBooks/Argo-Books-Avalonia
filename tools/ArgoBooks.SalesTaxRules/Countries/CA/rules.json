@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "CA",
   "name": "Canada",
-  "revision": 3,
+  "revision": 4,
   "currency": "CAD",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-04-01",
   "pricesIncludeTax": false,
   "agencies": [
@@ -156,6 +156,41 @@
       "rates": [ { "from": "2019-07-01", "percent": 7 } ],
       "claimableShare": 0,
       "aliases": [ "PST" ]
+    },
+    {
+      "id": "ca-pst-bc-accommodation",
+      "name": "PST",
+      "agencyId": "ca-bc",
+      "rates": [ { "from": "2013-04-01", "percent": 8 } ],
+      "claimableShare": 0
+    },
+    {
+      "id": "ca-mrdt-bc-2",
+      "name": "MRDT",
+      "agencyId": "ca-bc",
+      "rates": [ { "from": "2013-04-01", "percent": 2 } ],
+      "claimableShare": 0
+    },
+    {
+      "id": "ca-mrdt-bc-3",
+      "name": "MRDT",
+      "agencyId": "ca-bc",
+      "rates": [ { "from": "2013-04-01", "percent": 3 } ],
+      "claimableShare": 0
+    },
+    {
+      "id": "ca-pst-bc-liquor",
+      "name": "PST",
+      "agencyId": "ca-bc",
+      "rates": [ { "from": "2013-04-01", "percent": 10 } ],
+      "claimableShare": 0
+    },
+    {
+      "id": "ca-lct-sk",
+      "name": "LCT",
+      "agencyId": "ca-sk",
+      "rates": [ { "from": "2002-04-02", "percent": 10 } ],
+      "claimableShare": 0
     }
   ],
   "codes": [
@@ -212,7 +247,21 @@
     { "id": "meals-hst-pe", "name": "HST {rate} (PE, meals, 50% claimable)", "treatment": "PartlyClaimable", "region": "PE", "parts": [ { "partId": "ca-hst-pe", "claimableShare": 0.5 } ], "purchaseKind": "meals", "forSales": false },
     { "id": "entertainment-hst-pe", "name": "HST {rate} (PE, entertainment, 50% claimable)", "treatment": "PartlyClaimable", "region": "PE", "parts": [ { "partId": "ca-hst-pe", "claimableShare": 0.5 } ], "purchaseKind": "entertainment", "forSales": false },
     { "id": "meals-gst-pst-sk", "name": "GST {rate:ca-gst} + PST {rate:ca-pst-sk} (meals, 50% of GST claimable)", "treatment": "PartlyClaimable", "region": "SK", "parts": [ { "partId": "ca-gst", "claimableShare": 0.5 }, { "partId": "ca-pst-sk" } ], "purchaseKind": "meals", "forSales": false },
-    { "id": "meals-gst-rst-mb", "name": "GST {rate:ca-gst} + RST {rate:ca-rst-mb} (meals, 50% of GST claimable)", "treatment": "PartlyClaimable", "region": "MB", "parts": [ { "partId": "ca-gst", "claimableShare": 0.5 }, { "partId": "ca-rst-mb" } ], "purchaseKind": "meals", "forSales": false }
+    { "id": "meals-gst-rst-mb", "name": "GST {rate:ca-gst} + RST {rate:ca-rst-mb} (meals, 50% of GST claimable)", "treatment": "PartlyClaimable", "region": "MB", "parts": [ { "partId": "ca-gst", "claimableShare": 0.5 }, { "partId": "ca-rst-mb" } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "gst-pst-bc-legal-repairs", "name": "GST {rate:ca-gst} + PST {rate:ca-pst-bc} (BC legal services, repairs to goods)", "treatment": "Standard", "region": "BC", "parts": [ { "partId": "ca-gst" }, { "partId": "ca-pst-bc" } ] },
+    { "id": "gst-pst-bc-accommodation", "name": "GST {rate:ca-gst} + PST {rate:ca-pst-bc-accommodation} (BC accommodation)", "treatment": "Standard", "region": "BC", "parts": [ { "partId": "ca-gst" }, { "partId": "ca-pst-bc-accommodation" } ], "productKind": "accommodation" },
+    { "id": "gst-pst-mrdt-2-bc-accommodation", "name": "GST {rate:ca-gst} + PST {rate:ca-pst-bc-accommodation} + MRDT {rate:ca-mrdt-bc-2} (BC accommodation)", "treatment": "Standard", "region": "BC", "parts": [ { "partId": "ca-gst" }, { "partId": "ca-pst-bc-accommodation" }, { "partId": "ca-mrdt-bc-2" } ] },
+    { "id": "gst-pst-mrdt-3-bc-accommodation", "name": "GST {rate:ca-gst} + PST {rate:ca-pst-bc-accommodation} + MRDT {rate:ca-mrdt-bc-3} (BC accommodation)", "treatment": "Standard", "region": "BC", "parts": [ { "partId": "ca-gst" }, { "partId": "ca-pst-bc-accommodation" }, { "partId": "ca-mrdt-bc-3" } ] },
+    { "id": "gst-pst-bc-liquor", "name": "GST {rate:ca-gst} + PST {rate:ca-pst-bc-liquor} (BC liquor)", "treatment": "Standard", "region": "BC", "parts": [ { "partId": "ca-gst" }, { "partId": "ca-pst-bc-liquor" } ], "productKind": "alcohol" },
+    { "id": "gst-sk-services", "name": "GST {rate} (SK services, no PST)", "treatment": "Standard", "region": "SK", "parts": [ { "partId": "ca-gst" } ], "isDefault": true, "supply": "services" },
+    { "id": "gst-pst-sk-services", "name": "GST {rate:ca-gst} + PST {rate:ca-pst-sk} (SK taxable services)", "treatment": "Standard", "region": "SK", "parts": [ { "partId": "ca-gst" }, { "partId": "ca-pst-sk" } ] },
+    { "id": "gst-pst-sk-digital", "name": "GST {rate:ca-gst} + PST {rate:ca-pst-sk} (SK software, computer and telecom services)", "treatment": "Standard", "region": "SK", "parts": [ { "partId": "ca-gst" }, { "partId": "ca-pst-sk" } ], "productKind": "digitalServices" },
+    { "id": "gst-pst-sk-accommodation", "name": "GST {rate:ca-gst} + PST {rate:ca-pst-sk} (SK accommodation)", "treatment": "Standard", "region": "SK", "parts": [ { "partId": "ca-gst" }, { "partId": "ca-pst-sk" } ], "productKind": "accommodation" },
+    { "id": "gst-lct-sk-liquor", "name": "GST {rate:ca-gst} + LCT {rate:ca-lct-sk} (SK liquor)", "treatment": "Standard", "region": "SK", "parts": [ { "partId": "ca-gst" }, { "partId": "ca-lct-sk" } ], "productKind": "alcohol" },
+    { "id": "gst-mb-services", "name": "GST {rate} (MB services, no RST)", "treatment": "Standard", "region": "MB", "parts": [ { "partId": "ca-gst" } ], "isDefault": true, "supply": "services" },
+    { "id": "gst-rst-mb-services", "name": "GST {rate:ca-gst} + RST {rate:ca-rst-mb} (MB taxable services)", "treatment": "Standard", "region": "MB", "parts": [ { "partId": "ca-gst" }, { "partId": "ca-rst-mb" } ] },
+    { "id": "gst-rst-mb-digital", "name": "GST {rate:ca-gst} + RST {rate:ca-rst-mb} (MB software, streaming and telecom)", "treatment": "Standard", "region": "MB", "parts": [ { "partId": "ca-gst" }, { "partId": "ca-rst-mb" } ], "productKind": "digitalServices" },
+    { "id": "gst-rst-mb-accommodation", "name": "GST {rate:ca-gst} + RST {rate:ca-rst-mb} (MB accommodation)", "treatment": "Standard", "region": "MB", "parts": [ { "partId": "ca-gst" }, { "partId": "ca-rst-mb" } ], "productKind": "accommodation" }
   ],
   "placeOfSupply": {
     "goods": "customer",
@@ -459,6 +508,21 @@
     { "title": "Manitoba Information Bulletin RST 030 Summary of Taxable and Exempt Goods and Services", "edition": "Revised July 2026", "url": "https://www.gov.mb.ca/finance/taxation/pubs/bulletins/030.pdf", "file": "CA/MB-rst-bulletin-030-taxable-and-exempt.pdf" },
     { "title": "Manitoba Information Bulletin 124 Taxation Changes, Budget 2024", "edition": "Issued April 2024", "url": "https://www.gov.mb.ca/finance/taxation/pubs/bulletins/2024budget.pdf", "file": "CA/MB-info-bulletin-124-2024-budget.pdf" },
     { "title": "Manitoba Notice RST 19-01 Rate Reduction Transition Rules", "edition": "Revised June 2019", "url": "https://www.gov.mb.ca/finance/taxation/pubs/bulletins/noticerst1901.pdf", "file": "CA/MB-notice-rst-19-01.pdf" },
-    { "title": "Manitoba Finance Retail Sales Tax", "edition": "Read 2026-12-21", "url": "https://www.gov.mb.ca/finance/taxation/taxes/retail.html", "file": "CA/MB-rst-page.txt" }
+    { "title": "Manitoba Finance Retail Sales Tax", "edition": "Read 2026-12-21", "url": "https://www.gov.mb.ca/finance/taxation/taxes/retail.html", "file": "CA/MB-rst-page.txt" },
+    { "title": "Saskatchewan Information Bulletin PST-46 Service Enterprises", "edition": "Revised February 2025", "url": "https://sets.saskatchewan.ca/rptp/wcm/connect/e7535a1a-5e1e-4b4c-aef1-3376d5248d06/PST.046+Service+Enterprises.pdf?MOD=AJPERES", "file": "CA/SK-pst-046-service-enterprises.pdf" },
+    { "title": "Saskatchewan Information Bulletin PST-47 Vendors Providing Accommodation Services", "edition": "Revised May 2021", "url": "https://sets.saskatchewan.ca/rptp/wcm/connect/800b38a7-c67f-4a6f-b15c-5b8cac061cf9/PST.047+Vendors+Providing+Accommodation+Services.pdf?MOD=AJPERES", "file": "CA/SK-pst-047-accommodation.pdf" },
+    { "title": "Saskatchewan Information Bulletin PST-7 Computer Hardware, Software and Computer Services", "edition": "Revised May 2024", "url": "https://sets.saskatchewan.ca/rptp/wcm/connect/a1169319-a762-4328-b84c-88d844e8f340/PST.007+Computer+Hardware%2C+Software+%26+Computer+Services.pdf?MOD=AJPERES", "file": "CA/SK-pst-007-computer-hardware-software-services.pdf" },
+    { "title": "Saskatchewan Information Bulletin PST-8 Telecommunication Services", "edition": "Revised April 10, 2018", "url": "https://sets.saskatchewan.ca/rptp/wcm/connect/201d70cb-3ef2-40ad-8638-c935689d8e57/PST.008+Telecommunication+Services.pdf?MOD=AJPERES", "file": "CA/SK-pst-008-telecommunication-services.pdf" },
+    { "title": "Saskatchewan Information Bulletin LCT-1 Liquor Consumption Tax", "edition": "Revised October 2026", "url": "https://sets.saskatchewan.ca/rptp/wcm/connect/1a414740-7008-41bd-a8b7-2902daf8e58c/LCT.001+Liquor+Consumption+Tax.pdf?MOD=AJPERES", "file": "CA/SK-lct-001-liquor-consumption-tax.pdf" },
+    { "title": "Saskatchewan Liquor Consumption Tax and/or Vapour Products Tax Return Instructions", "edition": "Read 2026-12-25", "url": "https://sets.saskatchewan.ca/rptp/wcm/connect/81fbce97-9b3f-4b9c-9fd7-54f24a867fb8/LCT+-+VPT+Return+Instructions.pdf?MOD=AJPERES", "file": "CA/SK-lct-vpt-return-instructions.pdf" },
+    { "title": "Saskatchewan Liquor Consumption Tax", "edition": "Read 2026-12-25", "url": "https://www.saskatchewan.ca/business/taxes-licensing-and-reporting/provincial-taxes-policies-and-bulletins/liquor-consumption-tax", "file": "CA/SK-lct-page.txt" },
+    { "title": "Saskatchewan Finance Liquor Consumption Tax: Rates and Revenue (Library and Archives Canada web archive)", "edition": "Captured 2007-01-03", "url": "https://bac-lac.wayback.archive-it.org/web/20070103213848/http:/www.gov.sk.ca/finance/revenue/lc/rates.htm", "file": "CA/SK-lct-rates-and-revenue-2007-archive.txt" },
+    { "title": "BC Bulletin PST 106 Legal Services", "edition": "Revised October 2026", "url": "https://www2.gov.bc.ca/assets/gov/taxes/sales-taxes/publications/pst-106-legal-services.pdf", "file": "CA/BC-pst-106-legal-services.pdf" },
+    { "title": "BC Bulletin PST 301 Related Services", "edition": "Revised December 2026", "url": "https://www2.gov.bc.ca/assets/gov/taxes/sales-taxes/publications/pst-301-related-services.pdf", "file": "CA/BC-pst-301-related-services.pdf" },
+    { "title": "BC Notice 2026-001 Notice to providers of professional services", "edition": "Last updated September 21, 2026", "url": "https://www2.gov.bc.ca/gov/content/taxes/sales-taxes/pst/publications/notice-professional-services", "file": "CA/BC-notice-2026-001-professional-services.txt" },
+    { "title": "BC PST publication: Accommodation (PST and MRDT)", "edition": "Publication date May 21, 2026", "url": "https://www2.gov.bc.ca/gov/content/taxes/sales-taxes/pst/publications/accommodation", "file": "CA/BC-pst-accommodation.txt" },
+    { "title": "BC PST publication: Food and beverage service providers and retail liquor sellers", "edition": "Publication date April 22, 2026", "url": "https://www2.gov.bc.ca/gov/content/taxes/sales-taxes/pst/publications/food-beverage-service-providers-retail-liquor-sellers", "file": "CA/BC-pst-food-beverage-liquor-sellers.txt" },
+    { "title": "BC Provincial Sales Tax Act, Part 3 Taxes in Relation to Tangible Personal Property", "edition": "Current to December 15, 2026", "url": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/12035_03", "file": "CA/BC-pst-act-part-3.txt" },
+    { "title": "BC Provincial Sales Tax Act, Part 5 Taxes in Relation to Services", "edition": "Current to December 15, 2026", "url": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/12035_05", "file": "CA/BC-pst-act-part-5.txt" }
   ]
 }

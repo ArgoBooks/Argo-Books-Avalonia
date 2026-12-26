@@ -787,4 +787,137 @@ public class CaRulesTests
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
     }
+
+    // MB RST 030 Section 4: RST is not payable on a service the Act does not list, and general advice or consulting is exempt, so a consultant charges GST alone.
+    [Fact]
+    public void ManitobaConsultingService_TakesGstOnly_AndGoodsKeepRst()
+    {
+        TaxChoice service = SalesTaxTestRules.KindSale("CA", "Manitoba", ["ca-cra", "ca-mb"], "Canada", "Manitoba", null, SaleDate, isService: true);
+        TaxChoice goods = SalesTaxTestRules.KindSale("CA", "Manitoba", ["ca-cra", "ca-mb"], "Canada", "Manitoba", null, SaleDate);
+
+        Assert.Equal("CA:gst-mb-services", service.CodeId);
+        Assert.Equal("ca-cra", service.OwedToAgencyId);
+        Assert.Equal(5m, SalesTaxTestRules.PercentOf(Rules, "gst-mb-services", SaleDate));
+        Assert.Equal("CA:gst-rst-mb", goods.CodeId);
+    }
+
+    // SK PST-46 Sections C and F: services not on the taxable list carry no PST, and management consulting is a non-taxable service.
+    [Fact]
+    public void SaskatchewanConsultingService_TakesGstOnly_AndGoodsKeepPst()
+    {
+        TaxChoice service = SalesTaxTestRules.KindSale("CA", "Saskatchewan", ["ca-cra", "ca-sk"], "Canada", "Saskatchewan", null, SaleDate, isService: true);
+        TaxChoice goods = SalesTaxTestRules.KindSale("CA", "Saskatchewan", ["ca-cra", "ca-sk"], "Canada", "Saskatchewan", null, SaleDate);
+
+        Assert.Equal("CA:gst-sk-services", service.CodeId);
+        Assert.Equal(5m, SalesTaxTestRules.PercentOf(Rules, "gst-sk-services", SaleDate));
+        Assert.Equal("CA:gst-pst-sk", goods.CodeId);
+    }
+
+    [Theory]
+    [InlineData("MB")]
+    [InlineData("SK")]
+    [InlineData("BC")]
+    public void PstProvince_HasOneServicesDefault_WithGstAlone(string region)
+    {
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.IsDefault && c.ForSales && c.Region == region && c.Supply == TaxCodeRule.Services);
+
+        Assert.Equal(["ca-gst"], code.Parts.Select(p => p.PartId));
+    }
+
+    // MB RST 030 Section 4 lists legal, accounting, engineering and repair services as taxable at 7%; SK PST-46 Section I lists them at 6%; BC PST 106 and PST 301 tax legal services and services to goods at 7%.
+    [Theory]
+    [InlineData("gst-rst-mb-services", "MB", "ca-rst-mb", "ca-mb", "7.00", "12")]
+    [InlineData("gst-pst-sk-services", "SK", "ca-pst-sk", "ca-sk", "6.00", "11")]
+    [InlineData("gst-pst-bc-legal-repairs", "BC", "ca-pst-bc", "ca-bc", "7.00", "12")]
+    public void TaxableServicesCode_IsPickedByTheOwner_AndKeepsProvincialTax(string codeId, string region, string partId, string agencyId, string tax, string percent)
+    {
+        TaxCodeRule code = Rules.Code(codeId)!;
+        var parts = Parts(codeId, 100.00m, region);
+
+        Assert.Equal(region, code.Region);
+        Assert.False(code.IsDefault);
+        Assert.Null(code.ProductKind);
+        Assert.Equal(("ca-gst", "ca-cra", 5.00m), parts.Single(p => p.PartId == "ca-gst"));
+        Assert.Equal((partId, agencyId, decimal.Parse(tax, CultureInfo.InvariantCulture)), parts.Single(p => p.PartId == partId));
+        Assert.Equal(decimal.Parse(percent, CultureInfo.InvariantCulture), SalesTaxTestRules.PercentOf(Rules, codeId, SaleDate));
+    }
+
+    // MB RST 030 Section 4 (short-term accommodation, telecommunications, cloud computing and streaming); SK PST-47 (lodging under 30 days), PST-7 (software and computer services) and PST-8 (telecommunications).
+    [Theory]
+    [InlineData("Manitoba", "ca-mb", "accommodation", "CA:gst-rst-mb-accommodation", "12")]
+    [InlineData("Manitoba", "ca-mb", "digitalServices", "CA:gst-rst-mb-digital", "12")]
+    [InlineData("Saskatchewan", "ca-sk", "accommodation", "CA:gst-pst-sk-accommodation", "11")]
+    [InlineData("Saskatchewan", "ca-sk", "digitalServices", "CA:gst-pst-sk-digital", "11")]
+    public void PrairieTaxableServiceKind_SoldAsAService_KeepsProvincialTax(string province, string pstAgency, string kind, string codeId, string percent)
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("CA", province, ["ca-cra", pstAgency], "Canada", province, kind, SaleDate, isService: true);
+
+        Assert.Equal(codeId, choice.CodeId);
+        Assert.Equal(decimal.Parse(percent, CultureInfo.InvariantCulture), SalesTaxTestRules.PercentOf(Rules, codeId[3..], SaleDate));
+    }
+
+    // BC Accommodation page: 8% PST on short-term accommodation, so a room sold as a service carries GST and PST, 13% in all.
+    [Fact]
+    public void BcAccommodation_SoldAsAService_TakesGstAndEightPercentPst()
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("CA", "British Columbia", ["ca-cra", "ca-bc"], "Canada", "British Columbia", "accommodation", SaleDate, isService: true);
+
+        Assert.Equal("CA:gst-pst-bc-accommodation", choice.CodeId);
+        Assert.Equal(13m, SalesTaxTestRules.PercentOf(Rules, "gst-pst-bc-accommodation", SaleDate));
+    }
+
+    // BC Accommodation page, Example 1: a $200 room bears $16 PST at 8% and $6 MRDT at 3%; outside Vancouver's Major Events MRDT the GST is 5% of the room price.
+    [Fact]
+    public void BcAccommodation_WithMrdt_OwnerPickedCodes()
+    {
+        var three = Parts("gst-pst-mrdt-3-bc-accommodation", 200.00m, "BC");
+
+        Assert.Equal(("ca-gst", "ca-cra", 10.00m), three.Single(p => p.PartId == "ca-gst"));
+        Assert.Equal(("ca-pst-bc-accommodation", "ca-bc", 16.00m), three.Single(p => p.PartId == "ca-pst-bc-accommodation"));
+        Assert.Equal(("ca-mrdt-bc-3", "ca-bc", 6.00m), three.Single(p => p.PartId == "ca-mrdt-bc-3"));
+        Assert.Equal(16m, SalesTaxTestRules.PercentOf(Rules, "gst-pst-mrdt-3-bc-accommodation", SaleDate));
+        Assert.Equal(15m, SalesTaxTestRules.PercentOf(Rules, "gst-pst-mrdt-2-bc-accommodation", SaleDate));
+        Assert.All(new[] { "gst-pst-mrdt-2-bc-accommodation", "gst-pst-mrdt-3-bc-accommodation" }, id =>
+        {
+            Assert.False(Rules.Code(id)!.IsDefault);
+            Assert.Null(Rules.Code(id)!.ProductKind);
+        });
+    }
+
+    // BC food and beverage and retail liquor sellers page: 10% PST on liquor, so $10 of liquor bears $1.00 PST and $0.50 GST.
+    [Fact]
+    public void BcLiquor_TakesGstAndTenPercentPst()
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("CA", "British Columbia", ["ca-cra", "ca-bc"], "Canada", "British Columbia", "alcohol", SaleDate);
+        var parts = Parts("gst-pst-bc-liquor", 10.00m, "BC");
+
+        Assert.Equal("CA:gst-pst-bc-liquor", choice.CodeId);
+        Assert.Equal(("ca-pst-bc-liquor", "ca-bc", 1.00m), parts.Single(p => p.PartId == "ca-pst-bc-liquor"));
+        Assert.Equal(15m, SalesTaxTestRules.PercentOf(Rules, "gst-pst-bc-liquor", SaleDate));
+    }
+
+    // SK LCT-1: liquor bears the 10% Liquor Consumption Tax on the price before GST instead of PST, filed with the Ministry of Finance.
+    [Fact]
+    public void SaskatchewanLiquor_TakesGstAndLiquorConsumptionTax()
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("CA", "Saskatchewan", ["ca-cra", "ca-sk"], "Canada", "Saskatchewan", "alcohol", SaleDate);
+        var parts = Parts("gst-lct-sk-liquor", 100.00m, "SK");
+
+        Assert.Equal("CA:gst-lct-sk-liquor", choice.CodeId);
+        Assert.Equal(("ca-gst", "ca-cra", 5.00m), parts.Single(p => p.PartId == "ca-gst"));
+        Assert.Equal(("ca-lct-sk", "ca-sk", 10.00m), parts.Single(p => p.PartId == "ca-lct-sk"));
+        Assert.DoesNotContain(parts, p => p.PartId == "ca-pst-sk");
+        Assert.Equal(15m, SalesTaxTestRules.PercentOf(Rules, "gst-lct-sk-liquor", SaleDate));
+    }
+
+    // Archived Saskatchewan Finance rates page: LCT 10% effective April 2, 2002. BC Provincial Sales Tax Act in force April 1, 2013: accommodation 8% (s. 122), MRDT up to 3% (s. 123), liquor 10% (s. 34).
+    [Fact]
+    public void AccommodationAndLiquorRateStartDates()
+    {
+        Assert.Null(Rules.Part("ca-lct-sk")!.PercentOn(new DateTime(2002, 4, 1)));
+        Assert.Equal(10m, Rules.Part("ca-lct-sk")!.PercentOn(new DateTime(2002, 4, 2)));
+        Assert.Equal(8m, Rules.Part("ca-pst-bc-accommodation")!.PercentOn(new DateTime(2013, 4, 1)));
+        Assert.Equal(3m, Rules.Part("ca-mrdt-bc-3")!.PercentOn(new DateTime(2013, 4, 1)));
+        Assert.Equal(10m, Rules.Part("ca-pst-bc-liquor")!.PercentOn(new DateTime(2013, 4, 1)));
+    }
 }
