@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "TW",
   "name": "Taiwan",
-  "revision": 1,
+  "revision": 2,
   "currency": "TWD",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -18,7 +18,8 @@
         { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 15 },
         { "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 15 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular" ],
+      "movesOffWeekends": true
     }
   ],
   "parts": [
@@ -67,6 +68,7 @@
     { "agencyId": "tw-nta", "amount": 600000, "currency": "TWD", "basis": "calendarYear", "text": "A seller abroad registers for Taiwan business tax once its annual sales of electronic services to individuals in Taiwan pass NT$600,000." }
   ],
   "sources": [
+    { "title": "Administrative Procedure Act art. 48(4) (a period ending on a Saturday, Sunday or holiday ends on the next working day)", "edition": "Read 2026-12-25", "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=A0030055&flno=48", "file": "TW/apa-art-48.html" },
     { "title": "Value-added and Non-value-added Business Tax Act (English)", "edition": "Amended 2025-05-28", "url": "https://law.moj.gov.tw/ENG/LawClass/LawAll.aspx?pcode=G0340080", "file": "TW/TW-business-tax-act-en.html" },
     { "title": "加值型及非加值型營業稅法 (Chinese, prevails)", "edition": "Read 2026-12-21", "url": "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340080", "file": "TW/TW-business-tax-act-zh.html" },
     { "title": "NTBT: Offshore Electronic Service Suppliers Must Register and File Business Tax", "edition": "2026-12-01", "url": "https://www.ntbt.gov.tw/English/singlehtml/745d73afa03148fea8b721bb9403238e?cntId=b18b29e50f8542a4a98a48377ea1b1a5", "file": "TW/TW-NTBT-offshore-notice-2026-12-01.html" },

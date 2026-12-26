@@ -30,3 +30,7 @@ Fetched 2026-12-21.
 - Zero-rated: exports, going concern, land transactions between registered persons, services to overseas buyers, services performed outside NZ: IR375 p.8 and p.38-39; Zero-rated supplies page. Services supplied to non-residents but received in NZ are 15%.
 - Imported services reverse charge, 15% on price, applies when taxable use is under 95%: Special supplies page.
 - Prices to consumers include GST: Commerce Commission fact sheet ("quotes or estimates should be inclusive of GST"), MBIE obligations page ("if the price tag includes GST").
+
+Added 2026-12-25:
+
+- ird-when-to-pay.html | Inland Revenue: when to pay (a due date on a weekend or public holiday moves to the next working day) | Read 2026-12-25 | https://www.ird.govt.nz/managing-my-tax/make-a-payment/when-to-pay (read online 2026-12-25, not saved: no download access from that session)

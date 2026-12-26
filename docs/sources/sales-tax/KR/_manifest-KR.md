@@ -33,3 +33,7 @@ The Korean current text (law.go.kr pages are JavaScript only). The English decre
 | law-go-kr-vat-enforcement-decree-art-109-111-114.txt | Enforcement Decree, Korean text, articles 109, 111, 114; the Art. 111(2) table is from the page's image alt text (read through Chrome) | In force 2026-04-01, Presidential Decree No. 36133 | https://www.law.go.kr/법령/부가가치세법시행령/제111조 |
 
 The Art. 111(2) table in the Korean text (retail, food service 15; manufacturing, farming 20; accommodation 25; construction, transport, information 30; finance, professional, property 40; other services 30) is the current one. The English decree translations lag it. Decree No. 31447 addenda Art. 17 (in lawgo-266375.txt) applies the amended Art. 111(2) to supplies from 1 Jul 2021.
+
+Added 2026-12-25:
+
+- nts-tax-calendar.html | NTS tax calendar, citing Framework Act on National Taxes art. 5 (a deadline on a Saturday or public holiday moves to the next day) | Read 2026-12-25 | https://www.nts.go.kr/nts/ad/taxSchdul/selectList.do (read online 2026-12-25, not saved: no download access from that session)

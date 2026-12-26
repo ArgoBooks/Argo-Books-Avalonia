@@ -27,3 +27,7 @@ The ACCC price display page (https://www.accc.gov.au/consumers/pricing/price-dis
 
 - **GST 10% from 2000-07-01:** the date is the Act's commencement (s1-2(1)). The rate in s9-70 has not changed in any compilation; no saved source announces a change.
 - **Annual return due 31 October:** s151-45(1)(a) ties it to the income tax return date, which the 2026 instrument sets at 31 October for the 2026 year. The instrument for the 2027 year is not made yet; the file assumes the same date. A business not required to lodge an income tax return has 28 February instead (s151-45(1)(b)), which the due rule shape cannot tell apart.
+
+Added 2026-12-25:
+
+- ato-weekends-public-holidays.html | ATO: lodgment and payment dates on weekends or public holidays (lodge and pay by the next business day) | Read 2026-12-25 | https://www.ato.gov.au/tax-and-super-professionals/for-tax-professionals/prepare-and-lodge/registered-agent-lodgment-program/lodgment-and-payment-dates-on-weekends-or-public-holidays (read online 2026-12-25, not saved: no download access from that session)

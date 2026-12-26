@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "AU",
   "name": "Australia",
-  "revision": 1,
+  "revision": 2,
   "currency": "AUD",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -20,7 +20,8 @@
         { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 28, "exceptions": [ { "periodEndMonth": 12, "months": 2, "day": 28 } ] },
         { "frequency": "Yearly", "rule": "endOfMonth", "months": 4 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular" ],
+      "movesOffWeekends": true
     }
   ],
   "parts": [
@@ -66,6 +67,7 @@
     { "agencyId": "au-ato", "amount": 75000, "currency": "AUD", "basis": "previous12Months", "text": "Register for GST once your GST turnover reaches A$75,000 over this month and the 11 months before it, or is likely to over this month and the next 11 (A$150,000 for a non-profit body)." }
   ],
   "sources": [
+    { "title": "ATO: lodgment and payment dates on weekends or public holidays (lodge and pay by the next business day)", "edition": "Read 2026-12-25", "url": "https://www.ato.gov.au/tax-and-super-professionals/for-tax-professionals/prepare-and-lodge/registered-agent-lodgment-program/lodgment-and-payment-dates-on-weekends-or-public-holidays", "file": "AU/ato-weekends-public-holidays.html" },
     { "title": "A New Tax System (Goods and Services Tax) Act 1999, Volume 1", "edition": "Compilation No. 96, 1 January 2026", "url": "https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/pdf/1", "file": "AU/GST-Act-1999-compilation-2026-01-01-vol1.pdf" },
     { "title": "A New Tax System (Goods and Services Tax) Act 1999, Volume 2", "edition": "Compilation No. 96, 1 January 2026", "url": "https://www.legislation.gov.au/C2004A00446/2026-01-01/2026-01-01/text/original/pdf/2", "file": "AU/GST-Act-1999-compilation-2026-01-01-vol2.pdf" },
     { "title": "A New Tax System (Goods and Services Tax) Regulations 2019", "edition": "Compilation No. 6, 4 December 2026", "url": "https://www.legislation.gov.au/F2019L00417/2026-12-04/2026-12-04/text/original/pdf", "file": "AU/GST-Regulations-2019-compilation-2026-12-04.pdf" },

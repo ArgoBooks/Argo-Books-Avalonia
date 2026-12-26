@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "NZ",
   "name": "New Zealand",
-  "revision": 1,
+  "revision": 2,
   "currency": "NZD",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -20,7 +20,8 @@
         { "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 28, "exceptions": [ { "periodEndMonth": 11, "months": 2, "day": 15 }, { "periodEndMonth": 3, "months": 2, "day": 7 } ] },
         { "frequency": "HalfYearly", "rule": "dayOfMonth", "months": 1, "day": 28, "exceptions": [ { "periodEndMonth": 11, "months": 2, "day": 15 }, { "periodEndMonth": 3, "months": 2, "day": 7 } ] }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular" ],
+      "movesOffWeekends": true
     }
   ],
   "parts": [
@@ -60,6 +61,7 @@
     { "agencyId": "nz-ird", "amount": 60000, "currency": "NZD", "basis": "previous12Months", "text": "Inland Revenue asks sellers to register for GST once sales pass NZ$60,000 in the last 12 months or are expected to in the next 12, and overseas sellers count their sales to New Zealand customers." }
   ],
   "sources": [
+    { "title": "Inland Revenue: when to pay (a due date on a weekend or public holiday moves to the next working day)", "edition": "Read 2026-12-25", "url": "https://www.ird.govt.nz/managing-my-tax/make-a-payment/when-to-pay", "file": "NZ/ird-when-to-pay.html" },
     { "title": "GST guide, Working with GST (IR375)", "edition": "March 2026", "url": "https://www.ird.govt.nz/-/media/project/ir/home/documents/forms-and-guides/ir300---ir399/ir375/ir375.pdf?modified=20260331214047", "file": "ir375-2026-03.pdf" },
     { "title": "What GST is", "edition": "Last updated 01 Apr 2026", "url": "https://www.ird.govt.nz/gst/what-gst-is", "file": "gst_what-gst-is.html" },
     { "title": "Registering for GST", "edition": "Last updated 13 Feb 2025", "url": "https://www.ird.govt.nz/gst/registering-for-gst", "file": "gst_registering-for-gst.html" },

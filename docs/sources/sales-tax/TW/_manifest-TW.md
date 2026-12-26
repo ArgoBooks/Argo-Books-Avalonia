@@ -9,3 +9,7 @@
 | rules-G0340081-*.html, rules-G0340087-*.html | Enforcement Rules, Tax Registration Rules (read, no figure used) | read 2026-12-21 | law.moj.gov.tw pcode G0340081, G0340087 |
 
 Notes: Act Art. 10 gives only a 5% to 10% range, the Executive Yuan sets the rate; the 5% is confirmed by the NTBT example (NT$36.75m sold, NT$1.75m tax = 5/105).
+
+Added 2026-12-25:
+
+- apa-art-48.html | Administrative Procedure Act art. 48(4) (a period ending on a Saturday, Sunday or holiday ends on the next working day) | Read 2026-12-25 | https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=A0030055&flno=48 (read online 2026-12-25, not saved: no download access from that session)

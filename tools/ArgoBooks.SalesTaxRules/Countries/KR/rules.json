@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "KR",
   "name": "South Korea",
-  "revision": 1,
+  "revision": 2,
   "currency": "KRW",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -19,7 +19,8 @@
         { "frequency": "Quarterly", "rule": "daysAfterEnd", "months": 0, "days": 25 },
         { "frequency": "Yearly", "rule": "daysAfterEnd", "months": 0, "days": 25 }
       ],
-      "filingMethods": [ "regular", "simplified" ]
+      "filingMethods": [ "regular", "simplified" ],
+      "movesOffWeekends": true
     }
   ],
   "parts": [
@@ -79,6 +80,7 @@
   ],
   "thresholds": [],
   "sources": [
+    { "title": "NTS tax calendar, citing Framework Act on National Taxes art. 5 (a deadline on a Saturday or public holiday moves to the next day)", "edition": "Read 2026-12-25", "url": "https://www.nts.go.kr/nts/ad/taxSchdul/selectList.do", "file": "KR/nts-tax-calendar.html" },
     { "title": "Value-Added Tax Act (Korean text, law.go.kr), articles 5, 30, 48, 49, 61 to 69", "edition": "In force 2026-01-02, Act No. 21065", "url": "https://www.law.go.kr/법령/부가가치세법", "file": "KR/law-go-kr-vat-act-art-5-30-48-49-61-69.txt" },
     { "title": "Enforcement Decree of the Value-Added Tax Act (Korean text, law.go.kr), articles 109, 111, 114", "edition": "In force 2026-04-01, Presidential Decree No. 36133", "url": "https://www.law.go.kr/법령/부가가치세법시행령/제111조", "file": "KR/law-go-kr-vat-enforcement-decree-art-109-111-114.txt" },
     { "title": "Value-Added Tax Act (English, law.go.kr)", "edition": "Act No. 19931, in force 2024-01-01", "url": "https://www.law.go.kr/LSW/eng/engLsInfoR.do?lsiSeq=257973", "file": "KR/lawgo-257973.txt" },

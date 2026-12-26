@@ -267,21 +267,21 @@ public class AuRulesTests
         Assert.Equal(["regular"], ato.FilingMethods);
     }
 
-    [Theory(DisplayName = "GST Act s31-8(1) table: quarterly returns due 28 October, 28 February, 28 April and 28 July")]
+    [Theory(DisplayName = "GST Act s31-8(1) table: quarterly returns due 28 October, 28 February, 28 April and 28 July, or the Monday after when that is a weekend (ATO due dates page)")]
     [InlineData("2027-09-30", "2027-10-28")]
     [InlineData("2027-12-31", "2028-02-28")]
-    [InlineData("2026-12-31", "2027-02-28")]
+    [InlineData("2026-12-31", "2027-03-01")]
     [InlineData("2027-03-31", "2027-04-28")]
     [InlineData("2027-06-30", "2027-07-28")]
-    [InlineData("2024-06-30", "2024-07-28")]
+    [InlineData("2024-06-30", "2024-07-29")]
     [InlineData("2024-12-31", "2025-02-28")]
     public void DueDates_Quarterly(string periodEnd, string due)
     {
         Assert.Equal(DateTime.Parse(due), Due(SalesTaxFrequency.Quarterly, DateTime.Parse(periodEnd)));
     }
 
-    [Theory(DisplayName = "GST Act s31-10(1): monthly returns due the 21st of the next month")]
-    [InlineData("2027-01-31", "2027-02-21")]
+    [Theory(DisplayName = "GST Act s31-10(1): monthly returns due the 21st of the next month, or the Monday after when that is a weekend")]
+    [InlineData("2027-01-31", "2027-02-22")]
     [InlineData("2027-11-30", "2027-12-21")]
     [InlineData("2027-12-31", "2028-01-21")]
     [InlineData("2024-05-31", "2024-06-21")]
@@ -290,10 +290,10 @@ public class AuRulesTests
         Assert.Equal(DateTime.Parse(due), Due(SalesTaxFrequency.Monthly, DateTime.Parse(periodEnd)));
     }
 
-    [Fact(DisplayName = "GST Act s151-45(1)(a) and Lodge a Return 2026 Instrument s8(1): an annual return is due with the income tax return, 31 October")]
+    [Fact(DisplayName = "GST Act s151-45(1)(a) and Lodge a Return 2026 Instrument s8(1): an annual return is due with the income tax return, 31 October, or the Monday after when that is a weekend")]
     public void DueDates_Yearly()
     {
-        Assert.Equal(new DateTime(2027, 10, 31), Due(SalesTaxFrequency.Yearly, new DateTime(2027, 6, 30)));
+        Assert.Equal(new DateTime(2027, 11, 1), Due(SalesTaxFrequency.Yearly, new DateTime(2027, 6, 30)));
         Assert.Equal(new DateTime(2024, 10, 31), Due(SalesTaxFrequency.Yearly, new DateTime(2024, 6, 30)));
     }
 
@@ -332,7 +332,7 @@ public class AuRulesTests
     [Fact]
     public void FileDates()
     {
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         Assert.Equal(new DateTime(2027, 12, 21), Rules.ReviewBy);
         Assert.NotEmpty(Rules.Sources);
     }
