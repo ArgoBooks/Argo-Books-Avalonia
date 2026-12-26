@@ -76,11 +76,11 @@ public class ReportsPageCustomerTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void Statement_OnTheChartsTab_NextIsNotBlocked()
+    public void Statement_InTheChartPicker_NextIsNotBlocked()
     {
         OnStep1(ReportTemplateFactory.TemplateNames.CustomerStatement, vm =>
         {
-            vm.Step1TabIndex = 1;
+            vm.IsChartPickerOpen = true;
             vm.GoToNextStepCommand.Execute(null);
 
             Assert.Equal(2, vm.CurrentStep);

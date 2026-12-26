@@ -69,28 +69,29 @@ public class ReportsPageAccountingTableTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void EveryAccountingTemplateCard_OpensABuiltInReport()
+    public void EveryTemplateRow_OpensABuiltInReport()
     {
         InDesigner(vm =>
         {
-            foreach (var option in vm.AccountingTemplateOptions)
-            {
-                Assert.True(ReportTemplateFactory.IsBuiltInTemplate(option.TemplateName), option.TemplateName);
-                Assert.Single(ReportTemplateFactory.CreateFromTemplate(option.TemplateName).Elements.OfType<AccountingTableReportElement>());
-            }
+            foreach (var row in TemplateRows(vm))
+                Assert.True(ReportTemplateFactory.IsBuiltInTemplate(row.TemplateName!), row.TemplateName);
         });
     }
 
     [Fact]
-    public void EveryAccountingReportType_HasATemplateCard()
+    public void EveryAccountingReportType_HasATemplateRow()
     {
         InDesigner(vm =>
         {
-            var offered = vm.AccountingTemplateOptions
-                .Select(o => ReportTemplateFactory.CreateFromTemplate(o.TemplateName).Elements.OfType<AccountingTableReportElement>().Single().ReportType)
+            var offered = TemplateRows(vm)
+                .SelectMany(r => ReportTemplateFactory.CreateFromTemplate(r.TemplateName!).Elements.OfType<AccountingTableReportElement>())
+                .Select(t => t.ReportType)
                 .ToHashSet();
 
             Assert.Empty(Enum.GetValues<AccountingReportType>().Where(t => !offered.Contains(t)));
         });
     }
+
+    private static IEnumerable<ReportListItem> TemplateRows(ReportsPageViewModel vm) =>
+        vm.ReportSections.Where(s => !s.IsFavorites).SelectMany(s => s.Items).Where(r => r.Kind == ReportListItemKind.Template);
 }

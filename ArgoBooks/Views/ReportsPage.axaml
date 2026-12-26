@@ -10,6 +10,7 @@
              xmlns:local="using:ArgoBooks"
              xmlns:loc="using:ArgoBooks.Localization"
              xmlns:icons="using:ArgoBooks"
+             xmlns:behaviors="using:ArgoBooks.Behaviors"
              mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="900"
              x:Class="ArgoBooks.Views.ReportsPage"
              x:DataType="vm:ReportsPageViewModel">
@@ -182,323 +183,227 @@
             <!-- Step 1: Template & Settings -->
             <Grid IsVisible="{Binding IsStep1}"
                   Margin="24">
-                <!-- Settings take a share of the width, capped at their old fixed 400, so a narrow
-                     window leaves the template panel room for its tab header. -->
+                <!-- Settings take a share of the width, capped at 400, so a narrow window leaves the report list room for its search box. -->
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="3*" />
                     <ColumnDefinition Width="2*" MaxWidth="400" />
                 </Grid.ColumnDefinitions>
-                <!-- Left: Templates with Tab Navigation -->
+                <!-- Left: Report list, or the chart picker -->
                 <Border Grid.Column="0"
                         Background="{DynamicResource SurfaceBrush}"
                         CornerRadius="12"
                         BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="1"
                         Margin="0,0,24,0">
+                    <Border.Styles>
+                        <Style Selector="Button.report-row">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="CornerRadius" Value="6" />
+                            <Setter Property="Padding" Value="12,6" />
+                            <Setter Property="MinHeight" Value="40" />
+                            <Setter Property="HorizontalAlignment" Value="Stretch" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                            <Setter Property="Cursor" Value="Hand" />
+                        </Style>
+                        <Style Selector="Button.report-row /template/ ContentPresenter#PART_ContentPresenter">
+                            <Setter Property="Background" Value="Transparent" />
+                        </Style>
+                        <Style Selector="Button.report-row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                        </Style>
+                        <Style Selector="Button.report-row.selected /template/ ContentPresenter#PART_ContentPresenter">
+                            <Setter Property="Background" Value="{DynamicResource TableRowSelectedBrush}" />
+                        </Style>
+                        <!-- The row's own hover is SurfaceHoverBrush, so its small buttons hover a shade darker to stand out. -->
+                        <Style Selector="Button.report-row Button.icon-button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                            <Setter Property="Background" Value="{DynamicResource SurfacePressedBrush}" />
+                        </Style>
+                        <Style Selector="Button.icon-button PathIcon.favorite">
+                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                        </Style>
+                    </Border.Styles>
                     <Grid RowDefinitions="Auto,*">
-                            <!-- Tab Navigation. Send to Accountant sits with it rather than at the foot of the template list, where it was only reachable by scrolling past every template on one of the two tabs. -->
+                            <!-- Header: title and search, or the way back from the chart picker -->
                             <Border Grid.Row="0"
+                                    Padding="24,12"
                                     BorderBrush="{DynamicResource BorderBrush}"
                                     BorderThickness="0,0,0,1">
-                                <Grid x:Name="Step1TabHeader" ColumnDefinitions="*,Auto,Auto">
-                                    <TabControl Grid.Column="0"
-                                                SelectedIndex="{Binding Step1TabIndex}"
-                                                Margin="0"
-                                                Classes="page-tabs">
-                                        <TabItem Header="{loc:Loc 'Templates'}" />
-                                        <TabItem Header="{loc:Loc 'Custom'}" />
-                                    </TabControl>
+                                <Panel>
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          IsVisible="{Binding !IsChartPickerOpen}">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{loc:Loc 'Reports'}"
+                                                   FontSize="18"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <Border Grid.Column="1"
+                                                Background="{DynamicResource SurfaceAltBrush}"
+                                                CornerRadius="6"
+                                                Width="240"
+                                                MinHeight="34"
+                                                Margin="16,0,0,0"
+                                                behaviors:FocusOnClickBehavior.FocusTextBoxOnClick="True">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                                                <PathIcon Grid.Column="0"
+                                                          Data="{x:Static icons:Icons.Search}"
+                                                          Width="14" Height="14"
+                                                          Foreground="{DynamicResource TextTertiaryBrush}"
+                                                          Margin="10,0,6,0" />
+                                                <TextBox Grid.Column="1"
+                                                         Classes="search-input"
+                                                         MinWidth="0"
+                                                         Text="{Binding ReportSearchText, Mode=TwoWay}"
+                                                         PlaceholderText="{loc:Loc 'Search reports...'}"
+                                                         VerticalAlignment="Center"
+                                                         MaxLength="100" />
+                                                <Button Grid.Column="2"
+                                                        Classes="icon-button"
+                                                        Width="24" Height="24"
+                                                        Margin="0,0,6,0"
+                                                        IsVisible="{Binding ReportSearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                        Command="{Binding ClearReportSearchCommand}"
+                                                        ToolTip.Tip="{loc:Loc Clear}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Close}"
+                                                              Width="12" Height="12" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
 
-                                    <Button Grid.Column="1"
-                                            Classes="secondary-button"
+                                    <Button Classes="link-button"
+                                            HorizontalAlignment="Left"
                                             VerticalAlignment="Center"
-                                            Margin="12,0,0,0"
-                                            Padding="12,6"
-                                            MinHeight="0"
-                                            IsVisible="{Binding ShowTaxSummary}"
-                                            Command="{Binding OpenTaxSummaryCommand}"
-                                            ToolTip.Tip="{loc:Loc 'Your income and expenses on the lines of your tax form'}">
+                                            MinHeight="34"
+                                            IsVisible="{Binding IsChartPickerOpen}"
+                                            Command="{Binding CloseChartPickerCommand}">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <PathIcon Data="{x:Static local:Icons.DocumentText}" Width="14" Height="14" />
-                                            <TextBlock x:Name="TaxSummaryText" Text="{loc:Loc 'Tax Return Summary'}" VerticalAlignment="Center" />
+                                            <PathIcon Data="{x:Static icons:Icons.ArrowBack}" Width="16" Height="16" />
+                                            <TextBlock Text="{loc:Loc 'All reports'}" FontSize="14" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
-
-                                    <Button Grid.Column="2"
-                                            Classes="secondary-button"
-                                            VerticalAlignment="Center"
-                                            Margin="12,0,16,0"
-                                            Padding="12,6"
-                                            MinHeight="0"
-                                            Command="{Binding OpenSendToAccountantCommand}"
-                                            ToolTip.Tip="{loc:Loc 'Send your statements, transactions and receipts to your accountant'}">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <PathIcon Data="{x:Static local:Icons.Send}" Width="14" Height="14" />
-                                            <TextBlock x:Name="SendToAccountantText" Text="{loc:Loc 'Send to Accountant'}" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                    </Button>
-                                </Grid>
+                                </Panel>
                             </Border>
 
-                            <!-- Tab Content (Scrollable) -->
                             <ScrollViewer Grid.Row="1"
                                           VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Disabled">
-                                <Panel Margin="24">
-                                    <!-- Templates Tab Content -->
-                                    <StackPanel Spacing="16" IsVisible="{Binding IsTemplatesTabSelected}">
-
-                                    <!-- Visual / Analytical Section Header -->
-                                    <TextBlock Text="{loc:Loc 'Visual / Analytical'}"
-                                               FontSize="14"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextPrimaryBrush}"
-                                               HorizontalAlignment="Center"
-                                               Margin="0,0,0,4" />
-
-                                    <!-- Built-in Templates Grid (responsive) -->
-                                    <ItemsControl ItemsSource="{Binding ReportTemplateOptions}"
-                                                  HorizontalAlignment="Center">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel Orientation="Horizontal" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Button Margin="0,0,12,12"
-                                                        Padding="20,24"
-                                                        CornerRadius="8"
-                                                        Width="200"
-                                                        HorizontalContentAlignment="Center"
-                                                        Command="{Binding $parent[ItemsControl].((vm:ReportsPageViewModel)DataContext).SelectTemplateCommand}"
-                                                        CommandParameter="{Binding TemplateName}"
-                                                        Classes.selected="{Binding IsSelected}">
-                                                    <Button.Styles>
-                                                        <Style Selector="Button">
-                                                            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-                                                            <Setter Property="BorderThickness" Value="2" />
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-                                                        </Style>
-                                                        <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter">
-                                                            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-                                                        </Style>
-                                                        <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                                                            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
-                                                        </Style>
-                                                        <Style Selector="Button.selected">
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                        </Style>
-                                                        <Style Selector="Button.selected /template/ ContentPresenter#PART_ContentPresenter">
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                        </Style>
-                                                        <Style Selector="Button.selected:pointerover">
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                        </Style>
-                                                        <Style Selector="Button.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                                                            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                        </Style>
-                                                    </Button.Styles>
-                                                    <StackPanel Spacing="8" HorizontalAlignment="Center">
-                                                        <Border Background="{Binding IconBackground}"
-                                                                CornerRadius="12"
-                                                                Padding="12"
-                                                                HorizontalAlignment="Center">
-                                                            <PathIcon Data="{Binding IconData}"
-                                                                      Width="28" Height="28"
-                                                                      Foreground="{Binding IconForeground}" />
-                                                        </Border>
-                                                        <TextBlock Text="{Binding DisplayName, Converter={StaticResource TranslateConverter}}"
-                                                                   FontSize="14"
-                                                                   FontWeight="SemiBold"
-                                                                   HorizontalAlignment="Center"
-                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                        <TextBlock Text="{Binding Description, Converter={StaticResource TranslateConverter}}"
-                                                                   FontSize="12"
-                                                                   HorizontalAlignment="Center"
-                                                                   Foreground="{DynamicResource TextTertiaryBrush}"
-                                                                   TextWrapping="Wrap"
-                                                                   TextAlignment="Center"
-                                                                   MinHeight="32" />
-                                                    </StackPanel>
-                                                </Button>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-
-                                    <!-- Accounting Section Header -->
-                                    <TextBlock Text="{loc:Loc 'Accounting'}"
-                                               FontSize="14"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextPrimaryBrush}"
-                                               HorizontalAlignment="Center"
-                                               Margin="0,8,0,4" />
-
-                                    <!-- Accounting Templates Grid -->
-                                    <ItemsControl ItemsSource="{Binding AccountingTemplateOptions}"
-                                                  HorizontalAlignment="Center">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel Orientation="Horizontal" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Button Margin="0,0,12,12"
-                                                        Padding="20,24"
-                                                        CornerRadius="8"
-                                                        Width="200"
-                                                        HorizontalContentAlignment="Center"
-                                                        Command="{Binding $parent[ItemsControl].((vm:ReportsPageViewModel)DataContext).SelectTemplateCommand}"
-                                                        CommandParameter="{Binding TemplateName}"
-                                                        Classes.selected="{Binding IsSelected}">
-                                                    <Button.Styles>
-                                                        <Style Selector="Button">
-                                                            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-                                                            <Setter Property="BorderThickness" Value="2" />
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-                                                        </Style>
-                                                        <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter">
-                                                            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-                                                        </Style>
-                                                        <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                                                            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
-                                                        </Style>
-                                                        <Style Selector="Button.selected">
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                        </Style>
-                                                        <Style Selector="Button.selected /template/ ContentPresenter#PART_ContentPresenter">
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                        </Style>
-                                                        <Style Selector="Button.selected:pointerover">
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                        </Style>
-                                                        <Style Selector="Button.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                                                            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                        </Style>
-                                                    </Button.Styles>
-                                                    <StackPanel Spacing="8" HorizontalAlignment="Center">
-                                                        <Border Background="{Binding IconBackground}"
-                                                                CornerRadius="12"
-                                                                Padding="12"
-                                                                HorizontalAlignment="Center">
-                                                            <PathIcon Data="{Binding IconData}"
-                                                                      Width="28" Height="28"
-                                                                      Foreground="{Binding IconForeground}" />
-                                                        </Border>
-                                                        <TextBlock Text="{Binding DisplayName, Converter={StaticResource TranslateConverter}}"
-                                                                   FontSize="14"
-                                                                   FontWeight="SemiBold"
-                                                                   HorizontalAlignment="Center"
-                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                        <TextBlock Text="{Binding Description, Converter={StaticResource TranslateConverter}}"
-                                                                   FontSize="12"
-                                                                   HorizontalAlignment="Center"
-                                                                   Foreground="{DynamicResource TextTertiaryBrush}"
-                                                                   TextWrapping="Wrap"
-                                                                   TextAlignment="Center"
-                                                                   MinHeight="32" />
-                                                    </StackPanel>
-                                                </Button>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-
-                                    <!-- Custom Templates Section -->
-                                    <StackPanel Spacing="12" IsVisible="{Binding CustomTemplateNames.Count}">
-                                        <TextBlock Text="{loc:Loc 'Custom Templates'}"
-                                                   FontSize="14"
-                                                   FontWeight="Medium"
+                                <Panel Margin="24,16,24,24">
+                                    <!-- Report list -->
+                                    <StackPanel IsVisible="{Binding !IsChartPickerOpen}">
+                                        <TextBlock Text="{loc:Loc 'No reports match that search.'}"
+                                                   FontSize="13"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                                    HorizontalAlignment="Center"
-                                                   Margin="0,8,0,0" />
-                                        <ItemsControl ItemsSource="{Binding CustomTemplateNames}"
-                                                      HorizontalAlignment="Center">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <WrapPanel Orientation="Horizontal" />
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
+                                                   Margin="0,24,0,0"
+                                                   IsVisible="{Binding HasNoReportMatches}" />
+
+                                        <ItemsControl ItemsSource="{Binding ReportSections}">
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:CustomTemplateOption">
-                                                    <Button Margin="0,0,12,12"
-                                                            Padding="16"
-                                                            CornerRadius="8"
-                                                            Width="200"
-                                                            HorizontalContentAlignment="Stretch"
-                                                            Command="{Binding $parent[ItemsControl].((vm:ReportsPageViewModel)DataContext).SelectTemplateCommand}"
-                                                            CommandParameter="{Binding Name}"
-                                                            Classes="template-card"
-                                                            Classes.selected="{Binding IsSelected}">
-                                                        <Button.Styles>
-                                                            <Style Selector="Button.template-card">
-                                                                <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
-                                                                <Setter Property="BorderThickness" Value="2" />
-                                                                <Setter Property="BorderBrush" Value="Transparent" />
-                                                            </Style>
-                                                            <Style Selector="Button.template-card /template/ ContentPresenter#PART_ContentPresenter">
-                                                                <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
-                                                                <Setter Property="Transitions">
-                                                                    <Transitions>
-                                                                        <BrushTransition Property="Background" Duration="0:0:0.15" />
-                                                                    </Transitions>
-                                                                </Setter>
-                                                            </Style>
-                                                            <Style Selector="Button.template-card:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                                                                <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
-                                                            </Style>
-                                                            <Style Selector="Button.template-card.selected">
-                                                                <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                            </Style>
-                                                            <Style Selector="Button.template-card.selected /template/ ContentPresenter#PART_ContentPresenter">
-                                                                <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                            </Style>
-                                                            <Style Selector="Button.template-card.selected:pointerover">
-                                                                <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                            </Style>
-                                                            <Style Selector="Button.template-card.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                                                                <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
-                                                                <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                                            </Style>
-                                                            <!-- Icon button hover uses SurfacePressedBrush since the card hover is already SurfaceHoverBrush -->
-                                                            <Style Selector="Button.template-card:pointerover Button.icon-button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-                                                                <Setter Property="Background" Value="{DynamicResource SurfacePressedBrush}" />
-                                                            </Style>
-                                                        </Button.Styles>
-                                                        <Grid ColumnDefinitions="*,Auto,Auto">
-                                                            <TextBlock Grid.Column="0"
-                                                                       Text="{Binding Name}"
-                                                                       FontWeight="Medium"
+                                                <DataTemplate x:DataType="vm:ReportListSection">
+                                                    <!-- Margin rather than panel spacing, so a hidden section leaves no gap -->
+                                                    <StackPanel Margin="0,0,0,20" IsVisible="{Binding HasVisibleItems}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="12,0,0,4">
+                                                            <PathIcon Data="{x:Static icons:Icons.StarFilled}"
+                                                                      Width="14" Height="14"
+                                                                      Foreground="{DynamicResource WarningBrush}"
+                                                                      VerticalAlignment="Center"
+                                                                      IsVisible="{Binding IsFavorites}" />
+                                                            <TextBlock Text="{Binding DisplayTitle}"
+                                                                       FontSize="14"
+                                                                       FontWeight="SemiBold"
                                                                        VerticalAlignment="Center"
                                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                            <Button Grid.Column="1"
-                                                                    Classes="icon-button"
-                                                                    ToolTip.Tip="{loc:Loc 'Rename template'}"
-                                                                    Command="{Binding $parent[ItemsControl].((vm:ReportsPageViewModel)DataContext).OpenRenameTemplateCommand}"
-                                                                    CommandParameter="{Binding Name}">
-                                                                <PathIcon Data="{x:Static icons:Icons.Edit}"
-                                                                          Width="14" Height="14" />
-                                                            </Button>
-                                                            <Button Grid.Column="2"
-                                                                    Classes="icon-button danger"
-                                                                    ToolTip.Tip="{loc:Loc 'Delete template'}"
-                                                                    Command="{Binding $parent[ItemsControl].((vm:ReportsPageViewModel)DataContext).OpenDeleteTemplateCommand}"
-                                                                    CommandParameter="{Binding Name}">
-                                                                <PathIcon Data="{x:Static icons:Icons.Delete}"
-                                                                          Width="14" Height="14" />
-                                                            </Button>
-                                                        </Grid>
-                                                    </Button>
+                                                        </StackPanel>
+                                                        <ItemsControl ItemsSource="{Binding VisibleItems}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:ReportListItem">
+                                                                    <Button Classes="report-row"
+                                                                            Classes.selected="{Binding IsSelected}"
+                                                                            Command="{Binding $parent[UserControl].((vm:ReportsPageViewModel)DataContext).OpenReportCommand}"
+                                                                            CommandParameter="{Binding}">
+                                                                        <Grid ColumnDefinitions="2*,3*,Auto">
+                                                                            <StackPanel Grid.Column="0"
+                                                                                        Orientation="Horizontal"
+                                                                                        Spacing="6"
+                                                                                        Margin="0,0,16,0"
+                                                                                        VerticalAlignment="Center">
+                                                                                <PathIcon Data="{x:Static icons:Icons.Plus}"
+                                                                                          Width="12" Height="12"
+                                                                                          Foreground="{DynamicResource PrimaryBrush}"
+                                                                                          VerticalAlignment="Center"
+                                                                                          IsVisible="{Binding IsNew}" />
+                                                                                <TextBlock Text="{Binding DisplayName}"
+                                                                                           FontSize="14"
+                                                                                           FontWeight="Medium"
+                                                                                           TextTrimming="CharacterEllipsis"
+                                                                                           VerticalAlignment="Center"
+                                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                            </StackPanel>
+                                                                            <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto">
+                                                                                <TextBlock Grid.Column="0"
+                                                                                           Text="{Binding DisplayDescription}"
+                                                                                           ToolTip.Tip="{Binding DisplayDescription}"
+                                                                                           FontSize="13"
+                                                                                           TextTrimming="CharacterEllipsis"
+                                                                                           VerticalAlignment="Center"
+                                                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                                <Button Grid.Column="1"
+                                                                                        Classes="icon-button"
+                                                                                        Width="28" Height="28"
+                                                                                        IsVisible="{Binding IsSavedTemplate}"
+                                                                                        ToolTip.Tip="{loc:Loc 'Rename template'}"
+                                                                                        Command="{Binding $parent[UserControl].((vm:ReportsPageViewModel)DataContext).OpenRenameTemplateCommand}"
+                                                                                        CommandParameter="{Binding Name}">
+                                                                                    <PathIcon Data="{x:Static icons:Icons.Edit}"
+                                                                                              Width="14" Height="14" />
+                                                                                </Button>
+                                                                                <Button Grid.Column="2"
+                                                                                        Classes="icon-button danger"
+                                                                                        Width="28" Height="28"
+                                                                                        IsVisible="{Binding IsSavedTemplate}"
+                                                                                        ToolTip.Tip="{loc:Loc 'Delete template'}"
+                                                                                        Command="{Binding $parent[UserControl].((vm:ReportsPageViewModel)DataContext).OpenDeleteTemplateCommand}"
+                                                                                        CommandParameter="{Binding Name}">
+                                                                                    <PathIcon Data="{x:Static icons:Icons.Delete}"
+                                                                                              Width="14" Height="14" />
+                                                                                </Button>
+                                                                            </Grid>
+                                                                            <!-- The star keeps its width on rows that cannot be starred, so every description lines up -->
+                                                                            <Panel Grid.Column="2" Width="28" Margin="4,0,0,0">
+                                                                                <Button Classes="icon-button"
+                                                                                        Width="28" Height="28"
+                                                                                        IsVisible="{Binding CanFavorite}"
+                                                                                        ToolTip.Tip="{Binding FavoriteTooltip}"
+                                                                                        Command="{Binding $parent[UserControl].((vm:ReportsPageViewModel)DataContext).ToggleFavoriteCommand}"
+                                                                                        CommandParameter="{Binding}">
+                                                                                    <Panel>
+                                                                                        <PathIcon Data="{x:Static icons:Icons.StarOutlined}"
+                                                                                                  Width="16" Height="16"
+                                                                                                  IsVisible="{Binding !IsFavorite}" />
+                                                                                        <PathIcon Classes="favorite"
+                                                                                                  Data="{x:Static icons:Icons.StarFilled}"
+                                                                                                  Width="16" Height="16"
+                                                                                                  IsVisible="{Binding IsFavorite}" />
+                                                                                    </Panel>
+                                                                                </Button>
+                                                                            </Panel>
+                                                                        </Grid>
+                                                                    </Button>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                     </StackPanel>
-                                </StackPanel>
 
-                                <!-- Custom Charts Tab Content -->
-                                <StackPanel Spacing="16" IsVisible="{Binding IsChartsTabSelected}">
+                                    <!-- Chart picker -->
+                                    <StackPanel Spacing="16" IsVisible="{Binding IsChartPickerOpen}">
                                     <TextBlock Text="{loc:Loc 'Select charts to include in your report'}"
                                                FontSize="13"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />

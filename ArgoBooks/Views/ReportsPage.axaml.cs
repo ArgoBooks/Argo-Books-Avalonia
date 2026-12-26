@@ -36,8 +36,6 @@ public partial class ReportsPage : UserControl
     // Rubberband overscroll effect for preview
     private OverscrollHelper? _previewOverscrollHelper;
 
-    private const double SendButtonTextMinWidth = 480;
-    private const double TaxSummaryTextMinWidth = 680;
     private const double NarrowDesignerThreshold = 900;
     private bool _isNarrowDesigner;
     private bool _toolboxAutoCollapsed;
@@ -46,13 +44,6 @@ public partial class ReportsPage : UserControl
     {
         InitializeComponent();
 
-        Step1TabHeader.SizeChanged += (_, e) =>
-        {
-            if (!e.WidthChanged)
-                return;
-            SendToAccountantText.IsVisible = e.NewSize.Width >= SendButtonTextMinWidth;
-            TaxSummaryText.IsVisible = e.NewSize.Width >= TaxSummaryTextMinWidth;
-        };
         DesignerLayout.SizeChanged += OnDesignerLayoutSizeChanged;
     }
 

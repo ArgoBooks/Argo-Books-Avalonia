@@ -24,79 +24,174 @@ namespace ArgoBooks.ViewModels;
 /// </summary>
 public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
 {
-    #region Report Template Options for Step 1
+    #region Report List for Step 1
 
     /// <summary>
-    /// Template options for the Step 1 template grid.
+    /// The sections of the Step 1 report list, Favorites first. A section with no row to show hides.
     /// </summary>
-    public ObservableCollection<ReportTemplateOption> ReportTemplateOptions { get; } =
-    [
-        new(ReportTemplateFactory.TemplateNames.MonthlyRevenue, "Revenue Overview", "Summarize monthly revenue data",
-            Icons.RevenueChart, AppColors.MdBlue, AppColors.MdBlueLight),
-        new(ReportTemplateFactory.TemplateNames.FinancialOverview, "Financial Overview", "Full financial breakdown",
-            Icons.LineChart, AppColors.MdGreen, AppColors.MdGreenLight),
-        new(ReportTemplateFactory.TemplateNames.PerformanceAnalysis, "Performance Analysis", "Business performance metrics",
-            Icons.BarChart, AppColors.MdOrange, AppColors.MdOrangeLight),
-        new(ReportTemplateFactory.TemplateNames.ReturnsAnalysis, "Returns Analysis", "Analyze product returns",
-            Icons.Return, AppColors.MdRed, AppColors.MdRedLight),
-        new(ReportTemplateFactory.TemplateNames.GeographicAnalysis, "Geographic Analysis", "Sales by region",
-            Icons.MapPin, AppColors.MdPurple, AppColors.MdPurpleLight),
-        new(ReportTemplateFactory.TemplateNames.LossesAnalysis, "Losses Analysis", "Analyze losses and damages",
-            Icons.WarningCircle, AppColors.MdPink, AppColors.MdPinkLight),
-        new(ReportTemplateFactory.TemplateNames.CustomerAnalysis, "Customer Analysis", "Analyze customer trends",
-            Icons.Customers, AppColors.MdCyan, AppColors.MdCyanLight),
-        new(ReportTemplateFactory.TemplateNames.ExpenseBreakdown, "Expense Breakdown", "Analyze spending patterns",
-            Icons.DollarSign, AppColors.MdDeepOrange, AppColors.MdDeepOrangeLight),
-        new(ReportTemplateFactory.TemplateNames.Custom, "Blank Template", "Start from scratch",
-            Icons.Plus, AppColors.MdGray, AppColors.ReportBackground)
-    ];
+    public ObservableCollection<ReportListSection> ReportSections { get; } = [];
+
+    private readonly ReportListSection _favoritesSection = new(ReportSectionTitles.Favorites, isFavorites: true);
+    private readonly ReportListSection _customSection = new(ReportSectionTitles.YourCustomReports);
+    private readonly ReportListItem _blankReportRow = new(ReportListItemKind.Template, ReportTemplateFactory.TemplateNames.Custom, "New blank report", "Start from scratch", ReportTemplateFactory.TemplateNames.Custom, isNew: true);
+    private readonly ReportListItem _chartReportRow = new(ReportListItemKind.ChartPicker, "charts", "New report from charts", "Select charts to include in your report", isNew: true);
+
+    /// <summary>The keys of the starred rows, in the order they were starred.</summary>
+    private List<string> _favoriteKeys = [];
+
+    [ObservableProperty]
+    private string _reportSearchText = string.Empty;
+
+    [ObservableProperty]
+    private bool _hasNoReportMatches;
+
+    partial void OnReportSearchTextChanged(string value) => RefreshReportList();
+
+    [RelayCommand]
+    private void ClearReportSearch() => ReportSearchText = string.Empty;
+
+    private IEnumerable<ReportListItem> AllReportRows => ReportSections.Where(s => !s.IsFavorites).SelectMany(s => s.Items);
+
+    private void BuildReportSections()
+    {
+        ReportSections.Add(_favoritesSection);
+        ReportSections.Add(new ReportListSection(ReportSectionTitles.BusinessOverview,
+        [
+            Report(ReportTemplateFactory.TemplateNames.IncomeStatement, "Income Statement", "Shows if your business made or lost money"),
+            Report(ReportTemplateFactory.TemplateNames.BalanceSheet, "Balance Sheet", "Snapshot of what you own and owe"),
+            Report(ReportTemplateFactory.TemplateNames.CashFlowStatement, "Cash Flow", "Where your cash came from and went"),
+            Report(ReportTemplateFactory.TemplateNames.FinancialOverview, "Financial Overview", "Full financial breakdown"),
+            Report(ReportTemplateFactory.TemplateNames.PerformanceAnalysis, "Performance Analysis", "Business performance metrics")
+        ]));
+        ReportSections.Add(new ReportListSection(ReportSectionTitles.WhoOwesYou,
+        [
+            Report(ReportTemplateFactory.TemplateNames.ARaging, "AR Aging", "Who owes you and for how long"),
+            Report(ReportTemplateFactory.TemplateNames.OpenInvoices, "Open Invoices", "Every invoice still waiting to be paid"),
+            Report(ReportTemplateFactory.TemplateNames.CustomerStatement, "Customer Statement", "What one customer owes you")
+        ]));
+        ReportSections.Add(new ReportListSection(ReportSectionTitles.SalesAndCustomers,
+        [
+            Report(ReportTemplateFactory.TemplateNames.MonthlyRevenue, "Revenue Overview", "Summarize monthly revenue data"),
+            Report(ReportTemplateFactory.TemplateNames.SalesByCustomer, "Sales by Customer", "How much each customer bought"),
+            Report(ReportTemplateFactory.TemplateNames.ProductSales, "Sales by Product", "Units and revenue per product"),
+            Report(ReportTemplateFactory.TemplateNames.CustomerAnalysis, "Customer Analysis", "Analyze customer trends"),
+            Report(ReportTemplateFactory.TemplateNames.GeographicAnalysis, "Geographic Analysis", "Sales by region"),
+            Report(ReportTemplateFactory.TemplateNames.ReturnsAnalysis, "Returns Analysis", "Analyze product returns")
+        ]));
+        ReportSections.Add(new ReportListSection(ReportSectionTitles.WhatYouOwe,
+        [
+            Report(ReportTemplateFactory.TemplateNames.APaging, "AP Aging", "Which bills you owe and how overdue"),
+            Report(ReportTemplateFactory.TemplateNames.UnpaidBills, "Unpaid Bills", "Every bill you still have to pay")
+        ]));
+        ReportSections.Add(new ReportListSection(ReportSectionTitles.Expenses,
+        [
+            Report(ReportTemplateFactory.TemplateNames.ExpenseBreakdown, "Expense Breakdown", "Analyze spending patterns"),
+            Report(ReportTemplateFactory.TemplateNames.ExpensesBySupplier, "Expenses by Supplier", "How much you spent with each supplier"),
+            Report(ReportTemplateFactory.TemplateNames.LossesAnalysis, "Losses Analysis", "Analyze losses and damages")
+        ]));
+        ReportSections.Add(new ReportListSection(ReportSectionTitles.WhatYouOwn,
+        [
+            Report(ReportTemplateFactory.TemplateNames.InventoryValuation, "Inventory Valuation", "What your stock is worth"),
+            Report(ReportTemplateFactory.TemplateNames.AssetRegister, "Asset Register", "What your assets cost and are worth now"),
+            Report(ReportTemplateFactory.TemplateNames.Rentals, "Rentals", "What is rented out and what it earned")
+        ]));
+        ReportSections.Add(new ReportListSection(ReportSectionTitles.Payroll,
+        [
+            Report(ReportTemplateFactory.TemplateNames.PayrollSummary, "Payroll Summary", "What each employee was paid"),
+            Report(ReportTemplateFactory.TemplateNames.PayrollRemittance, "Payroll Remittance", "What you owe CRA for your payroll")
+        ]));
+        ReportSections.Add(new ReportListSection(ReportSectionTitles.Taxes,
+        [
+            new ReportListItem(ReportListItemKind.TaxReturnSummary, TaxReturnSummaryKey, "Tax Return Summary", "Your income and expenses on the lines of your tax form"),
+            Report(ReportTemplateFactory.TemplateNames.TaxSummary, "Tax Summary", "Tax you collected vs. tax you paid"),
+            Report(ReportTemplateFactory.TemplateNames.SalesTaxLiability, "Sales Tax Liability", "Sales tax owed for each filing period")
+        ]));
+        ReportSections.Add(new ReportListSection(ReportSectionTitles.ForYourAccountant,
+        [
+            Report(ReportTemplateFactory.TemplateNames.GeneralLedger, "General Ledger", "Full list of every transaction"),
+            Report(ReportTemplateFactory.TemplateNames.TrialBalance, "Trial Balance", "Every account's balance for your accountant"),
+            new ReportListItem(ReportListItemKind.SendToAccountant, SendToAccountantKey, "Send to Accountant", "Send your statements, transactions and receipts to your accountant")
+        ]));
+        ReportSections.Add(_customSection);
+    }
+
+    private const string TaxReturnSummaryKey = "action:tax-return-summary";
+    private const string SendToAccountantKey = "action:send-to-accountant";
+
+    private static ReportListItem Report(string templateName, string name, string description) =>
+        new(ReportListItemKind.Template, templateName, name, description, templateName);
+
+    /// <summary>Saved templates are keyed apart from the built-in ones, since a user can name a template anything.</summary>
+    private static string SavedTemplateKey(string name) => "saved:" + name;
 
     /// <summary>
-    /// Accounting template options for the Step 1 template grid (Accounting section).
+    /// Marks the starred rows, fills Favorites, and shows only the rows that match the search.
     /// </summary>
-    public ObservableCollection<ReportTemplateOption> AccountingTemplateOptions { get; } =
-    [
-        new(ReportTemplateFactory.TemplateNames.IncomeStatement, "Income Statement", "Shows if your business made or lost money",
-            Icons.DocumentText, AppColors.FlatGreen, AppColors.FlatGreenLight),
-        new(ReportTemplateFactory.TemplateNames.BalanceSheet, "Balance Sheet", "Snapshot of what you own and owe",
-            Icons.DocumentStack, AppColors.FlatBlue, AppColors.FlatBlueLight),
-        new(ReportTemplateFactory.TemplateNames.CashFlowStatement, "Cash Flow", "Where your cash came from and went",
-            Icons.DollarSign, AppColors.FlatPurple, AppColors.FlatPurpleLight),
-        new(ReportTemplateFactory.TemplateNames.GeneralLedger, "General Ledger", "Full list of every transaction",
-            Icons.DocumentStackAdd, AppColors.ReportSlate, AppColors.FlatSlateLight),
-        new(ReportTemplateFactory.TemplateNames.TrialBalance, "Trial Balance", "Every account's balance for your accountant",
-            Icons.DocumentStack, AppColors.ReportSlate, AppColors.FlatSlateLight),
-        new(ReportTemplateFactory.TemplateNames.ARaging, "AR Aging", "Who owes you and for how long",
-            Icons.DollarCircleAlt, AppColors.FlatTeal, AppColors.FlatTealLight),
-        new(ReportTemplateFactory.TemplateNames.APaging, "AP Aging", "Which bills you owe and how overdue",
-            Icons.Clock, AppColors.MdCyan, AppColors.MdCyanLight),
-        new(ReportTemplateFactory.TemplateNames.OpenInvoices, "Open Invoices", "Every invoice still waiting to be paid",
-            Icons.Invoices, AppColors.FlatTeal, AppColors.FlatTealLight),
-        new(ReportTemplateFactory.TemplateNames.UnpaidBills, "Unpaid Bills", "Every bill you still have to pay",
-            Icons.Expenses, AppColors.MdCyan, AppColors.MdCyanLight),
-        new(ReportTemplateFactory.TemplateNames.CustomerStatement, "Customer Statement", "What one customer owes you",
-            Icons.Receipts, AppColors.Violet, AppColors.VioletLight),
-        new(ReportTemplateFactory.TemplateNames.SalesByCustomer, "Sales by Customer", "How much each customer bought",
-            Icons.Customers, AppColors.Emerald, AppColors.EmeraldLight),
-        new(ReportTemplateFactory.TemplateNames.ExpensesBySupplier, "Expenses by Supplier", "How much you spent with each supplier",
-            Icons.Suppliers, AppColors.Pink, AppColors.PinkLight),
-        new(ReportTemplateFactory.TemplateNames.TaxSummary, "Tax Summary", "Tax you collected vs. tax you paid",
-            Icons.Bank, AppColors.FlatOrange, AppColors.FlatOrangeLight),
-        new(ReportTemplateFactory.TemplateNames.SalesTaxLiability, "Sales Tax Liability", "Sales tax owed for each filing period",
-            Icons.SalesTax, AppColors.FlatOrange, AppColors.FlatOrangeLight),
-        new(ReportTemplateFactory.TemplateNames.ProductSales, "Sales by Product", "Units and revenue per product",
-            Icons.Products, AppColors.FlatIndigo, AppColors.FlatIndigoLight),
-        new(ReportTemplateFactory.TemplateNames.InventoryValuation, "Inventory Valuation", "What your stock is worth",
-            Icons.StockLevels, AppColors.FlatIndigo, AppColors.FlatIndigoLight),
-        new(ReportTemplateFactory.TemplateNames.PayrollRemittance, "Payroll Remittance", "What you owe CRA for your payroll",
-            Icons.Bank, AppColors.MdBrown, AppColors.MdBrownLight),
-        new(ReportTemplateFactory.TemplateNames.PayrollSummary, "Payroll Summary", "What each employee was paid",
-            Icons.Person, AppColors.Primary, AppColors.PrimaryLight),
-        new(ReportTemplateFactory.TemplateNames.Rentals, "Rentals", "What is rented out and what it earned",
-            Icons.RentalRecords, AppColors.MdCyan, AppColors.MdCyanLight),
-        new(ReportTemplateFactory.TemplateNames.AssetRegister, "Asset Register", "What your assets cost and are worth now",
-            Icons.Assets, AppColors.FlatTeal, AppColors.FlatTealLight)
-    ];
+    private void RefreshReportList()
+    {
+        var rows = AllReportRows.ToList();
+        var byKey = new Dictionary<string, ReportListItem>();
+        foreach (var row in rows.Where(r => r.CanFavorite))
+            byKey.TryAdd(row.FavoriteKey, row);
+
+        foreach (var row in rows)
+            row.IsFavorite = row.CanFavorite && _favoriteKeys.Contains(row.FavoriteKey);
+        _favoritesSection.Items = _favoriteKeys.Select(byKey.GetValueOrDefault).OfType<ReportListItem>().ToList();
+
+        var search = ReportSearchText.Trim();
+        var showTaxSummary = ShowTaxSummary;
+        foreach (var section in ReportSections)
+            section.Show(section.Items.Where(r => (r.Kind != ReportListItemKind.TaxReturnSummary || showTaxSummary) && r.Matches(search)));
+
+        HasNoReportMatches = ReportSections.All(s => !s.HasVisibleItems);
+    }
+
+    private void LoadFavorites() =>
+        _favoriteKeys = [.. App.CompanyManager?.CompanyData?.Settings.FavoriteReports ?? []];
+
+    /// <summary>Writes the starred rows to the company's settings, which save with the company file.</summary>
+    private void SaveFavorites()
+    {
+        var settings = App.CompanyManager?.CompanyData?.Settings;
+        if (settings == null)
+            return;
+
+        settings.FavoriteReports = [.. _favoriteKeys];
+        App.CompanyManager?.MarkAsChanged();
+    }
+
+    [RelayCommand]
+    private void ToggleFavorite(ReportListItem? row)
+    {
+        if (row is not { CanFavorite: true })
+            return;
+
+        if (!_favoriteKeys.Remove(row.FavoriteKey))
+            _favoriteKeys.Add(row.FavoriteKey);
+        SaveFavorites();
+        RefreshReportList();
+    }
+
+    /// <summary>Does what clicking the row's report does: picks its template, or opens its window.</summary>
+    [RelayCommand]
+    private void OpenReport(ReportListItem? row)
+    {
+        switch (row?.Kind)
+        {
+            case ReportListItemKind.Template or ReportListItemKind.SavedTemplate:
+                SelectTemplate(row.TemplateName);
+                break;
+            case ReportListItemKind.TaxReturnSummary:
+                OpenTaxSummary();
+                break;
+            case ReportListItemKind.SendToAccountant:
+                OpenSendToAccountant();
+                break;
+            case ReportListItemKind.ChartPicker:
+                IsChartPickerOpen = true;
+                break;
+        }
+    }
 
     #endregion
 
@@ -245,7 +340,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         {
             if (CurrentStep == 1)
             {
-                if (IsTemplatesTabSelected && IsCustomerStatement && SelectedStatementCustomer == null)
+                if (!IsChartPickerOpen && IsCustomerStatement && SelectedStatementCustomer == null)
                 {
                     HasStatementCustomerError = true;
                     return;
@@ -269,23 +364,17 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
 
     #region Step 1 - Template & Settings
 
+    /// <summary>Whether step 1 shows the chart picker, for a report made of charts, in place of the report list.</summary>
     [ObservableProperty]
-    private int _step1TabIndex;
+    private bool _isChartPickerOpen;
 
     [ObservableProperty]
     private int _tablePropertiesTabIndex;
 
-    public bool IsTemplatesTabSelected => Step1TabIndex == 0;
-    public bool IsChartsTabSelected => Step1TabIndex == 1;
-
-    partial void OnStep1TabIndexChanged(int value)
+    partial void OnIsChartPickerOpenChanged(bool value)
     {
-        _ = value;
-        OnPropertyChanged(nameof(IsTemplatesTabSelected));
-        OnPropertyChanged(nameof(IsChartsTabSelected));
-
-        // Switching to the Custom charts tab resets template state, so a disabled date range does not carry over and the name reflects a custom report.
-        if (IsChartsTabSelected)
+        // Opening the chart picker resets template state, so a disabled date range does not carry over and the name reflects a custom report.
+        if (value)
         {
             IsDateRangeEnabled = true;
             ReportName = ReportTemplateFactory.TemplateNames.Custom;
@@ -294,6 +383,9 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
             Configuration.PageOrientation = PageOrientation.Landscape;
         }
     }
+
+    [RelayCommand]
+    private void CloseChartPicker() => IsChartPickerOpen = false;
 
     [RelayCommand]
     private void SetTablePropertiesTab(string tabIndex)
@@ -356,7 +448,6 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
     [ObservableProperty]
     private TransactionType _selectedTransactionType = TransactionType.Revenue;
 
-    public ObservableCollection<CustomTemplateOption> CustomTemplateNames { get; } = [];
     public ObservableCollection<DatePresetOption> DatePresets { get; } = [];
 
     // Chart selection - all charts in one list, use IsSelected property
@@ -592,24 +683,10 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         if (!string.IsNullOrEmpty(templateName))
         {
             SelectedTemplateName = templateName;
+            IsChartPickerOpen = false;
 
-            // Update IsSelected on all built-in template options
-            foreach (var template in ReportTemplateOptions)
-            {
-                template.IsSelected = template.TemplateName == templateName;
-            }
-
-            // Update IsSelected on all accounting template options
-            foreach (var template in AccountingTemplateOptions)
-            {
-                template.IsSelected = template.TemplateName == templateName;
-            }
-
-            // Update IsSelected on all custom template options
-            foreach (var customTemplate in CustomTemplateNames)
-            {
-                customTemplate.IsSelected = customTemplate.Name == templateName;
-            }
+            foreach (var row in AllReportRows)
+                row.IsSelected = row.TemplateName == templateName;
         }
     }
 
@@ -2354,6 +2431,9 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
                 CustomEndDate = null;
             }
 
+            if (_favoriteKeys.Remove(SavedTemplateKey(TemplateToDelete)))
+                SaveFavorites();
+
             // Refresh custom templates list
             LoadCustomTemplates();
         }
@@ -2408,6 +2488,13 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
             if (SelectedTemplateName == TemplateToRename)
             {
                 SelectedTemplateName = RenameTemplateNewName;
+            }
+
+            var favorite = _favoriteKeys.IndexOf(SavedTemplateKey(TemplateToRename));
+            if (favorite >= 0)
+            {
+                _favoriteKeys[favorite] = SavedTemplateKey(RenameTemplateNewName);
+                SaveFavorites();
             }
 
             // Refresh custom templates list
@@ -2465,9 +2552,11 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         // Notify property changes for any translated properties
         OnPropertyChanged(nameof(CurrentStepTitle));
 
-        // Force ItemsControls to re-render with new translations by notifying collection changes
-        OnPropertyChanged(nameof(ReportTemplateOptions));
-        OnPropertyChanged(nameof(AccountingTemplateOptions));
+        foreach (var section in ReportSections)
+            section.RefreshText();
+        foreach (var row in AllReportRows)
+            row.RefreshText();
+        RefreshReportList();
         OnPropertyChanged(nameof(DatePresets));
 
         // Refresh the preview and canvas to show translated content
@@ -2486,11 +2575,13 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
     }
 
     /// <summary>
-    /// Refreshes the report design canvas (e.g. after company logo changes), and the Tax Return Summary button, which follows the company's country.
+    /// Refreshes the report design canvas (e.g. after company logo changes), and the report list, whose Tax Return Summary row follows the company's country.
     /// </summary>
     public void RefreshCanvas()
     {
         OnPropertyChanged(nameof(ShowTaxSummary));
+        LoadFavorites();
+        RefreshReportList();
         CanvasRefreshRequested?.Invoke(this, EventArgs.Empty);
     }
 
@@ -2552,6 +2643,8 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
 
     private void InitializeCollections()
     {
+        LoadFavorites();
+        BuildReportSections();
         LoadCustomTemplates();
 
         foreach (var preset in DatePresetNames.GetAllPresets())
@@ -2565,12 +2658,13 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
 
     private void LoadCustomTemplates()
     {
-        CustomTemplateNames.Clear();
-        var customNames = _templateStorage.GetSavedTemplateNames();
-        foreach (var name in customNames)
-        {
-            CustomTemplateNames.Add(new CustomTemplateOption(name));
-        }
+        var saved = _templateStorage.GetSavedTemplateNames()
+            .Select(name => new ReportListItem(ReportListItemKind.SavedTemplate, SavedTemplateKey(name), name, string.Empty, name)
+            {
+                IsSelected = name == SelectedTemplateName
+            });
+        _customSection.Items = [.. saved, _blankReportRow, _chartReportRow];
+        RefreshReportList();
     }
 
     private void InitializeChartOptions()
@@ -2828,7 +2922,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
     /// </summary>
     private string ReportTelemetryContext()
     {
-        var template = IsChartsTabSelected
+        var template = IsChartPickerOpen
             ? ReportTemplateFactory.TemplateNames.Custom
             : ReportTemplateFactory.IsBuiltInTemplate(SelectedTemplateName) ? SelectedTemplateName : "saved";
         if (IsSalesByCustomer && !string.IsNullOrEmpty(Configuration.Filters.CustomerId))
@@ -2838,8 +2932,8 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
 
     private void ApplyFiltersToConfiguration()
     {
-        // Custom (charts) tab always uses landscape orientation
-        if (IsChartsTabSelected)
+        // A report made in the chart picker is always landscape
+        if (IsChartPickerOpen)
         {
             PageOrientation = PageOrientation.Landscape;
             Configuration.PageOrientation = PageOrientation.Landscape;
@@ -2889,8 +2983,8 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
     /// </summary>
     private void SyncChartElementsWithSelection()
     {
-        // On the Custom charts tab every non-chart element from a previous template goes, since this mode is charts only.
-        if (IsChartsTabSelected)
+        // From the chart picker every non-chart element from a previous template goes, since this mode is charts only.
+        if (IsChartPickerOpen)
         {
             foreach (var element in Configuration.Elements
                          .Where(e => e is not ChartReportElement && e is not DateRangeReportElement)
@@ -3096,37 +3190,125 @@ public partial class DatePresetOption(string name) : ObservableObject
 public sealed record CustomMonthOption(int? Month, string Name);
 
 /// <summary>
-/// Represents a report template option for the Step 1 template grid.
+/// The section titles of the Step 1 report list, in English; the list shows them translated.
 /// </summary>
-public partial class ReportTemplateOption(
-    string templateName,
-    string displayName,
-    string description,
-    string iconData,
-    string iconForeground,
-    string iconBackground)
-    : ObservableObject
+public static class ReportSectionTitles
 {
-    public string TemplateName { get; } = templateName;
-    public string DisplayName { get; } = displayName;
-    public string Description { get; } = description;
-    public string IconData { get; } = iconData;
-    public string IconForeground { get; } = iconForeground;
-    public string IconBackground { get; } = iconBackground;
-
-    [ObservableProperty]
-    private bool _isSelected;
+    public const string Favorites = "Favorites";
+    public const string BusinessOverview = "Business overview";
+    public const string WhoOwesYou = "Who owes you";
+    public const string SalesAndCustomers = "Sales and customers";
+    public const string WhatYouOwe = "What you owe";
+    public const string Expenses = "Expenses";
+    public const string WhatYouOwn = "What you own";
+    public const string Payroll = "Payroll";
+    public const string Taxes = "Taxes";
+    public const string ForYourAccountant = "For your accountant";
+    public const string YourCustomReports = "Your custom reports";
 }
 
 /// <summary>
-/// Represents a custom template option for the Step 1 template grid.
+/// What clicking a row of the report list does.
 /// </summary>
-public partial class CustomTemplateOption(string name) : ObservableObject
+public enum ReportListItemKind
 {
+    Template,
+    SavedTemplate,
+    TaxReturnSummary,
+    SendToAccountant,
+    ChartPicker
+}
+
+/// <summary>
+/// A row of the Step 1 report list.
+/// </summary>
+public partial class ReportListItem(
+    ReportListItemKind kind,
+    string favoriteKey,
+    string name,
+    string description,
+    string? templateName = null,
+    bool isNew = false)
+    : ObservableObject
+{
+    public ReportListItemKind Kind { get; } = kind;
+
+    /// <summary>What the company's settings record when the row is starred.</summary>
+    public string FavoriteKey { get; } = favoriteKey;
+
     public string Name { get; } = name;
+    public string Description { get; } = description;
+    public string? TemplateName { get; } = templateName;
+
+    /// <summary>Whether the row starts a new report rather than opening one, which leaves it nothing to star.</summary>
+    public bool IsNew { get; } = isNew;
+
+    public bool CanFavorite => !IsNew;
+    public bool IsSavedTemplate => Kind == ReportListItemKind.SavedTemplate;
+
+    /// <summary>The name to show; a saved template keeps the name the user typed.</summary>
+    public string DisplayName => IsSavedTemplate ? Name : Name.Translate();
+
+    public string DisplayDescription => Description.Translate();
+
+    public string FavoriteTooltip => IsFavorite ? "Remove from favorites".Translate() : "Add to favorites".Translate();
 
     [ObservableProperty]
     private bool _isSelected;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FavoriteTooltip))]
+    private bool _isFavorite;
+
+    /// <summary>Whether the name or description holds the search, in English or in the language shown.</summary>
+    public bool Matches(string search) =>
+        search.Length == 0 ||
+        Name.Contains(search, StringComparison.CurrentCultureIgnoreCase) ||
+        Description.Contains(search, StringComparison.CurrentCultureIgnoreCase) ||
+        DisplayName.Contains(search, StringComparison.CurrentCultureIgnoreCase) ||
+        DisplayDescription.Contains(search, StringComparison.CurrentCultureIgnoreCase);
+
+    public void RefreshText()
+    {
+        OnPropertyChanged(nameof(DisplayName));
+        OnPropertyChanged(nameof(DisplayDescription));
+        OnPropertyChanged(nameof(FavoriteTooltip));
+    }
+}
+
+/// <summary>
+/// A titled section of the Step 1 report list.
+/// </summary>
+public partial class ReportListSection(string title, List<ReportListItem>? items = null, bool isFavorites = false) : ObservableObject
+{
+    public string Title { get; } = title;
+    public bool IsFavorites { get; } = isFavorites;
+
+    public string DisplayTitle => Title.Translate();
+
+    /// <summary>Every row of the section, whether or not the search shows it.</summary>
+    public List<ReportListItem> Items { get; set; } = items ?? [];
+
+    /// <summary>The rows the search and the company leave showing.</summary>
+    public ObservableCollection<ReportListItem> VisibleItems { get; } = [];
+
+    [ObservableProperty]
+    private bool _hasVisibleItems;
+
+    public void Show(IEnumerable<ReportListItem> rows)
+    {
+        var shown = rows.ToList();
+        // The rows are only rebuilt when they change, so starring a row does not redraw the whole list under the pointer.
+        if (!shown.SequenceEqual(VisibleItems))
+        {
+            VisibleItems.Clear();
+            foreach (var row in shown)
+                VisibleItems.Add(row);
+        }
+        HasVisibleItems = shown.Count > 0;
+    }
+
+    public void RefreshText() => OnPropertyChanged(nameof(DisplayTitle));
 }
 
 /// <summary>

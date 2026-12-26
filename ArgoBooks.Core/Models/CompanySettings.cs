@@ -100,6 +100,10 @@ public class CompanySettings
     [JsonPropertyName("companyDetailsPromptDismissed")]
     public bool CompanyDetailsPromptDismissed { get; set; }
 
+    /// <summary>The reports starred on the Reports page, in the order they were starred.</summary>
+    [JsonPropertyName("favoriteReports")]
+    public List<string> FavoriteReports { get; set; } = [];
+
     [JsonPropertyName("company")]
     public CompanyInfo Company { get; set; } = new();
 
