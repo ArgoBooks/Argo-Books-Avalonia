@@ -296,7 +296,8 @@ public class SampleCompanyService
         companyData.Settings.Company = new CompanyInfo
         {
             Name = SampleCompanyName,
-            BusinessType = "Retail & Services",
+            // An owner who draws from the business, so the sample shows the T2125 summary and the Set aside for taxes card.
+            BusinessType = CompanyInfo.SoleProprietorship,
             Industry = "Technology",
             Email = "example@samplecompany.com",
             Phone = "+1 5551000000",

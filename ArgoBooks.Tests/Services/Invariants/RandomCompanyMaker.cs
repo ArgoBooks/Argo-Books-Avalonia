@@ -143,7 +143,7 @@ internal static class RandomCompanyMaker
             _data.Settings.Company = new CompanyInfo
             {
                 Name = $"Invariant Company {_seed}",
-                BusinessType = "Retail & Services",
+                BusinessType = CompanyInfo.SoleProprietorship,
                 Industry = "Technology",
                 Email = "owner@example.com",
                 Phone = "+1 5551000000",
