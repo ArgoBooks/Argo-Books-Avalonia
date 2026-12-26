@@ -103,9 +103,6 @@ public class Rl1Return
 
     public decimal TotalHealthServicesFund => Slips.Sum(s => s.EmployerHsf);
 
-    /// <summary>The summary's label for the fund, kept here so the translation tool finds it.</summary>
-    public const string HealthServicesFundLabel = "Contribution to the health services fund";
-
     /// <summary>What the RL-1 Summary reconciles: everything remitted to Revenu Quebec over the year, the health services fund on the pay runs included.</summary>
     public decimal TotalRemittable =>
         TotalQpp + TotalEmployerQpp + TotalQpip + TotalEmployerQpip + TotalQuebecIncomeTax + TotalHealthServicesFund;
