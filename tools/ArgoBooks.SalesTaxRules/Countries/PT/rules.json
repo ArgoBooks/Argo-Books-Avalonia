@@ -3,9 +3,9 @@
   "country": "PT",
   "name": "Portugal",
   "memberOf": "EU",
-  "revision": 3,
+  "revision": 4,
   "currency": "EUR",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-01-01",
   "pricesIncludeTax": true,
   "agencies": [
@@ -19,7 +19,7 @@
         { "frequency": "Monthly", "rule": "dayOfMonth", "months": 2, "day": 20, "exceptions": [ { "periodEndMonth": 6, "months": 3, "day": 20 } ] },
         { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 2, "day": 20, "exceptions": [ { "periodEndMonth": 6, "months": 3, "day": 20 } ] }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular", "small-business" ]
     }
   ],
   "parts": [
@@ -45,6 +45,7 @@
     { "id": "intermediate-ma", "name": "IVA {rate} (Madeira, intermediate)", "treatment": "Reduced", "region": "Madeira", "parts": [ { "partId": "pt-vat-ma-intermediate" } ] },
     { "id": "reduced-ma", "name": "IVA {rate} (Madeira, reduced)", "treatment": "Reduced", "region": "Madeira", "parts": [ { "partId": "pt-vat-ma-reduced" } ] },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "small-business", "name": "Small business exemption (article 53), no IVA", "treatment": "Exempt", "forPurchases": false },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
     { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
     { "id": "groceries", "name": "IVA {rate} (groceries)", "treatment": "Reduced", "parts": [ { "partId": "pt-vat-reduced" } ], "productKind": "groceries", "forPurchases": false },
@@ -103,7 +104,15 @@
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true },
+    {
+      "id": "small-business",
+      "name": "Small business exemption (article 53 CIVA, no IVA charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "small-business",
+      "rates": [ { "option": "small-business", "name": "Sales in Portugal up to EUR 15,000 last year", "from": "2025-01-01", "percent": 0 } ]
+    }
   ],
   "thresholds": [
     { "agencyId": "pt-at", "amount": 15000, "currency": "EUR", "basis": "calendarYear", "text": "Portugal exempts sellers from IVA while their sales in Portugal in the previous calendar year stay at or under EUR 15,000.00." }

@@ -19,7 +19,7 @@ public class GrRulesTests
         Assert.Equal("GR", Rules.Country);
         Assert.Equal("EU", Rules.MemberOf);
         Assert.Equal("EUR", Rules.Currency);
-        Assert.True(Rules.ReviewBy <= new DateTime(2027, 12, 21));
+        Assert.True(Rules.ReviewBy <= new DateTime(2027, 12, 25));
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public class GrRulesTests
     [Fact]
     public void CashBasis_Allowed_NoFlatSchemes()
     {
-        FilingMethodRule regular = Assert.Single(Rules.FilingMethods); // the small business exemption is a threshold, and the flat schemes name no rate
+        FilingMethodRule regular = Assert.Single(Rules.FilingMethods, m => m.Kind == FilingMethodKind.Regular); // the flat schemes name no rate
 
         Assert.Equal(FilingMethodKind.Regular, regular.Kind);
         Assert.True(regular.IsDefault);
@@ -182,5 +182,34 @@ public class GrRulesTests
     public void PricesIncludeTax()
     {
         Assert.True(Rules.PricesIncludeTax);
+    }
+
+    [Fact(DisplayName = "Law 5057/2023: accessibility works at 4%, 3% on the islands with reduced rates")]
+    public void AccessibilityWorks()
+    {
+        Assert.Equal(4.00m, Tax("gr-vat-4", 100.00m, new DateTime(2027, 2, 15)));
+        Assert.Equal(3.00m, Tax("gr-vat-4-island", 100.00m, new DateTime(2027, 2, 15)));
+        Assert.Equal(TaxTreatment.Reduced, Rules.Code("accessibility-works")!.Treatment);
+        Assert.Equal(TaxTreatment.Reduced, Rules.Code("accessibility-works-islands")!.Treatment);
+    }
+
+    [Theory(DisplayName = "The 13% and 6% codes are reduced treatments")]
+    [InlineData("reduced-13")]
+    [InlineData("reduced-6")]
+    [InlineData("medicine")]
+    [InlineData("books")]
+    [InlineData("accommodation")]
+    public void ReducedCodes(string codeId)
+    {
+        Assert.Equal(TaxTreatment.Reduced, Rules.Code(codeId)!.Treatment);
+    }
+
+    [Fact(DisplayName = "Small business exemption: sales up to EUR 10,000 last year (VAT Code art. 39)")]
+    public void SmallBusinessMethod()
+    {
+        FilingMethodRule method = Rules.FilingMethods.Single(m => m.Id == "small-business");
+        Assert.Equal(FilingMethodKind.PercentOfSales, method.Kind);
+        Assert.Contains("10,000", Assert.Single(method.Rates).Name);
+        Assert.Equal(TaxTreatment.Exempt, Rules.Code("small-business")!.Treatment);
     }
 }

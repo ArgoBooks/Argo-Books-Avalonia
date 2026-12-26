@@ -489,7 +489,7 @@ public class FrRulesTests
     [Fact(DisplayName = "Services are taxed when paid, so a services-only method allows cash basis (BOI-TVA-BASE-20-20 § 30)")]
     public void ServicesMethod_CashBasis()
     {
-        FilingMethodRule method = Assert.Single(Rules.FilingMethods, m => m.CashBasisAllowed);
+        FilingMethodRule method = Assert.Single(Rules.FilingMethods, m => m.CashBasisAllowed && m.Kind == FilingMethodKind.Regular);
 
         Assert.Equal(FilingMethodKind.Regular, method.Kind);
         Assert.False(method.IsDefault);
@@ -506,7 +506,7 @@ public class FrRulesTests
     [Fact]
     public void ChecksAndSources()
     {
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         Assert.Equal(new DateTime(2027, 1, 1), Rules.ReviewBy);
         Assert.NotEmpty(Rules.Sources);
     }

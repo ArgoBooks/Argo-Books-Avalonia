@@ -207,4 +207,23 @@ public class LuRulesTests
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
     }
+
+    [Fact(DisplayName = "Article 58(2): farmers on the flat rate charge 12% and keep it")]
+    public void FarmFlatRate()
+    {
+        Assert.Equal(12.00m, Tax("farm", 100.00m, Sale));
+        FilingMethodRule method = Rules.FilingMethods.Single(m => m.Id == "farm");
+        SchemeRateRule rate = Assert.Single(method.Rates);
+        Assert.Equal("lu-vat-farm", rate.PartId);
+        Assert.Equal(12m, rate.Percent);
+    }
+
+    [Fact(DisplayName = "Small business franchise: turnover up to EUR 50,000 (article 57)")]
+    public void Franchise()
+    {
+        FilingMethodRule method = Rules.FilingMethods.Single(m => m.Id == "small-business");
+        Assert.Equal("franchise", method.DefaultSalesCode);
+        Assert.Contains("50,000", Assert.Single(method.Rates).Name);
+        Assert.Equal(TaxTreatment.Exempt, Rules.Code("franchise")!.Treatment);
+    }
 }

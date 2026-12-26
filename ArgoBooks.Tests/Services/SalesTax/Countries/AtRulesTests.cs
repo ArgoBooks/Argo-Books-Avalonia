@@ -267,7 +267,7 @@ public class AtRulesTests
     [Fact]
     public void CashBasisAllowed_NoSimplifiedScheme()
     {
-        FilingMethodRule regular = Assert.Single(Rules.FilingMethods);
+        FilingMethodRule regular = Assert.Single(Rules.FilingMethods, m => m.Kind == FilingMethodKind.Regular);
 
         Assert.Equal("regular", regular.Id);
         Assert.Equal(FilingMethodKind.Regular, regular.Kind);
@@ -333,7 +333,7 @@ public class AtRulesTests
     [Fact]
     public void FileDates_AndSources()
     {
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         Assert.Equal(new DateTime(2027, 12, 21), Rules.ReviewBy);
         Assert.Contains(Rules.Sources, s => s.Url.Contains("Gesetzesnummer=10004873"));
         Assert.Contains(Rules.Sources, s => s.Url.StartsWith("https://www.usp.gv.at/"));
@@ -354,5 +354,12 @@ public class AtRulesTests
         Assert.Equal("AT:eu-supply", choice.CodeId);
         Assert.Equal(TaxTreatment.ZeroRated, code.Treatment);
         Assert.Equal("Steuerfreie innergemeinschaftliche Lieferung", code.InvoiceNote);
+    }
+
+    [Fact(DisplayName = "UStG 1994 § 10 (4): 19% for businesses in Jungholz and Mittelberg")]
+    public void JungholzMittelberg_19Percent()
+    {
+        Assert.Equal(19.00m, Tax("jungholz-mittelberg", 100.00m, SaleDate));
+        Assert.Equal(TaxTreatment.Standard, Rules.Code("jungholz-mittelberg")!.Treatment);
     }
 }

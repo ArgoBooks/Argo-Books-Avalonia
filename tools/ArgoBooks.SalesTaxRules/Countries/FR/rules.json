@@ -3,9 +3,9 @@
   "country": "FR",
   "name": "France",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-01-01",
   "pricesIncludeTax": true,
   "agencies": [
@@ -58,7 +58,7 @@
           ]
         }
       ],
-      "filingMethods": [ "regular", "services-cash-basis" ]
+      "filingMethods": [ "regular", "services-cash-basis", "franchise" ]
     }
   ],
   "parts": [
@@ -193,7 +193,15 @@
   },
   "filingMethods": [
     { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": false },
-    { "id": "services-cash-basis", "name": "Regular method, services only (TVA when paid)", "kind": "Regular", "cashBasisAllowed": true }
+    { "id": "services-cash-basis", "name": "Regular method, services only (TVA when paid)", "kind": "Regular", "cashBasisAllowed": true },
+    {
+      "id": "franchise",
+      "name": "Franchise en base de TVA (no TVA charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "franchise",
+      "rates": [ { "option": "franchise", "name": "Sales under the franchise thresholds", "from": "2025-01-01", "percent": 0 } ]
+    }
   ],
   "thresholds": [
     { "agencyId": "fr-dgfip", "amount": 37500, "currency": "EUR", "basis": "calendarYear", "text": "A business established in France charges TVA from 1 January after a year with sales of services above EUR 37,500 or total sales above EUR 85,000 (goods, on-site food and accommodation count only toward EUR 85,000), or from the day this year's pass EUR 41,250 or EUR 93,500, and a business established outside the EU charges it from its first sale in France." }

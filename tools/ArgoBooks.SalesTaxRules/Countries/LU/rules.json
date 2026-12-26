@@ -3,10 +3,10 @@
   "country": "LU",
   "name": "Luxembourg",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
-  "checkedOn": "2026-12-21",
-  "reviewBy": "2027-12-21",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-25",
   "pricesIncludeTax": true,
   "agencies": [
     {
@@ -40,7 +40,9 @@
         }
       ],
       "filingMethods": [
-        "regular"
+        "regular",
+        "small-business",
+        "farm"
       ]
     }
   ],
@@ -123,6 +125,17 @@
       ],
       "aliases": [
         "TVA"
+      ]
+    },
+    {
+      "id": "lu-vat-farm",
+      "name": "VAT (farm flat rate)",
+      "agencyId": "lu-aed",
+      "rates": [
+        {
+          "from": "2025-01-01",
+          "percent": 12
+        }
       ]
     }
   ],
@@ -309,6 +322,22 @@
       "treatment": "ZeroRated"
     },
     {
+      "id": "franchise",
+      "name": "Small business franchise, no VAT",
+      "treatment": "Exempt",
+      "forPurchases": false
+    },
+    {
+      "id": "farm",
+      "name": "Farm flat rate {rate}",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "lu-vat-farm"
+        }
+      ]
+    },
+    {
       "id": "exempt",
       "name": "Exempt",
       "treatment": "Exempt"
@@ -370,6 +399,37 @@
       "kind": "Regular",
       "isDefault": true,
       "cashBasisAllowed": true
+    },
+    {
+      "id": "small-business",
+      "name": "Small business franchise (no VAT charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "franchise",
+      "rates": [
+        {
+          "option": "small-business",
+          "name": "Turnover up to EUR 50,000 in the calendar year",
+          "from": "2025-01-01",
+          "percent": 0
+        }
+      ]
+    },
+    {
+      "id": "farm",
+      "name": "Flat rate for farms and forestry (article 58)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "rates": [
+        {
+          "option": "farm",
+          "name": "Farmer or forester on the flat-rate scheme, farm and forest sales",
+          "partId": "lu-vat-farm",
+          "from": "2025-01-01",
+          "percent": 12,
+          "uncappedCreditPercent": 12
+        }
+      ]
     }
   ],
   "thresholds": [

@@ -3,10 +3,10 @@
   "country": "MT",
   "name": "Malta",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
-  "checkedOn": "2026-12-21",
-  "reviewBy": "2027-12-21",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-25",
   "pricesIncludeTax": true,
   "agencies": [
     {
@@ -26,7 +26,8 @@
         }
       ],
       "filingMethods": [
-        "regular"
+        "regular",
+        "small-enterprise"
       ]
     }
   ],
@@ -217,6 +218,12 @@
       "treatment": "ZeroRated"
     },
     {
+      "id": "small-enterprise",
+      "name": "Small enterprise (Article 11), no VAT",
+      "treatment": "Exempt",
+      "forPurchases": false
+    },
+    {
       "id": "exempt",
       "name": "Exempt",
       "treatment": "Exempt"
@@ -317,6 +324,21 @@
       "kind": "Regular",
       "isDefault": true,
       "cashBasisAllowed": true
+    },
+    {
+      "id": "small-enterprise",
+      "name": "Small enterprise registered under Article 11 (no VAT charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "small-enterprise",
+      "rates": [
+        {
+          "option": "small-enterprise",
+          "name": "Turnover up to EUR 35,000 a year",
+          "from": "2025-01-01",
+          "percent": 0
+        }
+      ]
     }
   ],
   "thresholds": [

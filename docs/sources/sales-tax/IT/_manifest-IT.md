@@ -70,8 +70,8 @@ Important: from 1 January 2027 the Testo unico IVA (D.Lgs. 19 gennaio 2026, n. 1
 - Quarterly (option): DPR 542/1999 art. 7 c.1 a) "entro il 16 del secondo mese successivo a ciascuno dei primi tre trimestri solari"; b) the fourth quarter with the annual return "entro il 16 di marzo"; c.3 quarterly sums carry 1% interest.
 - Quarterly limits: IVA 2026 instructions p.53-54 (rigo VO2): volume d'affari "non superiore a 500.000 euro" for services and "non superiore a 800.000 euro" for other activities.
 - Annual return: IVA 2026 instructions p.3 "nel periodo compreso tra il 1° febbraio e il 30 aprile"; balance "entro il 16 marzo" (p.6).
-- August: TU versamenti (D.Lgs. 33/2025) art. 11 c.1 "Gli adempimenti fiscali e il versamento delle somme ... che hanno scadenza dal 1° al 20 agosto di ogni anno, possono essere effettuati entro il giorno 20 dello stesso mese, senza alcuna maggiorazione" (from DL 223/2006 art. 37 c.11-bis); art. 8 c.1 a deadline on Saturday or a holiday moves to the next working day (not expressible in a due rule).
-- Advance payment (acconto) by 27 December: TU IVA art. 111 c.1 (88%); not modelled.
+- August: TU versamenti (D.Lgs. 33/2025) art. 11 c.1 "Gli adempimenti fiscali e il versamento delle somme ... che hanno scadenza dal 1° al 20 agosto di ogni anno, possono essere effettuati entro il giorno 20 dello stesso mese, senza alcuna maggiorazione" (from DL 223/2006 art. 37 c.11-bis); art. 8 c.1 a deadline on Saturday or a holiday moves to the next working day (modelled as nextWorkingDay from 2026-12-25; public holidays are not counted).
+- Advance payment (acconto) by 27 December: TU IVA art. 111 c.1 (88%); modelled from 2026-12-25 as an amount the owner enters, taken off the December or fourth-quarter return. DPR 542/1999 art. 7 c.3 1% interest on quarterly payments is modelled as agency interest.
 
 ### Cash basis
 - TU IVA art. 132 c.1 (from DL 83/2012 art. 32-bis): IVA due when paid for businesses with "volume d'affari non superiore a 2 milioni di euro", by option (c.2); IVA 2026 instructions p.56 rigo VO15 for the option in 2025.

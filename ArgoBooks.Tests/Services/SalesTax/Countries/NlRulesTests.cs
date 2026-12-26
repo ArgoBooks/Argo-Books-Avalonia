@@ -194,4 +194,27 @@ public class NlRulesTests
         Assert.Equal("NL:none", choice.CodeId);
         Assert.True(choice.Unregistered);
     }
+
+    [Theory(DisplayName = "Wet OB Tabel I codes at 9% are reduced, not standard, treatments")]
+    [InlineData("reduced")]
+    [InlineData("groceries")]
+    [InlineData("books")]
+    [InlineData("newspapers")]
+    [InlineData("medicine")]
+    [InlineData("restaurant-meals")]
+    [InlineData("passenger-transport")]
+    public void NinePercentCodes_AreReduced(string codeId)
+    {
+        Assert.Equal(TaxTreatment.Reduced, Rules.Code(codeId)!.Treatment);
+        Assert.Equal(9m, CodeTax(codeId, 100m, SaleDate));
+    }
+
+    [Fact(DisplayName = "KOR: a filing method under which sales owe no BTW and purchases claim none (Wet OB art. 25)")]
+    public void KorMethod()
+    {
+        FilingMethodRule method = Rules.FilingMethods.Single(m => m.Id == "kor");
+        Assert.Equal(FilingMethodKind.PercentOfSales, method.Kind);
+        Assert.Equal("kor", method.DefaultSalesCode);
+        Assert.Contains("20,000", Assert.Single(method.Rates).Name);
+    }
 }

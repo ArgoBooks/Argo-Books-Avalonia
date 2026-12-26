@@ -70,7 +70,7 @@ public class PtRulesTests
     {
         Assert.Equal("EU", Rules.MemberOf);
         Assert.Equal("EUR", Rules.Currency);
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
     }
 
     [Fact]
@@ -356,12 +356,12 @@ public class PtRulesTests
     public void RegularMethodAllowsCashAccounting()
     {
         // DL 34/2025: cash VAT for sellers with turnover up to EUR 2,000,000 from 2025-07-01.
-        FilingMethodRule method = Assert.Single(Rules.FilingMethods);
+        FilingMethodRule method = Assert.Single(Rules.FilingMethods, m => m.Id == "regular");
 
         Assert.Equal(FilingMethodKind.Regular, method.Kind);
         Assert.True(method.IsDefault);
         Assert.True(method.CashBasisAllowed);
-        Assert.Equal(["regular"], Rules.Agency("pt-at")!.FilingMethods);
+        Assert.Equal(["regular", "small-business"], Rules.Agency("pt-at")!.FilingMethods);
     }
 
     [Fact]

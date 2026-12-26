@@ -3,9 +3,9 @@
   "country": "AT",
   "name": "Austria",
   "memberOf": "EU",
-  "revision": 3,
+  "revision": 4,
   "currency": "EUR",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -20,14 +20,15 @@
         { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 2, "day": 15 },
         { "frequency": "Yearly", "rule": "dayOfMonth", "months": 6, "day": 30 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular", "small-business" ]
     }
   ],
   "parts": [
     { "id": "at-vat-standard", "name": "VAT", "agencyId": "at-fa", "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Mehrwertsteuer" ], "rates": [ { "from": "2022-01-01", "percent": 20 } ] },
     { "id": "at-vat-10", "name": "VAT", "agencyId": "at-fa", "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Mehrwertsteuer" ], "rates": [ { "from": "2022-01-01", "percent": 10 } ] },
     { "id": "at-vat-13", "name": "VAT", "agencyId": "at-fa", "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Mehrwertsteuer" ], "rates": [ { "from": "2022-01-01", "percent": 13 } ] },
-    { "id": "at-vat-staples", "name": "VAT", "agencyId": "at-fa", "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Mehrwertsteuer" ], "rates": [ { "from": "2022-01-01", "percent": 10 }, { "from": "2026-07-01", "percent": 4.9 } ] }
+    { "id": "at-vat-staples", "name": "VAT", "agencyId": "at-fa", "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Mehrwertsteuer" ], "rates": [ { "from": "2022-01-01", "percent": 10 }, { "from": "2026-07-01", "percent": 4.9 } ] },
+    { "id": "at-vat-19", "name": "VAT (Jungholz and Mittelberg)", "agencyId": "at-fa", "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Mehrwertsteuer" ], "rates": [ { "from": "2022-01-01", "percent": 19 } ] }
   ],
   "codes": [
     { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "at-vat-standard" } ], "productKind": "standard", "isDefault": true },
@@ -42,6 +43,7 @@
     { "id": "transport-10", "name": "VAT {rate} (passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "at-vat-10" } ], "productKind": "passengerTransport" },
     { "id": "rent-10", "name": "VAT {rate} (rent of homes)", "treatment": "Reduced", "parts": [ { "partId": "at-vat-10" } ], "productKind": "residentialRent" },
     { "id": "reduced-13", "name": "VAT {rate} (art, culture, sport and plants)", "treatment": "Reduced", "parts": [ { "partId": "at-vat-13" } ] },
+    { "id": "jungholz-mittelberg", "name": "VAT {rate} (business based in Jungholz or Mittelberg)", "treatment": "Standard", "parts": [ { "partId": "at-vat-19" } ] },
     { "id": "small-business", "name": "Exempt (small business)", "treatment": "Exempt", "invoiceNote": "Steuerbefreit gemäß § 6 Abs. 1 Z 27 UStG (Kleinunternehmer)" },
     { "id": "exempt-finance", "name": "Exempt (credit and finance)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "Steuerbefreit gemäß § 6 Abs. 1 Z 8 UStG" },
     { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "Steuerbefreit gemäß § 6 Abs. 1 Z 9 lit. c UStG" },
@@ -74,7 +76,15 @@
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+    { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true },
+    {
+      "id": "small-business",
+      "name": "Small business (Kleinunternehmer, § 6 Abs. 1 Z 27 UStG, no VAT charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "small-business",
+      "rates": [ { "option": "small-business", "name": "Turnover up to EUR 55,000 in the previous and the current year", "from": "2025-01-01", "percent": 0 } ]
+    }
   ],
   "thresholds": [
     { "agencyId": "at-fa", "amount": 55000, "currency": "EUR", "basis": "calendarYear", "text": "Austria exempts small businesses from VAT until sales pass EUR 55,000.00 in the previous or the current calendar year." }

@@ -3,9 +3,9 @@
   "country": "DE",
   "name": "Germany",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -16,11 +16,18 @@
       "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
       "defaultFrequency": "Quarterly",
       "due": [
-        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 10 },
-        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 10 },
-        { "frequency": "Yearly", "rule": "endOfMonth", "months": 7 }
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 10, "nextWorkingDay": true },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 10, "nextWorkingDay": true },
+        { "frequency": "Yearly", "rule": "endOfMonth", "months": 7, "nextWorkingDay": true }
       ],
-      "filingMethods": [ "regular", "nonprofit", "farm" ]
+      "filingMethods": [ "regular", "nonprofit", "farm", "small-business" ],
+      "dueExtension": { "name": "One-month extension (Dauerfristverlängerung)", "months": 1, "frequencies": [ "Monthly", "Quarterly" ] },
+      "advance": {
+        "name": "Special prepayment (Sondervorauszahlung)",
+        "text": "A monthly filer with the one-month extension pays one eleventh of last year's prepayments by 10 February. The December return takes it off.",
+        "frequencies": [ "Monthly" ],
+        "requiresExtension": true
+      }
     }
   ],
   "parts": [
@@ -134,6 +141,14 @@
         { "option": "farm", "name": "Farm or forestry business with turnover up to EUR 600,000 last year, drinks and sawmill products at 19%", "partId": "de-vat", "from": "2024-12-06", "percent": 19, "uncappedCreditPercent": 8.4 },
         { "option": "farm", "name": "Farm or forestry business with turnover up to EUR 600,000 last year, drinks and sawmill products at 19%", "partId": "de-vat", "from": "2025-01-01", "percent": 19, "uncappedCreditPercent": 7.8 }
       ]
+    },
+    {
+      "id": "small-business",
+      "name": "Small business (Kleinunternehmer, § 19 UStG, no VAT charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "small-business",
+      "rates": [ { "option": "small-business", "name": "Turnover up to EUR 25,000 last year and EUR 100,000 this year", "from": "2025-01-01", "percent": 0 } ]
     }
   ],
   "thresholds": [

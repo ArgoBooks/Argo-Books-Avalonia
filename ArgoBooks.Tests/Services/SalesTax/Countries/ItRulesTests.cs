@@ -263,7 +263,9 @@ public class ItRulesTests
         CompanyData data = SalesTaxSchemesTests.Company("Italy", null, "EUR", reg);
         SalesTaxSchemesTests.Sale(data, rules, codeId, amount, SaleDate, "EUR");
         var q1 = new SalesTaxPeriods.Period(new DateTime(2027, 1, 1), new DateTime(2027, 3, 31), null);
-        return SalesTaxReturns.For(data, reg, q1, rules: rules).Owed;
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, reg, q1, rules: rules);
+        // The worked examples stop before the 1% interest a quarterly payment adds.
+        return amounts.Owed - amounts.Interest;
     }
 
     [Fact(DisplayName = "IT agriturismo: 1,000.00 at 10% is 100.00 IVA, half deducted, 50.00 owed (L. 413/1991 art. 5 c.2; IVA 2026 instructions p.69)")]
@@ -368,7 +370,7 @@ public class ItRulesTests
         Assert.Equal("EUR", Rules.Currency);
         // D.Lgs. 206/2005 art. 13 c.1 a): the selling price shown to consumers includes IVA.
         Assert.True(Rules.PricesIncludeTax);
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         Assert.NotEmpty(Rules.Sources);
     }
 

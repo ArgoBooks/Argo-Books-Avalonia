@@ -3,9 +3,9 @@
   "country": "IT",
   "name": "Italy",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -16,10 +16,16 @@
       "frequencies": [ "Monthly", "Quarterly" ],
       "defaultFrequency": "Monthly",
       "due": [
-        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 16, "exceptions": [ { "periodEndMonth": 7, "months": 1, "day": 20 } ] },
-        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 2, "day": 16, "exceptions": [ { "periodEndMonth": 6, "months": 2, "day": 20 }, { "periodEndMonth": 12, "months": 3, "day": 16 } ] }
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 16, "exceptions": [ { "periodEndMonth": 7, "months": 1, "day": 20 } ], "nextWorkingDay": true },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 2, "day": 16, "exceptions": [ { "periodEndMonth": 6, "months": 2, "day": 20 }, { "periodEndMonth": 12, "months": 3, "day": 16 } ], "nextWorkingDay": true }
       ],
-      "filingMethods": [ "regular", "forfait-50" ]
+      "filingMethods": [ "regular", "forfait-50", "forfettario" ],
+      "advance": {
+        "name": "Advance payment (acconto IVA)",
+        "text": "Paid by 27 December: 88% of what last year's December payment (monthly) or annual return (quarterly) owed, or of this year's if that is less. The December or fourth-quarter return takes it off.",
+        "frequencies": [ "Monthly", "Quarterly" ]
+      },
+      "interest": [ { "frequency": "Quarterly", "percent": 1 } ]
     }
   ],
   "parts": [
@@ -69,6 +75,7 @@
     { "id": "passenger-transport", "name": "IVA {rate} (passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "it-iva-10" } ], "productKind": "passengerTransport" },
     { "id": "export", "name": "Non-taxable export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "operazione non imponibile" },
     { "id": "non-taxable", "name": "Non-taxable", "treatment": "ZeroRated", "invoiceNote": "operazione non imponibile" },
+    { "id": "forfettario", "name": "Flat-rate regime (forfettario), no IVA", "treatment": "OutOfScope", "forPurchases": false },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "operazione esente" },
     { "id": "financial-services", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "operazione esente" },
     { "id": "insurance", "name": "Exempt insurance", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "operazione esente" },
@@ -114,13 +121,21 @@
         { "option": "enoturismo", "name": "Wine tourism (enoturismo)", "from": "2018-01-01", "percent": 50 },
         { "option": "oleoturismo", "name": "Olive oil tourism (oleoturismo)", "from": "2020-01-01", "percent": 50 }
       ]
+    },
+    {
+      "id": "forfettario",
+      "name": "Flat-rate regime (regime forfettario, no IVA charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "forfettario",
+      "rates": [ { "option": "forfettario", "name": "Individual with sales up to EUR 85,000 last year", "from": "2025-01-01", "percent": 0 } ]
     }
   ],
   "thresholds": [
     { "agencyId": "it-ade", "amount": 85000, "currency": "EUR", "basis": "calendarYear", "text": "An individual on the flat-rate regime (regime forfetario) charges no IVA while last year's sales stayed at or under EUR 85,000 and this year's stay at or under EUR 100,000." }
   ],
   "sources": [
-    { "title": "D.Lgs. 19 gennaio 2026, n. 10, Testo unico IVA (arts. 17, 23, 34, 37, 45, 58, 64, 70, 72, 132, 135, 157, 171; Tabella A)", "edition": "Normattiva, updated 2026-12-07, applies from 2027-01-01", "url": "https://www.normattiva.it/esporta/attoCompleto?atto.dataPubblicazioneGazzetta=2026-01-30&atto.codiceRedazionale=26G00022", "file": "DLgs-10-2026-Testo-unico-IVA-normattiva.html" },
+    { "title": "D.Lgs. 19 gennaio 2026, n. 10, Testo unico IVA (arts. 17, 23, 34, 37, 45, 58, 64, 70, 72, 111, 132, 135, 157, 171; Tabella A)", "edition": "Normattiva, updated 2026-12-07, applies from 2027-01-01", "url": "https://www.normattiva.it/esporta/attoCompleto?atto.dataPubblicazioneGazzetta=2026-01-30&atto.codiceRedazionale=26G00022", "file": "DLgs-10-2026-Testo-unico-IVA-normattiva.html" },
     { "title": "DPR 26 ottobre 1972, n. 633 (arts. 7-ter, 8, 10, 16, 17, 19-bis1, 21, 34-bis; Tabella A)", "edition": "Normattiva, updated 2026-08-11", "url": "https://www.normattiva.it/esporta/attoCompleto?atto.dataPubblicazioneGazzetta=1972-11-11&atto.codiceRedazionale=072U0633", "file": "DPR-633-1972-testo-vigente.html" },
     { "title": "DPR 633/1972 art. 16, text in force 17-9-2011 to 31-12-2015 (21%)", "edition": "Normattiva multivigente version 10", "url": "https://www.normattiva.it/atto/caricaArticolo?art.versione=10&art.idGruppo=1&art.flagTipoArticolo=0&art.codiceRedazionale=072U0633&art.idArticolo=16&art.idSottoArticolo=1&art.idSottoArticolo1=10&art.dataPubblicazioneGazzetta=1972-11-11&art.progressivo=0", "file": "DPR-633-art16-versione-2011-2015-normattiva.html" },
     { "title": "DPR 633/1972 art. 16, text in force 1-1-2016 to 31-12-2026 (22%, 4%, 5%, 10%)", "edition": "Normattiva multivigente version 11", "url": "https://www.normattiva.it/atto/caricaArticolo?art.versione=11&art.idGruppo=1&art.flagTipoArticolo=0&art.codiceRedazionale=072U0633&art.idArticolo=16&art.idSottoArticolo=1&art.idSottoArticolo1=10&art.dataPubblicazioneGazzetta=1972-11-11&art.progressivo=0", "file": "DPR-633-art16-versione-2016-2026-normattiva.html" },

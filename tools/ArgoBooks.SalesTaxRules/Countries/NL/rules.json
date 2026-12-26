@@ -3,9 +3,9 @@
   "country": "NL",
   "name": "Netherlands",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -20,7 +20,7 @@
         { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 },
         { "frequency": "Yearly", "rule": "endOfMonth", "months": 3 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular", "kor" ]
     }
   ],
   "parts": [
@@ -31,14 +31,14 @@
   "codes": [
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
     { "id": "standard", "name": "BTW {rate}", "treatment": "Standard", "parts": [ { "partId": "nl-vat-standard" } ], "isDefault": true },
-    { "id": "reduced", "name": "BTW {rate} (reduced)", "treatment": "Standard", "parts": [ { "partId": "nl-vat-reduced" } ] },
-    { "id": "groceries", "name": "BTW {rate} (food and drink)", "treatment": "Standard", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "groceries" },
-    { "id": "books", "name": "BTW {rate} (books)", "treatment": "Standard", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "books" },
-    { "id": "newspapers", "name": "BTW {rate} (newspapers and magazines)", "treatment": "Standard", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "newspapers" },
-    { "id": "medicine", "name": "BTW {rate} (medicines)", "treatment": "Standard", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "medicine" },
+    { "id": "reduced", "name": "BTW {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "nl-vat-reduced" } ] },
+    { "id": "groceries", "name": "BTW {rate} (food and drink)", "treatment": "Reduced", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "groceries" },
+    { "id": "books", "name": "BTW {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "books" },
+    { "id": "newspapers", "name": "BTW {rate} (newspapers and magazines)", "treatment": "Reduced", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "newspapers" },
+    { "id": "medicine", "name": "BTW {rate} (medicines)", "treatment": "Reduced", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "medicine" },
     { "id": "accommodation", "name": "BTW {rate} (accommodation)", "treatment": "Standard", "parts": [ { "partId": "nl-vat-accommodation" } ], "productKind": "accommodation" },
-    { "id": "restaurant-meals", "name": "BTW {rate} (restaurant food and soft drinks)", "treatment": "Standard", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "restaurantMeals", "forPurchases": false },
-    { "id": "passenger-transport", "name": "BTW {rate} (passenger transport)", "treatment": "Standard", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "passengerTransport" },
+    { "id": "restaurant-meals", "name": "BTW {rate} (restaurant food and soft drinks)", "treatment": "Reduced", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "restaurantMeals", "forPurchases": false },
+    { "id": "passenger-transport", "name": "BTW {rate} (passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "nl-vat-reduced" } ], "productKind": "passengerTransport" },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
     { "id": "exempt-healthcare", "name": "Exempt (health care)", "treatment": "Exempt", "productKind": "healthcare" },
@@ -67,7 +67,15 @@
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true },
+    {
+      "id": "kor",
+      "name": "Small business scheme (KOR, no BTW charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "kor",
+      "rates": [ { "option": "kor", "name": "Turnover up to EUR 20,000 in the calendar year", "from": "2025-01-01", "percent": 0 } ]
+    }
   ],
   "thresholds": [
     { "agencyId": "nl-bd", "amount": 20000, "currency": "EUR", "basis": "calendarYear", "text": "A business established in the Netherlands may use the small business scheme (KOR) while its turnover stays at EUR 20,000 or less in a calendar year." }

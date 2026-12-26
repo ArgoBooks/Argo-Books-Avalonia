@@ -3,10 +3,10 @@
   "country": "GR",
   "name": "Greece",
   "memberOf": "EU",
-  "revision": 4,
+  "revision": 5,
   "currency": "EUR",
-  "checkedOn": "2026-12-21",
-  "reviewBy": "2027-12-21",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-25",
   "pricesIncludeTax": true,
   "agencies": [
     {
@@ -19,7 +19,7 @@
         { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 },
         { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular", "small-business" ]
     }
   ],
   "parts": [
@@ -28,21 +28,26 @@
     { "id": "gr-vat-6", "name": "VAT (super-reduced)", "agencyId": "gr-aade", "rates": [ { "from": "2016-06-01", "percent": 6 } ] },
     { "id": "gr-vat-island", "name": "VAT (islands)", "agencyId": "gr-aade", "rates": [ { "from": "2016-06-01", "percent": 17 } ] },
     { "id": "gr-vat-13-island", "name": "VAT (reduced, islands)", "agencyId": "gr-aade", "rates": [ { "from": "2016-06-01", "percent": 9 } ] },
-    { "id": "gr-vat-6-island", "name": "VAT (super-reduced, islands)", "agencyId": "gr-aade", "rates": [ { "from": "2016-06-01", "percent": 4 } ] }
+    { "id": "gr-vat-6-island", "name": "VAT (super-reduced, islands)", "agencyId": "gr-aade", "rates": [ { "from": "2016-06-01", "percent": 4 } ] },
+    { "id": "gr-vat-4", "name": "VAT (accessibility works)", "agencyId": "gr-aade", "rates": [ { "from": "2023-11-01", "percent": 4 } ] },
+    { "id": "gr-vat-4-island", "name": "VAT (accessibility works, islands)", "agencyId": "gr-aade", "rates": [ { "from": "2023-11-01", "percent": 3 } ] }
   ],
   "codes": [
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
     { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "gr-vat" } ], "isDefault": true },
-    { "id": "reduced-13", "name": "VAT {rate} (reduced)", "treatment": "Standard", "parts": [ { "partId": "gr-vat-13" } ], "productKind": "groceries" },
-    { "id": "restaurant-meals", "name": "VAT {rate} (restaurants and cafes)", "treatment": "Standard", "parts": [ { "partId": "gr-vat-13" } ], "productKind": "restaurantMeals" },
-    { "id": "accommodation", "name": "VAT {rate} (accommodation)", "treatment": "Standard", "parts": [ { "partId": "gr-vat-13" } ], "productKind": "accommodation" },
-    { "id": "reduced-6", "name": "VAT {rate} (super-reduced)", "treatment": "Standard", "parts": [ { "partId": "gr-vat-6" } ] },
-    { "id": "medicine", "name": "VAT {rate} (medicine)", "treatment": "Standard", "parts": [ { "partId": "gr-vat-6" } ], "productKind": "medicine" },
-    { "id": "books", "name": "VAT {rate} (books)", "treatment": "Standard", "parts": [ { "partId": "gr-vat-6" } ], "productKind": "books" },
-    { "id": "newspapers", "name": "VAT {rate} (newspapers and magazines)", "treatment": "Standard", "parts": [ { "partId": "gr-vat-6" } ], "productKind": "newspapers" },
+    { "id": "reduced-13", "name": "VAT {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-13" } ], "productKind": "groceries" },
+    { "id": "restaurant-meals", "name": "VAT {rate} (restaurants and cafes)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-13" } ], "productKind": "restaurantMeals" },
+    { "id": "accommodation", "name": "VAT {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-13" } ], "productKind": "accommodation" },
+    { "id": "reduced-6", "name": "VAT {rate} (super-reduced)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-6" } ] },
+    { "id": "medicine", "name": "VAT {rate} (medicine)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-6" } ], "productKind": "medicine" },
+    { "id": "books", "name": "VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-6" } ], "productKind": "books" },
+    { "id": "newspapers", "name": "VAT {rate} (newspapers and magazines)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-6" } ], "productKind": "newspapers" },
     { "id": "standard-islands", "name": "VAT {rate} (islands)", "treatment": "Standard", "parts": [ { "partId": "gr-vat-island" } ] },
-    { "id": "reduced-13-islands", "name": "VAT {rate} (reduced, islands)", "treatment": "Standard", "parts": [ { "partId": "gr-vat-13-island" } ] },
-    { "id": "reduced-6-islands", "name": "VAT {rate} (super-reduced, islands)", "treatment": "Standard", "parts": [ { "partId": "gr-vat-6-island" } ] },
+    { "id": "reduced-13-islands", "name": "VAT {rate} (reduced, islands)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-13-island" } ] },
+    { "id": "reduced-6-islands", "name": "VAT {rate} (super-reduced, islands)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-6-island" } ] },
+    { "id": "accessibility-works", "name": "VAT {rate} (works removing obstacles for disabled people)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-4" } ] },
+    { "id": "accessibility-works-islands", "name": "VAT {rate} (works removing obstacles for disabled people, islands)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-4-island" } ] },
+    { "id": "small-business", "name": "Small business scheme, no VAT", "treatment": "Exempt", "forPurchases": false },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
     { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
@@ -68,7 +73,15 @@
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true },
+    {
+      "id": "small-business",
+      "name": "Small business scheme (no VAT charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "small-business",
+      "rates": [ { "option": "small-business", "name": "Business with sales up to EUR 10,000 last year", "from": "2025-01-01", "percent": 0 } ]
+    }
   ],
   "thresholds": [
     { "agencyId": "gr-aade", "amount": 10000, "currency": "EUR", "basis": "calendarYear", "text": "Greece moves a small business to normal VAT from the sale that takes its sales in the year past EUR 10,000.00." }
@@ -83,6 +96,7 @@
     { "title": "Special VAT schemes", "edition": "read 2026-12-22", "url": "https://www.aade.gr/en/services-information/useful-guides/commencement-business-activity/special-vat-schemes", "file": "aade-special-vat-schemes.txt" },
     { "title": "Cross-border - Special Small Business Regime", "edition": "read 2026-12-22", "url": "https://www.aade.gr/en/cross-border-special-small-business-regime", "file": "aade-cross-border-special-small-business-regime.txt" },
     { "title": "Greece SME rules - VAT rules for small enterprises", "edition": "read 2026-12-22", "url": "https://sme-vat-rules.ec.europa.eu/national-vat-rules/greece-sme-rules_en", "file": "ec-sme-vat-rules-greece.txt" },
+    { "title": "Law 5057/2023, 4% rate for works removing obstacles for disabled people from 1 November 2023 (VATupdate summary)", "edition": "2023-10-12", "url": "https://www.vatupdate.com/2023/10/12/changes-in-greeces-vat-rates-for-agriculture-and-disability-services-from-november-2023", "file": "vatupdate-law-5057-2023.txt" },
     { "title": "Your Europe: Cross-border VAT rates and rules", "edition": "last checked 13/07/2026", "url": "https://europa.eu/youreurope/business/taxation/vat/cross-border-vat/index_en.htm", "file": "youreurope-cross-border-vat.html" }
   ]
 }

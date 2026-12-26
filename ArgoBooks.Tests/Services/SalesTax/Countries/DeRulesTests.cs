@@ -234,14 +234,14 @@ public class DeRulesTests
         Assert.Equal(5.5m, Percent("de-vat-forestry", new DateTime(2025, 1, 1)));
     }
 
-    // UStG § 18 Abs. 1: by the 10th day after each period; AO § 149 Abs. 2: the annual return seven months after the year end.
+    // UStG § 18 Abs. 1: by the 10th day after each period; AO § 149 Abs. 2: the annual return seven months after the year end; AO § 108 Abs. 3: a Saturday moves to Monday.
     [Fact]
     public void DueDates()
     {
         Assert.Equal(new DateTime(2027, 2, 10), SalesTaxDueDates.For(Rules, "de-fa", new DateTime(2027, 1, 31), SalesTaxFrequency.Monthly));
         Assert.Equal(new DateTime(2027, 3, 10), SalesTaxDueDates.For(Rules, "de-fa", new DateTime(2027, 2, 28), SalesTaxFrequency.Monthly));
-        Assert.Equal(new DateTime(2027, 4, 10), SalesTaxDueDates.For(Rules, "de-fa", new DateTime(2027, 3, 31), SalesTaxFrequency.Quarterly));
-        Assert.Equal(new DateTime(2027, 7, 31), SalesTaxDueDates.For(Rules, "de-fa", new DateTime(2026, 12, 31), SalesTaxFrequency.Yearly));
+        Assert.Equal(new DateTime(2027, 4, 12), SalesTaxDueDates.For(Rules, "de-fa", new DateTime(2027, 3, 31), SalesTaxFrequency.Quarterly));
+        Assert.Equal(new DateTime(2027, 8, 2), SalesTaxDueDates.For(Rules, "de-fa", new DateTime(2026, 12, 31), SalesTaxFrequency.Yearly));
     }
 
     // UStG § 18 Abs. 2 Satz 1: the calendar quarter is the usual period.
@@ -252,7 +252,7 @@ public class DeRulesTests
 
         Assert.Equal(SalesTaxFrequency.Quarterly, agency.DefaultFrequency);
         Assert.Equal(new[] { SalesTaxFrequency.Monthly, SalesTaxFrequency.Quarterly, SalesTaxFrequency.Yearly }, agency.Frequencies);
-        Assert.Equal(new[] { "regular", "nonprofit", "farm" }, agency.FilingMethods);
+        Assert.Equal(new[] { "regular", "nonprofit", "farm", "small-business" }, agency.FilingMethods);
     }
 
     // UStG § 20 Satz 1 Nr. 1: cash basis on application up to 800,000 Euro of last year's turnover.
@@ -466,7 +466,7 @@ public class DeRulesTests
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
         Assert.Equal("EUR", Rules.Currency);
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         Assert.Equal(new DateTime(2027, 12, 21), Rules.ReviewBy);
     }
 }
