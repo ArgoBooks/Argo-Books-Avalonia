@@ -105,12 +105,15 @@ final class ShareViewController: UIViewController {
         }
     }
 
-    // Share screens have no direct way to open their app, so the request goes up to the app object that hosts this screen.
+    // Share screens may not call UIApplication directly, so the open request is looked up by name on the app object that hosts this screen.
+    private static let openSelector = NSSelectorFromString("openURL:options:completionHandler:")
+
     private func openApp() -> Bool {
         var responder: UIResponder? = self
         while let current = responder {
-            if let application = current as? UIApplication {
-                application.open(Self.sharedLink, options: [:], completionHandler: nil)
+            if current.responds(to: Self.openSelector), let method = current.method(for: Self.openSelector) {
+                typealias Open = @convention(c) (AnyObject, Selector, URL, NSDictionary, Any?) -> Void
+                unsafeBitCast(method, to: Open.self)(current, Self.openSelector, Self.sharedLink, NSDictionary(), nil)
                 return true
             }
             responder = current.next

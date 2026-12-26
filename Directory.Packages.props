@@ -46,6 +46,8 @@
     <!-- The first-party picker, because PixiEditor's is built against Avalonia 11 and throws MissingMethodException on 12. -->
     <PackageVersion Include="Avalonia.Controls.ColorPicker" Version="12.2.2" />
     <PackageVersion Include="SkiaSharp" Version="3.119.4" />
+    <!-- Skia for the phone app's tests on the Linux release runners, since SkiaSharp ships no Linux library by itself. -->
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
     <!-- HEIC decoding, which Skia does not do on Windows or Linux and which every photo off an iPhone needs. The Runtime package bundles one library where the per-rid ones ship untrimmable aom and x265 beside it, costing 15 MB. -->
     <PackageVersion Include="LibHeifSharp" Version="3.2.0" />
     <PackageVersion Include="LibHeif.Native.Runtime" Version="1.20.2" />

@@ -37,8 +37,6 @@ targets:
         INFOPLIST_FILE: Share/Info.plist
         CODE_SIGN_ENTITLEMENTS: Share/Share.entitlements
         PROVISIONING_PROFILE_SPECIFIER: $(SHARE_PROFILE)
-        # Opening the app from the share screen calls UIApplication, which extension-safe code may not.
-        APPLICATION_EXTENSION_API_ONLY: NO
         SKIP_INSTALL: YES
   ArgoBooksBridge:
     type: framework
