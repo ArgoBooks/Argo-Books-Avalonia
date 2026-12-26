@@ -11,7 +11,7 @@ A country's file holds its agencies, tax parts with dated rates, tax codes, fili
 | **Source data** | `tools/ArgoBooks.SalesTaxRules/Countries/{CC}/rules.json` in this repo, plus `regions/*.json` for a country that has them (the US, one file per state) | You. This is what you edit. |
 | **Embedded copy** | `ArgoBooks.Core/Resources/SalesTax/{CC}.json.gz` in this repo, which `build` copies to and the project embeds | A fresh or offline install, which calculates from this until it can reach the server. |
 | **Upload** | `resources/downloads/sales-tax/{CC}.json.gz` and `index.json` in the website repo (`C:\laragon\www\argo-books-website`) | Everyone already running the app, so a rate fix reaches them without an app release. The website page reads `index.json` to list the countries. |
-| **Sources** | `C:\Users\evand\Desktop\Sales tax sources\{CC}\`, not in git; the manifests are copied to `docs/sources/sales-tax/` in this repo | You, when you look for the newer edition of a document. |
+| **Sources** | `C:\Users\evand\Desktop\Tax sources\Sales tax sources\{CC}\`, not in git; the manifests are copied to `docs/sources/sales-tax/` in this repo | You, when you look for the newer edition of a document. |
 
 Do both of the last two. Uploading alone leaves a new install on the old rules until it syncs. Committing alone means nobody gets the change until they update the app.
 
@@ -78,7 +78,7 @@ It stays quiet while `index.json` does not exist. A country that is dropped is n
 
 Every `rules.json` has a `sources` list: the title, edition, URL and saved file of each document the figures came from. **That list is where you start.** To update a country, open its file, open the documents it names, and look for the newer edition of each.
 
-The official documents are kept on disk at `C:\Users\evand\Desktop\Sales tax sources\{CC}\`. The manifest `_manifest-{CC}.md` in that folder lists each saved file with its edition or revision date, the URL it was downloaded from and the date it was saved, so the manifest tells you where to fetch the newer one. The US keeps one manifest per state, `US\_manifest-US-{ST}.md`, as well as `US\_manifest-US.md` for the shared file. The documents are not in git, but copies of the manifests are kept in `docs/sources/sales-tax/`, so the list of URLs survives if the folder is lost. Copy a manifest there again when you change it.
+The official documents are kept on disk at `C:\Users\evand\Desktop\Tax sources\Sales tax sources\{CC}\`. The manifest `_manifest-{CC}.md` in that folder lists each saved file with its edition or revision date, the URL it was downloaded from and the date it was saved, so the manifest tells you where to fetch the newer one. The US keeps one manifest per state, `US\_manifest-US-{ST}.md`, as well as `US\_manifest-US.md` for the shared file. The documents are not in git, but copies of the manifests are kept in `docs/sources/sales-tax/`, so the list of URLs survives if the folder is lost. Copy a manifest there again when you change it.
 
 When you save a new document, add it to the manifest, and list it in the file's `sources` with its edition. Look for these for every country:
 

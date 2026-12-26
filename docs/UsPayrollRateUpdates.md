@@ -94,7 +94,7 @@ A local file loses the flag when its builder writes it afresh (step 4), except N
 
 Every state file has a `sources` list: the title, edition and URL of each document the figures came from. **That list is where you start.** To update a state, open its file, open the documents it names, and look for the newer edition of each.
 
-The official documents are kept on disk at `C:\Users\evand\Desktop\US payroll sources`, in `federal/`, `states/{ST}/`, `local/{ST}/`, `programs/` and `census/`. The `_manifest-*.md` files at the top list each file with the URL it was downloaded from, so a manifest tells you where to fetch the newer one. `_manifest-sweep-2027.md` is the most recent sweep. The documents stay out of git, but copies of the manifests are kept in `docs/sources/us-payroll/`, so the list of URLs survives if the folder is lost. Copy a manifest there again when you change it.
+The official documents are kept on disk at `C:\Users\evand\Desktop\Tax sources\US payroll sources`, in `federal/`, `states/{ST}/`, `local/{ST}/`, `programs/` and `census/`. The `_manifest-*.md` files at the top list each file with the URL it was downloaded from, so a manifest tells you where to fetch the newer one. `_manifest-sweep-2027.md` is the most recent sweep. The documents stay out of git, but copies of the manifests are kept in `docs/sources/us-payroll/`, so the list of URLs survives if the folder is lost. Copy a manifest there again when you change it.
 
 **The main source for each kind of figure**
 
@@ -114,7 +114,7 @@ The official documents are kept on disk at `C:\Users\evand\Desktop\US payroll so
 **Local files are generated.** Each state's builder in `tools/ArgoBooks.UsPayrollRates/Local` writes `local/{ST}.json` from the downloaded sources, the figures it holds in its own code, and the Census files:
 
 ```powershell
-dotnet run --project tools/ArgoBooks.UsPayrollRates -- local PA --sources "C:\Users\evand\Desktop\US payroll sources" --edition 2027-01
+dotnet run --project tools/ArgoBooks.UsPayrollRates -- local PA --sources "C:\Users\evand\Desktop\Tax sources\US payroll sources" --edition 2027-01
 ```
 
 Only New York's file is partly edited by hand: its New York City and Yonkers tables. Its builder keeps them and rewrites only the ZIP and Census maps. Every other local file is rewritten whole, so a hand edit to it is lost on the next run. Many builders hold figures or file names for specific editions in their code, so check them before running `local` for a new edition (step 4 lists them).
