@@ -26,6 +26,12 @@ public class BusinessTypesTests
     }
 
     [Fact]
+    public void PuertoRico_OffersLlcAndCorporation()
+    {
+        Assert.Equal(["Sole Proprietorship", "Partnership", "LLC", "Corporation", "Non-Profit", "Other"], BusinessTypes.For("Puerto Rico"));
+    }
+
+    [Fact]
     public void UnitedKingdom_StoresSoleTraderAsSoleProprietorship()
     {
         Assert.Equal(

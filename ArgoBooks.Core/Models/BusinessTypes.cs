@@ -27,6 +27,7 @@ public static class BusinessTypes
     {
         ["CA"] = Plain(Sole, Partnership, Corporation, CoOperative, NonProfit, Other),
         ["US"] = Plain(Sole, Partnership, CompanyInfo.Llc, CompanyInfo.SCorporation, CompanyInfo.CCorporation, NonProfit, Other),
+        ["PR"] = Plain(Sole, Partnership, CompanyInfo.Llc, Corporation, NonProfit, Other),
         ["GB"] = Plain(Sole, Partnership, Limited, CompanyInfo.Llp, CompanyInfo.Charity, Other),
         ["IE"] = [E(Sole), E(Partnership), E(Limited, "Ltd, DAC"), E(Corporation, "PLC"), E(CompanyInfo.Charity), E(Other)],
         ["AU"] = [E(Sole), E(Partnership), E(Limited, "Pty Ltd"), E(CompanyInfo.Trust), E(NonProfit), E(Other)],
