@@ -249,8 +249,12 @@ public partial class LostDamagedModalsViewModel : ViewModelBase
             return;
         }
 
+        var history = App.EventLogService;
+        history?.SetPendingNote(string.IsNullOrWhiteSpace(UndoItemReason) ? null : $"Reason: {UndoItemReason.Trim()}");
         RemoveWithUndo(companyData, companyData.LostDamaged, lostDamagedRecord, $"Undo lost/damaged '{lostDamagedRecord.Id}'",
             () => ItemUndone?.Invoke(this, EventArgs.Empty));
+        // Nothing is recorded while Version History recording is off, and the note must not wait for the next change.
+        history?.SetPendingNote(null);
         App.CompanyManager?.MarkAsChanged();
         CloseUndoItemModal();
     }
