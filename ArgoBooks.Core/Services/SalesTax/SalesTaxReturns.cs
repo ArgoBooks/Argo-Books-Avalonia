@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.InvoiceTemplates;
 
 namespace ArgoBooks.Core.Services.SalesTax;
 
@@ -247,8 +248,9 @@ public static class SalesTaxReturns
 
             foreach (RecordedTaxPart part in sale.Parts)
             {
+                decimal? printedRate = sale.Home is { } home && string.Equals(home.To, tally.Currency, StringComparison.OrdinalIgnoreCase) ? home.Rate : null;
                 tally.Add(part, sale.Date, sale.Currency, sale.WaitingForRate, sale.TaxUsdPerUnit ?? sale.UsdPerUnit,
-                    sale.IsRefund ? (t, amount) => t.Refunded += amount : (t, amount) => t.Collected += amount);
+                    sale.IsRefund ? (t, amount) => t.Refunded += amount : (t, amount) => t.Collected += amount, printedRate);
             }
         }
     }
@@ -359,7 +361,11 @@ public static class SalesTaxReturns
 
     /// <summary>A sale's or refund's tax parts as a return counts them on one day; while Unconverted they only say which returns wait for it.</summary>
     internal sealed record CountedSale(string? RevenueId, DateTime Date, IReadOnlyList<RecordedTaxPart> Parts, string Currency,
-        bool WaitingForRate, decimal UsdPerUnit, bool IsRefund, bool Unconverted = false, decimal? TaxUsdPerUnit = null);
+        bool WaitingForRate, decimal UsdPerUnit, bool IsRefund, bool Unconverted = false, decimal? TaxUsdPerUnit = null)
+    {
+        /// <summary>The rate the sale's invoice printed its tax in the seller's currency with, so the return adds the same figure.</summary>
+        public (string To, decimal Rate)? Home { get; init; }
+    }
 
     /// <summary>Every sale and refund the registration's returns count, each on the day its basis counts it: invoiced, or paid on cash basis.</summary>
     internal static IEnumerable<CountedSale> Sales(CompanyData data, TaxRegistration reg, SalesTaxRulesService rules)
@@ -374,9 +380,15 @@ public static class SalesTaxReturns
             : data.Revenues;
         foreach (Revenue sale in ownDates)
         {
+            // An invoiced sale counts on the invoice's tax point, the day its rate and printed exchange rate come from.
+            Invoice? invoice = !cashBasis && sale.InvoiceId is { } invoiceId ? invoices.GetValueOrDefault(invoiceId) : null;
+            DateTime date = invoice?.SupplyDate != null ? InvoiceParticulars.TaxPoint(invoice) : sale.Date;
             // A reverse-charge part on a sale is owed by the customer, not the seller.
-            yield return new CountedSale(sale.Id, sale.Date, sale.TaxParts.Where(p => !p.ReverseCharge).ToList(), sale.OriginalCurrency,
-                sale.IsPendingConversion, UsdPerUnit(sale), IsRefund: false, TaxUsdPerUnit: TaxUsdPerUnit(sale));
+            yield return new CountedSale(sale.Id, date, sale.TaxParts.Where(p => !p.ReverseCharge).ToList(), sale.OriginalCurrency,
+                sale.IsPendingConversion, UsdPerUnit(sale), IsRefund: false, TaxUsdPerUnit: TaxUsdPerUnit(sale))
+            {
+                Home = invoice == null ? null : PrintedRate(invoice, sale, data, rules)
+            };
         }
 
         List<(Invoice Invoice, Revenue Revenue, IReadOnlyList<RecordedTaxPart> Parts, PaidShare Paid)> paidShares =
@@ -762,6 +774,19 @@ public static class SalesTaxReturns
         return rate > 0 ? amount * usdPerUnit * rate : null;
     }
 
+    /// <summary>The exchange rate the invoice printed its tax in the seller's currency with, when it printed one and the sale is in the invoice's currency.</summary>
+    private static (string To, decimal Rate)? PrintedRate(Invoice invoice, Revenue sale, CompanyData data, SalesTaxRulesService rules)
+    {
+        if (InvoiceParticulars.HomeCurrencyRateFor(invoice, data, rules) is not { } need
+            || !string.Equals(string.IsNullOrEmpty(sale.OriginalCurrency) ? "USD" : sale.OriginalCurrency, need.From, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        decimal rate = ExchangeRateService.Instance?.GetExchangeRate(need.From, need.To, need.Date) ?? -1m;
+        return rate > 0 ? (need.To, rate) : null;
+    }
+
     private static decimal UsdPerUnit(Transaction record) => record.Total == 0 ? 0m : record.EffectiveTotalUSD / record.Total;
 
     private static decimal UsdPerUnit(Invoice invoice) => invoice.Total == 0 ? 0m : invoice.EffectiveTotalUSD / invoice.Total;
@@ -794,14 +819,15 @@ public static class SalesTaxReturns
         public IEnumerable<PartTotals> Parts => _parts.Values;
 
         /// <summary>Counts a part the registration owes; one still waiting for its rate makes the return pending.</summary>
-        public void Add(RecordedTaxPart part, DateTime date, string recordCurrency, bool waitingForRate, decimal usdPerUnit, Action<PartTotals, decimal> count)
+        public void Add(RecordedTaxPart part, DateTime date, string recordCurrency, bool waitingForRate, decimal usdPerUnit, Action<PartTotals, decimal> count,
+            decimal? directRate = null)
         {
             if (!owes(part))
             {
                 return;
             }
 
-            if (InCurrency(part.Amount, recordCurrency, waitingForRate, usdPerUnit, date, Currency) is not { } converted)
+            if ((directRate is { } rate ? part.Amount * rate : InCurrency(part.Amount, recordCurrency, waitingForRate, usdPerUnit, date, Currency)) is not { } converted)
             {
                 Pending = true;
                 return;

@@ -510,7 +510,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     public decimal TaxAmount => DocumentTax(TaxableBase);
     public decimal Total => InvoiceMath.Total(TaxableBase, TaxAddedToTotal(TaxAmount), SecurityDeposit);
 
-    protected override DateTime TaxDate => (ModalIssueDate ?? DateTimeOffset.Now).Date;
+    protected override DateTime TaxDate => InvoiceParticulars.TaxPoint((ModalIssueDate ?? DateTimeOffset.Now).Date, ModalSupplyDate?.Date);
 
     // An invoice whose sale is saved is counted toward a distance-sales threshold already.
     protected override string? UnsavedSaleCurrency =>
@@ -578,7 +578,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             ? text + " " + "You can still save it as a draft.".Translate()
             : null;
     partial void OnModalDueDateChanged(DateTimeOffset? value) => RegeneratePaper();
-    partial void OnModalSupplyDateChanged(DateTimeOffset? value) => RegeneratePaper();
+    partial void OnModalSupplyDateChanged(DateTimeOffset? value)
+    {
+        OnTaxDateChanged();
+        RegeneratePaper();
+    }
 
     // A supply date on the issue date says nothing the issue date does not, so it is not kept.
     private DateTime? SavedSupplyDate =>

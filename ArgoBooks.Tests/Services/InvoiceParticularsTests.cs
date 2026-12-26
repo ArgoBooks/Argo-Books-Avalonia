@@ -100,8 +100,7 @@ public class InvoiceParticularsTests
 
         var html = Renderer(rules).RenderInvoice(Invoice(Line("ZZ:standard", 100m)), template, data);
 
-        var expected = type == InvoiceTemplateType.Ribbon ? "SALES RECEIPT"
-            : template.HeaderText == "INVOICE" ? "TAX INVOICE" : "Tax Invoice";
+        var expected = template.HeaderText == template.HeaderText.ToUpperInvariant() ? "TAX INVOICE" : "Tax Invoice";
         Assert.Contains($">{expected}<", html);
     }
 
@@ -176,7 +175,7 @@ public class InvoiceParticularsTests
     }
 
     [Fact]
-    public void ACountryThatNamesNoLabel_PrintsTaxNumber()
+    public void ACountryInABlocThatNamesNoLabel_PrintsVatNumber()
     {
         var rules = SalesTaxTestRules.With(Zedland());
         var data = Company("Zedland", "zz-tax");
@@ -184,7 +183,7 @@ public class InvoiceParticularsTests
 
         var html = Renderer(rules).RenderInvoice(Invoice(Line("ZZ:standard", 100m)), InvoiceTemplateFactory.CreateClassicTemplate(), data);
 
-        Assert.Contains("Tax number: ZZ987654", html);
+        Assert.Contains("VAT number: ZZ987654", html);
     }
 
     [Fact]
@@ -210,7 +209,47 @@ public class InvoiceParticularsTests
         ]));
         var data = Company("Zedland", "zz-tax");
 
-        Assert.Equal("No. 123", InvoiceParticulars.CustomerNumberLine(data, " 123 ", rules));
+        Assert.Equal("No. 123", InvoiceParticulars.CustomerNumberLine(data, AddCustomer(data, " 123 "), rules));
+    }
+
+    [Fact]
+    public void ACustomerAbroad_GetsItsOwnCountrysLabel_NotTheSellers()
+    {
+        var yland = SalesTaxTestRules.Fixture("ZY");
+        yland.Agencies[0].NumberFormats = [new NumberFormatRule { Format = "{number} MOMS" }];
+        var rules = SalesTaxTestRules.With(Zedland(z => z.Agencies[0].NumberFormats = [new NumberFormatRule { Format = "VAT No.: {number}" }]), yland);
+        var data = Company("Zedland", "zz-tax");
+        AddCustomer(data, "ZY555", country: "Yland");
+
+        var html = Decoded(Renderer(rules).RenderInvoice(Invoice(Line("ZZ:standard", 100m)), InvoiceTemplateFactory.CreateClassicTemplate(), data));
+
+        Assert.Contains("ZY555 MOMS", html);
+        Assert.DoesNotContain("VAT No.", html);
+    }
+
+    [Theory]
+    [InlineData("Atlantis", "Tax number: AT1")]
+    [InlineData("Yland", "VAT number: AT1")]
+    public void ACustomerWhoseCountryNamesNoLabel_GetsAPlainOne(string country, string expected)
+    {
+        var rules = SalesTaxTestRules.With(Zedland(z => z.Agencies[0].NumberFormats = [new NumberFormatRule { Format = "VAT No.: {number}" }]),
+            SalesTaxTestRules.Fixture("ZY"), SalesTaxTestRules.Fixture("ZB"));
+        var data = Company("Zedland", "zz-tax");
+        AddCustomer(data, "AT1", country: country);
+
+        var html = Decoded(Renderer(rules).RenderInvoice(Invoice(Line("ZZ:standard", 100m)), InvoiceTemplateFactory.CreateClassicTemplate(), data));
+
+        Assert.Contains(expected, html);
+        Assert.DoesNotContain("VAT No.", html);
+    }
+
+    [Fact]
+    public void ACustomerWithNoCountry_IsTakenAsDomestic()
+    {
+        var rules = SalesTaxTestRules.With(Zedland(z => z.Agencies[0].NumberFormats = [new NumberFormatRule { Format = "VAT No.: {number}" }]));
+        var data = Company("Zedland", "zz-tax");
+
+        Assert.Equal("VAT No.: ZZ1", InvoiceParticulars.CustomerNumberLine(data, AddCustomer(data, "ZZ1", country: ""), rules));
     }
 
     // ---- Rates per line and the summary ----
@@ -267,6 +306,57 @@ public class InvoiceParticularsTests
 
         Assert.Contains("Prices include tax.", html);
         Assert.Matches(">VAT 20%</td><td[^>]*>€100.00</td>", html);
+    }
+
+    [Fact]
+    public void AnOutOfScopeLine_LeavesItsRateBlank_AndItsNetStillCounts()
+    {
+        var rules = SalesTaxTestRules.With(Zedland());
+        var data = Company("Zedland", "zz-tax");
+        var invoice = Invoice(Line("ZZ:standard", 100m, "Chairs"), Line("ZZ:zero", 50m, "Books"), Line("ZZ:none", 30m, "Advice abroad"));
+        invoice.TaxParts = [Vat(100m, 20m)];
+        invoice.TaxAmount = 20m;
+
+        var html = Decoded(Renderer(rules).RenderInvoice(invoice, InvoiceTemplateFactory.CreateProfessionalTemplate(), data, "€"));
+
+        Assert.DoesNotContain("Exempt", html);
+        Assert.Matches(">Outside the scope of tax</td><td[^>]*>€30.00</td><td[^>]*>€0.00</td>", html);
+    }
+
+    [Fact]
+    public void ALineWithTwoTaxes_LeavesTheSummaryOff_SinceItsNetWouldCountTwice()
+    {
+        var rules = SalesTaxTestRules.With(Zedland(z =>
+        {
+            z.Parts.Add(new TaxPartRule { Id = "zz-city", Name = "City tax", AgencyId = "zz-tax", Rates = [new DatedRate { From = new DateTime(2020, 1, 1), Percent = 2m }] });
+            z.Codes.Add(new TaxCodeRule { Id = "both", Name = "VAT and city tax", Treatment = TaxTreatment.Standard, Parts = [new CodePartRule { PartId = "zz-vat" }, new CodePartRule { PartId = "zz-city" }] });
+        }));
+        var data = Company("Zedland", "zz-tax");
+        var invoice = Invoice(Line("ZZ:both", 100m), Line("ZZ:zero", 50m));
+        invoice.TaxParts = [Vat(100m, 20m), new RecordedTaxPart { AgencyId = "zz-tax", PartId = "zz-city", Name = "City tax", Percent = 2m, Taxable = 100m, Amount = 2m }];
+        invoice.TaxAmount = 22m;
+
+        var html = Decoded(Renderer(rules).RenderInvoice(invoice, InvoiceTemplateFactory.CreateProfessionalTemplate(), data, "€"));
+
+        Assert.DoesNotContain(">Net<", html);
+    }
+
+    [Theory]
+    [InlineData("Canada")]
+    [InlineData("United States")]
+    public void ACanadianOrUsInvoice_HeadsTheRateColumnTax(string country)
+    {
+        var rules = SalesTaxTestRules.With(Zedland());
+        var data = Company(country, "zz-tax");
+        var invoice = Invoice(Line("ZZ:standard", 100m), Line("ZZ:zero", 50m));
+        invoice.TaxParts = [Vat(100m, 20m)];
+        invoice.TaxAmount = 20m;
+
+        var html = Decoded(Renderer(rules).RenderInvoice(invoice, InvoiceTemplateFactory.CreateProfessionalTemplate(), data, "$"));
+
+        Assert.Contains(">Tax %<", html);
+        Assert.DoesNotContain("GST/HST", html);
+        Assert.DoesNotContain("Sales Tax %", html);
     }
 
     [Fact]
@@ -394,6 +484,29 @@ public class InvoiceParticularsTests
 
         invoice.SupplyDate = new DateTime(2027, 3, 20);
         Assert.Equal(new DateTime(2027, 3, 15), InvoiceParticulars.TaxPoint(invoice));
+    }
+
+    [Fact]
+    public void ASupplyBeforeARateChange_IsChargedAndConvertedAtTheSupplyDate()
+    {
+        var rules = SalesTaxTestRules.With(Zedland(z => z.Agencies[0].HomeCurrencyTax = new HomeCurrencyTaxRule { RateDay = HomeCurrencyTaxRule.DayBefore }));
+        var data = Company("Zedland", "zz-tax");
+        var invoice = Invoice(Line("ZZ:standard", 100m), Line("ZZ:zero", 50m));
+        invoice.OriginalCurrency = "USD";
+        invoice.IssueDate = new DateTime(2027, 7, 5);
+        invoice.SupplyDate = new DateTime(2027, 6, 20);
+        DateTime? asked = null;
+
+        InvoiceMath.RecomputeCodedTax(invoice, new TaxCodeCatalog(data, rules));
+        var html = Decoded(Renderer(rules, (_, _, date) =>
+        {
+            asked = date;
+            return 0.5m;
+        }).RenderInvoice(invoice, InvoiceTemplateFactory.CreateProfessionalTemplate(), data, "$"));
+
+        Assert.Equal(20m, invoice.TaxAmount);
+        Assert.Contains(">20%<", html);
+        Assert.Equal(new DateTime(2027, 6, 19), asked);
     }
 
     // ---- Legal wording ----
@@ -586,7 +699,7 @@ public class InvoiceParticularsTests
     public void AnAustralianRegisteredSeller_GetsATaxInvoice_WithItsAbn()
     {
         var data = Company("Australia", "au-ato", number: "51 824 753 556");
-        AddCustomer(data, "53 004 085 616", "Harbour Pty Ltd");
+        AddCustomer(data, "53 004 085 616", "Harbour Pty Ltd", "Australia");
 
         var html = Renderer(Countries.Value).RenderInvoice(Invoice(Line("AU:gst", 100m)), InvoiceTemplateFactory.CreateProfessionalTemplate(), data);
 
@@ -599,7 +712,7 @@ public class InvoiceParticularsTests
     public void ASaudiSaleToAConsumer_IsASimplifiedTaxInvoice()
     {
         var data = Company("Saudi Arabia", "sa-zatca");
-        var customer = AddCustomer(data);
+        var customer = AddCustomer(data, country: "Saudi Arabia");
         var template = InvoiceTemplateFactory.CreateModernTemplate();
 
         Assert.Contains("فاتورة ضريبية مبسطة / Simplified Tax Invoice", Renderer(Countries.Value).RenderInvoice(Invoice(Line("SA:standard", 100m)), template, data));

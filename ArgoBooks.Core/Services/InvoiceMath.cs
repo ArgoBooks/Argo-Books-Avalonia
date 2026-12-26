@@ -66,18 +66,19 @@ public static class InvoiceMath
         return TaxPartMath.ComputeAll(byCode.Values.ToList(), pricesIncludeTax);
     }
 
-    /// <summary>Works a coded invoice's tax out again at its issue date's rates, as the editor does when the date changes; one with no code, or a code that no longer exists, keeps its tax, and one whose tax was typed over what its codes gave on <paramref name="pricedOn"/> keeps that tax with its parts scaled to it.</summary>
+    /// <summary>Works a coded invoice's tax out again at its tax point's rates, as the editor does when the date changes; one with no code, or a code that no longer exists, keeps its tax, and one whose tax was typed over what its codes gave on <paramref name="pricedOn"/> keeps that tax with its parts scaled to it.</summary>
     public static void RecomputeCodedTax(Invoice invoice, TaxCodeCatalog catalog, DateTime? pricedOn = null)
     {
         var lines = invoice.LineItems;
-        if (!HasTaxCodes(lines) || lines.Any(l => !string.IsNullOrEmpty(l.TaxCodeId) && catalog.Resolve(l.TaxCodeId, invoice.IssueDate) == null))
+        var taxPoint = InvoiceTemplates.InvoiceParticulars.TaxPoint(invoice);
+        if (!HasTaxCodes(lines) || lines.Any(l => !string.IsNullOrEmpty(l.TaxCodeId) && catalog.Resolve(l.TaxCodeId, taxPoint) == null))
             return;
 
         var subtotal = Subtotal(lines);
         var discount = Discount(subtotal, invoice.DiscountAmount, invoice.DiscountIsPercent);
         var fee = CustomFee(subtotal, invoice.CustomFeeAmount, invoice.CustomFeeIsPercent);
         var taxableBase = TaxableBase(subtotal, discount, fee, invoice.ShippingAmount);
-        var parts = TaxParts(lines, discount, fee, invoice.ShippingAmount, id => catalog.Resolve(id, invoice.IssueDate), invoice.PricesIncludeTax);
+        var parts = TaxParts(lines, discount, fee, invoice.ShippingAmount, id => catalog.Resolve(id, taxPoint), invoice.PricesIncludeTax);
 
         // A copy follows its codes on its own date, unless the tax was typed over what the codes gave, as Duplicate does.
         if (pricedOn is { } before

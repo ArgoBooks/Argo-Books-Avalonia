@@ -18,7 +18,7 @@ public record TaxSummaryRow(string Label, decimal Net, decimal Tax);
 public static class InvoiceParticulars
 {
     /// <summary>The headings the built-in templates start with, which an owner who has not retyped the heading still has.</summary>
-    private static readonly HashSet<string> FactoryHeadings = new(StringComparer.Ordinal) { "INVOICE", "Invoice" };
+    private static readonly HashSet<string> FactoryHeadings = new(StringComparer.Ordinal) { "INVOICE", "Invoice", "SALES RECEIPT" };
 
     /// <summary>A customer is a business when it has a company name or a tax number, which in a bloc such as the EU has to be one its country could issue.</summary>
     public static bool IsBusiness(Customer? customer, SalesTaxRulesService? rules = null)
@@ -52,19 +52,40 @@ public static class InvoiceParticulars
         var title = string.IsNullOrWhiteSpace(customer?.TaxNumber) && agency.ConsumerInvoiceTitle != null
             ? agency.ConsumerInvoiceTitle
             : agency.InvoiceTitle!;
-        return templateHeading.Trim() == "INVOICE" ? title.ToUpperInvariant() : title;
+        var heading = templateHeading.Trim();
+        return heading == heading.ToUpperInvariant() ? title.ToUpperInvariant() : title;
     }
 
-    /// <summary>The customer's tax number in the words the seller's country prints numbers with, such as "TRN: 100123456700003", or null when its rules name none.</summary>
-    public static string? CustomerNumberLine(CompanyData data, string number, SalesTaxRulesService? rules = null)
+    /// <summary>The customer's tax number in the words its own country prints numbers with, such as "TRN: 100123456700003", or null when that country's rules name none.</summary>
+    public static string? CustomerNumberLine(CompanyData data, Customer customer, SalesTaxRulesService? rules = null)
     {
         static NumberFormatRule? General(TaxAgencyRule? agency) =>
             agency?.NumberFormats?.FirstOrDefault(f => f.BusinessTypes == null && f.Format.Contains(NumberFormatRule.Placeholder, StringComparison.Ordinal));
 
-        var format = HomeAgencies(data, rules).Select(General).FirstOrDefault(f => f != null)
-            ?? (rules ?? SalesTaxRulesService.Shared).For(data.Settings.Company.Country)?.Agencies
-                .Where(a => a.Region == null).Select(General).FirstOrDefault(f => f != null);
-        return format == null ? null : SalesTaxRegistrations.Formatted(format, number.Trim());
+        rules ??= SalesTaxRulesService.Shared;
+        var number = customer.TaxNumber?.Trim();
+        if (string.IsNullOrEmpty(number))
+            return null;
+
+        var country = CustomerCountry(data, customer);
+        var domestic = SameCountry(country, data.Settings.Company.Country);
+        var format = (domestic ? HomeAgencies(data, rules).Select(General).FirstOrDefault(f => f != null) : null)
+            ?? rules.For(country)?.Agencies.Where(a => a.Region == null).Select(General).FirstOrDefault(f => f != null);
+        return format == null ? null : SalesTaxRegistrations.Formatted(format, number);
+    }
+
+    /// <summary>The customer's country, taken as the seller's own when the customer's address names none.</summary>
+    public static string? CustomerCountry(CompanyData data, Customer? customer) =>
+        string.IsNullOrWhiteSpace(customer?.Address.Country) ? data.Settings.Company.Country : customer.Address.Country;
+
+    /// <summary>True when two country names or codes are the same country.</summary>
+    public static bool SameCountry(string? a, string? b)
+    {
+        if (string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b))
+            return string.IsNullOrWhiteSpace(a) == string.IsNullOrWhiteSpace(b);
+        var codeA = Countries.Find(a)?.Code ?? a.Trim();
+        var codeB = Countries.Find(b)?.Code ?? b.Trim();
+        return string.Equals(codeA, codeB, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>The wording the law requires on the invoices of a registration that counts tax when it is paid.</summary>
@@ -78,9 +99,12 @@ public static class InvoiceParticulars
     public static string? BusinessNote(CompanyData data, Customer? customer, SalesTaxRulesService? rules = null) =>
         IsBusiness(customer, rules) ? (rules ?? SalesTaxRulesService.Shared).For(data.Settings.Company.Country)?.BusinessInvoiceNote : null;
 
-    /// <summary>The day the tax on the invoice is due: the supply date, or the issue date when the invoice comes first or no supply date is set.</summary>
-    public static DateTime TaxPoint(Invoice invoice) =>
-        invoice.SupplyDate is { } supply && supply.Date < invoice.IssueDate.Date ? supply.Date : invoice.IssueDate.Date;
+    /// <summary>The day the tax on the invoice is due, which sets its rate, its return and its exchange rate: the supply date, or the issue date when the invoice comes first or no supply date is set.</summary>
+    public static DateTime TaxPoint(Invoice invoice) => TaxPoint(invoice.IssueDate, invoice.SupplyDate);
+
+    /// <summary>The tax point of an invoice issued and supplied on these days.</summary>
+    public static DateTime TaxPoint(DateTime issued, DateTime? supplied) =>
+        supplied is { } supply && supply.Date < issued.Date ? supply.Date : issued.Date;
 
     /// <summary>The exchange the invoice needs to show its tax in the seller's currency, or null when the law asks for none or the currencies match.</summary>
     public static HomeCurrencyRate? HomeCurrencyRateFor(Invoice invoice, CompanyData data, SalesTaxRulesService? rules = null)
@@ -131,14 +155,14 @@ public static class InvoiceParticulars
     /// <summary>A rate as an invoice prints it, with up to six places.</summary>
     public static string RateText(decimal rate) => rate.ToString("0.######", CultureInfo.InvariantCulture);
 
-    /// <summary>What a line's code charges, as its rate column prints it: a percent, or a word for a sale that carries none.</summary>
+    /// <summary>What a line's code charges, as its rate column prints it: a percent, a word for a sale that carries none, or nothing for a sale outside the tax.</summary>
     public static string LineRate(string? codeId, ResolvedTaxCode? code, ITranslationProvider t)
     {
-        if (string.IsNullOrEmpty(codeId) || code == null)
+        if (string.IsNullOrEmpty(codeId) || code == null || !ShowsRate(code))
             return string.Empty;
         if (code.Treatment == TaxTreatment.ReverseCharge || codeId.Contains("reverse-charge", StringComparison.OrdinalIgnoreCase))
             return t.Translate("Reverse charge");
-        if (code.Treatment is TaxTreatment.Exempt or TaxTreatment.OutOfScope)
+        if (code.Treatment == TaxTreatment.Exempt)
             return t.Translate("Exempt");
         return TaxCodeNames.Percent(code.Percent);
     }
@@ -147,6 +171,11 @@ public static class InvoiceParticulars
     public static bool ShowsRate(ResolvedTaxCode? code) =>
         code != null && !code.NoTaxMention
         && (code.Treatment != TaxTreatment.OutOfScope || code.Id.Contains("reverse-charge", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>True when the invoice's summary rows add up to its amount before tax: every line has one rate, so no line is counted twice or in part.</summary>
+    public static bool SummaryAddsUp(IReadOnlyList<ResolvedTaxCode?> codes) =>
+        codes.Count > 0 && codes.All(c => c != null && !c.NoTaxMention && c.ExemptPerItem == null
+                                          && (c.Treatment == TaxTreatment.ReverseCharge || c.Parts.Count(p => p.Percent != 0) <= 1));
 
     /// <summary>The amount before tax of each line that carries no tax, with the invoice's discount, fee and shipping shared over the lines as the tax is.</summary>
     public static List<TaxSummaryRow> UntaxedRows(Invoice invoice, Func<string?, ResolvedTaxCode?> codeOf, ITranslationProvider t)
@@ -159,12 +188,12 @@ public static class InvoiceParticulars
         foreach (var line in lines)
         {
             var code = codeOf(line.TaxCodeId);
-            if (code == null || code.Percent != 0 && code.Treatment != TaxTreatment.ReverseCharge || !ShowsRate(code))
+            if (code == null || ShowsRate(code) && code.Percent != 0 && code.Treatment != TaxTreatment.ReverseCharge)
                 continue;
 
             var share = subtotal > 0 ? line.Subtotal / subtotal : 1m / lines.Count;
             var net = line.Subtotal + (fee + invoice.ShippingAmount - discount) * share;
-            var label = LineRate(line.TaxCodeId, code, t);
+            var label = ShowsRate(code) ? LineRate(line.TaxCodeId, code, t) : t.Translate("Outside the scope of tax");
             var index = rows.FindIndex(r => r.Label == label);
             if (index >= 0)
                 rows[index] = rows[index] with { Net = rows[index].Net + net };

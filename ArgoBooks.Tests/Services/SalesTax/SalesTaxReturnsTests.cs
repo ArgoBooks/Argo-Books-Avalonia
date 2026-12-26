@@ -216,6 +216,50 @@ public class SalesTaxReturnsTests
     }
 
     [Fact]
+    public void AnInvoiceSuppliedBeforeItIsIssued_CountsOnItsTaxPoint_AtTheRateItPrinted()
+    {
+        SalesTaxRules zedland = SalesTaxTestRules.Fixture("ZZ");
+        zedland.Agencies[0].HomeCurrencyTax = new HomeCurrencyTaxRule { RateDay = HomeCurrencyTaxRule.DayBefore };
+        SalesTaxRulesService rules = SalesTaxTestRules.With(zedland);
+        TaxRegistration zz = Registration("ZZ", "zz-tax");
+        CompanyData data = Company("Zedland", null, "EUR", zz);
+        var invoice = new Invoice
+        {
+            Id = "INV-1", InvoiceNumber = "INV-1", IssueDate = new DateTime(2027, 4, 5), SupplyDate = new DateTime(2027, 3, 26),
+            OriginalCurrency = "USD", Subtotal = 1000m, TaxAmount = 200m, Total = 1200m,
+            LineItems = [new LineItem { Description = "Work", Quantity = 1, UnitPrice = 1000m, TaxCodeId = "ZZ:standard" }]
+        };
+        data.Invoices.Add(invoice);
+        List<RecordedTaxPart> parts = TaxPartMath.Compute(new TaxCodeCatalog(data, rules).Resolve("ZZ:standard", invoice.SupplyDate.Value)!, 1000m, amountIncludesTax: false);
+        invoice.TaxParts = parts;
+        data.Revenues.Add(new Revenue
+        {
+            Id = "REV-1", InvoiceId = "INV-1", Date = invoice.IssueDate, OriginalCurrency = "USD",
+            Total = 1200m, TotalUSD = 1200m, TaxAmount = 200m, TaxAmountUSD = 200m, TaxCodeId = "ZZ:standard", TaxParts = parts
+        });
+
+        string cache = Path.Combine(Path.GetTempPath(), "argo-rates-" + Guid.NewGuid().ToString("N"));
+        var service = new ExchangeRateService(new UsCachePlatformService(cache), new HttpClient(new TestRatesHandler()));
+        var rates = (ExchangeRateCache)typeof(ExchangeRateService).GetField("_cache", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(service)!;
+        rates.SetRate("USD", "EUR", new DateTime(2027, 3, 25), 0.80m);
+        rates.SetRate("USD", "EUR", new DateTime(2027, 3, 26), 0.85m);
+        rates.SetRate("USD", "EUR", new DateTime(2027, 4, 5), 0.90m);
+        ExchangeRateService? prior = SetInstance(service);
+        try
+        {
+            RegistrationAmounts march = SalesTaxReturns.For(data, zz, Q1, rules: rules);
+            RegistrationAmounts april = SalesTaxReturns.For(data, zz, new SalesTaxPeriods.Period(new DateTime(2027, 4, 1), new DateTime(2027, 6, 30), new DateTime(2027, 7, 31)), rules: rules);
+
+            Assert.Equal(160.00m, Part(march, "zz-vat").Collected);
+            Assert.Empty(april.Parts);
+        }
+        finally
+        {
+            SetInstance(prior);
+        }
+    }
+
+    [Fact]
     public void PendingRate()
     {
         TaxRegistration cra = Registration("CA", "ca-cra");

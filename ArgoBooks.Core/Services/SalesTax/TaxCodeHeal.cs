@@ -290,7 +290,7 @@ public static class TaxCodeHeal
 
             foreach (Invoice invoice in _data.Invoices.Where(i => NeedsCode(i.LineItems, i.TaxParts)))
             {
-                yield return ForInvoice(invoice, invoice.IssueDate);
+                yield return ForInvoice(invoice, InvoiceTemplates.InvoiceParticulars.TaxPoint(invoice));
             }
 
             foreach (RecurringInvoice schedule in _data.RecurringInvoices)

@@ -2,6 +2,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Invoices;
@@ -79,7 +80,7 @@ public partial class InvoiceHtmlRenderer(
         var reverseChargeNoted = false;
         foreach (var id in taxLines.Select(l => l.TaxCodeId).OfType<string>().Where(id => id.Length > 0).Distinct())
         {
-            var code = catalog.Resolve(id, invoice.IssueDate);
+            var code = catalog.Resolve(id, InvoiceParticulars.TaxPoint(invoice));
             var reverseCharge = IsReverseChargeSale(id, code);
             reverseChargeNoted |= reverseCharge;
             var note = code?.InvoiceNote;
@@ -426,14 +427,17 @@ public partial class InvoiceHtmlRenderer(
     private Extras ExtrasFor(Invoice invoice, InvoiceTemplate template, CompanyData data, Models.Entities.Customer? customer, DocumentLabels labels,
         bool editable, bool coded, IReadOnlyList<RecordedTaxPart> printedParts, bool taxIncluded, string currencySymbol, int decimals)
     {
-        var systemLabel = TaxSystems.InvoiceLabel(TaxSystems.For(data.Settings.Company.Country));
+        var system = TaxSystems.For(data.Settings.Company.Country);
+        var systemLabel = TaxSystems.InvoiceLabel(system);
+        // A Canadian or US line can carry a provincial, state or combined rate, which the name of one tax would misstate.
+        var rateLabel = system is TaxSystem.GstHst or TaxSystem.SalesTax ? TaxSystems.InvoiceLabel(TaxSystem.Tax) : systemLabel;
 
         var companyName = customer?.CompanyName?.Trim();
         if (string.IsNullOrEmpty(companyName) || string.Equals(companyName, customer!.Name.Trim(), StringComparison.OrdinalIgnoreCase))
             companyName = null;
-        var taxLine = string.IsNullOrWhiteSpace(customer?.TaxNumber)
+        var taxLine = customer == null || string.IsNullOrWhiteSpace(customer.TaxNumber)
             ? null
-            : InvoiceParticulars.CustomerNumberLine(data, customer!.TaxNumber!, _rules) ?? $"{_t.Translate("Tax number")}: {customer.TaxNumber!.Trim()}";
+            : InvoiceParticulars.CustomerNumberLine(data, customer, _rules) ?? $"{_t.Translate(NumberWord(InvoiceParticulars.CustomerCountry(data, customer)))}: {customer.TaxNumber.Trim()}";
 
         var title = labels.HeaderText == null ? InvoiceParticulars.Title(template.HeaderText, data, customer, _rules) : null;
 
@@ -441,18 +445,19 @@ public partial class InvoiceHtmlRenderer(
         var showSupply = labels.ShowsSupplyDate && (editable || supplied.Date != invoice.IssueDate.Date);
 
         var catalog = new TaxCodeCatalog(data, _rules);
-        var codes = invoice.LineItems.Select(l => catalog.Resolve(l.TaxCodeId, invoice.IssueDate)).ToList();
+        var taxPoint = InvoiceParticulars.TaxPoint(invoice);
+        var codes = invoice.LineItems.Select(l => catalog.Resolve(l.TaxCodeId, taxPoint)).ToList();
         var lineRates = invoice.LineItems.Select((l, i) => InvoiceParticulars.LineRate(l.TaxCodeId, codes[i], _t)).ToList();
         var showLineRates = coded && codes.Any(InvoiceParticulars.ShowsRate);
 
         List<(string, string, string)> summary = [];
         string? homeTax = null, homeRate = null;
-        if (!editable && coded)
+        if (!editable && coded && InvoiceParticulars.SummaryAddsUp(codes))
         {
             string Amount(decimal value) => $"{currencySymbol}{Money(NonNegative(value), decimals)}";
             var rows = printedParts.Where(p => p.Percent != 0)
                 .Select(p => new TaxSummaryRow(PartLabel(p), p.Taxable, p.Amount))
-                .Concat(InvoiceParticulars.UntaxedRows(invoice, id => catalog.Resolve(id, invoice.IssueDate), _t))
+                .Concat(InvoiceParticulars.UntaxedRows(invoice, id => catalog.Resolve(id, taxPoint), _t))
                 .ToList();
             var mixed = lineRates.Where((r, i) => InvoiceParticulars.ShowsRate(codes[i])).Distinct().Count() > 1;
             if (rows.Count > 0 && (mixed || taxIncluded))
@@ -471,8 +476,12 @@ public partial class InvoiceHtmlRenderer(
 
         return new Extras(title, companyName, taxLine, showSupply, InvoiceDate(supplied),
             supplied.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-            lineRates, showLineRates, $"{systemLabel} %", summary, systemLabel, homeTax, homeRate);
+            lineRates, showLineRates, $"{rateLabel} %", summary, rateLabel, homeTax, homeRate);
     }
+
+    // A customer in a country with a value added tax knows its number by that name.
+    private string NumberWord(string? country) =>
+        TaxSystems.For(Countries.Find(country)?.Name ?? country) == TaxSystem.VAT || _rules.MemberOf(country) != null ? "VAT number" : "Tax number";
 
     // Built here rather than in each template, since every template prints the summary the same way under its tax notes.
     private string? TaxDetailsHtml(Extras extras, InvoiceTemplate template)
