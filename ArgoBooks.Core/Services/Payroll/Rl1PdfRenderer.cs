@@ -222,7 +222,7 @@ public static class Rl1PdfRenderer
                         Box(rows, "H", "Total QPIP premiums withheld", rl1.TotalQpip);
                         Box(rows, "H", "Total employer QPIP premiums", rl1.TotalEmployerQpip);
                         Box(rows, "E", "Total Quebec income tax withheld", rl1.TotalQuebecIncomeTax);
-                        Plain(rows, translations.Translate("Contribution to the health services fund"), Money(rl1.TotalHealthServicesFund));
+                        Plain(rows, translations.Translate(Rl1Return.HealthServicesFundLabel), Money(rl1.TotalHealthServicesFund));
                     });
                 });
 

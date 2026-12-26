@@ -437,7 +437,7 @@ public partial class InvoiceHtmlRenderer(
             companyName = null;
         var taxLine = customer == null || string.IsNullOrWhiteSpace(customer.TaxNumber)
             ? null
-            : InvoiceParticulars.CustomerNumberLine(data, customer, _rules) ?? $"{_t.Translate(NumberWord(InvoiceParticulars.CustomerCountry(data, customer)))}: {customer.TaxNumber.Trim()}";
+            : InvoiceParticulars.CustomerNumberLine(data, customer, _rules) ?? $"{NumberWord(InvoiceParticulars.CustomerCountry(data, customer))}: {customer.TaxNumber.Trim()}";
 
         var title = labels.HeaderText == null ? InvoiceParticulars.Title(template.HeaderText, data, customer, _rules) : null;
 
@@ -481,7 +481,7 @@ public partial class InvoiceHtmlRenderer(
 
     // A customer in a country with a value added tax knows its number by that name.
     private string NumberWord(string? country) =>
-        TaxSystems.For(Countries.Find(country)?.Name ?? country) == TaxSystem.VAT || _rules.MemberOf(country) != null ? "VAT number" : "Tax number";
+        TaxSystems.For(Countries.Find(country)?.Name ?? country) == TaxSystem.VAT || _rules.MemberOf(country) != null ? _t.Translate("VAT number") : _t.Translate("Tax number");
 
     // Built here rather than in each template, since every template prints the summary the same way under its tax notes.
     private string? TaxDetailsHtml(Extras extras, InvoiceTemplate template)
