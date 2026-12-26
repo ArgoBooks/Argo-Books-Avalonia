@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "KE",
   "name": "Kenya",
-  "revision": 1,
+  "revision": 2,
   "currency": "KES",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": false,
   "agencies": [
@@ -17,7 +17,7 @@
       "due": [
         { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular", "turnover-tax" ]
     }
   ],
   "parts": [
@@ -32,16 +32,26 @@
       "name": "VAT on petrol, kerosene and diesel",
       "agencyId": "ke-kra",
       "rates": [
-        { "from": "2013-09-02", "percent": 16 },
+        { "from": "2013-09-02", "percent": 0 },
+        { "from": "2018-09-01", "percent": 16 },
+        { "from": "2018-09-21", "percent": 8 },
+        { "from": "2023-07-01", "percent": 16 },
         { "from": "2026-04-15", "percent": 8 },
         { "from": "2026-10-13", "percent": 16 }
       ]
+    },
+    {
+      "id": "ke-tot",
+      "name": "Turnover Tax",
+      "agencyId": "ke-kra",
+      "rates": [ { "from": "2024-03-19", "percent": 0 } ]
     }
   ],
   "codes": [
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
     { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "ke-vat" } ], "isDefault": true },
     { "id": "fuel", "name": "VAT {rate} (petrol, kerosene and diesel)", "treatment": "Standard", "parts": [ { "partId": "ke-vat-fuel" } ], "purchaseKind": "fuel" },
+    { "id": "turnover-tax", "name": "No VAT (Turnover Tax business)", "treatment": "Standard", "parts": [ { "partId": "ke-tot" } ], "forPurchases": false },
     { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
     { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
@@ -69,16 +79,30 @@
     "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
-    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true },
+    {
+      "id": "turnover-tax",
+      "name": "Turnover Tax (gross sales of KSh 1,000,000 to KSh 25,000,000, not VAT-registered)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "turnover-tax",
+      "rates": [ { "option": "general", "name": "1.5% of gross sales", "partId": "ke-tot", "from": "2024-03-19", "percent": 1.5 } ]
+    }
   ],
   "thresholds": [
-    { "agencyId": "ke-kra", "amount": 5000000, "currency": "KES", "basis": "previous12Months", "text": "Kenya asks sellers to register for VAT once taxable supplies reach KSh 5,000,000.00 in any 12 months, and sellers of digital services from abroad register at any amount." }
+    { "agencyId": "ke-kra", "amount": 5000000, "currency": "KES", "basis": "previous12Months", "text": "Kenya asks sellers to register for VAT once taxable supplies reach KSh 5,000,000.00 in any 12 months, and sellers of digital services from abroad register at any amount." },
+    { "agencyId": "ke-kra", "amount": 25000000, "currency": "KES", "basis": "calendarYear", "text": "Turnover Tax at 1.5% of gross sales applies to a resident business whose turnover is more than KSh 1,000,000 and not more than KSh 25,000,000 in the year, filed and paid by the 20th of the next month. It does not cover rental income or management, professional and training fees." }
   ],
   "sources": [
     { "title": "Value Added Tax Act, Cap. 476", "edition": "Legislation as at 1 July 2026", "url": "https://www.kra.go.ke/images/publications/Value-Added-Tax-Act-2026.pdf", "file": "KE/Value-Added-Tax-Act-2026.pdf" },
     { "title": "KRA Value Added Tax (VAT) brochure", "edition": "Reviewed October 2024", "url": "https://www.kra.go.ke/images/publications/Value-Added-Tax-VAT-Brochure-151024.pdf", "file": "KE/VAT-Brochure-151024.pdf" },
     { "title": "Value Added Tax (Amendment of Rate of Tax) Order, 2026 (Legal Notice 69 of 2026)", "edition": "Gazetted 14 April 2026", "url": "https://kenyalaw.org/akn/ke/act/ln/2026/69/eng@2026-04-14", "file": "KE/kenyalaw-ln-69-2026-vat-amendment-of-rate-order.txt" },
     { "title": "Value Added Tax (Amendment of Rate of Tax) Order, 2026 (Legal Notice 141 of 2026)", "edition": "Effective 15 July 2026", "url": "https://kenyalaw.org/akn/ke/act/ln/2026/141/eng@2025-08-07", "file": "KE/kenyalaw-ln-141-2026-vat-amendment-of-rate-order.txt" },
+    { "title": "Income Tax Act, Cap. 470, s.12C and Third Schedule para 9 (Turnover Tax)", "edition": "Legislation as at 1 July 2026", "url": "https://www.kra.go.ke/images/publications/Income-Tax-Act-2026.pdf", "file": "KE/Income-Tax-Act-2026.pdf" },
+    { "title": "KRA, Unpacking Turnover Tax (TOT)", "edition": "Revised October 2024", "url": "https://www.kra.go.ke/images/publications/Unpacking-Turnover-Tax.pdf", "file": "KE/kra-unpacking-turnover-tax.pdf" },
+    { "title": "KRA public notice 396, Value Added Tax on petroleum products (16% from 1 September 2018)", "edition": "Notice dated 3 September 2018", "url": "https://www.kra.go.ke/news-center/public-notices/396-value-added-tax-on-petroleum-products", "file": "KE/kra-public-notice-396-vat-petroleum.txt" },
+    { "title": "Finance Act, 2018, s.13 (8% on petroleum products from the date of assent)", "edition": "Assented 21 September 2018", "url": "https://www.kra.go.ke/images/publications/Finance-Act-2018.pdf", "file": "KE/Finance-Act-2018.pdf" },
+    { "title": "Finance Act, 2023, s.30 (deletes the 8% petroleum rate from 1 July 2023)", "edition": "Assented 26 June 2023", "url": "https://www.kra.go.ke/images/publications/The-Finance-Act-2023.pdf", "file": "KE/The-Finance-Act-2023.pdf" },
     { "title": "KRA Value Added Tax FAQ", "edition": "Reviewed 2024", "url": "https://www.kra.go.ke/images/publications/KRA_VAT-FAQ-_reviewed-in-2024.pdf", "file": "KE/KRA_VAT-FAQ-reviewed-in-2024.pdf" }
   ]
 }

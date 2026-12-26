@@ -155,7 +155,7 @@ public class KeRulesTests
     [Fact(DisplayName = "VAT Act s.34(1): the registration threshold is KES 5,000,000 in any 12 months")]
     public void RegistrationThreshold()
     {
-        ThresholdRule threshold = Assert.Single(Rules.Thresholds);
+        ThresholdRule threshold = Rules.Thresholds[0];
 
         Assert.Equal("ke-kra", threshold.AgencyId);
         Assert.Equal(5_000_000m, threshold.Amount);
@@ -163,14 +163,14 @@ public class KeRulesTests
         Assert.Equal(ThresholdRule.Previous12Months, threshold.Basis);
     }
 
-    [Fact(DisplayName = "Tax period is one calendar month (VAT Act s.2); no cash accounting or simplified VAT scheme")]
-    public void MonthlyOnlyAndNoSchemes()
+    [Fact(DisplayName = "Tax period is one calendar month (VAT Act s.2); no cash accounting")]
+    public void MonthlyOnlyAndNoCashBasis()
     {
         TaxAgencyRule agency = Rules.Agency("ke-kra")!;
 
         Assert.Equal([SalesTaxFrequency.Monthly], agency.Frequencies);
         Assert.Equal(SalesTaxFrequency.Monthly, agency.DefaultFrequency);
-        FilingMethodRule method = Assert.Single(Rules.FilingMethods);
+        FilingMethodRule method = Rules.FilingMethods.Single(m => m.IsDefault);
         Assert.Equal(FilingMethodKind.Regular, method.Kind);
         Assert.False(method.CashBasisAllowed);
         Assert.False(Rules.PricesIncludeTax);
@@ -203,6 +203,41 @@ public class KeRulesTests
         Assert.Equal(percent, Rules.Part(code.Parts.Single().PartId)!.PercentOn(date));
         Assert.Equal(percent, Tax(code.Id, 100.00m, date));
         Assert.Equal(1m, Claimable(code.Id, code.Parts.Single().PartId));
+    }
+
+    [Fact(DisplayName = "Income Tax Act s.12C and Third Schedule para 9, KRA Unpacking TOT: 1.5% of gross sales from 19 March 2024 for turnover of KES 1m to 25m, due by the 20th")]
+    public void TurnoverTax()
+    {
+        FilingMethodRule method = Rules.FilingMethods.Single(m => m.Id == "turnover-tax");
+        TaxAgencyRule agency = Rules.Agency("ke-kra")!;
+
+        Assert.Contains("turnover-tax", agency.FilingMethods);
+        Assert.Equal(FilingMethodKind.PercentOfSales, method.Kind);
+        Assert.Equal(FilingMethodRule.TaxExcluded, method.Base);
+        Assert.Equal("turnover-tax", method.DefaultSalesCode);
+        SchemeRateRule rate = Assert.Single(method.Rates);
+        Assert.Equal(1.5m, rate.Percent);
+        Assert.Equal(new DateTime(2024, 3, 19), rate.From);
+        Assert.Equal("ke-tot", rate.PartId);
+        Assert.Equal(0m, Tax("turnover-tax", 100.00m, new DateTime(2027, 2, 15)));
+        Assert.False(Rules.Code("turnover-tax")!.ForPurchases);
+        Assert.Contains(Rules.Thresholds, t => t.Amount == 25_000_000m && t.Currency == "KES");
+        Assert.Equal(new DateTime(2027, 2, 20), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 1, 31)));
+    }
+
+    [Theory(DisplayName = "Fuel VAT history: deferred to September 2018 (KRA notice 396), 16% from 1 September 2018, 8% from assent of the Finance Act 2018 on 21 September 2018, 16% from 1 July 2023 (Finance Act 2023 s.30)")]
+    [InlineData(2017, 6, 1, 0)]
+    [InlineData(2018, 8, 31, 0)]
+    [InlineData(2018, 9, 1, 16)]
+    [InlineData(2018, 9, 20, 16)]
+    [InlineData(2018, 9, 21, 8)]
+    [InlineData(2023, 6, 30, 8)]
+    [InlineData(2023, 7, 1, 16)]
+    public void FuelRateHistory(int year, int month, int day, int percent)
+    {
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.PurchaseKind == "fuel");
+
+        Assert.Equal(percent, Rules.Part(code.Parts.Single().PartId)!.PercentOn(new DateTime(year, month, day)));
     }
 
     [Fact(DisplayName = "VAT Act s.5(2A): the standard code stays 16% while the fuel rate is 8% (100.00 of fuel gives 8.00, 100.00 of anything else 16.00)")]
