@@ -1,5 +1,5 @@
 {
-  "revision": 2,
+  "revision": 3,
   "reviewedOn": "2026-12-25",
   "canada": [
     { "from": "2025-01-01", "to": "2025-12-31", "firstTier": 0.72, "afterTier": 0.66, "tierLimit": 5000, "territoryExtra": 0.04 },
