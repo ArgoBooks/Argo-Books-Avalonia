@@ -167,10 +167,10 @@ public class DueRule
     [JsonPropertyName("exceptions")]
     public List<DueException> Exceptions { get; set; } = [];
 
-    /// <summary>True when a due date on a Saturday or Sunday moves to the Monday after; public holidays are not counted.</summary>
-    [JsonPropertyName("nextWorkingDay")]
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool NextWorkingDay { get; set; }
+    /// <summary>Where this frequency's due date on a Saturday or Sunday moves when it differs from the agency's weekend rule, as only Belgium's monthly returns move.</summary>
+    [JsonPropertyName("weekend")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Weekend { get; set; }
 }
 
 /// <summary>A different due month and day for periods ending in one month of the year.</summary>

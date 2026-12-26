@@ -46,6 +46,7 @@ public class SalesTaxRulesValidatorTests
         { "review before check", r => r.ReviewBy = new DateTime(2026, 11, 1), "2026-11-01" },
         { "agency id repeated", r => r.Agencies.Add(new TaxAgencyRule { Id = "zz-tax", Name = "Copy" }), "zz-tax" },
         { "weekend move unknown", r => r.Agencies[0].Weekend = "sideways", "sideways" },
+        { "due weekend move unknown", r => r.Agencies[0].Due[0].Weekend = "upwards", "upwards" },
         { "agency id without country", r => { r.Agencies[0].Id = "tax"; r.Parts[0].AgencyId = "tax"; r.Thresholds[0].AgencyId = "tax"; }, "tax" },
         { "part agency missing", r => r.Parts[0].AgencyId = "zz-nope", "zz-nope" },
         { "home region agency missing", r => r.Parts[0].AgencyForHomeRegion = new() { ["N"] = "zz-gone" }, "zz-gone" },

@@ -15,10 +15,11 @@
       "currency": "EUR",
       "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
       "defaultFrequency": "Quarterly",
+      "weekend": "after",
       "due": [
-        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 10, "nextWorkingDay": true },
-        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 10, "nextWorkingDay": true },
-        { "frequency": "Yearly", "rule": "endOfMonth", "months": 7, "nextWorkingDay": true }
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 10 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 10 },
+        { "frequency": "Yearly", "rule": "endOfMonth", "months": 7 }
       ],
       "filingMethods": [ "regular", "nonprofit", "farm", "small-business" ],
       "dueExtension": { "name": "One-month extension (Dauerfristverlängerung)", "months": 1, "frequencies": [ "Monthly", "Quarterly" ] },

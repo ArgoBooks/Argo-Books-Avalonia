@@ -16,7 +16,7 @@
       "frequencies": [ "Monthly", "Quarterly" ],
       "defaultFrequency": "Quarterly",
       "due": [
-        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20, "nextWorkingDay": true },
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20, "weekend": "after" },
         { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 25 }
       ],
       "filingMethods": [ "regular", "small-business" ]

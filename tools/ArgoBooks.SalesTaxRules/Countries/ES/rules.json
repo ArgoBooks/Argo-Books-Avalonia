@@ -15,10 +15,11 @@
       "currency": "EUR",
       "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
       "defaultFrequency": "Quarterly",
+      "weekend": "after",
       "due": [
-        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 30, "exceptions": [ { "periodEndMonth": 1, "months": 1, "day": 31 } ], "nextWorkingDay": true },
-        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 20, "exceptions": [ { "periodEndMonth": 12, "months": 1, "day": 30 } ], "nextWorkingDay": true },
-        { "frequency": "Yearly", "rule": "dayOfMonth", "months": 1, "day": 30, "nextWorkingDay": true }
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 30, "exceptions": [ { "periodEndMonth": 1, "months": 1, "day": 31 } ] },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 20, "exceptions": [ { "periodEndMonth": 12, "months": 1, "day": 30 } ] },
+        { "frequency": "Yearly", "rule": "dayOfMonth", "months": 1, "day": 30 }
       ],
       "filingMethods": [ "regular", "equivalence-surcharge", "farm-flat-rate" ],
       "advance": {
@@ -34,8 +35,9 @@
       "currency": "EUR",
       "frequencies": [ "Quarterly" ],
       "defaultFrequency": "Quarterly",
+      "weekend": "after",
       "due": [
-        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 20, "exceptions": [ { "periodEndMonth": 12, "months": 1, "day": 31 } ], "nextWorkingDay": true }
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 20, "exceptions": [ { "periodEndMonth": 12, "months": 1, "day": 31 } ] }
       ],
       "filingMethods": [ "regular", "repep" ]
     }

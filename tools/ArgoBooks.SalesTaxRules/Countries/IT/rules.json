@@ -15,9 +15,10 @@
       "currency": "EUR",
       "frequencies": [ "Monthly", "Quarterly" ],
       "defaultFrequency": "Monthly",
+      "weekend": "after",
       "due": [
-        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 16, "exceptions": [ { "periodEndMonth": 7, "months": 1, "day": 20 } ], "nextWorkingDay": true },
-        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 2, "day": 16, "exceptions": [ { "periodEndMonth": 6, "months": 2, "day": 20 }, { "periodEndMonth": 12, "months": 3, "day": 16 } ], "nextWorkingDay": true }
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 16, "exceptions": [ { "periodEndMonth": 7, "months": 1, "day": 20 } ] },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 2, "day": 16, "exceptions": [ { "periodEndMonth": 6, "months": 2, "day": 20 }, { "periodEndMonth": 12, "months": 3, "day": 16 } ] }
       ],
       "filingMethods": [ "regular", "forfait-50", "forfettario" ],
       "advance": {

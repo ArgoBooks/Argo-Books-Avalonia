@@ -18,14 +18,7 @@ public static class SalesTaxDueDates
             return null;
         }
 
-        DateTime date = Unmoved(rule, periodEnd.Date, businessType, filingMethodId, extraMonths);
-        if (rule.NextWorkingDay)
-        {
-            while (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
-                date = date.AddDays(1);
-        }
-
-        return OffTheWeekend(date, agency?.Weekend);
+        return OffTheWeekend(Unmoved(rule, periodEnd.Date, businessType, filingMethodId, extraMonths), rule.Weekend ?? agency?.Weekend);
     }
 
     private static DateTime OffTheWeekend(DateTime date, string? weekend) => (weekend, date.DayOfWeek) switch

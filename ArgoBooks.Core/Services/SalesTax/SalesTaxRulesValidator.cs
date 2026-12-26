@@ -265,6 +265,11 @@ public static partial class SalesTaxRulesValidator
 
         foreach (DueRule rule in due)
         {
+            if (rule.Weekend != null)
+            {
+                CheckValue($"{owner} {rule.Frequency} weekend", rule.Weekend, WeekendMoves, problems);
+            }
+
             if (!DueRules.Contains(rule.Rule ?? string.Empty))
             {
                 problems.Add($"{owner} has due rule '{rule.Rule}', which is not endOfMonth, dayOfMonth or daysAfterEnd.");
