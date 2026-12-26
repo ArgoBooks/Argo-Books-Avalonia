@@ -6,7 +6,7 @@ using ArgoBooks.Core.Services.Payroll.Us.States;
 
 namespace ArgoBooks.Core.Services.Payroll.Us.Local;
 
-/// <summary>Oregon's local taxes on wages: the statewide transit tax, Metro's Supportive Housing Services tax and Multnomah County's Preschool for All tax.</summary>
+/// <summary>Oregon's local taxes on wages: the statewide transit tax, Metro's Supportive Housing Services tax, Multnomah County's Preschool for All tax, and the TriMet and Lane Transit District taxes the employer pays.</summary>
 public sealed class OrLocalTax : IUsLocalTax
 {
     private const string TransitAreaId = "OR-STT";
@@ -66,6 +66,11 @@ public sealed class OrLocalTax : IUsLocalTax
             {
                 AddLine(lines, input, area, wages, Withholding(input, area, "pfa", Brackets(area)));
             }
+            else if (EmployerRate(area) is > 0m and var employerRate)
+            {
+                // The district taxes fall on the employer alone, on all pay for work done in the district (DOR 150-211-503).
+                AddLine(lines, input, area, wages, 0m, Round(wages * employerRate));
+            }
         }
 
         return lines;
@@ -124,9 +129,12 @@ public sealed class OrLocalTax : IUsLocalTax
         return tax;
     }
 
-    private static void AddLine(List<UsTaxLine> lines, UsLocalTaxInput input, UsLocalAreaRates area, decimal wages, decimal tax)
+    private static decimal EmployerRate(UsLocalAreaRates area) =>
+        area.Parameters.ValueKind == JsonValueKind.Object && area.Parameters.TryGetProperty("employerRate", out JsonElement rate) ? rate.GetDecimal() : 0m;
+
+    private static void AddLine(List<UsTaxLine> lines, UsLocalTaxInput input, UsLocalAreaRates area, decimal wages, decimal tax, decimal employer = 0m)
     {
-        if (tax <= 0m)
+        if (tax <= 0m && employer <= 0m)
         {
             return;
         }
@@ -140,6 +148,7 @@ public sealed class OrLocalTax : IUsLocalTax
             AgencyId = UsTaxCodes.LocalAgency(area.CollectorId),
             AgencyName = collector,
             Employee = tax,
+            Employer = employer,
             TaxableWages = wages,
         });
     }

@@ -59,6 +59,33 @@ public class OrLocalTaxTests
         Assert.Empty(Run(2500m, work: "WA"));
     }
 
+    // DOR 150-211-503 (Rev. 11-18-25): TriMet 0.008237 and Lane Transit 0.0080 from 1/1/26, imposed on the employer only, paid quarterly with Form OQ.
+    [Theory]
+    [InlineData("OR-TRIMET", "20.59")]
+    [InlineData("OR-LTD", "20.00")]
+    public void DistrictTransit_IsPaidByTheEmployerOnPayForWorkInTheDistrict(string areaId, string employer)
+    {
+        // TriMet 2,500 x 0.008237 = 20.5925, which rounds to 20.59; Lane Transit 2,500 x 0.008 = 20.00.
+        UsTaxLine line = Line(Run(2500m, areas: [areaId]), areaId);
+
+        Assert.Equal(0m, line.Employee);
+        Assert.Equal(decimal.Parse(employer, System.Globalization.CultureInfo.InvariantCulture), line.Employer);
+        Assert.Equal("local:OR-DOR-DISTRICT", line.AgencyId);
+    }
+
+    [Theory]
+    [InlineData("2026-07")]
+    [InlineData("2027-01")]
+    public void DistrictTransit_IsInBothEditions_AndReadsAsAnEmployerRate(string edition)
+    {
+        UsPayrollRateTable rates = UsTestEditions.Load(edition);
+
+        Assert.Equal("0.8237% paid by the employer", rates.Area("OR-TRIMET")!.RateText);
+        Assert.Equal("0.8% paid by the employer", rates.Area("OR-LTD")!.RateText);
+        UsCollector collector = Assert.Single(rates.Collectors, c => c.Id == "OR-DOR-DISTRICT");
+        Assert.Equal(UsDepositFrequency.Quarterly, Assert.Single(collector.Deposits).Frequency);
+    }
+
     [Fact]
     public void MetroShs_WithholdsOnePercentOfPayAboveTwoHundredThousandAYear()
     {

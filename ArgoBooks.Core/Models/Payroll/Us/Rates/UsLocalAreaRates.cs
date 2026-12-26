@@ -65,6 +65,12 @@ public class UsLocalAreaRates
                 return $"${flat.ToString("0.##", CultureInfo.InvariantCulture)} per {FlatPer}";
             }
 
+            if (ResidentRate == 0 && NonresidentRate == 0 && Parameters.ValueKind == JsonValueKind.Object
+                && Parameters.TryGetProperty("employerRate", out JsonElement employer))
+            {
+                return $"{Percent(employer.GetDecimal())} paid by the employer";
+            }
+
             return ResidentRate == NonresidentRate
                 ? Percent(ResidentRate)
                 : $"{Percent(ResidentRate)} resident, {Percent(NonresidentRate)} non-resident";

@@ -34,6 +34,16 @@
       "title": "Letter to Multnomah County employers about PFA tax",
       "edition": "undated",
       "url": "https://multco.us/file/letter_to_employer_about_pfa_tax/download"
+    },
+    {
+      "title": "TriMet payroll and self-employment tax information",
+      "edition": "Updated February 2026",
+      "url": "https://trimet.org/taxinfo/"
+    },
+    {
+      "title": "Oregon DOR TriMet and Lane Transit payroll taxes 150-211-503",
+      "edition": "Rev. 11-18-25",
+      "url": "https://www.oregon.gov/dor/forms/formspubs/transit-payroll-taxes_211-503.pdf"
     }
   ],
   "areas": [
@@ -87,6 +97,44 @@
       "parameters": {
         "upperThreshold": 400000,
         "upperRate": 0.03
+      }
+    },
+    {
+      "id": "OR-TRIMET",
+      "state": "OR",
+      "name": "TriMet transit payroll tax",
+      "kind": "district",
+      "family": "or-district-transit",
+      "residentRate": 0,
+      "nonresidentRate": 0,
+      "flatAmount": null,
+      "flatPer": null,
+      "threshold": null,
+      "collectorId": "OR-DOR-DISTRICT",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null,
+      "parameters": {
+        "employerRate": 0.008237
+      }
+    },
+    {
+      "id": "OR-LTD",
+      "state": "OR",
+      "name": "Lane Transit District payroll tax",
+      "kind": "district",
+      "family": "or-district-transit",
+      "residentRate": 0,
+      "nonresidentRate": 0,
+      "flatAmount": null,
+      "flatPer": null,
+      "threshold": null,
+      "collectorId": "OR-DOR-DISTRICT",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null,
+      "parameters": {
+        "employerRate": 0.008
       }
     }
   ],
@@ -155,6 +203,22 @@
           "frequency": "Semiweekly",
           "due": {
             "rule": "semiweeklyFederal",
+            "day": null,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "OR-DOR-DISTRICT",
+      "name": "Oregon Department of Revenue (TriMet and Lane Transit taxes)",
+      "deposits": [
+        {
+          "frequency": "Quarterly",
+          "due": {
+            "rule": "lastDayOfMonthAfterQuarter",
             "day": null,
             "month": null,
             "days": null,

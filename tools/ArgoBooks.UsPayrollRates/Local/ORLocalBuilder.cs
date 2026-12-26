@@ -5,7 +5,7 @@ using ArgoBooks.UsPayrollRates.Census;
 
 namespace ArgoBooks.UsPayrollRates.Local;
 
-/// <summary>Writes Oregon's local file: the statewide transit tax, Metro SHS and Multnomah PFA. The rates are typed in from the sources; only Multnomah County's ZIP codes come from the Census files.</summary>
+/// <summary>Writes Oregon's local file: the statewide transit tax, Metro SHS, Multnomah PFA and the TriMet and Lane Transit District employer taxes. The rates are typed in from the sources; only Multnomah County's ZIP codes come from the Census files.</summary>
 public class ORLocalBuilder : ILocalBuilder
 {
     private const string MultnomahCountyGeoid = "41051";
@@ -54,6 +54,26 @@ public class ORLocalBuilder : ILocalBuilder
                 CollectorId = "OR-PORTLAND",
                 Parameters = JsonDocument.Parse("""{ "upperThreshold": 400000, "upperRate": 0.03 }""").RootElement.Clone(),
             },
+            new()
+            {
+                Id = "OR-TRIMET",
+                State = "OR",
+                Name = "TriMet transit payroll tax",
+                Kind = "district",
+                Family = "or-district-transit",
+                CollectorId = "OR-DOR-DISTRICT",
+                Parameters = JsonDocument.Parse("""{ "employerRate": 0.008237 }""").RootElement.Clone(),
+            },
+            new()
+            {
+                Id = "OR-LTD",
+                State = "OR",
+                Name = "Lane Transit District payroll tax",
+                Kind = "district",
+                Family = "or-district-transit",
+                CollectorId = "OR-DOR-DISTRICT",
+                Parameters = JsonDocument.Parse("""{ "employerRate": 0.008 }""").RootElement.Clone(),
+            },
         };
 
         UsDepositOption[] deposits =
@@ -67,6 +87,13 @@ public class ORLocalBuilder : ILocalBuilder
         {
             new() { Id = "OR-DOR", Name = "Oregon Department of Revenue", Deposits = [.. deposits] },
             new() { Id = "OR-PORTLAND", Name = "City of Portland Revenue Division", Deposits = [.. deposits] },
+            // The district transit taxes are paid each quarter with Form OQ, not with the withholding deposits.
+            new()
+            {
+                Id = "OR-DOR-DISTRICT",
+                Name = "Oregon Department of Revenue (TriMet and Lane Transit taxes)",
+                Deposits = [new() { Frequency = UsDepositFrequency.Quarterly, Due = new UsDueRule { Rule = "lastDayOfMonthAfterQuarter" } }],
+            },
         };
 
         var zips = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
@@ -84,6 +111,8 @@ public class ORLocalBuilder : ILocalBuilder
             new("Metro SHS taxes FAQ", "2026", "https://www.oregonmetro.gov/what-metro-does/housing-and-homelessness/supportive-housing-services/pay-my-shs-taxes/shs-taxes-faq"),
             new("Multnomah County Preschool for All tax FAQ", "Revised 10/06/2025", "https://multco.us/file/preschool_for_all_faq/download"),
             new("Letter to Multnomah County employers about PFA tax", "undated", "https://multco.us/file/letter_to_employer_about_pfa_tax/download"),
+            new("TriMet payroll and self-employment tax information", "Updated February 2026", "https://trimet.org/taxinfo/"),
+            new("Oregon DOR TriMet and Lane Transit payroll taxes 150-211-503", "Rev. 11-18-25", "https://www.oregon.gov/dor/forms/formspubs/transit-payroll-taxes_211-503.pdf"),
         ];
 
         var file = new
