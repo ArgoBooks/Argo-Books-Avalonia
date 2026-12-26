@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.TaxSetAside;
 using ArgoBooks.Tests.Services.Payroll.Us;
@@ -142,6 +143,21 @@ public class SetAsideForTaxesTests
         Assert.Equal(29_851.25m, Line(b, SetAsideLabels.SelfEmploymentTax));
         Assert.Equal(Round(federal), Line(b, SetAsideLabels.FederalIncomeTax));
         Assert.Equal(38_517.46m, Line(b, SetAsideLabels.FederalIncomeTax));
+    }
+
+    [Fact]
+    public void TheProfit_RunsFromTheCompanysFinancialYearStart()
+    {
+        var data = Company(CompanyInfo.SoleProprietorship, "United States", "Texas");
+        data.Settings.Company.FinancialYearStartMonth = 7;
+        data.Revenues.Add(new Revenue { Id = "REV-1", Date = new DateTime(2026, 3, 1), OriginalCurrency = "USD", Amount = 40_000m, Total = 40_000m, TotalUSD = 40_000m });
+        data.Revenues.Add(new Revenue { Id = "REV-2", Date = new DateTime(2026, 8, 1), OriginalCurrency = "USD", Amount = 60_000m, Total = 60_000m, TotalUSD = 60_000m });
+
+        var result = SetAsideForTaxes.For(data, Today, new PayrollRateService(), UsTestPayroll.Rates());
+
+        Assert.Equal(SetAsideStatus.Ready, result.Status);
+        Assert.Equal(60_000m, result.Breakdown!.Profit);
+        Assert.Equal(12_037.20m, result.Breakdown.Total);
     }
 
     [Theory]

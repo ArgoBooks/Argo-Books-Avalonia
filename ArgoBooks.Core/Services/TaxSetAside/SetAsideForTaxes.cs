@@ -57,7 +57,7 @@ public static class SetAsideLabels
     public const string ProfitSoFar = "Profit so far this year";
 }
 
-/// <summary>The tax on a sole proprietor's profit from January 1 to today, as if it were the owner's only income and they filed alone.</summary>
+/// <summary>The tax on a sole proprietor's profit from the start of the financial year to today, as if it were the owner's only income and they filed alone.</summary>
 public static class SetAsideForTaxes
 {
     /// <summary>Whether the card is offered: only to a sole proprietorship in Canada or the US, which needs its province or state to work the figure out.</summary>
@@ -82,7 +82,7 @@ public static class SetAsideForTaxes
 
     public static bool IsOffered(CompanyInfo company) => Availability(company).Availability != SetAsideAvailability.NotOffered;
 
-    /// <summary>The card's figure for the company today, from the Income Statement's profit for the year so far.</summary>
+    /// <summary>The card's figure for the company today, from the Income Statement's profit for the financial year so far.</summary>
     public static SetAsideResult For(CompanyData data, DateTime today, PayrollRateService canadaRates, UsPayrollRateService usRates)
     {
         var company = data.Settings.Company;
@@ -98,8 +98,8 @@ public static class SetAsideForTaxes
         }
 
         string currency = country == "CA" ? "CAD" : "USD";
-        var start = new DateTime(today.Year, 1, 1);
-        var figures = new AccountingReportDataService(data, new ReportFilters { StartDate = start, EndDate = today.Date })
+        var (start, end) = FinancialYear.SoFar(data, today);
+        var figures = new AccountingReportDataService(data, new ReportFilters { StartDate = start, EndDate = end })
             .IncomeStatementFiguresIn(currency);
         if (figures.NeedsRates)
         {
