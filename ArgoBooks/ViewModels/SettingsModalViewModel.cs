@@ -3158,6 +3158,8 @@ public partial class SettingsModalViewModel : ViewModelBase
     {
         if (value != MobileAppTabIndex)
             CancelPairingPoll();
+        else if (IsOpen)
+            _ = RefreshDevicesAsync();
 
         if (value == (int)SettingsTab.Backups)
             RefreshBackupList();
@@ -3769,6 +3771,9 @@ public partial class SettingsModalViewModel : ViewModelBase
 
         SelectedTabIndex = tabIndex;
         IsOpen = true;
+        // The list on the tab is the copy saved in the company file, which can miss a phone the server knows about.
+        if (SelectedTabIndex == MobileAppTabIndex)
+            _ = RefreshDevicesAsync();
     }
 
     /// <summary>
