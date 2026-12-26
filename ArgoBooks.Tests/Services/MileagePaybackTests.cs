@@ -367,6 +367,33 @@ public class MileagePaybackTests
     }
 
     [Fact]
+    public void Australia_GivesEachCarItsOwnCap()
+    {
+        var data = Company("Australia", "NSW");
+        var first = PersonalCar(data, null, "Pat");
+        var second = PersonalCar(data, null, "Pat");
+        Drive(data, first, "2026-08-01", 5000m);
+        Drive(data, second, "2026-09-01", 5000m);
+
+        var person = MileagePayback.Owed(data, Today).Single();
+
+        Assert.Equal([4550.00m, 4550.00m], person.Trips.Select(t => t.Amount));
+    }
+
+    [Fact]
+    public void ADateBeforeThePublishedRates_UsesTheTypedRate()
+    {
+        var data = Company("Germany", "");
+        data.Settings.MileageRate = 0.25m;
+        Drive(data, PersonalCar(data, null, "Pat"), "2024-06-01", 100m);
+
+        var person = MileagePayback.Owed(data, Today).Single();
+
+        Assert.Empty(person.Unpriced);
+        Assert.Equal(25.00m, person.Amount);
+    }
+
+    [Fact]
     public void NewZealand_UsesTheCarsFuel()
     {
         var data = Company("New Zealand", "");

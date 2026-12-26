@@ -100,6 +100,16 @@ public class CountryMileageRates
     [JsonPropertyName("periods")]
     public List<TieredMileageRate> Periods { get; set; } = [];
 
+    /// <summary>Whether the tier limit counts each car's distance apart, as Australia's 5,000 km and New Zealand's 14,000 km do.</summary>
+    [JsonPropertyName("tierPerCar")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool TierPerCar { get; set; }
+
+    /// <summary>Whether the tier limit counts all of a car's travel, private driving included, as New Zealand's does, which the app cannot see.</summary>
+    [JsonPropertyName("tierCountsAllTravel")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool TierCountsAllTravel { get; set; }
+
     public DistanceUnit DistanceUnit => Unit == Miles ? DistanceUnit.Miles : DistanceUnit.Kilometres;
 
     /// <summary>Whether the rate depends on the car's fuel, as New Zealand's does.</summary>

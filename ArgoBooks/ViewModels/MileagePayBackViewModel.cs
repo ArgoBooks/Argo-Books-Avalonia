@@ -54,7 +54,7 @@ public partial class MileagePayBackViewModel : ViewModelBase
     /// <summary>The chosen person's trips, with the ones that have no rate showing none.</summary>
     public ObservableCollection<PayBackTripItem> Trips { get; } = [];
 
-    /// <summary>One note for each year of the chosen person's trips that has no rate.</summary>
+    /// <summary>Notes on the chosen person's amounts: each year of trips with no rate, and a limit the amounts cannot allow for.</summary>
     public ObservableCollection<string> NoRateNotes { get; } = [];
 
     [ObservableProperty]
@@ -124,6 +124,12 @@ public partial class MileagePayBackViewModel : ViewModelBase
 
         foreach (var year in value.Owed.Unpriced.Select(t => t.Date.Year).Distinct().Order())
             NoRateNotes.Add("There's no rate for {0} yet.".TranslateFormat(year));
+
+        // The trips show only business driving, so a limit that counts private driving as well is said rather than worked out.
+        if (MileageRates.CountryRates(data.Settings.Company.Country) is { TierCountsAllTravel: true } rates
+            && value.Owed.Trips.Select(p => rates.RateOn(p.Trip.Date, MileageLog.CarOf(data, p.Trip)?.Fuel)?.TierLimit).FirstOrDefault(l => l != null) is { } limit)
+            NoRateNotes.Add("The first rate covers the business share of the first {0} a car travels in the tax year, private driving included. These amounts count business trips only, so they are too high for a car also driven privately."
+                .TranslateFormat(MileageLog.FormatDistance(limit, rates.DistanceUnit)));
 
         TotalText = CurrencyService.Format(value.Amount);
     }

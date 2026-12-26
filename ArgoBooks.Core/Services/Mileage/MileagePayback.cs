@@ -229,12 +229,14 @@ public static class MileagePayback
 
         var priced = new List<PricedTrip>();
         var unpriced = new List<Trip>();
-        var paidByYear = paid.GroupBy(t => TaxYearOf(t.Date)).ToDictionary(g => g.Key, g => g.Sum(InRateUnit));
+        // Where the authority's limit is per car, each car's distance counts toward its own limit.
+        (DateTime Year, string Car) TierKey(Trip trip) => (TaxYearOf(trip.Date), published?.TierPerCar == true ? trip.CarId : string.Empty);
+        var paidByYear = paid.GroupBy(TierKey).ToDictionary(g => g.Key, g => g.Sum(InRateUnit));
         var territory = Territories.Contains(ProvinceOf(data, employeeId));
 
         foreach (var trip in owed.OrderBy(t => t.Date).ThenBy(t => t.CreatedAt))
         {
-            var year = TaxYearOf(trip.Date);
+            var year = TierKey(trip);
             paidByYear.TryGetValue(year, out var paidSoFar);
             var d = InRateUnit(trip);
             decimal? amount;
@@ -253,10 +255,11 @@ public static class MileagePayback
             }
             else if (unitedStates)
                 amount = MileageRates.RateOn(trip.Date) is { } us ? d * us : null;
-            else if (published != null)
-                amount = published.RateOn(trip.Date, MileageLog.CarOf(data, trip)?.Fuel)?.Amount(paidSoFar, d);
+            else if (published?.RateOn(trip.Date, MileageLog.CarOf(data, trip)?.Fuel) is { } rate)
+                amount = rate.Amount(paidSoFar, d);
             else
-                amount = data.Settings.MileageRate is { } typed ? d * typed : null;
+                // A date the authority's table doesn't reach falls back to the rate the company typed, in the unit its trips are logged in.
+                amount = data.Settings.MileageRate is { } typed ? trip.Distance * typed : null;
 
             if (amount == null)
             {

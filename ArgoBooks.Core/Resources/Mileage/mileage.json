@@ -1,5 +1,5 @@
 {
-  "revision": 3,
+  "revision": 4,
   "reviewedOn": "2026-12-25",
   "canada": [
     { "from": "2025-01-01", "to": "2025-12-31", "firstTier": 0.72, "afterTier": 0.66, "tierLimit": 5000, "territoryExtra": 0.04 },
@@ -18,12 +18,12 @@
       { "from": "2025-04-06", "to": "2026-04-05", "firstTier": 0.45, "afterTier": 0.25, "tierLimit": 10000 },
       { "from": "2026-04-06", "to": "2027-04-05", "firstTier": 0.55, "afterTier": 0.25, "tierLimit": 10000 }
     ] },
-    { "country": "AU", "unit": "km", "yearStart": "07-01", "periods": [
+    { "country": "AU", "unit": "km", "yearStart": "07-01", "tierPerCar": true, "periods": [
       { "from": "2024-07-01", "to": "2025-06-30", "firstTier": 0.88, "afterTier": 0, "tierLimit": 5000 },
       { "from": "2025-07-01", "to": "2026-06-30", "firstTier": 0.88, "afterTier": 0, "tierLimit": 5000 },
       { "from": "2026-07-01", "to": "2027-06-30", "firstTier": 0.91, "afterTier": 0, "tierLimit": 5000 }
     ] },
-    { "country": "NZ", "unit": "km", "yearStart": "04-01", "periods": [
+    { "country": "NZ", "unit": "km", "yearStart": "04-01", "tierPerCar": true, "tierCountsAllTravel": true, "periods": [
       { "from": "2024-04-01", "to": "2025-03-31", "fuel": "petrol", "firstTier": 1.17, "afterTier": 0.37, "tierLimit": 14000 },
       { "from": "2024-04-01", "to": "2025-03-31", "fuel": "diesel", "firstTier": 1.26, "afterTier": 0.35, "tierLimit": 14000 },
       { "from": "2024-04-01", "to": "2025-03-31", "fuel": "hybrid", "firstTier": 0.86, "afterTier": 0.21, "tierLimit": 14000 },
@@ -62,8 +62,8 @@
     "CRA, Automobile and motor vehicle allowances: https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/benefits-allowances/automobile/automobile-motor-vehicle-allowances.html",
     "IRS, standard mileage rate notices and announcements (Announcement 2026-11 for the rate from July 1, 2026)",
     "HMRC, approved mileage allowance payments, 55p a mile for the first 10,000 business miles from 6 April 2026, 45p before, 25p after: https://www.gov.uk/expenses-and-benefits-business-travel-mileage/rules-for-tax",
-    "ATO, cents per kilometre method, 88c for 2024-25 and 2025-26, and 91c for 2026-27 under the Cents per Kilometre Deduction Rate for Car Expenses Determination 2026 (F2026L00785), up to 5,000 business km a year",
-    "Inland Revenue NZ, OS 19/04 kilometre rates for 2024-25 and 2025-26, and the 2025-2026 kilometre rate guidance (8 July 2026) that employers keep using the 2025-26 rates until the 2026-27 ones are set: https://www.taxtechnical.ird.govt.nz/operational-statements/2026/os-19-04-km-2026",
+    "ATO, cents per kilometre method, 88c for 2024-25 and 2025-26, and 91c for 2026-27 under the Cents per Kilometre Deduction Rate for Car Expenses Determination 2026 (F2026L00785), up to 5,000 business km a car a year",
+    "Inland Revenue NZ, OS 19/04 kilometre rates for 2024-25 and 2025-26, Tier 1 for the business share of the first 14,000 km a vehicle travels in the year, and the 2025-2026 kilometre rate guidance (8 July 2026) that employers keep using the 2025-26 rates until the 2026-27 ones are set: https://www.taxtechnical.ird.govt.nz/operational-statements/2026/os-19-04-km-2026",
     "Germany, EStG section 9(1) sentence 3 no. 4a with BRKG section 5(2), 30 cents a km by car: https://www.gesetze-im-internet.de/brkg_2005/__5.html",
     "Austria, Kilometergeld EUR 0.50 a km by car from 1 January 2025 for up to 30,000 km a calendar year, BGBl. II Nr. 289/2024",
     "Spain, Orden HFP/792/2023, EUR 0.26 a km exempt from IRPF from 17 July 2023",
