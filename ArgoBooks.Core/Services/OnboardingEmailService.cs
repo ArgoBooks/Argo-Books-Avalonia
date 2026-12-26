@@ -7,10 +7,7 @@ using ArgoBooks.Shared.Telemetry;
 
 namespace ArgoBooks.Core.Services;
 
-/// <summary>
-/// Sends the address typed into the Create Company wizard to the website, which follows up with
-/// tips for getting set up. Sent once, with no retry, and never stored in the app.
-/// </summary>
+/// <summary>Sends the address typed into the Create Company wizard to the website once, which follows up with setup tips.</summary>
 public static class OnboardingEmailService
 {
     private static readonly string SubscribeUrl = $"{ApiConfig.BaseUrl}/api/onboarding/subscribe.php";
@@ -28,10 +25,7 @@ public static class OnboardingEmailService
     public static bool ShouldSend(string? email) =>
         !string.IsNullOrWhiteSpace(email) && DataValidator.IsValidEmail(email);
 
-    /// <summary>
-    /// Posts the address. Returns true when the website accepted it. Never throws, because the
-    /// company has already been created and nothing about it depends on this.
-    /// </summary>
+    /// <summary>Never throws, because the company is already created and nothing about it depends on this.</summary>
     public static async Task<bool> SendAsync(
         string? email,
         string? countryName,
