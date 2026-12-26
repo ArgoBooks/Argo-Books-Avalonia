@@ -28,7 +28,7 @@
                                            FontSize="14" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            IsVisible="{Binding !IsUnitedStates}" />
-                                <TextBlock Text="{loc:Loc '1099-NEC copies for contractors you paid $2,000 or more, and the figures to enter in IRIS.'}"
+                                <TextBlock Text="{Binding UsHeading}"
                                            FontSize="14" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            IsVisible="{Binding IsUnitedStates}" />

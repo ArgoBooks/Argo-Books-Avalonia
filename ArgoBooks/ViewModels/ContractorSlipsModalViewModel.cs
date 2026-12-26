@@ -238,8 +238,14 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
 
     #endregion
 
+    /// <summary>The US heading, with the amount a contractor has to be paid in the chosen year to need a form.</summary>
+    public string UsHeading =>
+        "1099-NEC copies for contractors you paid {0} or more, and the figures to enter in IRIS.".TranslateFormat(
+            CurrencyInfo.GetByCode("USD").Format(Form1099NecService.Threshold(SlipYear)));
+
     partial void OnSelectedYearChanged(int? value)
     {
+        OnPropertyChanged(nameof(UsHeading));
         // Ignore the transient null the ComboBox reports while the year list is being refilled.
         if (value.HasValue && !_refillingYears)
         {
