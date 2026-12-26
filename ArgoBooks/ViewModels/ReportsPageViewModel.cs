@@ -102,7 +102,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         ]));
         ReportSections.Add(new ReportListSection(ReportSectionTitles.Taxes,
         [
-            new ReportListItem(ReportListItemKind.TaxReturnSummary, TaxReturnSummaryKey, "Tax Return Summary", "Your income and expenses on the lines of your tax form"),
+            new ReportListItem(ReportListItemKind.TaxReturnSummary, TaxReturnSummaryKey, "Tax Return Summary", ReportRowDescriptions.TaxReturnSummary),
             Report(ReportTemplateFactory.TemplateNames.TaxSummary, "Tax Summary", "Tax you collected vs. tax you paid"),
             Report(ReportTemplateFactory.TemplateNames.SalesTaxLiability, "Sales Tax Liability", "Sales tax owed for each filing period")
         ]));
@@ -110,7 +110,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         [
             Report(ReportTemplateFactory.TemplateNames.GeneralLedger, "General Ledger", "Full list of every transaction"),
             Report(ReportTemplateFactory.TemplateNames.TrialBalance, "Trial Balance", "Every account's balance for your accountant"),
-            new ReportListItem(ReportListItemKind.SendToAccountant, SendToAccountantKey, "Send to Accountant", "Send your statements, transactions and receipts to your accountant")
+            new ReportListItem(ReportListItemKind.SendToAccountant, SendToAccountantKey, "Send to Accountant", ReportRowDescriptions.SendToAccountant)
         ]));
         ReportSections.Add(_customSection);
     }
@@ -3205,6 +3205,15 @@ public static class ReportSectionTitles
     public const string Taxes = "Taxes";
     public const string ForYourAccountant = "For your accountant";
     public const string YourCustomReports = "Your custom reports";
+}
+
+/// <summary>
+/// Descriptions of the report list rows that open a window, in English; the list shows them translated.
+/// </summary>
+public static class ReportRowDescriptions
+{
+    public const string TaxReturnSummary = "Your income and expenses on the lines of your tax form";
+    public const string SendToAccountant = "Send your statements, transactions and receipts to your accountant";
 }
 
 /// <summary>
