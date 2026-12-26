@@ -31,6 +31,34 @@
     "firstTimeDependentExemption": 1500,
     "adoptedChildExemption": 3000
   },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "personalExemption": 1000,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.029
+      }
+    ],
+    "sources": [
+      {
+        "title": "Indiana DOR, Rates, Fees and Penalties page (2026 rate 2.95%, will adjust in 2027 to 2.90%)",
+        "edition": "read 2026-12-17",
+        "url": "https://www.in.gov/dor/resources/tax-rates-and-reports/rates-fees-and-penalties/"
+      },
+      {
+        "title": "Departmental Notice #1 (For 2027, the state adjusted gross income tax rate for individuals is 2.90%; $1,000 per personal exemption)",
+        "edition": "R48, effective Jan. 1, 2027",
+        "url": "https://www.in.gov/dor/files/dn01.pdf"
+      },
+      {
+        "title": "Income Tax Information Bulletin #117, Personal Exemptions and Special Rules ($1,000 exemption for the filer; IC 6-3-1-3.5)",
+        "edition": "January 2024",
+        "url": "https://www.in.gov/dor/files/ib117.pdf"
+      }
+    ]
+  },
   "sources": [
     { "title": "Indiana DOR Departmental Notice #1, How to Compute Withholding for State and County Income Tax", "edition": "2027 (R48, effective Jan. 1, 2027)", "url": "https://www.in.gov/dor/files/dn01.pdf" },
     { "title": "Indiana DOR Income Tax Information Bulletin #28 (reciprocal agreement states)", "edition": "December 2024", "url": "https://www.in.gov/dor/files/reference/ib28.pdf" },

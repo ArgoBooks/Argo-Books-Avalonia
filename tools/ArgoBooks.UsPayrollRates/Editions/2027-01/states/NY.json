@@ -626,6 +626,103 @@
    ]
   }
  },
+ "incomeTax": {
+  "year": 2026,
+  "base": "federalAgi",
+  "standardDeduction": 8000,
+  "brackets": [
+   {
+    "over": 0,
+    "rate": 0.039
+   },
+   {
+    "over": 8500,
+    "rate": 0.044
+   },
+   {
+    "over": 11700,
+    "rate": 0.0515
+   },
+   {
+    "over": 13900,
+    "rate": 0.054
+   },
+   {
+    "over": 80650,
+    "rate": 0.059
+   },
+   {
+    "over": 215400,
+    "rate": 0.0685
+   },
+   {
+    "over": 1077550,
+    "rate": 0.0965
+   },
+   {
+    "over": 5000000,
+    "rate": 0.103
+   },
+   {
+    "over": 25000000,
+    "rate": 0.109
+   }
+  ],
+  "recapture": [
+   {
+    "agiOver": 107650,
+    "taxableIncomeAtMost": 215400,
+    "phaseInWidth": 50000,
+    "flatRate": 0.059
+   },
+   {
+    "agiOver": 215400,
+    "taxableIncomeOver": 215400,
+    "taxableIncomeAtMost": 1077550,
+    "phaseInWidth": 50000,
+    "recaptureBase": 567,
+    "incrementalBenefit": 2047
+   },
+   {
+    "agiOver": 1077550,
+    "taxableIncomeOver": 1077550,
+    "taxableIncomeAtMost": 5000000,
+    "phaseInWidth": 50000,
+    "recaptureBase": 2614,
+    "incrementalBenefit": 30172
+   },
+   {
+    "agiOver": 5000000,
+    "taxableIncomeOver": 5000000,
+    "phaseInWidth": 50000,
+    "recaptureBase": 32786,
+    "incrementalBenefit": 32500
+   }
+  ],
+  "personalCredit": 45,
+  "personalCreditPhaseout": {
+   "from": 24000,
+   "to": 29000,
+   "minimum": 0
+  },
+  "sources": [
+   {
+    "title": "IT-2105-I Instructions for Form IT-2105, Estimated Income Tax Payment Voucher for Individuals: line 1 NYAGI from federal AGI; standard deduction $8,000 single; 2026 New York State tax rates, single (p. 10); single Tax computation worksheets 7 to 11 for NYAGI over $107,650 (pp. 4 and 5)",
+    "edition": "IT-2105-I (2026)",
+    "url": "https://www.tax.ny.gov/pdf/2026/inc/it2105i_2026.pdf"
+   },
+   {
+    "title": "New York Tax Law section 601(c)(1)(vii) (single rate schedule for taxable years beginning after 2025 and before 2027) and (c)(1)(viii) (2027 to 2032); section 601(d-1) supplemental tax",
+    "edition": "current",
+    "url": "https://www.nysenate.gov/legislation/laws/TAX/601"
+   },
+   {
+    "title": "IT-201-I 2025, line 40 New York State household credit table 1, single (federal AGI over $7,000 to $20,000: $45; to $25,000: $40; to $28,000: $20; none above $28,000)",
+    "edition": "IT-201-I (2025)",
+    "url": "https://www.tax.ny.gov/pdf/2025/inc/it201i_2025.pdf"
+   }
+  ]
+ },
  "sources": [
   {
    "title": "NYS-50-T-NYS, New York State Withholding Tax Tables and Methods (1/27)",

@@ -199,6 +199,77 @@
       }
     ]
   },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "standardDeduction": 3500,
+    "personalExemption": 3200,
+    "personalExemptionPhaseout": {
+      "from": 80000,
+      "to": 160000,
+      "minimum": 0
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.02
+      },
+      {
+        "over": 1000,
+        "rate": 0.03
+      },
+      {
+        "over": 2000,
+        "rate": 0.04
+      },
+      {
+        "over": 3000,
+        "rate": 0.0475
+      },
+      {
+        "over": 100000,
+        "rate": 0.05
+      },
+      {
+        "over": 125000,
+        "rate": 0.0525
+      },
+      {
+        "over": 150000,
+        "rate": 0.055
+      },
+      {
+        "over": 250000,
+        "rate": 0.0575
+      },
+      {
+        "over": 500000,
+        "rate": 0.0625
+      },
+      {
+        "over": 1000000,
+        "rate": 0.065
+      }
+    ],
+    "zeroTaxIfIncomeAtMost": 14832,
+    "sources": [
+      {
+        "title": "Form MW507 Employee's Maryland Withholding Exemption Certificate 2027 (standard deduction 3,500, exemption 3,200)",
+        "edition": "COM/RAD-036 11/26",
+        "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/forms/2027/mw507.pdf"
+      },
+      {
+        "title": "Tax-General Article 10-217 (indexed standard deduction, rounded down to $50)",
+        "edition": "current statute",
+        "url": "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=10-217&enactments=false"
+      },
+      {
+        "title": "2025 Maryland Resident Tax Booklet (Rate Schedule I and exemption chart, which are statutory and not indexed)",
+        "edition": "2025",
+        "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2025/resident-booklet.pdf"
+      }
+    ]
+  },
   "sources": [
     {"title": "Form MW507 Employee's Maryland Withholding Exemption Certificate 2027 (standard deduction 3,500, exemption 3,200)", "edition": "COM/RAD-036 11/26", "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/forms/2027/mw507.pdf"},
     {"title": "Maryland FAMLI, Make contributions (from January 1, 2027: 0.9% of wages up to the Social Security wage base, 0.45% each from employer and employee; employers with fewer than 15 employees owe only the employee share; due the last day of the month after each quarter)", "edition": "checked 2026-12-23", "url": "https://paidleave.maryland.gov/employers/make-contributions/"},

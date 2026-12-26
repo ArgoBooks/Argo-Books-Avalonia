@@ -57,6 +57,34 @@
     "standardDeductionSingle": 12875,
     "standardDeductionJoint": 25750
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 12838,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.03
+      }
+    ],
+    "sources": [
+      {
+        "title": "Revenue Information Bulletin No. 26-019, Inflation Adjustment to Standard Deduction and Retirement Income Exemption (2026 standard deduction single / married filing separately $12,838, 2.7% CPI-U multiplier on $12,500)",
+        "edition": "September 28, 2026",
+        "url": "https://dam.ldr.la.gov/lawspolicies/RIB%2026-019.pdf"
+      },
+      {
+        "title": "2025 IT-540 instructions (Line 7 federal AGI; Line 8 standard deduction; Line 10 = Line 7 - Line 8; Line 11 multiply Line 10 by .03; flat 3% under Act 11 of the 2024 Third Extraordinary Session)",
+        "edition": "Revised 7/26",
+        "url": "https://dam.ldr.la.gov/taxforms/IT540i-WEB-2025-Revised-7-26.pdf"
+      },
+      {
+        "title": "LDR FAQ, What are the individual income tax rates and brackets? (for taxable periods beginning on or after January 1, 2025, a flat 3%)",
+        "edition": "read 2026-12-25",
+        "url": "https://revenue.louisiana.gov/tax-education-and-faqs/faqs/income-tax-reform/what-are-the-individual-income-tax-rates-and-brackets/"
+      }
+    ]
+  },
   "sources": [
     {"title": "Louisiana withholding payment due dates: quarterly payments are due the last day of the month after the quarter", "edition": "2026", "url": "https://revenue.la.gov/tax-education-and-faqs/faqs/withholding-tax/when-are-my-payments-due"},
     {

@@ -157,6 +157,52 @@
       }
     }
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 7850,
+    "personalExemption": 5400,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0335
+      },
+      {
+        "over": 50750,
+        "rate": 0.066
+      },
+      {
+        "over": 122850,
+        "rate": 0.076
+      },
+      {
+        "over": 256300,
+        "rate": 0.0875
+      }
+    ],
+    "sources": [
+      {
+        "title": "Vermont Department of Taxes, 2026 Fall Symposium slides, 'What Preparers Need to Know for 2027 Filing Season' (2026 Form IN-111: standard deduction single $7,850; personal exemption $5,400)",
+        "edition": "October 22, 2026",
+        "url": "https://tax.vermont.gov/sites/tax/files/documents/2026%20Fall%20Symposium%20-%20All%20Slides%20w%20alt%20text.pdf"
+      },
+      {
+        "title": "Vermont Department of Taxes, GB-1210-2026 Income Tax Withholding Instructions, Tables, and Charts (annual single table: 3.35% from 3,925, 6.6% from 54,675, 7.6% from 126,775, 8.75% from 260,225; 2026 brackets are these less the 3,925 zero band)",
+        "edition": "GB-1210-2026",
+        "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1210-2026.pdf"
+      },
+      {
+        "title": "Vermont Department of Taxes, 2025 Form IN-111 Instructions (starts from federal AGI; 2025 Schedule X single 49,400 / 119,700 / 249,700; tax tables below $75,000; 3% of AGI minimum over $150,000; Child Care Contribution on self-employment income)",
+        "edition": "2025",
+        "url": "https://tax.vermont.gov/sites/tax/files/documents/IN-111-Instr-2025.pdf"
+      },
+      {
+        "title": "Vermont Department of Taxes, GB-1210-2025 (annual single table 3,825 / 53,225 / 123,525 / 253,525, which less 3,825 equals the 2025 return brackets exactly, confirming the derivation)",
+        "edition": "GB-1210-2025",
+        "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1210-2025.pdf"
+      }
+    ]
+  },
   "sources": [
     { "title": "Vermont Department of Taxes, 2026 tables repeated for 2027 because no 2027 withholding guide is published: Income Tax Withholding Instructions, Tables, and Charts (percentage method tables, allowance values, civil union rule, 30% of federal withholding for non-periodic payments, Child Care Contribution)", "edition": "GB-1210-2026, effective January 1, 2026 to December 31, 2026", "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1210-2026.pdf" },
     { "title": "Vermont Department of Taxes, Form W-4VT Employee's Withholding Allowance Certificate", "edition": "Rev. 12/18", "url": "https://tax.vermont.gov/sites/tax/files/documents/W-4VT.pdf" },

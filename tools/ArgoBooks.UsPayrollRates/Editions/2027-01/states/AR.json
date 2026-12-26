@@ -1033,6 +1033,70 @@
     }
     }
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "netProfit",
+    "standardDeduction": 2470,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0
+      },
+      {
+        "over": 5600,
+        "rate": 0.02
+      },
+      {
+        "over": 11200,
+        "rate": 0.03
+      },
+      {
+        "over": 16000,
+        "rate": 0.034
+      },
+      {
+        "over": 26400,
+        "rate": 0.037
+      },
+      {
+        "over": 94700,
+        "rate": 0.137
+      },
+      {
+        "over": 97552,
+        "rate": 0.037
+      }
+    ],
+    "personalCredit": 89,
+    "personalCreditPhaseout": {
+      "from": 26877,
+      "to": 27992,
+      "minimum": 29
+    },
+    "zeroTaxIfIncomeAtMost": 13608,
+    "sources": [
+      {
+        "title": "AR1000ES Estimated Tax Declaration Vouchers and Instructions for Tax Year 2026: worksheet standard deduction $2,470, personal tax credit $29 single, 2026 tax rate schedule (0% under $5,600; 2% $5,600-$11,199.99; 3% $11,200-$15,999.99; 3.4% $16,000-$26,399.99; 3.7% above), table for $94,701-$97,600.99, and $3,618 + 3.7% of the excess at $100,000 and over",
+        "edition": "Worksheet R 5/6/2026, instructions R 10/14/2025",
+        "url": "https://www.dfa.arkansas.gov/wp-content/uploads/2026_Final_AR1000ES_2.pdf"
+      },
+      {
+        "title": "2025 AR1000F and AR1000NR Instructions: line 24 adjustments list (no deduction for one-half of self-employment tax), standard deduction $2,470, Low Income Tax Tables (single: $0 tax at AGI $14,643 or less, table ends at $17,500), Additional Tax Credit for Qualified Individuals table (net taxable income up to $26,500: $60, less $5 per $100, $0 from $27,601)",
+        "edition": "Tax year 2025 (01/07/2026); credit table R 10/10/2025, low income tables Rev 12/12/2025",
+        "url": "https://www.dfa.arkansas.gov/wp-content/uploads/2025_AR1000F_and_AR1000NR_Instructions.pdf"
+      },
+      {
+        "title": "Withholding Tax Formula Method: 2026 brackets and bracket adjustments (0/2/3/3.4/3.7%, adjustment 367.16, recapture 369.90 to 79.90 between $94,701 and $97,601), standard deduction $2,470, $29 credit",
+        "edition": "Effective 01/01/2026, revised 4/27/26",
+        "url": "https://www.dfa.arkansas.gov/wp-content/uploads/Withholding-Tax-Formula.pdf"
+      },
+      {
+        "title": "Withholding Tax Tables for Low Income: single zero-tax limit $281.60 weekly = $14,643 a year",
+        "edition": "Effective 01/01/2026",
+        "url": "https://www.dfa.arkansas.gov/wp-content/uploads/Withholding-Tax-Tables-for-Low-Income.pdf"
+      }
+    ]
+  },
   "sources": [
     {"title": "No 2027 Arkansas withholding formula, tables or AR4EC are published yet (the DFA withholding forms page lists the formula, tables and instructions dated 05/29/2026 and effective 01/01/2026, and the Division of Workforce Services lists 2026 unemployment rates only); the 2026 figures are repeated", "edition": "checked 2026-12-23", "url": "https://www.dfa.arkansas.gov/office/taxes/withholding-tax/withholding-tax-forms-instructions/"},
     { "title": "Withholding Tax Formula Method", "edition": "Effective 01/01/2026, revised 4/27/26", "url": "https://www.dfa.arkansas.gov/wp-content/uploads/Withholding-Tax-Formula.pdf" },

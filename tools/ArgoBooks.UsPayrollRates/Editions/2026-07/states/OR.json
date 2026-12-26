@@ -183,6 +183,65 @@
       }
     ]
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 2910,
+    "federalTaxDeduction": {
+      "cap": 8750,
+      "phaseout": {
+        "from": 122500,
+        "to": 147500,
+        "minimum": 0
+      }
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0475
+      },
+      {
+        "over": 4550,
+        "rate": 0.0675
+      },
+      {
+        "over": 11400,
+        "rate": 0.0875
+      },
+      {
+        "over": 125000,
+        "rate": 0.099
+      }
+    ],
+    "personalCredit": 263,
+    "personalCreditPhaseout": {
+      "from": 100000,
+      "to": 100001,
+      "minimum": 0
+    },
+    "sources": [
+      {
+        "title": "Oregon Withholding Tax Formulas 150-206-436 (2026 indexed standard deduction $2,910 single, personal exemption credit $263, federal tax subtraction up to $8,750 with the $125,000 to $145,000 single phase-out, brackets $4,550 / $11,400 / $125,000, no exemption credit for single over $100,000)",
+        "edition": "Rev. 12-31-25, effective January 1, 2026",
+        "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-formulas_206-436_2026.pdf"
+      },
+      {
+        "title": "2026 Oregon Combined Payroll Tax Report 150-211-155 (2026 standard deduction $2,910 single)",
+        "edition": "2026",
+        "url": "https://www.oregon.gov/dor/forms/FormsPubs/combined-payroll_211-155-2_2026.pdf"
+      },
+      {
+        "title": "2026 Publication OR-ESTIMATE, Oregon Estimated Income Tax Instructions (Chart S rates 4.75/6.75/8.75/9.9% at $4,550 / $11,400 / $125,000; federal tax subtraction $0 to $8,750; exemption credit $0 if single federal AGI over $100,000; its estimated $2,900 and $260 were superseded by the final $2,910 and $263)",
+        "edition": "Rev. 10-07-25",
+        "url": "https://www.oregon.gov/dor/forms/FormsPubs/publication-or-estimate_101-026_2026.pdf"
+      },
+      {
+        "title": "2025 Publication OR-17, Oregon Individual Income Tax Guide (federal tax liability subtraction is income tax after credits from Form 1040 line 22, never self-employment tax; Table 9 AGI phase-out in $5,000 steps from $125,000 to $145,000; half SE tax deduction flows through federal AGI)",
+        "edition": "Rev. 01-29-26 (tax year 2025, method unchanged for 2026)",
+        "url": "https://www.oregon.gov/dor/forms/FormsPubs/publication-or-17_101-431_2025.pdf"
+      }
+    ]
+  },
   "sources": [
     {
       "title": "Oregon Withholding Tax Formulas, 150-206-436",

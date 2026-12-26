@@ -30,6 +30,34 @@
     "standardDeduction": { "single": 2300, "headOfFamily": 3400, "marriedSpouseEmployed": 2300, "marriedSpouseNotEmployed": 4600 },
     "exemption": { "single": 6000, "married": 12000, "headOfFamily": 9500, "dependent": 1500, "ageOrBlind": 1500 }
   },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "standardDeduction": 2300,
+    "personalExemption": 6000,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0
+      },
+      {
+        "over": 10000,
+        "rate": 0.0375
+      }
+    ],
+    "sources": [
+      {
+        "title": "House Bill 1 (2025 Regular Session), amending Miss. Code 27-7-5: taxable income over 10,000 taxed at 3.75% for 2027",
+        "edition": "Signed 2025-03-27",
+        "url": "https://billstatus.ls.state.ms.us/documents/2025/pdf/HB/0001-0099/HB0001SG.pdf"
+      },
+      {
+        "title": "2024 Resident Individual Income Tax Instructions, Form 80-100 (exemption 6,000 and standard deduction 2,300 are fixed in statute, not indexed)",
+        "edition": "2024",
+        "url": "https://www.dor.ms.gov/sites/default/files/tax-forms/individual/80100241.pdf"
+      }
+    ]
+  },
   "sources": [
     { "title": "House Bill 1 (2025), amending Miss. Code 27-7-5: for calendar year 2027 the rate on taxable income over 10,000 is 3.75%. No 2027 Computer Payroll Accounting or Pub 89-700 is published yet, so the deductions, exemptions and unemployment figures repeat 2026", "edition": "2025 Regular Session, signed 2025-03-27", "url": "https://billstatus.ls.state.ms.us/documents/2025/pdf/HB/0001-0099/HB0001SG.pdf" },
     { "title": "Computer Payroll Accounting for periods in 2026 (withholding formula: annualize, standard deduction, 0% on the first 10,000 then 4%, whole-dollar rounding)", "edition": "Revised 8/13/25", "url": "https://www.dor.ms.gov/business/withholding-tax" },

@@ -371,6 +371,32 @@
       }
     }
   },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalTaxableIncomeBeforeQbi",
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.047
+      },
+      {
+        "over": 65000,
+        "rate": 0.054
+      }
+    ],
+    "sources": [
+      {
+        "title": "2026 Montana Publication 1, 2027 Tax Tables (single ordinary income 4.7% under 65,000, 5.4% above, House Bill 337)",
+        "edition": "V1 September 2025",
+        "url": "https://revenuefiles.mt.gov/files/Forms/Publication-1/Publication-1-2026.pdf"
+      },
+      {
+        "title": "Montana Employer and Information Agent Guide with Withholding Tax Tables for 2027 (annual single: 0% to 16,600, 4.7% to 81,600, 5.4% above)",
+        "edition": "V5 November 2026",
+        "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Employer_and_Information_Agent_Guide_2027.pdf"
+      }
+    ]
+  },
   "sources": [
     {
       "title": "Montana Employer and Information Agent Guide with Withholding Tax Tables, for use beginning January 1, 2027",

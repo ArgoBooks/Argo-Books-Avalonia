@@ -55,6 +55,64 @@
       { "over": 60000, "base": 2943.5, "rate": 0.066 }
     ]
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 3250,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0
+      },
+      {
+        "over": 2000,
+        "rate": 0.022
+      },
+      {
+        "over": 5000,
+        "rate": 0.039
+      },
+      {
+        "over": 10000,
+        "rate": 0.048
+      },
+      {
+        "over": 20000,
+        "rate": 0.052
+      },
+      {
+        "over": 25000,
+        "rate": 0.0555
+      },
+      {
+        "over": 60000,
+        "rate": 0.066
+      }
+    ],
+    "personalCredit": 110,
+    "sources": [
+      {
+        "title": "Delaware Code Title 30 section 1102, rates of tax for taxable years beginning after December 31, 2013 (no later schedule enacted)",
+        "edition": "current, last amended 79 Del. Laws c. 10",
+        "url": "https://delcode.delaware.gov/title30/c011/sc01/index.html"
+      },
+      {
+        "title": "Delaware Code Title 30 sections 1108 (standard deduction 3,250 resident single) and 1110 (personal credit 110 per exemption)",
+        "edition": "current",
+        "url": "https://delcode.delaware.gov/title30/c011/sc02/index.html"
+      },
+      {
+        "title": "Delaware Division of Revenue, Employer's Guide: Withholding Regulations and Employer's Duties (same brackets, 3,250 deduction, 110 credit)",
+        "edition": "2026-11-14",
+        "url": "https://revenue.delaware.gov/employers-guide-withholding-regulations-employers-duties/"
+      },
+      {
+        "title": "85 Del. Laws c. 231 (HB 255), section 1106(d) bonus-depreciation decoupling from tax year 2026",
+        "edition": "approved 2025-11-19",
+        "url": "https://legis.delaware.gov/SessionLaws/Chapter?id=42394"
+      }
+    ]
+  },
   "sources": [
     { "title": "Delaware Division of Revenue, Employer's Guide: Withholding Regulations and Employer's Duties (annualized method, supplemental wages, deposits, new hires)", "edition": "2026-11-14", "url": "https://revenue.delaware.gov/employers-guide-withholding-regulations-employers-duties/" },
     { "title": "Delaware Division of Revenue, Form DE-W4 Employee's Withholding Allowance Certificate", "edition": "2022-03-04", "url": "https://revenuefiles.delaware.gov/2021/DE-W4.pdf" },

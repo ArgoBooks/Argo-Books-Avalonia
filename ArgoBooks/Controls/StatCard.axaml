@@ -207,6 +207,12 @@
                             VerticalAlignment="Center"
                             ToolTip.Tip="{Binding InfoText, RelativeSource={RelativeSource AncestorType=controls:StatCard}}"
                             IsVisible="{Binding InfoText, RelativeSource={RelativeSource AncestorType=controls:StatCard}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <Button.Flyout>
+                            <Flyout Placement="Bottom">
+                                <TextBlock MaxWidth="320" TextWrapping="Wrap"
+                                           Text="{Binding InfoText, RelativeSource={RelativeSource AncestorType=controls:StatCard}}" />
+                            </Flyout>
+                        </Button.Flyout>
                         <PathIcon Data="{x:Static icons:Icons.InfoOutline}" Width="13" Height="13"
                                   Foreground="{DynamicResource TextTertiaryBrush}" />
                     </Button>

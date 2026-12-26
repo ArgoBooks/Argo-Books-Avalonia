@@ -288,6 +288,71 @@
       }
     }
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": "federal",
+    "personalExemption": 2500,
+    "personalExemptionPhaseout": {
+      "from": 20000,
+      "to": 36667,
+      "minimum": 0
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.015
+      },
+      {
+        "over": 5500,
+        "rate": 0.032
+      },
+      {
+        "over": 16500,
+        "rate": 0.043
+      },
+      {
+        "over": 33500,
+        "rate": 0.047
+      },
+      {
+        "over": 66500,
+        "rate": 0.049
+      },
+      {
+        "over": 210000,
+        "rate": 0.059
+      }
+    ],
+    "personalCredit": 91,
+    "personalCreditPhaseout": {
+      "from": 21000,
+      "to": 35000,
+      "minimum": 0
+    },
+    "sources": [
+      {
+        "title": "2025 PIT-1 New Mexico Personal Income Tax instructions: line 9 federal AGI; line 12 federal standard deduction; line 14 Low- and Middle-Income Tax Exemption worksheet (single: $2,500 less 15% of federal AGI over $20,000, only if AGI is $36,667 or less); line 18 tax from the rate tables",
+        "edition": "2025",
+        "url": "https://realfile.tax.newmexico.gov/2025pit-1-ins.pdf"
+      },
+      {
+        "title": "2025 PIT-TRT Tax Rate Table (tax table below $100,000; over $100,000 single: $4,356 + 4.9% to $210,000, $9,746 + 5.9% above), which reproduces the single brackets 1.5%/3.2%/4.3%/4.7%/4.9%/5.9% at $5,500/$16,500/$33,500/$66,500/$210,000 of Section 7-2-7 NMSA 1978 for taxable years beginning on or after January 1, 2025",
+        "edition": "2025",
+        "url": "https://realfile.tax.newmexico.gov/2025trt.pdf"
+      },
+      {
+        "title": "FYI-104 New Mexico Withholding Tax, effective January 1, 2026 (percentage tables built on the same unchanged 1.5% to 5.9% brackets)",
+        "edition": "Rev. 11/2025",
+        "url": "https://www.tax.newmexico.gov/all-nm-taxes/current-historic-tax-rates-overview/withholding-tax-rates/"
+      },
+      {
+        "title": "2025 PIT-RC instructions, Table 1, 2025 Low-Income Comprehensive Tax Rebate Table (one exemption: $91 at modified gross income $19,501 to $23,000, falling to $17 at $34,001 to $36,000, none above $36,000)",
+        "edition": "2025",
+        "url": "https://realfile.tax.newmexico.gov/2025pit-rc-ins.pdf"
+      }
+    ]
+  },
   "sources": [
     { "title": "FYI-104 New Mexico Withholding Tax, effective January 1, 2026", "edition": "Rev. 11/2025", "url": "https://www.tax.newmexico.gov/all-nm-taxes/current-historic-tax-rates-overview/withholding-tax-rates/" },
     { "title": "TRD-41414 Wage Withholding Tax Return instructions (filing periods and due dates)", "edition": "07/01/2026", "url": "https://realfile.tax.newmexico.gov/trd-41414ins.pdf" },

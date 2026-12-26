@@ -38,6 +38,97 @@
     ],
     "supplementalRate": 0.047
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": "federal",
+    "federalTaxDeduction": {
+      "cap": 5000,
+      "phaseout": {
+        "from": 0,
+        "to": 0,
+        "minimum": 0
+      },
+      "percentOfTaxByAgi": [
+        {
+          "agiOver": 0,
+          "rate": 0.35
+        },
+        {
+          "agiOver": 25000,
+          "rate": 0.25
+        },
+        {
+          "agiOver": 50000,
+          "rate": 0.15
+        },
+        {
+          "agiOver": 100000,
+          "rate": 0.05
+        },
+        {
+          "agiOver": 125000,
+          "rate": 0
+        }
+      ]
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0
+      },
+      {
+        "over": 1348,
+        "rate": 0.02
+      },
+      {
+        "over": 2696,
+        "rate": 0.025
+      },
+      {
+        "over": 4044,
+        "rate": 0.03
+      },
+      {
+        "over": 5392,
+        "rate": 0.035
+      },
+      {
+        "over": 6740,
+        "rate": 0.04
+      },
+      {
+        "over": 8088,
+        "rate": 0.045
+      },
+      {
+        "over": 9436,
+        "rate": 0.047
+      }
+    ],
+    "sources": [
+      {
+        "title": "Missouri Department of Revenue, 2026 Individual Income Tax Year Changes (tax rate chart indexed for inflation, top 4.70% over 9,436; standard deduction equals federal, 16,100 single)",
+        "edition": "checked 2026-12-25",
+        "url": "https://dor.mo.gov/taxation/individual/tax-types/income/year-changes/"
+      },
+      {
+        "title": "2025 Form MO-1040 Instructions, lines 9 to 13: federal income tax deduction = federal tax times a percentage set by Missouri AGI (35% / 25% / 15% / 5% / 0%), not over 5,000 for a single filer",
+        "edition": "2025",
+        "url": "https://dor.mo.gov/forms/MO-1040%20Instructions_2025.pdf"
+      },
+      {
+        "title": "Missouri Department of Revenue, 2026 Tax Legislative Changes (no change to the rate, deduction or federal tax deduction)",
+        "edition": "2026",
+        "url": "https://dor.mo.gov/taxation/individual/tax-types/income/year-changes/documents/2026-Tax-Legislative-Changes.pdf"
+      },
+      {
+        "title": "2026 Missouri Withholding Tax Formula (same brackets and standard deduction)",
+        "edition": "2026-072",
+        "url": "https://dor.mo.gov/business/withhold/"
+      }
+    ]
+  },
   "sources": [
     { "title": "Missouri Employer's Tax Guide, Form 4282", "edition": "2026-072", "url": "https://dor.mo.gov/forms/4282.pdf" },
     { "title": "Missouri Withholding Tax Formula", "edition": "2026-072", "url": "https://dor.mo.gov/business/withhold/" },

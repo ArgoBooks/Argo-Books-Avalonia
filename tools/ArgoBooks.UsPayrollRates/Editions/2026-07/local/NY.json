@@ -10,6 +10,7 @@
       "nonresidentRate": 0,
       "collectorId": "NY-DTF",
       "parameters": {
+        "residentReturn": {"year": 2026, "brackets": [{"over": 0, "rate": 0.03078}, {"over": 12000, "rate": 0.03762}, {"over": 25000, "rate": 0.03819}, {"over": 50000, "rate": 0.03876}], "sources": [{"title": "Instructions for Form IT-201, New York City tax rate schedule for single filers: 3.078% to $12,000, 3.762% to $25,000, 3.819% to $50,000, $1,813 plus 3.876% over $50,000", "edition": "2026 Form IT-201-I", "url": "https://www.tax.ny.gov/forms/current-forms/it/it201i.htm"}]},
         "sources": [
           {
             "title": "NYS-50-T-NYC New York City Withholding Tax Tables and Methods",

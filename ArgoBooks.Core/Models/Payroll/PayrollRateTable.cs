@@ -328,6 +328,10 @@ public class QuebecRates
     [JsonPropertyName("qpip")]
     public QpipRates Qpip { get; set; } = new();
 
+    /// <summary>The contribution a Quebec resident pays on income other than wages, such as business profit. Null in an edition that doesn't carry it.</summary>
+    [JsonPropertyName("healthServicesFund")]
+    public HealthServicesFundRates? HealthServicesFund { get; set; }
+
     [JsonPropertyName("brackets")]
     public List<TaxBracket> Brackets { get; set; } = [];
 
@@ -398,6 +402,10 @@ public class QpipRates
     [JsonPropertyName("rateEmployer")]
     public decimal RateEmployer { get; set; }
 
+    /// <summary>The premium rate on self-employment income, which is lower than the employee and employer rates together.</summary>
+    [JsonPropertyName("rateSelfEmployed")]
+    public decimal RateSelfEmployed { get; set; }
+
     [JsonPropertyName("maxInsurableEarnings")]
     public decimal MaxInsurableEarnings { get; set; }
 
@@ -406,4 +414,30 @@ public class QpipRates
 
     [JsonPropertyName("maxPremiumEmployer")]
     public decimal MaxPremiumEmployer { get; set; }
+}
+
+/// <summary>The health services fund contribution on an individual's income other than wages, charged in two bands up to a maximum.</summary>
+public class HealthServicesFundRates
+{
+    [JsonPropertyName("rate")]
+    public decimal Rate { get; set; }
+
+    [JsonPropertyName("threshold")]
+    public decimal Threshold { get; set; }
+
+    [JsonPropertyName("firstMaximum")]
+    public decimal FirstMaximum { get; set; }
+
+    [JsonPropertyName("secondThreshold")]
+    public decimal SecondThreshold { get; set; }
+
+    [JsonPropertyName("maximum")]
+    public decimal Maximum { get; set; }
+
+    public decimal ContributionOn(decimal income)
+    {
+        decimal first = Math.Min(FirstMaximum, Math.Max(0m, income - Threshold) * Rate);
+        decimal second = Math.Max(0m, income - SecondThreshold) * Rate;
+        return Math.Min(Maximum, first + second);
+    }
 }

@@ -39,6 +39,72 @@
         "oneEarner": [{ "over": 0, "taxBase": 0, "rate": 0.0211 }, { "over": 38, "taxBase": 0.8, "rate": 0.0281 }, { "over": 96, "taxBase": 2.43, "rate": 0.0316 }, { "over": 153, "taxBase": 4.23, "rate": 0.0422 }, { "over": 230, "taxBase": 7.48, "rate": 0.0458 }] }
     ]
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "personalExemption": 2000,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0211
+      },
+      {
+        "over": 10000,
+        "rate": 0.0281
+      },
+      {
+        "over": 25000,
+        "rate": 0.0316
+      },
+      {
+        "over": 40000,
+        "rate": 0.0422
+      },
+      {
+        "over": 60000,
+        "rate": 0.0458
+      }
+    ],
+    "personalCredit": 326,
+    "personalCreditPhaseout": {
+      "from": 15890,
+      "to": 18890,
+      "minimum": 0
+    },
+    "zeroTaxIfIncomeAtMost": 15960,
+    "sources": [
+      {
+        "title": "W. Va. Code 11-21-4j, 2026 rate schedule (2.11% / 2.81% from 10,000 / 3.16% from 25,000 / 4.22% from 40,000 / 4.58% from 60,000), applies to taxable years beginning on and after January 1, 2026",
+        "edition": "read 2026-12-25",
+        "url": "https://code.wvlegislature.gov/11-21-4j/"
+      },
+      {
+        "title": "West Virginia Tax Division, 2026 Income Tax Rate Cut (SB 392, signed March 31, 2026, 5% cut retroactive to January 1, 2026)",
+        "edition": "read 2026-12-25",
+        "url": "https://tax.wv.gov/Individuals/Pages/PersonalIncomeTaxReductionBill.aspx"
+      },
+      {
+        "title": "West Virginia Tax Division, 2025 Personal Income Tax Forms and Instructions (IT-140 starts from federal AGI; $2,000 per exemption; Low-Income Earned Income Exclusion for federal AGI of $10,000 or less, self-employment included; Schedule FTC-1 and 2025 Family Tax Credit Table 1: family size 1, 100% to $15,650, then 10 points less per $300, 0% over $18,350)",
+        "edition": "2025",
+        "url": "https://tax.wv.gov/Documents/PIT/2025/it140.PersonalIncomeTaxFormsAndInstructions.2025.pdf"
+      },
+      {
+        "title": "W. Va. Code 11-21-22b, Amount of family tax credit (100% at or below the federal poverty guideline for the family size, 90% up to $300 over, down to 10% at $2,400 to $2,700 over; tables published each year)",
+        "edition": "read 2026-12-25",
+        "url": "https://code.wvlegislature.gov/11-21-22b/"
+      },
+      {
+        "title": "US HHS ASPE, 2026 Poverty Guidelines (household of 1, 48 contiguous states: $15,960)",
+        "edition": "January 15, 2026",
+        "url": "https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines"
+      },
+      {
+        "title": "WV IT-100.2A, Tables for Percentage Method of Withholding (optional one earner annual table: same brackets and $2,000 exemption)",
+        "edition": "March 2026",
+        "url": "https://tax.wv.gov/Documents/Withholding/it100.2a.pdf"
+      }
+    ]
+  },
   "sources": [
     { "title": "WV IT-100.2A, Tables for Percentage Method of Withholding (two earner and optional one earner)", "edition": "March 2026", "url": "https://tax.wv.gov/Documents/Withholding/it100.2a.pdf" },
     { "title": "WV IT-100.2B, Employer's Withholding Tax Tables", "edition": "March 2026", "url": "https://tax.wv.gov/Documents/Withholding/it100.2b.pdf" },

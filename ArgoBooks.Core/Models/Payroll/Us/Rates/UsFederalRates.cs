@@ -35,6 +35,11 @@ public class UsFederalRates
     [JsonPropertyName("rothCatchUpWageThreshold")]
     public decimal RothCatchUpWageThreshold { get; set; }
 
+    /// <summary>The figures for a single filer's own return; null in an edition that doesn't carry them.</summary>
+    [JsonPropertyName("individual")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UsIndividualRates? Individual { get; set; }
+
     [JsonPropertyName("sources")]
     public List<UsSource> Sources { get; set; } = [];
 }

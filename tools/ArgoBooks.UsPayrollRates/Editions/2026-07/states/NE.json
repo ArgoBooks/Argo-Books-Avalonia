@@ -677,6 +677,43 @@
    }
   }
  },
+ "incomeTax": {
+  "year": 2026,
+  "base": "federalAgi",
+  "standardDeduction": 8850,
+  "brackets": [
+   {
+    "over": 0,
+    "rate": 0.0246
+   },
+   {
+    "over": 4130,
+    "rate": 0.0351
+   },
+   {
+    "over": 24760,
+    "rate": 0.0455
+   }
+  ],
+  "personalCredit": 176,
+  "sources": [
+   {
+    "title": "2026 Nebraska Tax Calculation Schedule for Individual Income Tax (Single: 2.46% to $4,130; $101.60 + 3.51% to $24,760; $825.71 + 4.55% above, the 4th bracket over $39,900 also 4.55%)",
+    "edition": "8-460-2026",
+    "url": "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/2026_tax_calculation_schedule.pdf"
+   },
+   {
+    "title": "2026 Form 1040N, Nebraska Individual Income Tax Return (line 5 federal AGI; line 6 standard deduction $8,850 single; line 18 personal exemption credit $176)",
+    "edition": "8-417-2026, updated 10/15/2026",
+    "url": "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_1040n.pdf"
+   },
+   {
+    "title": "2026 Nebraska Individual Income Tax and Amended Return Booklet (electronic filers must use the Tax Calculation Schedule; Federal Tax Liability Worksheet for line 35)",
+    "edition": "8-307-2026",
+    "url": "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_individual_income_tax_booklet.pdf"
+   }
+  ]
+ },
  "sources": [
   {
    "title": "Nebraska Circular EN, Income Tax Withholding on Wages, Pensions and Annuities, and Gambling Winnings (paid on or after January 1, 2026)",

@@ -55,6 +55,64 @@
       { "over": 60000, "base": 2943.5, "rate": 0.066 }
     ]
   },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "standardDeduction": 3250,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0
+      },
+      {
+        "over": 2000,
+        "rate": 0.022
+      },
+      {
+        "over": 5000,
+        "rate": 0.039
+      },
+      {
+        "over": 10000,
+        "rate": 0.048
+      },
+      {
+        "over": 20000,
+        "rate": 0.052
+      },
+      {
+        "over": 25000,
+        "rate": 0.0555
+      },
+      {
+        "over": 60000,
+        "rate": 0.066
+      }
+    ],
+    "personalCredit": 110,
+    "sources": [
+      {
+        "title": "Delaware Code Title 30 section 1102, rates of tax for taxable years beginning after December 31, 2013 (no later schedule enacted)",
+        "edition": "current, last amended 79 Del. Laws c. 10",
+        "url": "https://delcode.delaware.gov/title30/c011/sc01/index.html"
+      },
+      {
+        "title": "Delaware Code Title 30 sections 1108 (standard deduction 3,250 resident single) and 1110 (personal credit 110 per exemption)",
+        "edition": "current",
+        "url": "https://delcode.delaware.gov/title30/c011/sc02/index.html"
+      },
+      {
+        "title": "Delaware Division of Revenue, Employer's Guide: Withholding Regulations and Employer's Duties (same brackets, 3,250 deduction, 110 credit)",
+        "edition": "2026-11-14",
+        "url": "https://revenue.delaware.gov/employers-guide-withholding-regulations-employers-duties/"
+      },
+      {
+        "title": "85 Del. Laws c. 231 (HB 255), section 1106(d) bonus-depreciation decoupling from tax year 2026",
+        "edition": "approved 2025-11-19",
+        "url": "https://legis.delaware.gov/SessionLaws/Chapter?id=42394"
+      }
+    ]
+  },
   "sources": [
     {"title": "No 2027 withholding tables are published by the Division of Revenue yet (the employer's guide is unchanged); the 2026 figures are repeated", "edition": "checked 2026-12-23", "url": "https://revenue.delaware.gov/employers-guide-withholding-regulations-employers-duties/"},
     {"title": "Delaware Paid Leave regulation 19 Del. Admin. Code 1401-6.6: from 2027 a rate changes only by amending the regulation, with at least 90 days' notice to employers. No 2027 change is published, so 0.8% and the 0.32% parental rate for 10 to 24 employees are repeated", "edition": "checked 2026-12-23", "url": "https://www.law.cornell.edu/regulations/delaware/19-Del-Admin-Code-SS-1401-6.0"},

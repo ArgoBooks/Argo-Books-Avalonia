@@ -677,6 +677,33 @@
    }
   }
  },
+ "incomeTax": {
+  "year": 2027,
+  "base": "federalAgi",
+  "standardDeduction": 9100,
+  "brackets": [
+   {
+    "over": 0,
+    "rate": 0.0246
+   },
+   {
+    "over": 4270,
+    "rate": 0.0351
+   },
+   {
+    "over": 25570,
+    "rate": 0.0399
+   }
+  ],
+  "personalCredit": 181,
+  "sources": [
+   {
+    "title": "2027 Form 1040N-ES, Nebraska Individual Estimated Income Tax Payment Vouchers: worksheet line 5 standard deduction $9,100 single; 2027 Nebraska Estimated Income Tax Rate Schedule (Single: 2.46% to $4,270; $105.04 + 3.51% to $25,570; $852.67 + 3.99% above; 3rd and 4th brackets both 3.99% per Neb. Rev. Stat. 77-2715.03(2)(c)(v)); $181 per personal exemption",
+    "edition": "8-014-2026 Rev. 9-2026 (posted on the 2026 forms page, updated 9/25/2026)",
+    "url": "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_1040n-es.pdf"
+   }
+  ]
+ },
  "sources": [
   {
    "title": "Nebraska Circular EN, Income Tax Withholding on Wages, Pensions and Annuities, and Gambling Winnings (paid on or after January 1, 2027)",

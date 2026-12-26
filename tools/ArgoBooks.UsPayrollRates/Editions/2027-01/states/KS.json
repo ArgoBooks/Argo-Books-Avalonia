@@ -166,6 +166,34 @@
       }
     }
   },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "standardDeduction": 3605,
+    "personalExemption": 9160,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.052
+      },
+      {
+        "over": 23000,
+        "rate": 0.0558
+      }
+    ],
+    "sources": [
+      {
+        "title": "Notice 26-11, Decreases of income and privilege tax rates contingent on revenue (there will be no rate reduction for tax year 2027, K.S.A. 79-32,110c)",
+        "edition": "October 15, 2026",
+        "url": "https://www.ksrevenue.gov/taxnotices/notice26-11.pdf"
+      },
+      {
+        "title": "Kansas 2026 Individual Income Tax booklet (statutory standard deduction $3,605, exemption $9,160, brackets 5.2% / 5.58% at $23,000, none indexed)",
+        "edition": "2026",
+        "url": "https://ksrevenue.gov/pdf/ip26.pdf"
+      }
+    ]
+  },
   "sources": [
     {"title": "KW-100 Kansas Withholding Tax Guide: semi-monthly payments are due the 25th and the 10th of the next month", "edition": "2026", "url": "https://ksrevenue.gov/kw100.html"},
     {"title": "Kansas Department of Labor, Employer Services, Employer Tax Rates (rate year 2027: taxable wage base 15,700, new employer rate 1.75%)", "edition": "checked 2026-12-23", "url": "https://www.dol.ks.gov/employers/employer-services"},

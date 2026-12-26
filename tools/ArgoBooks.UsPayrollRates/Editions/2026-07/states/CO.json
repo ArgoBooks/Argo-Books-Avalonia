@@ -41,6 +41,38 @@
       { "over": 0, "through": null, "base": 0, "rate": 0.044 }
     ]
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalTaxableIncome",
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.044
+      }
+    ],
+    "sources": [
+      {
+        "title": "2026 Colorado Withholding Worksheet for Employers (DR 1098): 4.40% flat rate",
+        "edition": "DR 1098 (10/21/25)",
+        "url": "https://tax.colorado.gov/sites/default/files/documents/DR_1098_Colorado_Withholding_Worksheet_for_Employees.pdf"
+      },
+      {
+        "title": "2025 Colorado Individual Income Tax Return DR 0104: line 1 federal taxable income, line 3 Qualified Business Income Deduction Addback, line 4 Standard or Itemized Federal Deduction Addback, line 13 tax from tax table",
+        "edition": "Tax year 2025",
+        "url": "https://tax.colorado.gov/sites/tax/files/documents/DR0104_2025.pdf"
+      },
+      {
+        "title": "HB25B-1001 fiscal note: QBI deduction addback required for single filers with AGI over $500,000 (joint over $1,000,000), made permanent",
+        "edition": "2025 Extraordinary Session, final",
+        "url": "https://content.leg.colorado.gov/sites/default/files/documents/2025B/bills/fn/2025b_hb25b-1001_f1.pdf"
+      },
+      {
+        "title": "Ballot Information Booklet, Amendment 87 Graduated Income Tax: the flat 4.4% rate continues through 2026; graduated rates start in 2027",
+        "edition": "2026 general election",
+        "url": "https://leg.colorado.gov/ballots/graduated-income-tax-2/files/blue-book"
+      }
+    ]
+  },
   "sources": [
     { "title": "2026 Colorado Withholding Worksheet for Employers (DR 1098): 4.40% flat rate, default allowances 11,000 and 5,500", "edition": "DR 1098 (10/21/25)", "url": "https://tax.colorado.gov/sites/default/files/documents/DR_1098_Colorado_Withholding_Worksheet_for_Employees.pdf" },
     { "title": "2026 Colorado Employee Withholding Certificate (DR 0004): line 2 allowance, line 3 additional withholding", "edition": "DR 0004 (10/29/25)", "url": "https://tax.colorado.gov/sites/tax/files/documents/DR_0004_2026.pdf" },

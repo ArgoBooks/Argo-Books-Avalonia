@@ -38,6 +38,87 @@
     ],
     "supplementalRate": 0.047
   },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "standardDeduction": "federal",
+    "federalTaxDeduction": {
+      "cap": 5000,
+      "phaseout": {
+        "from": 0,
+        "to": 0,
+        "minimum": 0
+      },
+      "percentOfTaxByAgi": [
+        {
+          "agiOver": 0,
+          "rate": 0.35
+        },
+        {
+          "agiOver": 25000,
+          "rate": 0.25
+        },
+        {
+          "agiOver": 50000,
+          "rate": 0.15
+        },
+        {
+          "agiOver": 100000,
+          "rate": 0.05
+        },
+        {
+          "agiOver": 125000,
+          "rate": 0
+        }
+      ]
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0
+      },
+      {
+        "over": 1392,
+        "rate": 0.02
+      },
+      {
+        "over": 2784,
+        "rate": 0.025
+      },
+      {
+        "over": 4176,
+        "rate": 0.03
+      },
+      {
+        "over": 5568,
+        "rate": 0.035
+      },
+      {
+        "over": 6960,
+        "rate": 0.04
+      },
+      {
+        "over": 8352,
+        "rate": 0.045
+      },
+      {
+        "over": 9744,
+        "rate": 0.047
+      }
+    ],
+    "sources": [
+      {
+        "title": "2027 Missouri Withholding Tax Formula (2027 inflation-indexed brackets 1,392 to 9,744, top 4.7%; standard deduction 16,600 single)",
+        "edition": "2027-012",
+        "url": "https://dor.mo.gov/business/withhold/"
+      },
+      {
+        "title": "2025 Form MO-1040 Instructions, lines 9 to 13 (federal income tax deduction percentages and 5,000 cap, statutory and not indexed)",
+        "edition": "2025",
+        "url": "https://dor.mo.gov/forms/MO-1040%20Instructions_2025.pdf"
+      }
+    ]
+  },
   "sources": [
     { "title": "Missouri Employer's Tax Guide, Form 4282", "edition": "2027-012", "url": "https://dor.mo.gov/forms/4282.pdf" },
     { "title": "Missouri Withholding Tax Formula", "edition": "2027-012", "url": "https://dor.mo.gov/business/withhold/" },

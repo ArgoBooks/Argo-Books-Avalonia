@@ -81,6 +81,40 @@
         }
       ]
     },
+    "incomeTax": {
+      "year": 2026,
+      "base": "federalAgi",
+      "businessIncomeDeduction": 250000,
+      "personalExemption": 1900,
+      "personalExemptionPhaseout": {
+        "from": 499999,
+        "to": 500000,
+        "minimum": 0
+      },
+      "brackets": [
+        {
+          "over": 0,
+          "rate": 0.03
+        }
+      ],
+      "sources": [
+        {
+          "title": "Tax Year 2026 Instructions for Filing Original and Amended Individual Income Tax (IT 1040) and School District Income Tax (SD 100), DRAFT subject to change until January 2027: business income deduction of the first $250,000 of business income in federal AGI, remaining business income taxed at a flat 3%; Schedule C net profit is business income (line 2); exemption $1,900 at MAGI $80,001 to $499,999 and $0 at $500,000+; nonbusiness brackets 0% to $26,050 then $332 plus 2.75%; exemption credit $20 only if MAGI less exemptions is under $30,000",
+          "edition": "Tax year 2026 draft",
+          "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf"
+        },
+        {
+          "title": "2025 Ohio Schedule of Business Income (Part 3: taxable business income is the lesser of business income after the deduction or IT 1040 line 5, taxed at 3%)",
+          "edition": "2025",
+          "url": "https://dam.assets.ohio.gov/image/upload/v1767098967/tax.ohio.gov/forms/ohio_individual/individual/2025/itbus.pdf"
+        },
+        {
+          "title": "Ohio Revised Code 5747.02 (2.75% over $26,050 for taxable years beginning in 2026; business income at 3% under (A)(4))",
+          "edition": "as amended by H.B. 96 (2025), effective 9-30-2025",
+          "url": "https://codes.ohio.gov/ohio-revised-code/section-5747.02/9-30-2025"
+        }
+      ]
+    },
     "sources": [
       {
         "title": "Employer Withholding Taxes: Optional Computer Formula",
@@ -188,6 +222,40 @@
           "over": 100000,
           "base": 2627.91,
           "rate": 0.034
+        }
+      ]
+    },
+    "incomeTax": {
+      "year": 2026,
+      "base": "federalAgi",
+      "businessIncomeDeduction": 250000,
+      "personalExemption": 1900,
+      "personalExemptionPhaseout": {
+        "from": 499999,
+        "to": 500000,
+        "minimum": 0
+      },
+      "brackets": [
+        {
+          "over": 0,
+          "rate": 0.03
+        }
+      ],
+      "sources": [
+        {
+          "title": "Tax Year 2026 Instructions for Filing Original and Amended Individual Income Tax (IT 1040) and School District Income Tax (SD 100), DRAFT subject to change until January 2027: business income deduction of the first $250,000 of business income in federal AGI, remaining business income taxed at a flat 3%; Schedule C net profit is business income (line 2); exemption $1,900 at MAGI $80,001 to $499,999 and $0 at $500,000+; nonbusiness brackets 0% to $26,050 then $332 plus 2.75%; exemption credit $20 only if MAGI less exemptions is under $30,000",
+          "edition": "Tax year 2026 draft",
+          "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/DRAFTS/2026/it1040-booklet-draft.pdf"
+        },
+        {
+          "title": "2025 Ohio Schedule of Business Income (Part 3: taxable business income is the lesser of business income after the deduction or IT 1040 line 5, taxed at 3%)",
+          "edition": "2025",
+          "url": "https://dam.assets.ohio.gov/image/upload/v1767098967/tax.ohio.gov/forms/ohio_individual/individual/2025/itbus.pdf"
+        },
+        {
+          "title": "Ohio Revised Code 5747.02 (2.75% over $26,050 for taxable years beginning in 2026; business income at 3% under (A)(4))",
+          "edition": "as amended by H.B. 96 (2025), effective 9-30-2025",
+          "url": "https://codes.ohio.gov/ohio-revised-code/section-5747.02/9-30-2025"
         }
       ]
     },

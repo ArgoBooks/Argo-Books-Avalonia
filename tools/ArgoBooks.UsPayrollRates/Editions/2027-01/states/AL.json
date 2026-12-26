@@ -53,6 +53,51 @@
       ]
     }
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "netProfit",
+    "standardDeduction": 3000,
+    "standardDeductionPhaseout": {
+      "from": 23931,
+      "to": 33224,
+      "minimum": 2500
+    },
+    "personalExemption": 1500,
+    "federalTaxDeduction": {
+      "cap": null
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.02
+      },
+      {
+        "over": 500,
+        "rate": 0.04
+      },
+      {
+        "over": 3000,
+        "rate": 0.05
+      }
+    ],
+    "sources": [
+      {
+        "title": "Alabama Form 40 Booklet (Individual Income Tax, resident): p.8 line 9 adjustments to income (IRA, Keogh/SEP, early-withdrawal penalty, alimony, adoption, moving, self-employed health insurance only; no deduction for one-half of self-employment tax), p.8 line 12 federal income tax deduction, line 13 personal exemption $1,500 single, p.9 standard deduction chart (single $3,000 at AGI $0-$25,999, less $25 per $500 band, $2,500 at $35,500 and above), Schedule A line 6 (federal self-employment tax paid during the year for prior years is an itemized deduction), p.30 tax table and over-$100,000 worksheet, p.31 Federal Income Tax Deduction Worksheet (Form 1040 line 22 tax plus NIIT, less refundable credits)",
+        "edition": "Tax year 2025, posted January 2026 (latest return booklet; the 2026 booklet is not yet published)",
+        "url": "https://www.revenue.alabama.gov/wp-content/uploads/2026/01/25f40bk.pdf"
+      },
+      {
+        "title": "Withholding Tax Tables and Instructions for Employers: page 7 formula uses the same single standard deduction sliding scale ($3,000 to $2,500, $25 per $500 above $25,999), $1,500 personal exemption, federal tax deduction and 2%/4%/5% brackets at $500/$3,000",
+        "edition": "Revised January 2026 (tax year 2026)",
+        "url": "https://www.revenue.alabama.gov/wp-content/uploads/2026/01/whbooklet_0126.pdf"
+      },
+      {
+        "title": "Act from HB341 (2026 Regular Session), enrolled: re-enacts Code of Alabama 40-18-19 with the single personal exemption unchanged at $1,500",
+        "edition": "Enrolled 2026",
+        "url": "https://alison.legislature.state.al.us/files/pdf/SearchableInstruments/2026RS/HB341-enr.pdf"
+      }
+    ]
+  },
   "sources": [
     { "title": "Withholding Tax Tables and Instructions for Employers, page 7 formula and example (standard deduction, federal tax, personal exemption, dependents, 2/4/5% brackets), page 8 schedule, page 3 5% supplemental rate and A-1/A-6 due dates", "edition": "Revised January 2026", "url": "https://www.revenue.alabama.gov/wp-content/uploads/2026/01/whbooklet_0126.pdf" },
     { "title": "Form A4 Employee's Withholding Tax Exemption Certificate (0, S, MS, M, H and dependents)", "edition": "Rev. 4/2025", "url": "https://www.revenue.alabama.gov/wp-content/uploads/2025/04/A4_0425.pdf" },

@@ -124,6 +124,56 @@
       }
     ]
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 15300,
+    "standardDeductionPhaseout": {
+      "from": 244400,
+      "to": 652400,
+      "minimum": 3060
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0535
+      },
+      {
+        "over": 33310,
+        "rate": 0.068
+      },
+      {
+        "over": 109430,
+        "rate": 0.0785
+      },
+      {
+        "over": 203150,
+        "rate": 0.0985
+      }
+    ],
+    "sources": [
+      {
+        "title": "Minnesota Department of Revenue, Tax Year 2026 Inflation-Adjusted Amounts in Minnesota Statutes (290.06 subd. 2c brackets; 290.0123 standard deduction 15,300 and limitation thresholds 244,400 / 337,800, 80% limit)",
+        "edition": "December 2025",
+        "url": "https://www.revenue.state.mn.us/sites/default/files/2025-12/inflation-adjusted-amounts-2026.pdf"
+      },
+      {
+        "title": "Minnesota Department of Revenue, Tax Year 2026 Tax Professional Desk Reference Chart (2026 and 2027 brackets, standard deduction, standard deduction limitation)",
+        "edition": "December 2026",
+        "url": "https://www.revenue.state.mn.us/sites/default/files/2026-12/tax-year-2026-tax-professional-desk-reference-chart-final.pdf"
+      },
+      {
+        "title": "Minnesota Income Tax Calculations for Tax Year 2026 (single rate schedule; $100 midpoint table under 90,000)",
+        "edition": "October 2026",
+        "url": "https://www.revenue.state.mn.us/sites/default/files/2026-10/it-algorithm-26.pdf"
+      },
+      {
+        "title": "2025 Form M1 Instructions, Worksheet A for Line 4, Standard Deduction Limitation (3% of AGI over the 1st threshold, plus 10% over the 2nd, capped at 80%); line 1 starts from federal AGI",
+        "edition": "2025 (posted October 2026)",
+        "url": "https://www.revenue.state.mn.us/sites/default/files/2026-10/m1-inst-25.pdf"
+      }
+    ]
+  },
   "sources": [
     {
       "title": "2026 Minnesota Income Tax Withholding Instruction Booklet and Tax Tables",

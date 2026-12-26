@@ -32,6 +32,34 @@
     "personalExemption": 5900,
     "supplementalRate": 0.0425
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "personalExemption": 5900,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0425
+      }
+    ],
+    "sources": [
+      {
+        "title": "Michigan Treasury notice, 4.25% Income Tax Rate for Individuals and Fiduciaries in 2026 Tax Year (MCL 206.51 rate reduction not triggered)",
+        "edition": "April 15, 2026",
+        "url": "https://www.michigan.gov/treasury/reference/taxpayer-notices/2026/04/15/425-income-tax-rate-for-individuals-and-fiduciaries-in-2026-tax-year"
+      },
+      {
+        "title": "Michigan Treasury, Withholding Tax Information by Calendar Year (2026: rate 4.25%, personal exemption 5,900)",
+        "edition": "checked 2026-12-25",
+        "url": "https://www.michigan.gov/taxes/business-taxes/withholding/calendar-year-tax-information"
+      },
+      {
+        "title": "Form 446, 2026 Michigan Income Tax Withholding Guide (rate 4.25%, personal exemption 5,900)",
+        "edition": "Rev. 02-26",
+        "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/SUW/TY2026/446_Withholding-Guide_2026.pdf"
+      }
+    ]
+  },
   "sources": [
     { "title": "Form 446, 2026 Michigan Income Tax Withholding Guide", "edition": "Rev. 02-26", "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/SUW/TY2026/446_Withholding-Guide_2026.pdf" },
     { "title": "MI-W4 Employee's Michigan Withholding Exemption Certificate", "edition": "Rev. 12-20", "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/All-Years/MIW4.pdf" },

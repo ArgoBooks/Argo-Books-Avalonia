@@ -184,6 +184,55 @@
       }
     ]
   },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "standardDeduction": 3000,
+    "federalTaxDeduction": {
+      "cap": 9000,
+      "phaseout": {
+        "from": 122500,
+        "to": 147500,
+        "minimum": 0
+      }
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0475
+      },
+      {
+        "over": 4700,
+        "rate": 0.0675
+      },
+      {
+        "over": 11750,
+        "rate": 0.0875
+      },
+      {
+        "over": 125000,
+        "rate": 0.099
+      }
+    ],
+    "personalCredit": 272,
+    "personalCreditPhaseout": {
+      "from": 100000,
+      "to": 100001,
+      "minimum": 0
+    },
+    "sources": [
+      {
+        "title": "Oregon Withholding Tax Formulas 150-206-436 (2027 indexed standard deduction $3,000 single, personal exemption credit $272, federal tax subtraction up to $9,000 with the same $125,000 to $145,000 single phase-out steps, brackets $4,700 / $11,750 / $125,000)",
+        "edition": "Rev. 12-09-26, effective January 1, 2027",
+        "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-formulas_206-436_2027.pdf"
+      },
+      {
+        "title": "2025 Publication OR-17 (subtraction rules and Table 9 step structure)",
+        "edition": "Rev. 01-29-26",
+        "url": "https://www.oregon.gov/dor/forms/FormsPubs/publication-or-17_101-431_2025.pdf"
+      }
+    ]
+  },
   "sources": [
     {
       "title": "Oregon Withholding Tax Formulas, 150-206-436 (standard deduction 3,000/6,000, personal exemption credit 272, federal tax subtraction up to 9,000 with its phase-out, bracket tables)",

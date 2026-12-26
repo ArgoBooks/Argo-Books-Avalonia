@@ -33,6 +33,47 @@
       { "over": 280950, "taxBase": 14582.83, "rate": 0.0765 }
     ]
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 13960,
+    "standardDeductionPhaseout": {
+      "from": 20120,
+      "to": 136453.33,
+      "minimum": 0
+    },
+    "personalExemption": 700,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.035
+      },
+      {
+        "over": 15110,
+        "rate": 0.044
+      },
+      {
+        "over": 51950,
+        "rate": 0.053
+      },
+      {
+        "over": 332720,
+        "rate": 0.0765
+      }
+    ],
+    "sources": [
+      {
+        "title": "Wisconsin Department of Revenue, 2026 Form 1 Instructions (I-111): 2026 Standard Deduction Table, $700 exemption, 2026 Tax Table and Tax Computation Worksheet (5.3% less $603.54 for single taxable income $100,000 to $332,720)",
+        "edition": "2026",
+        "url": "https://www.revenue.wi.gov/TaxForms2026/2026-Form1-Inst.pdf"
+      },
+      {
+        "title": "Wisconsin Department of Revenue, 2026 Form 1-ES Instructions (2026 single standard deduction schedule: $13,960 less 12% of Wisconsin income over $20,120, zero from $136,453; 2026 Schedule A 3.5% / 4.4% from 15,110 / 5.3% from 51,950 / 7.65% from 332,720; $700 exemption)",
+        "edition": "D-101A (R. 1-26)",
+        "url": "https://www.revenue.wi.gov/TaxForms2026/2026-Form1-ES-Inst.pdf"
+      }
+    ]
+  },
   "sources": [
     { "title": "Publication W-166 Withholding Tax Guide, alternate method of withholding (pages 25 to 27), reciprocity (page 10), deposit due dates (page 16)", "edition": "1/26", "url": "https://www.revenue.wi.gov/DOR%20Publications/pb166.pdf" },
     { "title": "Form WT-4 Employee's Wisconsin Withholding Exemption Certificate", "edition": "R. 8-23", "url": "https://www.revenue.wi.gov/TaxForms2017through2019/w-204f.pdf" },

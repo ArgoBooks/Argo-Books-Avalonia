@@ -31,6 +31,39 @@
     "firstTimeDependentExemption": 1500,
     "adoptedChildExemption": 3000
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "personalExemption": 1000,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0295
+      }
+    ],
+    "sources": [
+      {
+        "title": "Indiana DOR, Rates, Fees and Penalties page (The Indiana individual adjusted gross income tax rate for 2026 is 2.95% and will adjust in 2027 to 2.90%)",
+        "edition": "read 2026-12-17",
+        "url": "https://www.in.gov/dor/resources/tax-rates-and-reports/rates-fees-and-penalties/"
+      },
+      {
+        "title": "Departmental Notice #1, How to Compute Withholding for State and County Income Tax (For 2026, the state adjusted gross income tax rate for individuals is 2.95%; $1,000 per personal exemption)",
+        "edition": "R47, effective Oct. 1, 2026",
+        "url": "https://www.in.gov/dor/files/dn01.pdf"
+      },
+      {
+        "title": "Income Tax Information Bulletin #117, Personal Exemptions and Special Rules (any individual filing an Indiana return may claim a $1,000 exemption for themselves; IC 6-3-1-3.5)",
+        "edition": "January 2024",
+        "url": "https://www.in.gov/dor/files/ib117.pdf"
+      },
+      {
+        "title": "IT-40 Full-Year Resident Individual Income Tax Booklet (county tax on Schedule CT-40 is figured on the state taxable income on IT-40 line 7)",
+        "edition": "2025",
+        "url": "https://forms.in.gov/Download.aspx?id=16915"
+      }
+    ]
+  },
   "sources": [
     { "title": "Indiana DOR Departmental Notice #1, How to Compute Withholding for State and County Income Tax", "edition": "2026 (R47, effective Oct. 1, 2026)", "url": "https://www.in.gov/dor/files/dn01.pdf" },
     { "title": "Indiana DOR Income Tax Information Bulletin #28 (reciprocal agreement states)", "edition": "December 2024", "url": "https://www.in.gov/dor/files/reference/ib28.pdf" },

@@ -32,6 +32,29 @@
     "personalExemption": 6100,
     "supplementalRate": 0.0425
   },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "personalExemption": 6100,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0425
+      }
+    ],
+    "sources": [
+      {
+        "title": "Michigan Treasury, Withholding Tax Information by Calendar Year (2027: rate 4.25%, personal exemption 6,100)",
+        "edition": "checked 2026-12-25",
+        "url": "https://www.michigan.gov/taxes/business-taxes/withholding/calendar-year-tax-information"
+      },
+      {
+        "title": "Michigan Treasury notice on the 2026 rate, explaining the MCL 206.51(1)(c) annual formula reduction that is decided each spring",
+        "edition": "April 15, 2026",
+        "url": "https://www.michigan.gov/treasury/reference/taxpayer-notices/2026/04/15/425-income-tax-rate-for-individuals-and-fiduciaries-in-2026-tax-year"
+      }
+    ]
+  },
   "sources": [
     {"title": "Michigan Treasury, Withholding Tax Information by Calendar Year (2027 withholding rate 4.25%, personal exemption 6,100; Form 446 is discontinued for 2027)", "edition": "checked 2026-12-23", "url": "https://www.michigan.gov/taxes/business-taxes/withholding/calendar-year-tax-information"},
     {"title": "The UIA's 2027 unemployment figures could not be opened when checked; the 9,000 base and 2.7% new employer rate are repeated", "edition": "checked 2026-12-23", "url": "https://www.michigan.gov/leo/bureaus-agencies/uia/tools/employer-help-center/submit-reports-and-payments"},

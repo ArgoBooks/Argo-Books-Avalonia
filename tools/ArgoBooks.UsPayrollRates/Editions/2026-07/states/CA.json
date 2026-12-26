@@ -1468,6 +1468,81 @@
    }
   }
  },
+ "incomeTax": {
+  "year": 2026,
+  "base": "federalAgi",
+  "standardDeduction": 5900,
+  "brackets": [
+   {
+    "over": 0,
+    "rate": 0.01
+   },
+   {
+    "over": 11456,
+    "rate": 0.02
+   },
+   {
+    "over": 27157,
+    "rate": 0.04
+   },
+   {
+    "over": 42861,
+    "rate": 0.06
+   },
+   {
+    "over": 59498,
+    "rate": 0.08
+   },
+   {
+    "over": 75197,
+    "rate": 0.093
+   },
+   {
+    "over": 384109,
+    "rate": 0.103
+   },
+   {
+    "over": 460927,
+    "rate": 0.113
+   },
+   {
+    "over": 768213,
+    "rate": 0.123
+   },
+   {
+    "over": 1000000,
+    "rate": 0.133
+   }
+  ],
+  "personalCredit": 158,
+  "personalCreditPhaseout": {
+   "from": 260778,
+   "to": 326611,
+   "minimum": 0
+  },
+  "sources": [
+   {
+    "title": "FTB Tax News, 2026 Indexing: 2026 single standard deduction $5,900, personal exemption credit $158, Schedule X 2026 tax rate schedule (1% to $11,456, 2% to $27,157, 4% to $42,861, 6% to $59,498, 8% to $75,197, 9.3% to $384,109, 10.3% to $460,927, 11.3% to $768,213, 12.3% above); CCPI 3.4%",
+    "edition": "October 2026",
+    "url": "https://www.ftb.ca.gov/about-ftb/newsroom/tax-news/2026/10.html"
+   },
+   {
+    "title": "2026 California Tax Table (Form 540, taxable income up to $100,000; single $5,615 at $99,951-$100,000, consistent with Schedule X)",
+    "edition": "2026",
+    "url": "https://www.ftb.ca.gov/forms/2026/2026-540-taxtable.pdf"
+   },
+   {
+    "title": "2026 California 2EZ Table Single (built in: $5,900 standard deduction, $158 personal exemption credit)",
+    "edition": "2026",
+    "url": "https://www.ftb.ca.gov/forms/2026/2026-540-2ez-taxtable-single.pdf"
+   },
+   {
+    "title": "2025 Form 540 booklet: AGI Limitation Worksheet (exemption credits reduced $6 for each $2,500 or fraction of federal AGI over $252,203 single), line 62 Behavioral Health Services Tax 1% of taxable income over $1,000,000, Schedule CA line 15 deductible part of SE tax allowed",
+    "edition": "Tax year 2025",
+    "url": "https://www.ftb.ca.gov/forms/2025/2025-540-booklet.pdf"
+   }
+  ]
+ },
  "sources": [
   {
    "title": "California Employer's Guide (DE 44), Method B tables and supplemental wages",

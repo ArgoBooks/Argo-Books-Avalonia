@@ -82,6 +82,55 @@
       }
     }
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalTaxableIncome",
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.038
+      }
+    ],
+    "personalCredit": 40,
+    "zeroTaxIfIncomeAtMost": 9000,
+    "sources": [
+      {
+        "title": "Iowa Code 2027, section 422.5 (flat 3.8% on taxable income; no tax when net income is 9,000 or less for a single filer, and tax may not reduce net income below 9,000)",
+        "edition": "Iowa Code 2027 (printed 2026-11-23)",
+        "url": "https://www.legis.iowa.gov/docs/code/422.5.pdf"
+      },
+      {
+        "title": "Iowa Code 2027, section 422.12(2)(a) (personal exemption credit 40 dollars for a single individual)",
+        "edition": "Iowa Code 2027",
+        "url": "https://www.legis.iowa.gov/docs/code/422.12.pdf"
+      },
+      {
+        "title": "Iowa Code 2027, section 422.7 (net income starts from federal taxable income under IRC section 63)",
+        "edition": "Iowa Code 2027",
+        "url": "https://www.legis.iowa.gov/docs/code/422.7.pdf"
+      },
+      {
+        "title": "Iowa Department of Revenue, IA 1040 Expanded Instructions, Line 02 Federal Taxable Income (federal 1040 line 15)",
+        "edition": "Instruction year 2026",
+        "url": "https://revenue.iowa.gov/taxes/tax-guidance/individual-income-tax/1040-expanded-instructions/federal-taxable-income"
+      },
+      {
+        "title": "Iowa Department of Revenue, IA 1040 Expanded Instructions, Line 04 Iowa Taxable Income (low-income exemption 9,000 single, with standard deduction and QBI added back)",
+        "edition": "Instruction year 2026",
+        "url": "https://revenue.iowa.gov/taxes/tax-guidance/individual-income-tax/1040-expanded-instructions/iowa-taxable-income"
+      },
+      {
+        "title": "Iowa Department of Revenue, IA 1040 Expanded Instructions, Exemption Credits (40 dollars personal credit)",
+        "edition": "Instruction year 2026",
+        "url": "https://revenue.iowa.gov/taxes/tax-guidance/individual-income-tax/1040-expanded-instructions/exemption-credits"
+      },
+      {
+        "title": "Iowa Department of Revenue, IDR Announces 2026 Individual Income Tax and Interest Rates (flat 3.8%)",
+        "edition": "2025-10-21",
+        "url": "https://revenue.iowa.gov/press-release/2025-10-21/idr-announces-2026-individual-income-tax-and-interest-rates"
+      }
+    ]
+  },
   "sources": [
     {
       "title": "Iowa Individual Income Tax Withholding Formula, effective January 1, 2026",

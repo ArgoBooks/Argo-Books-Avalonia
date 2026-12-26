@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Dashboard;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
+using ArgoBooks.Core.Services.TaxSetAside;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using Avalonia.Media;
@@ -22,7 +23,8 @@ public enum StatCardKind
     TotalCustomers,
     InventoryValue,
     OverdueInvoices,
-    PayrollRemittance
+    PayrollRemittance,
+    SetAsideForTaxes
 }
 
 public partial class StatCardWidgetViewModel : WidgetViewModelBase
@@ -35,6 +37,11 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
     /// <summary>The wait for the first read of the US rates, which ends once the payroll card is filled in.</summary>
     internal Task UsRatesLoaded { get; private set; } = Task.CompletedTask;
 
+    /// <summary>The CRA editions the set-aside card reads; tests pass their own.</summary>
+    internal PayrollRateService CanadaRates { get; init; } = SharedCanadaRates.Value;
+
+    private static readonly Lazy<PayrollRateService> SharedCanadaRates = new(() => new PayrollRateService());
+
     public override WidgetType WidgetType => Kind switch
     {
         StatCardKind.Revenue => WidgetType.StatCardRevenue,
@@ -46,6 +53,7 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
         StatCardKind.InventoryValue => WidgetType.StatCardInventoryValue,
         StatCardKind.OverdueInvoices => WidgetType.StatCardOverdueInvoices,
         StatCardKind.PayrollRemittance => WidgetType.StatCardPayrollRemittance,
+        StatCardKind.SetAsideForTaxes => WidgetType.StatCardSetAsideForTaxes,
         _ => WidgetType.StatCardRevenue
     };
 
@@ -72,6 +80,9 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
 
     [ObservableProperty]
     private string? _secondaryText;
+
+    [ObservableProperty]
+    private string? _infoText;
 
     public StatCardWidgetViewModel(StatCardKind kind)
     {
@@ -128,6 +139,11 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
                 IconGeometry = Geometry.Parse(Icons.Bank);
                 IconColor = StatCardColor.Warning;
                 break;
+            case StatCardKind.SetAsideForTaxes:
+                Label = "Set aside for taxes".Translate();
+                IconGeometry = Geometry.Parse(Icons.Percent);
+                IconColor = StatCardColor.Primary;
+                break;
         }
     }
 
@@ -169,6 +185,9 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
                 break;
             case StatCardKind.PayrollRemittance:
                 LoadPayrollRemittance(data);
+                break;
+            case StatCardKind.SetAsideForTaxes:
+                LoadSetAside(data);
                 break;
         }
     }
@@ -299,6 +318,78 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
                 : $"Due {due:d MMM}, plus {CurrencyService.Format(quebec)} to Revenu Quebec";
 
         return (CurrencyService.Format(cra), secondary);
+    }
+
+    private void LoadSetAside(CompanyData data)
+    {
+        var (availability, country, _) = SetAsideForTaxes.Availability(data.Settings.Company);
+        IsWidgetVisible = availability != SetAsideAvailability.NotOffered;
+        bool waiting = availability == SetAsideAvailability.Offered && country == "US" && !UsRates.IsLoaded;
+        (Value, SecondaryText, InfoText) = SetAsideCard(data, DateTime.Today, CanadaRates, UsRates);
+        if (waiting && UsRatesLoaded.IsCompleted)
+        {
+            UsRatesLoaded = LoadSetAsideAfterRatesAsync();
+        }
+    }
+
+    /// <summary>Fills in the set-aside card once the first read of the US rates finishes.</summary>
+    private async Task LoadSetAsideAfterRatesAsync()
+    {
+        try
+        {
+            await UsRates.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Dashboard.LoadUsRates");
+            return;
+        }
+
+        if (UsRates.IsLoaded && CompanyManager?.CompanyData is { } data)
+        {
+            LoadSetAside(data);
+        }
+    }
+
+    /// <summary>The set-aside card's amount, the line under it, and the breakdown its info button shows.</summary>
+    internal static (string Value, string? SecondaryText, string? InfoText) SetAsideCard(
+        CompanyData data, DateTime today, PayrollRateService canadaRates, UsPayrollRateService usRates)
+    {
+        var (availability, country, _) = SetAsideForTaxes.Availability(data.Settings.Company);
+        if (availability == SetAsideAvailability.NotOffered)
+        {
+            return (string.Empty, null, null);
+        }
+
+        if (availability == SetAsideAvailability.NeedsRegion)
+        {
+            return (string.Empty, country == "CA"
+                ? "Set your province in company settings to see this.".Translate()
+                : "Set your state in company settings to see this.".Translate(), null);
+        }
+
+        if (country == "US" && !usRates.IsLoaded)
+        {
+            return (string.Empty, "Loading...".Translate(), null);
+        }
+
+        var result = SetAsideForTaxes.For(data, today, canadaRates, usRates);
+        if (result.Status != SetAsideStatus.Ready || result.Breakdown is not { } breakdown)
+        {
+            return (CurrencyService.PendingMarker.Translate(), "Tax on your profit so far this year".Translate(), null);
+        }
+
+        string Money(decimal amount) => Core.Models.Common.CurrencyInfo.GetByCode(breakdown.Currency)
+            .Format(amount, !string.Equals(breakdown.Currency, CurrencyService.CurrentCurrencyCode, StringComparison.OrdinalIgnoreCase));
+
+        var lines = new List<string> { $"{SetAsideLabels.ProfitSoFar.Translate()}: {Money(breakdown.Profit)}" };
+        lines.AddRange(breakdown.Lines.Select(l => $"{l.Label.Translate()}: {Money(l.Amount)}"));
+        lines.Add(string.Empty);
+        lines.Add(country == "CA"
+            ? "Other income, RRSP and credits can change your final bill.".Translate()
+            : "Other income, retirement savings and credits can change your final bill.".Translate());
+
+        return (Money(breakdown.Total), "Tax on your profit so far this year".Translate(), string.Join(Environment.NewLine, lines));
     }
 
     private void LoadOverdueInvoices(CompanyData data)

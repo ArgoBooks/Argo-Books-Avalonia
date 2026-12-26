@@ -34,6 +34,53 @@
         { "over": 18230, "taxBase": 437.70, "rate": 0.06 }
       ]
     },
+    "incomeTax": {
+      "year": 2026,
+      "base": "federalAgi",
+      "standardDeduction": 15000,
+      "standardDeductionPhaseout": {
+        "from": 40000,
+        "to": 95000,
+        "minimum": 0
+      },
+      "brackets": [
+        {
+          "over": 0,
+          "rate": 0.0199
+        },
+        {
+          "over": 30000,
+          "rate": 0.0521
+        }
+      ],
+      "sources": [
+        {
+          "title": "SC Information Letter #26-20, Individual Income Tax Reform (Act 110 of 2026): from tax year 2026 federal AGI is the starting point (federal standard, itemized and QBI deductions decoupled); SCIAD $15,000 single, reduced by (AGI - 40,000)/55,000 between $40,001 and $94,999, $0 at $95,000+, reduction rounded down to $10; tax 1.99% under $30,000, 5.21% x taxable income - $966 at $30,000+",
+          "edition": "August 31, 2026",
+          "url": "https://dor.sc.gov/sites/dor/files/policies/IL26-20.pdf"
+        },
+        {
+          "title": "Act No. 110 of 2026 (H.4216), amending S.C. Code 12-6-510, 12-6-50 and 12-6-1140(15)",
+          "edition": "Signed March 30, 2026",
+          "url": "https://www.scstatehouse.gov/sess126_2025-2026/bills/4216.htm"
+        },
+        {
+          "title": "SCDOR, Information about H. 4216",
+          "edition": "2026",
+          "url": "https://www.dor.sc.gov/news/information-about-h-4216"
+        },
+        {
+          "title": "SCDOR Individual Income Tax FAQs (2026 brackets, use the 2026 SC1040TT tax tables, no conformity to OBBBA, 3% active trade or business election still available)",
+          "edition": "checked 2026-12-25",
+          "url": "https://dor.sc.gov/iit/prepare-you-file/iit-faqs"
+        },
+        {
+          "title": "SC Information Letter #26-23, Tax Legislative Update for 2026 (top rate 6% for 2025, 5.21% for 2026 under Act 110)",
+          "edition": "October 1, 2026",
+          "url": "https://dor.sc.gov/sites/dor/files/policies/IL26-23.pdf"
+        }
+      ]
+    },
     "sources": [
       { "title": "Formula for Computing South Carolina 2026 Withholding Tax (WH-1603F)", "edition": "Rev. 11/4/25", "url": "https://dor.sc.gov/sites/dor/files/forms/WH1603F_2026.pdf" },
       { "title": "SC W-4, South Carolina Employee's Withholding Allowance Certificate", "edition": "Rev. 12/5/25", "url": "https://dor.sc.gov/sites/dor/files/forms/SCW4_2026.pdf" },

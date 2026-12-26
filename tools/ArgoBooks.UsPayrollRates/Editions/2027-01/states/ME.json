@@ -114,6 +114,58 @@
     },
     "supplementalRate": 0.05
   },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "standardDeduction": "federal",
+    "standardDeductionPhaseout": {
+      "from": 105400,
+      "to": 180400,
+      "minimum": 0
+    },
+    "personalExemption": 5450,
+    "personalExemptionPhaseout": {
+      "from": 351500,
+      "to": 476500,
+      "minimum": 0
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.058
+      },
+      {
+        "over": 28250,
+        "rate": 0.0675
+      },
+      {
+        "over": 66850,
+        "rate": 0.0715
+      }
+    ],
+    "sources": [
+      {
+        "title": "Maine Revenue Services, 2027 Individual Income Tax Rates (rate schedules, personal exemption 5,450, standard deduction equal to federal 16,600, surcharge over 1,030,400)",
+        "edition": "November 5, 2026",
+        "url": "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/ind_tax_rate_sched_2027.pdf"
+      },
+      {
+        "title": "Maine Revenue Services, 2027 Withholding Tables for Individual Income Tax (standard deduction phased out for single Maine income over 105,400, fully at 180,400)",
+        "edition": "Revised October 2026",
+        "url": "https://www.maine.gov/revenue/tax-return-forms/2027"
+      },
+      {
+        "title": "36 M.R.S. 5124-C, sub-1-D (from 2027 the Maine standard deduction equals the federal standard deduction) and sub-2 (phase-out over 75,000)",
+        "edition": "Data extracted 10/05/2026",
+        "url": "https://legislature.maine.gov/statutes/36/title36sec5124-C.html"
+      },
+      {
+        "title": "36 M.R.S. 5126-A, sub-2 (personal exemption phase-out over 125,000 above an inflation-adjusted applicable amount)",
+        "edition": "Data extracted 10/05/2026",
+        "url": "https://legislature.maine.gov/statutes/36/title36sec5126-A.html"
+      }
+    ]
+  },
   "sources": [
     {
       "title": "Maine Revenue Services, 2027 Withholding Tables for Individual Income Tax (revised October 2026)",

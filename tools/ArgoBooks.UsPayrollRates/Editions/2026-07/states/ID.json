@@ -100,6 +100,47 @@
       }
     ]
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalTaxableIncome",
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0
+      },
+      {
+        "over": 4811,
+        "rate": 0.053
+      }
+    ],
+    "sources": [
+      {
+        "title": "Idaho Code 63-3024 (5.3% of taxable income over 2,500 single, threshold indexed by CPI each year)",
+        "edition": "current, am. 2025 ch. 13",
+        "url": "https://legislature.idaho.gov/statutesrules/idstat/title63/t63ch30/sect63-3024/"
+      },
+      {
+        "title": "Idaho State Tax Commission, Individual Income Tax Forms and Instructions 2025 (EIN00046): federal standard deduction (line 16), QBI and Schedule 1-A deductions subtracted (line 18), tax = 5.3% of taxable income over 4,811 single (line 20), 10 dollar permanent building fund tax, 155 dollar Food Tax Credit",
+        "edition": "2025, 03-02-2026",
+        "url": "https://tax.idaho.gov/wp-content/uploads/forms/EIN00046/EIN00046_03-02-2026.pdf"
+      },
+      {
+        "title": "Idaho State Tax Commission, Individual Income Tax Rate Schedule (2025: 0% to 4,811, 5.3% above; 2026 threshold not yet posted)",
+        "edition": "last updated 2025-12-29",
+        "url": "https://tax.idaho.gov/taxes/income-tax/individual-income/individual-income-tax-rate-schedule/"
+      },
+      {
+        "title": "Idaho H0559 (2026) statement of purpose: annual IRC conformity, fully conforms to the One Big Beautiful Bill except bonus depreciation and 2022-2024 R&E",
+        "edition": "introduced 2026-01-29, signed 2026-02-10",
+        "url": "https://legislature.idaho.gov/wp-content/uploads/sessioninfo/2026/legislation/H0559SOP.pdf"
+      },
+      {
+        "title": "Idaho State Tax Commission, Table for Percentage Computation Method of Withholding EPB00744 (5.3%, 16,100 single = 2026 federal standard deduction)",
+        "edition": "2026-07-23",
+        "url": "https://tax.idaho.gov/wp-content/uploads/pubs/EPB00744/EPB00744_07-23-2026.pdf"
+      }
+    ]
+  },
   "sources": [
     {
       "title": "Idaho State Tax Commission, Table for Percentage Computation Method of Withholding (EPB00744)",

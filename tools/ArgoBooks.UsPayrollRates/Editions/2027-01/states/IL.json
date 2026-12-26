@@ -24,6 +24,39 @@
   "residentCredit": false,
   "deductionTaxability": {},
   "withholding": { "rate": 0.0495, "allowance": 2925, "additionalAllowance": 1000 },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "personalExemption": 2925,
+    "personalExemptionPhaseout": {
+      "from": 250000,
+      "to": 250000.01,
+      "minimum": 0
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0495
+      }
+    ],
+    "sources": [
+      {
+        "title": "Illinois Department of Revenue, Booklet IL-700-T Illinois Withholding Tax Tables 2026 (rate 4.95%, exemption allowance 2,925)",
+        "edition": "2026, R-12/25",
+        "url": "https://tax.illinois.gov/forms/withholding/currentyear/il-700-t-withholding-guide-tables.html"
+      },
+      {
+        "title": "Illinois Department of Revenue, 2025 Form IL-1040 Instructions (4.95%; exemption allowance on Line 10; no exemption when federal AGI exceeds 250,000 for a single filer; deductible part of SE tax stays in federal AGI)",
+        "edition": "2025",
+        "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/incometax/documents/currentyear/individual/il-1040-instr.pdf"
+      },
+      {
+        "title": "Illinois Department of Revenue, 2026 Form IL-1040-ES worksheet (base income less exemption, times 4.95%)",
+        "edition": "2026",
+        "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/incometax/documents/currentyear/individual/il-1040-es.pdf"
+      }
+    ]
+  },
   "sources": [
     { "title": "Booklet IL-700-T, Illinois Withholding Tax Tables (automated payroll method, page 4)", "edition": "2026, R-12/25", "url": "https://tax.illinois.gov/forms/withholding/currentyear/il-700-t-withholding-guide-tables.html" },
     { "title": "Form IL-W-4, Employee's Illinois Withholding Allowance Certificate", "edition": "R-7/23", "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/withholding/documents/currentyear/il-w-4.pdf" },

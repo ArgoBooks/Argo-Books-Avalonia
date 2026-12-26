@@ -30,6 +30,34 @@
     "standardDeduction": { "single": 2300, "headOfFamily": 3400, "marriedSpouseEmployed": 2300, "marriedSpouseNotEmployed": 4600 },
     "exemption": { "single": 6000, "married": 12000, "headOfFamily": 9500, "dependent": 1500, "ageOrBlind": 1500 }
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 2300,
+    "personalExemption": 6000,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0
+      },
+      {
+        "over": 10000,
+        "rate": 0.04
+      }
+    ],
+    "sources": [
+      {
+        "title": "Pub 89-700 Employer's Withholding Tax Booklet (2026: single exemption 6,000, standard deduction 2,300, first 10,000 at 0%, excess at 4.0%)",
+        "edition": "Rev. 1/13/2026",
+        "url": "https://www.dor.ms.gov/business/withholding-tax"
+      },
+      {
+        "title": "2024 Resident Individual Income Tax Instructions, Form 80-100 (rate schedule under HB 531: 2026 excess of 10,000 at 4%; single exemption 6,000 and standard deduction 2,300; line 61 allows 50% of federal self-employment tax as an adjustment)",
+        "edition": "2024",
+        "url": "https://www.dor.ms.gov/sites/default/files/tax-forms/individual/80100241.pdf"
+      }
+    ]
+  },
   "sources": [
     { "title": "Computer Payroll Accounting for periods in 2026 (withholding formula: annualize, standard deduction, 0% on the first 10,000 then 4%, whole-dollar rounding)", "edition": "Revised 8/13/25", "url": "https://www.dor.ms.gov/business/withholding-tax" },
     { "title": "Pub 89-700 Employer's Withholding Tax Booklet (2026 rates, exemptions, standard deductions, section 9 supplemental wages, deposit calendar)", "edition": "Rev. 1/13/2026", "url": "https://www.dor.ms.gov/business/withholding-tax" },

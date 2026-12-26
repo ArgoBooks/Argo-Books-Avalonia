@@ -403,6 +403,36 @@
    }
   }
  },
+ "incomeTax": {
+  "year": 2026,
+  "base": "federalTaxableIncome",
+  "brackets": [
+   {
+    "over": 0,
+    "rate": 0
+   },
+   {
+    "over": 49575,
+    "rate": 0.0195
+   },
+   {
+    "over": 250400,
+    "rate": 0.025
+   }
+  ],
+  "sources": [
+   {
+    "title": "Form ND-1ES Estimated Income Tax - Individuals, 2026 Forms ND-1 and ND-EZ Tax Rate Schedules (Single: 0% to $49,575; 1.95% to $250,400; $3,916.09 + 2.50% over $250,400)",
+    "edition": "2026, SFN 28709 (12-2025)",
+    "url": "https://www.tax.nd.gov/sites/www/files/documents/forms/individual/2025-iit/28709-form-nd-1es-2026.pdf"
+   },
+   {
+    "title": "2025 North Dakota Individual Income Tax Booklet (starting point is federal taxable income, Form 1040 line 15; tax table required below $100,000)",
+    "edition": "2025",
+    "url": "https://www.tax.nd.gov/sites/www/files/documents/forms/individual/2025-iit/2025-individual-income-tax-booklet.pdf"
+   }
+  ]
+ },
  "sources": [
   {
    "title": "North Dakota Income Tax Withholding Rates and Instructions, for wages paid in 2026 (Section 1 percentage tables for W-4 forms before 2020, Section 2 annual percentage tables, Section 3 supplemental wages)",

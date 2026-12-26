@@ -440,6 +440,52 @@
    }
   ]
  },
+ "incomeTax": {
+  "year": 2026,
+  "base": "federalAgi",
+  "standardDeduction": 6350,
+  "personalExemption": 1000,
+  "brackets": [
+   {
+    "over": 0,
+    "rate": 0
+   },
+   {
+    "over": 3750,
+    "rate": 0.025
+   },
+   {
+    "over": 4900,
+    "rate": 0.035
+   },
+   {
+    "over": 7200,
+    "rate": 0.045
+   }
+  ],
+  "sources": [
+   {
+    "title": "2026 Form 511 Oklahoma Resident Individual Income Tax Forms Packet & Instructions (standard deduction $6,350 single, $1,000 per exemption, line 1 = federal AGI, tax table for taxable income under $95,000 and the $4,060 plus 4.5% computation at $95,000 or more)",
+    "edition": "2026 tax year packet (filing date April 15, 2027)",
+    "url": "https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/individuals/current/511-Pkt.pdf"
+   },
+   {
+    "title": "Oklahoma Tax Commission Electronic Filer Handbook, Individual Income Tax, Tax Year 2026 (HB 2764: 2026 single brackets 0% to $3,750, 2.5% to $4,900, 3.5% to $7,200, 4.5% above; 0.25% revenue-triggered cuts certified each February under 62 O.S. 34.103)",
+    "edition": "September 1, 2026",
+    "url": "https://oklahoma.gov/content/dam/ok/en/tax/documents/resources/publications/software-developers/2026OTC-ELFHandbook.pdf"
+   },
+   {
+    "title": "Enrolled House Bill 2764 (2025), 68 O.S. 2355 rate schedule for tax year 2026 and later",
+    "edition": "Enrolled 2025",
+    "url": "https://www.oklegislature.gov/cf_pdf/2025-26%20ENR/hB/HB2764%20ENR.PDF"
+   },
+   {
+    "title": "Packet OW-2, Oklahoma Income Tax Withholding Tables (annual single: 0% to $10,100 = $6,350 + $3,750, $1,000 allowance = the exemption), used only to confirm",
+    "edition": "Revised 11-2025, effective January 1, 2026",
+    "url": "https://oklahoma.gov/content/dam/ok/en/tax/documents/resources/publications/businesses/withholding-tables/WHTables-2026.pdf"
+   }
+  ]
+ },
  "sources": [
   {
    "title": "Oklahoma Packet OW-2, Income Tax Withholding Tables",

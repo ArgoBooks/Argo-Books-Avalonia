@@ -59,6 +59,40 @@
       { "periodsPerYear": 1, "perExemption": 1000, "exemptionBase": 3400, "headOfHousehold": 120, "blind": 110, "noWithholdingBelow": 8000 }
     ]
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "netProfit",
+    "standardDeduction": 2000,
+    "personalExemption": 4400,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.05
+      },
+      {
+        "over": 1107750,
+        "rate": 0.09
+      }
+    ],
+    "zeroTaxIfIncomeAtMost": 7434,
+    "sources": [
+      {
+        "title": "2026 Form 1 instructions (draft): Line 2a personal exemption $4,400 single; Line 11 FICA/Medicare deduction including self-employment tax, up to $2,000; No Tax Status at Massachusetts AGI $8,000 or less single; Limited Income Credit for single with Massachusetts AGI $8,000 to $14,000 (tax limited to 10% of AGI over $8,000); 5% tax from tables when line 21 is under $24,000",
+        "edition": "2026 draft",
+        "url": "https://www.mass.gov/doc/draft-2026-form-1-instructions/download"
+      },
+      {
+        "title": "DOR Tax Rates page (5.00%; tax year 2026: income exceeding $1,107,750 has an additional 4% surtax)",
+        "edition": "Updated December 30, 2025",
+        "url": "https://www.mass.gov/info-details/tax-rates"
+      },
+      {
+        "title": "Circular M, Income Tax Withholding Tables at 5.0% effective January 1, 2026 (same $4,400 exemption, $2,000 FICA deduction and $1,107,750 surtax threshold)",
+        "edition": "Rev. 12/25",
+        "url": "https://www.mass.gov/doc/massachusetts-circular-m-income-tax-withholding-tables-at-50-effective-january-1-2026/download"
+      }
+    ]
+  },
   "sources": [
     {"title": "830 CMR 62B.2.1: quarter-monthly filers pay $500 or more within 3 business days after the 7th, 15th, 22nd or month end; the app counts 3 business days from the pay date, which is never later", "edition": "2026", "url": "https://www.law.cornell.edu/regulations/massachusetts/830-CMR-62B-2-1"},
     { "title": "Massachusetts Circular M, Income Tax Withholding Tables, percentage method (page 12) and supplemental wages (page 13, section G with its worked example)", "edition": "Effective January 1, 2026 (Rev. 12/25)", "url": "https://www.mass.gov/doc/circular-m-income-tax-withholding-tables-effective-january-1-2026/download" },

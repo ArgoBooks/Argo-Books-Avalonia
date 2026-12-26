@@ -114,6 +114,63 @@
     },
     "supplementalRate": 0.05
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 15700,
+    "standardDeductionPhaseout": {
+      "from": 102250,
+      "to": 177250,
+      "minimum": 0
+    },
+    "personalExemption": 5300,
+    "personalExemptionPhaseout": {
+      "from": 341000,
+      "to": 466000,
+      "minimum": 0
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.058
+      },
+      {
+        "over": 27400,
+        "rate": 0.0675
+      },
+      {
+        "over": 64850,
+        "rate": 0.0715
+      }
+    ],
+    "sources": [
+      {
+        "title": "Maine Revenue Services, 2026 Individual Income Tax Rates (rate schedules, personal exemption 5,300, standard deduction 15,700, 2% surcharge over 1,000,000)",
+        "edition": "Revised May 20, 2026",
+        "url": "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/2026-05/ind_tax_rate_sched_2026_rev.pdf"
+      },
+      {
+        "title": "Maine Revenue Services, 2026 Estimated Tax Worksheet line 6a, Phaseout of Itemized / Standard Deductions Worksheet (single: Maine AGI over 102,250, over 75,000)",
+        "edition": "Revised December 2025",
+        "url": "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_item_stand_%20ded_phaseout_wksht_0.pdf"
+      },
+      {
+        "title": "Maine Revenue Services, 2026 Estimated Tax Worksheet line 6b, Phaseout of Personal Exemption Deduction Amount Worksheet (single: Maine AGI over 341,000, over 125,000)",
+        "edition": "Revised December 2025",
+        "url": "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_1040es_pers_exempt_phaseout_wksht.pdf"
+      },
+      {
+        "title": "36 M.R.S. 5124-C (standard deduction: 15,700 for 2026, federal amount from 2027, phase-out) and 36 M.R.S. 5126-A (personal exemption phase-out)",
+        "edition": "Data extracted 10/05/2026",
+        "url": "https://legislature.maine.gov/statutes/36/title36sec5124-C.html"
+      },
+      {
+        "title": "Maine Revenue Services, 2026 Withholding Tables for Individual Income Tax (confirms 2026 standard deduction phase-out range and rate schedule)",
+        "edition": "Revised August 2026",
+        "url": "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_wh_tab_instr_August2026.pdf"
+      }
+    ]
+  },
   "sources": [
     {
       "title": "Maine Revenue Services, 2026 Withholding Tables for Individual Income Tax (revised August 2026)",

@@ -59,6 +59,35 @@
       { "periodsPerYear": 1, "perExemption": 1000, "exemptionBase": 3400, "headOfHousehold": 120, "blind": 110, "noWithholdingBelow": 8000 }
     ]
   },
+  "incomeTax": {
+    "year": 2027,
+    "base": "netProfit",
+    "standardDeduction": 2000,
+    "personalExemption": 4400,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.05
+      },
+      {
+        "over": 1143700,
+        "rate": 0.09
+      }
+    ],
+    "zeroTaxIfIncomeAtMost": 7434,
+    "sources": [
+      {
+        "title": "Circular M, Income Tax Withholding Tables at 5.0% effective January 1, 2027 ($1,143,700 is the 2027 inflation-adjusted threshold for the 4% surtax; $4,400 annual exemption; $2,000 FICA deduction)",
+        "edition": "Rev. 12/26",
+        "url": "https://www.mass.gov/doc/draft-massachusetts-circular-m-income-tax-withholding-tables-at-50-effective-january-1-2027/download"
+      },
+      {
+        "title": "2026 Form 1 instructions (draft) (statutory $4,400 exemption, $2,000 FICA deduction cap, $8,000 No Tax Status and Limited Income Credit, none indexed)",
+        "edition": "2026 draft",
+        "url": "https://www.mass.gov/doc/draft-2026-form-1-instructions/download"
+      }
+    ]
+  },
   "sources": [
     {"title": "830 CMR 62B.2.1: quarter-monthly filers pay $500 or more within 3 business days after the 7th, 15th, 22nd or month end; the app counts 3 business days from the pay date, which is never later", "edition": "2026", "url": "https://www.law.cornell.edu/regulations/massachusetts/830-CMR-62B-2-1"},
     { "title": "Massachusetts Circular M, Income Tax Withholding Tables, percentage method (page 12) and supplemental wages (page 13, section G with its worked example)", "edition": "Effective January 1, 2026 (Rev. 12/25)", "url": "https://www.mass.gov/doc/circular-m-income-tax-withholding-tables-effective-january-1-2026/download" },

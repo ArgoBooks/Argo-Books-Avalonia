@@ -64,6 +64,209 @@
       "F": [[18800, 0.75], [19300, 0.7], [19800, 0.65], [20300, 0.6], [20800, 0.55], [21300, 0.5], [21800, 0.45], [22300, 0.4], [25000, 0.35], [25500, 0.3], [26000, 0.25], [26500, 0.2], [31300, 0.15], [31800, 0.14], [32300, 0.13], [32800, 0.12], [33300, 0.11], [60000, 0.1], [60500, 0.09], [61000, 0.08], [61500, 0.07], [62000, 0.06], [62500, 0.05], [63000, 0.04], [63500, 0.03], [64000, 0.02], [64500, 0.01]]
     }
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "personalExemption": 15000,
+    "personalExemptionPhaseout": {
+      "from": 29500,
+      "to": 44500,
+      "minimum": 0
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.02
+      },
+      {
+        "over": 10000,
+        "rate": 0.045
+      },
+      {
+        "over": 50000,
+        "rate": 0.055
+      },
+      {
+        "over": 54000,
+        "rate": 0.06
+      },
+      {
+        "over": 100000,
+        "rate": 0.065
+      },
+      {
+        "over": 102500,
+        "rate": 0.07
+      },
+      {
+        "over": 104000,
+        "rate": 0.065
+      },
+      {
+        "over": 152500,
+        "rate": 0.06
+      },
+      {
+        "over": 197500,
+        "rate": 0.078
+      },
+      {
+        "over": 200000,
+        "rate": 0.083
+      },
+      {
+        "over": 250000,
+        "rate": 0.087
+      },
+      {
+        "over": 347500,
+        "rate": 0.069
+      },
+      {
+        "over": 497500,
+        "rate": 0.079
+      },
+      {
+        "over": 500000,
+        "rate": 0.0799
+      },
+      {
+        "over": 542500,
+        "rate": 0.0699
+      }
+    ],
+    "personalCreditRate": [
+      {
+        "over": 15000,
+        "rate": 0.75
+      },
+      {
+        "over": 18800,
+        "rate": 0.7
+      },
+      {
+        "over": 19300,
+        "rate": 0.65
+      },
+      {
+        "over": 19800,
+        "rate": 0.6
+      },
+      {
+        "over": 20300,
+        "rate": 0.55
+      },
+      {
+        "over": 20800,
+        "rate": 0.5
+      },
+      {
+        "over": 21300,
+        "rate": 0.45
+      },
+      {
+        "over": 21800,
+        "rate": 0.4
+      },
+      {
+        "over": 22300,
+        "rate": 0.35
+      },
+      {
+        "over": 25000,
+        "rate": 0.3
+      },
+      {
+        "over": 25500,
+        "rate": 0.25
+      },
+      {
+        "over": 26000,
+        "rate": 0.2
+      },
+      {
+        "over": 26500,
+        "rate": 0.15
+      },
+      {
+        "over": 31300,
+        "rate": 0.14
+      },
+      {
+        "over": 31800,
+        "rate": 0.13
+      },
+      {
+        "over": 32300,
+        "rate": 0.12
+      },
+      {
+        "over": 32800,
+        "rate": 0.11
+      },
+      {
+        "over": 33300,
+        "rate": 0.1
+      },
+      {
+        "over": 60000,
+        "rate": 0.09
+      },
+      {
+        "over": 60500,
+        "rate": 0.08
+      },
+      {
+        "over": 61000,
+        "rate": 0.07
+      },
+      {
+        "over": 61500,
+        "rate": 0.06
+      },
+      {
+        "over": 62000,
+        "rate": 0.05
+      },
+      {
+        "over": 62500,
+        "rate": 0.04
+      },
+      {
+        "over": 63000,
+        "rate": 0.03
+      },
+      {
+        "over": 63500,
+        "rate": 0.02
+      },
+      {
+        "over": 64000,
+        "rate": 0.01
+      },
+      {
+        "over": 64500,
+        "rate": 0
+      }
+    ],
+    "sources": [
+      {
+        "title": "Form CT-1040ES 2026 Estimated Connecticut Income Tax Payment Coupon: Tax Calculation Schedule and 2026 Tables A (single exemption $15,000 to AGI $30,000, less $1,000 per $1,000, $0 above $44,000), B (2%/4.5%/5.5%/6%/6.5%/6.9%/6.99% at $10,000/$50,000/$100,000/$200,000/$250,000/$500,000), C (2% phase-out add-back $25 per $5,000 over $56,500, max $250), D (recapture $25 per $5,000 over $105,000 to $250, $90 per $5,000 over $200,000 to $2,950, $50 per $5,000 over $500,000 to $3,400), E (personal tax credit decimals .75 to .00, AGI $15,000 to $64,500)",
+        "edition": "Rev. 01/26, 2026 taxable year",
+        "url": "https://portal.ct.gov/-/media/drs/forms/2025/income/ct1040es-flat0126.pdf"
+      },
+      {
+        "title": "Form CT-1040 TCS 2025 Tax Calculation Schedule (Tables A to E identical to 2026)",
+        "edition": "Rev. 12/25",
+        "url": "https://portal.ct.gov/-/media/drs/forms/2025/income/ct-1040-tcs_1225.pdf"
+      },
+      {
+        "title": "Withholding Calculation Rules TPG-211: code F (single) exemption, 2% phase-out add-back and recapture tables match the return",
+        "edition": "Rev. 12/25 (2026) and Rev. 12/26 (2027, unchanged)",
+        "url": "https://portal.ct.gov/-/media/drs/forms/2025/wth/tpg-211_1225.pdf"
+      }
+    ]
+  },
   "sources": [
     {"title": "Withholding Calculation Rules TPG-211 (2027 rules and tables unchanged from 2026)", "edition": "Rev. 12/26", "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/tpg-211_1226.pdf"},
     {"title": "2027 Withholding Tables (worked-example rows for tests)", "edition": "Effective January 1, 2027", "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/2027-withholding-tables.pdf"},

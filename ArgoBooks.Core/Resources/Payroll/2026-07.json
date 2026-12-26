@@ -1,9 +1,11 @@
 {
   "editionId": "2026-07",
+  "revision": 1,
   "effectiveFrom": "2026-07-01T00:00:00",
   "effectiveTo": "2026-12-31T00:00:00",
   "_source": "CRA T4127 Payroll Deductions Formulas, 123rd edition effective July 1 2026. CPP, CPP2 and EI from the CRA rate pages. Every value below was returned independently by two retrievals that agreed exactly, and the derived maximums reproduce from their own rates: CPP 4230.45 = (74600-3500)*0.0595, CPP2 416.00 = (85000-74600)*0.04, EI 1123.07 = 68900*0.0163.",
   "_verification": "Checked cell by cell against T4127 123rd edition Chapter 8 on canada.ca: Table 8.1 (every bracket, rate and constant for the federal table and all twelve provinces and territories), Table 8.2 (every basic personal amount, the Canada Employment Amount, BC's and Ontario's S2, Ontario's surtax bands and Quebec's abatement) and Tables 8.3 to 8.8 (CPP, CPP2, EI, QPP and QPIP). Ontario's five health premium bands were checked against the V2 formula and BC's tax reduction against the S formula, including the footnote that 44,952 is a hard cut-off rather than where the taper reaches zero. Quebec was checked against Revenu Quebec's Principal Changes for 2026: the four thresholds, the basic personal amount of 18,952, the 1,450 worker deduction and the 18,952 gratuities threshold, and the four bracket constants reproduce from those thresholds by continuity. Zero mismatches.",
+  "_selfEmployed": "Self-employed figures, read by the dashboard's set-aside card and not by payroll: the QPIP self-employed premium rate 0.764% for 2026 (Quebec Finance bulletin 2025-8, Update on Quebec's Economic and Financial Situation, which sets 0.430% employee, 0.602% employer and 0.764% self-employed; Revenu Quebec's Self-Employed Persons: Tax Tables and Contributions page shows $458 on $60,000 and a $787 maximum on $103,000, both 0.764%). The health services fund contribution of an individual with self-employment income: 1% of it above $18,500 to at most $150, then 1% above $64,355 to at most $1,000. Revenu Quebec does not print the thresholds on a page; they reproduce every row of the contributions table on that same Revenu Quebec page (for example $15 on $20,000, $206 on $70,000, $593 on $108,680 and $1,000 from $181,440).",
   "_provinces_note": "All thirteen jurisdictions are present: the twelve provinces and territories that use CRA's rate-and-constant structure, plus Quebec, which is held in its own block because Revenu Quebec's formula is a different shape. Adding a jurisdiction is data plus test fixtures, not code.",
   "federal": {
     "brackets": [
@@ -84,9 +86,17 @@
     "qpip": {
       "rateEmployee": 0.0043,
       "rateEmployer": 0.00602,
+      "rateSelfEmployed": 0.00764,
       "maxInsurableEarnings": 103000,
       "maxPremiumEmployee": 442.9,
       "maxPremiumEmployer": 620.06
+    },
+    "healthServicesFund": {
+      "rate": 0.01,
+      "threshold": 18500,
+      "firstMaximum": 150,
+      "secondThreshold": 64355,
+      "maximum": 1000
     },
     "brackets": [
       {

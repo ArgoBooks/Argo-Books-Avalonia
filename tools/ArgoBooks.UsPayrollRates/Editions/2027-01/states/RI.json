@@ -54,6 +54,43 @@
       "1": { "exemption": 1000, "exemptionEndsOver": 290800, "brackets": [{ "over": 0, "base": 0, "rate": 0.0375 }, { "over": 82050, "base": 3076.88, "rate": 0.0475 }, { "over": 186450, "base": 8035.88, "rate": 0.0599 }] }
     }
   },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "standardDeduction": 11550,
+    "standardDeductionPhaseout": {
+      "from": 265700,
+      "to": 304200,
+      "minimum": 0
+    },
+    "personalExemption": 5400,
+    "personalExemptionPhaseout": {
+      "from": 265700,
+      "to": 304200,
+      "minimum": 0
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0375
+      },
+      {
+        "over": 84700,
+        "rate": 0.0475
+      },
+      {
+        "over": 192550,
+        "rate": 0.0599
+      }
+    ],
+    "sources": [
+      {
+        "title": "Rhode Island Division of Taxation ADV 2026-24, Inflation-Adjusted Amounts Set for Tax Year 2027 (single standard deduction $11,550, exemption $5,400, phase-out increment $7,700, brackets 3.75% to $84,700, 4.75% to $192,550, 5.99% above; new 1% surtax on income over $1 million)",
+        "edition": "November 25, 2026",
+        "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-11/ADV_2026_24_Inflation_Adjustments.pdf"
+      }
+    ]
+  },
   "sources": [
     { "title": "Rhode Island Division of Taxation, 2026 Employer's Income Tax Withholding Tables (percentage method, supplemental wages, deposits)", "edition": "2025-11-04", "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-12/2026%20Withholding%20Tax%20Booklet.pdf" },
     { "title": "Rhode Island Division of Taxation, Form RI W-4 Employee's Withholding Allowance Certificate", "edition": "2026", "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-01/RI%20W-4%202026.pdf" },

@@ -372,6 +372,32 @@
       }
     }
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalTaxableIncomeBeforeQbi",
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.047
+      },
+      {
+        "over": 47500,
+        "rate": 0.0565
+      }
+    ],
+    "sources": [
+      {
+        "title": "2026 Montana Publication 1, A Guide to Montana Tax Withholding and Estimated Payments (Montana taxable income starts from federal taxable income without the QBI deduction; federal standard deduction; 2026 single ordinary rates 4.7% under 47,500, 5.65% above; 2027 table)",
+        "edition": "V1 September 2025",
+        "url": "https://revenuefiles.mt.gov/files/Forms/Publication-1/Publication-1-2026.pdf"
+      },
+      {
+        "title": "Montana Employer and Information Agent Guide with Withholding Tax Tables (annual single: 0% to 16,100, 4.7% to 63,600, 5.65% above)",
+        "edition": "V4 November 2025",
+        "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Employer_and_Information_Agent_Guide_with_Tax_Tables.pdf"
+      }
+    ]
+  },
   "sources": [
     {
       "title": "Montana Employer and Information Agent Guide with Withholding Tax Tables",

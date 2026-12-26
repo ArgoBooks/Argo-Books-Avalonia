@@ -131,6 +131,18 @@
   ],
   "irsHolidays": ["2026-04-16", "2027-04-16"],
   "rothCatchUpWageThreshold": 155000,
+  "individual": {
+    "year": 2027,
+    "standardDeductionSingle": 16600,
+    "qbiRate": 0.2,
+    "qbiThresholdSingle": 208300,
+    "qbiPhaseInRangeSingle": 75000,
+    "selfEmploymentMinimum": 400,
+    "sources": [
+      { "title": "IRS Revenue Procedure 2026-35, section 3.15 (standard deduction, unmarried individuals $16,600) and section 3.28 (section 199A threshold $208,300 for all other returns, phase-in range ending $283,300)", "edition": "2027", "url": "https://www.irs.gov/pub/irs-drop/rp-26-35.pdf" },
+      { "title": "Internal Revenue Code section 199A(a) (20% deduction) and section 1402(b)(2) (no self-employment tax on net earnings under $400)", "edition": "2027", "url": "https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title26-section199A" }
+    ]
+  },
   "sources": [
     { "title": "IRS Publication 15-T, Federal Income Tax Withholding Methods (for use in 2027)", "edition": "2027", "url": "https://www.irs.gov/pub/irs-pdf/p15t.pdf" },
     { "title": "IRS Publication 15 (Circular E), Employer's Tax Guide (2027)", "edition": "2027", "url": "https://www.irs.gov/pub/irs-pdf/p15.pdf" },

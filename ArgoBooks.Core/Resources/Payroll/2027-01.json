@@ -1,9 +1,11 @@
 {
   "editionId": "2027-01",
+  "revision": 1,
   "effectiveFrom": "2027-01-01T00:00:00",
   "effectiveTo": "2027-06-30T00:00:00",
   "_source": "CRA T4127 Payroll Deductions Formulas, 124th edition effective January 1 2027 (T4127(E) Rev. 27 (26/11)), Chapter 8 Tables 8.1 to 8.8 and the BPAF, BPAMB, BC factor S and Ontario V1, V2 and S formulas, read from canada.ca. Quebec from Revenu Quebec's Principal Changes for 2027. The derived maximums reproduce from their own rates: CPP 4209.00 = (76700-3500)*0.0575, CPP2 428.00 = (87400-76700)*0.04, EI 1161.12 = 70800*0.0164.",
   "_verification": "Tables 8.1 to 8.9 were read twice, once from a headless Chrome copy of the page and once from the live page in Chrome, and agreed in every figure. The same reader applied to the guide's 2026 Table 8.22 reproduces the 2026 files for all eleven jurisdictions that did not change mid-year, and BC and PE there are the annual 2026 figures, which BC 2027 repeats exactly because BC paused indexation. Every bracket meets its neighbour within a dollar, and Ontario's five health premium bands were matched against the V2 formula. Quebec's QPP, QPP2 and QPIP agree between T4127 Tables 8.3 to 8.8 and Revenu Quebec; its four bracket constants are computed from the thresholds by continuity, as in 2026.",
+  "_selfEmployed": "Self-employed figures, read by the dashboard's set-aside card and not by payroll: Revenu Quebec's Principal Changes for 2027 keeps the QPIP employee and employer rates at 0.430% and 0.602%, so the self-employed rate stays at the 0.764% set with them; check it when Revenu Quebec publishes it. The health services fund thresholds ($18,500 and $64,355) are the 2026 figures carried forward until Revenu Quebec publishes the 2027 indexation.",
   "_provinces_note": "All thirteen jurisdictions are present. This is a January edition, so BC, NL and PE carry their annual 2027 figures: the July 2026 prorations (BC 6.14% and 805, NL 15,000, PE 21%) have expired. Quebec is held in its own block because Revenu Quebec's formula is a different shape.",
   "federal": {
     "brackets": [
@@ -84,9 +86,17 @@
     "qpip": {
       "rateEmployee": 0.0043,
       "rateEmployer": 0.00602,
+      "rateSelfEmployed": 0.00764,
       "maxInsurableEarnings": 106000,
       "maxPremiumEmployee": 455.8,
       "maxPremiumEmployer": 638.12
+    },
+    "healthServicesFund": {
+      "rate": 0.01,
+      "threshold": 18500,
+      "firstMaximum": 150,
+      "secondThreshold": 64355,
+      "maximum": 1000
     },
     "brackets": [
       {

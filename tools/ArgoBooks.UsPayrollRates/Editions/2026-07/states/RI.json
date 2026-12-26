@@ -54,6 +54,58 @@
       "1": { "exemption": 1000, "exemptionEndsOver": 290800, "brackets": [{ "over": 0, "base": 0, "rate": 0.0375 }, { "over": 82050, "base": 3076.88, "rate": 0.0475 }, { "over": 186450, "base": 8035.88, "rate": 0.0599 }] }
     }
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 11200,
+    "standardDeductionPhaseout": {
+      "from": 257275,
+      "to": 294525,
+      "minimum": 0
+    },
+    "personalExemption": 5250,
+    "personalExemptionPhaseout": {
+      "from": 257275,
+      "to": 294525,
+      "minimum": 0
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0375
+      },
+      {
+        "over": 82050,
+        "rate": 0.0475
+      },
+      {
+        "over": 186450,
+        "rate": 0.0599
+      }
+    ],
+    "sources": [
+      {
+        "title": "Rhode Island Division of Taxation ADV 2025-22, Inflation Adjustments for tax year 2026 (single standard deduction $11,200, exemption $5,250, phase-out range $261,000 to $290,800 in $7,450 increments, brackets 3.75% to $82,050, 4.75% to $186,450, 5.99% above)",
+        "edition": "November 3, 2025",
+        "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-11/ADV_2025_22_Inflation_Adjustments.pdf"
+      },
+      {
+        "title": "2026 RI-1040R Instructions (same 2026 amounts)",
+        "edition": "11/2026",
+        "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-11/2026%201040R%20Instructions_112026_b.pdf"
+      },
+      {
+        "title": "2025 Tax Rate and Worksheets (standard deduction and exemption worksheets: excess AGI over the threshold divided by the increment, rounded up, each step removing 20%, nothing left above the top of the range)",
+        "edition": "2026-01",
+        "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-01/2025%20Tax%20Rate%20and%20Worksheets.pdf"
+      },
+      {
+        "title": "2026 Employer's Income Tax Withholding Tables (annual brackets $82,050 / $186,450 and no exemption above $290,800, used to confirm)",
+        "edition": "2025-11-04",
+        "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-12/2026%20Withholding%20Tax%20Booklet.pdf"
+      }
+    ]
+  },
   "sources": [
     { "title": "Rhode Island Division of Taxation, 2026 Employer's Income Tax Withholding Tables (percentage method, supplemental wages, deposits)", "edition": "2025-11-04", "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-12/2026%20Withholding%20Tax%20Booklet.pdf" },
     { "title": "Rhode Island Division of Taxation, Form RI W-4 Employee's Withholding Allowance Certificate", "edition": "2026", "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-01/RI%20W-4%202026.pdf" },

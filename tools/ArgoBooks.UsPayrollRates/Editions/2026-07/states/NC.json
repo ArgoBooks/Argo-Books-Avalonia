@@ -34,6 +34,34 @@
       { "perYear": 12, "standardDeductionSingle": 1062.50, "standardDeductionHead": 1593.75, "allowance": 208.33 }
     ]
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 12750,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0399
+      }
+    ],
+    "sources": [
+      {
+        "title": "NCDOR, Tax Rate Schedules (individual income tax rate 3.99% for taxable years after 2025)",
+        "edition": "page as read 2026-12-25 (not yet updated for Session Law 2026-41)",
+        "url": "https://www.ncdor.gov/taxes-forms/individual-income-tax/tax-rate-schedules"
+      },
+      {
+        "title": "NCDOR, North Carolina Standard Deduction or North Carolina Itemized Deductions (single $12,750)",
+        "edition": "page labelled tax year 2025; amount fixed by G.S. 105-153.5(a)(1)",
+        "url": "https://www.ncdor.gov/taxes-forms/individual-income-tax/north-carolina-standard-deduction-or-north-carolina-itemized-deductions"
+      },
+      {
+        "title": "NC-30 Income Tax Withholding Tables and Instructions for Employers 2026 (\"individual income tax rate for 2026 will be 3.99%\", single standard deduction $12,750)",
+        "edition": "2026 (Web 11-25)",
+        "url": "https://www.ncdor.gov/income-tax-withholding-tables-and-instructions-employers/open"
+      }
+    ]
+  },
   "sources": [
     { "title": "NC-30 Income Tax Withholding Tables and Instructions for Employers (percentage and annualized methods, sections 12, 14 to 16, 27)", "edition": "2026 (Web 11-25)", "url": "https://www.ncdor.gov/income-tax-withholding-tables-and-instructions-employers/open" },
     { "title": "NC-4 Employee's Withholding Allowance Certificate", "edition": "Web 10-23", "url": "https://www.ncdor.gov/tax-forms/nc-4-employees-withholding-allowance-certificate/open" },

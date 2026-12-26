@@ -30,6 +30,39 @@
     "SimpleIra": { "state": false, "local": false }
   },
   "withholding": { "rate": 0.0307 },
+  "incomeTax": {
+    "year": 2026,
+    "base": "netProfit",
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0307
+      }
+    ],
+    "zeroTaxIfIncomeAtMost": 6040,
+    "sources": [
+      {
+        "title": "2025 Pennsylvania Personal Income Tax Return Instructions (PA-40 IN): 3.07% flat rate on each class of income including net profits; no standard deduction or personal exemption; no deduction for self-employment tax",
+        "edition": "2025 (latest booklet; the rate is statutory, 72 P.S. 7302, unchanged since 2004)",
+        "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+      },
+      {
+        "title": "2025 PA Schedule SP, Special Tax Forgiveness (Table 1, unmarried, no dependents: 100% if eligibility income is not over $6,500, then 90% to 10% in $250 steps up to $8,750; eligibility income starts from PA taxable income on PA-40 line 9)",
+        "edition": "PA-40 SP MOD 04-25",
+        "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40sp.pdf"
+      },
+      {
+        "title": "PA Department of Revenue, Tax Forgiveness (eligibility income tables)",
+        "edition": "checked 2026-12-25",
+        "url": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/tax-forgiveness"
+      },
+      {
+        "title": "REV-415 Employer Withholding Information Guide (3.07% withholding on compensation)",
+        "edition": "01-23",
+        "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/employerwithholding/documents/rev-415.pdf"
+      }
+    ]
+  },
   "sources": [
     { "title": "REV-415 Employer Withholding Information Guide", "edition": "01-23", "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/employerwithholding/documents/rev-415.pdf" },
     { "title": "PA Unemployment Compensation, Yearly Tax Highlights (2026 and 2027)", "edition": "2026-2027", "url": "https://www.pa.gov/agencies/dli/resources/for-employers-and-educators/how-to-file/uc-tax/yearly-tax-highlights" },

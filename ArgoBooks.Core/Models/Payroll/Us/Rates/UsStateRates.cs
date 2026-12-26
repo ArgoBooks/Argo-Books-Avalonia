@@ -73,6 +73,11 @@ public class UsStateRates
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement Withholding { get; set; }
 
+    /// <summary>The state's resident income tax on its return for a single filer; null when the state has none or the edition doesn't carry it.</summary>
+    [JsonPropertyName("incomeTax")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UsStateIncomeTax? IncomeTax { get; set; }
+
     [JsonPropertyName("sources")]
     public List<UsSource> Sources { get; set; } = [];
 

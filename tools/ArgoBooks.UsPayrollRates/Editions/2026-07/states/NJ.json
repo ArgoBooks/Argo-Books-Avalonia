@@ -497,6 +497,54 @@
       ]
     }
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "netProfit",
+    "personalExemption": 1000,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.014
+      },
+      {
+        "over": 20000,
+        "rate": 0.0175
+      },
+      {
+        "over": 35000,
+        "rate": 0.035
+      },
+      {
+        "over": 40000,
+        "rate": 0.05525
+      },
+      {
+        "over": 75000,
+        "rate": 0.0637
+      },
+      {
+        "over": 500000,
+        "rate": 0.0897
+      },
+      {
+        "over": 1000000,
+        "rate": 0.1075
+      }
+    ],
+    "zeroTaxIfIncomeAtMost": 9293.52,
+    "sources": [
+      {
+        "title": "2026 Form NJ-1040 instructions: 2026 New Jersey Tax Rate Schedules, Table A single (p. 63); Tax Table use below $100,000 (p. 54); $1,000 regular exemption (line 6); line 18 net profits from business via Schedule NJ-BUS-1 Part I (adjustments to federal Schedule C); filing threshold $10,000 single (p. 3)",
+        "edition": "2026",
+        "url": "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+      },
+      {
+        "title": "N.J.S.A. 54A:2-4, minimum taxable income (no tax for an unmarried individual whose gross income is $10,000 or less)",
+        "edition": "as amended, $10,000 for taxable years beginning on or after January 1, 2001",
+        "url": "https://law.justia.com/codes/new-jersey/title-54a/section-54a-2-4/"
+      }
+    ]
+  },
   "sources": [
     {
       "title": "NJ-WT, New Jersey Income Tax Withholding Instructions",

@@ -186,6 +186,87 @@
       }
     ]
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 3400,
+    "personalExemption": 3200,
+    "personalExemptionPhaseout": {
+      "from": 80000,
+      "to": 160000,
+      "minimum": 0
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.02
+      },
+      {
+        "over": 1000,
+        "rate": 0.03
+      },
+      {
+        "over": 2000,
+        "rate": 0.04
+      },
+      {
+        "over": 3000,
+        "rate": 0.0475
+      },
+      {
+        "over": 100000,
+        "rate": 0.05
+      },
+      {
+        "over": 125000,
+        "rate": 0.0525
+      },
+      {
+        "over": 150000,
+        "rate": 0.055
+      },
+      {
+        "over": 250000,
+        "rate": 0.0575
+      },
+      {
+        "over": 500000,
+        "rate": 0.0625
+      },
+      {
+        "over": 1000000,
+        "rate": 0.065
+      }
+    ],
+    "zeroTaxIfIncomeAtMost": 14832,
+    "sources": [
+      {
+        "title": "2025 Maryland Resident Tax Booklet: Tax Rate Schedule I (single), exemption chart by federal AGI, tax tables required under $100,000, State Poverty Level Credit worksheet 18B (5% of earned income including net self-employment profit when earned income and AGI are below the poverty level), local tax = taxable net income (Form 502 line 20) x local rate",
+        "edition": "2025",
+        "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2025/resident-booklet.pdf"
+      },
+      {
+        "title": "Maryland Tax Alert, Changes to Standard and Itemized Deductions and to State and Local Income Tax Rates from the 2025 Legislative Session (5.75% to $500,000, 6.25% to $1,000,000, 6.50% above, single; standard deduction $3,350 for 2025 and indexed)",
+        "edition": "Revised December 22, 2025",
+        "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/legal-publications/alerts/tax-alert-changes-to-standard-and-itemized-deductions-and-to-state-and-local-income-tax-rates-from-the-2025-legislative-session.pdf"
+      },
+      {
+        "title": "2026 Maryland Employer Withholding Guide (The Standard Deduction is $3,400)",
+        "edition": "Revised December 2025",
+        "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/withholding-guide.pdf"
+      },
+      {
+        "title": "Tax-General Article 10-217 (standard deduction $3,350 single, increased for each year after 2025 by the federal cost-of-living adjustment from base year 2024, increase rounded down to a multiple of $50)",
+        "edition": "current statute",
+        "url": "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=10-217&enactments=false"
+      },
+      {
+        "title": "HHS 2026 Poverty Guidelines ($15,960 for a household of one, 48 states and DC; used by the poverty level credit)",
+        "edition": "Federal Register January 15, 2026",
+        "url": "https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines"
+      }
+    ]
+  },
   "sources": [
     {
       "title": "Maryland Employer Withholding Guide 2026 (percentage method, standard deduction and exemption allowances, state rate brackets, minimum wages, bonus rate, due dates)",

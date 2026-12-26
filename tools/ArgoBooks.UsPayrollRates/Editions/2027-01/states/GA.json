@@ -41,6 +41,29 @@
       { "periodsPerYear": 365, "marriedJoint": 82.19, "single": 41.10, "marriedSeparate": 41.10, "dependent": 13.70 }
     ]
   },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 15000,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0499
+      }
+    ],
+    "sources": [
+      {
+        "title": "Georgia HB 463 (2026), Georgia Economic Growth and Tax Relief Act of 2026, as passed: O.C.G.A. 48-7-20(a.1) rate 4.99% for tax years from 2026, then -0.125 point a year from 2027 to 3.99% subject to revenue triggers; 48-7-27(a)(1)(B)(ii) single standard deduction 15,000, +375 a year from 2027 to 18,000 subject to the same triggers",
+        "edition": "2026 session, signed 2026-05-11",
+        "url": "https://www.legis.ga.gov/api/legislation/document/20252026/249080"
+      },
+      {
+        "title": "Georgia Employer's Withholding Tax Guide 2026, What's New (4.99% retroactive to 2026-01-01; standard deduction 15,000 single)",
+        "edition": "2026, revised September 2026",
+        "url": "https://dor.georgia.gov/document/document/2026-employers-tax-guide-updated-september-2026/download"
+      }
+    ]
+  },
   "sources": [
     {"title": "No 2027 Employer's Withholding Tax Guide or 2027 income tax rate is published yet (the Department of Revenue lists the 4.99% rate and the 2026 guide revised September 2026); the 2026 figures are repeated", "edition": "checked 2026-12-23", "url": "https://dor.georgia.gov/taxes/withholding-tax-employers"},
     { "title": "Georgia Employer's Withholding Tax Guide 2026 (percentage method, Tables E and F, rate, bonus rule, due dates)", "edition": "2026, revised September 2026", "url": "https://dor.georgia.gov/document/document/2026-employers-tax-guide-updated-september-2026/download" },
