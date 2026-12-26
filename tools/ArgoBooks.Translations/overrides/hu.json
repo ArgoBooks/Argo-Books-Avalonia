@@ -3833,5 +3833,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: lejárt a korábbi borravalók utáni adó beszedésének határideje ({1}), ezért az a W-2-re kerül.",
   "{0}× rented": "{0}× bérelve",
   "✓ Email changed": "✓ E-mail módosítva",
-  "✓ Email verified": "✓ E-mail ellenőrizve"
+  "✓ Email verified": "✓ E-mail ellenőrizve",
+  "Unlock with Face ID": "Feloldás Face ID-val",
+  "Unlock with Touch ID": "Feloldás Touch ID-val",
+  "Unlock with your passcode": "Feloldás jelkóddal",
+  "Face ID or passcode to open": "Face ID vagy jelkód a megnyitáshoz",
+  "Touch ID or passcode to open": "Touch ID vagy jelkód a megnyitáshoz",
+  "Passcode to open": "Jelkód a megnyitáshoz",
+  "Use Face ID or your passcode": "Használja a Face ID-t vagy a jelkódját",
+  "Use Touch ID or your passcode": "Használja a Touch ID-t vagy a jelkódját",
+  "Use your passcode": "Használja a jelkódját",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Amit ez a telefon tárol, azt a telefon biztonságos tárolójában lévő kulcs zárja le, így egy lemásolt fájl vagy biztonsági mentés semmit sem mutat.",
+  "App lock adds Face ID or your passcode.": "Az alkalmazászár ehhez hozzáadja a Face ID-t vagy a jelkódot.",
+  "App lock adds Touch ID or your passcode.": "Az alkalmazászár ehhez hozzáadja a Touch ID-t vagy a jelkódot.",
+  "App lock adds your passcode.": "Az alkalmazászár ehhez hozzáadja a jelkódot."
 }

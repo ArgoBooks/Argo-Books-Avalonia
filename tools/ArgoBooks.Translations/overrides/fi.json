@@ -3832,5 +3832,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: aiempien tippien veron perimisen aika on mennyt ({1}), joten se menee W-2:lle.",
   "{0}× rented": "{0}× vuokrattu",
   "✓ Email changed": "✓ Sähköposti vaihdettu",
-  "✓ Email verified": "✓ Sähköposti vahvistettu"
+  "✓ Email verified": "✓ Sähköposti vahvistettu",
+  "Unlock with Face ID": "Avaa Face ID:llä",
+  "Unlock with Touch ID": "Avaa Touch ID:llä",
+  "Unlock with your passcode": "Avaa pääsykoodilla",
+  "Face ID or passcode to open": "Avaa Face ID:llä tai pääsykoodilla",
+  "Touch ID or passcode to open": "Avaa Touch ID:llä tai pääsykoodilla",
+  "Passcode to open": "Avaa pääsykoodilla",
+  "Use Face ID or your passcode": "Käytä Face ID:tä tai pääsykoodia",
+  "Use Touch ID or your passcode": "Käytä Touch ID:tä tai pääsykoodia",
+  "Use your passcode": "Käytä pääsykoodia",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Tämän puhelimen tallentamat tiedot on lukittu avaimella puhelimen suojattuun tallennustilaan, joten kopioitu tiedosto tai varmuuskopio ei näytä mitään.",
+  "App lock adds Face ID or your passcode.": "Sovelluslukitus lisää Face ID:n tai pääsykoodin.",
+  "App lock adds Touch ID or your passcode.": "Sovelluslukitus lisää Touch ID:n tai pääsykoodin.",
+  "App lock adds your passcode.": "Sovelluslukitus lisää pääsykoodin."
 }

@@ -3832,5 +3832,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: ja ha passat el termini per cobrar l'impost sobre propines anteriors ({1}), així que va al W-2.",
   "{0}× rented": "{0}× llogat",
   "✓ Email changed": "✓ Correu electrònic canviat",
-  "✓ Email verified": "✓ Correu electrònic verificat"
+  "✓ Email verified": "✓ Correu electrònic verificat",
+  "Unlock with Face ID": "Desbloqueja amb Face ID",
+  "Unlock with Touch ID": "Desbloqueja amb Touch ID",
+  "Unlock with your passcode": "Desbloqueja amb el codi",
+  "Face ID or passcode to open": "Face ID o codi per obrir",
+  "Touch ID or passcode to open": "Touch ID o codi per obrir",
+  "Passcode to open": "Codi per obrir",
+  "Use Face ID or your passcode": "Fes servir Face ID o el codi",
+  "Use Touch ID or your passcode": "Fes servir Touch ID o el codi",
+  "Use your passcode": "Fes servir el codi",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "El que conserva aquest telèfon està tancat amb una clau a l'emmagatzematge segur del telèfon, així que un fitxer copiat o una còpia de seguretat no mostra res.",
+  "App lock adds Face ID or your passcode.": "El bloqueig de l'app hi afegeix Face ID o el codi.",
+  "App lock adds Touch ID or your passcode.": "El bloqueig de l'app hi afegeix Touch ID o el codi.",
+  "App lock adds your passcode.": "El bloqueig de l'app hi afegeix el codi."
 }

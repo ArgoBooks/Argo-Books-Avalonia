@@ -4403,5 +4403,18 @@
   "{0}: withheld from pay": "{0}: dragen från lönen",
   "{0}× rented": "{0}× uthyrd",
   "✓ Email changed": "✓ E-post ändrad",
-  "✓ Email verified": "✓ E-post verifierad"
+  "✓ Email verified": "✓ E-post verifierad",
+  "Unlock with Face ID": "Lås upp med Face ID",
+  "Unlock with Touch ID": "Lås upp med Touch ID",
+  "Unlock with your passcode": "Lås upp med lösenkoden",
+  "Face ID or passcode to open": "Face ID eller lösenkod för att öppna",
+  "Touch ID or passcode to open": "Touch ID eller lösenkod för att öppna",
+  "Passcode to open": "Lösenkod för att öppna",
+  "Use Face ID or your passcode": "Använd Face ID eller lösenkoden",
+  "Use Touch ID or your passcode": "Använd Touch ID eller lösenkoden",
+  "Use your passcode": "Använd lösenkoden",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Det telefonen sparar är låst med en nyckel i telefonens säkra lagring, så en kopierad fil eller säkerhetskopia visar ingenting.",
+  "App lock adds Face ID or your passcode.": "Applås lägger till Face ID eller lösenkod.",
+  "App lock adds Touch ID or your passcode.": "Applås lägger till Touch ID eller lösenkod.",
+  "App lock adds your passcode.": "Applås lägger till lösenkod."
 }

@@ -3831,5 +3831,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: fresturinn til að innheimta skatt af fyrra þjórfé er liðinn ({1}), svo hann fer á W-2.",
   "{0}× rented": "{0}× leigt",
   "✓ Email changed": "✓ Netfangi breytt",
-  "✓ Email verified": "✓ Netfang staðfest"
+  "✓ Email verified": "✓ Netfang staðfest",
+  "Unlock with Face ID": "Aflæsa með Face ID",
+  "Unlock with Touch ID": "Aflæsa með Touch ID",
+  "Unlock with your passcode": "Aflæsa með aðgangskóða",
+  "Face ID or passcode to open": "Face ID eða aðgangskóði til að opna",
+  "Touch ID or passcode to open": "Touch ID eða aðgangskóði til að opna",
+  "Passcode to open": "Aðgangskóði til að opna",
+  "Use Face ID or your passcode": "Notaðu Face ID eða aðgangskóðann",
+  "Use Touch ID or your passcode": "Notaðu Touch ID eða aðgangskóðann",
+  "Use your passcode": "Notaðu aðgangskóðann",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Það sem þessi sími geymir er læst með lykli í öruggri geymslu símans, svo afrituð skrá eða öryggisafrit sýnir ekkert.",
+  "App lock adds Face ID or your passcode.": "Forritalás bætir við Face ID eða aðgangskóða.",
+  "App lock adds Touch ID or your passcode.": "Forritalás bætir við Touch ID eða aðgangskóða.",
+  "App lock adds your passcode.": "Forritalás bætir við aðgangskóða."
 }

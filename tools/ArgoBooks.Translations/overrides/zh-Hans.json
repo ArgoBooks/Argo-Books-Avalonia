@@ -3826,5 +3826,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}：扣缴以前小费税款的期限已过（{1}），因此会填入 W-2。",
   "{0}× rented": "已租出 {0}×",
   "✓ Email changed": "✓ 邮箱已更改",
-  "✓ Email verified": "✓ 邮件已验证"
+  "✓ Email verified": "✓ 邮件已验证",
+  "Unlock with Face ID": "用面容 ID 解锁",
+  "Unlock with Touch ID": "用触控 ID 解锁",
+  "Unlock with your passcode": "用密码解锁",
+  "Face ID or passcode to open": "用面容 ID 或密码打开",
+  "Touch ID or passcode to open": "用触控 ID 或密码打开",
+  "Passcode to open": "用密码打开",
+  "Use Face ID or your passcode": "使用面容 ID 或密码",
+  "Use Touch ID or your passcode": "使用触控 ID 或密码",
+  "Use your passcode": "使用密码",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "这部手机保存的内容使用手机安全存储中的密钥加密，因此复制的文件或备份看不到任何内容。",
+  "App lock adds Face ID or your passcode.": "应用锁会再加上你的面容 ID 或密码。",
+  "App lock adds Touch ID or your passcode.": "应用锁会再加上你的触控 ID 或密码。",
+  "App lock adds your passcode.": "应用锁会再加上你的密码。"
 }

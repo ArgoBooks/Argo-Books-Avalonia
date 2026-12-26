@@ -4401,5 +4401,18 @@
   "{0}: withheld from pay": "{0}: đã khấu lưu từ lương",
   "{0}× rented": "Đã thuê {0}×",
   "✓ Email changed": "✓ Đã đổi email",
-  "✓ Email verified": "✓ Đã xác minh email"
+  "✓ Email verified": "✓ Đã xác minh email",
+  "Unlock with Face ID": "Mở khóa bằng Face ID",
+  "Unlock with Touch ID": "Mở khóa bằng Touch ID",
+  "Unlock with your passcode": "Mở khóa bằng mật mã",
+  "Face ID or passcode to open": "Face ID hoặc mật mã để mở",
+  "Touch ID or passcode to open": "Touch ID hoặc mật mã để mở",
+  "Passcode to open": "Mật mã để mở",
+  "Use Face ID or your passcode": "Dùng Face ID hoặc mật mã",
+  "Use Touch ID or your passcode": "Dùng Touch ID hoặc mật mã",
+  "Use your passcode": "Dùng mật mã",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Những gì điện thoại này lưu được khóa bằng một khóa trong bộ nhớ bảo mật của điện thoại, nên tệp sao chép hay bản sao lưu sẽ không hiển thị gì.",
+  "App lock adds Face ID or your passcode.": "Khóa ứng dụng thêm Face ID hoặc mật mã của bạn.",
+  "App lock adds Touch ID or your passcode.": "Khóa ứng dụng thêm Touch ID hoặc mật mã của bạn.",
+  "App lock adds your passcode.": "Khóa ứng dụng thêm mật mã của bạn."
 }

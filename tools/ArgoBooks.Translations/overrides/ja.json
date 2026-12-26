@@ -3829,5 +3829,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: 以前のチップに対する税額を徴収できる期限が過ぎたため({1})、W-2に記載されます。",
   "{0}× rented": "貸出{0}回",
   "✓ Email changed": "✓ メールアドレス変更",
-  "✓ Email verified": "✓ メール認証済み"
+  "✓ Email verified": "✓ メール認証済み",
+  "Unlock with Face ID": "Face ID でロック解除",
+  "Unlock with Touch ID": "Touch ID でロック解除",
+  "Unlock with your passcode": "パスコードでロック解除",
+  "Face ID or passcode to open": "Face ID またはパスコードで開く",
+  "Touch ID or passcode to open": "Touch ID またはパスコードで開く",
+  "Passcode to open": "パスコードで開く",
+  "Use Face ID or your passcode": "Face ID またはパスコードを使う",
+  "Use Touch ID or your passcode": "Touch ID またはパスコードを使う",
+  "Use your passcode": "パスコードを使う",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "このスマートフォンに保存されるデータは、スマートフォンの安全な保管領域にある鍵でロックされているため、コピーしたファイルやバックアップからは何も見えません。",
+  "App lock adds Face ID or your passcode.": "アプリロックでは Face ID やパスコードも加わります。",
+  "App lock adds Touch ID or your passcode.": "アプリロックでは Touch ID やパスコードも加わります。",
+  "App lock adds your passcode.": "アプリロックではパスコードも加わります。"
 }

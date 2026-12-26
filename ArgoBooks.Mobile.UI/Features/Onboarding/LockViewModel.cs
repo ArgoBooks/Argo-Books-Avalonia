@@ -1,12 +1,13 @@
 using ArgoBooks.Mobile.UI.Features.More;
 using ArgoBooks.Mobile.UI.Platform;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Onboarding;
 
-/// <summary>The lock screen: asks for the fingerprint, or the phone's own PIN, before any figures show.</summary>
+/// <summary>The lock screen: asks for the phone's own lock, such as a fingerprint, Face ID or the PIN, before any figures show.</summary>
 public sealed partial class LockViewModel : ObservableObject
 {
     public static string LockedOutText => "Too many tries. Wait a moment, then try again.".Translate();
@@ -18,12 +19,13 @@ public sealed partial class LockViewModel : ObservableObject
     {
         _biometrics = biometrics ?? MobileApp.Biometrics;
         _unlock = unlock ?? DefaultUnlock;
-        UnlockText = _biometrics.Availability == BiometricAvailability.Available
-            ? "Unlock with your fingerprint".Translate()
-            : "Unlock with your phone's PIN".Translate();
+        UnlockText = UnlockWords.UnlockButton(_biometrics);
+        UnlockIcon = UnlockWords.Icon(_biometrics);
     }
 
     public string UnlockText { get; }
+
+    public Geometry UnlockIcon { get; }
 
     [ObservableProperty]
     public partial bool IsAuthenticating { get; private set; }

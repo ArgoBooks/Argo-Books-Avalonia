@@ -3828,5 +3828,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: انتهت مهلة تحصيل الضريبة على الإكراميات السابقة ({1})، لذا تُدرج في W-2.",
   "{0}× rented": "{0}× مستأجرة",
   "✓ Email changed": "✓ تم تغيير البريد الإلكتروني",
-  "✓ Email verified": "✓ تم التحقق من البريد الإلكتروني"
+  "✓ Email verified": "✓ تم التحقق من البريد الإلكتروني",
+  "Unlock with Face ID": "فتح القفل بـ Face ID",
+  "Unlock with Touch ID": "فتح القفل بـ Touch ID",
+  "Unlock with your passcode": "فتح القفل برمز الدخول",
+  "Face ID or passcode to open": "Face ID أو رمز الدخول للفتح",
+  "Touch ID or passcode to open": "Touch ID أو رمز الدخول للفتح",
+  "Passcode to open": "رمز الدخول للفتح",
+  "Use Face ID or your passcode": "استخدم Face ID أو رمز الدخول",
+  "Use Touch ID or your passcode": "استخدم Touch ID أو رمز الدخول",
+  "Use your passcode": "استخدم رمز الدخول",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "ما يحتفظ به هذا الهاتف مقفل بمفتاح في التخزين الآمن للهاتف، لذا لا يُظهر ملف منسوخ أو نسخة احتياطية أي شيء.",
+  "App lock adds Face ID or your passcode.": "يضيف قفل التطبيق Face ID أو رمز الدخول.",
+  "App lock adds Touch ID or your passcode.": "يضيف قفل التطبيق Touch ID أو رمز الدخول.",
+  "App lock adds your passcode.": "يضيف قفل التطبيق رمز الدخول."
 }

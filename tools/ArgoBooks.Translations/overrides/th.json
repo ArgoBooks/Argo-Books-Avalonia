@@ -4401,5 +4401,18 @@
   "{0}: withheld from pay": "{0}: หักจากค่าจ้าง",
   "{0}× rented": "เช่า {0}×",
   "✓ Email changed": "✓ เปลี่ยนอีเมลแล้ว",
-  "✓ Email verified": "✓ ยืนยันอีเมลแล้ว"
+  "✓ Email verified": "✓ ยืนยันอีเมลแล้ว",
+  "Unlock with Face ID": "ปลดล็อกด้วย Face ID",
+  "Unlock with Touch ID": "ปลดล็อกด้วย Touch ID",
+  "Unlock with your passcode": "ปลดล็อกด้วยรหัส",
+  "Face ID or passcode to open": "ใช้ Face ID หรือรหัสเพื่อเปิด",
+  "Touch ID or passcode to open": "ใช้ Touch ID หรือรหัสเพื่อเปิด",
+  "Passcode to open": "ใช้รหัสเพื่อเปิด",
+  "Use Face ID or your passcode": "ใช้ Face ID หรือรหัสของคุณ",
+  "Use Touch ID or your passcode": "ใช้ Touch ID หรือรหัสของคุณ",
+  "Use your passcode": "ใช้รหัสของคุณ",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "สิ่งที่โทรศัพท์นี้เก็บไว้ถูกล็อกด้วยกุญแจในพื้นที่จัดเก็บที่ปลอดภัยของโทรศัพท์ ไฟล์ที่คัดลอกหรือข้อมูลสำรองจึงไม่แสดงอะไรเลย",
+  "App lock adds Face ID or your passcode.": "ล็อกแอปจะเพิ่ม Face ID หรือรหัสของคุณ",
+  "App lock adds Touch ID or your passcode.": "ล็อกแอปจะเพิ่ม Touch ID หรือรหัสของคุณ",
+  "App lock adds your passcode.": "ล็อกแอปจะเพิ่มรหัสของคุณ"
 }

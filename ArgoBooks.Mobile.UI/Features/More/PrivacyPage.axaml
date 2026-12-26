@@ -30,7 +30,7 @@
           <StackPanel Grid.Column="1" Spacing="2">
             <TextBlock Classes="body-strong" Text="{loc:Loc 'Locked on this phone'}" TextWrapping="Wrap" />
             <TextBlock Classes="callout secondary" TextWrapping="Wrap"
-                       Text="{loc:Loc 'What this phone keeps is locked with a key in the phone','s secure storage, so a copied file or backup shows nothing. App lock adds your fingerprint or PIN.'}" />
+                       Text="{Binding PhoneLockNote}" />
           </StackPanel>
         </Grid>
         <Border Classes="row-divider" />

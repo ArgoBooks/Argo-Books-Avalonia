@@ -3829,5 +3829,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: termenul pentru încasarea taxei pe bacșișuri anterioare a trecut ({1}), așa că apare pe W-2.",
   "{0}× rented": "Închiriat de {0}×",
   "✓ Email changed": "✓ E-mail schimbat",
-  "✓ Email verified": "✓ E-mail verificat"
+  "✓ Email verified": "✓ E-mail verificat",
+  "Unlock with Face ID": "Deblochează cu Face ID",
+  "Unlock with Touch ID": "Deblochează cu Touch ID",
+  "Unlock with your passcode": "Deblochează cu codul de acces",
+  "Face ID or passcode to open": "Face ID sau cod de acces la deschidere",
+  "Touch ID or passcode to open": "Touch ID sau cod de acces la deschidere",
+  "Passcode to open": "Cod de acces la deschidere",
+  "Use Face ID or your passcode": "Folosește Face ID sau codul de acces",
+  "Use Touch ID or your passcode": "Folosește Touch ID sau codul de acces",
+  "Use your passcode": "Folosește codul de acces",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Ce păstrează acest telefon este blocat cu o cheie în spațiul de stocare securizat al telefonului, așa că un fișier copiat sau o copie de rezervă nu arată nimic.",
+  "App lock adds Face ID or your passcode.": "Blocarea aplicației adaugă Face ID sau codul de acces.",
+  "App lock adds Touch ID or your passcode.": "Blocarea aplicației adaugă Touch ID sau codul de acces.",
+  "App lock adds your passcode.": "Blocarea aplicației adaugă codul de acces."
 }

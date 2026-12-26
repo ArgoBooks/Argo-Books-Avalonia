@@ -3829,5 +3829,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: tempoh untuk mengutip cukai atas tip terdahulu telah tamat ({1}), jadi ia dimasukkan dalam W-2.",
   "{0}× rented": "{0}× disewa",
   "✓ Email changed": "✓ Emel diubah",
-  "✓ Email verified": "✓ Emel disahkan"
+  "✓ Email verified": "✓ Emel disahkan",
+  "Unlock with Face ID": "Buka kunci dengan Face ID",
+  "Unlock with Touch ID": "Buka kunci dengan Touch ID",
+  "Unlock with your passcode": "Buka kunci dengan kod laluan anda",
+  "Face ID or passcode to open": "Face ID atau kod laluan untuk membuka",
+  "Touch ID or passcode to open": "Touch ID atau kod laluan untuk membuka",
+  "Passcode to open": "Kod laluan untuk membuka",
+  "Use Face ID or your passcode": "Guna Face ID atau kod laluan anda",
+  "Use Touch ID or your passcode": "Guna Touch ID atau kod laluan anda",
+  "Use your passcode": "Guna kod laluan anda",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Apa yang disimpan oleh telefon ini dikunci dengan kunci dalam storan selamat telefon, jadi fail yang disalin atau sandaran tidak menunjukkan apa-apa.",
+  "App lock adds Face ID or your passcode.": "Kunci aplikasi menambah Face ID atau kod laluan anda.",
+  "App lock adds Touch ID or your passcode.": "Kunci aplikasi menambah Touch ID atau kod laluan anda.",
+  "App lock adds your passcode.": "Kunci aplikasi menambah kod laluan anda."
 }

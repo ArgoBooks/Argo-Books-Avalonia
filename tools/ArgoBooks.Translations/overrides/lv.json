@@ -3828,5 +3828,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: termiņš nodokļa par iepriekšējo dzeramnaudu iekasēšanai ir beidzies ({1}), tāpēc tas tiek norādīts W-2.",
   "{0}× rented": "{0}× iznomāts",
   "✓ Email changed": "✓ E-pasts nomainīts",
-  "✓ Email verified": "✓ E-pasts apstiprināts"
+  "✓ Email verified": "✓ E-pasts apstiprināts",
+  "Unlock with Face ID": "Atbloķēt ar Face ID",
+  "Unlock with Touch ID": "Atbloķēt ar Touch ID",
+  "Unlock with your passcode": "Atbloķēt ar piekļuves kodu",
+  "Face ID or passcode to open": "Atvēršanai Face ID vai piekļuves kods",
+  "Touch ID or passcode to open": "Atvēršanai Touch ID vai piekļuves kods",
+  "Passcode to open": "Atvēršanai piekļuves kods",
+  "Use Face ID or your passcode": "Izmantojiet Face ID vai piekļuves kodu",
+  "Use Touch ID or your passcode": "Izmantojiet Touch ID vai piekļuves kodu",
+  "Use your passcode": "Izmantojiet piekļuves kodu",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Tas, ko glabā šis tālrunis, ir aizslēgts ar atslēgu tālruņa drošajā krātuvē, tāpēc kopētā failā vai dublējumā nekas nav redzams.",
+  "App lock adds Face ID or your passcode.": "Lietotnes bloķēšana pievieno Face ID vai piekļuves kodu.",
+  "App lock adds Touch ID or your passcode.": "Lietotnes bloķēšana pievieno Touch ID vai piekļuves kodu.",
+  "App lock adds your passcode.": "Lietotnes bloķēšana pievieno piekļuves kodu."
 }

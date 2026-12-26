@@ -30,6 +30,8 @@ public sealed class AndroidBiometricUnlock : IBiometricUnlock
         }
     }
 
+    public UnlockKind Kind => UnlockKind.Fingerprint;
+
     public Task<UnlockOutcome> AuthenticateAsync(string title, string? subtitle = null, CancellationToken ct = default)
     {
         if (MauiPlatform.CurrentActivity is not FragmentActivity activity || Availability != BiometricAvailability.Available)

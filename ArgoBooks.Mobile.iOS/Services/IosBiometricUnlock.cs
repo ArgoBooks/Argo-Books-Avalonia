@@ -18,6 +18,23 @@ public sealed class IosBiometricUnlock : IBiometricUnlock
         }
     }
 
+    // The passcode is named alone when no face or finger is enrolled, because the prompt then asks only for it.
+    public UnlockKind Kind
+    {
+        get
+        {
+            using var context = new LAContext();
+            if (!context.CanEvaluatePolicy(LAPolicy.DeviceOwnerAuthenticationWithBiometrics, out _))
+                return UnlockKind.Passcode;
+            return context.BiometryType switch
+            {
+                LABiometryType.FaceId => UnlockKind.FaceId,
+                LABiometryType.TouchId => UnlockKind.TouchId,
+                _ => UnlockKind.Passcode,
+            };
+        }
+    }
+
     public async Task<UnlockOutcome> AuthenticateAsync(string title, string? subtitle = null, CancellationToken ct = default)
     {
         if (Availability != BiometricAvailability.Available)

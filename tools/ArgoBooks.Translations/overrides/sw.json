@@ -4412,5 +4412,18 @@
   "{0}: withheld from pay": "{0}: imezuiwa kutoka malipo",
   "{0}× rented": "Imekodishwa mara {0}",
   "✓ Email changed": "✓ Barua pepe imebadilishwa",
-  "✓ Email verified": "✓ Barua pepe imethibitishwa"
+  "✓ Email verified": "✓ Barua pepe imethibitishwa",
+  "Unlock with Face ID": "Fungua kwa Face ID",
+  "Unlock with Touch ID": "Fungua kwa Touch ID",
+  "Unlock with your passcode": "Fungua kwa nambari yako ya siri",
+  "Face ID or passcode to open": "Face ID au nambari ya siri kufungua",
+  "Touch ID or passcode to open": "Touch ID au nambari ya siri kufungua",
+  "Passcode to open": "Nambari ya siri kufungua",
+  "Use Face ID or your passcode": "Tumia Face ID au nambari yako ya siri",
+  "Use Touch ID or your passcode": "Tumia Touch ID au nambari yako ya siri",
+  "Use your passcode": "Tumia nambari yako ya siri",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Kile ambacho simu hii inahifadhi kimefungwa kwa ufunguo kwenye hifadhi salama ya simu, kwa hivyo faili iliyonakiliwa au nakala rudufu haionyeshi chochote.",
+  "App lock adds Face ID or your passcode.": "Kufunga programu kunaongeza Face ID au nambari yako ya siri.",
+  "App lock adds Touch ID or your passcode.": "Kufunga programu kunaongeza Touch ID au nambari yako ya siri.",
+  "App lock adds your passcode.": "Kufunga programu kunaongeza nambari yako ya siri."
 }

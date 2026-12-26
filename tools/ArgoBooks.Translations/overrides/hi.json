@@ -3832,5 +3832,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: पहले की टिप पर टैक्स वसूलने का समय निकल चुका है ({1}), इसलिए यह W-2 पर जाएगा।",
   "{0}× rented": "{0}× किराए पर",
   "✓ Email changed": "✓ ईमेल बदल दिया गया",
-  "✓ Email verified": "✓ ईमेल सत्यापित"
+  "✓ Email verified": "✓ ईमेल सत्यापित",
+  "Unlock with Face ID": "Face ID से अनलॉक करें",
+  "Unlock with Touch ID": "Touch ID से अनलॉक करें",
+  "Unlock with your passcode": "अपने पासकोड से अनलॉक करें",
+  "Face ID or passcode to open": "खोलने के लिए Face ID या पासकोड",
+  "Touch ID or passcode to open": "खोलने के लिए Touch ID या पासकोड",
+  "Passcode to open": "खोलने के लिए पासकोड",
+  "Use Face ID or your passcode": "Face ID या अपने पासकोड का उपयोग करें",
+  "Use Touch ID or your passcode": "Touch ID या अपने पासकोड का उपयोग करें",
+  "Use your passcode": "अपने पासकोड का उपयोग करें",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "यह फ़ोन जो रखता है वह फ़ोन के सुरक्षित स्टोरेज में एक चाबी से लॉक है, इसलिए कॉपी की गई फ़ाइल या बैकअप में कुछ नहीं दिखता।",
+  "App lock adds Face ID or your passcode.": "ऐप लॉक Face ID या आपका पासकोड जोड़ता है।",
+  "App lock adds Touch ID or your passcode.": "ऐप लॉक Touch ID या आपका पासकोड जोड़ता है।",
+  "App lock adds your passcode.": "ऐप लॉक आपका पासकोड जोड़ता है।"
 }

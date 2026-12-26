@@ -3819,5 +3819,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: għadda ż-żmien biex tinġabar it-taxxa fuq tips ta' qabel ({1}), għalhekk tmur fuq il-W-2.",
   "{0}× rented": "{0}× mikri",
   "✓ Email changed": "✓ Email mibdula",
-  "✓ Email verified": "✓ Email verifikata"
+  "✓ Email verified": "✓ Email verifikata",
+  "Unlock with Face ID": "Iftaħ b'Face ID",
+  "Unlock with Touch ID": "Iftaħ b'Touch ID",
+  "Unlock with your passcode": "Iftaħ bil-kodiċi",
+  "Face ID or passcode to open": "Face ID jew kodiċi biex tiftaħ",
+  "Touch ID or passcode to open": "Touch ID jew kodiċi biex tiftaħ",
+  "Passcode to open": "Kodiċi biex tiftaħ",
+  "Use Face ID or your passcode": "Uża Face ID jew il-kodiċi tiegħek",
+  "Use Touch ID or your passcode": "Uża Touch ID jew il-kodiċi tiegħek",
+  "Use your passcode": "Uża l-kodiċi tiegħek",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Dak li jżomm dan it-telefon huwa msakkar b'ċavetta fil-ħażna sigura tat-telefon, għalhekk fajl ikkupjat jew backup ma juri xejn.",
+  "App lock adds Face ID or your passcode.": "Is-serratura tal-app iżżid Face ID jew il-kodiċi tiegħek.",
+  "App lock adds Touch ID or your passcode.": "Is-serratura tal-app iżżid Touch ID jew il-kodiċi tiegħek.",
+  "App lock adds your passcode.": "Is-serratura tal-app iżżid il-kodiċi tiegħek."
 }

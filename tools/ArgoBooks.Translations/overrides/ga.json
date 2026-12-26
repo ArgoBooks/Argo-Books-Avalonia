@@ -3829,5 +3829,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: tá an t-am chun cáin ar aiscí níos luaithe a bhailiú caite ({1}), mar sin téann sí ar an W-2.",
   "{0}× rented": "{0}× ar cíos",
   "✓ Email changed": "✓ Ríomhphost athraithe",
-  "✓ Email verified": "✓ Ríomhphost fíoraithe"
+  "✓ Email verified": "✓ Ríomhphost fíoraithe",
+  "Unlock with Face ID": "Díghlasáil le Face ID",
+  "Unlock with Touch ID": "Díghlasáil le Touch ID",
+  "Unlock with your passcode": "Díghlasáil le do phaschód",
+  "Face ID or passcode to open": "Face ID nó paschód le hoscailt",
+  "Touch ID or passcode to open": "Touch ID nó paschód le hoscailt",
+  "Passcode to open": "Paschód le hoscailt",
+  "Use Face ID or your passcode": "Úsáid Face ID nó do phaschód",
+  "Use Touch ID or your passcode": "Úsáid Touch ID nó do phaschód",
+  "Use your passcode": "Úsáid do phaschód",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Tá a gcoinníonn an fón seo faoi ghlas le heochair i stóras slán an fhóin, mar sin ní thaispeánann comhad cóipeáilte ná cúltaca aon rud.",
+  "App lock adds Face ID or your passcode.": "Cuireann glas aipe Face ID nó do phaschód leis.",
+  "App lock adds Touch ID or your passcode.": "Cuireann glas aipe Touch ID nó do phaschód leis.",
+  "App lock adds your passcode.": "Cuireann glas aipe do phaschód leis."
 }

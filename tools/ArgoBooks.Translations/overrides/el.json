@@ -3827,5 +3827,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: η προθεσμία για την είσπραξη φόρου επί παλαιότερων φιλοδωρημάτων έχει λήξει ({1}), οπότε αναγράφεται στο W-2.",
   "{0}× rented": "{0}× ενοικιάστηκε",
   "✓ Email changed": "✓ Το email άλλαξε",
-  "✓ Email verified": "✓ Το email επαληθεύτηκε"
+  "✓ Email verified": "✓ Το email επαληθεύτηκε",
+  "Unlock with Face ID": "Ξεκλείδωμα με Face ID",
+  "Unlock with Touch ID": "Ξεκλείδωμα με Touch ID",
+  "Unlock with your passcode": "Ξεκλείδωμα με τον κωδικό σας",
+  "Face ID or passcode to open": "Face ID ή κωδικός για άνοιγμα",
+  "Touch ID or passcode to open": "Touch ID ή κωδικός για άνοιγμα",
+  "Passcode to open": "Κωδικός για άνοιγμα",
+  "Use Face ID or your passcode": "Χρησιμοποιήστε το Face ID ή τον κωδικό σας",
+  "Use Touch ID or your passcode": "Χρησιμοποιήστε το Touch ID ή τον κωδικό σας",
+  "Use your passcode": "Χρησιμοποιήστε τον κωδικό σας",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Ό,τι κρατά αυτό το τηλέφωνο είναι κλειδωμένο με κλειδί στον ασφαλή χώρο αποθήκευσης του τηλεφώνου, οπότε ένα αντιγραμμένο αρχείο ή αντίγραφο ασφαλείας δεν δείχνει τίποτα.",
+  "App lock adds Face ID or your passcode.": "Το κλείδωμα εφαρμογής προσθέτει το Face ID ή τον κωδικό σας.",
+  "App lock adds Touch ID or your passcode.": "Το κλείδωμα εφαρμογής προσθέτει το Touch ID ή τον κωδικό σας.",
+  "App lock adds your passcode.": "Το κλείδωμα εφαρμογής προσθέτει τον κωδικό σας."
 }

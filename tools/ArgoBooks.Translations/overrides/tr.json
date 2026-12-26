@@ -4410,5 +4410,18 @@
   "{0}: withheld from pay": "{0}: ücretten kesildi",
   "{0}× rented": "{0}× kiralandı",
   "✓ Email changed": "✓ E-posta değiştirildi",
-  "✓ Email verified": "✓ E-posta doğrulandı"
+  "✓ Email verified": "✓ E-posta doğrulandı",
+  "Unlock with Face ID": "Face ID ile kilidi açın",
+  "Unlock with Touch ID": "Touch ID ile kilidi açın",
+  "Unlock with your passcode": "Parolanızla kilidi açın",
+  "Face ID or passcode to open": "Açmak için Face ID veya parola",
+  "Touch ID or passcode to open": "Açmak için Touch ID veya parola",
+  "Passcode to open": "Açmak için parola",
+  "Use Face ID or your passcode": "Face ID'yi veya parolanızı kullanın",
+  "Use Touch ID or your passcode": "Touch ID'yi veya parolanızı kullanın",
+  "Use your passcode": "Parolanızı kullanın",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Bu telefonun sakladıkları, telefonun güvenli depolamasındaki bir anahtarla kilitlidir; kopyalanan bir dosya veya yedek hiçbir şey göstermez.",
+  "App lock adds Face ID or your passcode.": "Uygulama kilidi Face ID'yi veya parolanızı ekler.",
+  "App lock adds Touch ID or your passcode.": "Uygulama kilidi Touch ID'yi veya parolanızı ekler.",
+  "App lock adds your passcode.": "Uygulama kilidi parolanızı ekler."
 }

@@ -3826,5 +3826,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: 이전 팁에 대한 세금을 징수할 기간이 지났으므로({1}) W-2에 기재됩니다.",
   "{0}× rented": "{0}× 대여 중",
   "✓ Email changed": "✓ 이메일 변경됨",
-  "✓ Email verified": "✓ 이메일 확인됨"
+  "✓ Email verified": "✓ 이메일 확인됨",
+  "Unlock with Face ID": "Face ID로 잠금 해제",
+  "Unlock with Touch ID": "Touch ID로 잠금 해제",
+  "Unlock with your passcode": "암호로 잠금 해제",
+  "Face ID or passcode to open": "Face ID 또는 암호로 열기",
+  "Touch ID or passcode to open": "Touch ID 또는 암호로 열기",
+  "Passcode to open": "암호로 열기",
+  "Use Face ID or your passcode": "Face ID 또는 암호 사용",
+  "Use Touch ID or your passcode": "Touch ID 또는 암호 사용",
+  "Use your passcode": "암호 사용",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "이 휴대폰에 보관된 데이터는 휴대폰의 보안 저장소에 있는 키로 잠겨 있어, 파일을 복사하거나 백업해도 아무것도 보이지 않습니다.",
+  "App lock adds Face ID or your passcode.": "앱 잠금은 Face ID나 암호를 더합니다.",
+  "App lock adds Touch ID or your passcode.": "앱 잠금은 Touch ID나 암호를 더합니다.",
+  "App lock adds your passcode.": "앱 잠금은 암호를 더합니다."
 }

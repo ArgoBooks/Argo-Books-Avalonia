@@ -4405,5 +4405,18 @@
   "{0}: withheld from pay": "{0}: تنخواہ سے ود ہولڈ کیا گیا",
   "{0}× rented": "{0}× کرائے پر",
   "✓ Email changed": "✓ ای میل تبدیل کر دی گئی",
-  "✓ Email verified": "✓ ای میل کی تصدیق ہو گئی"
+  "✓ Email verified": "✓ ای میل کی تصدیق ہو گئی",
+  "Unlock with Face ID": "Face ID سے ان لاک کریں",
+  "Unlock with Touch ID": "Touch ID سے ان لاک کریں",
+  "Unlock with your passcode": "اپنے پاس کوڈ سے ان لاک کریں",
+  "Face ID or passcode to open": "کھولنے کے لیے Face ID یا پاس کوڈ",
+  "Touch ID or passcode to open": "کھولنے کے لیے Touch ID یا پاس کوڈ",
+  "Passcode to open": "کھولنے کے لیے پاس کوڈ",
+  "Use Face ID or your passcode": "Face ID یا اپنا پاس کوڈ استعمال کریں",
+  "Use Touch ID or your passcode": "Touch ID یا اپنا پاس کوڈ استعمال کریں",
+  "Use your passcode": "اپنا پاس کوڈ استعمال کریں",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "یہ فون جو کچھ رکھتا ہے وہ فون کے محفوظ اسٹوریج میں موجود ایک چابی سے لاک ہے، اس لیے کاپی کی گئی فائل یا بیک اپ میں کچھ نظر نہیں آتا۔",
+  "App lock adds Face ID or your passcode.": "ایپ لاک Face ID یا آپ کا پاس کوڈ شامل کرتا ہے۔",
+  "App lock adds Touch ID or your passcode.": "ایپ لاک Touch ID یا آپ کا پاس کوڈ شامل کرتا ہے۔",
+  "App lock adds your passcode.": "ایپ لاک آپ کا پاس کوڈ شامل کرتا ہے۔"
 }

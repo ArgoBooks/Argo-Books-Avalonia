@@ -3830,5 +3830,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: тэрмін утрымання падатку з ранейшых чаявых мінуў ({1}), таму ён пойдзе ў W-2.",
   "{0}× rented": "здадзена {0}×",
   "✓ Email changed": "✓ Email зменены",
-  "✓ Email verified": "✓ Email пацверджаны"
+  "✓ Email verified": "✓ Email пацверджаны",
+  "Unlock with Face ID": "Разблакіраваць з дапамогай Face ID",
+  "Unlock with Touch ID": "Разблакіраваць з дапамогай Touch ID",
+  "Unlock with your passcode": "Разблакіраваць код-паролем",
+  "Face ID or passcode to open": "Face ID або код-пароль для адкрыцця",
+  "Touch ID or passcode to open": "Touch ID або код-пароль для адкрыцця",
+  "Passcode to open": "Код-пароль для адкрыцця",
+  "Use Face ID or your passcode": "Выкарыстоўвайце Face ID або код-пароль",
+  "Use Touch ID or your passcode": "Выкарыстоўвайце Touch ID або код-пароль",
+  "Use your passcode": "Выкарыстоўвайце код-пароль",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Тое, што захоўвае гэты тэлефон, заблакіравана ключом у абароненым сховішчы тэлефона, таму скапіраваны файл або рэзервовая копія нічога не пакажа.",
+  "App lock adds Face ID or your passcode.": "Блакіроўка праграмы дадае Face ID або код-пароль.",
+  "App lock adds Touch ID or your passcode.": "Блакіроўка праграмы дадае Touch ID або код-пароль.",
+  "App lock adds your passcode.": "Блакіроўка праграмы дадае код-пароль."
 }

@@ -3828,5 +3828,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: o prazo para recolher o imposto sobre gorjetas anteriores terminou ({1}), então ele vai para o W-2.",
   "{0}× rented": "{0}× alugado",
   "✓ Email changed": "✓ E-mail alterado",
-  "✓ Email verified": "✓ E-mail verificado"
+  "✓ Email verified": "✓ E-mail verificado",
+  "Unlock with Face ID": "Desbloquear com Face ID",
+  "Unlock with Touch ID": "Desbloquear com Touch ID",
+  "Unlock with your passcode": "Desbloquear com o código",
+  "Face ID or passcode to open": "Face ID ou código para abrir",
+  "Touch ID or passcode to open": "Touch ID ou código para abrir",
+  "Passcode to open": "Código para abrir",
+  "Use Face ID or your passcode": "Use o Face ID ou o código",
+  "Use Touch ID or your passcode": "Use o Touch ID ou o código",
+  "Use your passcode": "Use o código",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "O que este celular guarda é bloqueado com uma chave no armazenamento seguro do celular, então um arquivo copiado ou um backup não mostra nada.",
+  "App lock adds Face ID or your passcode.": "O bloqueio do app adiciona o Face ID ou o código.",
+  "App lock adds Touch ID or your passcode.": "O bloqueio do app adiciona o Touch ID ou o código.",
+  "App lock adds your passcode.": "O bloqueio do app adiciona o código."
 }

@@ -3829,5 +3829,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: рокот за наплата на данок на претходен бакшиш помина ({1}), па оди на W-2.",
   "{0}× rented": "{0}× изнајмено",
   "✓ Email changed": "✓ Е-поштата променета",
-  "✓ Email verified": "✓ Е-поштата е потврдена"
+  "✓ Email verified": "✓ Е-поштата е потврдена",
+  "Unlock with Face ID": "Отклучи со Face ID",
+  "Unlock with Touch ID": "Отклучи со Touch ID",
+  "Unlock with your passcode": "Отклучи со кодот за пристап",
+  "Face ID or passcode to open": "Face ID или код за пристап за отворање",
+  "Touch ID or passcode to open": "Touch ID или код за пристап за отворање",
+  "Passcode to open": "Код за пристап за отворање",
+  "Use Face ID or your passcode": "Користете Face ID или кодот за пристап",
+  "Use Touch ID or your passcode": "Користете Touch ID или кодот за пристап",
+  "Use your passcode": "Користете го кодот за пристап",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Она што го чува овој телефон е заклучено со клуч во безбедното складиште на телефонот, па копирана датотека или резервна копија не покажува ништо.",
+  "App lock adds Face ID or your passcode.": "Заклучувањето на апликацијата додава Face ID или код за пристап.",
+  "App lock adds Touch ID or your passcode.": "Заклучувањето на апликацијата додава Touch ID или код за пристап.",
+  "App lock adds your passcode.": "Заклучувањето на апликацијата додава код за пристап."
 }

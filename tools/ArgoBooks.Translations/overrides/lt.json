@@ -3823,5 +3823,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: laikas išskaičiuoti mokestį nuo ankstesnių arbatpinigių baigėsi ({1}), todėl jis bus nurodytas W-2.",
   "{0}× rented": "Išnuomota {0}×",
   "✓ Email changed": "✓ El. paštas pakeistas",
-  "✓ Email verified": "✓ El. paštas patvirtintas"
+  "✓ Email verified": "✓ El. paštas patvirtintas",
+  "Unlock with Face ID": "Atrakinti naudojant Face ID",
+  "Unlock with Touch ID": "Atrakinti naudojant Touch ID",
+  "Unlock with your passcode": "Atrakinti kodu",
+  "Face ID or passcode to open": "Atidaryti naudojant Face ID arba kodą",
+  "Touch ID or passcode to open": "Atidaryti naudojant Touch ID arba kodą",
+  "Passcode to open": "Atidaryti kodu",
+  "Use Face ID or your passcode": "Naudokite Face ID arba kodą",
+  "Use Touch ID or your passcode": "Naudokite Touch ID arba kodą",
+  "Use your passcode": "Naudokite kodą",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Tai, ką laiko šis telefonas, užrakinta raktu saugioje telefono saugykloje, todėl nukopijuotas failas ar atsarginė kopija nieko neparodo.",
+  "App lock adds Face ID or your passcode.": "Programos užraktas prideda Face ID arba kodą.",
+  "App lock adds Touch ID or your passcode.": "Programos užraktas prideda Touch ID arba kodą.",
+  "App lock adds your passcode.": "Programos užraktas prideda kodą."
 }

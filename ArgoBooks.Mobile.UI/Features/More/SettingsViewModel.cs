@@ -1,10 +1,12 @@
 using ArgoBooks.Mobile.UI.Controls;
+using ArgoBooks.Mobile.UI.Features.Onboarding;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Mobile.UI.ViewModels;
 using ArgoBooks.Shared.Mobile;
 using ArgoBooks.Shared.Mobile.V2;
+using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ArgoBooks.Mobile.UI.Localization;
@@ -51,6 +53,10 @@ public sealed partial class SettingsViewModel : BooksViewModel
     public IReadOnlyList<string> ThemeChoices { get; }
 
     public string VersionText { get; }
+
+    public string LockSubtitle => UnlockWords.SettingSubtitle(_biometrics);
+
+    public Geometry LockIcon => UnlockWords.Icon(_biometrics);
 
     [ObservableProperty]
     public partial bool LockEnabled { get; private set; }
@@ -106,7 +112,7 @@ public sealed partial class SettingsViewModel : BooksViewModel
         base.OnClosed();
     }
 
-    /// <summary>Asks for the fingerprint or PIN first, so only the phone's owner can turn the lock on or off.</summary>
+    /// <summary>Asks for the phone's own lock first, so only the phone's owner can turn the lock on or off.</summary>
     [RelayCommand]
     private async Task ToggleLockAsync()
     {
@@ -119,7 +125,7 @@ public sealed partial class SettingsViewModel : BooksViewModel
             var turningOn = !LockEnabled;
             UnlockOutcome outcome;
             using (AppLock.Current?.Suspend())
-                outcome = await _biometrics.AuthenticateAsync(turningOn ? "Turn on app lock".Translate() : "Turn off app lock".Translate(), "Use your fingerprint or your phone's PIN".Translate());
+                outcome = await _biometrics.AuthenticateAsync(turningOn ? "Turn on app lock".Translate() : "Turn off app lock".Translate(), UnlockWords.PromptSubtitle(_biometrics));
             switch (outcome)
             {
                 case UnlockOutcome.Unlocked:

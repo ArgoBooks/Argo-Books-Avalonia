@@ -1,3 +1,4 @@
+using ArgoBooks.Mobile.UI.Features.Onboarding;
 using ArgoBooks.Mobile.UI.Platform;
 using CommunityToolkit.Mvvm.Input;
 using ArgoBooks.Mobile.UI.Localization;
@@ -8,15 +9,19 @@ namespace ArgoBooks.Mobile.UI.Features.More;
 public sealed partial class AboutViewModel
 {
     private readonly IExternalLauncher? _launcher;
+    private readonly IBiometricUnlock? _biometrics;
 
-    public AboutViewModel(IAppInfo? appInfo = null, IExternalLauncher? launcher = null)
+    public AboutViewModel(IAppInfo? appInfo = null, IExternalLauncher? launcher = null, IBiometricUnlock? biometrics = null)
     {
         var info = appInfo ?? MobileApp.AppInfo;
         _launcher = launcher;
+        _biometrics = biometrics;
         VersionText = "Version {0} ({1})".TranslateFormat(info.VersionName, info.BuildNumber);
     }
 
     public string VersionText { get; }
+
+    public string PhoneLockNote => UnlockWords.PrivacyNote(_biometrics ?? MobileApp.Biometrics);
 
     public string CopyrightText => $"\u00a9 {MobileApp.Clock.Now.Year} Argo Robots";
 

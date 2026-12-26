@@ -4405,5 +4405,18 @@
   "{0}: withheld from pay": "{0}: утримано з оплати",
   "{0}× rented": "Орендовано {0}×",
   "✓ Email changed": "✓ Email змінено",
-  "✓ Email verified": "✓ Email підтверджено"
+  "✓ Email verified": "✓ Email підтверджено",
+  "Unlock with Face ID": "Розблокувати за допомогою Face ID",
+  "Unlock with Touch ID": "Розблокувати за допомогою Touch ID",
+  "Unlock with your passcode": "Розблокувати кодом допуску",
+  "Face ID or passcode to open": "Face ID або код допуску для відкриття",
+  "Touch ID or passcode to open": "Touch ID або код допуску для відкриття",
+  "Passcode to open": "Код допуску для відкриття",
+  "Use Face ID or your passcode": "Використовуйте Face ID або код допуску",
+  "Use Touch ID or your passcode": "Використовуйте Touch ID або код допуску",
+  "Use your passcode": "Використовуйте код допуску",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Дані на цьому телефоні зашифровано ключем у захищеному сховищі телефона, тож скопійований файл чи резервна копія нічого не покажуть.",
+  "App lock adds Face ID or your passcode.": "Блокування застосунку додає Face ID або код допуску.",
+  "App lock adds Touch ID or your passcode.": "Блокування застосунку додає Touch ID або код допуску.",
+  "App lock adds your passcode.": "Блокування застосунку додає код допуску."
 }

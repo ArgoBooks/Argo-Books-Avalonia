@@ -3825,5 +3825,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: rok za naplatu poreza na ranije napojnice je istekao ({1}), pa ide na W-2.",
   "{0}× rented": "Iznajmljeno {0}×",
   "✓ Email changed": "✓ E-mail promenjen",
-  "✓ Email verified": "✓ E-mail verifikovan"
+  "✓ Email verified": "✓ E-mail verifikovan",
+  "Unlock with Face ID": "Otključaj pomoću Face ID-a",
+  "Unlock with Touch ID": "Otključaj pomoću Touch ID-a",
+  "Unlock with your passcode": "Otključaj šifrom",
+  "Face ID or passcode to open": "Face ID ili šifra za otvaranje",
+  "Touch ID or passcode to open": "Touch ID ili šifra za otvaranje",
+  "Passcode to open": "Šifra za otvaranje",
+  "Use Face ID or your passcode": "Koristite Face ID ili šifru",
+  "Use Touch ID or your passcode": "Koristite Touch ID ili šifru",
+  "Use your passcode": "Koristite šifru",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Ono što ovaj telefon čuva zaključano je ključem u bezbednom skladištu telefona, pa kopirani fajl ili rezervna kopija ne prikazuju ništa.",
+  "App lock adds Face ID or your passcode.": "Zaključavanje aplikacije dodaje Face ID ili šifru.",
+  "App lock adds Touch ID or your passcode.": "Zaključavanje aplikacije dodaje Touch ID ili šifru.",
+  "App lock adds your passcode.": "Zaključavanje aplikacije dodaje šifru."
 }

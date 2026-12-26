@@ -193,4 +193,15 @@ public class LockViewModelTests
         _biometrics.Availability = BiometricAvailability.NotEnrolled;
         Assert.Equal("Unlock with your phone's PIN", Model().UnlockText);
     }
+
+    [Fact]
+    public void NamesFaceIdTouchIdOrThePasscodeOnAnIphone()
+    {
+        _biometrics.Kind = UnlockKind.FaceId;
+        Assert.Equal("Unlock with Face ID", Model().UnlockText);
+        _biometrics.Kind = UnlockKind.TouchId;
+        Assert.Equal("Unlock with Touch ID", Model().UnlockText);
+        _biometrics.Kind = UnlockKind.Passcode;
+        Assert.Equal("Unlock with your passcode", Model().UnlockText);
+    }
 }

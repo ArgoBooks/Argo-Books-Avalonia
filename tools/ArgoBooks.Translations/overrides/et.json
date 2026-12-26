@@ -3830,5 +3830,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: varasema jootraha maksu kinnipidamise aeg on möödas ({1}), seega läheb see W-2-le.",
   "{0}× rented": "{0}× renditud",
   "✓ Email changed": "✓ E-post muudetud",
-  "✓ Email verified": "✓ E-post kinnitatud"
+  "✓ Email verified": "✓ E-post kinnitatud",
+  "Unlock with Face ID": "Ava Face ID-ga",
+  "Unlock with Touch ID": "Ava Touch ID-ga",
+  "Unlock with your passcode": "Ava pääsukoodiga",
+  "Face ID or passcode to open": "Avamiseks Face ID või pääsukood",
+  "Touch ID or passcode to open": "Avamiseks Touch ID või pääsukood",
+  "Passcode to open": "Avamiseks pääsukood",
+  "Use Face ID or your passcode": "Kasutage Face ID-d või pääsukoodi",
+  "Use Touch ID or your passcode": "Kasutage Touch ID-d või pääsukoodi",
+  "Use your passcode": "Kasutage pääsukoodi",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Mida see telefon hoiab, on lukustatud võtmega telefoni turvalises salvestusruumis, seega kopeeritud fail või varukoopia ei näita midagi.",
+  "App lock adds Face ID or your passcode.": "Rakenduse lukk lisab Face ID või pääsukoodi.",
+  "App lock adds Touch ID or your passcode.": "Rakenduse lukk lisab Touch ID või pääsukoodi.",
+  "App lock adds your passcode.": "Rakenduse lukk lisab pääsukoodi."
 }

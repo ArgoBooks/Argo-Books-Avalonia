@@ -3830,5 +3830,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: afati për të mbledhur tatimin mbi bakshishet e mëparshme ka kaluar ({1}), ndaj ai shkon në W-2.",
   "{0}× rented": "{0}× me qira",
   "✓ Email changed": "✓ Emaili u ndryshua",
-  "✓ Email verified": "✓ Emaili u verifikua"
+  "✓ Email verified": "✓ Emaili u verifikua",
+  "Unlock with Face ID": "Shkyç me Face ID",
+  "Unlock with Touch ID": "Shkyç me Touch ID",
+  "Unlock with your passcode": "Shkyç me kodkalimin",
+  "Face ID or passcode to open": "Face ID ose kodkalimi për ta hapur",
+  "Touch ID or passcode to open": "Touch ID ose kodkalimi për ta hapur",
+  "Passcode to open": "Kodkalimi për ta hapur",
+  "Use Face ID or your passcode": "Përdorni Face ID ose kodkalimin",
+  "Use Touch ID or your passcode": "Përdorni Touch ID ose kodkalimin",
+  "Use your passcode": "Përdorni kodkalimin",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Ajo që mban ky telefon kyçet me një çelës në hapësirën e sigurt të telefonit, prandaj një skedar i kopjuar ose kopje rezervë nuk shfaq asgjë.",
+  "App lock adds Face ID or your passcode.": "Kyçja e aplikacionit shton Face ID ose kodkalimin.",
+  "App lock adds Touch ID or your passcode.": "Kyçja e aplikacionit shton Touch ID ose kodkalimin.",
+  "App lock adds your passcode.": "Kyçja e aplikacionit shton kodkalimin."
 }

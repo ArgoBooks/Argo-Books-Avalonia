@@ -3829,5 +3829,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: lehota na vybratie dane z predchádzajúceho prepitného uplynula ({1}), preto sa uvedie na W-2.",
   "{0}× rented": "{0}× prenajaté",
   "✓ Email changed": "✓ E-mail zmenený",
-  "✓ Email verified": "✓ E-mail overený"
+  "✓ Email verified": "✓ E-mail overený",
+  "Unlock with Face ID": "Odomknúť pomocou Face ID",
+  "Unlock with Touch ID": "Odomknúť pomocou Touch ID",
+  "Unlock with your passcode": "Odomknúť kódom",
+  "Face ID or passcode to open": "Face ID alebo kód pri otvorení",
+  "Touch ID or passcode to open": "Touch ID alebo kód pri otvorení",
+  "Passcode to open": "Kód pri otvorení",
+  "Use Face ID or your passcode": "Použite Face ID alebo kód",
+  "Use Touch ID or your passcode": "Použite Touch ID alebo kód",
+  "Use your passcode": "Použite kód",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "To, čo tento telefón uchováva, je zamknuté kľúčom v zabezpečenom úložisku telefónu, takže skopírovaný súbor ani záloha nič neukážu.",
+  "App lock adds Face ID or your passcode.": "Zámok aplikácie pridáva Face ID alebo kód.",
+  "App lock adds Touch ID or your passcode.": "Zámok aplikácie pridáva Touch ID alebo kód.",
+  "App lock adds your passcode.": "Zámok aplikácie pridáva kód."
 }

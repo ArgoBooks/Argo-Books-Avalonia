@@ -34,9 +34,14 @@ public enum BiometricAvailability { Available, NotEnrolled, NoHardware }
 
 public enum UnlockOutcome { Unlocked, Cancelled, NotAvailable, LockedOut }
 
+/// <summary>What the phone's own lock asks for, so the app's words and icon name the same thing.</summary>
+public enum UnlockKind { Fingerprint, FaceId, TouchId, Passcode }
+
 public interface IBiometricUnlock
 {
     BiometricAvailability Availability { get; }
+
+    UnlockKind Kind { get; }
 
     /// <summary>Shows the system prompt, which falls back to the device PIN or pattern.</summary>
     Task<UnlockOutcome> AuthenticateAsync(string title, string? subtitle = null, CancellationToken ct = default);

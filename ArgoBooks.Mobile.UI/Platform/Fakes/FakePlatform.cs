@@ -57,6 +57,8 @@ public sealed class FakeBiometricUnlock : IBiometricUnlock
 {
     public BiometricAvailability Availability { get; set; } = BiometricAvailability.Available;
 
+    public UnlockKind Kind { get; set; } = UnlockKind.Fingerprint;
+
     public UnlockOutcome NextOutcome { get; set; } = UnlockOutcome.Unlocked;
 
     public Task<UnlockOutcome> AuthenticateAsync(string title, string? subtitle = null, CancellationToken ct = default) =>

@@ -3829,5 +3829,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: lumipas na ang panahon para kolektahin ang buwis sa mga naunang tip ({1}), kaya ilalagay ito sa W-2.",
   "{0}× rented": "{0}× inuupahan",
   "✓ Email changed": "✓ Napalitan ang email",
-  "✓ Email verified": "✓ Napatunayan ang email"
+  "✓ Email verified": "✓ Napatunayan ang email",
+  "Unlock with Face ID": "I-unlock gamit ang Face ID",
+  "Unlock with Touch ID": "I-unlock gamit ang Touch ID",
+  "Unlock with your passcode": "I-unlock gamit ang passcode mo",
+  "Face ID or passcode to open": "Face ID o passcode para buksan",
+  "Touch ID or passcode to open": "Touch ID o passcode para buksan",
+  "Passcode to open": "Passcode para buksan",
+  "Use Face ID or your passcode": "Gamitin ang Face ID o ang passcode mo",
+  "Use Touch ID or your passcode": "Gamitin ang Touch ID o ang passcode mo",
+  "Use your passcode": "Gamitin ang passcode mo",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Naka-lock ng susi sa secure storage ng telepono ang itinatago ng teleponong ito, kaya walang makikita sa kinopyang file o backup.",
+  "App lock adds Face ID or your passcode.": "Idinadagdag ng app lock ang Face ID o passcode mo.",
+  "App lock adds Touch ID or your passcode.": "Idinadagdag ng app lock ang Touch ID o passcode mo.",
+  "App lock adds your passcode.": "Idinadagdag ng app lock ang passcode mo."
 }

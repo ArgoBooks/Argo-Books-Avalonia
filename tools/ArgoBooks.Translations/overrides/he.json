@@ -3825,5 +3825,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: המועד לגביית מס על טיפים קודמים חלף ({1}), ולכן הוא יופיע ב-W-2.",
   "{0}× rented": "{0}× הושכר",
   "✓ Email changed": "✓ הדוא\"ל שונה",
-  "✓ Email verified": "✓ הדוא\"ל אומת"
+  "✓ Email verified": "✓ הדוא\"ל אומת",
+  "Unlock with Face ID": "בטל נעילה עם Face ID",
+  "Unlock with Touch ID": "בטל נעילה עם Touch ID",
+  "Unlock with your passcode": "בטל נעילה עם הקוד",
+  "Face ID or passcode to open": "Face ID או קוד לפתיחה",
+  "Touch ID or passcode to open": "Touch ID או קוד לפתיחה",
+  "Passcode to open": "קוד לפתיחה",
+  "Use Face ID or your passcode": "השתמש ב-Face ID או בקוד",
+  "Use Touch ID or your passcode": "השתמש ב-Touch ID או בקוד",
+  "Use your passcode": "השתמש בקוד",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "מה שהטלפון הזה שומר נעול במפתח באחסון המאובטח של הטלפון, כך שקובץ מועתק או גיבוי לא מציגים כלום.",
+  "App lock adds Face ID or your passcode.": "נעילת האפליקציה מוסיפה Face ID או קוד.",
+  "App lock adds Touch ID or your passcode.": "נעילת האפליקציה מוסיפה Touch ID או קוד.",
+  "App lock adds your passcode.": "נעילת האפליקציה מוסיפה קוד."
 }

@@ -3826,5 +3826,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: fristen for at opkræve skat af tidligere drikkepenge er udløbet ({1}), så den kommer på W-2.",
   "{0}× rented": "{0}× lejet",
   "✓ Email changed": "✓ E-mail ændret",
-  "✓ Email verified": "✓ E-mail bekræftet"
+  "✓ Email verified": "✓ E-mail bekræftet",
+  "Unlock with Face ID": "Lås op med Face ID",
+  "Unlock with Touch ID": "Lås op med Touch ID",
+  "Unlock with your passcode": "Lås op med din adgangskode",
+  "Face ID or passcode to open": "Face ID eller adgangskode for at åbne",
+  "Touch ID or passcode to open": "Touch ID eller adgangskode for at åbne",
+  "Passcode to open": "Adgangskode for at åbne",
+  "Use Face ID or your passcode": "Brug Face ID eller din adgangskode",
+  "Use Touch ID or your passcode": "Brug Touch ID eller din adgangskode",
+  "Use your passcode": "Brug din adgangskode",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "Det, denne telefon gemmer, er låst med en nøgle i telefonens sikre lager, så en kopieret fil eller backup viser intet.",
+  "App lock adds Face ID or your passcode.": "Applås tilføjer Face ID eller din adgangskode.",
+  "App lock adds Touch ID or your passcode.": "Applås tilføjer Touch ID eller din adgangskode.",
+  "App lock adds your passcode.": "Applås tilføjer din adgangskode."
 }

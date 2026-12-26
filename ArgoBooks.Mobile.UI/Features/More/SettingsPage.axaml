@@ -27,8 +27,8 @@
     <TextBlock Classes="group caption semibold secondary" Text="{loc:Loc 'Security'}" Margin="4,8,4,8" />
     <m:ListCard>
       <StackPanel>
-        <m:ListRow Title="{loc:Loc 'App lock'}" Subtitle="{loc:Loc 'Fingerprint or PIN to open'}"
-                   Icon="{x:Static m:Icons.Fingerprint}" Command="{Binding ToggleLockCommand}">
+        <m:ListRow Title="{loc:Loc 'App lock'}" Subtitle="{Binding LockSubtitle}"
+                   Icon="{Binding LockIcon}" Command="{Binding ToggleLockCommand}">
           <m:ListRow.TrailingContent>
             <ToggleButton Theme="{StaticResource SettingSwitch}" IsChecked="{Binding LockEnabled, Mode=OneWay}" IsHitTestVisible="False" />
           </m:ListRow.TrailingContent>

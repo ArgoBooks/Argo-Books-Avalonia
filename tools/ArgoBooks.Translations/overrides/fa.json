@@ -3827,5 +3827,18 @@
   "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.": "{0}: مهلت وصول مالیات بر انعام‌های قبلی گذشته است ({1})، بنابراین در W-2 درج می‌شود.",
   "{0}× rented": "{0}× اجاره‌رفته",
   "✓ Email changed": "✓ ایمیل تغییر کرد",
-  "✓ Email verified": "✓ ایمیل تأیید شد"
+  "✓ Email verified": "✓ ایمیل تأیید شد",
+  "Unlock with Face ID": "باز کردن قفل با Face ID",
+  "Unlock with Touch ID": "باز کردن قفل با Touch ID",
+  "Unlock with your passcode": "باز کردن قفل با کد عبور",
+  "Face ID or passcode to open": "Face ID یا کد عبور برای باز کردن",
+  "Touch ID or passcode to open": "Touch ID یا کد عبور برای باز کردن",
+  "Passcode to open": "کد عبور برای باز کردن",
+  "Use Face ID or your passcode": "از Face ID یا کد عبورتان استفاده کنید",
+  "Use Touch ID or your passcode": "از Touch ID یا کد عبورتان استفاده کنید",
+  "Use your passcode": "از کد عبورتان استفاده کنید",
+  "What the app keeps on this phone is locked with a key in the phone's secure storage, so a copied file or backup shows nothing.": "آنچه این تلفن نگه می‌دارد با کلیدی در فضای امن تلفن قفل شده است، پس فایل کپی‌شده یا پشتیبان چیزی نشان نمی‌دهد.",
+  "App lock adds Face ID or your passcode.": "قفل برنامه Face ID یا کد عبور شما را اضافه می‌کند.",
+  "App lock adds Touch ID or your passcode.": "قفل برنامه Touch ID یا کد عبور شما را اضافه می‌کند.",
+  "App lock adds your passcode.": "قفل برنامه کد عبور شما را اضافه می‌کند."
 }
