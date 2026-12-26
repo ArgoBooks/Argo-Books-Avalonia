@@ -83,11 +83,24 @@ public class Form1099NecTests
         Assert.Contains(Form1099NecService.Warnings(r), w => w == "BigCo Inc is a corporation, so they don't get a 1099-NEC.");
     }
 
-    [Fact]
-    public void NeedsForm_Is2000OrMore()
+    // IRS 1099-NEC instructions (Rev. April 2025): $600 or more; 26 U.S.C. 6041(a) as amended by P.L. 119-21 section 70433: $2,000 for payments after 2025; Rev. Proc. 2026-35 section 3.52: $2,100 for payments made in 2027.
+    [Theory]
+    [InlineData(2025, 599.99, false)]
+    [InlineData(2025, 600, true)]
+    [InlineData(2026, 1999.99, false)]
+    [InlineData(2026, 2000, true)]
+    [InlineData(2027, 2050, false)]
+    [InlineData(2027, 2099.99, false)]
+    [InlineData(2027, 2100, true)]
+    public void NeedsForm_FollowsTheThresholdOfThePaymentYear(int year, decimal amount, bool expected)
     {
-        Assert.False(Form1099NecService.NeedsForm(1999.99m));
-        Assert.True(Form1099NecService.NeedsForm(2000m));
+        Assert.Equal(expected, Form1099NecService.NeedsForm(amount, year));
+    }
+
+    [Fact]
+    public void Threshold_AfterTheLastAnnouncedYear_KeepsTheLastAmount()
+    {
+        Assert.Equal(2100m, Form1099NecService.Threshold(2028));
     }
 
     [Fact]

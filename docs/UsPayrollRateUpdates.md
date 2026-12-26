@@ -256,3 +256,5 @@ Check this one too, where official sources disagree:
 The year-end forms (W-2, W-3, W-2c, EFW2) follow the IRS and SSA specifications, which are year-stamped and have their own revisions. Read the new year's General Instructions for W-2 and W-3 and the EFW2 specification when you do the January edition, and update the writer's version comment.
 
 The mileage rate has its own data file and document: [MileageRateUpdates.md](MileageRateUpdates.md).
+
+The 1099-NEC reporting threshold rises with inflation each year from 2027 (26 U.S.C. 6041(h)), and the IRS announces it in the yearly inflation revenue procedure (Rev. Proc. 2026-35 section 3.52 set \$2,100 for payments made in 2027). Add the new year to `Thresholds` in `Form1099NecService` when you do the January edition; a year after the last one listed keeps the last amount.
