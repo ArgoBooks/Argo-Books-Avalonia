@@ -20,3 +20,8 @@ Key wording (English originals):
 - PN 2025-01 p.2: Simplified VAT Scheme abolished from 2025-10-01.
 - PN 2026-03 p.2 / Amendment Act 14 of 2026 (PDF p.5): financial services (Chapter IV, tax on value addition) 20.5% for taxable periods from 2026-07-01.
 - No cash basis found in the Act. No reverse charge on imported services found (non-resident supplier charges VAT, s25L-25N).
+
+Added 2026-12-25:
+
+- PN_SSCL_2021-01.pdf | IRD Notice to Taxpayers PN/SSCL/2021-01: implementation of the SSCL Act (2.5% from 2022-10-01, liable turnover shares, monthly instalments by the 20th, quarterly return by the 20th) | 2022-09-21, read 2026-12-25 | https://www.taxadvisor.lk/data/uploads/_notice_to_taxpayers_22_09_2022_.pdf (read online 2026-12-25, not saved: no download access from that session)
+- SSCL_Amd_Act_10_2026.pdf | Social Security Contribution Levy (Amendment) Act No. 10 of 2026, s 2 (registration from 2026-07-01 once turnover passes LKR 9 million a quarter or LKR 36 million over four quarters), with KPMG Tax Flash News | Certified 2026-04-09, read 2026-12-25 | https://assets.kpmg.com/content/dam/kpmgsites/lk/pdf/kpmg-tax-news/2026/april/Social_Security_Contribution_Levy_(Amendment)_Act_No_10_of_2026.pdf (read online 2026-12-25, not saved: no download access from that session)

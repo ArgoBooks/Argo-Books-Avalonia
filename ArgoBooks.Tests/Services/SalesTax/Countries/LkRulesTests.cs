@@ -15,13 +15,7 @@ public class LkRulesTests
         return Math.Round(amount * part.PercentOn(date)!.Value / 100m, 2, MidpointRounding.AwayFromZero);
     }
 
-    private static DateTime Due(SalesTaxFrequency frequency, DateTime periodEnd)
-    {
-        DueRule rule = Rules.Agency("lk-ird")!.Due.Single(d => d.Frequency == frequency);
-        var month = new DateTime(periodEnd.Year, periodEnd.Month, 1).AddMonths(rule.Months);
-        int monthEnd = DateTime.DaysInMonth(month.Year, month.Month);
-        return month.AddDays(Math.Min(rule.Day!.Value, monthEnd) - 1);
-    }
+    private static DateTime? Due(SalesTaxFrequency frequency, DateTime periodEnd) => SalesTaxDueDates.For(Rules, "lk-ird", periodEnd, frequency);
 
     // Act s2(3)(ix) PDF p.11: 18% for taxable periods from 1 January 2024.
     [Fact]
@@ -133,7 +127,7 @@ public class LkRulesTests
     public void NoSimplifiedSchemeAndNoCashBasis()
     {
         // PN 2025-01 p.1: the Simplified VAT Scheme ended on 1 October 2025.
-        FilingMethodRule method = Assert.Single(Rules.FilingMethods);
+        FilingMethodRule method = Assert.Single(Rules.FilingMethods, m => m.Base != FilingMethodRule.Turnover);
 
         Assert.Equal(FilingMethodKind.Regular, method.Kind);
         Assert.False(method.CashBasisAllowed);
@@ -147,28 +141,54 @@ public class LkRulesTests
         Assert.Equal([SalesTaxFrequency.Monthly, SalesTaxFrequency.Quarterly], agency.Frequencies);
     }
 
-    // Act s26(1) PDF p.84: paid by the 20th of the month after the period ends. IRD VAT page: monthly or quarterly.
+    // IRD VAT page: the return is due by the end of the month after the period, and Act s26(1) PDF p.84 has the tax paid by the 20th of each next month.
     [Fact]
     public void DueDates_2027()
     {
-        Assert.Equal(new DateTime(2027, 2, 20), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 1, 31)));
-        Assert.Equal(new DateTime(2027, 1, 20), Due(SalesTaxFrequency.Monthly, new DateTime(2026, 12, 31)));
-        Assert.Equal(new DateTime(2027, 4, 20), Due(SalesTaxFrequency.Quarterly, new DateTime(2027, 3, 31)));
-        Assert.Equal(new DateTime(2027, 7, 20), Due(SalesTaxFrequency.Quarterly, new DateTime(2027, 6, 30)));
-        Assert.Equal(new DateTime(2028, 1, 20), Due(SalesTaxFrequency.Quarterly, new DateTime(2027, 12, 31)));
+        Assert.Equal(SalesTaxFrequency.Monthly, Rules.Agency("lk-ird")!.DefaultFrequency);
+        Assert.Equal(new DateTime(2027, 2, 28), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 1, 31)));
+        Assert.Equal(new DateTime(2027, 1, 31), Due(SalesTaxFrequency.Monthly, new DateTime(2026, 12, 31)));
+        Assert.Equal(new DateTime(2027, 4, 30), Due(SalesTaxFrequency.Quarterly, new DateTime(2027, 3, 31)));
+        Assert.Equal(new DateTime(2028, 1, 31), Due(SalesTaxFrequency.Quarterly, new DateTime(2027, 12, 31)));
+        Assert.All(Rules.Agency("lk-ird")!.Due, d => Assert.Equal(20, d.MonthlyPayments!.Day));
     }
 
     // PN 2026-03 p.1: LKR 60 million over twelve months (or LKR 15 million in a quarter).
     [Fact]
     public void RegistrationThreshold()
     {
-        ThresholdRule threshold = Assert.Single(Rules.Thresholds);
+        ThresholdRule threshold = Rules.Thresholds.Single(t => t.AgencyId == "lk-ird");
 
         Assert.Equal(60_000_000m, threshold.Amount);
         Assert.Equal("LKR", threshold.Currency);
         Assert.Equal(ThresholdRule.Previous12Months, threshold.Basis);
         Assert.Equal("lk-ird", threshold.AgencyId);
         Assert.Contains("15 million", threshold.Text);
+    }
+
+    // IRD notice PN/SSCL/2021-01: 2.5% of turnover, liable on 100%, 85%, 50% or 25% of it by business type.
+    [Fact]
+    public void Sscl_RatesByBusinessType()
+    {
+        FilingMethodRule sscl = Rules.FilingMethods.Single(m => m.Id == "sscl");
+
+        Assert.Equal(FilingMethodKind.PercentOfSales, sscl.Kind);
+        Assert.Equal(FilingMethodRule.Turnover, sscl.Base);
+        Assert.Equal(2.5m, sscl.Rates.Single(r => r.Option == "services").Percent);
+        Assert.Equal(2.125m, sscl.Rates.Single(r => r.Option == "manufacture").Percent);
+        Assert.Equal(1.25m, sscl.Rates.Single(r => r.Option == "trade").Percent);
+        Assert.Equal(0.625m, sscl.Rates.Single(r => r.Option == "distributor").Percent);
+        Assert.Equal(new[] { "sscl" }, Rules.Agency("lk-sscl")!.FilingMethods);
+    }
+
+    // SSCL Amendment Act 10 of 2026: liable from 1 July 2026 above LKR 36 million over four quarters.
+    [Fact]
+    public void Sscl_Threshold()
+    {
+        ThresholdRule threshold = Rules.Thresholds.Single(t => t.AgencyId == "lk-sscl");
+
+        Assert.Equal(36_000_000m, threshold.Amount);
+        Assert.Equal(ThresholdRule.Previous12Months, threshold.Basis);
     }
 
     [Fact]
