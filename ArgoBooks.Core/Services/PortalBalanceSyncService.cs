@@ -175,7 +175,7 @@ public sealed class PortalBalanceSyncService : IDisposable
             if (invoice == null) continue;
             if (!IsPublishedToPortal(invoice)) continue;
 
-            var item = PaymentPortalService.BuildBalanceSyncItem(invoice, companyData, paymentsChanged: !deleted);
+            var item = await PaymentPortalService.BuildBalanceSyncItemAsync(invoice, companyData, paymentsChanged: !deleted);
             item.Cancelled |= deleted;
             items.Add(item);
             sent.Add(id);
@@ -249,7 +249,7 @@ public sealed class PortalBalanceSyncService : IDisposable
         for (int offset = 0; offset < candidates.Count && items.Count < MaxBatchSize; offset++)
         {
             Invoice invoice = candidates[(start + offset) % candidates.Count];
-            items.Add(PaymentPortalService.BuildBalanceSyncItem(invoice, companyData));
+            items.Add(await PaymentPortalService.BuildBalanceSyncItemAsync(invoice, companyData));
         }
 
         // Advanced only on success, or a batch that failed offline is not retried until the cursor has gone all the way round.

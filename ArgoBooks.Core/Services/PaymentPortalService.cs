@@ -1273,11 +1273,22 @@ public class PaymentPortalService : IInvoicePortal, IDisposable
             DueDate = invoice.DueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             Cancelled = invoice.Status is InvoiceStatus.Cancelled or InvoiceStatus.WrittenOff,
             // The HTML is by far the largest thing in this payload, and the copy of an invoice nobody has paid or changed is still accurate.
-            CustomInvoiceHtml = paymentsChanged || invoice.AmountPaid > 0 || invoice.AmountCredited > 0
+            CustomInvoiceHtml = RendersHtml(invoice, paymentsChanged)
                 ? RenderInvoiceHtml(invoice, companyData, invoiceCurrency)
                 : null,
         };
     }
+
+    /// <summary>Builds the item after fetching any exchange rate its new copy of the invoice needs, so that copy keeps the tax in the seller's currency.</summary>
+    public static async Task<PortalBalanceSyncItem> BuildBalanceSyncItemAsync(Invoice invoice, CompanyData companyData, bool paymentsChanged = false)
+    {
+        if (RendersHtml(invoice, paymentsChanged))
+            await InvoiceParticulars.WarmHomeCurrencyRateAsync(invoice, companyData);
+        return BuildBalanceSyncItem(invoice, companyData, paymentsChanged);
+    }
+
+    private static bool RendersHtml(Invoice invoice, bool paymentsChanged) =>
+        paymentsChanged || invoice.AmountPaid > 0 || invoice.AmountCredited > 0;
 
     /// <summary>
     /// Renders an invoice with the template it was created with, matching the

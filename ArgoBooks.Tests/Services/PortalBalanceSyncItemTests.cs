@@ -1,7 +1,13 @@
+using System.Net;
+using System.Reflection;
+using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.InvoiceTemplates;
+using ArgoBooks.Tests.Services.Payroll.Us.Rates;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -11,6 +17,7 @@ namespace ArgoBooks.Tests.Services;
 /// subtracts this from the balance it chases with reminder emails, so a figure that is too low
 /// chases a customer who already paid, and one that is too high stops chasing one who has not.
 /// </summary>
+[Collection("ExchangeRateSingleton")]
 public class PortalBalanceSyncItemTests
 {
     private static (CompanyData company, Invoice invoice) Seed(string currency = "USD")
@@ -159,5 +166,47 @@ public class PortalBalanceSyncItemTests
 
         Assert.True(item.Cancelled);
         Assert.Equal("2026-11-05", item.DueDate);
+    }
+
+    [Fact]
+    public async Task APaidInvoiceInAnotherCurrency_FetchesTheRateItsNewCopyNeeds_BeforeRendering()
+    {
+        var (company, invoice) = Seed();
+        company.Settings.Company.Country = "United Kingdom";
+        company.Settings.Localization.Currency = "GBP";
+        company.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+            { Id = "REG-1", Country = "GB", AgencyId = "gb-hmrc", Frequency = SalesTaxFrequency.Quarterly, IsHome = true });
+        invoice.IssueDate = new DateTime(2026, 10, 5);
+        invoice.AmountPaid = 40m;
+        var handler = new GbpRatesHandler();
+        var property = typeof(ExchangeRateService).GetProperty(nameof(ExchangeRateService.Instance), BindingFlags.Public | BindingFlags.Static)!;
+        var prior = property.GetValue(null);
+        string cache = Path.Combine(Path.GetTempPath(), "argo-rates-" + Guid.NewGuid().ToString("N"));
+        property.SetValue(null, new ExchangeRateService(new UsCachePlatformService(cache), new HttpClient(handler)));
+        try
+        {
+            Assert.NotNull(InvoiceParticulars.MissingRate(invoice, company));
+
+            await PaymentPortalService.BuildBalanceSyncItemAsync(invoice, company);
+
+            Assert.True(handler.Requests > 0);
+            Assert.Null(InvoiceParticulars.MissingRate(invoice, company));
+        }
+        finally
+        {
+            property.SetValue(null, prior);
+        }
+    }
+
+    private sealed class GbpRatesHandler : HttpMessageHandler
+    {
+        public int Requests { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests++;
+            const string payload = """{ "success": true, "base": "USD", "rates": { "GBP": 0.8 } }""";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(payload, Encoding.UTF8, "application/json") });
+        }
     }
 }
