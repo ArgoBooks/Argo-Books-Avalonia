@@ -65,6 +65,9 @@ public sealed class CentralBankRateService
         _ => null
     };
 
+    // East of Greenwich the seller's day starts before UTC's, so a day is only in the future once it is past tomorrow in UTC.
+    private bool IsFuture(HomeCurrencyRate need) => need.Date.Date > _utcNow().Date.AddDays(1);
+
     private static string Key(ICentralBankFeed feed, HomeCurrencyRate need) =>
         string.Create(CultureInfo.InvariantCulture, $"{feed.Bank}|{need.Date:yyyy-MM-dd}|{need.From.ToUpperInvariant()}|{need.To.ToUpperInvariant()}");
 
@@ -86,7 +89,7 @@ public sealed class CentralBankRateService
     /// <summary>True when nothing more is to be had from the bank for now: its law names none, the rate is here, or the bank was just asked and had none.</summary>
     public bool IsSettled(HomeCurrencyRate need)
     {
-        if (_feedFor(need.AgencyId) is not { } feed || need.Date.Date > _utcNow().Date)
+        if (_feedFor(need.AgencyId) is not { } feed || IsFuture(need))
             return true;
 
         var key = Key(feed, need);
@@ -97,7 +100,7 @@ public sealed class CentralBankRateService
     /// <summary>Fetches the bank's rate for the exchange: the last one it published on or before the day the law names. Null when the bank has none or can't be reached.</summary>
     public async Task<CentralBankRate?> FetchAsync(HomeCurrencyRate need, CancellationToken cancellationToken = default)
     {
-        if (_feedFor(need.AgencyId) is not { } feed || need.Date.Date > _utcNow().Date)
+        if (_feedFor(need.AgencyId) is not { } feed || IsFuture(need))
             return null;
         if (IsSettled(need))
             return TryGet(need);
@@ -141,6 +144,15 @@ public sealed class CentralBankRateService
         return found;
     }
 
+    /// <summary>Fetches each rate not yet settled, one after another; true when any arrived.</summary>
+    public async Task<bool> FetchAllAsync(IEnumerable<HomeCurrencyRate> needs, CancellationToken cancellationToken = default)
+    {
+        var arrived = false;
+        foreach (var need in needs.Where(n => !IsSettled(n)))
+            arrived |= await FetchAsync(need, cancellationToken) != null;
+        return arrived;
+    }
+
     /// <summary>The rate from the last publication on or before the day that lists both currencies, crossed through the bank's own currency when neither is it.</summary>
     internal static CentralBankRate? Pick(ICentralBankFeed feed, IEnumerable<CentralBankPublication> publications, HomeCurrencyRate need)
     {
@@ -151,7 +163,7 @@ public sealed class CentralBankRateService
         foreach (var publication in publications.Where(p => p.Date.Date <= need.Date.Date).OrderByDescending(p => p.Date))
         {
             if (PerUnit(publication, need.From) is { } from && PerUnit(publication, need.To) is { } to)
-                return new CentralBankRate(from / to, publication.Date.Date, feed.Bank, publication.Table);
+                return new CentralBankRate(publication.QuotedPerBankUnit ? to / from : from / to, publication.Date.Date, feed.Bank, publication.Table);
         }
 
         return null;

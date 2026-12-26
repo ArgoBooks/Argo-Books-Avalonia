@@ -2746,7 +2746,8 @@ public partial class App : Application
             var exchangeService = new ExchangeRateService(ErrorLogger, TelemetryManager);
             await exchangeService.InitializeAsync();
 
-            var centralBanks = new CentralBankRateService(PlatformServiceFactory.GetPlatformService(), new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, ErrorLogger);
+            // The ECB's data service often takes more than half a minute to answer.
+            var centralBanks = new CentralBankRateService(PlatformServiceFactory.GetPlatformService(), new HttpClient { Timeout = TimeSpan.FromSeconds(60) }, ErrorLogger);
             await centralBanks.LoadAsync();
             CentralBankRateService.Instance = centralBanks;
         }

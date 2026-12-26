@@ -123,6 +123,10 @@ public static class InvoiceParticulars
         return null;
     }
 
+    /// <summary>The exchanges the company's invoices need to show their tax in the seller's currency, each once.</summary>
+    public static List<HomeCurrencyRate> HomeCurrencyRates(CompanyData data, SalesTaxRulesService? rules = null) =>
+        data.Invoices.Select(i => HomeCurrencyRateFor(i, data, rules)).OfType<HomeCurrencyRate>().Distinct().ToList();
+
     /// <summary>The day whose rate the law converts with, counted from the tax point.</summary>
     public static DateTime RateDate(DateTime taxPoint, string rateDay)
     {

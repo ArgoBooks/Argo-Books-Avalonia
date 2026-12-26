@@ -156,6 +156,50 @@ public class CentralBankRateTests : IDisposable
     }
 
     [Fact]
+    public async Task TomorrowInUtc_IsStillAskedFor_SinceItIsAlreadyTodayEastOfGreenwich()
+    {
+        var feed = CentralBankRateService.FeedFor("ae-fta")!;
+
+        var rate = await Service(feed).FetchAsync(Need("USD", "AED", Now.Date.AddDays(1), "ae-fta"));
+
+        Assert.Equal(3.6725m, rate?.Rate);
+    }
+
+    [Fact]
+    public async Task EveryInvoicesRate_IsFetchedOnce_SkippingThoseAlreadyHere()
+    {
+        var feed = new FakeFeed("NBP", "PLN",
+            new CentralBankPublication(new DateTime(2026, 12, 17), "245/A/NBP/2026", Rates(("EUR", 4.4504m))),
+            new CentralBankPublication(new DateTime(2026, 12, 18), "246/A/NBP/2026", Rates(("EUR", 4.4612m))));
+        var service = Service(feed);
+        var first = Need("EUR", "PLN", new DateTime(2026, 12, 17));
+        var second = Need("EUR", "PLN", new DateTime(2026, 12, 18));
+        await service.FetchAsync(first);
+
+        Assert.True(await service.FetchAllAsync([first, second]));
+        Assert.Equal(2, feed.Calls);
+        Assert.Equal(4.4612m, service.TryGet(second)?.Rate);
+        Assert.False(await service.FetchAllAsync([first, second]));
+        Assert.Equal(2, feed.Calls);
+    }
+
+    [Fact]
+    public void TheCompanysInvoices_NameEachExchangeOnce()
+    {
+        var (invoice, data) = PolishInvoiceInEuros();
+        var again = PolishInvoiceInEuros().Invoice;
+        again.Id = "INV-2";
+        var inZloty = PolishInvoiceInEuros().Invoice;
+        inZloty.Id = "INV-3";
+        inZloty.OriginalCurrency = "PLN";
+        data.Invoices.AddRange([invoice, again, inZloty]);
+
+        var needs = InvoiceParticulars.HomeCurrencyRates(data, Countries.Value);
+
+        Assert.Equal([new HomeCurrencyRate("EUR", "PLN", new DateTime(2026, 12, 18), "pl-ksa")], needs);
+    }
+
+    [Fact]
     public async Task TodaysRateBeforeTheBankPublishesIt_IsAskedForAgainLater()
     {
         var feed = new FakeFeed("CNB", "CZK", new CentralBankPublication(Now.Date.AddDays(-1), null, Rates(("EUR", 24.5m))));
@@ -211,8 +255,31 @@ public class CentralBankRateTests : IDisposable
         var days = EcbFeed.Parse(csv);
 
         Assert.Equal([new DateTime(2026, 12, 17), new DateTime(2026, 12, 18)], days.Select(d => d.Date));
-        Assert.Equal(1m / 1.0695m, days[1].PerUnit["USD"]);
+        Assert.Equal(1.0695m, days[1].PerUnit["USD"]);
+        Assert.True(days[1].QuotedPerBankUnit);
         Assert.False(days[0].PerUnit.ContainsKey("USD"));
+    }
+
+    [Fact]
+    public void AnEcbRate_IsTakenExactlyAsPublished_SoTheTaxRoundsTheWayTheLawDoes()
+    {
+        const string csv = """
+            KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE
+            EXR.D.RON.EUR.SP00.A,D,RON,EUR,SP00,A,2026-12-18,4.2850
+            EXR.D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-12-18,1.0695
+            """;
+        var days = EcbFeed.Parse(csv);
+        var feed = new EcbFeed();
+
+        var euros = CentralBankRateService.Pick(feed, days, Need("EUR", "RON", new DateTime(2026, 12, 18), "ro-anaf"))!;
+        var dollars = CentralBankRateService.Pick(feed, days, Need("USD", "RON", new DateTime(2026, 12, 18), "ro-anaf"))!;
+        var toEuros = CentralBankRateService.Pick(feed, days, Need("USD", "EUR", new DateTime(2026, 12, 18), "sk-fs"))!;
+
+        Assert.Equal(4.2850m, euros.Rate);
+        // 1.00 EUR of VAT is exactly 4.285 RON, which rounds up to 4.29.
+        Assert.Equal(4.29m, InvoiceParticulars.Convert(1.00m, euros.Rate, "RON"));
+        Assert.Equal(4.2850m / 1.0695m, dollars.Rate);
+        Assert.Equal(1m / 1.0695m, toEuros.Rate);
     }
 
     [Fact]

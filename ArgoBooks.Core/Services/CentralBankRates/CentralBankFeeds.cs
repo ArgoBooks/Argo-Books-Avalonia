@@ -8,8 +8,8 @@ namespace ArgoBooks.Core.Services.CentralBankRates;
 /// <summary>A rate a central bank published, as an invoice prints it: the rate from the invoice's currency to the seller's, the day it was published, the bank and its table number when it numbers them.</summary>
 public sealed record CentralBankRate(decimal Rate, DateTime PublishedOn, string Bank, string? Table);
 
-/// <summary>One day's rates from a central bank: how much of the bank's own currency one unit of each listed currency is worth.</summary>
-public sealed record CentralBankPublication(DateTime Date, string? Table, IReadOnlyDictionary<string, decimal> PerUnit);
+/// <summary>One day's rates from a central bank: how much of the bank's own currency one unit of each listed currency is worth, or, where the bank quotes the other way round as the ECB does, how much of each currency one unit of the bank's own buys.</summary>
+public sealed record CentralBankPublication(DateTime Date, string? Table, IReadOnlyDictionary<string, decimal> PerUnit, bool QuotedPerBankUnit = false);
 
 /// <summary>A central bank's reference rates, read from the bank's own public feed.</summary>
 public interface ICentralBankFeed
@@ -86,10 +86,11 @@ public sealed class EcbFeed : ICentralBankFeed
             var date = DateTime.ParseExact(cells[day], "yyyy-MM-dd", CultureInfo.InvariantCulture);
             if (!days.TryGetValue(date, out var rates))
                 days[date] = rates = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
-            rates[cells[currency].ToUpperInvariant()] = 1m / quote;
+            rates[cells[currency].ToUpperInvariant()] = quote;
         }
 
-        return days.Select(d => new CentralBankPublication(d.Key, null, d.Value)).ToList();
+        // The quotes are kept as published, since turning them over and back again leaves a rate such as 4.285 a hair short and can round a tax amount down a cent.
+        return days.Select(d => new CentralBankPublication(d.Key, null, d.Value, QuotedPerBankUnit: true)).ToList();
     }
 }
 

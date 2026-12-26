@@ -2,6 +2,9 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.CentralBankRates;
+using ArgoBooks.Core.Services.InvoiceTemplates;
+using Avalonia.Threading;
 
 namespace ArgoBooks.Services;
 
@@ -269,6 +272,7 @@ public static class CurrencyService
     /// </summary>
     public static async Task WarmCompanyRatesAsync(CompanyData data)
     {
+        WarmCentralBankRates(data);
         if (ExchangeRateService.Instance is not { } rates)
             return;
 
@@ -278,6 +282,30 @@ public static class CurrencyService
 
         await new RateReadinessService(rates, new ConnectivityService(), App.ErrorLogger).EnsureRatesAsync(missing);
         NotifyCurrencyChanged();
+    }
+
+    // A return counts an invoice's tax at the central bank rate the invoice prints, which this computer may not have fetched yet.
+    private static void WarmCentralBankRates(CompanyData data)
+    {
+        if (CentralBankRateService.Instance is not { } banks)
+            return;
+
+        var needs = InvoiceParticulars.HomeCurrencyRates(data);
+        if (needs.Count == 0)
+            return;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                if (await banks.FetchAllAsync(needs))
+                    Dispatcher.UIThread.Post(NotifyCurrencyChanged);
+            }
+            catch (Exception ex)
+            {
+                App.ErrorLogger?.LogWarning($"Could not fetch the central bank rates: {ex.Message}", "CentralBankRateService");
+            }
+        });
     }
 
     /// <summary>
