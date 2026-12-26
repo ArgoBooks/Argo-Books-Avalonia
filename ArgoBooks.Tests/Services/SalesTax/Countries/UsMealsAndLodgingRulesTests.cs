@@ -141,7 +141,7 @@ public class UsMealsAndLodgingRulesTests
         Assert.DoesNotContain(Rules.Thresholds, t => t.AgencyId == "us-nh");
     }
 
-    [Fact(DisplayName = "HI: the default code passes on 4% GET at 4.1666% of the price, so 1,000.00 collects 41.67, which is 4% of 1,041.67 (DOTAX pass-on method in Tax Announcement 2023-05; County of Hawaii table, Maui without surcharge 4.1666%)")]
+    [Fact(DisplayName = "HI: the default code passes on GET with the 0.5% county surcharge every county levies from 2024-01-01 to 2030-12-31, 4.712%, so 1,000.00 collects 47.12; 4.1666% before Maui's surcharge and from 2031 (DOTAX county surcharge page and pass-on table Sep 2023; Tax Announcement 2023-05)")]
     public void Hawaii_DefaultCodePassesOnTheGet()
     {
         TaxCodeRule code = Rules.Code("hi")!;
@@ -150,10 +150,15 @@ public class UsMealsAndLodgingRulesTests
         Assert.Equal(4m, Percent("us-hi-state", SaleDate));
         Assert.Null(Percent("us-hi-passon", new DateTime(2019, 12, 31)));
         Assert.Equal(4.1666m, Percent("us-hi-passon", new DateTime(2020, 1, 1)));
+        Assert.Equal(4.1666m, Percent("us-hi-passon", new DateTime(2023, 12, 31)));
+        Assert.Equal(4.712m, Percent("us-hi-passon", new DateTime(2024, 1, 1)));
+        Assert.Equal(4.712m, Percent("us-hi-passon", new DateTime(2030, 12, 31)));
+        Assert.Equal(4.1666m, Percent("us-hi-passon", new DateTime(2031, 1, 1)));
 
-        Assert.Equal(41.67m, Tax("hi", 1000.00m, SaleDate));
+        Assert.Equal(47.12m, Tax("hi", 1000.00m, SaleDate));
+        Assert.Equal(41.67m, Tax("hi", 1000.00m, new DateTime(2031, 1, 1)));
         Assert.Equal(41.67m, Math.Round(1041.67m * 4m / 100m, 2, MidpointRounding.AwayFromZero));
-        Assert.Equal("Hawaii 4.1666%", Name("hi", SaleDate));
+        Assert.Equal("Hawaii 4.712%", Name("hi", SaleDate));
     }
 
     [Fact(DisplayName = "HI: county surcharge codes pass on 4.712%, so 1,000.00 collects 47.12; Hawaii County 4.4386% in 2019, Maui from 2024-01-01, all to 2030-12-31 (DOTAX pass-on table Sep 2023; Tax Announcements 2006-15, 2018-14, 2019-04, 2023-05)")]

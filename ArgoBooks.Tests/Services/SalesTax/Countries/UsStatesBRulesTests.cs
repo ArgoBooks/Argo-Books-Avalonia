@@ -142,11 +142,11 @@ public class UsStatesBRulesTests
         Assert.Equal(expected, Rules.Parts.Single(p => p.Id == partId).PercentOn(D(date)));
     }
 
-    // HI FAQ (4% for all others, county surcharge is the owner's), ID online guide (6%), IL 35 ILCS 120/2-10 (6.25%), IA guide (6%), KY sales and use tax page (6%, no local tax).
-    // Tax on a 200.00 sale by hand: 200 x 4.1666% (Hawaii's GET passed on) = 8.33, x 4% = 8.00, x 6% = 12.00, x 6.25% = 12.50, x 7% = 14.00, x 6.5% = 13.00, x 5% = 10.00, x 5.5% = 11.00.
+    // HI FAQ (4% GET) and county surcharge page (0.5% in every county to 2030), ID online guide (6%), IL 35 ILCS 120/2-10 (6.25%), IA guide (6%), KY sales and use tax page (6%, no local tax).
+    // Tax on a 200.00 sale by hand: 200 x 4.712% (Hawaii's GET and county surcharge passed on) = 9.42, x 4% = 8.00, x 6% = 12.00, x 6.25% = 12.50, x 7% = 14.00, x 6.5% = 13.00, x 5% = 10.00, x 5.5% = 11.00.
     [Theory]
     [InlineData("ga", "us-ga", "us-ga-state", "4", "8.00")]
-    [InlineData("hi", "us-hi", "us-hi-passon", "4.1666", "8.33")]
+    [InlineData("hi", "us-hi", "us-hi-passon", "4.712", "9.42")]
     [InlineData("id", "us-id", "us-id-state", "6", "12.00")]
     [InlineData("il", "us-il", "us-il-state", "6.25", "12.50")]
     [InlineData("in", "us-in", "us-in-state", "7", "14.00")]
@@ -173,7 +173,7 @@ public class UsStatesBRulesTests
 
     [Theory]
     [InlineData("ga", "Georgia 4%")]
-    [InlineData("hi", "Hawaii 4.1666%")]
+    [InlineData("hi", "Hawaii 4.712%")]
     [InlineData("la", "Louisiana 5%")]
     [InlineData("me", "Maine 5.5%")]
     public void CodeNames_ShowTheRate(string codeId, string expected)
