@@ -650,7 +650,7 @@ public class InvoiceParticularsTests
     public void AFrenchInvoiceToABusiness_StatesTheLatePaymentTerms()
     {
         var data = Company("France", "fr-dgfip");
-        var customer = AddCustomer(data);
+        var customer = AddCustomer(data, country: "France");
         var template = InvoiceTemplateFactory.CreateProfessionalTemplate();
         var invoice = Invoice(Line("FR:standard", 100m));
 
