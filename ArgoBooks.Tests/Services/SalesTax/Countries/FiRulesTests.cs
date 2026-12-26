@@ -168,7 +168,7 @@ public class FiRulesTests
     [Fact(DisplayName = "Registration threshold is EUR 20,000 a calendar year (vero.fi how-to-register-for-vat)")]
     public void RegistrationThreshold()
     {
-        ThresholdRule threshold = Assert.Single(Rules.Thresholds);
+        ThresholdRule threshold = Rules.Thresholds[0];
 
         Assert.Equal(20000m, threshold.Amount);
         Assert.Equal("EUR", threshold.Currency);

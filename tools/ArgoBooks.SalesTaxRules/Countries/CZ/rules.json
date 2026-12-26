@@ -3,9 +3,9 @@
   "country": "CZ",
   "name": "Czechia",
   "memberOf": "EU",
-  "revision": 3,
+  "revision": 4,
   "currency": "CZK",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-01-01",
   "pricesIncludeTax": true,
   "agencies": [
@@ -74,10 +74,11 @@
   ],
   "thresholds": [
     { "agencyId": "cz-fs", "amount": 2000000, "currency": "CZK", "basis": "calendarYear", "text": "A seller based in Czechia becomes a VAT payer from January 1 of the year after its sales in Czechia pass CZK 2,000,000." },
+    { "agencyId": "cz-fs", "amount": 2536500, "currency": "CZK", "basis": "calendarYear", "text": "A seller based in Czechia becomes a VAT payer from the day after its sales in Czechia pass CZK 2,536,500 in the current calendar year." },
     { "agencyId": "cz-fs", "amount": 0, "currency": "CZK", "basis": "calendarYear", "text": "A seller based outside Czechia registers for VAT from its first taxable sale with its place of supply in Czechia, with no minimum." }
   ],
   "sources": [
-    { "title": "Zákon č. 235/2004 Sb., o dani z přidané hodnoty (VAT Act), sections 6, 6c, 7 to 10i, 29, 47, 51 to 71i, 72, 92a to 92e, 99, 99a, 101, 108, Annexes 2 and 3", "edition": "Current version 01.01.2026 to 31.12.2026 (verze 69)", "url": "https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101", "file": "CZ/zpl-235-2004-20260101.txt" },
+    { "title": "Zákon č. 235/2004 Sb., o dani z přidané hodnoty (VAT Act), sections 6 (CZK 2,000,000 and 2,536,500 limits), 6c, 7 to 10i, 29, 47, 51 to 71i, 72, 92a to 92e, 99, 99a, 101, 108, Annexes 2 and 3", "edition": "Current version 01.01.2026 to 31.12.2026 (verze 69)", "url": "https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101", "file": "CZ/zpl-235-2004-20260101.txt" },
     { "title": "Zákon č. 235/2004 Sb., VAT Act, announced version (restaurant drinks, no cap on passenger car input VAT)", "edition": "Future version 01.01.2027 (verze 70), zákon č. 180/2026 Sb.", "url": "https://www.zakonyprolidi.cz/cs/2004-235/zneni-20270101", "file": "CZ/zpl-235-2004-20270101.txt" },
     { "title": "Zákon č. 349/2023 Sb., consolidation of public budgets, Čl. LX (reduced rate 12%, books exempt with credit)", "edition": "Effective 01.01.2024", "url": "https://www.zakonyprolidi.cz/cs/2023-349", "file": "CZ/zpl-349-2023-sb.txt" },
     { "title": "Zákon č. 461/2024 Sb. (turnover limit CZK 2,000,000)", "edition": "Effective 01.01.2025", "url": "https://www.zakonyprolidi.cz/cs/2024-461", "file": "CZ/zpl-461-2024-sb.txt" },

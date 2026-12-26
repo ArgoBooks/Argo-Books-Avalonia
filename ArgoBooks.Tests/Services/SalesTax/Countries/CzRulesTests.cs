@@ -210,6 +210,16 @@ public class CzRulesTests
         Assert.Equal("cz-fs", resident.AgencyId);
     }
 
+    [Fact(DisplayName = "A resident also becomes a payer the day after current-year sales pass CZK 2,536,500 (section 6(2)(b))")]
+    public void CurrentYearThreshold()
+    {
+        ThresholdRule current = Rules.Thresholds.Single(t => t.Amount == 2536500m);
+
+        Assert.Equal("CZK", current.Currency);
+        Assert.Equal(ThresholdRule.CalendarYear, current.Basis);
+        Assert.Contains("day after", current.Text);
+    }
+
     [Fact(DisplayName = "Consumer prices include VAT, Prices Act section 13(3)")]
     public void PricesIncludeTax()
     {
