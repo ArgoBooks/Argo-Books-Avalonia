@@ -98,17 +98,30 @@ PICTURES
 icon_1024.png   1024x1024, 24-bit PNG, no transparency. The app icon, also built into the app. Apple rounds the
                 corners itself.
 
-SCREENSHOTS (still to do: iphone_6_9_inch_screenshots/, 10 of 10)
-Fill all ten. They need the app on a 6.9-inch iPhone (16 Pro Max, 17 Pro Max or later) with a company paired; a
-TestFlight build works, since iOS allows screenshots. Apple scales them down for the smaller iPhones, and no iPad
-ones are needed because the app is iPhone only.
-Suggested order: 01 the receipt scanner, 02 AI receipt reading filling in a receipt, 03 the home screen with what is
-owed, 04 a new invoice, 05 recording a payment, 06 transactions with a receipt picture, 07 a report such as cash
-flow, 08 the Home Screen widgets, 09 the share sheet bringing in a PDF, 10 app lock with Face ID.
-Meets: 1 to 10 screenshots, PNG or JPEG, 1320x2868 or 1290x2796 portrait (or the same turned sideways).
+SCREENSHOTS
+
+iphone_6_9_inch_screenshots/   10 of 10, 1320x2868 (iPhone 17 Pro Max). App Store Connect calls this size
+                               "iPhone with Dynamic Island (large display)", shown as 6.9".
+iphone_6_3_inch_screenshots/   10 of 10, 1206x2622 (iPhone 17 Pro). "iPhone with Dynamic Island (medium display)",
+                               shown as 6.3". Apple requires at least one at this size before the app can be sent.
+
+Upload each folder to its size on the version page, in file order: 01 reading a scanned receipt, 02 the receipt
+checked and ready to add, 03 the home screen, 04 a new invoice, 05 an overdue invoice, 06 recording a payment,
+07 an expense with its items and taxes, 08 cash flow, 09 the reports, 10 sales tax. No iPad ones are needed because
+the app is iPhone only.
+
+They are drawn from the phone app's own screens with the sample books, with no phone, by the screenshot tool:
+  dotnet run --project tools/ArgoBooks.MobileScreens -- --app-store ArgoBooks.Mobile.iOS/Store/app_store
+The list of screens is in tools/ArgoBooks.MobileScreens/AppStore.cs. Run it again after a change to any of those
+screens.
+
+Meets: up to 10 per size, PNG without transparency, 1320x2868 for the large size and 1206x2622 for the medium one.
+
 
 NOT MADE HERE
 - An app preview video, optional, up to three, 15 to 30 seconds each.
+- iPhone Duo screenshots. They add a "Made for iPhone Duo" badge, so they wait until the app is built and checked
+  on iPhone Duo. Apple requires them from April 2027 for apps built with the iOS 27.1 SDK or later.
 
 
 ALSO IN THIS FOLDER
