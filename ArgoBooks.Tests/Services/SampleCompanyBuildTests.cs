@@ -5,6 +5,8 @@ using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Core.Services.TaxReturn;
+using ArgoBooks.Core.Services.TaxSetAside;
 using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
@@ -29,6 +31,19 @@ public class SampleCompanyBuildTests
 
         // Stamped with this version, or the app throws the copy away and makes it again on every open.
         Assert.Equal(AppInfo.VersionNumber, footer?.Version);
+    }
+
+    [Fact]
+    public async Task TheSampleIsASoleProprietorship_WithTheT2125AndTheSetAsideCard()
+    {
+        var (data, _, _) = await OpenShippedSampleAsync();
+        var company = data.Settings.Company;
+
+        Assert.Equal(CompanyInfo.SoleProprietorship, company.BusinessType);
+        Assert.Contains(company.BusinessType, BusinessTypes.For(company.Country));
+        Assert.Equal(TaxForm.T2125, TaxSummaryService.FormFor(data));
+        Assert.Null(TaxSummaryService.OtherReturnFor(data));
+        Assert.Equal(SetAsideAvailability.Offered, SetAsideForTaxes.Availability(company).Availability);
     }
 
     [Fact]
