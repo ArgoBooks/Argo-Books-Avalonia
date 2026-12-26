@@ -336,7 +336,7 @@
                                                                                           Foreground="{DynamicResource PrimaryBrush}"
                                                                                           VerticalAlignment="Center"
                                                                                           IsVisible="{Binding IsNew}" />
-                                                                                <TextBlock Text="{Binding DisplayName}"
+                                                                                <TextBlock Text="{Binding Name}"
                                                                                            FontSize="14"
                                                                                            FontWeight="Medium"
                                                                                            TextTrimming="CharacterEllipsis"
@@ -345,8 +345,8 @@
                                                                             </StackPanel>
                                                                             <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto">
                                                                                 <TextBlock Grid.Column="0"
-                                                                                           Text="{Binding DisplayDescription}"
-                                                                                           ToolTip.Tip="{Binding DisplayDescription}"
+                                                                                           Text="{Binding Description}"
+                                                                                           ToolTip.Tip="{Binding Description}"
                                                                                            FontSize="13"
                                                                                            TextTrimming="CharacterEllipsis"
                                                                                            VerticalAlignment="Center"

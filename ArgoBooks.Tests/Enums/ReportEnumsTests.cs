@@ -124,7 +124,7 @@ public class ReportEnumsTests
     [Theory]
     [InlineData(AccountingReportType.IncomeStatement, "Income Statement")]
     [InlineData(AccountingReportType.BalanceSheet, "Balance Sheet")]
-    [InlineData(AccountingReportType.TaxSummary, "Tax Summary")]
+    [InlineData(AccountingReportType.TaxSummary, "Sales Tax Summary")]
     public void AccountingReportType_GetDisplayName_ReturnsExpectedString(
         AccountingReportType type, string expected)
     {

@@ -3707,7 +3707,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var t = GetAccountingTerms();
         var data = new AccountingTableData
         {
-            Title = "Tax Summary",
+            Title = "Sales Tax Summary",
             Subtitle = GetCurrencySubtitle(),
             ColumnHeaders = [],
             ColumnWidthRatios = [0.65, 0.35]

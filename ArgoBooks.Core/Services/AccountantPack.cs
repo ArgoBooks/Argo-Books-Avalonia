@@ -30,7 +30,7 @@ public static class AccountantPack
         (ReportTemplateFactory.TemplateNames.BalanceSheet, "Balance Sheet.pdf"),
         (ReportTemplateFactory.TemplateNames.CashFlowStatement, "Cash Flow Statement.pdf"),
         (ReportTemplateFactory.TemplateNames.GeneralLedger, "General Ledger.pdf"),
-        (ReportTemplateFactory.TemplateNames.TaxSummary, "Tax Summary.pdf")
+        (ReportTemplateFactory.TemplateNames.TaxSummary, "Sales Tax Summary.pdf")
     ];
 
     public static readonly IReadOnlyList<string> TransactionSheets =
@@ -100,7 +100,7 @@ public static class AccountantPack
     {
         var lines = new List<string> { $"{companyName}: books for {period}", "", "In this pack:" };
         if (hasReports)
-            lines.Add("- Reports: Income Statement, Balance Sheet, Cash Flow Statement, General Ledger and Tax Summary, as PDFs.");
+            lines.Add("- Reports: Income Statement, Balance Sheet, Cash Flow Statement, General Ledger and Sales Tax Summary, as PDFs.");
         if (hasTransactions)
             lines.Add($"- {TransactionsFileName}: every revenue, expense, invoice and payment in the period, one sheet each.");
         if (receiptCount > 0)

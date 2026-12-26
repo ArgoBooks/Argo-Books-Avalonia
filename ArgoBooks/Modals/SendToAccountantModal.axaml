@@ -57,7 +57,7 @@
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                                         <CheckBox IsChecked="{Binding IncludeReports, Mode=TwoWay}">
                                             <TextBlock TextWrapping="Wrap"
-                                                       Text="{loc:Loc 'Income Statement, Balance Sheet, Cash Flow Statement, General Ledger and Tax Summary (PDF)'}" />
+                                                       Text="{loc:Loc 'Income Statement, Balance Sheet, Cash Flow Statement, General Ledger and Sales Tax Summary (PDF)'}" />
                                         </CheckBox>
                                         <CheckBox IsChecked="{Binding IncludeTransactions, Mode=TwoWay}">
                                             <TextBlock TextWrapping="Wrap" Text="{loc:Loc 'Every transaction in the period (Excel)'}" />

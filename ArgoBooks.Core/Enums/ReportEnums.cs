@@ -472,7 +472,7 @@ public static class ReportEnumExtensions
             AccountingReportType.CashFlowStatement => "Cash Flow Statement",
             AccountingReportType.GeneralLedger => "General Ledger",
             AccountingReportType.AccountsReceivableAging => "Accounts Receivable Aging",
-            AccountingReportType.TaxSummary => "Tax Summary",
+            AccountingReportType.TaxSummary => "Sales Tax Summary",
             AccountingReportType.ProductSales => "Sales by Product",
             AccountingReportType.PayrollRemittance => "Payroll Remittance",
             AccountingReportType.CustomerStatement => "Customer Statement",

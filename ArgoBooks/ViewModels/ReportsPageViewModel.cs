@@ -31,10 +31,10 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
     /// </summary>
     public ObservableCollection<ReportListSection> ReportSections { get; } = [];
 
-    private readonly ReportListSection _favoritesSection = new(ReportSectionTitles.Favorites, isFavorites: true);
-    private readonly ReportListSection _customSection = new(ReportSectionTitles.YourCustomReports);
-    private readonly ReportListItem _blankReportRow = new(ReportListItemKind.Template, ReportTemplateFactory.TemplateNames.Custom, "New blank report", "Start from scratch", ReportTemplateFactory.TemplateNames.Custom, isNew: true);
-    private readonly ReportListItem _chartReportRow = new(ReportListItemKind.ChartPicker, "charts", "New report from charts", "Select charts to include in your report", isNew: true);
+    private ReportListSection _favoritesSection = new(ReportSectionTitles.Favorites, isFavorites: true);
+    private ReportListSection _customSection = new(ReportSectionTitles.YourCustomReports);
+    private ReportListItem? _blankReportRow;
+    private ReportListItem? _chartReportRow;
 
     /// <summary>The keys of the starred rows, in the order they were starred.</summary>
     private List<string> _favoriteKeys = [];
@@ -52,65 +52,78 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
 
     private IEnumerable<ReportListItem> AllReportRows => ReportSections.Where(s => !s.IsFavorites).SelectMany(s => s.Items);
 
+    /// <summary>
+    /// Builds the sections in the language shown, so it runs again when the language changes.
+    /// </summary>
     private void BuildReportSections()
     {
+        ReportSections.Clear();
+        _favoritesSection = new ReportListSection(ReportSectionTitles.Favorites, isFavorites: true);
+        _customSection = new ReportListSection(ReportSectionTitles.YourCustomReports);
+        _blankReportRow = new ReportListItem(ReportListItemKind.Template, ReportTemplateFactory.TemplateNames.Custom,
+            "New blank report".Translate(), "Start from scratch".Translate(), ReportTemplateFactory.TemplateNames.Custom, isNew: true);
+        _chartReportRow = new ReportListItem(ReportListItemKind.ChartPicker, "charts",
+            "New report from charts".Translate(), "Select charts to include in your report".Translate(), isNew: true);
+
         ReportSections.Add(_favoritesSection);
         ReportSections.Add(new ReportListSection(ReportSectionTitles.BusinessOverview,
         [
-            Report(ReportTemplateFactory.TemplateNames.IncomeStatement, "Income Statement", "Shows if your business made or lost money"),
-            Report(ReportTemplateFactory.TemplateNames.BalanceSheet, "Balance Sheet", "Snapshot of what you own and owe"),
-            Report(ReportTemplateFactory.TemplateNames.CashFlowStatement, "Cash Flow", "Where your cash came from and went"),
-            Report(ReportTemplateFactory.TemplateNames.FinancialOverview, "Financial Overview", "Full financial breakdown"),
-            Report(ReportTemplateFactory.TemplateNames.PerformanceAnalysis, "Performance Analysis", "Business performance metrics")
+            Report(ReportTemplateFactory.TemplateNames.IncomeStatement, "Income Statement".Translate(), "Shows if your business made or lost money".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.BalanceSheet, "Balance Sheet".Translate(), "Snapshot of what you own and owe".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.CashFlowStatement, "Cash Flow".Translate(), "Where your cash came from and went".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.FinancialOverview, "Financial Overview".Translate(), "Full financial breakdown".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.PerformanceAnalysis, "Performance Analysis".Translate(), "Business performance metrics".Translate())
         ]));
         ReportSections.Add(new ReportListSection(ReportSectionTitles.WhoOwesYou,
         [
-            Report(ReportTemplateFactory.TemplateNames.ARaging, "AR Aging", "Who owes you and for how long"),
-            Report(ReportTemplateFactory.TemplateNames.OpenInvoices, "Open Invoices", "Every invoice still waiting to be paid"),
-            Report(ReportTemplateFactory.TemplateNames.CustomerStatement, "Customer Statement", "What one customer owes you")
+            Report(ReportTemplateFactory.TemplateNames.ARaging, "AR Aging".Translate(), "Who owes you and for how long".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.OpenInvoices, "Open Invoices".Translate(), "Every invoice still waiting to be paid".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.CustomerStatement, "Customer Statement".Translate(), "What one customer owes you".Translate())
         ]));
         ReportSections.Add(new ReportListSection(ReportSectionTitles.SalesAndCustomers,
         [
-            Report(ReportTemplateFactory.TemplateNames.MonthlyRevenue, "Revenue Overview", "Summarize monthly revenue data"),
-            Report(ReportTemplateFactory.TemplateNames.SalesByCustomer, "Sales by Customer", "How much each customer bought"),
-            Report(ReportTemplateFactory.TemplateNames.ProductSales, "Sales by Product", "Units and revenue per product"),
-            Report(ReportTemplateFactory.TemplateNames.CustomerAnalysis, "Customer Analysis", "Analyze customer trends"),
-            Report(ReportTemplateFactory.TemplateNames.GeographicAnalysis, "Geographic Analysis", "Sales by region"),
-            Report(ReportTemplateFactory.TemplateNames.ReturnsAnalysis, "Returns Analysis", "Analyze product returns")
+            Report(ReportTemplateFactory.TemplateNames.MonthlyRevenue, "Revenue Overview".Translate(), "Summarize monthly revenue data".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.SalesByCustomer, "Sales by Customer".Translate(), "How much each customer bought".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.ProductSales, "Sales by Product".Translate(), "Units and revenue per product".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.CustomerAnalysis, "Customer Analysis".Translate(), "Analyze customer trends".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.GeographicAnalysis, "Geographic Analysis".Translate(), "Sales by region".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.ReturnsAnalysis, "Returns Analysis".Translate(), "Analyze product returns".Translate())
         ]));
         ReportSections.Add(new ReportListSection(ReportSectionTitles.WhatYouOwe,
         [
-            Report(ReportTemplateFactory.TemplateNames.APaging, "AP Aging", "Which bills you owe and how overdue"),
-            Report(ReportTemplateFactory.TemplateNames.UnpaidBills, "Unpaid Bills", "Every bill you still have to pay")
+            Report(ReportTemplateFactory.TemplateNames.APaging, "AP Aging".Translate(), "Which bills you owe and how overdue".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.UnpaidBills, "Unpaid Bills".Translate(), "Every bill you still have to pay".Translate())
         ]));
         ReportSections.Add(new ReportListSection(ReportSectionTitles.Expenses,
         [
-            Report(ReportTemplateFactory.TemplateNames.ExpenseBreakdown, "Expense Breakdown", "Analyze spending patterns"),
-            Report(ReportTemplateFactory.TemplateNames.ExpensesBySupplier, "Expenses by Supplier", "How much you spent with each supplier"),
-            Report(ReportTemplateFactory.TemplateNames.LossesAnalysis, "Losses Analysis", "Analyze losses and damages")
+            Report(ReportTemplateFactory.TemplateNames.ExpenseBreakdown, "Expense Breakdown".Translate(), "Analyze spending patterns".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.ExpensesBySupplier, "Expenses by Supplier".Translate(), "How much you spent with each supplier".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.LossesAnalysis, "Losses Analysis".Translate(), "Analyze losses and damages".Translate())
         ]));
         ReportSections.Add(new ReportListSection(ReportSectionTitles.WhatYouOwn,
         [
-            Report(ReportTemplateFactory.TemplateNames.InventoryValuation, "Inventory Valuation", "What your stock is worth"),
-            Report(ReportTemplateFactory.TemplateNames.AssetRegister, "Asset Register", "What your assets cost and are worth now"),
-            Report(ReportTemplateFactory.TemplateNames.Rentals, "Rentals", "What is rented out and what it earned")
+            Report(ReportTemplateFactory.TemplateNames.InventoryValuation, "Inventory Valuation".Translate(), "What your stock is worth".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.AssetRegister, "Asset Register".Translate(), "What your assets cost and are worth now".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.Rentals, "Rentals".Translate(), "What is rented out and what it earned".Translate())
         ]));
         ReportSections.Add(new ReportListSection(ReportSectionTitles.Payroll,
         [
-            Report(ReportTemplateFactory.TemplateNames.PayrollSummary, "Payroll Summary", "What each employee was paid"),
-            Report(ReportTemplateFactory.TemplateNames.PayrollRemittance, "Payroll Remittance", "What you owe CRA for your payroll")
+            Report(ReportTemplateFactory.TemplateNames.PayrollSummary, "Payroll Summary".Translate(), "What each employee was paid".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.PayrollRemittance, "Payroll Remittance".Translate(), "What you owe CRA for your payroll".Translate())
         ]));
         ReportSections.Add(new ReportListSection(ReportSectionTitles.Taxes,
         [
-            new ReportListItem(ReportListItemKind.TaxReturnSummary, TaxReturnSummaryKey, "Tax Return Summary", ReportRowDescriptions.TaxReturnSummary),
-            Report(ReportTemplateFactory.TemplateNames.TaxSummary, "Tax Summary", "Tax you collected vs. tax you paid"),
-            Report(ReportTemplateFactory.TemplateNames.SalesTaxLiability, "Sales Tax Liability", "Sales tax owed for each filing period")
+            new ReportListItem(ReportListItemKind.TaxReturnSummary, TaxReturnSummaryKey,
+                "Tax Return Summary".Translate(), "Your income and expenses on the lines of your tax form".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.TaxSummary, "Sales Tax Summary".Translate(), "Tax you collected vs. tax you paid".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.SalesTaxLiability, "Sales Tax Liability".Translate(), "Sales tax owed for each filing period".Translate())
         ]));
         ReportSections.Add(new ReportListSection(ReportSectionTitles.ForYourAccountant,
         [
-            Report(ReportTemplateFactory.TemplateNames.GeneralLedger, "General Ledger", "Full list of every transaction"),
-            Report(ReportTemplateFactory.TemplateNames.TrialBalance, "Trial Balance", "Every account's balance for your accountant"),
-            new ReportListItem(ReportListItemKind.SendToAccountant, SendToAccountantKey, "Send to Accountant", ReportRowDescriptions.SendToAccountant)
+            Report(ReportTemplateFactory.TemplateNames.GeneralLedger, "General Ledger".Translate(), "Full list of every transaction".Translate()),
+            Report(ReportTemplateFactory.TemplateNames.TrialBalance, "Trial Balance".Translate(), "Every account's balance for your accountant".Translate()),
+            new ReportListItem(ReportListItemKind.SendToAccountant, SendToAccountantKey,
+                "Send to Accountant".Translate(), "Send your statements, transactions and receipts to your accountant".Translate())
         ]));
         ReportSections.Add(_customSection);
     }
@@ -2552,11 +2565,11 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         // Notify property changes for any translated properties
         OnPropertyChanged(nameof(CurrentStepTitle));
 
-        foreach (var section in ReportSections)
-            section.RefreshText();
+        var selected = AllReportRows.FirstOrDefault(r => r.IsSelected)?.TemplateName;
+        BuildReportSections();
+        LoadCustomTemplates();
         foreach (var row in AllReportRows)
-            row.RefreshText();
-        RefreshReportList();
+            row.IsSelected = selected != null && row.TemplateName == selected;
         OnPropertyChanged(nameof(DatePresets));
 
         // Refresh the preview and canvas to show translated content
@@ -2663,7 +2676,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
             {
                 IsSelected = name == SelectedTemplateName
             });
-        _customSection.Items = [.. saved, _blankReportRow, _chartReportRow];
+        _customSection.Items = [.. saved, _blankReportRow!, _chartReportRow!];
         RefreshReportList();
     }
 
@@ -3208,15 +3221,6 @@ public static class ReportSectionTitles
 }
 
 /// <summary>
-/// Descriptions of the report list rows that open a window, in English; the list shows them translated.
-/// </summary>
-public static class ReportRowDescriptions
-{
-    public const string TaxReturnSummary = "Your income and expenses on the lines of your tax form";
-    public const string SendToAccountant = "Send your statements, transactions and receipts to your accountant";
-}
-
-/// <summary>
 /// What clicking a row of the report list does.
 /// </summary>
 public enum ReportListItemKind
@@ -3245,7 +3249,9 @@ public partial class ReportListItem(
     /// <summary>What the company's settings record when the row is starred.</summary>
     public string FavoriteKey { get; } = favoriteKey;
 
+    /// <summary>The name shown: translated, except a saved template's, which is what the user typed.</summary>
     public string Name { get; } = name;
+
     public string Description { get; } = description;
     public string? TemplateName { get; } = templateName;
 
@@ -3254,11 +3260,6 @@ public partial class ReportListItem(
 
     public bool CanFavorite => !IsNew;
     public bool IsSavedTemplate => Kind == ReportListItemKind.SavedTemplate;
-
-    /// <summary>The name to show; a saved template keeps the name the user typed.</summary>
-    public string DisplayName => IsSavedTemplate ? Name : Name.Translate();
-
-    public string DisplayDescription => Description.Translate();
 
     public string FavoriteTooltip => IsFavorite ? "Remove from favorites".Translate() : "Add to favorites".Translate();
 
@@ -3269,20 +3270,11 @@ public partial class ReportListItem(
     [NotifyPropertyChangedFor(nameof(FavoriteTooltip))]
     private bool _isFavorite;
 
-    /// <summary>Whether the name or description holds the search, in English or in the language shown.</summary>
+    /// <summary>Whether the name or description shown holds the search.</summary>
     public bool Matches(string search) =>
         search.Length == 0 ||
         Name.Contains(search, StringComparison.CurrentCultureIgnoreCase) ||
-        Description.Contains(search, StringComparison.CurrentCultureIgnoreCase) ||
-        DisplayName.Contains(search, StringComparison.CurrentCultureIgnoreCase) ||
-        DisplayDescription.Contains(search, StringComparison.CurrentCultureIgnoreCase);
-
-    public void RefreshText()
-    {
-        OnPropertyChanged(nameof(DisplayName));
-        OnPropertyChanged(nameof(DisplayDescription));
-        OnPropertyChanged(nameof(FavoriteTooltip));
-    }
+        Description.Contains(search, StringComparison.CurrentCultureIgnoreCase);
 }
 
 /// <summary>
@@ -3316,8 +3308,6 @@ public partial class ReportListSection(string title, List<ReportListItem>? items
         }
         HasVisibleItems = shown.Count > 0;
     }
-
-    public void RefreshText() => OnPropertyChanged(nameof(DisplayTitle));
 }
 
 /// <summary>

@@ -89,7 +89,7 @@ public class ReportsPageReportListTests : ModalViewModelTestBase
 
             Assert.Equal(["Monthly pack", "New blank report", "New report from charts"], custom.Select(r => r.Name));
             Assert.True(custom[0].IsSavedTemplate);
-            Assert.Equal("Monthly pack", custom[0].DisplayName);
+            Assert.Equal("Monthly pack", custom[0].Name);
         }, "Monthly pack");
     }
 
