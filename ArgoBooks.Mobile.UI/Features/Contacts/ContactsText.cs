@@ -125,7 +125,6 @@ public static class ContactsText
         return $"{text} {currencyCode}";
     }
 
-    /// <summary>The pill for an invoice's status as the computer words it: red only for Overdue.</summary>
     /// <summary>The computer's English word for an invoice or quote status, in the language the phone shows.</summary>
     public static string StatusText(string statusLabel) => statusLabel switch
     {
@@ -147,6 +146,7 @@ public static class ContactsText
         _ => statusLabel.Translate()
     };
 
+    /// <summary>The pill for an invoice's status as the computer words it: red only for Overdue.</summary>
     public static (string Text, PillKind Kind, Geometry? Icon) InvoicePill(string status, string statusLabel) => PillFor(status, StatusText(statusLabel));
 
     private static (string Text, PillKind Kind, Geometry? Icon) PillFor(string status, string statusLabel) => status switch

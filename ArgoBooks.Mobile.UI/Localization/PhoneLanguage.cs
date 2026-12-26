@@ -11,6 +11,7 @@ public static class PhoneLanguage
 {
     public const string PreferenceKey = "display.language";
     private const string ResourcePrefix = "ArgoBooks.Mobile.UI.Languages.";
+    private const char ZeroWidthNonJoiner = '\u200C';
 
     private static readonly Assembly Resources = typeof(PhoneLanguage).Assembly;
     private static IReadOnlyDictionary<string, string> _english = new Dictionary<string, string>();
@@ -116,14 +117,22 @@ public static class PhoneLanguage
 
     private static CultureInfo CultureFor(string isoCode)
     {
+        CultureInfo culture;
         try
         {
-            return CultureInfo.GetCultureInfo(isoCode == "en" ? "en-US" : isoCode);
+            culture = CultureInfo.GetCultureInfo(isoCode == "en" ? "en-US" : isoCode);
         }
         catch (CultureNotFoundException)
         {
             return CultureInfo.GetCultureInfo("en-US");
         }
+        if (culture.DateTimeFormat.Calendar is GregorianCalendar || culture.OptionalCalendars.OfType<GregorianCalendar>().FirstOrDefault() is not { } gregorian)
+            return culture;
+
+        // The books are kept by the Western calendar, so Persian and Thai show its months and years rather than their own.
+        var western = (CultureInfo)culture.Clone();
+        western.DateTimeFormat.Calendar = gregorian;
+        return CultureInfo.ReadOnly(western);
     }
 
     private static IReadOnlyList<string> FindAvailable()
@@ -145,7 +154,11 @@ public static class PhoneLanguage
             using var stream = Resources.GetManifestResourceStream(ResourcePrefix + isoCode + ".json");
             if (stream is null)
                 return new Dictionary<string, string>();
-            return JsonSerializer.Deserialize<Dictionary<string, string>>(stream) ?? new Dictionary<string, string>();
+            var texts = JsonSerializer.Deserialize<Dictionary<string, string>>(stream) ?? new Dictionary<string, string>();
+            // The app's text layout splits right-to-left words at a zero-width non-joiner and swaps their halves, so Persian shows a space there instead.
+            foreach (var (key, value) in texts.Where(t => t.Value.Contains(ZeroWidthNonJoiner)).ToList())
+                texts[key] = value.Replace(ZeroWidthNonJoiner, ' ');
+            return texts;
         }
         catch (JsonException ex)
         {

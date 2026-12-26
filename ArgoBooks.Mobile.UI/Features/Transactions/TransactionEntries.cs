@@ -142,7 +142,7 @@ public static class TransactionEntries
     }
 
     public static string LabelFor(IReadOnlyDictionary<string, string> labels, string? value) =>
-        string.IsNullOrEmpty(value) ? string.Empty : labels.TryGetValue(value, out var label) ? label : Spaced(value);
+        string.IsNullOrEmpty(value) ? string.Empty : labels.TryGetValue(value, out var label) ? label : Capture.Logic.PaymentMethods.MethodLabel(value, Spaced(value));
 
     public static string InvoiceNumber(SnapInvoice invoice) =>
         string.IsNullOrWhiteSpace(invoice.Number) ? invoice.Id : invoice.Number.TrimStart('#');

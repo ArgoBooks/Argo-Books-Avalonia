@@ -2,6 +2,9 @@ using System.Globalization;
 using ArgoBooks.Mobile.Tests.UI;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Localization;
+using ArgoBooks.Shared.Localization;
+using ArgoBooks.Shared.Mobile.V2;
+using ArgoBooks.Shared.Sync.V2;
 using Xunit;
 
 namespace ArgoBooks.Mobile.Tests.Localization;
@@ -66,5 +69,69 @@ public class PhoneLanguageTests
             PhoneLanguage.Use("en");
         }
         Assert.Equal("December 2026", DateText.Month(new DateOnly(2026, 12, 21)));
+    }
+
+    [Theory]
+    [InlineData("fa")]
+    [InlineData("th")]
+    public void DatesKeepTheWesternCalendarInEveryLanguage(string isoCode)
+    {
+        try
+        {
+            PhoneLanguage.Use(isoCode);
+            Assert.IsType<GregorianCalendar>(PhoneLanguage.Culture.DateTimeFormat.Calendar);
+            Assert.Contains("2026", DateText.Month(new DateOnly(2026, 12, 21)));
+            Assert.Equal(PhoneLanguage.Culture.DateTimeFormat.GetMonthName(12), DateText.Month(new DateOnly(2026, 12, 21)).Replace("2026", string.Empty).Trim());
+        }
+        finally
+        {
+            PhoneLanguage.Use("en");
+        }
+    }
+
+    [Fact]
+    public void UsualPaymentMethodsAreTranslatedWhenTheBooksNameNone()
+    {
+        try
+        {
+            PhoneLanguage.Use("fr");
+            Assert.Equal("Virement bancaire", ArgoBooks.Mobile.UI.Features.Transactions.TransactionEntries.LabelFor(new Dictionary<string, string>(), "BankTransfer"));
+        }
+        finally
+        {
+            PhoneLanguage.Use("en");
+        }
+    }
+
+    [Fact]
+    public void PersianWordsKeepTheirHalvesInOrder()
+    {
+        try
+        {
+            PhoneLanguage.Use("fa");
+            Assert.Equal("\u0627\u0631\u0633\u0627\u0644 \u0634\u062f\u0647", "Sent".Translate());
+        }
+        finally
+        {
+            PhoneLanguage.Use("en");
+        }
+    }
+
+    [Fact]
+    public void PendingStatusWordsFollowTheLanguage()
+    {
+        var item = new PendingItem { Id = "op-1", CompanyUid = "co-1", Kind = PhoneOpKinds.ExpenseAdd, State = PendingState.Booked };
+        try
+        {
+            SharedText.Translator = PhoneLanguage.Translate;
+            PhoneLanguage.Use("fr");
+            Assert.Equal("Ajouté à vos comptes", item.StatusLabel);
+        }
+        finally
+        {
+            PhoneLanguage.Use("en");
+            SharedText.Translator = text => text;
+        }
+        Assert.Equal("Added to your books", item.StatusLabel);
     }
 }

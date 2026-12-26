@@ -1,3 +1,4 @@
+using ArgoBooks.Shared.Localization;
 using ArgoBooks.Shared.Sync.V2;
 
 namespace ArgoBooks.Shared.Mobile.V2;
@@ -123,14 +124,14 @@ public sealed class PendingItem
     // The words for the item's status pill.
     public string StatusLabel => State switch
     {
-        PendingState.Draft => "To review",
-        PendingState.Ready when WaitingForComputerUpdate => "Needs an update on your computer",
-        PendingState.Ready when WaitingForWifi => "Waiting for Wi-Fi",
-        PendingState.Ready => "Waiting to send",
-        PendingState.Sending => "Sending",
-        PendingState.Sent when StillWaiting => "Still waiting for your computer",
-        PendingState.Sent => "Sent, waiting for your computer",
-        PendingState.Booked => "Added to your books",
-        _ => "Needs attention"
+        PendingState.Draft => SharedText.Translate("To review"),
+        PendingState.Ready when WaitingForComputerUpdate => SharedText.Translate("Needs an update on your computer"),
+        PendingState.Ready when WaitingForWifi => SharedText.Translate("Waiting for Wi-Fi"),
+        PendingState.Ready => SharedText.Translate("Waiting to send"),
+        PendingState.Sending => SharedText.Translate("Sending"),
+        PendingState.Sent when StillWaiting => SharedText.Translate("Still waiting for your computer"),
+        PendingState.Sent => SharedText.Translate("Sent, waiting for your computer"),
+        PendingState.Booked => SharedText.Translate("Added to your books"),
+        _ => SharedText.Translate("Needs attention")
     };
 }

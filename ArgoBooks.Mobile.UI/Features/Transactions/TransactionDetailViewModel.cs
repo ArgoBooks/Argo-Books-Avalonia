@@ -608,7 +608,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
                 if (!string.IsNullOrWhiteSpace(trip.Purpose))
                     yield return Fact("Purpose".Translate(), trip.Purpose.Trim());
                 if (trip.Distance > 0)
-                    yield return Fact("Distance", trip.Distance.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture));
+                    yield return Fact("Distance".Translate(), trip.Distance.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture));
                 break;
             case PhoneOpKinds.InvoiceCreate when TransactionEntries.Read<InvoiceCreateData>(item.Op) is { } invoice:
                 var customer = invoice.NewCustomer?.Name ?? books?.Lists.Customers.FirstOrDefault(c => c.Id == invoice.CustomerId)?.Name;

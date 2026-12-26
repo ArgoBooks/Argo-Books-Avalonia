@@ -118,10 +118,10 @@ public sealed partial class FiltersSheetModel : ObservableObject
             Method.Add(key, label);
         Method.Select(current.PaymentMethod ?? AnyKey);
 
-        Receipt = new FilterChipGroup("Receipt", nameof(ReceiptChoice.Any));
-        Receipt.Add(nameof(ReceiptChoice.Any), "Any");
-        Receipt.Add(nameof(ReceiptChoice.With), "With a receipt");
-        Receipt.Add(nameof(ReceiptChoice.Without), "Without a receipt");
+        Receipt = new FilterChipGroup("Receipt".Translate(), nameof(ReceiptChoice.Any));
+        Receipt.Add(nameof(ReceiptChoice.Any), "Any".Translate());
+        Receipt.Add(nameof(ReceiptChoice.With), "With a receipt".Translate());
+        Receipt.Add(nameof(ReceiptChoice.Without), "Without a receipt".Translate());
         Receipt.Select(current.Receipt.ToString());
 
         Period.Changed += OnPeriodChanged;
@@ -207,7 +207,7 @@ public sealed partial class FiltersSheetModel : ObservableObject
     private void Recount()
     {
         Matches = _count(Staged);
-        ShowText = Matches == 0 ? "Nothing to show" : (Matches == 1 ? "Show 1 transaction".Translate() : "Show {0} transactions".TranslateFormat(Matches.ToString("N0", PhoneLanguage.Culture)));
+        ShowText = Matches == 0 ? "Nothing to show".Translate() : (Matches == 1 ? "Show 1 transaction".Translate() : "Show {0} transactions".TranslateFormat(Matches.ToString("N0", PhoneLanguage.Culture)));
         CanShow = Matches > 0;
         CanClear = Staged.HasFilters;
     }
