@@ -144,7 +144,7 @@ public class MileagePayBackViewModelTests : ModalViewModelTestBase
     public void TypingTheRate_PricesTheTrips()
     {
         var car = SamsCar();
-        Company.Settings.Company.Country = "GB";
+        Company.Settings.Company.Country = "BR";
         Drive(car, new DateTime(2026, 2, 1), 100m);
         var vm = new MileagePayBackViewModel();
         vm.Open();

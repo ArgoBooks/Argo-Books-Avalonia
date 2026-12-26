@@ -159,9 +159,14 @@ public class CompanySettings
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? TipsCategoryId { get; set; }
 
-    /// <summary>Paid back per distance unit in countries other than Canada and the United States, which have their own published rates.</summary>
+    /// <summary>Paid back per distance unit in countries whose tax authority publishes no rate.</summary>
     [JsonPropertyName("mileageRate")]
     public decimal? MileageRate { get; set; }
+
+    /// <summary>The unit the trips are logged in, set only when it differs from the country's usual one. Null follows the country.</summary>
+    [JsonPropertyName("mileageUnit")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DistanceUnit? MileageUnit { get; set; }
 }
 
 /// <summary>

@@ -236,4 +236,30 @@ public class CarModalsViewModelTests : ModalViewModelTestBase
         Assert.True(modals.CanChangeKind);
         Assert.True(modals.CanChangeOwner);
     }
+
+    [Fact]
+    public void Fuel_IsAskedOnlyWhereTheRateDependsOnIt_AndSavedOnAPersonalCar()
+    {
+        var modals = new CarModalsViewModel();
+        modals.OpenAddCar(2026);
+        Assert.False(modals.ShowFuel);
+
+        Company.Settings.Company.Country = "New Zealand";
+        modals.OpenAddCar(2026);
+        Assert.True(modals.ShowFuel);
+        Assert.Equal(nameof(CarFuel.Petrol), modals.FormFuel?.Id);
+
+        modals.FormName = "Sam's car";
+        modals.FormIsBusiness = false;
+        modals.FormOwnerEmployee = modals.OwnerOptions.Single(o => o.Id == null);
+        modals.FormOwnerName = "Sam";
+        modals.FormFuel = modals.FuelOptions.Single(o => o.Id == nameof(CarFuel.Electric));
+        modals.SaveFormCommand.Execute(null);
+
+        var car = Assert.Single(Company.Cars);
+        Assert.Equal(CarFuel.Electric, car.Fuel);
+
+        modals.OpenEditCar(car, 2026);
+        Assert.Equal(nameof(CarFuel.Electric), modals.FormFuel?.Id);
+    }
 }

@@ -138,7 +138,7 @@ public class MileagePaybackTests
     [Fact]
     public void Elsewhere_UsesTheTypedRate()
     {
-        var data = Company("GB", "");
+        var data = Company("Brazil", "");
         var car = PersonalCar(data, null, "Pat");
         Drive(data, car, "2026-02-01", 100m);
 
@@ -325,5 +325,79 @@ public class MileagePaybackTests
         Assert.Equal(productId, again.ProductId);
         Assert.Equal(MileagePayback.ProductName, data.GetCategory(again.CategoryId)?.Name);
         Assert.Equal(again.CategoryId, data.Settings.MileageCategoryId);
+    }
+
+    [Fact]
+    public void UnitedKingdom_PaysPerMile_WithTheTierCountedFrom6April()
+    {
+        var data = Company("United Kingdom", "");
+        var car = PersonalCar(data, null, "Pat");
+        Drive(data, car, "2026-04-05", 9000m);
+        Drive(data, car, "2026-04-06", 9000m);
+        Drive(data, car, "2026-05-01", 2000m);
+
+        var person = MileagePayback.Owed(data, Today).Single();
+
+        Assert.Equal(DistanceUnit.Miles, MileageLog.UnitFor(data));
+        Assert.Equal([4050.00m, 4950.00m, 550.00m + 250.00m], person.Trips.Select(t => t.Amount));
+    }
+
+    [Fact]
+    public void UnitedKingdom_KilometresLoggedBefore_ArePaidAsMiles()
+    {
+        var data = Company("United Kingdom", "");
+        data.Settings.MileageUnit = DistanceUnit.Kilometres;
+        Drive(data, PersonalCar(data, null, "Pat"), "2026-06-01", 160.9344m);
+
+        Assert.Equal(55.00m, MileagePayback.Owed(data, Today).Single().Amount);
+    }
+
+    [Fact]
+    public void Australia_StopsAtTheCap_AndStartsAgainOn1July()
+    {
+        var data = Company("Australia", "NSW");
+        var car = PersonalCar(data, null, "Pat");
+        Drive(data, car, "2026-05-01", 4000m);
+        Drive(data, car, "2026-06-01", 2000m);
+        Drive(data, car, "2026-07-01", 100m);
+
+        var person = MileagePayback.Owed(data, Today).Single();
+
+        Assert.Equal([3520.00m, 880.00m, 91.00m], person.Trips.Select(t => t.Amount));
+    }
+
+    [Fact]
+    public void NewZealand_UsesTheCarsFuel()
+    {
+        var data = Company("New Zealand", "");
+        var petrol = PersonalCar(data, null, "Pat");
+        var hybrid = PersonalCar(data, null, "Sam");
+        hybrid.Fuel = CarFuel.Hybrid;
+        Drive(data, petrol, "2026-06-01", 100m);
+        Drive(data, hybrid, "2026-06-01", 100m);
+
+        var owed = MileagePayback.Owed(data, Today);
+
+        Assert.Equal(120.00m, owed.Single(p => p.Name == "Pat").Amount);
+        Assert.Equal(90.00m, owed.Single(p => p.Name == "Sam").Amount);
+    }
+
+    [Fact]
+    public void Germany_PaysOneRate_AndIgnoresTheTypedOne()
+    {
+        var data = Company("Germany", "");
+        data.Settings.MileageRate = 0.99m;
+        Drive(data, PersonalCar(data, null, "Pat"), "2026-06-01", 100m);
+
+        Assert.Equal(30.00m, MileagePayback.Owed(data, Today).Single().Amount);
+    }
+
+    [Fact]
+    public void Denmark_LowerRateAfter20000Km()
+    {
+        var data = Company("Denmark", "");
+        Drive(data, PersonalCar(data, null, "Pat"), "2027-03-01", 20100m);
+
+        Assert.Equal(20000m * 4.13m + 100m * 2.44m, MileagePayback.Owed(data, new DateTime(2027, 12, 31)).Single().Amount);
     }
 }

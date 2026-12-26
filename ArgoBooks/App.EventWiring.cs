@@ -8,6 +8,7 @@ using ArgoBooks.Core.Models.Portal;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -919,6 +920,8 @@ public partial class App
                     settings.Company.Industry = args.Industry;
                     settings.Company.Phone = args.Phone;
                     settings.Company.Email = args.Email;
+                    if (CompanyManager.CompanyData is { } companyData)
+                        MileageLog.KeepUnitAcrossCountryChange(companyData, oldCountry, args.Country);
                     settings.Company.Country = args.Country;
                     settings.Company.City = args.City;
                     settings.Company.Address = args.Address;

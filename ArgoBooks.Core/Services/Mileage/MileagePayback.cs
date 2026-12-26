@@ -215,19 +215,31 @@ public static class MileagePayback
         CompanyData data, string? employeeId, List<Trip> owed, List<Trip> paid)
     {
         var country = data.Settings.Company.Country;
+        var canada = CraFormat.IsCanada(country);
+        var unitedStates = CraFormat.IsUnitedStates(country);
+        var published = canada || unitedStates ? null : MileageRates.CountryRates(country);
+        var logged = MileageLog.UnitFor(data);
+        var rateUnit = canada ? DistanceUnit.Kilometres
+            : unitedStates ? DistanceUnit.Miles
+            : published?.DistanceUnit ?? logged;
+
+        // The tier limit counts the distance in the tax year of the published rate, in the rate's own unit.
+        DateTime TaxYearOf(DateTime date) => published?.TaxYearStartOn(date) ?? new DateTime(date.Year, 1, 1);
+        decimal InRateUnit(Trip trip) => MileageLog.Convert(trip.Distance, logged, rateUnit);
+
         var priced = new List<PricedTrip>();
         var unpriced = new List<Trip>();
-        var paidByYear = paid.GroupBy(t => t.Date.Year).ToDictionary(g => g.Key, g => g.Sum(t => t.Distance));
+        var paidByYear = paid.GroupBy(t => TaxYearOf(t.Date)).ToDictionary(g => g.Key, g => g.Sum(InRateUnit));
         var territory = Territories.Contains(ProvinceOf(data, employeeId));
 
         foreach (var trip in owed.OrderBy(t => t.Date).ThenBy(t => t.CreatedAt))
         {
-            var year = trip.Date.Year;
+            var year = TaxYearOf(trip.Date);
             paidByYear.TryGetValue(year, out var paidSoFar);
-            var d = trip.Distance;
+            var d = InRateUnit(trip);
             decimal? amount;
 
-            if (CraFormat.IsCanada(country))
+            if (canada)
             {
                 var rate = MileageRates.CanadaRateOn(trip.Date);
                 if (rate == null)
@@ -239,8 +251,10 @@ public static class MileagePayback
                     amount = first * (rate.FirstTier + extra) + (d - first) * (rate.AfterTier + extra);
                 }
             }
-            else if (CraFormat.IsUnitedStates(country))
+            else if (unitedStates)
                 amount = MileageRates.RateOn(trip.Date) is { } us ? d * us : null;
+            else if (published != null)
+                amount = published.RateOn(trip.Date, MileageLog.CarOf(data, trip)?.Fuel)?.Amount(paidSoFar, d);
             else
                 amount = data.Settings.MileageRate is { } typed ? d * typed : null;
 

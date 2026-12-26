@@ -164,6 +164,16 @@ public partial class CarModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string? _formOwnerError;
 
+    /// <summary>Whether the company's published mileage rate depends on what the car runs on, as New Zealand's does.</summary>
+    [ObservableProperty]
+    private bool _showFuel;
+
+    /// <summary>Petrol, diesel, hybrid and electric, each with the fuel's name as its ID.</summary>
+    public ObservableCollection<NamedOption> FuelOptions { get; } = [];
+
+    [ObservableProperty]
+    private NamedOption? _formFuel;
+
     /// <summary>False once the car has trips, since its trips were counted or priced as the kind it was.</summary>
     [ObservableProperty]
     private bool _canChangeKind = true;
@@ -188,6 +198,7 @@ public partial class CarModalsViewModel : ViewModelBase
         FormOdometerEnd = null;
         FormOwnerEmployee = DefaultOwner();
         FormOwnerName = string.Empty;
+        FormFuel = FuelOption(null);
         CanChangeKind = true;
         CanChangeOwner = true;
         IsEditMode = false;
@@ -219,6 +230,8 @@ public partial class CarModalsViewModel : ViewModelBase
             FormOwnerEmployee = DefaultOwner();
             FormOwnerName = string.Empty;
         }
+
+        FormFuel = FuelOption(car.Fuel);
 
         var hasTrips = data?.Trips.Any(t => t.CarId == car.Id) == true;
         CanChangeKind = !hasTrips;
@@ -254,8 +267,17 @@ public partial class CarModalsViewModel : ViewModelBase
         }
         OwnerOptions.Add(new NamedOption { Id = null, Name = "Someone not on payroll".Translate() });
 
+        ShowFuel = data != null && MileageRates.CountryRates(data.Settings.Company.Country)?.DependsOnFuel == true;
+        FuelOptions.Clear();
+        FuelOptions.Add(new NamedOption { Id = nameof(CarFuel.Petrol), Name = "Petrol".Translate() });
+        FuelOptions.Add(new NamedOption { Id = nameof(CarFuel.Diesel), Name = "Diesel".Translate() });
+        FuelOptions.Add(new NamedOption { Id = nameof(CarFuel.Hybrid), Name = "Petrol hybrid".Translate() });
+        FuelOptions.Add(new NamedOption { Id = nameof(CarFuel.Electric), Name = "Electric".Translate() });
+
         ClearErrors();
     }
+
+    private NamedOption FuelOption(CarFuel? fuel) => FuelOptions.First(o => o.Id == (fuel ?? CarFuel.Petrol).ToString());
 
     // With no one on payroll the only choice is picked already, so the list needn't be opened.
     private NamedOption? DefaultOwner() => OwnerOptions.Count == 1 ? OwnerOptions[0] : null;
@@ -266,12 +288,12 @@ public partial class CarModalsViewModel : ViewModelBase
         FormOwnerError = null;
     }
 
-    private sealed record FormState(string Name, bool IsBusiness, decimal? Start, decimal? End, NamedOption? Owner, string OwnerName);
+    private sealed record FormState(string Name, bool IsBusiness, decimal? Start, decimal? End, NamedOption? Owner, string OwnerName, NamedOption? Fuel);
 
     // The form as it opened, so closing it only asks to discard when something was changed.
     private FormState? _original;
 
-    private FormState Capture() => new(FormName, FormIsBusiness, FormOdometerStart, FormOdometerEnd, FormOwnerEmployee, FormOwnerName);
+    private FormState Capture() => new(FormName, FormIsBusiness, FormOdometerStart, FormOdometerEnd, FormOwnerEmployee, FormOwnerName, FormFuel);
 
     [RelayCommand]
     public async Task RequestCloseFormAsync()
@@ -326,6 +348,9 @@ public partial class CarModalsViewModel : ViewModelBase
         if (FormNameError != null || FormOwnerError != null)
             return;
 
+        // The fuel is only asked for where the rate depends on it, so elsewhere the car keeps what it had.
+        var fuel = ShowFuel && kind == CarKind.Personal && Enum.TryParse<CarFuel>(FormFuel?.Id, out var picked) ? picked : _editing?.Fuel;
+
         var start = FormOdometerStart is { } s ? MileageLog.RoundDistance(s) : (decimal?)null;
         var end = FormOdometerEnd is { } e ? MileageLog.RoundDistance(e) : (decimal?)null;
 
@@ -341,6 +366,7 @@ public partial class CarModalsViewModel : ViewModelBase
             Note("Name", before.Name, name);
             Note("Kind", before.Kind.ToString(), kind.ToString());
             Note("Paid to", before.OwnerName, ownerName);
+            Note("Fuel", before.Fuel?.ToString(), fuel?.ToString());
 
             if (kind == CarKind.Business)
             {
@@ -356,6 +382,7 @@ public partial class CarModalsViewModel : ViewModelBase
                 car.Kind = kind;
                 car.OwnerEmployeeId = ownerId;
                 car.OwnerName = ownerName;
+                car.Fuel = fuel;
                 car.UpdatedAt = DateTime.UtcNow;
                 var after = car.Clone();
                 var readings = kind == CarKind.Business ? ChangeReadings(data, car.Id, _year, start, end) : null;
@@ -383,6 +410,7 @@ public partial class CarModalsViewModel : ViewModelBase
             Kind = kind,
             OwnerEmployeeId = ownerId,
             OwnerName = ownerName,
+            Fuel = fuel,
             CreatedAt = DateTime.UtcNow
         };
         data.Cars.Add(added);
@@ -411,6 +439,7 @@ public partial class CarModalsViewModel : ViewModelBase
         to.Kind = from.Kind;
         to.OwnerEmployeeId = from.OwnerEmployeeId;
         to.OwnerName = from.OwnerName;
+        to.Fuel = from.Fuel;
         to.UpdatedAt = from.UpdatedAt;
     }
 

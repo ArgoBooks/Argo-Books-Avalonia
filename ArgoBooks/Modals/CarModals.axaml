@@ -230,6 +230,21 @@
                                     <TextBlock Classes="field-error"
                                                Text="{Binding FormOwnerError}"
                                                IsVisible="{Binding FormOwnerError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                    <StackPanel Spacing="6" Margin="0,8,0,0" IsVisible="{Binding ShowFuel}">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Runs on'}" />
+                                        <ComboBox ItemsSource="{Binding FuelOptions}"
+                                                  SelectedItem="{Binding FormFuel}"
+                                                  Classes="form-combobox"
+                                                  HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:NamedOption">
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <TextBlock Classes="hint" Text="{loc:Loc 'The kilometre rate depends on what the car runs on.'}" />
+                                    </StackPanel>
                                 </StackPanel>
                             </StackPanel>
                         </ScrollViewer>

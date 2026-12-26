@@ -74,7 +74,7 @@
                                                    IsVisible="{Binding PaymentDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     </StackPanel>
 
-                                    <!-- Outside Canada and the US there is no published rate, so the company types its own. -->
+                                    <!-- Where the tax authority publishes no rate, the company types its own. -->
                                     <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowRate}">
                                         <TextBlock Classes="field-label" Text="{loc:Loc 'Rate per km'}" />
                                         <TextBox Text="{Binding Rate, Mode=TwoWay, Converter={x:Static converters:OptionalDecimalConverter.Instance}, ConverterParameter=0.00##}"

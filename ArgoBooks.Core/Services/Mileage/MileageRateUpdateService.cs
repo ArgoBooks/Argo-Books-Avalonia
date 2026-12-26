@@ -69,7 +69,11 @@ public class MileageRateUpdateService
     // A file that leaves any day of an in-use period uncovered would leave the trips on it with no rate.
     private static bool Covers(MileageRateFile downloaded, MileageRateFile inUse) =>
         inUse.Canada.All(p => CoversDays(downloaded.Canada.Select(d => (d.From, d.To)), p.From, p.To))
-        && inUse.UnitedStates.All(p => CoversDays(downloaded.UnitedStates.Select(d => (d.From, d.To)), p.From, p.To));
+        && inUse.UnitedStates.All(p => CoversDays(downloaded.UnitedStates.Select(d => (d.From, d.To)), p.From, p.To))
+        && (inUse.Countries ?? []).All(c => downloaded.CountryRates(c.Country) is { } other
+            && c.Periods.All(p => CoversDays(other.Periods
+                .Where(d => d.Fuel == null || string.Equals(d.Fuel, p.Fuel, StringComparison.OrdinalIgnoreCase))
+                .Select(d => (d.From, d.To)), p.From, p.To)));
 
     private static bool CoversDays(IEnumerable<(DateTime From, DateTime To)> periods, DateTime from, DateTime to)
     {
