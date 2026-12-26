@@ -21,3 +21,7 @@ Estatuto tributario articles used in wave 2 (estatuto_tributario.txt): 420 (taxa
 ## Added in the wave 2 fix round (read 2026-12-22)
 
 - decreto_0682_2020.htm / .txt: Decreto Legislativo 682 de 2020 (21 May 2020), Diario Oficial No. 51.321 de 21 de mayo de 2020, DIAN normograma. https://normograma.dian.gov.co/dian/compilacion/docs/decreto_0682_2020.htm . Art. 9: "Las tarifas del impuesto nacional al consumo de que tratan los artículos 512-9 y 512-12 del Estatuto Tributario se reducirán al cero por ciento (0%) hasta el treinta y uno (31) de diciembre de 2020"; art. 12: "El presente Decreto Legislativo rige a partir de la fecha de su publicación". The restaurant consumption tax is 0% from 21 May 2020; Ley 2068 de 2020 art. 47 then extends the 0% to 31 December 2021.
+
+## Added 2026-12-25
+
+- decreto_2229_2023.txt arts. 1.6.1.13.2.51 and 1.6.1.13.2.52: SIMPLE taxpayers file one yearly consolidated IVA return in February and transfer IVA with each two-monthly SIMPLE advance (January to February in May, March to April in June, the others the next month, from the 7th business day for NIT ending 1). Added as the simple filing method. The 2027 UVT is still a DIAN draft (25 November 2026), so the 2026 figure stays.

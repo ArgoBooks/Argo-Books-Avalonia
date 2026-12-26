@@ -398,7 +398,7 @@ public class CoRulesTests
         Assert.Equal([SalesTaxFrequency.TwoMonthly, SalesTaxFrequency.FourMonthly], iva.Frequencies);
         Assert.Equal(SalesTaxFrequency.FourMonthly, iva.DefaultFrequency);
         Assert.Equal(1, iva.DefaultYearStartMonth);
-        Assert.Equal(["regular"], iva.FilingMethods);
+        Assert.Equal(["regular", "simple"], iva.FilingMethods);
         Assert.Equal([SalesTaxFrequency.TwoMonthly], inc.Frequencies);
         Assert.Equal(SalesTaxFrequency.TwoMonthly, inc.DefaultFrequency);
     }
@@ -448,10 +448,25 @@ public class CoRulesTests
         Assert.True(due <= dian);
     }
 
-    [Fact(DisplayName = "ET art. 429: IVA arises on the invoice or delivery, so there is no cash basis and only the regular return")]
+    // Holidays as above, plus 7 June 2027 (Sagrado Corazón moved): the 7th business day is 12 May and 10 June.
+    [Theory(DisplayName = "Decreto 2229 de 2023 arts. 1.6.1.13.2.51 and 52: under SIMPLE the IVA goes with the two-monthly advance, January to February in May, March to April in June, the rest the next month")]
+    [InlineData(2027, 2, 28, 2027, 5, 12)]
+    [InlineData(2027, 4, 30, 2027, 6, 10)]
+    [InlineData(2027, 6, 30, 2027, 7, 12)]
+    [InlineData(2027, 12, 31, 2028, 1, 12)]
+    public void DueDates_Simple_2027(int endYear, int endMonth, int endDay, int dueYear, int dueMonth, int dueDay)
+    {
+        DateTime? due = SalesTaxDueDates.For(Rules, "co-dian", new DateTime(endYear, endMonth, endDay), SalesTaxFrequency.TwoMonthly, filingMethodId: "simple");
+
+        Assert.Equal(new DateTime(dueYear, dueMonth, dueDay), due);
+    }
+
+    [Fact(DisplayName = "ET art. 429: IVA arises on the invoice or delivery, so there is no cash basis; SIMPLE taxpayers pay IVA with their advances")]
     public void FilingMethods()
     {
-        FilingMethodRule method = Assert.Single(Rules.FilingMethods);
+        Assert.Equal(["regular", "simple"], Rules.FilingMethods.Select(m => m.Id));
+        Assert.All(Rules.FilingMethods, m => Assert.Equal(FilingMethodKind.Regular, m.Kind));
+        FilingMethodRule method = Rules.FilingMethods.Single(m => m.IsDefault);
 
         Assert.Equal("regular", method.Id);
         Assert.Equal(FilingMethodKind.Regular, method.Kind);
@@ -466,10 +481,10 @@ public class CoRulesTests
         Assert.Equal("COP", Rules.Currency);
     }
 
-    [Fact(DisplayName = "The file is checked on 2026-12-21 and reviewed by 2027-12-21, before its 2027 due days run out")]
+    [Fact(DisplayName = "The file is checked on 2026-12-25 and reviewed by 2027-12-21, before its 2027 due days run out")]
     public void ReviewDates()
     {
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         Assert.Equal(new DateTime(2027, 12, 21), Rules.ReviewBy);
         Assert.NotEmpty(Rules.Sources);
     }
