@@ -70,6 +70,18 @@ public class ClRulesTests
         Assert.Equal("customer", Rules.PlaceOfSupply.Goods);
         Assert.Equal("customer", Rules.PlaceOfSupply.Services);
         Assert.Equal("export", Rules.PlaceOfSupply.ExportCode);
+        Assert.False(Rules.Code("export")!.ForPurchases);
+    }
+
+    // SII FAQ (Ley 21.713): sellers abroad charge IVA on remote services and on goods up to USD 500; DL 825 art. 11 e) makes a business buyer pay it on services.
+    [Fact]
+    public void ForeignSellers_OweIvaToConsumers()
+    {
+        ForeignSellerRule sellers = Rules.ForeignSellers!;
+
+        Assert.Equal(ForeignSellerRule.Owed, sellers.GoodsToConsumers);
+        Assert.Equal(ForeignSellerRule.Owed, sellers.ServicesToConsumers);
+        Assert.Equal(ForeignSellerRule.ReverseCharge, sellers.ServicesToBusinesses);
     }
 
     // DL 825 art. 64 note and SII F29 page: 20th online, 28th for a return with no movement, 12th when paid at a collecting institution.
