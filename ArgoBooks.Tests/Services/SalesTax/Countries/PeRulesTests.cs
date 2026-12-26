@@ -129,6 +129,28 @@ public class PeRulesTests
         Assert.Equal(12m, Rules.Part("pe-igv-mype")!.PercentOn(new DateTime(2027, 1, 1)));
     }
 
+    // Ley 31556 art. 4 (published 12 August 2022) and Ley 32219: 8% from 1 September 2022 to 2026, 12% in 2027, then the general rate.
+    [Theory]
+    [InlineData(2022, 8, 31, null)]
+    [InlineData(2022, 9, 1, "8")]
+    [InlineData(2025, 6, 15, "8")]
+    [InlineData(2028, 1, 1, "14.5")]
+    [InlineData(2029, 1, 1, "14")]
+    public void MypeRestaurantRate_History(int year, int month, int day, string? percent)
+    {
+        decimal? expected = percent == null ? null : decimal.Parse(percent, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(expected, Rules.Part("pe-igv-mype")!.PercentOn(new DateTime(year, month, day)));
+        Assert.Equal(Rules.Part("pe-igv")!.PercentOn(new DateTime(2029, 1, 1)), Rules.Part("pe-igv-mype")!.PercentOn(new DateTime(2029, 1, 1)));
+    }
+
+    // A buyer from a small restaurant or hotel pays its reduced rate, so the code is offered on purchases too.
+    [Fact]
+    public void MypeCode_OfferedOnPurchases()
+    {
+        Assert.True(Rules.Code("mype-hospitality")!.ForPurchases);
+    }
+
     // SUNAT orientation page 02: Appendix I and II operations are exonerated.
     [Fact]
     public void ExemptCode_HasNoParts()
@@ -173,7 +195,17 @@ public class PeRulesTests
         Assert.Equal(PlaceOfSupplyRule.Customer, Rules.PlaceOfSupply.Goods);
         Assert.Equal(PlaceOfSupplyRule.Customer, Rules.PlaceOfSupply.Services);
         Assert.Null(Rules.PlaceOfSupply.BusinessServicesAbroadCode);
-        Assert.Null(Rules.ForeignSellers);
+    }
+
+    // RS 000294-2024/SUNAT: sellers abroad collect IGV on digital services to consumers; a business buyer pays it on services used in Peru.
+    [Fact]
+    public void ForeignSellers_DigitalServicesOnly()
+    {
+        ForeignSellerRule sellers = Rules.ForeignSellers!;
+
+        Assert.Equal(ForeignSellerRule.NotOwed, sellers.GoodsToConsumers);
+        Assert.Equal(ForeignSellerRule.DigitalOnly, sellers.ServicesToConsumers);
+        Assert.Equal(ForeignSellerRule.ReverseCharge, sellers.ServicesToBusinesses);
     }
 
     // SUNAT orientation page 06 and Reglamento art 6(10): credit for representation costs is capped by income, not a fixed share, so no code claims a share.

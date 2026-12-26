@@ -25,3 +25,9 @@
 Refused: https://emprender.sunat.gob.pe/ruc/regimenes-tributarios-mype/regimenes-tributarios (HTTP 403). Not needed for the figures used.
 
 Not published yet: the 2027 monthly obligations schedule (https://www.sunat.gob.pe/orientacion/cronogramas/2027/cObligacionMensual2027.html returns 404).
+
+## Added 2026-12-25
+
+- ley-31556-texto-consolidado.pdf (text .txt): Ley 31556 consolidated text, https://leyes.congreso.gob.pe/Documentos/2021_2026/ADLP/Texto_Consolidado/31556-TXM.pdf. 8% from the first day of the month after publication (12 August 2022).
+- ley-32219-art-4.txt: Ley 32219 art. 4, https://busquedas.elperuano.pe/dispositivo/NL/2357993-3, 8% to 31 December 2026 and 12% in 2027.
+- sunat-rs-294-2024.pdf (text .txt): RS 000294-2024/SUNAT, https://www.sunat.gob.pe/legislacion/superin/2024/000294-2024.pdf, non-domiciled digital service providers collect IGV under art. 49-A.

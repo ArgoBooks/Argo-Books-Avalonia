@@ -2,9 +2,9 @@
   "formatVersion": 1,
   "country": "PE",
   "name": "Peru",
-  "revision": 1,
+  "revision": 2,
   "currency": "PEN",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -50,15 +50,17 @@
       "name": "IGV (restaurants, hotels and lodging)",
       "agencyId": "pe-sunat",
       "rates": [
-        { "from": "2026-01-01", "percent": 8 },
-        { "from": "2027-01-01", "percent": 12 }
+        { "from": "2022-09-01", "percent": 8 },
+        { "from": "2027-01-01", "percent": 12 },
+        { "from": "2028-01-01", "percent": 14.5 },
+        { "from": "2029-01-01", "percent": 14 }
       ]
     }
   ],
   "codes": [
     { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
     { "id": "standard", "name": "IGV {rate:pe-igv} + IPM {rate:pe-ipm}", "treatment": "Standard", "parts": [ { "partId": "pe-igv" }, { "partId": "pe-ipm" } ], "isDefault": true },
-    { "id": "mype-hospitality", "name": "IGV {rate:pe-igv-mype} + IPM {rate:pe-ipm} (small restaurants, hotels and lodging)", "treatment": "Reduced", "parts": [ { "partId": "pe-igv-mype" }, { "partId": "pe-ipm" } ], "forPurchases": false },
+    { "id": "mype-hospitality", "name": "IGV {rate:pe-igv-mype} + IPM {rate:pe-ipm} (small restaurants, hotels and lodging)", "treatment": "Reduced", "parts": [ { "partId": "pe-igv-mype" }, { "partId": "pe-ipm" } ] },
     { "id": "exempt", "name": "Exonerated (Appendix I and II)", "treatment": "Exempt" },
     { "id": "export", "name": "Export (not subject to IGV)", "treatment": "ZeroRated", "forPurchases": false },
     { "id": "reverse-charge-purchase", "name": "IGV {rate:pe-igv} + IPM {rate:pe-ipm} (services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "pe-igv" }, { "partId": "pe-ipm" } ], "forSales": false }
@@ -68,6 +70,11 @@
     "services": "customer",
     "exportCode": "export",
     "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
   },
   "filingMethods": [
     { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true }
@@ -82,6 +89,10 @@
     { "title": "SUNAT: 11. Exportacion de bienes y servicios", "edition": "2026", "url": "https://orientacion.sunat.gob.pe/11-exportacion-de-bienes-y-servicios", "file": "orient-igv-11-exportacion.html" },
     { "title": "SUNAT: Cronograma de obligaciones mensuales", "edition": "2026 (RS 281-2022/SUNAT annex I)", "url": "https://www.sunat.gob.pe/orientacion/cronogramas/2026/cObligacionMensual2026.html", "file": "sunat-cronograma-obligaciones-mensuales-2026.html" },
     { "title": "TUO Ley del IGV e ISC (DS 055-99-EF), art 17", "edition": "SUNAT text", "url": "https://www.sunat.gob.pe/legislacion/igv/ley/capitul5.htm", "file": "igv-capitul5.htm" },
-    { "title": "Reglamento Ley del IGV (DS 29-94-EF), art 6", "edition": "SUNAT text", "url": "https://www.sunat.gob.pe/legislacion/igv/regla/cap5.pdf", "file": "rg_cap5.pdf" }
+    { "title": "Reglamento Ley del IGV (DS 29-94-EF), art 6", "edition": "SUNAT text", "url": "https://www.sunat.gob.pe/legislacion/igv/regla/cap5.pdf", "file": "rg_cap5.pdf" },
+    { "title": "Ley 31556, texto consolidado (8% IGV for MYPE restaurants and hotels from the month after publication on 12 August 2022)", "edition": "Congreso, consolidated text", "url": "https://leyes.congreso.gob.pe/Documentos/2021_2026/ADLP/Texto_Consolidado/31556-TXM.pdf", "file": "PE/ley-31556-texto-consolidado.pdf" },
+    { "title": "Ley 32219, article 4 (8% to 31 December 2026, 12% in 2027)", "edition": "Promulgated 2024-12-28", "url": "https://busquedas.elperuano.pe/dispositivo/NL/2357993-3", "file": "PE/ley-32219-art-4.txt" },
+    { "title": "RS 000294-2024/SUNAT (sellers abroad of digital services collect IGV under art. 49-A)", "edition": "2024-12-23", "url": "https://www.sunat.gob.pe/legislacion/superin/2024/000294-2024.pdf", "file": "PE/sunat-rs-294-2024.pdf" },
+    { "title": "SUNAT: 12. Utilizacion de servicios prestados por No Domiciliados", "edition": "from 2026-07-01", "url": "https://orientacion.sunat.gob.pe/12-utilizacion-de-servicios-prestados-por-no-domiciliados", "file": "PE/orient-igv-12-no-domiciliados.html" }
   ]
 }
