@@ -15,6 +15,12 @@ public record RegistrationAmounts(string Currency, IReadOnlyList<PartAmounts> Pa
 {
     /// <summary>The scheme's amount and credit on the period's sales, for a registration on a simplified scheme.</summary>
     public SchemeAmounts? Scheme { get; init; }
+
+    /// <summary>Interest the agency adds for the frequency, included in what is owed.</summary>
+    public decimal Interest { get; init; }
+
+    /// <summary>A payment on account taken off what the tax year's last period owes.</summary>
+    public decimal Advance { get; init; }
 }
 
 /// <summary>Tax on records in a period that carry tax but no tax parts yet, which one registration takes so no amount drops out of a return.</summary>
@@ -70,10 +76,42 @@ public static class SalesTaxReturns
             kept = parts.Sum(p => p.Collected - p.Refunded) - schemeOwed;
         }
 
+        decimal advance = 0m;
+        decimal interest = 0m;
+        if (!reg.IsOss && rules.For(reg.Country)?.Agency(reg.AgencyId) is { } agency)
+        {
+            if (AdvanceFor(reg, agency, period) is { } paid)
+            {
+                advance = Cents(DisplayCurrency.FromNative(paid, filesIn, tally.Currency, period.End) ?? tally.Wait());
+                owed -= advance;
+            }
+
+            if (agency.Interest?.FirstOrDefault(i => i.Frequency == reg.Frequency) is { } rate && owed > 0)
+            {
+                interest = Cents(owed * rate.Percent / 100m);
+                owed += interest;
+            }
+        }
+
         return new RegistrationAmounts(tally.Currency, parts, owed, kept, tally.Pending)
         {
-            Scheme = scheme
+            Scheme = scheme,
+            Interest = interest,
+            Advance = advance
         };
+    }
+
+    /// <summary>The payment on account the registration entered for the tax year, when the period is that year's last and the agency's advance applies to it.</summary>
+    internal static decimal? AdvanceFor(TaxRegistration reg, TaxAgencyRule agency, SalesTaxPeriods.Period period)
+    {
+        if (agency.Advance is not { } rule || !rule.Frequencies.Contains(reg.Frequency) || (rule.RequiresExtension && !reg.DueExtended)
+            || period.End.Month % 12 + 1 != reg.YearStartMonth)
+        {
+            return null;
+        }
+
+        int year = reg.YearStartMonth == 1 ? period.End.Year : period.End.Year - 1;
+        return reg.Advances?.FirstOrDefault(a => a.Year == year) is { Amount: not 0 } entered ? entered.Amount : null;
     }
 
     /// <summary>Tax collected less refunded in the period on parts owed to an agency none of the company's registrations files, counted on each sale's and refund's own date in <paramref name="currency"/>, so it shows apart rather than drop out of the books.</summary>

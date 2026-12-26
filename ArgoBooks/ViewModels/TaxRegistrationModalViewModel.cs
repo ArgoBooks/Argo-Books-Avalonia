@@ -84,6 +84,48 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
         ? "This number does not match the usual format for {0}.".TranslateFormat(SelectedAgency?.Name ?? string.Empty)
         : null;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowAdvance))]
+    private bool _dueExtended;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSave))]
+    private string _advanceAmount = string.Empty;
+
+    /// <summary>Shown when the agency grants a longer time to file at the chosen frequency.</summary>
+    public bool ShowDueExtension => Agency()?.DueExtension is { } extension && SelectedFrequencyValue is { } f && extension.Frequencies.Contains(f);
+
+    public string DueExtensionName => Agency()?.DueExtension?.Name ?? string.Empty;
+
+    /// <summary>Shown when the agency takes a payment on account at the chosen frequency.</summary>
+    public bool ShowAdvance => Agency()?.Advance is { } advance && SelectedFrequencyValue is { } f && advance.Frequencies.Contains(f)
+                               && (!advance.RequiresExtension || (DueExtended && ShowDueExtension));
+
+    public string AdvanceLabel => Agency()?.Advance is { } advance ? $"{advance.Name} ({AdvanceYear})" : string.Empty;
+
+    public string AdvanceText => Agency()?.Advance?.Text ?? string.Empty;
+
+    /// <summary>The tax year the advance amount is for: the one running today.</summary>
+    private int AdvanceYear
+    {
+        get
+        {
+            var today = DateTime.Today;
+            var start = SelectedYearStart is { } s ? int.Parse(s.Id) : 1;
+            return today.Month >= start ? today.Year : today.Year - 1;
+        }
+    }
+
+    private bool AdvanceAmountValid => !ShowAdvance || string.IsNullOrWhiteSpace(AdvanceAmount) || ParsedAdvance() != null;
+
+    private decimal? ParsedAdvance() =>
+        decimal.TryParse(AdvanceAmount, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.CurrentCulture, out var amount) && amount >= 0
+            ? Math.Round(amount, 2)
+            : null;
+
+    private SalesTaxFrequency? SelectedFrequencyValue =>
+        SelectedFrequency != null && Enum.TryParse<SalesTaxFrequency>(SelectedFrequency.Id, out var f) ? f : null;
+
     public bool HasSchemeOptions => SchemeOptions.Count > 0;
 
     /// <summary>Shown for a scheme with a first-year reduction, which counts from the day the business joined it.</summary>
@@ -105,7 +147,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
     private string? _error;
 
     public bool CanSave => SelectedCountry != null && SelectedAgency != null && SelectedFrequency != null && SelectedYearStart != null
-                           && SelectedFilingMethod != null && (!HasSchemeOptions || SelectedSchemeOption != null);
+                           && SelectedFilingMethod != null && (!HasSchemeOptions || SelectedSchemeOption != null) && AdvanceAmountValid;
 
     /// <summary>Raised with the registration as filled in, when the owner saves.</summary>
     public event EventHandler<TaxRegistration>? Saved;
@@ -153,6 +195,9 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
             SchemeStart = registration.SchemeStart;
             CashBasis = registration.CashBasis || CashBasisLocked;
             Number = registration.Number ?? string.Empty;
+            DueExtended = registration.DueExtended;
+            AdvanceAmount = registration.Advances?.FirstOrDefault(a => a.Year == AdvanceYear)?.Amount.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)
+                            ?? string.Empty;
         }
         finally
         {
@@ -194,6 +239,8 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
                 CountryOptions.Add(choice);
             SchemeStart = null;
             CashBasis = false;
+            DueExtended = false;
+            AdvanceAmount = string.Empty;
         }
         finally
         {
@@ -252,9 +299,13 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
         NotifyChoices();
     }
 
-    partial void OnSelectedFrequencyChanged(RegistrationChoice? value) => OnPropertyChanged(nameof(CanSave));
+    partial void OnSelectedFrequencyChanged(RegistrationChoice? value) => NotifyChoices();
 
-    partial void OnSelectedYearStartChanged(RegistrationChoice? value) => OnPropertyChanged(nameof(CanSave));
+    partial void OnSelectedYearStartChanged(RegistrationChoice? value)
+    {
+        OnPropertyChanged(nameof(CanSave));
+        OnPropertyChanged(nameof(AdvanceLabel));
+    }
 
     private SalesTaxFrequency DefaultFrequency() =>
         IsOssChosen && File?.MemberOf is { } bloc && _rules.Bloc(bloc)?.Bloc?.OssFrequencies.FirstOrDefault() is { } oss
@@ -323,7 +374,21 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowSchemeStart));
         OnPropertyChanged(nameof(ShowCashBasis));
         OnPropertyChanged(nameof(CashBasisLocked));
+        OnPropertyChanged(nameof(ShowDueExtension));
+        OnPropertyChanged(nameof(DueExtensionName));
+        OnPropertyChanged(nameof(ShowAdvance));
+        OnPropertyChanged(nameof(AdvanceLabel));
+        OnPropertyChanged(nameof(AdvanceText));
         OnPropertyChanged(nameof(CanSave));
+    }
+
+    /// <summary>The advances of other years kept as saved, with the running year's set from the form.</summary>
+    private List<SalesTaxAdvance>? Advances()
+    {
+        var advances = _editing?.Advances?.Where(a => a.Year != AdvanceYear).Select(a => new SalesTaxAdvance { Year = a.Year, Amount = a.Amount }).ToList() ?? [];
+        if (ShowAdvance && ParsedAdvance() is { } amount and not 0)
+            advances.Add(new SalesTaxAdvance { Year = AdvanceYear, Amount = amount });
+        return advances.Count > 0 ? advances.OrderBy(a => a.Year).ToList() : null;
     }
 
     [RelayCommand]
@@ -363,7 +428,9 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
             SchemeStart = ShowSchemeStart ? SchemeStart?.Date : null,
             Number = string.IsNullOrWhiteSpace(Number) ? null : Number.Trim(),
             IsHome = IsHomeCountry,
-            IsOss = oss
+            IsOss = oss,
+            DueExtended = ShowDueExtension && DueExtended,
+            Advances = Advances()
         };
 
         IsOpen = false;

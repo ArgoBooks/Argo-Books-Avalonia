@@ -63,6 +63,21 @@ public class TaxAgencyRule
     [JsonPropertyName("weekend")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Weekend { get; set; }
+
+    /// <summary>A longer time to file that a business may ask the agency for, such as Germany's Dauerfristverlängerung; null when there is none.</summary>
+    [JsonPropertyName("dueExtension")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DueExtensionRule? DueExtension { get; set; }
+
+    /// <summary>A payment on account during the year that the return for the tax year's last period takes off, such as Italy's acconto IVA; null when there is none.</summary>
+    [JsonPropertyName("advance")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AdvanceRule? Advance { get; set; }
+
+    /// <summary>Interest the agency adds to what a return owes at some frequencies, such as 1% on Italy's quarterly payments.</summary>
+    [JsonPropertyName("interest")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<InterestRule>? Interest { get; set; }
 }
 
 /// <summary>The words local law or custom prints around a registration number, such as "Org.nr. {number} MVA" in Norway.</summary>
@@ -78,6 +93,49 @@ public class NumberFormatRule
     [JsonPropertyName("businessTypes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? BusinessTypes { get; set; }
+}
+
+/// <summary>A longer time to file, which the business asks the agency for and then has for every period of the listed frequencies.</summary>
+public class DueExtensionRule
+{
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>How many months later each return is due.</summary>
+    [JsonPropertyName("months")]
+    public int Months { get; set; }
+
+    [JsonPropertyName("frequencies")]
+    public List<SalesTaxFrequency> Frequencies { get; set; } = [];
+}
+
+/// <summary>A payment on account whose amount the business enters for each tax year.</summary>
+public class AdvanceRule
+{
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>How the agency sets the amount and when it is paid, shown where the amount is entered.</summary>
+    [JsonPropertyName("text")]
+    public string Text { get; set; } = string.Empty;
+
+    [JsonPropertyName("frequencies")]
+    public List<SalesTaxFrequency> Frequencies { get; set; } = [];
+
+    /// <summary>True when only a business with the agency's due extension pays it.</summary>
+    [JsonPropertyName("requiresExtension")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RequiresExtension { get; set; }
+}
+
+/// <summary>A percentage the agency adds to the tax a return owes for periods of one frequency.</summary>
+public class InterestRule
+{
+    [JsonPropertyName("frequency")]
+    public SalesTaxFrequency Frequency { get; set; }
+
+    [JsonPropertyName("percent")]
+    public decimal Percent { get; set; }
 }
 
 /// <summary>When a return for a period of one frequency is due.</summary>
@@ -108,6 +166,11 @@ public class DueRule
 
     [JsonPropertyName("exceptions")]
     public List<DueException> Exceptions { get; set; } = [];
+
+    /// <summary>True when a due date on a Saturday or Sunday moves to the Monday after; public holidays are not counted.</summary>
+    [JsonPropertyName("nextWorkingDay")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NextWorkingDay { get; set; }
 }
 
 /// <summary>A different due month and day for periods ending in one month of the year.</summary>

@@ -280,7 +280,9 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         var amounts = new SalesTaxRowAmounts(books.Collected, books.Refunded, books.ClaimedBack, books.ReverseCharge, books.Owed)
         {
             SchemeName = returns.Scheme != null ? SchemeName(reg) : null,
-            SchemeOwed = returns.Scheme is { } owedUnder ? owedUnder.Remittance - owedUnder.Credit : null
+            SchemeOwed = returns.Scheme is { } owedUnder ? owedUnder.Remittance - owedUnder.Credit : null,
+            Interest = returns.Interest,
+            Advance = returns.Advance
         };
 
         var parts = returns.Parts.Select(p => PartLine(reg, currency, p.AgencyId, p.Name, p.Collected, p.Refunded, p.ClaimedBack, p.ReverseCharge,
@@ -479,6 +481,12 @@ public sealed record SalesTaxRowAmounts(decimal Collected, decimal Refunded, dec
 
     /// <summary>What the scheme sets the period's sales to owe, less its credit.</summary>
     public decimal? SchemeOwed { get; init; }
+
+    /// <summary>Interest the agency adds, included in what is owed.</summary>
+    public decimal Interest { get; init; }
+
+    /// <summary>A payment on account already taken off what is owed.</summary>
+    public decimal Advance { get; init; }
 }
 
 /// <summary>One registration's heading on the Sales Tax page: the agency, its filing method and currency, and a note when Argo Books hasn't checked its country.</summary>

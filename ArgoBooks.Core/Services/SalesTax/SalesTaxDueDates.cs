@@ -7,7 +7,9 @@ namespace ArgoBooks.Core.Services.SalesTax;
 public static class SalesTaxDueDates
 {
     /// <summary>The due date of a return for a period ending on <paramref name="periodEnd"/>, or null when the country is unchecked or the agency has no rule for the frequency; a bloc's file gives its One Stop Shop rule.</summary>
-    public static DateTime? For(SalesTaxRules? rules, string agencyId, DateTime periodEnd, SalesTaxFrequency frequency, string? businessType = null, string? filingMethodId = null)
+    /// <param name="extraMonths">Months added for a due extension the agency granted.</param>
+    public static DateTime? For(SalesTaxRules? rules, string agencyId, DateTime periodEnd, SalesTaxFrequency frequency, string? businessType = null, string? filingMethodId = null,
+        int extraMonths = 0)
     {
         TaxAgencyRule? agency = rules?.Bloc != null ? null : rules?.Agency(agencyId);
         List<DueRule>? due = rules?.Bloc != null ? rules.Bloc.OssDue : agency?.Due;
@@ -16,7 +18,14 @@ public static class SalesTaxDueDates
             return null;
         }
 
-        return OffTheWeekend(Unmoved(rule, periodEnd.Date, businessType, filingMethodId), agency?.Weekend);
+        DateTime date = Unmoved(rule, periodEnd.Date, businessType, filingMethodId, extraMonths);
+        if (rule.NextWorkingDay)
+        {
+            while (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
+                date = date.AddDays(1);
+        }
+
+        return OffTheWeekend(date, agency?.Weekend);
     }
 
     private static DateTime OffTheWeekend(DateTime date, string? weekend) => (weekend, date.DayOfWeek) switch
@@ -28,17 +37,17 @@ public static class SalesTaxDueDates
         _ => date,
     };
 
-    private static DateTime Unmoved(DueRule rule, DateTime end, string? businessType, string? filingMethodId)
+    private static DateTime Unmoved(DueRule rule, DateTime end, string? businessType, string? filingMethodId, int extraMonths)
     {
         if (rule.Rule == DueRule.DaysAfterEnd)
         {
-            return end.AddDays(rule.Days ?? 0);
+            return end.AddDays(rule.Days ?? 0).AddMonths(extraMonths);
         }
 
         DueException? exception = rule.Exceptions.FirstOrDefault(e => e.PeriodEndMonth == end.Month
             && (e.BusinessTypes == null || (businessType != null && e.BusinessTypes.Contains(businessType, StringComparer.OrdinalIgnoreCase)))
             && (e.FilingMethods == null || (filingMethodId != null && e.FilingMethods.Contains(filingMethodId, StringComparer.OrdinalIgnoreCase))));
-        DateTime month = new DateTime(end.Year, end.Month, 1).AddMonths(exception?.Months ?? rule.Months);
+        DateTime month = new DateTime(end.Year, end.Month, 1).AddMonths((exception?.Months ?? rule.Months) + extraMonths);
         int? day = exception?.Day ?? (rule.Rule == DueRule.DayOfMonth ? rule.Day : null);
         if (day is { } dayOfMonth)
         {
@@ -58,6 +67,12 @@ public static class SalesTaxDueDates
             return file?.MemberOf is { } bloc ? For(rules.Bloc(bloc), reg.AgencyId, periodEnd, reg.Frequency, businessType, reg.FilingMethodId) : null;
         }
 
-        return file != null ? For(file, reg.AgencyId, periodEnd, reg.Frequency, businessType, reg.FilingMethodId) : null;
+        return file != null ? For(file, reg.AgencyId, periodEnd, reg.Frequency, businessType, reg.FilingMethodId, ExtensionMonths(reg, file)) : null;
     }
+
+    /// <summary>The months the agency's due extension adds to the registration's returns, or 0 when it has none or the business doesn't use it.</summary>
+    public static int ExtensionMonths(TaxRegistration reg, SalesTaxRules? file) =>
+        reg.DueExtended && !reg.IsOss && file?.Agency(reg.AgencyId)?.DueExtension is { } extension && extension.Frequencies.Contains(reg.Frequency)
+            ? extension.Months
+            : 0;
 }

@@ -55,4 +55,24 @@ public class TaxRegistration
     [JsonPropertyName("isOss")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsOss { get; set; }
+
+    /// <summary>True when the agency granted its longer time to file, such as Germany's Dauerfristverlängerung.</summary>
+    [JsonPropertyName("dueExtended")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool DueExtended { get; set; }
+
+    /// <summary>The payments on account made for each tax year, in the registration's currency.</summary>
+    [JsonPropertyName("advances")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<SalesTaxAdvance>? Advances { get; set; }
+}
+
+/// <summary>A payment on account for the tax year starting in <see cref="Year"/>.</summary>
+public class SalesTaxAdvance
+{
+    [JsonPropertyName("year")]
+    public int Year { get; set; }
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
 }

@@ -101,6 +101,10 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
         if (amounts.ReverseCharge != 0)
             Lines.Add(new SalesTaxFileLine("Plus tax you account for under the reverse charge".Translate(), currency.Format(amounts.ReverseCharge)));
         Lines.Add(new SalesTaxFileLine("Less tax paid on purchases".Translate(), currency.Format(-amounts.ClaimedBack)));
+        if (amounts.Advance != 0)
+            Lines.Add(new SalesTaxFileLine("Less the advance already paid for the year".Translate(), currency.Format(-amounts.Advance)));
+        if (amounts.Interest != 0)
+            Lines.Add(new SalesTaxFileLine("Plus interest the agency adds for this frequency".Translate(), currency.Format(amounts.Interest)));
 
         if (row.IsRefundDue)
         {

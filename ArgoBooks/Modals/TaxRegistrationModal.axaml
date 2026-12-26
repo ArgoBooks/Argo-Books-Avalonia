@@ -164,6 +164,29 @@
                                                Foreground="{DynamicResource TextTertiaryBrush}" />
                                 </StackPanel>
 
+                                <StackPanel Spacing="4" IsVisible="{Binding ShowDueExtension}">
+                                    <CheckBox IsChecked="{Binding DueExtended}">
+                                        <TextBlock Text="{Binding DueExtensionName}" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                    <TextBlock Text="{loc:Loc 'Tick this when the agency gave you its longer time to file. Each return is then due a month later.'}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Margin="28,0,0,0"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6" IsVisible="{Binding ShowAdvance}">
+                                    <TextBlock Classes="field-label" Text="{Binding AdvanceLabel}" TextWrapping="Wrap" />
+                                    <TextBox Classes="form-input"
+                                             Text="{Binding AdvanceAmount, Mode=TwoWay}"
+                                             PlaceholderText="{loc:Loc 'Optional'}"
+                                             MaxLength="20" />
+                                    <TextBlock Text="{Binding AdvanceText}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+
                                 <StackPanel Spacing="6">
                                     <TextBlock Classes="field-label" Text="{loc:Loc 'Registration number'}" />
                                     <TextBox Classes="form-input"

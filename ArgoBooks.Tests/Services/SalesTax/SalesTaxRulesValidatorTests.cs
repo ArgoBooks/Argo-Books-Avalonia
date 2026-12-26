@@ -250,4 +250,20 @@ public class SalesTaxRulesValidatorTests
 
         Assert.Contains(SalesTaxRulesValidator.Validate(bloc, MadeUp), p => p.Contains("sometimes", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void AgencyPaymentRules_AreChecked()
+    {
+        SalesTaxRules rules = SalesTaxTestRules.Copy("DE");
+        TaxAgencyRule agency = rules.Agencies[0];
+        agency.DueExtension!.Months = 0;
+        agency.Advance = new AdvanceRule { Name = "Advance", Text = "Paid in December.", Frequencies = [SalesTaxFrequency.HalfYearly] };
+        agency.Interest = [new InterestRule { Frequency = SalesTaxFrequency.Quarterly, Percent = 0 }];
+
+        List<string> problems = SalesTaxRulesValidator.Validate(rules);
+
+        Assert.Contains(problems, p => p.Contains("due extension", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.Contains("advance", StringComparison.Ordinal));
+        Assert.Contains(problems, p => p.Contains("interest", StringComparison.Ordinal));
+    }
 }

@@ -210,6 +210,33 @@ public static partial class SalesTaxRulesValidator
                     problems.Add($"Agency '{agency.Id}' lists filing method '{method}', which the file does not have.");
                 }
             }
+
+            CheckAgencyExtras(agency, problems);
+        }
+    }
+
+    private static void CheckAgencyExtras(TaxAgencyRule agency, List<string> problems)
+    {
+        if (agency.DueExtension is { } extension
+            && (string.IsNullOrWhiteSpace(extension.Name) || extension.Months is < 1 or > 12 || extension.Frequencies.Count == 0
+                || extension.Frequencies.Any(f => !agency.Frequencies.Contains(f))))
+        {
+            problems.Add($"Agency '{agency.Id}' has a due extension without a name, with months outside 1 to 12, or with a frequency the agency does not offer.");
+        }
+
+        if (agency.Advance is { } advance
+            && (string.IsNullOrWhiteSpace(advance.Name) || string.IsNullOrWhiteSpace(advance.Text) || advance.Frequencies.Count == 0
+                || advance.Frequencies.Any(f => !agency.Frequencies.Contains(f)) || (advance.RequiresExtension && agency.DueExtension == null)))
+        {
+            problems.Add($"Agency '{agency.Id}' has an advance without a name or text, with a frequency the agency does not offer, or needing an extension it does not have.");
+        }
+
+        foreach (InterestRule interest in agency.Interest ?? [])
+        {
+            if (interest.Percent is <= 0 or > 100 || !agency.Frequencies.Contains(interest.Frequency))
+            {
+                problems.Add($"Agency '{agency.Id}' has interest outside 0 to 100 percent or for a frequency it does not offer.");
+            }
         }
     }
 
