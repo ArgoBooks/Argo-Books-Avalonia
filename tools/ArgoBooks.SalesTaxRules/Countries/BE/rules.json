@@ -1,1 +1,101 @@
-{ "country": "BE", "name": "Belgium", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "BE",
+  "name": "Belgium",
+  "memberOf": "EU",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-25",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "be-spf",
+      "name": "SPF Finances / FOD Financiën",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20, "nextWorkingDay": true },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 25 }
+      ],
+      "filingMethods": [ "regular", "small-business" ]
+    }
+  ],
+  "parts": [
+    { "id": "be-vat", "name": "TVA/BTW", "agencyId": "be-spf", "rates": [ { "from": "2022-01-01", "percent": 21 } ], "aliases": [ "VAT", "TVA", "BTW" ] },
+    { "id": "be-vat-12", "name": "TVA/BTW", "agencyId": "be-spf", "rates": [ { "from": "2022-01-01", "percent": 12 } ], "aliases": [ "VAT", "TVA", "BTW" ] },
+    { "id": "be-vat-6", "name": "TVA/BTW", "agencyId": "be-spf", "rates": [ { "from": "2022-01-01", "percent": 6 } ], "aliases": [ "VAT", "TVA", "BTW" ] },
+    { "id": "be-vat-accommodation", "name": "TVA/BTW", "agencyId": "be-spf", "rates": [ { "from": "2022-01-01", "percent": 6 }, { "from": "2026-03-01", "percent": 12 } ], "aliases": [ "VAT", "TVA", "BTW" ] },
+    { "id": "be-vat-plant-protection", "name": "TVA/BTW", "agencyId": "be-spf", "rates": [ { "from": "2022-01-01", "percent": 12 }, { "from": "2026-03-01", "percent": 21 } ], "aliases": [ "VAT", "TVA", "BTW" ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "be-vat" } ], "isDefault": true },
+    { "id": "intermediate", "name": "VAT {rate} (intermediate)", "treatment": "Reduced", "parts": [ { "partId": "be-vat-12" } ] },
+    { "id": "reduced", "name": "VAT {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "be-vat-6" } ] },
+    { "id": "groceries", "name": "VAT {rate} (food)", "treatment": "Reduced", "parts": [ { "partId": "be-vat-6" } ], "productKind": "groceries" },
+    { "id": "restaurant-meals", "name": "VAT {rate} (restaurant and catering food, drinks at 21%)", "treatment": "Reduced", "parts": [ { "partId": "be-vat-12" } ], "productKind": "restaurantMeals", "forPurchases": false },
+    { "id": "accommodation", "name": "VAT {rate} (hotels, furnished lodging and campsites)", "treatment": "Reduced", "parts": [ { "partId": "be-vat-accommodation" } ], "productKind": "accommodation" },
+    { "id": "books", "name": "VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "be-vat-6" } ], "productKind": "books" },
+    { "id": "newspapers", "name": "Zero rate (newspapers and periodicals)", "treatment": "ZeroRated", "productKind": "newspapers" },
+    { "id": "medicine", "name": "VAT {rate} (medicines)", "treatment": "Reduced", "parts": [ { "partId": "be-vat-6" } ], "productKind": "medicine" },
+    { "id": "passenger-transport", "name": "VAT {rate} (passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "be-vat-6" } ], "productKind": "passengerTransport" },
+    { "id": "renovation", "name": "VAT {rate} (renovation of homes, under conditions)", "treatment": "Reduced", "parts": [ { "partId": "be-vat-6" } ] },
+    { "id": "plant-protection", "name": "VAT {rate} (plant protection products)", "treatment": "Standard", "parts": [ { "partId": "be-vat-plant-protection" } ] },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "small-business", "name": "Small business franchise, no VAT", "treatment": "Exempt", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-healthcare", "name": "Exempt (medical care)", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-financial", "name": "Exempt (banking and financial services)", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance" },
+    { "id": "exempt-residential-rent", "name": "Exempt (letting of property)", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "exempt-land", "name": "Exempt (land and existing buildings)", "treatment": "Exempt", "productKind": "land" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "be-vat" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Autoliquidation / Btw verlegd" },
+    { "id": "vehicles", "name": "VAT {rate} (cars, at most 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "be-vat", "claimableShare": 0.5 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "fuel", "name": "VAT {rate} (car fuel, at most 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "be-vat", "claimableShare": 0.5 } ], "purchaseKind": "fuel", "forSales": false },
+    { "id": "meals", "name": "VAT {rate} (restaurant meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "be-vat-12", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "VAT {rate} (reception costs, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "be-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": false },
+    {
+      "id": "small-business",
+      "name": "Small business franchise (no VAT charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "small-business",
+      "rates": [ { "option": "small-business", "name": "Turnover in Belgium up to the franchise threshold", "from": "2025-01-01", "percent": 0 } ]
+    }
+  ],
+  "thresholds": [
+    { "agencyId": "be-spf", "amount": 26000, "currency": "EUR", "basis": "calendarYear", "text": "A business established in Belgium may use the small business franchise and charge no VAT while its yearly turnover stays at or below EUR 26,000 in 2027, rising by EUR 1,000 a year to EUR 30,000 from 2031. Turnover under the franchise is reported by 31 March." }
+  ],
+  "sources": [
+    { "title": "FPS Finance, VAT rates", "edition": "Read 2026-12-22", "url": "https://finance.belgium.be/en/enterprises/vat/vat-obligation/rates-and-calculation/vat-rates", "file": "BE/fps-finance-vat-rates.txt" },
+    { "title": "FPS Finance, Periodic VAT return", "edition": "Read 2026-12-22", "url": "https://finance.belgium.be/en/enterprises/vat/declaration/periodic-return", "file": "BE/fps-finance-periodic-vat-return.txt" },
+    { "title": "SPF Finances, Calendrier TVA", "edition": "2027 calendar, read 2026-12-22", "url": "https://finances.belgium.be/fr/entreprises/tva/calendrier-tva", "file": "BE/spf-finances-calendrier-tva-2027.txt" },
+    { "title": "FPS Finance, SME scheme (cross-border)", "edition": "Read 2026-12-22", "url": "https://finance.belgium.be/en/enterprises/vat/international/sme-scheme", "file": "BE/fps-finance-sme-scheme-cross-border.txt" },
+    { "title": "Chambre des représentants DOC 56 1593/001, projet de loi sur la réduction des coûts II, art. 24 (franchise threshold from 2027)", "edition": "15 June 2026", "url": "https://www.dekamer.be/doc/flwb/Pdf/56/1593/56K1593001.pdf", "file": "BE/dekamer-56-1593-001-projet-loi.txt" },
+    { "title": "PwC, BDO, KPMG, Grant Thornton and OECCBB summaries (rates by product, March 2026 accommodation and plant protection changes, 2027 threshold)", "edition": "Read 2026-12-25", "url": "https://taxsummaries.pwc.com/belgium/corporate/other-taxes", "file": "BE/firm-summaries-2026.txt" },
+    { "title": "BDO Belgium, Common deductible income tax and VAT costs", "edition": "January 2024", "url": "https://www.bdo.be/getmedia/76cadc25-9216-4664-8fc3-11de05ef8264/2024_01_Deductible-expenses-AY-2025-EN_1.pdf", "file": "BE/bdo-deductible-expenses-ay2025.txt" },
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 132 and 135", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
+    { "title": "Directive 98/6/EC on consumer protection in the indication of the prices of products, art. 2(a)", "edition": "Read 2026-12-23", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31998L0006", "file": "GR/eurlex-directive-98-6-ec-price-indication.txt" }
+  ]
+}

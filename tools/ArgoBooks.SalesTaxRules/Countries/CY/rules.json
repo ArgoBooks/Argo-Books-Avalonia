@@ -1,1 +1,84 @@
-{ "country": "CY", "name": "Cyprus", "implemented": false }
+{
+  "formatVersion": 1,
+  "country": "CY",
+  "name": "Cyprus",
+  "memberOf": "EU",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-25",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "cy-tax",
+      "name": "Tax Department (Tmima Forologias)",
+      "currency": "EUR",
+      "frequencies": [ "Quarterly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 2, "day": 10 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "cy-vat", "name": "VAT", "agencyId": "cy-tax", "rates": [ { "from": "2022-01-01", "percent": 19 } ], "aliases": [ "FPA", "ΦΠΑ" ] },
+    { "id": "cy-vat-9", "name": "VAT", "agencyId": "cy-tax", "rates": [ { "from": "2022-01-01", "percent": 9 } ], "aliases": [ "FPA", "ΦΠΑ" ] },
+    { "id": "cy-vat-5", "name": "VAT", "agencyId": "cy-tax", "rates": [ { "from": "2022-01-01", "percent": 5 } ], "aliases": [ "FPA", "ΦΠΑ" ] },
+    { "id": "cy-vat-3", "name": "VAT", "agencyId": "cy-tax", "rates": [ { "from": "2023-07-21", "percent": 3 } ], "aliases": [ "FPA", "ΦΠΑ" ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "cy-vat" } ], "isDefault": true },
+    { "id": "reduced-9", "name": "VAT {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "cy-vat-9" } ] },
+    { "id": "reduced-5", "name": "VAT {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "cy-vat-5" } ] },
+    { "id": "reduced-3", "name": "VAT {rate} (super-reduced)", "treatment": "Reduced", "parts": [ { "partId": "cy-vat-3" } ] },
+    { "id": "restaurant-meals", "name": "VAT {rate} (restaurants and catering)", "treatment": "Reduced", "parts": [ { "partId": "cy-vat-9" } ], "productKind": "restaurantMeals", "forPurchases": false },
+    { "id": "accommodation", "name": "VAT {rate} (hotel accommodation)", "treatment": "Reduced", "parts": [ { "partId": "cy-vat-9" } ], "productKind": "accommodation" },
+    { "id": "passenger-transport", "name": "VAT {rate} (local passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "cy-vat-9" } ], "productKind": "passengerTransport" },
+    { "id": "groceries", "name": "VAT {rate} (food)", "treatment": "Reduced", "parts": [ { "partId": "cy-vat-5" } ], "productKind": "groceries" },
+    { "id": "medicine", "name": "VAT {rate} (medicines)", "treatment": "Reduced", "parts": [ { "partId": "cy-vat-5" } ], "productKind": "medicine" },
+    { "id": "renovation", "name": "VAT {rate} (renovation of older homes, under conditions)", "treatment": "Reduced", "parts": [ { "partId": "cy-vat-5" } ] },
+    { "id": "books", "name": "VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "cy-vat-3" } ], "productKind": "books" },
+    { "id": "newspapers", "name": "VAT {rate} (newspapers and magazines)", "treatment": "Reduced", "parts": [ { "partId": "cy-vat-3" } ], "productKind": "newspapers" },
+    { "id": "medical-aids", "name": "VAT {rate} (goods for people with disabilities)", "treatment": "Reduced", "parts": [ { "partId": "cy-vat-3" } ], "productKind": "medicalDevices" },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "zero-essentials", "name": "Zero rate (listed essential goods, for a limited time)", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-healthcare", "name": "Exempt (medical care)", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance" },
+    { "id": "exempt-residential-rent", "name": "Exempt (letting of homes)", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "cy-vat" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "vehicles", "name": "VAT {rate} (saloon cars, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cy-vat", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "entertainment", "name": "VAT {rate} (entertainment and hospitality, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cy-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "cy-tax", "amount": 15600, "currency": "EUR", "basis": "previous12Months", "text": "A business must register for VAT in Cyprus once its taxable turnover passes EUR 15,600 in the past 12 months, or is expected to within the next 30 days." }
+  ],
+  "sources": [
+    { "title": "European Commission, Cyprus SME rules (VAT rules for small enterprises)", "edition": "Read 2026-12-22", "url": "https://sme-vat-rules.ec.europa.eu/national-vat-rules/cyprus-sme-rules_en", "file": "CY/ec-sme-vat-rules-cyprus.txt" },
+    { "title": "PwC, Grant Thornton, Avalara, BDO and Sovos summaries (rates, returns, due dates, input VAT restrictions, temporary zero rate)", "edition": "Read 2026-12-25", "url": "https://taxsummaries.pwc.com/cyprus/corporate/other-taxes", "file": "CY/firm-summaries-2026.txt" },
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 132 and 135", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
+    { "title": "Directive 98/6/EC on consumer protection in the indication of the prices of products, art. 2(a)", "edition": "Read 2026-12-23", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31998L0006", "file": "GR/eurlex-directive-98-6-ec-price-indication.txt" }
+  ]
+}
