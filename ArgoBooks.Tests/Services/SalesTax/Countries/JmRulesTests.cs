@@ -62,6 +62,18 @@ public class JmRulesTests
         Assert.Equal("jm-gct-books", Rules.Codes.Single(c => c.ProductKind == "books").Parts.Single().PartId);
     }
 
+    [Fact(DisplayName = "JIS 2026/27 revenue measures: tourism GCT rises from 10% to the standard 15%, effective April 1, 2027")]
+    public void TourismRateChange()
+    {
+        TaxPartRule tourism = Rules.Part("jm-gct-tourism")!;
+
+        Assert.Equal(10m, tourism.PercentOn(new DateTime(2027, 3, 31)));
+        Assert.Equal(15m, tourism.PercentOn(new DateTime(2027, 4, 1)));
+        Assert.Equal(100.00m, Tax("jm-gct-tourism", 1000.00m, new DateTime(2027, 3, 31)));
+        Assert.Equal(150.00m, Tax("jm-gct-tourism", 1000.00m, new DateTime(2027, 4, 1)));
+        Assert.Equal(new DateTime(2027, 4, 1), Rules.ReviewBy);
+    }
+
     [Fact(DisplayName = "TAJ zero rated and exempt list, First Schedule: zero-rated and exports pay no tax")]
     public void ZeroRatedAndExport()
     {

@@ -2,10 +2,10 @@
   "formatVersion": 1,
   "country": "JM",
   "name": "Jamaica",
-  "revision": 1,
+  "revision": 2,
   "currency": "JMD",
-  "checkedOn": "2026-12-21",
-  "reviewBy": "2027-12-21",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-04-01",
   "pricesIncludeTax": true,
   "agencies": [
     {
@@ -29,7 +29,7 @@
       "aliases": [ "General Consumption Tax" ]
     },
     { "id": "jm-gct-telephone", "name": "GCT (telephone)", "agencyId": "jm-taj", "rates": [ { "from": "2012-06-01", "percent": 25 } ] },
-    { "id": "jm-gct-tourism", "name": "GCT (tourism)", "agencyId": "jm-taj", "rates": [ { "from": "2012-06-01", "percent": 10 } ] },
+    { "id": "jm-gct-tourism", "name": "GCT (tourism)", "agencyId": "jm-taj", "rates": [ { "from": "2012-06-01", "percent": 10 }, { "from": "2027-04-01", "percent": 15 } ] },
     { "id": "jm-gct-books", "name": "GCT (books)", "agencyId": "jm-taj", "rates": [ { "from": "2012-06-01", "percent": 2 } ] }
   ],
   "codes": [
@@ -71,6 +71,8 @@
     { "title": "TAJ Quick Guide to GCT (2012 edition)", "edition": "2012", "url": "https://www.jamaicatax.gov.jm/documents/10181/531656/Quick+Guide+to+GCT.pdf/dab736a9-a5ea-4591-99f4-99c7f75495c1", "file": "JM/quick-guide-2012.pdf" },
     { "title": "TAJ Advanced GCT", "edition": "Updated July 2020", "url": "https://www.jamaicatax.gov.jm/documents/10194/24445204/GCT+_ADVANCED_GCT_Document_%28amended%29_032021.pdf/d9bd3526-b29a-a617-5528-27063fddb678", "file": "JM/advanced-gct.pdf" },
     { "title": "TAJ List of Zero Rated and Exempt Items per the GCT Act", "edition": "12/2020", "url": "https://www.jamaicatax.gov.jm/documents/10194/24445204/GCT_Zero_Rated_and_Exempt_Items_122020_2022.pdf/60eec7d3-a449-a1b3-88ac-6c5d3a7d6cd3", "file": "JM/zero-exempt.pdf" },
-    { "title": "TAJ GCT Form 4A", "edition": "Amended 2025-06-03", "url": "https://www.jamaicatax.gov.jm/documents/10194/18006/GCT+Form+4A+amended+03.06.2025+%28002%29.pdf/b2428c2a-346f-6eeb-0b18-550ec5b60d72", "file": "JM/form4a-2025.pdf" }
+    { "title": "TAJ GCT Form 4A", "edition": "Amended 2025-06-03", "url": "https://www.jamaicatax.gov.jm/documents/10194/18006/GCT+Form+4A+amended+03.06.2025+%28002%29.pdf/b2428c2a-346f-6eeb-0b18-550ec5b60d72", "file": "JM/form4a-2025.pdf" },
+    { "title": "JIS, Gov't Projects $29.4B From New Revenue Measures In Fiscal Year 2026/27 (Minister of Finance: GCT on specified tourism activities increased to 15 per cent, effective April 1, 2027)", "edition": "2026-02-13, read 2026-12-25", "url": "https://jis.gov.jm/govt-projects-29-4b-from-new-revenue-measures-in-fiscal-year-2026-27/", "file": "JM/jis-revenue-measures-2026-27.html" },
+    { "title": "Jamaica Gleaner, Airbnb and short-term rentals to face GCT from April 2027 (House passes the General Consumption Tax (Amendment of Schedules) Order, 2026; tourism GCT 10% to 15% effective April 1, 2027)", "edition": "2026-04-30, read 2026-12-25", "url": "https://jamaica-gleaner.com/article/news/20260430/airbnb-and-short-term-rentals-face-gct-april-2027", "file": "JM/gleaner-2026-04-30-gct-order-april-2027.html" }
   ]
 }
