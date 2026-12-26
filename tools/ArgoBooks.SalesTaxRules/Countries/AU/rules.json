@@ -21,7 +21,7 @@
         { "frequency": "Yearly", "rule": "endOfMonth", "months": 4 }
       ],
       "filingMethods": [ "regular" ],
-      "movesOffWeekends": true
+      "weekend": "after"
     }
   ],
   "parts": [

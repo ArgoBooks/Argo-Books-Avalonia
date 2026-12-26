@@ -20,7 +20,7 @@
         { "frequency": "Yearly", "rule": "daysAfterEnd", "months": 0, "days": 25 }
       ],
       "filingMethods": [ "regular", "simplified" ],
-      "movesOffWeekends": true
+      "weekend": "after"
     }
   ],
   "parts": [

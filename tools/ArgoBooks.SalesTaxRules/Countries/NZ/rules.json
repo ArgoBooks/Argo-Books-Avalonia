@@ -21,7 +21,7 @@
         { "frequency": "HalfYearly", "rule": "dayOfMonth", "months": 1, "day": 28, "exceptions": [ { "periodEndMonth": 11, "months": 2, "day": 15 }, { "periodEndMonth": 3, "months": 2, "day": 7 } ] }
       ],
       "filingMethods": [ "regular" ],
-      "movesOffWeekends": true
+      "weekend": "after"
     }
   ],
   "parts": [

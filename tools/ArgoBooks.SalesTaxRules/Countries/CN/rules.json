@@ -19,7 +19,7 @@
         { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 15 }
       ],
       "filingMethods": [ "regular", "small-scale" ],
-      "movesOffWeekends": true,
+      "weekend": "after",
       "dueDateMoves": [
         { "from": "2026-01-15", "to": "2026-01-20" },
         { "from": "2026-02-15", "to": "2026-02-24" },
