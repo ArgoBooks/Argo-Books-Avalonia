@@ -21,6 +21,8 @@ public class TaxSystemsTests
     [InlineData("Australia", TaxSystem.GST)]
     [InlineData("India", TaxSystem.GST)]
     [InlineData("Japan", TaxSystem.JCT)]
+    [InlineData("Malaysia", TaxSystem.Tax)]
+    [InlineData("Singapore", TaxSystem.GST)]
     [InlineData("Atlantis", TaxSystem.Tax)]
     [InlineData("", TaxSystem.Tax)]
     [InlineData(null, TaxSystem.Tax)]

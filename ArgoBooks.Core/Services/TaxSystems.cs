@@ -25,10 +25,13 @@ public static class TaxSystems
         or "CHINA" or "TAIWAN" or "ICELAND" => TaxSystem.VAT,
 
         "CANADA" => TaxSystem.GstHst,
-        "INDIA" or "SINGAPORE" or "MALAYSIA" or "AUSTRALIA" or "NEW ZEALAND"
+        "INDIA" or "SINGAPORE" or "AUSTRALIA" or "NEW ZEALAND"
         or "PAKISTAN" => TaxSystem.GST,
         "JAPAN" => TaxSystem.JCT,
         "UNITED STATES" or "PUERTO RICO" => TaxSystem.SalesTax,
+
+        // Malaysia charges a sales tax on goods and a service tax on services, so the plain label fits both.
+        "MALAYSIA" => TaxSystem.Tax,
 
         _ => TaxSystem.Tax
     };
