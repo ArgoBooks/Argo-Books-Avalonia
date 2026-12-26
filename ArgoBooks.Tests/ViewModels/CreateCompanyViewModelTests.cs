@@ -173,6 +173,7 @@ public class CreateCompanyViewModelTests
         _viewModel.CompanyName = "Test Company";
         _viewModel.Country = "United States";
         _viewModel.ProvinceState = "TX";
+        _viewModel.BusinessType = "Sole Proprietorship";
 
         Assert.True(_viewModel.IsStep1Valid);
     }
@@ -183,6 +184,7 @@ public class CreateCompanyViewModelTests
     {
         _viewModel.CompanyName = "Test Company";
         _viewModel.Country = "Canada";
+        _viewModel.BusinessType = "Sole Proprietorship";
 
         Assert.True(_viewModel.IsProvinceRequired);
         Assert.False(_viewModel.IsStep1Valid);
@@ -197,6 +199,7 @@ public class CreateCompanyViewModelTests
     {
         _viewModel.CompanyName = "Test Company";
         _viewModel.Country = "United States";
+        _viewModel.BusinessType = "Sole Proprietorship";
 
         Assert.True(_viewModel.IsProvinceRequired);
         Assert.False(_viewModel.IsStep1Valid);
@@ -210,6 +213,17 @@ public class CreateCompanyViewModelTests
     {
         _viewModel.CompanyName = "";
         _viewModel.Country = "United States";
+
+        Assert.False(_viewModel.IsStep1Valid);
+    }
+
+    [Fact]
+    public void IsStep1Valid_NeedsABusinessType()
+    {
+        _viewModel.CompanyName = "Test Company";
+        _viewModel.Country = "United States";
+        _viewModel.ProvinceState = "TX";
+        _viewModel.BusinessType = null;
 
         Assert.False(_viewModel.IsStep1Valid);
     }
@@ -381,6 +395,7 @@ public class CreateCompanyViewModelTests
         _viewModel.CompanyName = " Formex ";
         _viewModel.Country = "United States";
         _viewModel.ProvinceState = "TX";
+        _viewModel.BusinessType = "Sole Proprietorship";
         CompanyCreatedEventArgs? created = null;
         _viewModel.CompanyCreated += (_, args) => created = args;
 
@@ -396,6 +411,7 @@ public class CreateCompanyViewModelTests
         _viewModel.CompanyName = "Formex";
         _viewModel.Country = "United States";
         _viewModel.ProvinceState = "TX";
+        _viewModel.BusinessType = "Sole Proprietorship";
         _viewModel.SelectedBusinessTypeOption = _viewModel.BusinessTypeOptions.First(o => o.Value == ArgoBooks.Core.Models.CompanyInfo.SoleProprietorship);
         CompanyCreatedEventArgs? created = null;
         _viewModel.CompanyCreated += (_, args) => created = args;
@@ -429,6 +445,7 @@ public class CreateCompanyViewModelTests
         var wizard = new CreateCompanyViewModel(SalesTaxTestRules.Service("CA"));
         wizard.CompanyName = "Maple Works";
         wizard.Country = country;
+        wizard.BusinessType = "Sole Proprietorship";
         wizard.ProvinceState = province;
         confirm?.Invoke(wizard);
         CompanyCreatedEventArgs? created = null;

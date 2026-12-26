@@ -76,10 +76,13 @@
                         <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,16,Auto,16,Auto,16,Auto,16,Auto,16,Auto,16,Auto">
                             <!-- Business Type -->
                             <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6">
-                                <TextBlock Text="{loc:Loc 'Business Type'}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{loc:Loc 'Business Type'}"
+                                               FontSize="13"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource ErrorBrush}" Text=" *" />
+                                </StackPanel>
                                 <ComboBox ItemsSource="{Binding BusinessTypeOptions}"
                                           SelectedItem="{Binding SelectedBusinessTypeOption}"
                                           DisplayMemberBinding="{Binding Label}"

@@ -85,6 +85,12 @@ public partial class CreateCompanyViewModel : ViewModelBase
             BusinessType = value.Value;
     }
 
+    partial void OnBusinessTypeChanged(string? value)
+    {
+        OnPropertyChanged(nameof(IsStep1Valid));
+        OnPropertyChanged(nameof(CanCreate));
+    }
+
     [ObservableProperty]
     private string _selectedCurrency = "CAD - Canadian Dollar ($)";
 
@@ -204,6 +210,7 @@ public partial class CreateCompanyViewModel : ViewModelBase
     #region Validation
 
     public bool IsStep1Valid => !string.IsNullOrWhiteSpace(CompanyName) && !string.IsNullOrWhiteSpace(Country)
+                                && !string.IsNullOrWhiteSpace(BusinessType)
                                 && (!IsProvinceRequired || !string.IsNullOrWhiteSpace(ProvinceState));
 
     // Applies the same strength rules as Settings > Security, so a company file cannot be

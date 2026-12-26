@@ -284,7 +284,7 @@ public class EditCompanyModalViewModelTests
     [Fact]
     public void CanSave_WhenCompanyNameAndCountrySet_ReturnsTrue()
     {
-        _viewModel.Open("Test Company", country: "US", provinceState: "TX");
+        _viewModel.Open("Test Company", businessType: "Corporation", country: "US", provinceState: "TX");
 
         Assert.True(_viewModel.CanSave);
     }
@@ -305,11 +305,19 @@ public class EditCompanyModalViewModelTests
         Assert.False(_viewModel.CanSave);
     }
 
+    [Fact]
+    public void CanSave_NeedsABusinessType()
+    {
+        _viewModel.Open("Test Company", country: "US", provinceState: "TX");
+
+        Assert.False(_viewModel.CanSave);
+    }
+
     // A Canadian company's province decides how much of the tax on its purchases it claims back.
     [Fact]
     public void CanSave_CanadaNeedsAProvince()
     {
-        _viewModel.Open("Test Company", country: "Canada");
+        _viewModel.Open("Test Company", businessType: "Sole Proprietorship", country: "Canada");
 
         Assert.True(_viewModel.IsProvinceRequired);
         Assert.False(_viewModel.CanSave);
@@ -322,7 +330,7 @@ public class EditCompanyModalViewModelTests
     [Fact]
     public void CanSave_UnitedStatesNeedsAState()
     {
-        _viewModel.Open("Test Company", country: "United States");
+        _viewModel.Open("Test Company", businessType: "Sole Proprietorship", country: "United States");
 
         Assert.True(_viewModel.IsProvinceRequired);
         Assert.False(_viewModel.CanSave);
@@ -341,7 +349,7 @@ public class EditCompanyModalViewModelTests
     [Fact]
     public void HasChanges_WhenOpenedWithAnOpeningBalance_ReturnsFalse()
     {
-        _viewModel.Open("Test Company", openingBalance: Opening);
+        _viewModel.Open("Test Company", businessType: "Sole Proprietorship", openingBalance: Opening);
 
         Assert.Equal("5000.00", _viewModel.OpeningBalanceText);
         Assert.Contains("start of Mar 1, 2026", _viewModel.OpeningBalanceLabel);
@@ -351,7 +359,7 @@ public class EditCompanyModalViewModelTests
     [Fact]
     public void HasChanges_WhenTheOpeningBalanceChanges_ReturnsTrue()
     {
-        _viewModel.Open("Test Company", openingBalance: Opening);
+        _viewModel.Open("Test Company", businessType: "Sole Proprietorship", openingBalance: Opening);
         _viewModel.OpeningBalanceText = "5100";
 
         Assert.True(_viewModel.HasChanges);
@@ -360,7 +368,7 @@ public class EditCompanyModalViewModelTests
     [Fact]
     public void ASavedOpeningBalance_ShowsAsOneLine_UntilChangeIsChosen()
     {
-        _viewModel.Open("Test Company", openingBalance: Opening);
+        _viewModel.Open("Test Company", businessType: "Sole Proprietorship", openingBalance: Opening);
 
         Assert.False(_viewModel.IsEditingOpeningBalance);
         Assert.Contains("5,000.00", _viewModel.OpeningBalanceSummary);
@@ -374,7 +382,7 @@ public class EditCompanyModalViewModelTests
     [Fact]
     public void WithoutAnOpeningBalance_TheLineSaysNotSet()
     {
-        _viewModel.Open("Test Company");
+        _viewModel.Open("Test Company", businessType: "Sole Proprietorship");
 
         Assert.Equal("Not set", _viewModel.OpeningBalanceSummary);
         Assert.Equal("Set", _viewModel.OpeningBalanceActionText);
@@ -386,7 +394,7 @@ public class EditCompanyModalViewModelTests
     {
         CompanyEditedEventArgs? saved = null;
         _viewModel.CompanySaved += (_, e) => saved = e;
-        _viewModel.Open("Test Company", country: "Canada", provinceState: "ON", currencyCode: "USD", openingBalance: Opening);
+        _viewModel.Open("Test Company", businessType: "Sole Proprietorship", country: "Canada", provinceState: "ON", currencyCode: "USD", openingBalance: Opening);
         _viewModel.CompanyName = "Renamed Company";
 
         await _viewModel.SaveCommand.ExecuteAsync(null);
@@ -399,7 +407,7 @@ public class EditCompanyModalViewModelTests
     {
         CompanyEditedEventArgs? saved = null;
         _viewModel.CompanySaved += (_, e) => saved = e;
-        _viewModel.Open("Test Company", country: "Canada", provinceState: "ON", currencyCode: "USD", openingBalance: Opening);
+        _viewModel.Open("Test Company", businessType: "Sole Proprietorship", country: "Canada", provinceState: "ON", currencyCode: "USD", openingBalance: Opening);
         _viewModel.OpeningBalanceText = "6000";
 
         await _viewModel.SaveCommand.ExecuteAsync(null);
@@ -412,7 +420,7 @@ public class EditCompanyModalViewModelTests
     {
         CompanyEditedEventArgs? saved = null;
         _viewModel.CompanySaved += (_, e) => saved = e;
-        _viewModel.Open("Test Company", country: "Canada", provinceState: "ON", currencyCode: "CAD", openingBalance: Opening);
+        _viewModel.Open("Test Company", businessType: "Sole Proprietorship", country: "Canada", provinceState: "ON", currencyCode: "CAD", openingBalance: Opening);
 
         _viewModel.OpeningBalanceText = "";
         Assert.True(_viewModel.HasChanges);
@@ -435,7 +443,7 @@ public class EditCompanyModalViewModelTests
     private static EditCompanyModalViewModel OpenedInOntario(TaxRegistration[] registrations, string[]? filed = null)
     {
         var modal = new EditCompanyModalViewModel(SalesTaxTestRules.Service("CA"));
-        modal.Open("Maple Works", country: "Canada", provinceState: "ON", currencyCode: "CAD",
+        modal.Open("Maple Works", businessType: "Sole Proprietorship", country: "Canada", provinceState: "ON", currencyCode: "CAD",
             registrations: registrations, filedRegistrationIds: filed ?? []);
         return modal;
     }
@@ -563,7 +571,7 @@ public class EditCompanyModalViewModelTests
     {
         var modal = new EditCompanyModalViewModel(SalesTaxTestRules.Service("CA", "US"));
         var texas = new TaxRegistration { Id = "tx", Country = "US", AgencyId = "us-tx", Frequency = SalesTaxFrequency.Monthly };
-        modal.Open("Maple Works", country: "Canada", provinceState: "ON", currencyCode: "CAD",
+        modal.Open("Maple Works", businessType: "Sole Proprietorship", country: "Canada", provinceState: "ON", currencyCode: "CAD",
             registrations: [Cra(), texas], filedRegistrationIds: []);
         CompanyEditedEventArgs? saved = null;
         modal.CompanySaved += (_, e) => saved = e;

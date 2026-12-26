@@ -287,6 +287,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     /// Whether the form is valid for saving.
     /// </summary>
     public bool CanSave => !string.IsNullOrWhiteSpace(CompanyName) && !string.IsNullOrWhiteSpace(Country)
+                           && !string.IsNullOrWhiteSpace(BusinessType)
                            && (!IsProvinceRequired || !string.IsNullOrWhiteSpace(ProvinceState));
 
     /// <summary>Whether the country needs a province or state: Canada's decides the claim on purchases, and a country whose rules tax by state needs it for every sale.</summary>
@@ -1021,6 +1022,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         if (!_showingBusinessTypes && SelectedBusinessTypeOption?.Value != value)
             ShowBusinessTypes();
         ShowFinancialYear();
+        OnPropertyChanged(nameof(CanSave));
         OnPropertyChanged(nameof(HasChanges));
     }
     partial void OnOpeningBalanceTextChanged(string value) => OnPropertyChanged(nameof(HasChanges));

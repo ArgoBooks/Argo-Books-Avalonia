@@ -226,10 +226,10 @@
                             <!-- Business type and industry (side by side) -->
                             <Grid ColumnDefinitions="*,16,*">
                                 <StackPanel Grid.Column="0" Spacing="6">
-                                    <TextBlock Text="{loc:Loc 'Business Type'}"
-                                               FontSize="13"
-                                               FontWeight="Medium"
-                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" Text="{loc:Loc 'Business Type'}" />
+                                        <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource ErrorBrush}" Text=" *" />
+                                    </StackPanel>
                                     <ComboBox ItemsSource="{Binding BusinessTypeOptions}"
                                               SelectedItem="{Binding SelectedBusinessTypeOption}"
                                               DisplayMemberBinding="{Binding Label}"
