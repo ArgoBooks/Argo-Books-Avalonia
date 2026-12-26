@@ -86,7 +86,7 @@ public class EsRulesTests
         Assert.Equal("EUR", Rules.Currency);
         // TRLGDCU art. 20.1.c: "el precio final completo, incluidos los impuestos".
         Assert.True(Rules.PricesIncludeTax);
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         // RDL 43/2026 starts the annual return regime on 2027-01-01, the next announced change.
         Assert.Equal(new DateTime(2027, 1, 1), Rules.ReviewBy);
         Assert.NotEmpty(Rules.Sources);
@@ -142,7 +142,7 @@ public class EsRulesTests
     [InlineData("land", "exempt-land")]
     public void ProductKinds(string kind, string codeId)
     {
-        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.ProductKind == kind);
+        TaxCodeRule code = Assert.Single(Rules.Codes, c => c.ProductKind == kind && c.Region == null);
         Assert.Equal(codeId, code.Id);
     }
 
@@ -336,25 +336,25 @@ public class EsRulesTests
     [Fact(DisplayName = "Frequencies: quarterly by default (RIVA art. 71.3), monthly, and yearly from 2027 (LIVA art. 163 duotricies)")]
     public void Frequencies()
     {
-        TaxAgencyRule agency = Assert.Single(Rules.Agencies);
+        TaxAgencyRule agency = Rules.Agency(Aeat)!;
 
-        Assert.Equal(Aeat, agency.Id);
+        Assert.Null(agency.Region);
         Assert.Equal(SalesTaxFrequency.Quarterly, agency.DefaultFrequency);
         Assert.Equal(
             new[] { SalesTaxFrequency.Monthly, SalesTaxFrequency.Quarterly, SalesTaxFrequency.Yearly }.Order(),
             agency.Frequencies.Order());
     }
 
-    [Theory(DisplayName = "Due dates: RIVA art. 71.4 and Manual IVA 2026 Plazos de presentación")]
+    [Theory(DisplayName = "Due dates: RIVA art. 71.4 and Manual IVA 2026 Plazos de presentación, a Sunday moving to Monday (Ley 39/2015 art. 30.5)")]
     [InlineData(SalesTaxFrequency.Quarterly, "2027-03-31", "2027-04-20")]
     [InlineData(SalesTaxFrequency.Quarterly, "2027-06-30", "2027-07-20")]
     [InlineData(SalesTaxFrequency.Quarterly, "2027-09-30", "2027-10-20")]
-    [InlineData(SalesTaxFrequency.Quarterly, "2027-12-31", "2028-01-30")]
-    [InlineData(SalesTaxFrequency.Monthly, "2027-01-31", "2027-02-28")]
+    [InlineData(SalesTaxFrequency.Quarterly, "2027-12-31", "2028-01-31")]
+    [InlineData(SalesTaxFrequency.Monthly, "2027-01-31", "2027-03-01")]
     [InlineData(SalesTaxFrequency.Monthly, "2027-02-28", "2027-03-30")]
     [InlineData(SalesTaxFrequency.Monthly, "2027-05-31", "2027-06-30")]
-    [InlineData(SalesTaxFrequency.Monthly, "2027-12-31", "2028-01-30")]
-    [InlineData(SalesTaxFrequency.Yearly, "2027-12-31", "2028-01-30")]
+    [InlineData(SalesTaxFrequency.Monthly, "2027-12-31", "2028-01-31")]
+    [InlineData(SalesTaxFrequency.Yearly, "2027-12-31", "2028-01-31")]
     public void DueDates(SalesTaxFrequency frequency, string periodEnd, string due)
     {
         Assert.Equal(DateTime.Parse(due, CultureInfo.InvariantCulture), Due(frequency, DateTime.Parse(periodEnd, CultureInfo.InvariantCulture)));
@@ -421,7 +421,7 @@ public class EsRulesTests
         Assert.Equal(new DateTime(1993, 1, 1), rate.From);
         Assert.False(method.IsDefault);
         Assert.False(method.ClaimsCapitalPurchases);
-        Assert.Contains(methodId, Assert.Single(Rules.Agencies).FilingMethods);
+        Assert.Contains(methodId, Rules.Agency(Aeat)!.FilingMethods);
     }
 
     [Fact(DisplayName = "Equivalence surcharge retailer: Manual IVA 2026 p.171 and p.290 (9), buys 24,000 + IVA 5,040 + RE 1,248, claims nothing and owes nothing")]
@@ -725,5 +725,181 @@ public class EsRulesTests
     public void ValidatorPasses()
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
+    }
+
+    private const string Atc = "es-atc";
+
+    private static CompanyData CanaryCompany(string province = "Las Palmas", string methodId = "regular")
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Spain";
+        data.Settings.Company.ProvinceState = province;
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+        {
+            Id = Guid.NewGuid().ToString("N"), Country = "ES", AgencyId = Atc, FilingMethodId = methodId, IsHome = true
+        });
+        return data;
+    }
+
+    [Theory(DisplayName = "IGIC rates: TR IGIC arts. 32 to 37, 0 / 1 / 3 / 5 / 7 / 9.5 / 15 / 20")]
+    [InlineData("igic-zero", 0)]
+    [InlineData("igic-specific", 1)]
+    [InlineData("igic-super-reduced", 3)]
+    [InlineData("igic-reduced", 5)]
+    [InlineData("igic-standard", 7)]
+    [InlineData("igic-increased-low", 9.5)]
+    [InlineData("igic-increased", 15)]
+    [InlineData("igic-special", 20)]
+    public void IgicRates(string codeId, decimal percent)
+    {
+        Assert.Equal(percent, Percent(codeId, SaleDate));
+        Assert.Equal("Canarias", Rules.Code(codeId)!.Region);
+        Assert.All(Rules.Code(codeId)!.Parts, p => Assert.Equal(Atc, Rules.Part(p.PartId)!.AgencyId));
+    }
+
+    [Fact(DisplayName = "IGIC by hand: TR IGIC art. 32, 249.99 x 7% = 17.4993, rounds to 17.50")]
+    public void IgicStandard_ByHand()
+    {
+        Assert.Equal(17.50m, Parts("igic-standard", 249.99m).Single().Amount);
+    }
+
+    [Fact(DisplayName = "IGIC 1% and 5% start on 2026-01-01 (Ley 9/2025 of Canarias)")]
+    public void IgicNewRates_From2026()
+    {
+        Assert.Null(Rules.Part("es-igic-specific")!.PercentOn(new DateTime(2025, 12, 31)));
+        Assert.Equal(1m, Rules.Part("es-igic-specific")!.PercentOn(new DateTime(2026, 1, 1)));
+        Assert.Equal(5m, Rules.Part("es-igic-reduced")!.PercentOn(new DateTime(2026, 1, 1)));
+    }
+
+    [Theory(DisplayName = "Canary sale in the islands takes IGIC, not IVA (LIVA art. 3.Dos.1, TR IGIC art. 32)")]
+    [InlineData("Las Palmas")]
+    [InlineData("Santa Cruz de Tenerife")]
+    [InlineData("Canarias")]
+    public void Canary_LocalSale_TakesIgic(string province)
+    {
+        CompanyData data = CanaryCompany(province);
+        string customer = AddCustomer(data, "Spain", "Santa Cruz de Tenerife");
+        TaxCodeChooser chooser = Chooser(data);
+
+        TaxChoice goods = chooser.ForSale(new SaleContext(SaleDate, customer, null, false));
+        TaxChoice service = chooser.ForSale(new SaleContext(SaleDate, customer, null, true));
+
+        Assert.Equal("ES:igic-standard", goods.CodeId);
+        Assert.Equal(Atc, goods.OwedToAgencyId);
+        Assert.False(goods.Unregistered);
+        Assert.Equal("ES:igic-standard", service.CodeId);
+    }
+
+    [Theory(DisplayName = "Canary product kinds: TR IGIC art. 33 (medicines, books 0%) and art. 34 (food, clothing 3%)")]
+    [InlineData("groceries", "ES:igic-food", 3)]
+    [InlineData("medicine", "ES:igic-medicine", 0)]
+    [InlineData("books", "ES:igic-books", 0)]
+    [InlineData("childrensClothing", "ES:igic-clothing", 3)]
+    [InlineData("restaurantMeals", "ES:igic-standard", 7)]
+    public void Canary_ProductKinds(string kind, string codeId, decimal percent)
+    {
+        CompanyData data = CanaryCompany();
+        data.Products.Add(new Product { Id = "prd-1", Name = "Item", TaxKind = kind });
+        string customer = AddCustomer(data, "Spain", "Las Palmas");
+
+        TaxChoice choice = Chooser(data).ForSale(new SaleContext(SaleDate, customer, "prd-1", false));
+
+        Assert.Equal(codeId, choice.CodeId);
+        Assert.Equal(percent, Percent(codeId[3..], SaleDate));
+    }
+
+    [Fact(DisplayName = "Canary purchase from an island supplier takes IGIC; from the mainland it is outside both taxes")]
+    public void Canary_Purchases()
+    {
+        CompanyData data = CanaryCompany();
+        string local = AddSupplier(data, "Spain", "Las Palmas");
+        string mainland = AddSupplier(data, "Spain", "Madrid");
+        TaxCodeChooser chooser = Chooser(data);
+
+        Assert.Equal("ES:igic-standard", chooser.ForPurchase(new PurchaseContext(SaleDate, local, null, null, false)).CodeId);
+        Assert.Equal("ES:none", chooser.ForPurchase(new PurchaseContext(SaleDate, mainland, null, null, false)).CodeId);
+    }
+
+    [Fact(DisplayName = "Canary business buying services from abroad is not charged Spanish IVA reverse charge (LIVA art. 3.Dos.1)")]
+    public void Canary_ImportedServices_NoIva()
+    {
+        CompanyData data = CanaryCompany();
+        string supplier = AddSupplier(data, "United States", "California");
+
+        Assert.NotEqual("ES:reverse-charge", Chooser(data).ForPurchase(new PurchaseContext(SaleDate, supplier, null, null, true)).CodeId);
+    }
+
+    [Fact(DisplayName = "A new Canary company is suggested the Agencia Tributaria Canaria, quarterly")]
+    public void Canary_Suggestion()
+    {
+        TaxRegistration reg = Assert.Single(RegistrationSuggestions.For("Spain", "Santa Cruz de Tenerife", SalesTaxTestRules.Service("ES")));
+
+        Assert.Equal(Atc, reg.AgencyId);
+        Assert.Equal(SalesTaxFrequency.Quarterly, reg.Frequency);
+    }
+
+    [Theory(DisplayName = "Modelo 420 due dates: 20 April, July and October, 31 January, a weekend moving to Monday (ATC)")]
+    [InlineData("2027-03-31", "2027-04-20")]
+    [InlineData("2027-06-30", "2027-07-20")]
+    [InlineData("2027-09-30", "2027-10-20")]
+    [InlineData("2026-12-31", "2027-02-01")]
+    [InlineData("2027-12-31", "2028-01-31")]
+    public void Canary_DueDates(string periodEnd, string due)
+    {
+        Assert.Equal(DateTime.Parse(due, CultureInfo.InvariantCulture),
+            SalesTaxDueDates.For(Rules, Atc, DateTime.Parse(periodEnd, CultureInfo.InvariantCulture), SalesTaxFrequency.Quarterly));
+    }
+
+    [Fact(DisplayName = "REPEP: TR IGIC art. 89, EUR 30,000 up to 2026 and EUR 50,000 from 2027; sales owe no IGIC")]
+    public void Canary_Repep()
+    {
+        FilingMethodRule method = Rules.FilingMethods.Single(m => m.Id == "repep");
+        Assert.Equal(FilingMethodKind.PercentOfSales, method.Kind);
+        Assert.Contains("30,000", method.Rates[0].Name);
+        Assert.Contains("50,000", method.Rates[1].Name);
+        Assert.Equal(new DateTime(2027, 1, 1), method.Rates[1].From);
+        Assert.Equal(TaxTreatment.Exempt, Rules.Code("igic-small-business")!.Treatment);
+
+        CompanyData data = CanaryCompany(methodId: "repep");
+        string customer = AddCustomer(data, "Spain", "Las Palmas");
+        Assert.Equal("ES:igic-small-business", Chooser(data).ForSale(new SaleContext(SaleDate, customer, null, false)).CodeId);
+    }
+
+    [Theory(DisplayName = "Ceuta and Melilla: no IVA (LIVA art. 3.Dos.1); IPSI is not modelled, so the owner sets the rates")]
+    [InlineData("Ceuta")]
+    [InlineData("Melilla")]
+    public void CeutaMelilla_NoIva(string city)
+    {
+        SalesTaxRulesService service = SalesTaxTestRules.Service("ES");
+        TaxRegistration reg = Assert.Single(RegistrationSuggestions.For("Spain", city, service));
+        Assert.Equal(TaxCodeCatalog.CustomPrefix + "ES", reg.AgencyId);
+
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Spain";
+        data.Settings.Company.ProvinceState = city;
+        data.Settings.Company.SalesTaxRegistrations.Add(reg);
+        Assert.Equal(city, RegistrationSuggestions.UncheckedRegion(data.Settings.Company, service));
+
+        string customer = AddCustomer(data, "Spain", city);
+        TaxChoice choice = Chooser(data).ForSale(new SaleContext(SaleDate, customer, null, false));
+        Assert.NotEqual("ES:standard", choice.CodeId);
+    }
+
+    [Fact(DisplayName = "Annual regime: three payments on account are taken off the annual return (RIVA art. 61 octodecies.4)")]
+    public void AnnualRegime_PaymentsOnAccount()
+    {
+        SalesTaxRulesService service = SalesTaxTestRules.Service("ES");
+        TaxRegistration reg = SalesTaxSchemesTests.Registration("ES", Aeat, "regular", string.Empty);
+        reg.Frequency = SalesTaxFrequency.Yearly;
+        reg.Advances = [new SalesTaxAdvance { Year = 2027, Amount = 900m }];
+        CompanyData data = SalesTaxSchemesTests.Company("Spain", "Madrid", "EUR", reg);
+        SalesTaxSchemesTests.Sale(data, service, "ES:standard", 10000m, new DateTime(2027, 5, 10), "EUR");
+
+        var year = new SalesTaxPeriods.Period(new DateTime(2027, 1, 1), new DateTime(2027, 12, 31), new DateTime(2028, 1, 31));
+        RegistrationAmounts amounts = SalesTaxReturns.For(data, reg, year, rules: service);
+
+        // 10,000 x 21% = 2,100, less 3 x 300 paid on account = 1,200.
+        Assert.Equal(900m, amounts.Advance);
+        Assert.Equal(1200m, amounts.Owed);
     }
 }

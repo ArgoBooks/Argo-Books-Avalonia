@@ -69,6 +69,12 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         }
 
         bool sameBloc = homeFile?.MemberOf is { } bloc && rules.MemberOf(destination.Country) == bloc;
+        // Within a bloc only a number that can be the member's VAT number makes the customer a business, since that is what zero-rates the sale.
+        if (sameBloc && toBusiness && !VatNumbers.CouldBeFrom(rules.For(destination.Country)?.Country ?? destination.Country, customer!.TaxNumber))
+        {
+            toBusiness = false;
+        }
+
         ForeignSellerRule? foreign = rules.ForeignSellersIn(destination.Country, homeFile?.MemberOf);
 
         // A business buying digital services is supplied where it is under the general rule, so it gets that rule's reverse charge.
@@ -157,6 +163,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
         if (ctx.IsService && !SameCountry(place.Country, home.Country) && RegisteredIn(home.Country)
             && homeFile?.PlaceOfSupply.ImportedServicesCode is { } imported
+            && homeFile.Code(imported) is { } importedRule && CountryWide(homeFile, importedRule, home.Region)
             && catalog.Resolve(CodeId(homeFile, imported), ctx.Date) is { } importedCode)
         {
             return Chosen(importedCode, home);
@@ -398,7 +405,15 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
     private IEnumerable<TaxCodeRule> InRegionOrCountry(SalesTaxRules file, SupplyPlace place, Func<TaxCodeRule, bool> match) =>
         file.Codes.Where(c => match(c) && SameRegion(c.Region, place.Region) && Within(file, c, place))
-            .Concat(file.Codes.Where(c => match(c) && c.Region == null && Within(file, c, place)));
+            .Concat(file.Codes.Where(c => match(c) && c.Region == null && Within(file, c, place) && CountryWide(file, c, place.Region)));
+
+    // A territory outside the main one, such as the Canary Islands, has its own tax, so the country's taxed codes never reach it.
+    internal static bool CountryWide(SalesTaxRules file, TaxCodeRule code, string? region) =>
+        code.Parts.Count == 0 || !InOtherTerritory(file, region);
+
+    /// <summary>Whether the region is in one of the file's territories apart from the main one, and those territories charge a tax of their own.</summary>
+    internal static bool InOtherTerritory(SalesTaxRules file, string? region) =>
+        file.PlaceOfSupply.TerritoriesTaxedApart && file.PlaceOfSupply.Territories is { Count: > 0 } territories && Territory(territories, region) != -1;
 
     // The business's own region exists only in its own country, so every place in another country is another region.
     private bool Within(SalesTaxRules file, TaxCodeRule code, SupplyPlace place)

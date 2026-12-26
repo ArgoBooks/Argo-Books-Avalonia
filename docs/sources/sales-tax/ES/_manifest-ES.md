@@ -61,3 +61,12 @@ Read 2026-12-21. Every file is in this folder. HTML pages were saved as fetched 
 - Equivalence surcharge retailer: charges IVA to customers without the surcharge, does not file or pay it, and deducts nothing (LIVA art. 154.Dos and Tres; Manual IVA 2026 p.171 "no estarán obligados a consignar estas cuotas repercutidas en una autoliquidación ni a ingresar el impuesto. Tampoco pueden deducir el IVA soportado"); still self-assesses reverse-charge purchases (art. 154.Uno second paragraph; Manual p.172, modelo 309).
 - REAGP farmer: no liquidation, charging or payment of IVA on the regime's activities (LIVA art. 129.Uno), no deduction (art. 130.Uno), keeps the flat compensation charged to the buyer (art. 130.Dos, Tres, Cinco); Manual p.291 "15.000 euros más el 12% de compensación: 16.800 euros".
 - Both regimes from 1 January 1993: LIVA disposición final tercera "La presente Ley entrará en vigor el día 1 de enero de 1993".
+
+## Canary Islands (IGIC), added 2026-12-25
+- BOC-j-2025-90249-igic-texto-refundido.pdf / .txt: Decreto Legislativo 1/2025, texto refundido IGIC y AIEM, consolidated by the BOE, última modificación 07 de abril de 2026. Art. 32 to 37 rates (0, 1, 3, 5, 7, 9.5, 15, 20), art. 89 REPEP EUR 50,000 from 1 January 2027 (EUR 30,000 before). https://www.boe.es/buscar/pdf/2025/BOC-j-2025-90249-consolidado.pdf
+- atc-modelo-420.txt: Agencia Tributaria Canaria, Modelo 420 quarterly return and filing windows. Read 2026-12-25. https://www3.gobiernodecanarias.org/tributos/atc/w/modelo-420
+- igic-rate-history-2020.txt: Ley 19/2019 (7% general rate from 1 January 2020) and Ley 9/2025 (1% and 5% rates from 2026), firm summaries. Read 2026-12-25.
+
+## Ceuta and Melilla (IPSI)
+- IPSI rates are set by each city's fiscal ordinance (BOCCE, BOME). No official copy of the 2026 ordinances could be fetched on 2026-12-25 and the firm summaries disagree (3% or 4% on services in Ceuta), so the IPSI is not modelled.
+- BOE-A-2015-10565-ley-39-2015.html / -art30.txt: Ley 39/2015 art. 30. Saturdays, Sundays and holidays are inhábiles (30.2), and a deadline whose last day is inhábil moves to the first working day after (30.5). Read 2026-12-25. https://www.boe.es/buscar/act.php?id=BOE-A-2015-10565

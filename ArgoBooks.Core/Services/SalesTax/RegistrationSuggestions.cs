@@ -24,7 +24,8 @@ public static class RegistrationSuggestions
         string? home = RegionCodes.Normalize(country, region);
         // A home company's own sales are in its own region, so a code for other regions says nothing about its agencies; a services-only default leaves out taxes on goods.
         TaxCodeRule? code = file.Codes.FirstOrDefault(c => c.IsDefault && c.ForSales && c.Within != TaxCodeRule.OtherRegion && c.Supply != TaxCodeRule.Services && Same(c.Region, home))
-                            ?? file.Codes.FirstOrDefault(c => c.IsDefault && c.ForSales && c.Within != TaxCodeRule.OtherRegion && c.Supply != TaxCodeRule.Services && c.Region == null);
+                            ?? file.Codes.FirstOrDefault(c => c.IsDefault && c.ForSales && c.Within != TaxCodeRule.OtherRegion && c.Supply != TaxCodeRule.Services && c.Region == null
+                                                              && TaxCodeChooser.CountryWide(file, c, home));
 
         List<string> agencyIds = code?.Parts
             .Select(p => file.Part(p.PartId))
@@ -38,7 +39,7 @@ public static class RegistrationSuggestions
         }
 
         // A region with a sales tax the file holds no agency for files with the owner's own agency, as a country Argo Books hasn't checked does.
-        if (agencyIds.Count == 0 && NeedsRegion(file) && IsUnchecked(file, RegionCodes.Known(country, region)))
+        if (agencyIds.Count == 0 && ByRegion(file, home) && IsUnchecked(file, RegionCodes.Known(country, region)))
         {
             return [Home(file.Country, TaxCodeCatalog.CustomPrefix + file.Country, SalesTaxFrequency.Quarterly, 1, "regular")];
         }
@@ -68,10 +69,13 @@ public static class RegistrationSuggestions
 
     /// <summary>The company's region when its country's rules need one and hold no agency for it though it has a sales tax, such as Nevada, so its own sales are the owner's to check; otherwise null.</summary>
     public static string? UncheckedRegion(CompanyInfo company, SalesTaxRulesService rules) =>
-        rules.For(company.Country) is { } file && NeedsRegion(file) && RegionCodes.Known(company.Country, company.ProvinceState) is { } region
+        rules.For(company.Country) is { } file && RegionCodes.Known(company.Country, company.ProvinceState) is { } region && ByRegion(file, region)
         && IsUnchecked(file, region)
             ? region
             : null;
+
+    // A territory with its own tax, such as Ceuta, has its sales taxed by region even where the rest of the country is not.
+    private static bool ByRegion(SalesTaxRules file, string? region) => NeedsRegion(file) || TaxCodeChooser.InOtherTerritory(file, region);
 
     /// <summary>Whether the region has a sales tax but the file holds no agency of its own for it.</summary>
     public static bool IsUnchecked(SalesTaxRules file, string? region) =>

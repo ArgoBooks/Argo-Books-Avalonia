@@ -37,9 +37,19 @@ public static class RegionCodes
         {
             "CA" => CanadianProvince(trimmed) ?? trimmed,
             "US" => UsStates.CodeOf(trimmed) ?? trimmed,
+            "ES" => SpanishTerritory(trimmed) ?? trimmed,
             _ => trimmed
         };
     }
+
+    // The Canary Islands' two provinces share one tax, so both match the rules file's one region for the islands.
+    private static string? SpanishTerritory(string value) =>
+        CanaryIslands.Contains(WithoutAccents(value)) ? "Canarias" : null;
+
+    private static readonly HashSet<string> CanaryIslands = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Canarias", "Islas Canarias", "Canary Islands", "Las Palmas", "Santa Cruz de Tenerife"
+    };
 
     /// <summary>The code of the Canadian province or US state the region names, or elsewhere the region trimmed; null when it is blank or names no province or state.</summary>
     public static string? Known(string? country, string? region)

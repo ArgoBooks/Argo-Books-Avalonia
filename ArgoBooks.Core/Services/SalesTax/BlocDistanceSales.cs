@@ -96,11 +96,6 @@ internal static class BlocDistanceSales
         SupplyPlace home)
     {
         Customer? customer = customerId is { } id ? data.GetCustomer(id) : null;
-        if (!string.IsNullOrWhiteSpace(customer?.TaxNumber))
-        {
-            return null;
-        }
-
         SupplyPlace? place = PlaceOf(customer?.Address, home, rules) ?? sale?.SupplyPlace;
         if (place == null || string.Equals(place.Country, home.Country, StringComparison.OrdinalIgnoreCase) || rules.MemberOf(place.Country) != member)
         {
@@ -108,6 +103,11 @@ internal static class BlocDistanceSales
         }
 
         string country = rules.For(place.Country)?.Country ?? place.Country.ToUpperInvariant();
+        if (VatNumbers.CouldBeFrom(country, customer?.TaxNumber))
+        {
+            return null;
+        }
+
         ForeignSellerRule? foreign = rules.ForeignSellersIn(place.Country, member);
 
         // A sale with no lines can't say what it sold, so it counts as goods.

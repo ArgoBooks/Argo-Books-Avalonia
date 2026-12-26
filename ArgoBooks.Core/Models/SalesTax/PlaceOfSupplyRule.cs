@@ -43,6 +43,11 @@ public class PlaceOfSupplyRule
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<CoveredArea>? CoveredAreas { get; set; }
 
+    /// <summary>True when the territories other than the main one charge a tax of their own, such as the Canary Islands' IGIC, so the country's taxed codes never apply there.</summary>
+    [JsonPropertyName("territoriesTaxedApart")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool TerritoriesTaxedApart { get; set; }
+
     [JsonPropertyName("importedServicesCode")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ImportedServicesCode { get; set; }

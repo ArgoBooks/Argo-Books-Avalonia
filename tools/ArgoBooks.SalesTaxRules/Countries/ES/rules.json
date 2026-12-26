@@ -3,9 +3,9 @@
   "country": "ES",
   "name": "Spain",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
-  "checkedOn": "2026-12-21",
+  "checkedOn": "2026-12-25",
   "reviewBy": "2027-01-01",
   "pricesIncludeTax": true,
   "agencies": [
@@ -16,11 +16,28 @@
       "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
       "defaultFrequency": "Quarterly",
       "due": [
-        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 30, "exceptions": [ { "periodEndMonth": 1, "months": 1, "day": 31 } ] },
-        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 20, "exceptions": [ { "periodEndMonth": 12, "months": 1, "day": 30 } ] },
-        { "frequency": "Yearly", "rule": "dayOfMonth", "months": 1, "day": 30 }
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 30, "exceptions": [ { "periodEndMonth": 1, "months": 1, "day": 31 } ], "nextWorkingDay": true },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 20, "exceptions": [ { "periodEndMonth": 12, "months": 1, "day": 30 } ], "nextWorkingDay": true },
+        { "frequency": "Yearly", "rule": "dayOfMonth", "months": 1, "day": 30, "nextWorkingDay": true }
       ],
-      "filingMethods": [ "regular", "equivalence-surcharge", "farm-flat-rate" ]
+      "filingMethods": [ "regular", "equivalence-surcharge", "farm-flat-rate" ],
+      "advance": {
+        "name": "Payments on account (annual regime)",
+        "text": "On the annual regime the Agencia Tributaria debits three payments on account on 20 April, 20 July and 20 October, each a quarter of last year's annual result. Enter their total for the year and the January return takes it off.",
+        "frequencies": [ "Yearly" ]
+      }
+    },
+    {
+      "id": "es-atc",
+      "name": "Agencia Tributaria Canaria",
+      "region": "Canarias",
+      "currency": "EUR",
+      "frequencies": [ "Quarterly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 20, "exceptions": [ { "periodEndMonth": 12, "months": 1, "day": 31 } ], "nextWorkingDay": true }
+      ],
+      "filingMethods": [ "regular", "repep" ]
     }
   ],
   "parts": [
@@ -125,6 +142,14 @@
       ],
       "aliases": [ "VAT" ]
     },
+    { "id": "es-igic", "name": "IGIC", "agencyId": "es-atc", "rates": [ { "from": "2020-01-01", "percent": 7 } ] },
+    { "id": "es-igic-zero", "name": "IGIC", "agencyId": "es-atc", "rates": [ { "from": "2020-01-01", "percent": 0 } ] },
+    { "id": "es-igic-specific", "name": "IGIC", "agencyId": "es-atc", "rates": [ { "from": "2026-01-01", "percent": 1 } ] },
+    { "id": "es-igic-super-reduced", "name": "IGIC", "agencyId": "es-atc", "rates": [ { "from": "2020-01-01", "percent": 3 } ] },
+    { "id": "es-igic-reduced", "name": "IGIC", "agencyId": "es-atc", "rates": [ { "from": "2026-01-01", "percent": 5 } ] },
+    { "id": "es-igic-increased-low", "name": "IGIC", "agencyId": "es-atc", "rates": [ { "from": "2020-01-01", "percent": 9.5 } ] },
+    { "id": "es-igic-increased", "name": "IGIC", "agencyId": "es-atc", "rates": [ { "from": "2020-01-01", "percent": 15 } ] },
+    { "id": "es-igic-special", "name": "IGIC", "agencyId": "es-atc", "rates": [ { "from": "2020-01-01", "percent": 20 } ] },
     { "id": "es-re", "name": "Recargo de equivalencia", "agencyId": "es-aeat", "rates": [ { "from": "2012-09-01", "percent": 5.2 } ], "claimableShare": 0, "aliases": [ "RE" ] },
     { "id": "es-re-reduced", "name": "Recargo de equivalencia", "agencyId": "es-aeat", "rates": [ { "from": "2012-09-01", "percent": 1.4 } ], "claimableShare": 0, "aliases": [ "RE" ] },
     { "id": "es-re-super-reduced", "name": "Recargo de equivalencia", "agencyId": "es-aeat", "rates": [ { "from": "2012-09-01", "percent": 0.5 } ], "claimableShare": 0, "aliases": [ "RE" ] },
@@ -201,7 +226,23 @@
     { "id": "meals", "name": "IVA {rate} (meals)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-reduced" } ], "purchaseKind": "meals", "forSales": false },
     { "id": "travel", "name": "IVA {rate} (travel)", "treatment": "Reduced", "parts": [ { "partId": "es-iva-reduced" } ], "purchaseKind": "travel", "forSales": false },
     { "id": "reagp-agriculture", "name": "REAGP compensation {rate} (farm and forest produce)", "treatment": "Standard", "parts": [ { "partId": "es-reagp-agriculture" } ] },
-    { "id": "reagp-livestock", "name": "REAGP compensation {rate} (livestock and fishing)", "treatment": "Standard", "parts": [ { "partId": "es-reagp-livestock" } ] }
+    { "id": "reagp-livestock", "name": "REAGP compensation {rate} (livestock and fishing)", "treatment": "Standard", "parts": [ { "partId": "es-reagp-livestock" } ] },
+    { "id": "igic-standard", "name": "IGIC {rate}", "treatment": "Standard", "parts": [ { "partId": "es-igic" } ], "region": "Canarias", "isDefault": true },
+    { "id": "igic-zero", "name": "IGIC {rate} (tipo cero)", "treatment": "ZeroRated", "parts": [ { "partId": "es-igic-zero" } ], "region": "Canarias" },
+    { "id": "igic-specific", "name": "IGIC {rate} (petroleum products and gas)", "treatment": "Reduced", "parts": [ { "partId": "es-igic-specific" } ], "region": "Canarias" },
+    { "id": "igic-super-reduced", "name": "IGIC {rate}", "treatment": "Reduced", "parts": [ { "partId": "es-igic-super-reduced" } ], "region": "Canarias" },
+    { "id": "igic-reduced", "name": "IGIC {rate} (soft drinks with added sugar)", "treatment": "Reduced", "parts": [ { "partId": "es-igic-reduced" } ], "region": "Canarias" },
+    { "id": "igic-increased-low", "name": "IGIC {rate} (vehicles, boats and aircraft)", "treatment": "Standard", "parts": [ { "partId": "es-igic-increased-low" } ], "region": "Canarias" },
+    { "id": "igic-increased", "name": "IGIC {rate}", "treatment": "Standard", "parts": [ { "partId": "es-igic-increased" } ], "region": "Canarias" },
+    { "id": "igic-special", "name": "IGIC {rate} (tobacco)", "treatment": "Standard", "parts": [ { "partId": "es-igic-special" } ], "region": "Canarias" },
+    { "id": "igic-food", "name": "IGIC {rate} (food)", "treatment": "Reduced", "parts": [ { "partId": "es-igic-super-reduced" } ], "region": "Canarias", "productKind": "groceries" },
+    { "id": "igic-medicine", "name": "IGIC {rate} (medicines)", "treatment": "ZeroRated", "parts": [ { "partId": "es-igic-zero" } ], "region": "Canarias", "productKind": "medicine" },
+    { "id": "igic-books", "name": "IGIC {rate} (books)", "treatment": "ZeroRated", "parts": [ { "partId": "es-igic-zero" } ], "region": "Canarias", "productKind": "books" },
+    { "id": "igic-newspapers", "name": "IGIC {rate} (newspapers and magazines)", "treatment": "ZeroRated", "parts": [ { "partId": "es-igic-zero" } ], "region": "Canarias", "productKind": "newspapers" },
+    { "id": "igic-medical-devices", "name": "IGIC {rate} (medical devices)", "treatment": "Reduced", "parts": [ { "partId": "es-igic-super-reduced" } ], "region": "Canarias", "productKind": "medicalDevices" },
+    { "id": "igic-passenger-transport", "name": "IGIC {rate} (land passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "es-igic-super-reduced" } ], "region": "Canarias", "productKind": "passengerTransport" },
+    { "id": "igic-clothing", "name": "IGIC {rate} (clothing)", "treatment": "Reduced", "parts": [ { "partId": "es-igic-super-reduced" } ], "region": "Canarias", "productKind": "childrensClothing" },
+    { "id": "igic-small-business", "name": "Small business scheme (REPEP), no IGIC", "treatment": "Exempt", "forPurchases": false, "region": "Canarias" }
   ],
   "placeOfSupply": {
     "goods": "customer",
@@ -210,7 +251,8 @@
     "exportCode": "export",
     "businessServicesAbroadCode": "reverse-charge-sale",
     "importedServicesCode": "reverse-charge",
-    "territories": [ ["Canarias", "Islas Canarias", "Canary Islands", "Las Palmas", "Santa Cruz de Tenerife"], ["Ceuta"], ["Melilla"] ]
+    "territories": [ ["Canarias", "Islas Canarias", "Canary Islands", "Las Palmas", "Santa Cruz de Tenerife"], ["Ceuta"], ["Melilla"] ],
+    "territoriesTaxedApart": true
   },
   "foreignSellers": {
     "goodsToConsumers": "owed",
@@ -232,12 +274,27 @@
       "kind": "PercentOfSales",
       "base": "tax",
       "rates": [ { "option": "farmer", "name": "Farmer, livestock farmer or fisher on the REAGP", "from": "1993-01-01", "percent": 0 } ]
+    },
+    {
+      "id": "repep",
+      "name": "Small business scheme (REPEP, no IGIC charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "igic-small-business",
+      "rates": [
+        { "option": "repep", "name": "Sales in the Canary Islands up to EUR 30,000 last year", "from": "2020-01-01", "percent": 0 },
+        { "option": "repep", "name": "Sales in the Canary Islands up to EUR 50,000 last year", "from": "2027-01-01", "percent": 0 }
+      ]
     }
   ],
   "thresholds": [
     { "agencyId": "es-aeat", "amount": 0, "currency": "EUR", "basis": "calendarYear", "text": "Spain has no sales threshold: a business registers with the Agencia Tributaria before its first sale that owes Spanish IVA." }
   ],
   "sources": [
+    { "title": "Decreto Legislativo 1/2025, texto refundido del IGIC y el AIEM (consolidated): arts. 32 to 41 rates, art. 89 REPEP", "edition": "Updated 2026-04-07", "url": "https://www.boe.es/buscar/pdf/2025/BOC-j-2025-90249-consolidado.pdf", "file": "ES/BOC-j-2025-90249-igic-texto-refundido.pdf" },
+    { "title": "Agencia Tributaria Canaria, Modelo 420 (quarterly IGIC return and filing windows)", "edition": "Read 2026-12-25", "url": "https://www3.gobiernodecanarias.org/tributos/atc/w/modelo-420", "file": "ES/atc-modelo-420.txt" },
+    { "title": "Ley 19/2019 and Ley 9/2025 of Canarias (IGIC 7% from 2020, 1% and 5% from 2026), firm summaries", "edition": "Read 2026-12-25", "url": "https://periscopiofiscalylegal.pwc.es/modificaciones-fiscales-implementadas-por-la-ley-de-presupuestos-generales-de-canarias-para-2026/amp/", "file": "ES/igic-rate-history-2020.txt" },
+    { "title": "Ley 39/2015, art. 30 (a deadline on a Saturday, Sunday or holiday moves to the next working day)", "edition": "Read 2026-12-25", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2015-10565", "file": "ES/BOE-A-2015-10565-ley-39-2015-art30.txt" },
     { "title": "Ley 37/1992 del Impuesto sobre el Valor Añadido (consolidated)", "edition": "Updated 2026-11-25", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740", "file": "ES/liva-consolidado.html" },
     { "title": "Real Decreto 1624/1992, Reglamento del IVA (consolidated)", "edition": "Updated 2026-11-25", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1992-28925", "file": "ES/riva-consolidado.html" },
     { "title": "Real Decreto-ley 20/2012 (rates from 1 September 2012)", "edition": "Updated 2022-12-28", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2012-9364", "file": "ES/BOE-A-2012-9364.html" },

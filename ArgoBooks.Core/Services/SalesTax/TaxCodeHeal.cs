@@ -249,7 +249,7 @@ public static class TaxCodeHeal
         private string HomeAgency()
         {
             TaxCodeRule? code = _file?.Codes.FirstOrDefault(c => IsHomeDefault(c) && SameRegion(c.Region, _region))
-                                ?? _file?.Codes.FirstOrDefault(c => IsHomeDefault(c) && c.Region == null);
+                                ?? _file?.Codes.FirstOrDefault(c => IsHomeDefault(c) && c.Region == null && TaxCodeChooser.CountryWide(_file!, c, _region));
             return code != null && _file!.Part(code.Parts[0].PartId) is { } part
                 ? TaxCodeCatalog.AgencyOf(part, _region)
                 : TaxCodeCatalog.CustomPrefix + _country;
@@ -404,7 +404,7 @@ public static class TaxCodeHeal
                     c.Treatment is TaxTreatment.Standard or TaxTreatment.Reduced && c.Parts.Count > 0 && c.Within != TaxCodeRule.OtherRegion
                     && c.ProductKind == null && c.PurchaseKind == null && c.Supply == null && (job.Purchase ? c.ForPurchases : c.ForSales));
                 IEnumerable<TaxCodeRule> ordered = usable.Where(c => SameRegion(c.Region, _region)).OrderByDescending(c => c.IsDefault)
-                    .Concat(usable.Where(c => c.Region == null).OrderByDescending(c => c.IsDefault));
+                    .Concat(usable.Where(c => c.Region == null && TaxCodeChooser.CountryWide(_file, c, _region)).OrderByDescending(c => c.IsDefault));
                 foreach (TaxCodeRule code in ordered)
                 {
                     if (_catalog.Resolve($"{_file.Country}:{code.Id}", job.Date) is { } resolved)

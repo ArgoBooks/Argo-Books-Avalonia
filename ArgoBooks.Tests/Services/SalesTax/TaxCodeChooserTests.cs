@@ -900,6 +900,17 @@ public class TaxCodeChooserTests
         Assert.Equal("de-fa", choice.OwedToAgencyId);
     }
 
+    [Theory(DisplayName = "VAT Directive art. 138(1)(b): a tax number that cannot be the member's VAT number leaves the sale taxed as one to a consumer")]
+    [InlineData("n/a")]
+    [InlineData("DE123456789")]
+    public void Sale_GermanGoodsToAFrenchCustomerWithoutAVatNumber_TakeGermanVat(string taxNumber)
+    {
+        CompanyData data = Company("Germany", null, Registration("DE", "de-fa"));
+        string customer = AddCustomer(data, "France", "", taxNumber);
+
+        Assert.Equal("DE:standard", SaleWith(Europe, data, customer, false).CodeId);
+    }
+
     private static string AddDigitalProduct(CompanyData data)
     {
         data.Products.Add(new Product { Id = "prd-ebook", Name = "E-book", ItemType = "Service", TaxKind = "digitalServices" });
