@@ -34,7 +34,7 @@ APP_GROUP_STEPS = (
     "at developer.apple.com go to Certificates, Identifiers & Profiles, Identifiers, choose App Groups in the menu "
     f"at the top right, add {APP_GROUP}, then open each of {APP_ID}, {APP_ID}.widgets and {APP_ID}.share, "
     f"choose Configure next to App Groups, tick {APP_GROUP} and save. Then run the release again "
-    "(ArgoBooks.Mobile.iOS/Store/app_store/README.md)."
+    "(ArgoBooks.Mobile.iOS/Store/app_store/README.txt)."
 )
 
 
@@ -114,7 +114,7 @@ def check_app_record():
     if not any(app["attributes"].get("bundleId") == APP_ID for app in found.get("data", [])):
         fail("No app in App Store Connect",
              f"Create the Argo Books app in App Store Connect with bundle id {APP_ID} before the first upload "
-             "(ArgoBooks.Mobile.iOS/Store/app_store/README.md).")
+             "(ArgoBooks.Mobile.iOS/Store/app_store/README.txt).")
 
 
 def ensure_bundle_id(identifier, name):

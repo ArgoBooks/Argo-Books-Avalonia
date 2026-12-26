@@ -91,3 +91,36 @@ The bundle is `com.argorobots.argobooks-Signed.aab` in that folder. Debug builds
 ## Store listing
 
 The icon, the listing text and the answers for Play Console's App content forms are in `ArgoBooks.Mobile/Store/google_play/`; its `README.txt` says where each goes and which pictures are still to be made.
+
+# Releasing the iPhone app
+
+The iPhone app is built, signed and sent to TestFlight by `.github/workflows/release-ios.yml` (**Release iPhone app** on the Actions tab). It ships under the Android app's version and the same `mobile-v` tags, so one tag releases the same version on both phones.
+
+## Releasing a version
+
+1. Set the version and push the tag exactly as for Android above. The iPhone build reads `ApplicationDisplayVersion` from `ArgoBooks.Mobile/ArgoBooks.Mobile.csproj` too.
+2. Wait for **Release iPhone app** to finish, about 30 minutes. With `IOS_UPLOAD` set to `true` the build goes to App Store Connect, and shows under **TestFlight** about half an hour later.
+3. Install it through TestFlight on an iPhone and check it.
+4. To ship it, open the version page in App Store Connect, pick that build, and choose **Add for Review**. Apple usually answers within a day or two.
+
+**Run workflow** on the Actions tab builds the app unsigned from any branch, without sending it anywhere, to check that it compiles. The app appears under **Artifacts** as `ios-app-unsigned`; it cannot be installed on a phone.
+
+## What the workflow does
+
+| Job | What it does |
+|---|---|
+| Tests | Checks the tag against the version, then runs `ArgoBooks.Mobile.Tests` |
+| Build the app | On GitHub's Xcode 27 Mac image: installs .NET as `ArgoBooks.Mobile.iOS/global.json` pins it and the iOS workload, picks the Xcode version the workload needs, builds the widgets and the share screen in Swift (`Native/build.sh`), then builds the app. For a tag with `IOS_UPLOAD` set to `true` it signs everything, makes the profiles (`Signing/provision.py`) and uploads to TestFlight |
+
+Apple needs every upload's build number to be higher than the last, so it is the workflow's run number, which rises with every run. The version shown on the App Store is `ApplicationDisplayVersion`.
+
+The Xcode 27 image is used because Apple asks for apps built with the iOS 27 SDK from April 2027, and only that image has it. The repository is public, so its minutes cost nothing.
+
+The App Store is never reached automatically: sending a build for review is always done in App Store Connect.
+
+## One-time setup
+
+1. **Do the App Store Connect steps** in `ArgoBooks.Mobile.iOS/Store/app_store/README.txt`: register the App Group and the three app ids, then create the app record.
+2. **The secrets.** These are already set: `IOS_DIST_P12` (the Apple Distribution certificate and its key, in base64), `IOS_DIST_P12_PASSWORD`, and the `APPLE_API_KEY_P8`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID` and `APPLE_TEAM_ID` the games use. The certificate comes from `Desktop\Keys and certificates` and expires on 28 November 2027; after renewing it, set `IOS_DIST_P12` and `IOS_DIST_P12_PASSWORD` again.
+3. **Switch on the upload.** Add the repository variable `IOS_UPLOAD` set to `true`, the same way as `PLAY_UPLOAD`. Delete it to stop the uploads.
+4. **The website file for links.** The website must serve `https://argorobots.com/.well-known/apple-app-site-association` (and the same on `www.argorobots.com`) so that `https://argorobots.com/app/...` links open the app. Its content is in the App Store README.

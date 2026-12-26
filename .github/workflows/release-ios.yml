@@ -44,6 +44,8 @@ jobs:
 
   build:
     name: Build the app
+    # The app reaches TestFlight from this job, so it waits for the tests.
+    needs: tests
     # Apple wants builds made with the iOS 27 SDK from April 2027, which only this image has; the repository is public, so its minutes cost nothing.
     runs-on: xcode-27
     timeout-minutes: 90
