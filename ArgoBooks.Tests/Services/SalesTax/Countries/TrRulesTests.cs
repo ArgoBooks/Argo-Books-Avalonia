@@ -183,13 +183,14 @@ public class TrRulesTests
         Assert.Equal(SalesTaxFrequency.Monthly, agency.DefaultFrequency);
     }
 
-    [Theory(DisplayName = "Returns due the 24th of the month after the period (VAT Law art. 41, GUT example March 2013 due 24 April)")]
-    [InlineData(SalesTaxFrequency.Monthly, "2027-01-31", "2027-02-24")]
-    [InlineData(SalesTaxFrequency.Monthly, "2027-03-31", "2027-04-24")]
-    [InlineData(SalesTaxFrequency.Monthly, "2027-12-31", "2028-01-24")]
-    [InlineData(SalesTaxFrequency.Quarterly, "2027-03-31", "2027-04-24")]
-    [InlineData(SalesTaxFrequency.Quarterly, "2027-06-30", "2027-07-24")]
-    [InlineData(SalesTaxFrequency.Quarterly, "2027-12-31", "2028-01-24")]
+    [Theory(DisplayName = "Returns due the 28th of the month after the period (VUK Sirküleri 149; EY 2026 calendar: March 2026 due 28 April)")]
+    [InlineData(SalesTaxFrequency.Monthly, "2026-03-31", "2026-04-28")]
+    [InlineData(SalesTaxFrequency.Monthly, "2027-01-31", "2027-02-28")]
+    [InlineData(SalesTaxFrequency.Monthly, "2027-03-31", "2027-04-28")]
+    [InlineData(SalesTaxFrequency.Monthly, "2027-12-31", "2028-01-28")]
+    [InlineData(SalesTaxFrequency.Quarterly, "2027-03-31", "2027-04-28")]
+    [InlineData(SalesTaxFrequency.Quarterly, "2027-06-30", "2027-07-28")]
+    [InlineData(SalesTaxFrequency.Quarterly, "2027-12-31", "2028-01-28")]
     public void DueDates(SalesTaxFrequency frequency, string periodEnd, string expected)
     {
         var end = DateTime.Parse(periodEnd, System.Globalization.CultureInfo.InvariantCulture);
@@ -214,7 +215,7 @@ public class TrRulesTests
     public void FileIsValid()
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
-        Assert.Equal(new DateTime(2026, 12, 21), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
         Assert.Equal(new DateTime(2027, 12, 21), Rules.ReviewBy);
         Assert.Null(Rules.MemberOf);
     }

@@ -24,3 +24,10 @@ All fetched 2026-12-22 from official sites. Saved files are data; text extracts 
 - Decision 2007/13033 art. 1 (GIB consolidated): 20% for everything not in a list; list (I) 1%; list (II) 10%. List (I) A: basic foods; (I) B item 8: newspapers and magazines (e-versions at the general rate); list (II): item 5 clothing, 14 books and school stationery, 15 private education, 17-18 medicines, 21 health services, 22 medical devices, 24 restaurant services, 25 hotel overnight stays.
 - Fiyat Etiketi Yönetmeliği art. 3(h): sales price means the price including all taxes; art. 5: labels show the all-taxes-included price.
 - No registration threshold: the law taxes every taxable supply within a business (art. 1); no turnover threshold appears in the law or the communique.
+
+## Added 2026-12-25
+
+| File | Title | Edition | URL |
+|---|---|---|---|
+| vuk-sirkuler-149-ecc.pdf (.txt) | Vergi Usul Kanunu Sirküleri 149 (VUK-149/2022-12): KDV returns due from 1 December 2022 are filed and paid by the end of the 28th of the following month, until a new determination. GİB's own copy (gib.gov.tr/node/166833/pdf) no longer loads, so this is ECC Denetim's circular 2022/89 with the full text of Sirküler 149 attached | 22/12/2022 | https://tr.andersen.com/tr/images/pdf/2022-89-kdv-beyannamelerının-bıldırım-sürelerı-uzatıldı.pdf |
+| ey-vergi-takvimi-2026.txt | EY Türkiye tax calendar 2026: monthly KDV filed and paid on the 28th | Read 2026-12-25 | https://www.ey.com/tr_tr/services/tax/vergi-takvimi |
