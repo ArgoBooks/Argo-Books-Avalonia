@@ -8,6 +8,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Invoices;
 
@@ -20,7 +21,7 @@ public sealed class NewInvoiceLine
 
     public required ICommand Command { get; init; }
 
-    public string Title => Edit.Description.Length > 0 ? Edit.Description : "Item";
+    public string Title => Edit.Description.Length > 0 ? Edit.Description : "Item".Translate();
 
     public string Detail => InvoiceLook.QuantityText(Edit.Quantity, null, Edit.UnitPrice, Currency);
 
@@ -59,7 +60,7 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
         _dirty = false;
     }
 
-    public string Title => _editId is null ? "New invoice" : "Edit invoice";
+    public string Title => _editId is null ? "New invoice".Translate() : "Edit invoice".Translate();
 
     public ObservableCollection<NewInvoiceLine> Lines { get; } = [];
 
@@ -130,7 +131,7 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
                 return string.Empty;
             var contact = customer.Email ?? customer.Phone;
             if (customer.IsNew)
-                return contact is null ? "New customer" : "New customer \u00B7 " + contact;
+                return contact is null ? "New customer".Translate() : "New customer \u00B7 {0}".TranslateFormat(contact);
             return contact ?? customer.Existing?.CompanyName ?? string.Empty;
         }
     }
@@ -151,27 +152,27 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
 
     public bool Is60Days { get => TermsDays == 60; set => SetTerms(60, value); }
 
-    public string? SendNote => CanSend ? null : "Set up online payments on your computer to send invoices from your phone.";
+    public string? SendNote => CanSend ? null : "Set up online payments on your computer to send invoices from your phone.".Translate();
 
     public bool ShowAddress => CanSend && SendByEmail;
 
     public bool WillSend => CanSend && SendByEmail;
 
-    public string SaveText => WillSend ? "Save and send" : "Save as draft";
+    public string SaveText => WillSend ? "Save and send".Translate() : "Save as draft".Translate();
 
-    public static string CustomerLabel => "Customer" + Strings.RequiredMark;
+    public static string CustomerLabel => "Customer".Translate() + Strings.RequiredMark;
 
-    public static string ItemsLabel => "Items" + Strings.RequiredMark;
+    public static string ItemsLabel => "Items".Translate() + Strings.RequiredMark;
 
     /// <summary>Why the last press of Save didn't save, beside the button, from the same checks as the messages under each part.</summary>
     public string? SaveBlockedText => CustomerMessage ?? LinesMessage ?? DueMessage ?? EmailMessage ?? Message;
 
     /// <summary>What saving without sending means, since the computer takes payments only on an invoice that has gone out.</summary>
-    public string? DraftNote => WillSend || SaveBlockedText is not null ? null : "It's saved as a draft. Once it's sent from your computer, you can record payments on it.";
+    public string? DraftNote => WillSend || SaveBlockedText is not null ? null : "It's saved as a draft. Once it's sent from your computer, you can record payments on it.".Translate();
 
-    public string EstimateText => HasLines ? "About " + Money.Display(EstimatedTotal, currency: Currency) : "No items yet";
+    public string EstimateText => HasLines ? "About {0}".TranslateFormat(Money.Display(EstimatedTotal, currency: Currency)) : "No items yet".Translate();
 
-    public string EstimateNote => HasLines ? "Your computer works out the final tax." : "Add items to see the total.";
+    public string EstimateNote => HasLines ? "Your computer works out the final tax.".Translate() : "Add items to see the total.".Translate();
 
     public bool CanCreate => Books?.Supports(PhoneOpKinds.InvoiceCreate) == true;
 
@@ -269,7 +270,7 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
     [RelayCommand]
     private async Task PickIssueDateAsync()
     {
-        if (await _ui.PickDateAsync("Issue date", IssueDate) is not { } picked)
+        if (await _ui.PickDateAsync("Issue date".Translate(), IssueDate) is not { } picked)
             return;
         var terms = TermsDays;
         IssueDate = picked;
@@ -279,7 +280,7 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
     [RelayCommand]
     private async Task PickDueDateAsync()
     {
-        if (await _ui.PickDateAsync("Due date", DueDate) is { } picked)
+        if (await _ui.PickDateAsync("Due date".Translate(), DueDate) is { } picked)
         {
             _termsTouched = true;
             DueDate = picked;
@@ -311,7 +312,7 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
             {
                 _leaving = true;
                 _ui.CloseModal();
-                _ui.Toast(data.Send ? "Invoice saved. Your computer adds it and emails it next." : "Draft saved. You can record payments once it's sent from your computer.");
+                _ui.Toast(data.Send ? "Invoice saved. Your computer adds it and emails it next.".Translate() : "Draft saved. You can record payments once it's sent from your computer.".Translate());
             }
             else
             {
@@ -329,7 +330,7 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
     private async Task CloseAsync()
     {
         if (_dirty && !_leaving
-            && !await _ui.ConfirmAsync("Discard this invoice?", "What you've added so far won't be kept.", "Discard", destructive: true))
+            && !await _ui.ConfirmAsync("Discard this invoice?".Translate(), "What you've added so far won't be kept.".Translate(), "Discard".Translate(), destructive: true))
             return;
         _leaving = true;
         _ui.CloseModal();
@@ -346,16 +347,16 @@ public sealed partial class NewInvoiceViewModel : BooksViewModel, IBackAware
     /// <summary>Checks the form, sets the message under each part that needs something, and says whether it can be saved.</summary>
     public bool Validate()
     {
-        CustomerMessage = Customer is null ? "Choose a customer for this invoice." : null;
-        LinesMessage = Lines.Count == 0 ? "Add at least one item."
-            : Lines.All(l => l.Amount <= 0) ? "Add a price to at least one item."
+        CustomerMessage = Customer is null ? "Choose a customer for this invoice.".Translate() : null;
+        LinesMessage = Lines.Count == 0 ? "Add at least one item.".Translate()
+            : Lines.All(l => l.Amount <= 0) ? "Add a price to at least one item.".Translate()
             : null;
-        DueMessage = DueDate < IssueDate ? "Pick a due date on or after the issue date." : null;
+        DueMessage = DueDate < IssueDate ? "Pick a due date on or after the issue date.".Translate() : null;
         EmailMessage = !WillSend ? null
-            : string.IsNullOrWhiteSpace(SendTo) ? "Add an email address to send it to."
-            : !InvoiceLook.LooksLikeEmail(SendTo) ? "Check the email address. It needs an @ and a domain, like name@example.com."
+            : string.IsNullOrWhiteSpace(SendTo) ? "Add an email address to send it to.".Translate()
+            : !InvoiceLook.LooksLikeEmail(SendTo) ? "Check the email address. It needs an @ and a domain, like name@example.com.".Translate()
             : null;
-        Message = !CanCreate && Books is not null ? "Your computer needs a newer version of Argo Books to add invoices from your phone." : null;
+        Message = !CanCreate && Books is not null ? "Your computer needs a newer version of Argo Books to add invoices from your phone.".Translate() : null;
         return CustomerMessage is null && LinesMessage is null && DueMessage is null && EmailMessage is null && Message is null;
     }
 

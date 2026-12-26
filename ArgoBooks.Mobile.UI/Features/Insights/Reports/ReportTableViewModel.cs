@@ -5,6 +5,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Insights;
 
@@ -22,7 +23,7 @@ public sealed partial class ReportTableViewModel : InsightsViewModel
     {
         Kind = kind;
         _period = period ?? PeriodMemory.Load();
-        Title = kind == ReportKind.ProfitAndLoss ? "Profit and loss" : "Balance sheet";
+        Title = kind == ReportKind.ProfitAndLoss ? "Profit and loss".Translate() : "Balance sheet".Translate();
         Rebuild();
     }
 
@@ -99,7 +100,7 @@ public sealed partial class ReportTableViewModel : InsightsViewModel
             .Select(k => books.Figures.Reports.First(r => r.PeriodKey == k))
             .Select(r => new Choice(r.PeriodKey, InsightsFormat.PeriodName(r.PeriodKey), RangeFor(r)))
             .ToList();
-        if (await ChoiceSheet.PickAsync("Period", choices, Period) is { } picked && picked != Period)
+        if (await ChoiceSheet.PickAsync("Period".Translate(), choices, Period) is { } picked && picked != Period)
             ShowPeriod(picked);
     }
 
@@ -130,7 +131,7 @@ public sealed partial class ReportTableViewModel : InsightsViewModel
         RangeText = RangeFor(set);
         var company = CompanyCurrency;
         var currency = InsightsFormat.CurrencyFor(table.Currency, company);
-        CurrencyNote = currency == company ? null : $"Amounts are in {currency.Code} while an exchange rate is on its way to your computer.";
+        CurrencyNote = currency == company ? null : "Amounts are in {0} while an exchange rate is on its way to your computer.".TranslateFormat(currency.Code);
         Footnote = string.IsNullOrWhiteSpace(table.Footnote) ? null : table.Footnote;
         Sections = ReportLayout.Group(table);
 
@@ -139,14 +140,14 @@ public sealed partial class ReportTableViewModel : InsightsViewModel
         {
             var bottom = ReportLayout.GrandTotal(table);
             var loss = bottom?.Value < 0;
-            HeroLabel = (loss ? "Loss " : "Profit ") + InsightsFormat.PeriodPhrase(set.PeriodKey);
+            HeroLabel = loss ? "Loss {0}".TranslateFormat(InsightsFormat.PeriodPhrase(set.PeriodKey)) : "Profit {0}".TranslateFormat(InsightsFormat.PeriodPhrase(set.PeriodKey));
             HeroText = Hero(bottom, currency);
             Facts = keyTotals.Select(Fact).ToList();
         }
         else
         {
             var first = keyTotals.FirstOrDefault();
-            HeroLabel = first is null ? "Balance" : InsightsFormat.SentenceCase(first.Label);
+            HeroLabel = first is null ? "Balance".Translate() : InsightsFormat.SentenceCase(first.Label);
             HeroText = Hero(first, currency);
             Facts = keyTotals.Skip(1).Select(Fact).ToList();
         }
@@ -162,6 +163,6 @@ public sealed partial class ReportTableViewModel : InsightsViewModel
 
     private string RangeFor(SnapReportSet set) =>
         Kind == ReportKind.BalanceSheet
-            ? "As of " + InsightsFormat.DateWithYear(set.To)
+            ? "As of {0}".TranslateFormat(InsightsFormat.DateWithYear(set.To))
             : InsightsFormat.Range(set.From, set.To);
 }

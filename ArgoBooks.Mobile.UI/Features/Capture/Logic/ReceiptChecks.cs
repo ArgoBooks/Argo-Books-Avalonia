@@ -1,4 +1,5 @@
 using ArgoBooks.Mobile.UI.Features.Capture.Model;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Capture.Logic;
 
@@ -49,37 +50,37 @@ public static class ReceiptChecks
 
         if (read is not null && read.Supplier is not null && Untouched(CaptureField.Counterparty)
             && (read.SupplierConfidence ?? read.Confidence) < NameThreshold)
-            notes.Add(new(CaptureField.Counterparty, FieldMark.Check, "Check the name against the receipt."));
+            notes.Add(new(CaptureField.Counterparty, FieldMark.Check, "Check the name against the receipt.".Translate()));
 
         if (input.DateInFiledReturn)
             notes.Add(new(CaptureField.Date, FieldMark.Needed, Strings.DateInFiledReturn));
         else if (input.Date > input.Today)
-            notes.Add(new(CaptureField.Date, FieldMark.Check, "This date is in the future."));
+            notes.Add(new(CaptureField.Date, FieldMark.Check, "This date is in the future.".Translate()));
         else if (input.Date < input.Today.AddYears(-1))
-            notes.Add(new(CaptureField.Date, FieldMark.Check, "This is more than a year ago. Check the date."));
+            notes.Add(new(CaptureField.Date, FieldMark.Check, "This is more than a year ago. Check the date.".Translate()));
         else if (read is not null && Untouched(CaptureField.Date))
         {
             if (read.Date is null)
-                notes.Add(new(CaptureField.Date, FieldMark.Check, "The date wasn't clear. Check it against the receipt."));
+                notes.Add(new(CaptureField.Date, FieldMark.Check, "The date wasn't clear. Check it against the receipt.".Translate()));
             else if ((read.DateConfidence ?? read.Confidence) < MoneyThreshold)
-                notes.Add(new(CaptureField.Date, FieldMark.Check, "Check the date against the receipt."));
+                notes.Add(new(CaptureField.Date, FieldMark.Check, "Check the date against the receipt.".Translate()));
         }
 
         if (input.Total <= 0)
-            notes.Add(new(CaptureField.Total, FieldMark.Needed, "Add the total to save."));
+            notes.Add(new(CaptureField.Total, FieldMark.Needed, "Add the total to save.".Translate()));
         else if (read is not null && Untouched(CaptureField.Total) && Untouched(CaptureField.Tax) && !AddsUp(read, input.Total, input.Tax))
-            notes.Add(new(CaptureField.Total, FieldMark.Check, "The subtotal, tax and total don't add up. Check them against the receipt."));
+            notes.Add(new(CaptureField.Total, FieldMark.Check, "The subtotal, tax and total don't add up. Check them against the receipt.".Translate()));
         else if (read is not null && Untouched(CaptureField.Total) && (read.TotalConfidence ?? read.Confidence) < MoneyThreshold)
-            notes.Add(new(CaptureField.Total, FieldMark.Check, "Check the total against the receipt."));
+            notes.Add(new(CaptureField.Total, FieldMark.Check, "Check the total against the receipt.".Translate()));
 
         if (input.Tax >= input.Total && input.Total > 0)
-            notes.Add(new(CaptureField.Tax, FieldMark.Needed, "Make the tax less than the total."));
+            notes.Add(new(CaptureField.Tax, FieldMark.Needed, "Make the tax less than the total.".Translate()));
         else if (read is not null && input.Tax > 0 && Untouched(CaptureField.Tax) && (read.TaxConfidence ?? read.Confidence) < MoneyThreshold)
-            notes.Add(new(CaptureField.Tax, FieldMark.Check, "Check the tax against the receipt."));
+            notes.Add(new(CaptureField.Tax, FieldMark.Check, "Check the tax against the receipt.".Translate()));
 
         if (read is not null && input.ItemCount > 0 && Untouched(CaptureField.Items) && ItemsTarget(read, input.Total, input.Tax) is { } target
             && !Near(input.ItemsSum, target) && !Near(input.ItemsSum - (read.Discount ?? 0), target))
-            notes.Add(new(CaptureField.Items, FieldMark.Check, $"The items add up to {money(input.ItemsSum)}, not {money(target)}."));
+            notes.Add(new(CaptureField.Items, FieldMark.Check, "The items add up to {0}, not {1}.".TranslateFormat(money(input.ItemsSum), money(target))));
 
         return notes;
     }

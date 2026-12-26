@@ -1,17 +1,18 @@
 <m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:m="https://argorobots.com/mobile"
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
               x:Class="ArgoBooks.Mobile.UI.Features.Insights.PayrollPage"
               x:DataType="local:PayrollViewModel" RefreshCommand="{Binding RefreshCommand}"
-              Title="Payroll">
+              Title="{loc:Loc 'Payroll'}">
   <StackPanel Margin="16,4,16,0" Spacing="12">
     <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
               Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
-                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
-    <m:EmptyState Icon="{x:Static m:Icons.Payroll}" Title="No payroll yet"
-                  Message="Run payroll in Argo Books on your computer and your pay runs show up here."
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="{loc:Loc 'Your books are on their way'}"
+                  Message="{loc:Loc 'Keep Argo Books open on your computer for a moment.'}" Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Payroll}" Title="{loc:Loc 'No payroll yet'}"
+                  Message="{loc:Loc 'Run payroll in Argo Books on your computer and your pay runs show up here.'}"
                   Margin="0,64,0,0" IsVisible="{Binding ShowEmpty}" />
 
     <StackPanel Spacing="12" IsVisible="{Binding HasPayroll}">
@@ -21,11 +22,11 @@
           <m:MoneyText Classes="display" Amount="{Binding YearNet}" Format="Headline" />
           <Grid ColumnDefinitions="*,*" Margin="0,12,0,0">
             <StackPanel Spacing="2">
-              <TextBlock Classes="caption secondary" Text="Gross pay" />
+              <TextBlock Classes="caption secondary" Text="{loc:Loc 'Gross pay'}" />
               <m:MoneyText Classes="callout semibold" Amount="{Binding YearGross}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="2">
-              <TextBlock Classes="caption secondary" Text="Deductions" />
+              <TextBlock Classes="caption secondary" Text="{loc:Loc 'Deductions'}" />
               <m:MoneyText Classes="callout semibold" Amount="{Binding YearDeductions}" />
             </StackPanel>
           </Grid>
@@ -34,7 +35,7 @@
       </Border>
 
       <m:ListCard IsVisible="{Binding HasEmployees}">
-        <m:ListRow Title="Employees" Subtitle="{Binding EmployeesText}" Icon="{x:Static m:Icons.Group}" IconTint="2"
+        <m:ListRow Title="{loc:Loc 'Employees'}" Subtitle="{Binding EmployeesText}" Icon="{x:Static m:Icons.Group}" IconTint="2"
                    ShowChevron="True" Command="{Binding OpenEmployeesCommand}" />
       </m:ListCard>
 
@@ -69,15 +70,15 @@
                             </Grid>
                             <Grid ColumnDefinitions="*,*,*">
                               <StackPanel Spacing="1">
-                                <TextBlock Classes="caption secondary" Text="Gross" />
+                                <TextBlock Classes="caption secondary" Text="{loc:Loc 'Gross'}" />
                                 <m:MoneyText Classes="callout" Amount="{Binding Gross}" />
                               </StackPanel>
                               <StackPanel Grid.Column="1" Spacing="1">
-                                <TextBlock Classes="caption secondary" Text="Deductions" />
+                                <TextBlock Classes="caption secondary" Text="{loc:Loc 'Deductions'}" />
                                 <m:MoneyText Classes="callout" Amount="{Binding Deductions}" />
                               </StackPanel>
                               <StackPanel Grid.Column="2" Spacing="1">
-                                <TextBlock Classes="caption secondary" Text="Net pay" />
+                                <TextBlock Classes="caption secondary" Text="{loc:Loc 'Net pay'}" />
                                 <m:MoneyText Classes="callout semibold" Amount="{Binding Net}" />
                               </StackPanel>
                             </Grid>
@@ -95,7 +96,7 @@
 
       <DockPanel Margin="4,0,4,0">
         <PathIcon DockPanel.Dock="Left" Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Margin="0,0,6,0" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Top" />
-        <TextBlock Classes="caption tertiary" Text="Run and approve payroll on your computer." VerticalAlignment="Center" TextWrapping="Wrap" />
+        <TextBlock Classes="caption tertiary" Text="{loc:Loc 'Run and approve payroll on your computer.'}" VerticalAlignment="Center" TextWrapping="Wrap" />
       </DockPanel>
     </StackPanel>
   </StackPanel>

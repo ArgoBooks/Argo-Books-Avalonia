@@ -1,6 +1,7 @@
 using System.Globalization;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Shared.Sync.V2;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Insights;
 
@@ -16,22 +17,25 @@ public static class InsightsFormat
     /// <summary>"This month", "Last 12 months" and so on for a period key, for chips and sheet rows.</summary>
     public static string PeriodName(string key, string? fallback = null) => key switch
     {
-        SnapPeriodKeys.ThisMonth => "This month",
-        SnapPeriodKeys.LastMonth => "Last month",
-        SnapPeriodKeys.ThisQuarter => "This quarter",
-        SnapPeriodKeys.ThisYear => "This year",
-        SnapPeriodKeys.LastYear => "Last year",
-        SnapPeriodKeys.Last12Months => "Last 12 months",
+        SnapPeriodKeys.ThisMonth => "This month".Translate(),
+        SnapPeriodKeys.LastMonth => "Last month".Translate(),
+        SnapPeriodKeys.ThisQuarter => "This quarter".Translate(),
+        SnapPeriodKeys.ThisYear => "This year".Translate(),
+        SnapPeriodKeys.LastYear => "Last year".Translate(),
+        SnapPeriodKeys.Last12Months => "Last 12 months".Translate(),
         _ => SentenceCase(string.IsNullOrWhiteSpace(fallback) ? key : fallback)
     };
 
     /// <summary>The period inside a sentence: "Spending this month", "Sales in the last 12 months".</summary>
     public static string PeriodPhrase(string key, string? fallback = null) => key switch
     {
-        SnapPeriodKeys.Last12Months => "in the last 12 months",
-        SnapPeriodKeys.ThisMonth or SnapPeriodKeys.LastMonth or SnapPeriodKeys.ThisQuarter or SnapPeriodKeys.ThisYear or SnapPeriodKeys.LastYear
-            => PeriodName(key).ToLowerInvariant(),
-        _ => "in " + PeriodName(key, fallback).ToLowerInvariant()
+        SnapPeriodKeys.Last12Months => "in the last 12 months".Translate(),
+        SnapPeriodKeys.ThisMonth => "this month".Translate(),
+        SnapPeriodKeys.LastMonth => "last month".Translate(),
+        SnapPeriodKeys.ThisQuarter => "this quarter".Translate(),
+        SnapPeriodKeys.ThisYear => "this year".Translate(),
+        SnapPeriodKeys.LastYear => "last year".Translate(),
+        _ => "in {0}".TranslateFormat(PhoneLanguage.MidSentence(PeriodName(key, fallback)))
     };
 
     /// <summary>"Jan 1 to Dec 23", or "Jan 1 to Dec 31, 2025" for another year.</summary>
@@ -39,7 +43,7 @@ public static class InsightsFormat
     {
         var now = today ?? DateText.Today;
         var start = from.Year == to.Year ? DateText.Short(from, from) : DateText.Short(from, now);
-        return $"{start} to {DateText.Short(to, now)}";
+        return "{0} to {1}".TranslateFormat(start, DateText.Short(to, now));
     }
 
     /// <summary>"42.5 km" or "26.4 mi", always with one decimal place as the computer keeps it.</summary>
@@ -49,7 +53,7 @@ public static class InsightsFormat
     public static string UnitShort(string? unit) => IsMiles(unit) ? "mi" : "km";
 
     /// <summary>"kilometres" or "miles", for captions such as the distance pad's.</summary>
-    public static string UnitLong(string? unit) => IsMiles(unit) ? "miles" : "kilometres";
+    public static string UnitLong(string? unit) => IsMiles(unit) ? "miles".Translate() : "kilometres".Translate();
 
     public static bool IsMiles(string? unit) => string.Equals(unit, SnapCompany.Miles, StringComparison.OrdinalIgnoreCase);
 
@@ -63,8 +67,7 @@ public static class InsightsFormat
     }
 
     /// <summary>"1 trip", "5 trips".</summary>
-    public static string Count(int count, string one, string many) =>
-        count.ToString("#,##0", CultureInfo.InvariantCulture) + " " + (count == 1 ? one : many);
+    public static string Count(int count, string one, string many, params object?[] more) => StringExtensions.Plural(count, one, many, more);
 
     /// <summary>"NET INCOME" and "Total Revenue" become "Net income" and "Total revenue"; capitals inside a mixed label, such as "GST/HST", stay.</summary>
     public static string SentenceCase(string? label)

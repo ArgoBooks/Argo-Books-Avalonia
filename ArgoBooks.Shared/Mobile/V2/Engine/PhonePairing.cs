@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using ArgoBooks.Shared.Sync;
+using ArgoBooks.Shared.Localization;
 
 namespace ArgoBooks.Shared.Mobile.V2.Engine;
 
@@ -155,18 +156,18 @@ internal sealed class PhonePairing(IMobileSyncTransport transport, TimeProvider 
 
     internal static class PairingText
     {
-        public const string NotAQrCode = "That isn't a pairing code from Argo Books. Scan the QR code in your computer's phone settings again.";
-        public const string QrExpired = "This pairing code has expired. Show a new QR code on your computer and scan it again.";
-        public const string Mismatch = "This code doesn't match its company. Show a new QR code on your computer and scan it again.";
-        public const string EnterCode = "Enter the code shown on your computer.";
-        public const string CodeNotMatched = "That code doesn't match one on your computer, or it has expired. Check it, or make a new one on your computer.";
-        public const string CantReach = "Can't reach the server. Check your connection and try again.";
-        public const string TooManyTries = "Too many tries for now. Wait a few minutes and try again.";
-        public const string ServerProblem = "The server couldn't finish pairing right now. Try again in a few minutes.";
-        public const string TimedOut = "Make sure Argo Books is open on your computer with the pairing screen showing, then try again.";
-        public const string Dropped = "The connection dropped just as pairing finished. Start pairing again on your computer and enter the new code.";
-        public const string Ended = "This pairing has ended. Start again on your computer to get a new code.";
-        public const string Cancelled = "Pairing was cancelled on your computer. Start again to get a new code.";
-        public const string NotFinished = "Pairing didn't finish. Start pairing again on your computer and enter the new code.";
+        public static string NotAQrCode => SharedText.Translate("That isn't a pairing code from Argo Books. Scan the QR code in your computer's phone settings again.");
+        public static string QrExpired => SharedText.Translate("This pairing code has expired. Show a new QR code on your computer and scan it again.");
+        public static string Mismatch => SharedText.Translate("This code doesn't match its company. Show a new QR code on your computer and scan it again.");
+        public static string EnterCode => SharedText.Translate("Enter the code shown on your computer.");
+        public static string CodeNotMatched => SharedText.Translate("That code doesn't match one on your computer, or it has expired. Check it, or make a new one on your computer.");
+        public static string CantReach => SharedText.Translate("Can't reach the server. Check your connection and try again.");
+        public static string TooManyTries => SharedText.Translate("Too many tries for now. Wait a few minutes and try again.");
+        public static string ServerProblem => SharedText.Translate("The server couldn't finish pairing right now. Try again in a few minutes.");
+        public static string TimedOut => SharedText.Translate("Make sure Argo Books is open on your computer with the pairing screen showing, then try again.");
+        public static string Dropped => SharedText.Translate("The connection dropped just as pairing finished. Start pairing again on your computer and enter the new code.");
+        public static string Ended => SharedText.Translate("This pairing has ended. Start again on your computer to get a new code.");
+        public static string Cancelled => SharedText.Translate("Pairing was cancelled on your computer. Start again to get a new code.");
+        public static string NotFinished => SharedText.Translate("Pairing didn't finish. Start pairing again on your computer and enter the new code.");
     }
 }

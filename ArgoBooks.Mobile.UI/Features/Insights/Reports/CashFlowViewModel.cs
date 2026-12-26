@@ -4,6 +4,7 @@ using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Insights;
 
@@ -14,7 +15,7 @@ public sealed record CashFlowRow(string Month, decimal MoneyIn, decimal MoneyOut
 
     public MoneyDirection Direction => Net > 0 ? MoneyDirection.In : MoneyDirection.None;
 
-    public string? PillText => IsPending ? "Rate pending" : null;
+    public string? PillText => IsPending ? "Rate pending".Translate() : null;
 
     public bool HasDivider { get; init; }
 }
@@ -46,7 +47,7 @@ public sealed partial class CashFlowViewModel : InsightsViewModel
     public partial decimal Net { get; private set; }
 
     [ObservableProperty]
-    public partial string NetLabel { get; private set; } = "Net, last 12 months";
+    public partial string NetLabel { get; private set; } = "Net, last 12 months".Translate();
 
     [ObservableProperty]
     public partial bool HasMonths { get; private set; }
@@ -85,7 +86,7 @@ public sealed partial class CashFlowViewModel : InsightsViewModel
         MoneyIn = months.Sum(m => m.MoneyIn);
         MoneyOut = months.Sum(m => m.MoneyOut);
         Net = MoneyIn - MoneyOut;
-        NetLabel = months.Count == 12 ? "Net, last 12 months" : $"Net, last {InsightsFormat.Count(months.Count, "month", "months")}";
+        NetLabel = months.Count == 12 ? "Net, last 12 months".Translate() : InsightsFormat.Count(months.Count, "Net, last month".Translate(), "Net, last {0} months".Translate());
         Rows = months.Select((m, i) => new CashFlowRow(DateText.Month(dates[i]), m.MoneyIn, m.MoneyOut, m.Pending) { HasDivider = i > 0 })
             .Reverse()
             .ToList();

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using ArgoBooks.Mobile.UI;
+using ArgoBooks.Mobile.UI.Localization;
 using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Mobile.UI.Platform.Fakes;
 using ArgoBooks.Mobile.UI.Screens;
@@ -77,7 +78,7 @@ internal static class Program
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 var watch = Stopwatch.StartNew();
-                var size = Render(screen, device, dark, snapshot, fixture, now, path);
+                var size = Render(screen, device, dark, snapshot, fixture, now, options.Language, path);
                 var note = size == new PixelSize(device.PixelWidth, device.PixelHeight) ? string.Empty : $"  (came out {size.Width}x{size.Height})";
                 Console.WriteLine($"{path}  {watch.ElapsedMilliseconds} ms{note}");
             }
@@ -123,7 +124,7 @@ internal static class Program
         return [.. from screen in screens
                    from device in devices
                    from dark in themes
-                   select (screen, device, dark, Path.Combine(options.Out, $"{screen.Name}-{device.Name}-{(dark ? "dark" : "light")}.png"))];
+                   select (screen, device, dark, Path.Combine(options.Out, $"{screen.Name}-{device.Name}-{(dark ? "dark" : "light")}{(options.Language is null ? string.Empty : "-" + options.Language)}.png"))];
     }
 
     private static List<(ScreenDefinition Screen, ScreenDevice Device, bool Dark, string Path)>? AppStoreJobs(string folder)
@@ -147,10 +148,12 @@ internal static class Program
         return jobs;
     }
 
-    private static PixelSize Render(ScreenDefinition screen, ScreenDevice device, bool dark, PhoneSnapshot snapshot, string? fixture, DateTimeOffset now, string path)
+    private static PixelSize Render(ScreenDefinition screen, ScreenDevice device, bool dark, PhoneSnapshot snapshot, string? fixture, DateTimeOffset now, string? language, string path)
     {
         // Every screen starts from fresh fakes and the same clock, so one screen's states never leak into the next.
         MobileApp.UsePlatform(FakePlatform.Create(Path.Combine(Path.GetTempPath(), "argo-mobile-screens")));
+        if (language is not null)
+            PhoneLanguage.Use(language);
         MobileApp.Clock = new FixedClock(now);
         DisplaySettings.Current.HideAmounts = false;
         DisplaySettings.Current.ApplyCompany(snapshot.Company);
@@ -222,10 +225,11 @@ internal sealed class Options
                                     or all; default android
           --out <folder>            default ./screens
           --fixture <path>          sample books JSON (default: .superpowers/mobile/fixtures/sample-snapshot.json found upwards)
+          --language <code>         show the app in a language it ships, such as fr or zh-Hans (default English)
           --app-store <folder>      render the App Store listing's ten screenshots, light, at both iPhone sizes, into the
                                     size folders the App Store README names under <folder>
 
-        Files are named <screen>-<device>-<theme>.png, or <order>_<screen>.png for --app-store.
+        Files are named <screen>-<device>-<theme>.png, with -<code> added when --language is given, or <order>_<screen>.png for --app-store.
         """;
 
     public List<string> Screens { get; } = [];
@@ -235,6 +239,7 @@ internal sealed class Options
     public string Device { get; private set; } = "android";
     public string Out { get; private set; } = Path.Combine(Environment.CurrentDirectory, "screens");
     public string? Fixture { get; private set; }
+    public string? Language { get; private set; }
     public string? AppStore { get; private set; }
 
     public static Options? Parse(string[] args)
@@ -252,6 +257,7 @@ internal sealed class Options
                 case "--device": options.Device = Next().ToLowerInvariant(); break;
                 case "--out": options.Out = Path.GetFullPath(Next()); break;
                 case "--fixture": options.Fixture = Path.GetFullPath(Next()); break;
+                case "--language": options.Language = Next(); break;
                 case "--app-store": options.AppStore = Path.GetFullPath(Next()); break;
                 case "-h" or "--help": return null;
                 default:

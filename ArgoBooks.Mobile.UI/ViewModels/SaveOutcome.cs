@@ -1,3 +1,4 @@
+using ArgoBooks.Mobile.UI.Localization;
 using ArgoBooks.Shared.Mobile.V2;
 
 namespace ArgoBooks.Mobile.UI.ViewModels;
@@ -5,14 +6,15 @@ namespace ArgoBooks.Mobile.UI.ViewModels;
 /// <summary>What came of saving to the books: the saved item, or plain words to show when it did not happen.</summary>
 public sealed record SaveOutcome(PendingItem? Item, string? Message)
 {
-    // The engine words these for people, so they are shown as they are.
-    private static readonly HashSet<string> PlainEngineMessages = new(StringComparer.Ordinal)
+    // The engine words these for people, so they are shown in the phone's language rather than replaced.
+    private static string? EngineMessage(string text) => text switch
     {
-        "A draft needs at least one photo.",
-        "A receipt needs a photo or a PDF.",
-        "Attach one PDF on its own, or photos only.",
-        "This item is already on its way to your computer and can't be changed.",
-        "This company is no longer paired with this phone."
+        "A draft needs at least one photo." => "A draft needs at least one photo.".Translate(),
+        "A receipt needs a photo or a PDF." => "A receipt needs a photo or a PDF.".Translate(),
+        "Attach one PDF on its own, or photos only." => "Attach one PDF on its own, or photos only.".Translate(),
+        "This item is already on its way to your computer and can't be changed." => "This item is already on its way to your computer and can't be changed.".Translate(),
+        "This company is no longer paired with this phone." => "This company is no longer paired with this phone.".Translate(),
+        _ => null
     };
 
     public bool Saved => Item is not null;
@@ -42,13 +44,13 @@ public sealed record SaveOutcome(PendingItem? Item, string? Message)
     public static string PlainMessage(Exception ex)
     {
         var text = WithoutParameterName(ex);
-        if (PlainEngineMessages.Contains(text))
-            return text;
+        if (EngineMessage(text) is { } message)
+            return message;
         return ex switch
         {
-            IOException or UnauthorizedAccessException => "This phone couldn't save it. Check there's free space, then try again.",
-            InvalidOperationException => "This is already on its way to your computer, so it can't be changed here.",
-            _ => "This couldn't be saved as it is. Check the details, then try again."
+            IOException or UnauthorizedAccessException => "This phone couldn't save it. Check there's free space, then try again.".Translate(),
+            InvalidOperationException => "This is already on its way to your computer, so it can't be changed here.".Translate(),
+            _ => "This couldn't be saved as it is. Check the details, then try again.".Translate()
         };
     }
 

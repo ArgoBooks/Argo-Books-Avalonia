@@ -1,4 +1,5 @@
 <m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:m="https://argorobots.com/mobile"
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
@@ -9,10 +10,10 @@
     <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
               Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
-                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
-    <m:EmptyState Icon="{x:Static m:Icons.Assessment}" Title="No report yet"
-                  Message="Your computer sends this report with your books. Open Argo Books on your computer to bring it up to date."
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="{loc:Loc 'Your books are on their way'}"
+                  Message="{loc:Loc 'Keep Argo Books open on your computer for a moment.'}" Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Assessment}" Title="{loc:Loc 'No report yet'}"
+                  Message="{loc:Loc 'Your computer sends this report with your books. Open Argo Books on your computer to bring it up to date.'}"
                   Margin="0,64,0,0" IsVisible="{Binding ShowNoReport}" />
 
     <StackPanel Spacing="12" IsVisible="{Binding HasReport}">

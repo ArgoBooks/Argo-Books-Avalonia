@@ -1,17 +1,18 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="https://argorobots.com/mobile"
              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Invoices"
              x:Class="ArgoBooks.Mobile.UI.Features.Invoices.ProductPickerSheet"
              x:DataType="local:ProductPickerViewModel">
   <DockPanel>
-    <TextBox DockPanel.Dock="Top" Classes="search" Text="{Binding SearchText}" PlaceholderText="Search products and services" Margin="0,0,0,8" />
+    <TextBox DockPanel.Dock="Top" Classes="search" Text="{Binding SearchText}" PlaceholderText="{loc:Loc 'Search products and services'}" Margin="0,0,0,8" />
       <Button DockPanel.Dock="Top" Theme="{StaticResource PlainButton}" Command="{Binding CustomCommand}" HorizontalAlignment="Stretch" Margin="-16,0">
         <Grid ColumnDefinitions="Auto,*" Margin="16,10">
           <m:IconTile Icon="{x:Static m:Icons.Edit}" Size="40" Tint="-1" Margin="0,0,12,0" />
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-            <TextBlock Classes="body-strong brand" Text="Custom item" />
-            <TextBlock Classes="callout secondary" Text="Type your own description and price" TextWrapping="Wrap" />
+            <TextBlock Classes="body-strong brand" Text="{loc:Loc 'Custom item'}" />
+            <TextBlock Classes="callout secondary" Text="{loc:Loc 'Type your own description and price'}" TextWrapping="Wrap" />
           </StackPanel>
         </Grid>
       </Button>

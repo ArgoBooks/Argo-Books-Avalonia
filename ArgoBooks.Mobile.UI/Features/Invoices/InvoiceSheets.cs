@@ -4,6 +4,7 @@ using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Shared.Sync.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Invoices;
 
@@ -75,11 +76,11 @@ public sealed partial class CustomerPickerViewModel : ObservableObject
 
     public bool HasNameMatch => NameMatch is not null;
 
-    public string UseMatchText => NameMatch is { } match ? $"Use the existing {match.Name.Trim()}" : string.Empty;
+    public string UseMatchText => NameMatch is { } match ? "Use the existing {0}".TranslateFormat(match.Name.Trim()) : string.Empty;
 
-    public string? MatchDetail => NameMatch is { } match ? ContactLine(match) ?? "Already in your customers" : null;
+    public string? MatchDetail => NameMatch is { } match ? ContactLine(match) ?? "Already in your customers".Translate() : null;
 
-    public string UseNewText => HasNameMatch ? "Add as new" : "Use this customer";
+    public string UseNewText => HasNameMatch ? "Add as new".Translate() : "Use this customer".Translate();
 
     partial void OnSearchTextChanged(string value) => Rebuild();
 
@@ -111,9 +112,9 @@ public sealed partial class CustomerPickerViewModel : ObservableObject
     [RelayCommand]
     private void UseNew()
     {
-        NameMessage = string.IsNullOrWhiteSpace(NewName) ? "Add the customer's name." : null;
+        NameMessage = string.IsNullOrWhiteSpace(NewName) ? "Add the customer's name.".Translate() : null;
         EmailMessage = NewEmail.Trim().Length > 0 && !InvoiceLook.LooksLikeEmail(NewEmail)
-            ? "Check the email address. It needs an @ and a domain, like name@example.com."
+            ? "Check the email address. It needs an @ and a domain, like name@example.com.".Translate()
             : null;
         if (NameMessage is not null || EmailMessage is not null)
             return;
@@ -144,12 +145,12 @@ public sealed partial class CustomerPickerViewModel : ObservableObject
             var recent = recentIds.Select(id => customers.FirstOrDefault(c => c.Id == id)).OfType<SnapCustomer>().ToList();
             if (recent.Count > 0)
             {
-                items.Add(new PickerHeader("Recent"));
+                items.Add(new PickerHeader("Recent".Translate()));
                 items.AddRange(recent.Select(Row));
             }
-            items.Add(new PickerHeader("All customers"));
+            items.Add(new PickerHeader("All customers".Translate()));
             items.AddRange(customers.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).Select(Row));
-            EmptyText = customers.Count == 0 ? "No customers yet. Add one with New customer." : null;
+            EmptyText = customers.Count == 0 ? "No customers yet. Add one with New customer.".Translate() : null;
         }
         else
         {
@@ -158,7 +159,7 @@ public sealed partial class CustomerPickerViewModel : ObservableObject
                 .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
             items.AddRange(found.Select(Row));
-            EmptyText = found.Count == 0 ? $"No customers match \u201C{query}\u201D. Add them with New customer." : null;
+            EmptyText = found.Count == 0 ? "No customers match \u201C{0}\u201D. Add them with New customer.".TranslateFormat(query) : null;
         }
         Items = items;
     }
@@ -167,7 +168,7 @@ public sealed partial class CustomerPickerViewModel : ObservableObject
     {
         var detail = ContactLine(customer);
         var owed = customer.Balance > 0 ? Money.Display(customer.Balance) : null;
-        return new PickerRow(customer.Name, detail, owed, owed is null ? null : "owed", new RelayCommand(() => _pick(new CustomerChoice(customer, null))), customer.Name);
+        return new PickerRow(customer.Name, detail, owed, owed is null ? null : "owed".Translate(), new RelayCommand(() => _pick(new CustomerChoice(customer, null))), customer.Name);
     }
 
     private static string? ContactLine(SnapCustomer customer) =>
@@ -211,7 +212,7 @@ public sealed partial class ProductPickerViewModel : ObservableObject
         if (product.UnitPrice > 0)
             return (product.UnitPrice, null);
         if (_lastPrices.TryGetValue(product.Id, out var last))
-            return (last, "Last sold at " + Money.Display(last));
+            return (last, "Last sold at {0}".TranslateFormat(Money.Display(last)));
         return (0m, null);
     }
 
@@ -228,19 +229,19 @@ public sealed partial class ProductPickerViewModel : ObservableObject
             .ToList();
         var items = new List<object>();
         if (products.Count > 0 && query.Length == 0)
-            items.Add(new PickerHeader("Products and services"));
+            items.Add(new PickerHeader("Products and services".Translate()));
         foreach (var product in products)
         {
             var (price, hint) = PriceOf(product);
             var detail = string.Join(" \u00B7 ", new[] { product.Sku, product.CategoryName }.Where(s => !string.IsNullOrWhiteSpace(s)));
             items.Add(new PickerRow(product.Name, detail.Length == 0 ? null : detail,
-                price > 0 ? Money.Display(price) : "No set price",
-                hint is null ? null : "last sold",
+                price > 0 ? Money.Display(price) : "No set price".Translate(),
+                hint is null ? null : "last sold".Translate(),
                 new RelayCommand(() => _pick(new ProductChoice(product, price, hint)))));
         }
         Items = items;
         EmptyText = products.Count == 0
-            ? query.Length == 0 ? "No products yet. Add a custom item instead." : $"Nothing matches \u201C{query}\u201D. Add it as a custom item."
+            ? query.Length == 0 ? "No products yet. Add a custom item instead.".Translate() : "Nothing matches \u201C{0}\u201D. Add it as a custom item.".TranslateFormat(query)
             : null;
     }
 
@@ -270,7 +271,7 @@ public sealed partial class LineEditorViewModel : ObservableObject
 
     public CurrencyInfo Currency { get; }
 
-    public string SaveText => IsNew ? "Add to invoice" : "Save item";
+    public string SaveText => IsNew ? "Add to invoice".Translate() : "Save item".Translate();
 
     public string? PriceHint { get; }
 
@@ -290,7 +291,7 @@ public sealed partial class LineEditorViewModel : ObservableObject
     [ObservableProperty]
     public partial string? QuantityMessage { get; private set; }
 
-    public static string QuantityLabel => "Quantity" + Capture.Strings.RequiredMark;
+    public static string QuantityLabel => "Quantity".Translate() + Capture.Strings.RequiredMark;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LineTotalText))]
@@ -303,7 +304,7 @@ public sealed partial class LineEditorViewModel : ObservableObject
 
     public bool CanDecrease => Quantity > 1;
 
-    public string LineTotalText => "Line total " + Money.Display(Math.Round(Quantity * UnitPrice, Currency.DecimalPlaces, MidpointRounding.AwayFromZero), currency: Currency);
+    public string LineTotalText => "Line total {0}".TranslateFormat(Money.Display(Math.Round(Quantity * UnitPrice, Currency.DecimalPlaces, MidpointRounding.AwayFromZero), currency: Currency));
 
     partial void OnDescriptionChanged(string value) => DescriptionMessage = null;
 
@@ -321,14 +322,14 @@ public sealed partial class LineEditorViewModel : ObservableObject
         const NumberStyles style = NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite;
         var trimmed = text?.Trim() ?? string.Empty;
         if (trimmed.Length == 0)
-            return (null, "Enter a quantity.");
+            return (null, "Enter a quantity.".Translate());
         if (!decimal.TryParse(trimmed, style, CultureInfo.CurrentCulture, out var quantity)
             && !decimal.TryParse(trimmed, style, CultureInfo.InvariantCulture, out quantity))
-            return (null, "Enter a number, such as 2 or 1.5.");
+            return (null, "Enter a number, such as 2 or 1.5.".Translate());
         if (quantity <= 0)
-            return (null, "Enter a quantity above zero.");
+            return (null, "Enter a quantity above zero.".Translate());
         if (decimal.Round(quantity, 2) != quantity)
-            return (null, "Use up to 2 decimal places.");
+            return (null, "Use up to 2 decimal places.".Translate());
         return (quantity, null);
     }
 
@@ -353,7 +354,7 @@ public sealed partial class LineEditorViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(Description))
         {
-            DescriptionMessage = "Add a description, such as what you did or sold.";
+            DescriptionMessage = "Add a description, such as what you did or sold.".Translate();
             return;
         }
         if (QuantityMessage is not null)

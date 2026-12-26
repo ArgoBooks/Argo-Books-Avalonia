@@ -6,6 +6,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Onboarding;
 
@@ -18,7 +19,7 @@ public sealed record CodeCell(string Text, bool IsActive, bool IsFilled);
 public sealed partial class PairingViewModel : ObservableObject, INavigationAware, IBackAware
 {
     public const int CodeLength = 8;
-    public const string ScanUnavailableText = "This phone can't scan codes right now. Enter the code from your computer instead.";
+    public static string ScanUnavailableText => "This phone can't scan codes right now. Enter the code from your computer instead.".Translate();
 
     private readonly IBooksHub? _hub;
     private readonly IQrScanner _scanner;
@@ -53,9 +54,9 @@ public sealed partial class PairingViewModel : ObservableObject, INavigationAwar
 
     public string Title => Stage switch
     {
-        PairingStage.Code => "Enter the code",
-        PairingStage.Done => "You're paired",
-        _ => "Pair with your computer"
+        PairingStage.Code => "Enter the code".Translate(),
+        PairingStage.Done => "You're paired".Translate(),
+        _ => "Pair with your computer".Translate()
     };
 
     /// <summary>The typed code with everything outside the code's letters and numbers left out.</summary>
@@ -82,7 +83,7 @@ public sealed partial class PairingViewModel : ObservableObject, INavigationAwar
     [NotifyPropertyChangedFor(nameof(DoneText))]
     public partial string CompanyName { get; private set; } = string.Empty;
 
-    public string DoneText => $"The books for {CompanyName} are on their way to this phone. Keep Argo Books open on your computer for a moment.";
+    public string DoneText => "The books for {0} are on their way to this phone. Keep Argo Books open on your computer for a moment.".TranslateFormat(CompanyName);
 
     public void OnNavigatedTo(RouteRequest request)
     {
@@ -121,7 +122,7 @@ public sealed partial class PairingViewModel : ObservableObject, INavigationAwar
         {
             case QrOutcome.Scanned when !string.IsNullOrWhiteSpace(result.Text):
                 var payload = result.Text.Trim();
-                await RunAsync(PairingStage.Scan, "Connecting to your computer", "This takes a few seconds.",
+                await RunAsync(PairingStage.Scan, "Connecting to your computer".Translate(), "This takes a few seconds.".Translate(),
                     (hub, ct) => hub.PairFromQrAsync(payload, _deviceLabel, ct));
                 break;
             case QrOutcome.Unavailable:
@@ -144,7 +145,7 @@ public sealed partial class PairingViewModel : ObservableObject, INavigationAwar
         if (!CanSubmit || Stage == PairingStage.Working)
             return;
         var code = PairingCode.Format(Code);
-        await RunAsync(PairingStage.Code, "Waiting for your computer", "Keep Argo Books open on your computer with the pairing screen showing.",
+        await RunAsync(PairingStage.Code, "Waiting for your computer".Translate(), "Keep Argo Books open on your computer with the pairing screen showing.".Translate(),
             (hub, ct) => hub.PairFromCodeAsync(code, _deviceLabel, ct));
     }
 
@@ -197,11 +198,11 @@ public sealed partial class PairingViewModel : ObservableObject, INavigationAwar
             var outcome = await pair(_hub, _cts.Token);
             if (outcome.Success)
             {
-                CompanyName = string.IsNullOrWhiteSpace(outcome.CompanyLabel) ? "your company" : outcome.CompanyLabel;
+                CompanyName = string.IsNullOrWhiteSpace(outcome.CompanyLabel) ? "your company".Translate() : outcome.CompanyLabel;
                 Stage = PairingStage.Done;
                 return;
             }
-            message = outcome.Error ?? "That didn't go through. Try again.";
+            message = outcome.Error ?? "That didn't go through. Try again.".Translate();
         }
         catch (OperationCanceledException)
         {

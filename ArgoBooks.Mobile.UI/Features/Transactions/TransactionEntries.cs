@@ -131,18 +131,18 @@ public static class TransactionEntries
         foreach (var choice in books.Capabilities.PaymentMethods)
         {
             if (!string.IsNullOrEmpty(choice.Value))
-                labels[choice.Value] = string.IsNullOrWhiteSpace(choice.Label) ? Spaced(choice.Value) : choice.Label;
+                labels[choice.Value] = Capture.Logic.PaymentMethods.MethodLabel(choice.Value, string.IsNullOrWhiteSpace(choice.Label) ? Spaced(choice.Value) : choice.Label);
         }
         foreach (var t in books.Lists.Transactions)
         {
             if (!string.IsNullOrEmpty(t.PaymentMethod) && !string.IsNullOrWhiteSpace(t.PaymentMethodLabel))
-                labels.TryAdd(t.PaymentMethod, t.PaymentMethodLabel);
+                labels.TryAdd(t.PaymentMethod, Capture.Logic.PaymentMethods.MethodLabel(t.PaymentMethod, t.PaymentMethodLabel));
         }
         return labels;
     }
 
     public static string LabelFor(IReadOnlyDictionary<string, string> labels, string? value) =>
-        string.IsNullOrEmpty(value) ? string.Empty : labels.TryGetValue(value, out var label) ? label : Spaced(value);
+        string.IsNullOrEmpty(value) ? string.Empty : labels.TryGetValue(value, out var label) ? label : Capture.Logic.PaymentMethods.MethodLabel(value, Spaced(value));
 
     public static string InvoiceNumber(SnapInvoice invoice) =>
         string.IsNullOrWhiteSpace(invoice.Number) ? invoice.Id : invoice.Number.TrimStart('#');

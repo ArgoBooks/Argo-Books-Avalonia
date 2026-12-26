@@ -2,6 +2,7 @@ using ArgoBooks.Mobile.UI.Shell;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Transactions;
 
@@ -19,7 +20,7 @@ public partial class FiltersSheet : UserControl, ISheetPage
         AvaloniaXamlLoader.Load(this);
     }
 
-    public SheetOptions SheetOptions { get; } = new() { Title = "Filters", FullHeight = true, ScrollContent = false, ShowClose = true };
+    public SheetOptions SheetOptions { get; } = new() { Title = "Filters".Translate(), FullHeight = true, ScrollContent = false, ShowClose = true };
 
     private void OnShow(object? sender, RoutedEventArgs e)
     {

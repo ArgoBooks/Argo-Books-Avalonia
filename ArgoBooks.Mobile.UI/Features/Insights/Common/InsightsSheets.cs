@@ -8,6 +8,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using ArgoBooks.Shared.Sync.V2;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Insights;
 
@@ -22,11 +23,11 @@ public sealed class DistanceSheet : StackPanel
             DecimalPlaces = 1,
             CurrencySymbol = string.Empty,
             Suffix = InsightsFormat.UnitShort(unit),
-            Caption = "Distance in " + InsightsFormat.UnitLong(unit),
+            Caption = InsightsFormat.IsMiles(unit) ? "Distance in miles".Translate() : "Distance in kilometres".Translate(),
             Value = value,
             Margin = new Thickness(-8, 0)
         };
-        var done = new Button { Content = "Done", HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 8, 0, 0) };
+        var done = new Button { Content = "Done".Translate(), HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 8, 0, 0) };
         done.Bind(ThemeProperty, this.GetResourceObservable("PrimaryButton"));
         done.Click += (_, _) => MobileApp.Sheets.Close(pad.Value);
         Children.Add(pad);
@@ -37,7 +38,7 @@ public sealed class DistanceSheet : StackPanel
     {
         if (!MobileApp.HasRoot)
             return null;
-        var picked = await MobileApp.Sheets.ShowAsync(new DistanceSheet(value, unit), new SheetOptions { Title = "Distance" });
+        var picked = await MobileApp.Sheets.ShowAsync(new DistanceSheet(value, unit), new SheetOptions { Title = "Distance".Translate() });
         return picked is decimal distance ? distance : null;
     }
 }

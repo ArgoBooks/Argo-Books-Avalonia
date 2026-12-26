@@ -8,6 +8,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Controls;
 
@@ -699,14 +700,14 @@ public class SyncChip : Button
         var updated = UpdatedAt is { } at ? RelativeTime.Since(at) : null;
         (Text, Icon) = State switch
         {
-            SyncChipState.Updating => ("Updating", (Geometry?)null),
-            SyncChipState.Offline => ("Offline", Icons.CloudOff),
-            SyncChipState.Stale => (updated ?? "Not updated", Icons.Schedule),
-            SyncChipState.Waiting => ("Waiting", Icons.Schedule),
-            SyncChipState.Disconnected => ("Unpaired", Icons.Link),
-            SyncChipState.NeedsUpdate => ("Update app", Icons.Smartphone),
-            SyncChipState.OlderCopy => ("Older copy", Icons.History),
-            _ => (updated ?? "Up to date", Icons.CloudDone)
+            SyncChipState.Updating => ("Updating".Translate(), (Geometry?)null),
+            SyncChipState.Offline => ("Offline".Translate(), Icons.CloudOff),
+            SyncChipState.Stale => (updated ?? "Not updated".Translate(), Icons.Schedule),
+            SyncChipState.Waiting => ("Waiting".Translate(), Icons.Schedule),
+            SyncChipState.Disconnected => ("Unpaired".Translate(), Icons.Link),
+            SyncChipState.NeedsUpdate => ("Update app".Translate(), Icons.Smartphone),
+            SyncChipState.OlderCopy => ("Older copy".Translate(), Icons.History),
+            _ => (updated ?? "Up to date".Translate(), Icons.CloudDone)
         };
         PseudoClasses.Set(":updating", State == SyncChipState.Updating);
         PseudoClasses.Set(":alert", State is SyncChipState.Offline or SyncChipState.Stale or SyncChipState.Disconnected

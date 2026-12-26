@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Shell;
 
@@ -31,10 +32,10 @@ public sealed class ShellView : Grid
 
         _items =
         [
-            new NavItem { Label = "Home", Icon = Icons.NavHome, ActiveIcon = Icons.NavHomeActive },
-            new NavItem { Label = "Transactions", Icon = Icons.NavTransactions, ActiveIcon = Icons.NavTransactionsActive },
-            new NavItem { Label = "Invoices", Icon = Icons.NavInvoices, ActiveIcon = Icons.NavInvoicesActive },
-            new NavItem { Label = "More", Icon = Icons.NavMore, ActiveIcon = Icons.NavMore }
+            new NavItem { Label = "Home".Translate(), Icon = Icons.NavHome, ActiveIcon = Icons.NavHomeActive },
+            new NavItem { Label = "Transactions".Translate(), Icon = Icons.NavTransactions, ActiveIcon = Icons.NavTransactionsActive },
+            new NavItem { Label = "Invoices".Translate(), Icon = Icons.NavInvoices, ActiveIcon = Icons.NavInvoicesActive },
+            new NavItem { Label = "More".Translate(), Icon = Icons.NavMore, ActiveIcon = Icons.NavMore }
         ];
         for (var i = 0; i < _items.Length; i++)
         {
@@ -52,7 +53,7 @@ public sealed class ShellView : Grid
         Capture.LongPressed += (_, _) => _navigator.Open(Routes.QuickAdd);
         var scanLabel = new TextBlock
         {
-            Text = "Scan",
+            Text = "Scan".Translate(),
             Classes = { "label", "regular" },
             FontWeight = FontWeight.Medium,
             HorizontalAlignment = HorizontalAlignment.Center,

@@ -6,6 +6,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Insights;
 
@@ -37,7 +38,7 @@ public sealed partial class BreakdownViewModel : InsightsViewModel
     {
         Kind = kind;
         _period = period ?? PeriodMemory.Load();
-        Title = kind == BreakdownKind.Spending ? "Spending by category" : "Sales by customer";
+        Title = kind == BreakdownKind.Spending ? "Spending by category".Translate() : "Sales by customer".Translate();
         Rebuild();
     }
 
@@ -45,7 +46,7 @@ public sealed partial class BreakdownViewModel : InsightsViewModel
 
     public string Title { get; }
 
-    public string ListTitle => Kind == BreakdownKind.Spending ? "By category" : "By customer";
+    public string ListTitle => Kind == BreakdownKind.Spending ? "By category".Translate() : "By customer".Translate();
 
     [ObservableProperty]
     public partial string Period { get; private set; } = SnapPeriodKeys.ThisYear;
@@ -91,10 +92,10 @@ public sealed partial class BreakdownViewModel : InsightsViewModel
     public partial string EmptyTitle { get; private set; } = string.Empty;
 
     public string EmptyMessage => Kind == BreakdownKind.Spending
-        ? "Expenses you add here or on your computer show up here."
-        : "Sales you record here or on your computer show up here.";
+        ? "Expenses you add here or on your computer show up here.".Translate()
+        : "Sales you record here or on your computer show up here.".Translate();
 
-    public string EmptyAction => Kind == BreakdownKind.Spending ? "Add expense" : "Add revenue";
+    public string EmptyAction => Kind == BreakdownKind.Spending ? "Add expense".Translate() : "Add revenue".Translate();
 
     public Avalonia.Media.Geometry EmptyIcon => Kind == BreakdownKind.Spending ? Icons.ShoppingBag : Icons.Payments;
 
@@ -150,7 +151,7 @@ public sealed partial class BreakdownViewModel : InsightsViewModel
             var period = books.Figures.Periods.FirstOrDefault(p => p.Key == k);
             return new Choice(k, InsightsFormat.PeriodName(k, period?.Label), period is null ? null : InsightsFormat.Range(period.From, period.To));
         }).ToList();
-        if (await ChoiceSheet.PickAsync("Period", choices, Period) is { } picked && picked != Period)
+        if (await ChoiceSheet.PickAsync("Period".Translate(), choices, Period) is { } picked && picked != Period)
             ShowPeriod(picked);
     }
 
@@ -165,7 +166,7 @@ public sealed partial class BreakdownViewModel : InsightsViewModel
             .GroupBy(t => string.IsNullOrEmpty(t.CounterpartyId) ? "name:" + (t.CounterpartyName ?? string.Empty) : t.CounterpartyId!)
             .Select(g => new CustomerSales(
                 g.First().CounterpartyId is { Length: > 0 } id ? id : null,
-                g.Select(t => t.CounterpartyName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? "No customer",
+                g.Select(t => t.CounterpartyName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? "No customer".Translate(),
                 g.Sum(t => t.Total)))
             .Where(c => c.Amount != 0)
             .OrderByDescending(c => c.Amount)
@@ -200,9 +201,10 @@ public sealed partial class BreakdownViewModel : InsightsViewModel
         if (total <= 0)
             return string.Empty;
         var percent = amount / total * 100;
-        return percent < 0.5m
-            ? "Under 1% of " + ofWhat
-            : Math.Round(percent, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture) + "% of " + ofWhat;
+        var whole = Math.Round(percent, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);
+        if (ofWhat == "spending")
+            return percent < 0.5m ? "Under 1% of spending".Translate() : "{0}% of spending".TranslateFormat(whole);
+        return percent < 0.5m ? "Under 1% of sales".Translate() : "{0}% of sales".TranslateFormat(whole);
     }
 
     private void Rebuild()
@@ -223,7 +225,7 @@ public sealed partial class BreakdownViewModel : InsightsViewModel
             Items = [];
             HasItems = false;
             ShowEmpty = books is not null;
-            EmptyTitle = Kind == BreakdownKind.Spending ? "No spending yet" : "No sales yet";
+            EmptyTitle = Kind == BreakdownKind.Spending ? "No spending yet".Translate() : "No sales yet".Translate();
             HeroAmount = null;
             ShowAllText = null;
             Note = null;
@@ -237,31 +239,31 @@ public sealed partial class BreakdownViewModel : InsightsViewModel
             var figures = books.Figures.TopExpenseCategories.First(c => c.PeriodKey == key);
             parts = figures.Categories.Select(c => (c.Name, c.Amount, (string?)CategoryRoute(c.Name, key))).ToList();
             total = figures.Total;
-            HeroLabel = "Spending " + phrase;
-            HeroCaption = "Before tax, as your income statement counts it";
-            Note = figures.Pending ? "Some expenses wait for an exchange rate, so these figures may change." : null;
+            HeroLabel = "Spending {0}".TranslateFormat(phrase);
+            HeroCaption = "Before tax, as your income statement counts it".Translate();
+            Note = figures.Pending ? "Some expenses wait for an exchange rate, so these figures may change.".Translate() : null;
         }
         else
         {
             var sales = SalesByCustomer(books, period!);
             parts = sales.Customers.Select(c => (c.Name, c.Amount, c.CustomerId is null ? null : (string?)Routes.Customer(c.CustomerId))).ToList();
             total = sales.Total;
-            HeroLabel = "Sales " + phrase;
-            HeroCaption = sales.Count == 0 ? null : $"From {InsightsFormat.Count(sales.Count, "customer", "customers")}, tax included";
+            HeroLabel = "Sales {0}".TranslateFormat(phrase);
+            HeroCaption = sales.Count == 0 ? null : InsightsFormat.Count(sales.Count, "From 1 customer, tax included".Translate(), "From {0} customers, tax included".Translate());
             Note = sales.PendingCount == 0 ? null
-                : sales.PendingCount == 1 ? "One sale waits for an exchange rate, so it isn't counted yet."
-                : $"{sales.PendingCount} sales wait for an exchange rate, so they aren't counted yet.";
+                : sales.PendingCount == 1 ? "One sale waits for an exchange rate, so it isn't counted yet.".Translate()
+                : "{0} sales wait for an exchange rate, so they aren't counted yet.".TranslateFormat(sales.PendingCount);
         }
 
-        var restLabel = Kind == BreakdownKind.Spending ? "Everything else" : "Everyone else";
+        var restLabel = Kind == BreakdownKind.Spending ? "Everything else".Translate() : "Everyone else".Translate();
         var ofWhat = Kind == BreakdownKind.Spending ? "spending" : "sales";
         Items = Meters(parts, total, ShowAll, restLabel, ofWhat);
         HasItems = Items.Count > 0 && total > 0;
         HeroAmount = total;
         ShowEmpty = !HasItems;
-        EmptyTitle = (Kind == BreakdownKind.Spending ? "No spending " : "No sales ") + phrase;
+        EmptyTitle = Kind == BreakdownKind.Spending ? "No spending {0}".TranslateFormat(phrase) : "No sales {0}".TranslateFormat(phrase);
         ShowAllText = parts.Count <= TopCount ? null
-            : ShowAll ? "Show the top five"
-            : $"Show all {Math.Min(parts.Count, MostShown)}";
+            : ShowAll ? "Show the top five".Translate()
+            : "Show all {0}".TranslateFormat(Math.Min(parts.Count, MostShown));
     }
 }

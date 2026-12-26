@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Controls.Charts;
 
@@ -116,7 +117,7 @@ public class CashFlowChart : Panel
         _months.Clear();
         var points = Points ?? [];
 
-        string[] legend = ShowNetLine ? ["Money in", "Money out", "Net"] : ["Money in", "Money out"];
+        string[] legend = ShowNetLine ? ["Money in".Translate(), "Money out".Translate(), "Net".Translate()] : ["Money in".Translate(), "Money out".Translate()];
         foreach (var name in legend)
             _legend.Add(Label(name, "TextSecondaryBrush"));
 
@@ -168,9 +169,9 @@ public class CashFlowChart : Panel
         var point = points[SelectedIndex];
         var title = new TextBlock { Text = point.Title ?? point.Label, Classes = { "caption", "semibold" }, Margin = new Thickness(0, 0, 0, 2) };
         _calloutRows.Children.Add(title);
-        _calloutRows.Children.Add(CalloutRow("In", point.MoneyIn, "ChartMoneyInBrush"));
-        _calloutRows.Children.Add(CalloutRow("Out", point.MoneyOut, "ChartMoneyOutBrush"));
-        _calloutRows.Children.Add(CalloutRow("Net", point.Net, "ChartProfitBrush"));
+        _calloutRows.Children.Add(CalloutRow("In".Translate(), point.MoneyIn, "ChartMoneyInBrush"));
+        _calloutRows.Children.Add(CalloutRow("Out".Translate(), point.MoneyOut, "ChartMoneyOutBrush"));
+        _calloutRows.Children.Add(CalloutRow("Net".Translate(), point.Net, "ChartProfitBrush"));
         _callout.IsVisible = true;
         InvalidateArrange();
         _surface.InvalidateVisual();

@@ -7,16 +7,18 @@ using ArgoBooks.Shared.Mobile;
 using ArgoBooks.Shared.Mobile.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.More;
 
 /// <summary>The settings page: app lock, theme, hide amounts, photos on mobile data, AI receipt reading this month, about, privacy and removing the phone.</summary>
 public sealed partial class SettingsViewModel : BooksViewModel
 {
-    public const string NoScreenLockText = "Set a screen lock on this phone first, then turn this on.";
-    public const string LockedOutText = "Too many tries. Wait a moment, then try again.";
+    public static string NoScreenLockText => "Set a screen lock on this phone first, then turn this on.".Translate();
+    public static string LockedOutText => "Too many tries. Wait a moment, then try again.".Translate();
 
     private readonly PhoneSettings _settings;
+    private readonly IPreferences _preferences;
     private readonly IBiometricUnlock _biometrics;
     private readonly ISecureStore _secureStore;
     private readonly IClock _clock;
@@ -27,14 +29,15 @@ public sealed partial class SettingsViewModel : BooksViewModel
         ISecureStore? secureStore = null, IClock? clock = null, DisplaySettings? display = null, IAppInfo? appInfo = null)
         : base(hub)
     {
-        _settings = new PhoneSettings(preferences ?? MobileApp.Preferences);
+        _preferences = preferences ?? MobileApp.Preferences;
+        _settings = new PhoneSettings(_preferences);
         _biometrics = biometrics ?? MobileApp.Biometrics;
         _secureStore = secureStore ?? MobileApp.SecureStore;
         _clock = clock ?? MobileApp.Clock;
         _display = display ?? DisplaySettings.Current;
         var info = appInfo ?? MobileApp.AppInfo;
-        VersionText = $"Version {info.VersionName} ({info.BuildNumber})";
-        ThemeChoices = ["System", "Light", "Dark"];
+        VersionText = "Version {0} ({1})".TranslateFormat(info.VersionName, info.BuildNumber);
+        ThemeChoices = ["System".Translate(), "Light".Translate(), "Dark".Translate()];
 
         LockEnabled = _settings.LockEnabled;
         LockAfterSeconds = _settings.LockAfterSeconds;
@@ -75,7 +78,7 @@ public sealed partial class SettingsViewModel : BooksViewModel
     [NotifyPropertyChangedFor(nameof(PhotosOnMobileDataText))]
     public partial bool PhotosOnMobileData { get; private set; }
 
-    public string PhotosOnMobileDataText => PhotosOnMobileData ? "On: photos send right away" : "Off: photos wait for Wi-Fi";
+    public string PhotosOnMobileDataText => PhotosOnMobileData ? "On: photos send right away".Translate() : "Off: photos wait for Wi-Fi".Translate();
 
     [ObservableProperty]
     public partial bool ScanUsageKnown { get; private set; }
@@ -116,7 +119,7 @@ public sealed partial class SettingsViewModel : BooksViewModel
             var turningOn = !LockEnabled;
             UnlockOutcome outcome;
             using (AppLock.Current?.Suspend())
-                outcome = await _biometrics.AuthenticateAsync(turningOn ? "Turn on app lock" : "Turn off app lock", "Use your fingerprint or your phone's PIN");
+                outcome = await _biometrics.AuthenticateAsync(turningOn ? "Turn on app lock".Translate() : "Turn off app lock".Translate(), "Use your fingerprint or your phone's PIN".Translate());
             switch (outcome)
             {
                 case UnlockOutcome.Unlocked:
@@ -146,7 +149,7 @@ public sealed partial class SettingsViewModel : BooksViewModel
             return;
         var choices = PhoneSettings.LockAfterChoices;
         var current = Math.Max(0, IndexOf(choices, LockAfterSeconds));
-        var picked = await ChoiceSheet.PickIndexAsync("Lock after", choices.Select(PhoneSettings.LockAfterText).ToList(), current);
+        var picked = await ChoiceSheet.PickIndexAsync("Lock after".Translate(), choices.Select(PhoneSettings.LockAfterText).ToList(), current);
         if (picked is { } index && index >= 0 && index < choices.Count)
             SetLockAfter(choices[index]);
     }
@@ -159,6 +162,25 @@ public sealed partial class SettingsViewModel : BooksViewModel
 
     [RelayCommand]
     private void ToggleHideAmounts() => _display.HideAmounts = !_display.HideAmounts;
+
+    public string LanguageText => PhoneLanguage.Chosen(_preferences) is { } iso ? PhoneLanguage.NativeName(iso) : "Phone language".Translate();
+
+    [RelayCommand]
+    private async Task ChooseLanguageAsync()
+    {
+        var codes = PhoneLanguage.Available;
+        var names = new List<string> { "Phone language".Translate() };
+        names.AddRange(codes.Select(PhoneLanguage.NativeName));
+        var chosen = PhoneLanguage.Chosen(_preferences);
+        var current = chosen is null ? 0 : codes.ToList().IndexOf(chosen) + 1;
+        var picked = await ChoiceSheet.PickIndexAsync("Language".Translate(), names, current);
+        if (picked is not { } index || index < 0 || index > codes.Count || index == current)
+            return;
+        PhoneLanguage.Choose(_preferences, index == 0 ? null : codes[index - 1]);
+        OnPropertyChanged(nameof(LanguageText));
+        if (MobileApp.HasPlatform)
+            MobileApp.Snackbars.Show("Some screens change language the next time you open the app.".Translate());
+    }
 
     [RelayCommand]
     private void TogglePhotosOnMobileData()
@@ -205,8 +227,8 @@ public sealed partial class SettingsViewModel : BooksViewModel
         var limit = Math.Max(1, ScanQuota.FreeMonthlyLimit);
         var today = DateOnly.FromDateTime(_clock.Now.LocalDateTime);
         var resets = new DateOnly(today.Year, today.Month, 1).AddMonths(1);
-        ScanUsedText = $"{Math.Min(used, limit)} of {limit} used this month";
-        ScanResetText = "Resets " + DateText.Short(resets, today);
+        ScanUsedText = "{0} of {1} used this month".TranslateFormat(Math.Min(used, limit), limit);
+        ScanResetText = "Resets {0}".TranslateFormat(DateText.Short(resets, today));
         ScanFraction = Math.Clamp((double)used / limit, 0, 1);
         ScanUsageKnown = true;
     }
@@ -222,7 +244,7 @@ public sealed partial class SettingsViewModel : BooksViewModel
     private void UpdateCompany()
     {
         HasCompany = Books is not null;
-        RemoveSubtitle = Books is null ? string.Empty : $"Removes {CompanyName} and its books from this phone";
+        RemoveSubtitle = Books is null ? string.Empty : "Removes {0} and its books from this phone".TranslateFormat(CompanyName);
     }
 
     private void OnDisplayChanged(object? sender, EventArgs e) => UiThread.Post(ReadDisplay);

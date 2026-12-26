@@ -3,6 +3,7 @@ using ArgoBooks.Mobile.UI.Features.SampleBooks;
 using ArgoBooks.Mobile.UI.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Onboarding;
 
@@ -33,12 +34,12 @@ public sealed partial class OnboardingViewModel : ObservableObject, IBackAware
         _explore = explore ?? (() => SampleBooksActions.ExploreAsync());
         Slides =
         [
-            new(OnboardingArt.Books, "Your books, in your pocket",
-                "See what's coming in, who owes you and what's due, straight from Argo Books on your computer."),
-            new(OnboardingArt.Private, "Private by design",
-                "Your books are locked with a key only your computer and your phone have. Nobody else can read them, not even us."),
-            new(OnboardingArt.Scan, "Scan receipts as they happen",
-                "Snap a receipt, check the details and send it. It lands in your books the next time Argo Books opens on your computer.")
+            new(OnboardingArt.Books, "Your books, in your pocket".Translate(),
+                "See what's coming in, who owes you and what's due, straight from Argo Books on your computer.".Translate()),
+            new(OnboardingArt.Private, "Private by design".Translate(),
+                "Only your computer and your phone hold the key to your books. Nobody else can read them, not even us.".Translate()),
+            new(OnboardingArt.Scan, "Scan receipts as they happen".Translate(),
+                "Snap a receipt, check the details and send it. It lands in your books the next time Argo Books opens on your computer.".Translate())
         ];
         UpdateDots();
     }
@@ -54,7 +55,7 @@ public sealed partial class OnboardingViewModel : ObservableObject, IBackAware
 
     public bool IsLast => Index >= Slides.Count - 1;
 
-    public string NextText => IsLast ? "Pair with your computer" : "Next";
+    public string NextText => IsLast ? "Pair with your computer".Translate() : "Next".Translate();
 
     [RelayCommand]
     private void Next()

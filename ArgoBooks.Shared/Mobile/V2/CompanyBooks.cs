@@ -4,6 +4,7 @@ using ArgoBooks.Shared.Mobile.V2.Engine;
 using ArgoBooks.Shared.Mobile.V2.Storage;
 using ArgoBooks.Shared.Sync;
 using ArgoBooks.Shared.Sync.V2;
+using ArgoBooks.Shared.Localization;
 
 namespace ArgoBooks.Shared.Mobile.V2;
 
@@ -89,7 +90,7 @@ internal sealed class CompanyBooks : IBooks
             if (!string.IsNullOrWhiteSpace(name))
                 return name;
             var label = _credentials.Label;
-            return string.IsNullOrWhiteSpace(label) ? "Your company" : label;
+            return string.IsNullOrWhiteSpace(label) ? SharedText.Translate("Your company") : label;
         }
     }
 
@@ -1005,7 +1006,7 @@ internal sealed class CompanyBooks : IBooks
                 _sendBackoff.Succeeded();
                 _online = true;
                 AuthenticatedLocked();
-                if (_state.Problem is EngineText.Offline or EngineText.ServerBusy or EngineText.NotReachingServer or EngineText.ServerUnexpected)
+                if (_state.Problem == EngineText.Offline || _state.Problem == EngineText.ServerBusy || _state.Problem == EngineText.NotReachingServer || _state.Problem == EngineText.ServerUnexpected)
                     _state.Problem = null;
                 break;
 

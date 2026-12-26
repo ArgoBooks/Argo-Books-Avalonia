@@ -8,6 +8,7 @@ using Avalonia.Input.GestureRecognizers;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Capture.Photos;
 
@@ -61,7 +62,7 @@ public sealed class PhotoViewerPage : DetailPage
             _lastTap = now;
         };
 
-        var pdf = new EmptyState { Icon = Icons.Description, Title = "PDF receipt", Message = "Open it on your computer to see every page.", IsVisible = false };
+        var pdf = new EmptyState { Icon = Icons.Description, Title = "PDF receipt".Translate(), Message = "Open it on your computer to see every page.".Translate(), IsVisible = false };
         var stage = new Panel { Children = { _scroller, pdf } };
 
         var previous = Arrow(Icons.ChevronLeft, -1);
@@ -71,7 +72,7 @@ public sealed class PhotoViewerPage : DetailPage
 
         void Show()
         {
-            Title = _files.Count > 1 ? $"Page {_index + 1} of {_files.Count}" : "Receipt";
+            Title = _files.Count > 1 ? "Page {0} of {1}".TranslateFormat(_index + 1, _files.Count) : "Receipt".Translate();
             var path = _files.Count > 0 ? _files[_index] : null;
             var isPdf = path is not null && ReadingCopy.IsPdf(path);
             pdf.IsVisible = isPdf;

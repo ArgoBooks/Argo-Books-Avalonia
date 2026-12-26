@@ -1,11 +1,12 @@
 using System.Globalization;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Formatting;
 
 /// <summary>Dates as the phone writes them: "Today", "Yesterday", "Mon 21 Dec", "21 Dec 2025", "Due in 5 days".</summary>
 public static class DateText
 {
-    private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-US");
+    private static CultureInfo Culture => PhoneLanguage.Culture;
 
     public static DateOnly Today => DateOnly.FromDateTime(MobileApp.Clock.Now.LocalDateTime);
 
@@ -16,15 +17,15 @@ public static class DateText
     {
         var now = today ?? Today;
         if (date == now)
-            return "Today";
+            return "Today".Translate();
         if (date == now.AddDays(-1))
-            return "Yesterday";
+            return "Yesterday".Translate();
         if (date == now.AddDays(1))
-            return "Tomorrow";
+            return "Tomorrow".Translate();
         var pattern = DayFirst ? "ddd d MMM" : "ddd, MMM d";
         return date.Year == now.Year
-            ? date.ToString(pattern, En)
-            : date.ToString(pattern + (DayFirst ? " yyyy" : ", yyyy"), En);
+            ? date.ToString(pattern, Culture)
+            : date.ToString(pattern + (DayFirst ? " yyyy" : ", yyyy"), Culture);
     }
 
     /// <summary>"21 Dec", or "21 Dec 2025" when it is not this year.</summary>
@@ -33,8 +34,8 @@ public static class DateText
         var now = today ?? Today;
         var pattern = DayFirst ? "d MMM" : "MMM d";
         return date.Year == now.Year
-            ? date.ToString(pattern, En)
-            : date.ToString(pattern + (DayFirst ? " yyyy" : ", yyyy"), En);
+            ? date.ToString(pattern, Culture)
+            : date.ToString(pattern + (DayFirst ? " yyyy" : ", yyyy"), Culture);
     }
 
     /// <summary>For a half-width date field: "Today", "Tomorrow", "22 Jan", with the year only when the date is more than ten months away.</summary>
@@ -42,24 +43,24 @@ public static class DateText
     {
         var now = today ?? Today;
         if (date == now)
-            return "Today";
+            return "Today".Translate();
         if (date == now.AddDays(-1))
-            return "Yesterday";
+            return "Yesterday".Translate();
         if (date == now.AddDays(1))
-            return "Tomorrow";
+            return "Tomorrow".Translate();
         return Math.Abs(date.DayNumber - now.DayNumber) <= 300
-            ? date.ToString(DayFirst ? "d MMM" : "MMM d", En)
-            : date.ToString(DayFirst ? "d MMM yyyy" : "MMM d, yyyy", En);
+            ? date.ToString(DayFirst ? "d MMM" : "MMM d", Culture)
+            : date.ToString(DayFirst ? "d MMM yyyy" : "MMM d, yyyy", Culture);
     }
 
     /// <summary>"Monday 21 December 2026" for detail screens.</summary>
     public static string Long(DateOnly date) =>
-        date.ToString(DayFirst ? "dddd d MMMM yyyy" : "dddd, MMMM d, yyyy", En);
+        date.ToString(DayFirst ? "dddd d MMMM yyyy" : "dddd, MMMM d, yyyy", Culture);
 
     /// <summary>"December 2026" for month headers and chart callouts.</summary>
-    public static string Month(DateOnly date) => date.ToString("MMMM yyyy", En);
+    public static string Month(DateOnly date) => date.ToString("MMMM yyyy", Culture);
 
-    public static string MonthShort(DateOnly date) => date.ToString("MMM", En);
+    public static string MonthShort(DateOnly date) => date.ToString("MMM", Culture);
 
     /// <summary>"Due today", "Due tomorrow", "Due in 5 days", "1 day overdue", "12 days overdue".</summary>
     public static string Due(DateOnly due, DateOnly? today = null)
@@ -67,12 +68,12 @@ public static class DateText
         var days = due.DayNumber - (today ?? Today).DayNumber;
         return days switch
         {
-            0 => "Due today",
-            1 => "Due tomorrow",
-            > 1 and <= 30 => $"Due in {days} days",
-            > 30 => "Due " + Short(due, today),
-            -1 => "1 day overdue",
-            _ => $"{-days} days overdue"
+            0 => "Due today".Translate(),
+            1 => "Due tomorrow".Translate(),
+            > 1 and <= 30 => "Due in {0} days".TranslateFormat(days),
+            > 30 => "Due {0}".TranslateFormat(Short(due, today)),
+            -1 => "1 day overdue".Translate(),
+            _ => "{0} days overdue".TranslateFormat(-days)
         };
     }
 
@@ -81,7 +82,7 @@ public static class DateText
     {
         var local = time.ToLocalTime();
         var twentyFour = CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern.Contains('H');
-        return twentyFour ? local.ToString("H:mm", En) : local.ToString("h:mm tt", En);
+        return twentyFour ? local.ToString("H:mm", CultureInfo.InvariantCulture) : local.ToString("h:mm tt", Culture);
     }
 }
 
@@ -93,16 +94,16 @@ public static class RelativeTime
         var current = now ?? MobileApp.Clock.Now;
         var age = current - then;
         if (age < TimeSpan.FromMinutes(1))
-            return "just now";
+            return "just now".Translate();
         if (age < TimeSpan.FromHours(1))
-            return $"{(int)age.TotalMinutes} min ago";
+            return "{0} min ago".TranslateFormat((int)age.TotalMinutes);
         if (age < TimeSpan.FromHours(24) && then.LocalDateTime.Date == current.LocalDateTime.Date)
-            return $"{(int)age.TotalHours} hr ago";
+            return "{0} hr ago".TranslateFormat((int)age.TotalHours);
         var days = DateOnly.FromDateTime(current.LocalDateTime).DayNumber - DateOnly.FromDateTime(then.LocalDateTime).DayNumber;
         if (days <= 1)
-            return "yesterday";
+            return "yesterday".Translate();
         if (days < 7)
-            return $"{days} days ago";
+            return "{0} days ago".TranslateFormat(days);
         return DateText.Short(DateOnly.FromDateTime(then.LocalDateTime), DateOnly.FromDateTime(current.LocalDateTime));
     }
 
@@ -113,7 +114,7 @@ public static class RelativeTime
         if (current - then >= TimeSpan.FromHours(1) && then.LocalDateTime.Date == current.LocalDateTime.Date)
             return DateText.Time(then);
         var text = Format(then, current);
-        return char.ToUpperInvariant(text[0]) + text[1..];
+        return char.ToUpper(text[0], PhoneLanguage.Culture) + text[1..];
     }
 
     /// <summary>"Updated just now", "Updated 4 min ago", "Updated 9:41", "Updated yesterday", "Updated 3 days ago".</summary>
@@ -122,8 +123,8 @@ public static class RelativeTime
         var current = now ?? MobileApp.Clock.Now;
         var age = current - then;
         if (age >= TimeSpan.FromHours(1) && then.LocalDateTime.Date == current.LocalDateTime.Date)
-            return "Updated " + DateText.Time(then);
-        return "Updated " + Format(then, current);
+            return "Updated {0}".TranslateFormat(DateText.Time(then));
+        return "Updated {0}".TranslateFormat(Format(then, current));
     }
 }
 
@@ -142,8 +143,8 @@ public readonly record struct PercentChange(decimal? Percent)
     public string Text => Percent switch
     {
         null => string.Empty,
-        { } p when Math.Abs(p) < 1m => "About the same",
-        { } p when Math.Abs(p) >= 1000m => "10\u00D7 or more",
+        { } p when Math.Abs(p) < 1m => "About the same".Translate(),
+        { } p when Math.Abs(p) >= 1000m => "10\u00D7 or more".Translate(),
         { } p => Math.Abs(Math.Round(p, 0, MidpointRounding.AwayFromZero)).ToString("0", CultureInfo.InvariantCulture) + "%"
     };
 }

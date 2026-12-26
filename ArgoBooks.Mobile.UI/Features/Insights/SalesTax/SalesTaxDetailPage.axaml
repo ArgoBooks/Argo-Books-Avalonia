@@ -1,17 +1,18 @@
 <m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:m="https://argorobots.com/mobile"
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
               x:Class="ArgoBooks.Mobile.UI.Features.Insights.SalesTaxDetailPage"
               x:DataType="local:SalesTaxDetailViewModel" RefreshCommand="{Binding RefreshCommand}"
-              Title="Sales tax">
+              Title="{loc:Loc 'Sales tax'}">
   <StackPanel Margin="16,4,16,0" Spacing="12">
     <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
               Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
-                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
-    <m:EmptyState Icon="{x:Static m:Icons.Tax}" Title="This registration isn't in your books"
-                  Message="It may have been removed on your computer. Your other registrations are under Sales tax."
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="{loc:Loc 'Your books are on their way'}"
+                  Message="{loc:Loc 'Keep Argo Books open on your computer for a moment.'}" Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Tax}" Title="{loc:Loc 'This registration isn','t in your books'}"
+                  Message="{loc:Loc 'It may have been removed on your computer. Your other registrations are under Sales tax.'}"
                   Margin="0,64,0,0" IsVisible="{Binding ShowMissing}" />
 
     <StackPanel Spacing="12" IsVisible="{Binding HasCard}">
@@ -26,7 +27,7 @@
       </Border>
 
       <StackPanel Spacing="8" IsVisible="{Binding HasPast}">
-        <m:SectionHeader Title="Earlier periods" Margin="0,8,0,0" />
+        <m:SectionHeader Title="{loc:Loc 'Earlier periods'}" Margin="0,8,0,0" />
         <m:ListCard>
           <ItemsControl ItemsSource="{Binding Card.Past}">
             <ItemsControl.ItemTemplate>
@@ -58,21 +59,21 @@
                     <Border Background="{DynamicResource FillSubtleBrush}" CornerRadius="12" Padding="12,10">
                       <StackPanel Spacing="8">
                         <Grid ColumnDefinitions="*,Auto">
-                          <TextBlock Classes="callout secondary" Text="Collected from customers" TextWrapping="Wrap" />
+                          <TextBlock Classes="callout secondary" Text="{loc:Loc 'Collected from customers'}" TextWrapping="Wrap" />
                           <m:MoneyText Grid.Column="1" Classes="callout" Amount="{Binding Collected}" Currency="{Binding Currency}" Margin="12,0,0,0" />
                         </Grid>
                         <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasRefunded}">
-                          <TextBlock Classes="callout secondary" Text="Refunded to customers" TextWrapping="Wrap" />
+                          <TextBlock Classes="callout secondary" Text="{loc:Loc 'Refunded to customers'}" TextWrapping="Wrap" />
                           <m:MoneyText Grid.Column="1" Classes="callout" Amount="{Binding Refunded}" Currency="{Binding Currency}" Margin="12,0,0,0" />
                         </Grid>
                         <Grid ColumnDefinitions="*,Auto">
-                          <TextBlock Classes="callout secondary" Text="You can claim back" TextWrapping="Wrap" />
+                          <TextBlock Classes="callout secondary" Text="{loc:Loc 'You can claim back'}" TextWrapping="Wrap" />
                           <m:MoneyText Grid.Column="1" Classes="callout" Amount="{Binding Claimable}" Currency="{Binding Currency}" Margin="12,0,0,0" />
                         </Grid>
                       </StackPanel>
                     </Border>
                     <TextBlock Classes="caption tertiary" TextWrapping="Wrap" IsVisible="{Binding IsPending}"
-                               Text="Some amounts wait for an exchange rate, so what this period owes may change." />
+                               Text="{loc:Loc 'Some amounts wait for an exchange rate, so what this period owes may change.'}" />
                   </StackPanel>
                 </StackPanel>
               </DataTemplate>
@@ -83,7 +84,7 @@
 
       <DockPanel Margin="4,8,4,0">
         <PathIcon DockPanel.Dock="Left" Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Margin="0,0,6,0" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Top" />
-        <TextBlock Classes="caption tertiary" Text="File and pay sales tax on your computer." VerticalAlignment="Center" TextWrapping="Wrap" />
+        <TextBlock Classes="caption tertiary" Text="{loc:Loc 'File and pay sales tax on your computer.'}" VerticalAlignment="Center" TextWrapping="Wrap" />
       </DockPanel>
     </StackPanel>
   </StackPanel>

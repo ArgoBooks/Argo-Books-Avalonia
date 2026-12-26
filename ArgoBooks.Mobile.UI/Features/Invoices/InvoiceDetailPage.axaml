@@ -1,4 +1,5 @@
 <m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:m="https://argorobots.com/mobile"
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Invoices"
@@ -16,37 +17,37 @@
   <m:DetailPage.Footer>
     <Panel x:Name="FooterPanel">
       <StackPanel Spacing="8" IsVisible="{Binding ShowOpenActions}">
-        <Button Theme="{StaticResource PrimaryButton}" Content="Record a payment" HorizontalAlignment="Stretch"
+        <Button Theme="{StaticResource PrimaryButton}" Content="{loc:Loc 'Record a payment'}" HorizontalAlignment="Stretch"
                 m:ButtonAssist.Icon="{x:Static m:Icons.Payments}" Command="{Binding RecordPaymentCommand}" IsVisible="{Binding CanRecordPayment}" />
         <Grid ColumnDefinitions="*,Auto,Auto">
-          <Button Theme="{StaticResource OutlineButton}" Content="Send a reminder" HorizontalAlignment="Stretch"
+          <Button Theme="{StaticResource OutlineButton}" Content="{loc:Loc 'Send a reminder'}" HorizontalAlignment="Stretch"
                   m:ButtonAssist.Icon="{x:Static m:Icons.Email}" Command="{Binding RemindCommand}" IsVisible="{Binding CanRemind}" />
           <TextBlock Classes="caption secondary" Text="{Binding RemindNote}" TextWrapping="Wrap" VerticalAlignment="Center"
                      IsVisible="{Binding RemindNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <Button Grid.Column="1" Theme="{StaticResource OutlineButton}" Width="52" Padding="0" Margin="8,0,0,0" Command="{Binding CallCommand}"
-                  ToolTip.Tip="Call" IsVisible="{Binding ShowContactIcons}" IsEnabled="{Binding CanCall}">
+                  ToolTip.Tip="{loc:Loc 'Call'}" IsVisible="{Binding ShowContactIcons}" IsEnabled="{Binding CanCall}">
             <PathIcon Theme="{StaticResource GridIcon}" Data="{x:Static m:Icons.Call}" Width="20" Height="20" />
           </Button>
           <Button Grid.Column="2" Theme="{StaticResource OutlineButton}" Width="52" Padding="0" Margin="8,0,0,0" Command="{Binding EmailCommand}"
-                  ToolTip.Tip="Email" IsVisible="{Binding ShowContactIcons}" IsEnabled="{Binding CanEmail}">
+                  ToolTip.Tip="{loc:Loc 'Email'}" IsVisible="{Binding ShowContactIcons}" IsEnabled="{Binding CanEmail}">
             <PathIcon Theme="{StaticResource GridIcon}" Data="{x:Static m:Icons.Email}" Width="20" Height="20" />
           </Button>
         </Grid>
       </StackPanel>
 
       <Grid ColumnDefinitions="*,8,*" IsVisible="{Binding ShowContactActions}">
-        <Button Theme="{StaticResource OutlineButton}" Content="Call" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.Call}"
+        <Button Theme="{StaticResource OutlineButton}" Content="{loc:Loc 'Call'}" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.Call}"
                 Command="{Binding CallCommand}" IsEnabled="{Binding CanCall}" />
-        <Button Grid.Column="2" Theme="{StaticResource OutlineButton}" Content="Email" HorizontalAlignment="Stretch"
+        <Button Grid.Column="2" Theme="{StaticResource OutlineButton}" Content="{loc:Loc 'Email'}" HorizontalAlignment="Stretch"
                 m:ButtonAssist.Icon="{x:Static m:Icons.Email}" Command="{Binding EmailCommand}" IsEnabled="{Binding CanEmail}" />
       </Grid>
 
       <StackPanel Spacing="8" IsVisible="{Binding ShowPendingActions}">
-        <Button Theme="{StaticResource PrimaryButton}" Content="Edit invoice" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.Edit}"
+        <Button Theme="{StaticResource PrimaryButton}" Content="{loc:Loc 'Edit invoice'}" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.Edit}"
                 Command="{Binding EditPendingCommand}" IsVisible="{Binding CanEditPending}" />
-        <Button Theme="{StaticResource PrimaryButton}" Content="Try again" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.Refresh}"
+        <Button Theme="{StaticResource PrimaryButton}" Content="{loc:Loc 'Try again'}" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.Refresh}"
                 Command="{Binding RetryPendingCommand}" IsVisible="{Binding CanRetryPending}" />
-        <Button Theme="{StaticResource OutlineButton}" Content="Remove" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.DeleteOutline}"
+        <Button Theme="{StaticResource OutlineButton}" Content="{loc:Loc 'Remove'}" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.DeleteOutline}"
                 Command="{Binding RemovePendingCommand}" IsVisible="{Binding CanRemovePending}" />
       </StackPanel>
     </Panel>
@@ -87,42 +88,42 @@
       <Border Classes="card" Padding="16">
         <m:FactsPanel MinColumnWidth="120" DividerBrush="{DynamicResource DividerBrush}">
           <StackPanel Spacing="2">
-            <TextBlock Classes="caption secondary" Text="Issued" />
+            <TextBlock Classes="caption secondary" Text="{loc:Loc 'Issued'}" />
             <TextBlock Classes="body" Text="{Binding IssuedText}" />
           </StackPanel>
           <StackPanel Spacing="2">
-            <TextBlock Classes="caption secondary" Text="Due" />
+            <TextBlock Classes="caption secondary" Text="{loc:Loc 'Due'}" />
             <TextBlock Classes="body" Text="{Binding DueText}" />
           </StackPanel>
           <StackPanel Spacing="2">
-            <TextBlock Classes="caption secondary" Text="Terms" />
+            <TextBlock Classes="caption secondary" Text="{loc:Loc 'Terms'}" />
             <TextBlock Classes="body" Text="{Binding TermsText}" />
           </StackPanel>
           <StackPanel Spacing="2" IsVisible="{Binding SentText, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Classes="caption secondary" Text="Sent" />
+            <TextBlock Classes="caption secondary" Text="{loc:Loc 'Sent'}" />
             <TextBlock Classes="body" Text="{Binding SentText}" />
           </StackPanel>
           <StackPanel Spacing="2" IsVisible="{Binding SendToText, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Classes="caption secondary" Text="Email to" />
+            <TextBlock Classes="caption secondary" Text="{loc:Loc 'Email to'}" />
             <TextBlock Classes="body" Text="{Binding SendToText}" TextTrimming="CharacterEllipsis" />
           </StackPanel>
           <StackPanel Spacing="2" IsVisible="{Binding BilledInText, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Classes="caption secondary" Text="Billed as" />
+            <TextBlock Classes="caption secondary" Text="{loc:Loc 'Billed as'}" />
             <TextBlock Classes="body tnum" Text="{Binding BilledInText}" />
           </StackPanel>
           <StackPanel Spacing="2" IsVisible="{Binding PaidSoFar, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Classes="caption secondary" Text="Paid so far" />
+            <TextBlock Classes="caption secondary" Text="{loc:Loc 'Paid so far'}" />
             <m:MoneyText Classes="body tnum" Amount="{Binding PaidSoFar}" Currency="{Binding Currency}" />
           </StackPanel>
           <StackPanel Spacing="2" IsVisible="{Binding Balance, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Classes="caption secondary" Text="Left to pay" />
+            <TextBlock Classes="caption secondary" Text="{loc:Loc 'Left to pay'}" />
             <m:MoneyText Classes="body-strong tnum" Amount="{Binding Balance}" Currency="{Binding Currency}" />
           </StackPanel>
         </m:FactsPanel>
       </Border>
 
       <StackPanel Spacing="8">
-        <m:SectionHeader Title="Items" />
+        <m:SectionHeader Title="{loc:Loc 'Items'}" />
         <Border Classes="card" Padding="0">
           <StackPanel>
             <TextBlock Classes="callout secondary" Text="{Binding LinesNote}" TextWrapping="Wrap" Margin="16,12"
@@ -168,7 +169,7 @@
       </StackPanel>
 
       <StackPanel Spacing="8" IsVisible="{Binding HasPayments}">
-        <m:SectionHeader Title="Payments" />
+        <m:SectionHeader Title="{loc:Loc 'Payments'}" />
         <Border Classes="card" Padding="0">
           <Border CornerRadius="16" ClipToBounds="True">
             <ItemsControl ItemsSource="{Binding Payments}">
@@ -203,7 +204,7 @@
       </StackPanel>
 
       <StackPanel Spacing="8" IsVisible="{Binding HasHistory}">
-        <m:SectionHeader Title="History" />
+        <m:SectionHeader Title="{loc:Loc 'History'}" />
         <Border Classes="card" Padding="16,16,16,4">
           <ItemsControl ItemsSource="{Binding History}">
             <ItemsControl.ItemTemplate>
@@ -229,7 +230,7 @@
       </StackPanel>
 
       <StackPanel Spacing="8" IsVisible="{Binding Notes, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <m:SectionHeader Title="Notes" />
+        <m:SectionHeader Title="{loc:Loc 'Notes'}" />
         <Border Classes="card" Padding="16">
           <TextBlock Classes="body" Text="{Binding Notes}" TextWrapping="Wrap" />
         </Border>

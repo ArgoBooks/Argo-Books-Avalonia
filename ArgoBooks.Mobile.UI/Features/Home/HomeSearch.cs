@@ -5,6 +5,7 @@ using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Home;
 
@@ -34,21 +35,30 @@ public static partial class HomeSearch
 
     public static string KindTitle(SearchKind kind) => kind switch
     {
-        SearchKind.Customers => "Customers",
-        SearchKind.Suppliers => "Suppliers",
-        SearchKind.Invoices => "Invoices",
-        SearchKind.Transactions => "Transactions",
-        SearchKind.Products => "Products and services",
-        SearchKind.Quotes => "Quotes",
-        _ => "Trips"
+        SearchKind.Customers => "Customers".Translate(),
+        SearchKind.Suppliers => "Suppliers".Translate(),
+        SearchKind.Invoices => "Invoices".Translate(),
+        SearchKind.Transactions => "Transactions".Translate(),
+        SearchKind.Products => "Products and services".Translate(),
+        SearchKind.Quotes => "Quotes".Translate(),
+        _ => "Trips".Translate()
     };
 
     /// <summary>"See all 12 transactions".</summary>
-    public static string SeeAllText(SearchKind kind, int count) => $"See all {count.ToString(CultureInfo.InvariantCulture)} " + kind switch
+    public static string SeeAllText(SearchKind kind, int count)
     {
-        SearchKind.Products => "products and services",
-        _ => KindTitle(kind).ToLowerInvariant()
-    };
+        var number = count.ToString(CultureInfo.InvariantCulture);
+        return kind switch
+        {
+            SearchKind.Customers => "See all {0} customers".TranslateFormat(number),
+            SearchKind.Suppliers => "See all {0} suppliers".TranslateFormat(number),
+            SearchKind.Invoices => "See all {0} invoices".TranslateFormat(number),
+            SearchKind.Transactions => "See all {0} transactions".TranslateFormat(number),
+            SearchKind.Products => "See all {0} products and services".TranslateFormat(number),
+            SearchKind.Quotes => "See all {0} quotes".TranslateFormat(number),
+            _ => "See all {0} trips".TranslateFormat(number)
+        };
+    }
 
     /// <summary>Finds a query in the books and in this phone's waiting items; groups with the best match come first.</summary>
     public static IReadOnlyList<SearchGroup> Find(PhoneSnapshot? books, IReadOnlyList<PendingItem> pending, string? query, DateOnly today)
@@ -65,7 +75,7 @@ public static partial class HomeSearch
                 var score = matcher.Score(c.Name, c.CompanyName, c.Email, c.Phone);
                 if (score > 0)
                     hits.Add(new SearchHit(SearchKind.Customers, c.Name, FirstText(c.CompanyName, c.Email, c.Phone),
-                        c.Balance > 0 ? c.Balance : null, MoneyDirection.None, null, c.Balance > 0 ? "Owes you" : null, null, PillKind.Neutral, null, false,
+                        c.Balance > 0 ? c.Balance : null, MoneyDirection.None, null, c.Balance > 0 ? "Owes you".Translate() : null, null, PillKind.Neutral, null, false,
                         Routes.Customer(c.Id), score, c.LastActivity));
             }
             foreach (var s in books.Lists.Suppliers)
@@ -73,7 +83,7 @@ public static partial class HomeSearch
                 var score = matcher.Score(s.Name, s.ContactPerson, s.Email, s.Phone);
                 if (score > 0)
                     hits.Add(new SearchHit(SearchKind.Suppliers, s.Name, FirstText(s.ContactPerson, s.Email, s.Phone),
-                        s.Owed > 0 ? s.Owed : null, MoneyDirection.None, null, s.Owed > 0 ? "You owe" : null, null, PillKind.Neutral, null, false,
+                        s.Owed > 0 ? s.Owed : null, MoneyDirection.None, null, s.Owed > 0 ? "You owe".Translate() : null, null, PillKind.Neutral, null, false,
                         Routes.Supplier(s.Id), score, s.LastActivity));
             }
             foreach (var p in books.Lists.Products)
@@ -92,7 +102,7 @@ public static partial class HomeSearch
                     : i.IsDraft ? (Words(i.StatusLabel), PillKind.Neutral)
                     : i.IsOpen ? (Words(i.StatusLabel), PillKind.Info)
                     : (Words(i.StatusLabel), PillKind.Success);
-                hits.Add(new SearchHit(SearchKind.Invoices, FirstText(i.CustomerName, "Invoice"), Join(i.Number, DateText.Day(i.IssueDate, today)),
+                hits.Add(new SearchHit(SearchKind.Invoices, FirstText(i.CustomerName, "Invoice".Translate()), Join(i.Number, DateText.Day(i.IssueDate, today)),
                     i.Total, MoneyDirection.None, null, null, pill, kind, null, false, Routes.Invoice(i.Id), score, i.IssueDate));
             }
             foreach (var t in books.Lists.Transactions)
@@ -103,7 +113,7 @@ public static partial class HomeSearch
                     continue;
                 var revenue = t.Kind == SnapTransactionKind.Revenue;
                 var detail = string.IsNullOrWhiteSpace(t.CounterpartyName) ? t.CategoryName : FirstText(t.CategoryName, t.Description);
-                hits.Add(new SearchHit(SearchKind.Transactions, FirstText(t.CounterpartyName, t.Description, revenue ? "Revenue" : "Expense"),
+                hits.Add(new SearchHit(SearchKind.Transactions, FirstText(t.CounterpartyName, t.Description, revenue ? "Revenue".Translate() : "Expense".Translate()),
                     Join(detail, DateText.Day(t.Date, today)), t.Total, revenue ? MoneyDirection.In : MoneyDirection.Out, null, null, null, PillKind.Neutral,
                     null, t.HasReceipt, Routes.Transaction(t.Id), score, t.Date));
             }
@@ -111,7 +121,7 @@ public static partial class HomeSearch
             {
                 var score = Math.Max(matcher.Score(q.Number, q.CustomerName), matcher.AmountScore(q.Total));
                 if (score > 0)
-                    hits.Add(new SearchHit(SearchKind.Quotes, FirstText(q.CustomerName, "Quote"), Join("Quote " + q.Number, DateText.Day(q.IssueDate, today)),
+                    hits.Add(new SearchHit(SearchKind.Quotes, FirstText(q.CustomerName, "Quote".Translate()), Join("Quote {0}".TranslateFormat(q.Number), DateText.Day(q.IssueDate, today)),
                         q.Total, MoneyDirection.None, null, null, Words(q.StatusLabel), q.IsExpired ? PillKind.Neutral : PillKind.Info, null, false,
                         Routes.Quote(q.Id), score, q.IssueDate));
             }
@@ -119,7 +129,7 @@ public static partial class HomeSearch
             {
                 var score = matcher.Score(trip.WhereTo, trip.Purpose, trip.CarName, trip.DriverName);
                 if (score > 0)
-                    hits.Add(new SearchHit(SearchKind.Trips, FirstText(trip.WhereTo, trip.Purpose, "Trip"), Join(trip.Purpose, DateText.Day(trip.Date, today)),
+                    hits.Add(new SearchHit(SearchKind.Trips, FirstText(trip.WhereTo, trip.Purpose, "Trip".Translate()), Join(trip.Purpose, DateText.Day(trip.Date, today)),
                         null, MoneyDirection.None, Distance(trip.Distance, unit), null, null, PillKind.Neutral, null, false, Routes.Trip(trip.Id), score, trip.Date));
             }
         }

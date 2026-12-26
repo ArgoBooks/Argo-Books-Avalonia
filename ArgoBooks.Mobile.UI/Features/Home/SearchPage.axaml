@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="https://argorobots.com/mobile"
              xmlns:home="using:ArgoBooks.Mobile.UI.Features.Home"
@@ -8,9 +9,9 @@
   <DockPanel>
     <m:SafeAreaDecorator DockPanel.Dock="Top" Edges="Top">
       <Grid ColumnDefinitions="*,Auto" Margin="16,8,4,8">
-        <TextBox x:Name="Box" Classes="search" Text="{Binding Query}" PlaceholderText="Names, amounts, invoice numbers"
-                 AutomationProperties.Name="Search your books" />
-        <Button Grid.Column="1" Theme="{StaticResource TextButton}" Content="Cancel" Margin="4,0,0,0" Command="{Binding CancelCommand}" />
+        <TextBox x:Name="Box" Classes="search" Text="{Binding Query}" PlaceholderText="{loc:Loc 'Names, amounts, invoice numbers'}"
+                 AutomationProperties.Name="{loc:Loc 'Search your books'}" />
+        <Button Grid.Column="1" Theme="{StaticResource TextButton}" Content="{loc:Loc 'Cancel'}" Margin="4,0,0,0" Command="{Binding CancelCommand}" />
       </Grid>
     </m:SafeAreaDecorator>
 
@@ -28,7 +29,7 @@
               <DataTemplate DataType="home:SearchHeaderRow">
                 <Grid ColumnDefinitions="*,Auto" Margin="16,16,4,8" MinHeight="20">
                   <TextBlock Classes="caption semibold secondary" Text="{Binding Title}" VerticalAlignment="Bottom" />
-                  <Button Grid.Column="1" Theme="{StaticResource TextButton}" Content="Clear" MinHeight="32" Height="32" Margin="0,-8,0,-4"
+                  <Button Grid.Column="1" Theme="{StaticResource TextButton}" Content="{loc:Loc 'Clear'}" MinHeight="32" Height="32" Margin="0,-8,0,-4"
                           VerticalAlignment="Bottom" IsVisible="{Binding CanClear}"
                           Command="{Binding $parent[home:SearchPage].((home:SearchViewModel)DataContext).ClearRecentCommand}" />
                 </Grid>
@@ -88,10 +89,10 @@
       </ScrollViewer>
 
       <m:EmptyState Margin="16,48,16,0" VerticalAlignment="Top" IsVisible="{Binding ShowHint}" Icon="{x:Static m:Icons.Search}"
-                    Title="Search your books"
-                    Message="Customers, suppliers, products, invoices, transactions, quotes and trips. Try a name, an invoice number or an amount." />
+                    Title="{loc:Loc 'Search your books'}"
+                    Message="{loc:Loc 'Customers, suppliers, products, invoices, transactions, quotes and trips. Try a name, an invoice number or an amount.'}" />
       <m:EmptyState Margin="16,48,16,0" VerticalAlignment="Top" IsVisible="{Binding ShowNothingFound}" Icon="{x:Static m:Icons.Search}"
-                    Title="{Binding NothingFoundTitle}" Message="Try a name, an invoice number or an amount, such as 84.20." />
+                    Title="{Binding NothingFoundTitle}" Message="{loc:Loc 'Try a name, an invoice number or an amount, such as 84.20.'}" />
     </Panel>
   </DockPanel>
 </UserControl>

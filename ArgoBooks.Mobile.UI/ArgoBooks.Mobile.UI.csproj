@@ -13,6 +13,8 @@
     <AvaloniaResource Include="Assets\**" />
     <!-- The desktop's sample company as the phone receives it, for exploring the app without pairing. -->
     <EmbeddedResource Include="Features\SampleBooks\sample-books.json" LogicalName="ArgoBooks.Mobile.UI.SampleBooks.json" />
+    <!-- The desktop's language files cut down to the phone's words; the translation tool writes them. -->
+    <EmbeddedResource Include="Localization\Languages\*.json" LogicalName="ArgoBooks.Mobile.UI.Languages.%(Filename).json" />
   </ItemGroup>
 
   <ItemGroup>

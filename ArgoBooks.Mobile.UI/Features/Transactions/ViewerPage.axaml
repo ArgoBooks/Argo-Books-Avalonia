@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="https://argorobots.com/mobile"
              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Transactions"
@@ -22,11 +23,11 @@
       </Border>
       <TextBlock Classes="body" Text="{Binding FileName}" Foreground="{StaticResource TxViewerForegroundBrush}" HorizontalAlignment="Center"
                  TextTrimming="CharacterEllipsis" MaxWidth="280" />
-      <TextBlock Classes="callout" Text="This phone can't show this file here." Foreground="{StaticResource TxViewerSecondaryBrush}"
+      <TextBlock Classes="callout" Text="{loc:Loc 'This phone can','t show this file here.'}" Foreground="{StaticResource TxViewerSecondaryBrush}"
                  HorizontalAlignment="Center" IsVisible="{Binding !IsEmpty}" />
-      <TextBlock Classes="callout" Text="There's nothing to show." Foreground="{StaticResource TxViewerSecondaryBrush}"
+      <TextBlock Classes="callout" Text="{loc:Loc 'There','s nothing to show.'}" Foreground="{StaticResource TxViewerSecondaryBrush}"
                  HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}" />
-      <Button Theme="{StaticResource PrimaryButton}" m:ButtonAssist.Icon="{x:Static m:Icons.OpenInNew}" Content="Open with another app"
+      <Button Theme="{StaticResource PrimaryButton}" m:ButtonAssist.Icon="{x:Static m:Icons.OpenInNew}" Content="{loc:Loc 'Open with another app'}"
               Command="{Binding OpenElsewhereCommand}" HorizontalAlignment="Center" IsVisible="{Binding !IsEmpty}" />
     </StackPanel>
 

@@ -1,4 +1,5 @@
 using ArgoBooks.Shared.Sync.V2;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Capture.Logic;
 
@@ -45,7 +46,7 @@ public static class CategoryChoices
         return books.Lists.Products
             .Where(p => string.Equals(p.Type, type, StringComparison.OrdinalIgnoreCase) && !string.Equals(p.Status, "Inactive", StringComparison.OrdinalIgnoreCase)
                         && !string.Equals(p.Status, "Discontinued", StringComparison.OrdinalIgnoreCase))
-            .Select(p => new CategoryChoice(p.Id, p.Name, string.IsNullOrWhiteSpace(p.CategoryName) ? "Other" : p.CategoryName))
+            .Select(p => new CategoryChoice(p.Id, p.Name, string.IsNullOrWhiteSpace(p.CategoryName) ? "Other".Translate() : p.CategoryName))
             .ToList();
     }
 
@@ -73,7 +74,7 @@ public static class CategoryChoices
 
     public static CategoryChoice? Find(PhoneSnapshot? books, string? productId) =>
         productId is null ? null : books?.Lists.Products.FirstOrDefault(p => p.Id == productId) is { } p
-            ? new CategoryChoice(p.Id, p.Name, string.IsNullOrWhiteSpace(p.CategoryName) ? "Other" : p.CategoryName)
+            ? new CategoryChoice(p.Id, p.Name, string.IsNullOrWhiteSpace(p.CategoryName) ? "Other".Translate() : p.CategoryName)
             : null;
 
     /// <summary>The products used most recently for this kind, newest first, for the top of the picker.</summary>

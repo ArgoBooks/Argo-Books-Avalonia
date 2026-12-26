@@ -1,17 +1,18 @@
 <m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:m="https://argorobots.com/mobile"
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
               x:Class="ArgoBooks.Mobile.UI.Features.Insights.CashFlowPage"
               x:DataType="local:CashFlowViewModel" RefreshCommand="{Binding RefreshCommand}"
-              Title="Cash flow">
+              Title="{loc:Loc 'Cash flow'}">
   <StackPanel Margin="16,4,16,0" Spacing="12">
     <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
               Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
-                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
-    <m:EmptyState Icon="{x:Static m:Icons.BarChart}" Title="No money in or out yet"
-                  Message="Money in and out shows here month by month once your books have some."
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="{loc:Loc 'Your books are on their way'}"
+                  Message="{loc:Loc 'Keep Argo Books open on your computer for a moment.'}" Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+    <m:EmptyState Icon="{x:Static m:Icons.BarChart}" Title="{loc:Loc 'No money in or out yet'}"
+                  Message="{loc:Loc 'Money in and out shows here month by month once your books have some.'}"
                   Margin="0,64,0,0" IsVisible="{Binding ShowEmpty}" />
 
     <StackPanel Spacing="12" IsVisible="{Binding HasMonths}">
@@ -23,14 +24,14 @@
             <StackPanel Spacing="2">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Ellipse Width="8" Height="8" Fill="{DynamicResource ChartMoneyInBrush}" VerticalAlignment="Center" />
-                <TextBlock Classes="caption secondary" Text="Money in" />
+                <TextBlock Classes="caption secondary" Text="{loc:Loc 'Money in'}" />
               </StackPanel>
               <m:MoneyText Classes="callout semibold" Amount="{Binding MoneyIn}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="2">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <Ellipse Width="8" Height="8" Fill="{DynamicResource ChartMoneyOutBrush}" VerticalAlignment="Center" />
-                <TextBlock Classes="caption secondary" Text="Money out" />
+                <TextBlock Classes="caption secondary" Text="{loc:Loc 'Money out'}" />
               </StackPanel>
               <m:MoneyText Classes="callout semibold" Amount="{Binding MoneyOut}" />
             </StackPanel>
@@ -40,12 +41,12 @@
 
       <Border Classes="card">
         <StackPanel Spacing="12">
-          <TextBlock Classes="title3" Text="Money in and out" />
+          <TextBlock Classes="title3" Text="{loc:Loc 'Money in and out'}" />
           <m:CashFlowChart Points="{Binding Points}" SelectedIndex="{Binding SelectedIndex}" />
         </StackPanel>
       </Border>
 
-      <m:SectionHeader Title="Month by month" Margin="0,8,0,-4" />
+      <m:SectionHeader Title="{loc:Loc 'Month by month'}" Margin="0,8,0,-4" />
       <m:ListCard>
         <ItemsControl ItemsSource="{Binding Rows}">
           <ItemsControl.ItemTemplate>
@@ -74,7 +75,7 @@
         </ItemsControl>
       </m:ListCard>
       <TextBlock Classes="caption tertiary" Margin="4,0" TextWrapping="Wrap" IsVisible="{Binding AnyPending}"
-                 Text="Months marked Rate pending have amounts waiting for an exchange rate, so they may change." />
+                 Text="{loc:Loc 'Months marked Rate pending have amounts waiting for an exchange rate, so they may change.'}" />
     </StackPanel>
   </StackPanel>
 </m:DetailPage>

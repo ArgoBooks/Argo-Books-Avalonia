@@ -9,6 +9,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Capture.Sheets;
 
@@ -32,30 +33,31 @@ public sealed class CaptureSheets : ICaptureSheets
         {
             if (!expense && books?.Lists.Customers.FirstOrDefault(x => x.Id == c.Id) is { CompanyName: { Length: > 0 } company } && company != c.Name)
                 return company;
-            return c.Defaults?.CategoryName is { Length: > 0 } category ? "Usually " + category : null;
+            return c.Defaults?.CategoryName is { Length: > 0 } category ? "Usually {0}".TranslateFormat(category) : null;
         }
 
-        var noun = expense ? "supplier" : "customer";
-        var list = new PickerList(expense ? "Search suppliers" : "Search customers", text =>
+        var list = new PickerList(expense ? "Search suppliers".Translate() : "Search customers".Translate(), text =>
         {
             var items = new List<PickItem>();
             var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             var hits = all.Where(c => words.All(w => c.Name.Contains(w, StringComparison.OrdinalIgnoreCase))).ToList();
             if (text.Length > 0 && hits.All(c => !string.Equals(c.Name, text, StringComparison.OrdinalIgnoreCase)))
-                items.Add(new PickItem($"Add \u201c{text}\u201d", $"New {noun}, added on your computer", Icon: Icons.Add, Value: new Counterparty(null, text, null)));
+                items.Add(new PickItem(Strings.AddNamed(text), expense ? "New supplier, added on your computer".Translate() : "New customer, added on your computer".Translate(), Icon: Icons.Add, Value: new Counterparty(null, text, null)));
             if (text.Length == 0 && current is { IsNew: true })
-                items.Add(new PickItem(current.Name, readName == current.Name ? $"New {noun}, as read on the receipt" : $"New {noun}", current.Name, Selected: true, Value: current));
+                items.Add(new PickItem(current.Name, readName == current.Name
+                    ? expense ? "New supplier, as read on the receipt".Translate() : "New customer, as read on the receipt".Translate()
+                    : expense ? "New supplier".Translate() : "New customer".Translate(), current.Name, Selected: true, Value: current));
             else if (text.Length == 0 && current is { } chosen && all.FirstOrDefault(c => c.Id == chosen.Id) is { } known)
             {
-                items.Add(new PickItem(readName is not null ? "Matched on the receipt" : "Chosen", IsHeader: true));
+                items.Add(new PickItem(readName is not null ? "Matched on the receipt".Translate() : "Chosen".Translate(), IsHeader: true));
                 items.Add(new PickItem(known.Name, Detail(known), known.Name, Selected: true, Value: known));
             }
             if (hits.Count > (text.Length == 0 && current is { IsNew: false } ? 1 : 0))
-                items.Add(new PickItem(text.Length > 0 ? "Matches" : expense ? "All suppliers" : "All customers", IsHeader: true));
+                items.Add(new PickItem(text.Length > 0 ? "Matches".Translate() : expense ? "All suppliers".Translate() : "All customers".Translate(), IsHeader: true));
             var pinned = text.Length == 0 && current is { IsNew: false } ? current.Id : null;
             items.AddRange(hits.Where(c => pinned is null || c.Id != pinned).Select(c => new PickItem(c.Name, Detail(c), c.Name, Selected: c.Id == current?.Id, Value: c)));
             return items;
-        }, expense ? "No suppliers yet. Type a name to add one." : "No customers yet. Type a name to add one.");
+        }, expense ? "No suppliers yet. Type a name to add one.".Translate() : "No customers yet. Type a name to add one.".Translate());
         list.Picked += (_, value) => MobileApp.Sheets.Close(value);
         return list;
     }
@@ -106,10 +108,10 @@ public sealed class CaptureSheets : ICaptureSheets
                 top.Add((suggested, suggestedNote));
             if (current is { IsNew: false } && current.ProductId != suggested?.ProductId)
                 top.Add((current, null));
-            top.AddRange(recent.Where(r => top.All(t => t.Choice.ProductId != r.ProductId)).Select(r => (r, (string?)"Used recently")).Take(Math.Max(0, 4 - top.Count)));
+            top.AddRange(recent.Where(r => top.All(t => t.Choice.ProductId != r.ProductId)).Select(r => (r, (string?)"Used recently".Translate())).Take(Math.Max(0, 4 - top.Count)));
             if (top.Count > 0)
             {
-                items.Add(new PickItem("Suggested", IsHeader: true));
+                items.Add(new PickItem("Suggested".Translate(), IsHeader: true));
                 items.AddRange(top.Select(t => new PickItem(t.Choice.ProductName, t.Note is null ? t.Choice.CategoryName : $"{t.Choice.CategoryName} \u00b7 {t.Note}",
                     Selected: t.Choice.ProductId == current?.ProductId, Value: t.Choice)));
             }
@@ -187,7 +189,7 @@ public sealed class CaptureSheets : ICaptureSheets
                 top.Add(Row(read, Strings.AsOnReceipt));
             if (top.Count > 0)
             {
-                items.Add(new PickItem("Suggested", IsHeader: true));
+                items.Add(new PickItem("Suggested".Translate(), IsHeader: true));
                 items.AddRange(top);
                 items.Add(new PickItem(Strings.AllCurrencies, IsHeader: true));
             }
@@ -207,7 +209,7 @@ public sealed class CaptureSheets : ICaptureSheets
             return null;
         if (option.Kind != TaxOptionKind.Other)
             return new TaxPick(option);
-        var amount = await EnterAmountAsync(Strings.Tax, "Tax as printed on the receipt", 0, currency);
+        var amount = await EnterAmountAsync(Strings.Tax, "Tax as printed on the receipt".Translate(), 0, currency);
         return amount is null ? null : new TaxPick(option, amount);
     }
 
@@ -226,10 +228,10 @@ public sealed class CaptureSheets : ICaptureSheets
                     break;
                 case TaxOptionKind.Rates when total > 0:
                     value = Money.Format(TaxMath.FromTotal(total, option.Rates).Tax, currency: currency);
-                    subtitle = "Worked out from the total";
+                    subtitle = "Worked out from the total".Translate();
                     break;
                 case TaxOptionKind.Other:
-                    subtitle = "Type the tax as printed";
+                    subtitle = "Type the tax as printed".Translate();
                     break;
             }
             var row = SheetKit.Row(option.Label, subtitle, selected: option.Key == current?.Key, value: value);
@@ -255,7 +257,7 @@ public sealed class CaptureSheets : ICaptureSheets
             Caption = caption,
             Margin = new Thickness(-8, 0)
         };
-        var done = SheetKit.Primary("Done", () => MobileApp.Sheets.Close(pad.Value));
+        var done = SheetKit.Primary("Done".Translate(), () => MobileApp.Sheets.Close(pad.Value));
         done.Margin = new Thickness(0, 12, 0, 0);
         var panel = new DockPanel();
         DockPanel.SetDock(done, Dock.Bottom);
@@ -266,7 +268,7 @@ public sealed class CaptureSheets : ICaptureSheets
 
     public async Task<LineEdit?> EditLineAsync(EditorLine? line, CurrencyInfo currency)
     {
-        var description = new TextBox { Text = line?.Description, PlaceholderText = "What it was" };
+        var description = new TextBox { Text = line?.Description, PlaceholderText = "What it was".Translate() };
         var quantity = line?.Quantity ?? 1;
         var price = line?.UnitPrice ?? 0;
         var quantityText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, MinWidth = 48, TextAlignment = TextAlignment.Center };
@@ -278,10 +280,10 @@ public sealed class CaptureSheets : ICaptureSheets
             quantityText.Text = quantity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
             pricePicker.Text = price > 0 ? Money.Format(price, currency: currency) : null;
         }
-        pricePicker.Placeholder = "Add a price";
+        pricePicker.Placeholder = "Add a price".Translate();
         pricePicker.Click += async (_, _) =>
         {
-            if (await EnterAmountAsync("Price", "Price of one", price, currency) is { } typed)
+            if (await EnterAmountAsync("Price".Translate(), "Price of one".Translate(), price, currency) is { } typed)
             {
                 price = typed;
                 Show();
@@ -293,17 +295,17 @@ public sealed class CaptureSheets : ICaptureSheets
         Show();
 
         var panel = new StackPanel { Spacing = 16 };
-        panel.Children.Add(new FormField { Label = "Item", Content = description });
+        panel.Children.Add(new FormField { Label = "Item".Translate(), Content = description });
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,16,*") };
-        row.Children.Add(new FormField { Label = "Quantity", Content = stepper });
-        var priceField = new FormField { Label = "Price of one", Content = pricePicker };
+        row.Children.Add(new FormField { Label = "Quantity".Translate(), Content = stepper });
+        var priceField = new FormField { Label = "Price of one".Translate(), Content = pricePicker };
         Grid.SetColumn(priceField, 2);
         row.Children.Add(priceField);
         panel.Children.Add(row);
-        panel.Children.Add(SheetKit.Primary("Done", () => MobileApp.Sheets.Close(new LineEdit(description.Text?.Trim() ?? string.Empty, quantity, price))));
+        panel.Children.Add(SheetKit.Primary("Done".Translate(), () => MobileApp.Sheets.Close(new LineEdit(description.Text?.Trim() ?? string.Empty, quantity, price))));
         if (line is not null)
-            panel.Children.Add(SheetKit.Text("Remove item", () => MobileApp.Sheets.Close(new LineEdit(line.Description, line.Quantity, line.UnitPrice, Remove: true))));
-        return await MobileApp.Sheets.ShowAsync(panel, new SheetOptions { Title = line is null ? "Add item" : "Item", IsTask = true }) as LineEdit;
+            panel.Children.Add(SheetKit.Text("Remove item".Translate(), () => MobileApp.Sheets.Close(new LineEdit(line.Description, line.Quantity, line.UnitPrice, Remove: true))));
+        return await MobileApp.Sheets.ShowAsync(panel, new SheetOptions { Title = line is null ? "Add item".Translate() : "Item".Translate(), IsTask = true }) as LineEdit;
     }
 
     public async Task<string?> EditNotesAsync(string? current)
@@ -311,7 +313,7 @@ public sealed class CaptureSheets : ICaptureSheets
         var box = new TextBox { Text = current, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 120, PlaceholderText = Strings.NotesPlaceholder };
         var panel = new StackPanel { Spacing = 16 };
         panel.Children.Add(box);
-        panel.Children.Add(SheetKit.Primary("Done", () => MobileApp.Sheets.Close(box.Text ?? string.Empty)));
+        panel.Children.Add(SheetKit.Primary("Done".Translate(), () => MobileApp.Sheets.Close(box.Text ?? string.Empty)));
         return await MobileApp.Sheets.ShowAsync(panel, new SheetOptions { Title = Strings.Notes, IsTask = true }) as string;
     }
 
@@ -335,7 +337,7 @@ public sealed class CaptureSheets : ICaptureSheets
     public async Task<LeaveChoice> AskLeaveAsync(bool canKeep)
     {
         var panel = new StackPanel { Spacing = 8 };
-        var text = SheetKit.Label(canKeep ? "Your photo stays in Receipts to finish." : Strings.LeaveText, "body secondary");
+        var text = SheetKit.Label(canKeep ? "Your photo stays in Receipts to finish.".Translate() : Strings.LeaveText, "body secondary");
         text.Margin = new Thickness(0, 0, 0, 16);
         panel.Children.Add(text);
         if (canKeep)
@@ -344,7 +346,7 @@ public sealed class CaptureSheets : ICaptureSheets
             ? SheetKit.Text(Strings.Discard, () => MobileApp.Sheets.Close(LeaveChoice.Discard))
             : SheetKit.Destructive(Strings.Discard, () => MobileApp.Sheets.Close(LeaveChoice.Discard)));
         panel.Children.Add(SheetKit.Text(Strings.KeepEditing, () => MobileApp.Sheets.Close(LeaveChoice.Stay)));
-        var result = await MobileApp.Sheets.ShowAsync(panel, new SheetOptions { Title = canKeep ? "Leave this receipt?" : Strings.LeaveTitle, IsTask = true });
+        var result = await MobileApp.Sheets.ShowAsync(panel, new SheetOptions { Title = canKeep ? "Leave this receipt?".Translate() : Strings.LeaveTitle, IsTask = true });
         return result is LeaveChoice choice ? choice : LeaveChoice.Stay;
     }
 
@@ -358,8 +360,8 @@ public sealed class CaptureSheets : ICaptureSheets
     internal static StackPanel SeveralQuestion(int pages, int? readsLeft)
     {
         var panel = new StackPanel { Spacing = 12 };
-        panel.Children.Add(Choice(Icons.ReceiptLong, Strings.OneReceipt(pages), "A long receipt scanned in parts", SeveralChoice.One));
-        panel.Children.Add(Choice(Icons.Receipt, Strings.SeveralReceipts(pages), "Each page is its own receipt", SeveralChoice.Several));
+        panel.Children.Add(Choice(Icons.ReceiptLong, Strings.OneReceipt(pages), "A long receipt scanned in parts".Translate(), SeveralChoice.One));
+        panel.Children.Add(Choice(Icons.Receipt, Strings.SeveralReceipts(pages), "Each page is its own receipt".Translate(), SeveralChoice.Several));
         if (readsLeft is { } left)
         {
             var note = SheetKit.Label(Strings.FreeReadsLeft(left), "caption secondary");
@@ -370,15 +372,15 @@ public sealed class CaptureSheets : ICaptureSheets
     }
 
     public async Task ShowTipsAsync() =>
-        await MobileApp.Sheets.ShowAsync(Tips(), new SheetOptions { Title = "Scanning tips", IsTask = true });
+        await MobileApp.Sheets.ShowAsync(Tips(), new SheetOptions { Title = "Scanning tips".Translate(), IsTask = true });
 
     internal static StackPanel Tips()
     {
         var panel = new StackPanel { Spacing = 0 };
-        panel.Children.Add(SheetKit.Row("Use a dark background", "The paper's edges are easier to find", Icons.Palette));
-        panel.Children.Add(SheetKit.Row("Keep all four corners in view", "Nothing gets cut off", Icons.DocumentScanner));
-        panel.Children.Add(SheetKit.Row("Long receipt? Scan it in parts", "The parts are read as one receipt", Icons.ReceiptLong));
-        var start = SheetKit.Primary("Start scanning", () => MobileApp.Sheets.Close(true));
+        panel.Children.Add(SheetKit.Row("Use a dark background".Translate(), "The paper's edges are easier to find".Translate(), Icons.Palette));
+        panel.Children.Add(SheetKit.Row("Keep all four corners in view".Translate(), "Nothing gets cut off".Translate(), Icons.DocumentScanner));
+        panel.Children.Add(SheetKit.Row("Long receipt? Scan it in parts".Translate(), "The parts are read as one receipt".Translate(), Icons.ReceiptLong));
+        var start = SheetKit.Primary("Start scanning".Translate(), () => MobileApp.Sheets.Close(true));
         start.Margin = new Thickness(0, 16, 0, 0);
         panel.Children.Add(start);
         return panel;

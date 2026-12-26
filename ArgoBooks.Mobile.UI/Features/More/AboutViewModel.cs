@@ -1,5 +1,6 @@
 using ArgoBooks.Mobile.UI.Platform;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.More;
 
@@ -12,7 +13,7 @@ public sealed partial class AboutViewModel
     {
         var info = appInfo ?? MobileApp.AppInfo;
         _launcher = launcher;
-        VersionText = $"Version {info.VersionName} ({info.BuildNumber})";
+        VersionText = "Version {0} ({1})".TranslateFormat(info.VersionName, info.BuildNumber);
     }
 
     public string VersionText { get; }

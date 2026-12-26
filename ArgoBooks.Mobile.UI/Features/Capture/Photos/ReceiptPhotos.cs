@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Capture.Photos;
 
@@ -45,7 +46,7 @@ public sealed class ReceiptPhotos : Grid
 
         var pdfIcon = new IconTile { Icon = Icons.Description, Size = 64, IconSize = 32, Tint = -1, HorizontalAlignment = HorizontalAlignment.Center };
         _pdfName.Classes.Add("body-strong");
-        var pdfNote = new TextBlock { Text = "PDF receipt", HorizontalAlignment = HorizontalAlignment.Center };
+        var pdfNote = new TextBlock { Text = "PDF receipt".Translate(), HorizontalAlignment = HorizontalAlignment.Center };
         pdfNote.Classes.Add("caption");
         pdfNote.Classes.Add("secondary");
         _pdf.Children.Add(pdfIcon);
@@ -169,7 +170,7 @@ public sealed class ReceiptPhotos : Grid
             _dots.Children.Add(dot);
         }
 
-        _pageText.Text = files.Count > 1 ? $"Page {_page + 1} of {files.Count}" : pdf ? "1 file" : "1 page";
+        _pageText.Text = files.Count > 1 ? "Page {0} of {1}".TranslateFormat(_page + 1, files.Count) : pdf ? "1 file".Translate() : "1 page".Translate();
         _addPart.Command = AddPartCommand;
         _addPart.IsVisible = AddPartCommand is not null && !pdf;
         _bar.IsVisible = ShowBar;

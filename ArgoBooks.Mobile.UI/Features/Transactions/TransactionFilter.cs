@@ -1,5 +1,6 @@
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Shared.Sync.V2;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Transactions;
 
@@ -101,15 +102,15 @@ public static class Periods
 
     public static string Label(PeriodChoice period, DayRange? custom = null, DateOnly? today = null) => period switch
     {
-        PeriodChoice.ThisMonth => "This month",
-        PeriodChoice.LastMonth => "Last month",
-        PeriodChoice.ThisQuarter => "This quarter",
-        PeriodChoice.ThisYear => "This year",
-        PeriodChoice.LastYear => "Last year",
-        PeriodChoice.Last12Months => "Last 12 months",
+        PeriodChoice.ThisMonth => "This month".Translate(),
+        PeriodChoice.LastMonth => "Last month".Translate(),
+        PeriodChoice.ThisQuarter => "This quarter".Translate(),
+        PeriodChoice.ThisYear => "This year".Translate(),
+        PeriodChoice.LastYear => "Last year".Translate(),
+        PeriodChoice.Last12Months => "Last 12 months".Translate(),
         PeriodChoice.Custom when custom is { } range => RangeText(range, today),
-        PeriodChoice.Custom => "Custom dates",
-        _ => "All time"
+        PeriodChoice.Custom => "Custom dates".Translate(),
+        _ => "All time".Translate()
     };
 
     /// <summary>"Dec 1 – Dec 23", or one day when both ends are the same.</summary>

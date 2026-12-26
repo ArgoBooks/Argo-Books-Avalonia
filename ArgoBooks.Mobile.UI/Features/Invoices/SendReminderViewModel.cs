@@ -4,6 +4,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Invoices;
 
@@ -22,7 +23,7 @@ public sealed partial class SendReminderViewModel : BooksViewModel, ISheetPage
         OnBooksChanged();
     }
 
-    public SheetOptions SheetOptions => new() { Title = "Send a reminder", IsTask = true };
+    public SheetOptions SheetOptions => new() { Title = "Send a reminder".Translate(), IsTask = true };
 
     public string InvoiceId { get; }
 
@@ -44,7 +45,7 @@ public sealed partial class SendReminderViewModel : BooksViewModel, ISheetPage
     [ObservableProperty]
     public partial bool IsSaving { get; private set; }
 
-    public string Explanation => "Your computer emails the invoice again, with its link to pay online.";
+    public string Explanation => "Your computer emails the invoice again, with its link to pay online.".Translate();
 
     protected override void OnBooksChanged()
     {
@@ -54,11 +55,11 @@ public sealed partial class SendReminderViewModel : BooksViewModel, ISheetPage
         {
             ContextLine = null;
             CanSave = false;
-            BlockedText = books is null ? "Your books are still on their way to this phone." : "This invoice isn't on this phone any more.";
+            BlockedText = books is null ? "Your books are still on their way to this phone.".Translate() : "This invoice isn't on this phone any more.".Translate();
             return;
         }
 
-        var number = string.IsNullOrWhiteSpace(invoice.Number) ? "Invoice" : invoice.Number;
+        var number = string.IsNullOrWhiteSpace(invoice.Number) ? "Invoice".Translate() : invoice.Number;
         ContextLine = $"{number} \u00B7 {invoice.CustomerName} \u00B7 {InvoiceLook.DueText(invoice, Formatting.DateText.Today)}";
         var canSend = books.Capabilities.InvoiceSend && Books?.Supports(PhoneOpKinds.InvoiceRemind) == true;
         CanSave = canSend;
@@ -68,7 +69,7 @@ public sealed partial class SendReminderViewModel : BooksViewModel, ISheetPage
             _shownTo = books.Lists.Customers.FirstOrDefault(c => c.Id == invoice.CustomerId)?.Email?.Trim() ?? string.Empty;
             SendTo = _shownTo;
         }
-        BlockedText = canSend ? null : "Set up online payments on your computer to send invoices from your phone.";
+        BlockedText = canSend ? null : "Set up online payments on your computer to send invoices from your phone.".Translate();
     }
 
     partial void OnSendToChanged(string value) => Message = null;
@@ -77,8 +78,8 @@ public sealed partial class SendReminderViewModel : BooksViewModel, ISheetPage
     public string? Check()
     {
         if (string.IsNullOrWhiteSpace(SendTo))
-            return "Add the email address to send it to.";
-        return InvoiceLook.LooksLikeEmail(SendTo) ? null : "Check the email address. It needs an @ and a domain, like name@example.com.";
+            return "Add the email address to send it to.".Translate();
+        return InvoiceLook.LooksLikeEmail(SendTo) ? null : "Check the email address. It needs an @ and a domain, like name@example.com.".Translate();
     }
 
     [RelayCommand]
@@ -102,7 +103,7 @@ public sealed partial class SendReminderViewModel : BooksViewModel, ISheetPage
             if (outcome.Saved)
             {
                 _ui.CloseSheet(outcome.Item);
-                _ui.Toast("Reminder saved. Your computer sends it next.");
+                _ui.Toast("Reminder saved. Your computer sends it next.".Translate());
             }
             else
             {

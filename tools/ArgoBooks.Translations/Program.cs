@@ -30,6 +30,7 @@ var outputDir = "./languages";
 var sourceDir = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "ArgoBooks"));
 var allowlistPath = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "translation-allowlist.json"));
 var overridesDir = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "overrides"));
+var phoneDir = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "ArgoBooks.Mobile.UI", "Localization", "Languages"));
 
 for (int i = 0; i < args.Length; i++)
 {
@@ -343,6 +344,7 @@ if (overridesOnly && totalNewStrings > 0)
 if (totalNewStrings == 0 && totalStaleStrings == 0 && totalOverrideChanges == 0)
 {
     Console.WriteLine($"\nAll {totalExistingStrings} translations are up to date. Nothing to do.");
+    await WritePhoneLanguagesAsync(outputDir, phoneDir, generator.PhoneStrings);
     return 0;
 }
 
@@ -402,6 +404,7 @@ try
         CancellationToken.None);
 
     Console.WriteLine($"\nDone! Translations saved to: {outputDir}");
+    await WritePhoneLanguagesAsync(outputDir, phoneDir, generator.PhoneStrings);
     if (generator.LanguagesTranslated > 0)
         Console.WriteLine($"Translated {generator.LanguagesTranslated} languages.");
     if (generator.OverridesApplied > 0)
@@ -450,6 +453,44 @@ catch (Exception ex)
 return 0;
 
 // --- Helper functions ---
+
+// The phone app ships its languages inside it, so each file is cut down to the labels the phone shows.
+static async Task WritePhoneLanguagesAsync(string languagesDir, string phoneDir, IReadOnlyDictionary<string, string> phoneStrings)
+{
+    if (phoneStrings.Count == 0 || !Directory.Exists(Path.GetDirectoryName(phoneDir)))
+        return;
+
+    Directory.CreateDirectory(phoneDir);
+    var jsonOut = new JsonSerializerOptions
+    {
+        WriteIndented = true,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+    var written = 0;
+    foreach (var file in Directory.GetFiles(languagesDir, "*.json"))
+    {
+        var iso = Path.GetFileNameWithoutExtension(file);
+        Dictionary<string, string>? all;
+        try
+        {
+            all = JsonSerializer.Deserialize<Dictionary<string, string>>(await File.ReadAllTextAsync(file));
+        }
+        catch (JsonException)
+        {
+            continue;
+        }
+        if (all == null)
+            continue;
+
+        var phone = all
+            .Where(kv => phoneStrings.ContainsKey(kv.Key) && !string.IsNullOrEmpty(kv.Value))
+            .OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+        await File.WriteAllTextAsync(Path.Combine(phoneDir, $"{iso}.json"), JsonSerializer.Serialize(phone, jsonOut));
+        written++;
+    }
+    Console.WriteLine($"Saved the phone's {phoneStrings.Count} labels in {written} language(s) to: {phoneDir}");
+}
 
 static string FormatCost(decimal costUsd, decimal? usdToCad)
 {

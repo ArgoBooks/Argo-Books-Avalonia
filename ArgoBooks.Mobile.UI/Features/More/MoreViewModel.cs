@@ -8,6 +8,7 @@ using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.More;
 
@@ -133,7 +134,7 @@ public sealed partial class MoreViewModel : BooksViewModel
         FreshnessText = Freshness(Status, now);
 
         var plan = Snapshot?.Company.Plan;
-        PlanText = plan is null ? string.Empty : plan == SnapPlans.Free ? "Free" : "Premium";
+        PlanText = plan is null ? string.Empty : plan == SnapPlans.Free ? "Free".Translate() : "Premium".Translate();
         PlanKind = plan == SnapPlans.Free ? PillKind.Neutral : PillKind.Info;
 
         Records = Snapshot is { } books ? RecordRows(books, DateOnly.FromDateTime(now.LocalDateTime)) : DefaultRows();
@@ -142,23 +143,23 @@ public sealed partial class MoreViewModel : BooksViewModel
         var needALook = pending.Count(p => p.NeedsAttention);
         var drafts = pending.Count(p => p.State == PendingState.Draft);
         var waiting = pending.Count(p => p.State is PendingState.Ready or PendingState.Sending or PendingState.Sent);
-        (ActivityPillText, ActivityPillKind) = needALook > 0 ? ($"{needALook} need a look", PillKind.Warning)
-            : drafts > 0 ? ($"{drafts} to review", PillKind.Neutral)
-            : waiting > 0 ? ($"{waiting} waiting", PillKind.Info)
+        (ActivityPillText, ActivityPillKind) = needALook > 0 ? ("{0} need a look".TranslateFormat(needALook), PillKind.Warning)
+            : drafts > 0 ? ("{0} to review".TranslateFormat(drafts), PillKind.Neutral)
+            : waiting > 0 ? ("{0} waiting".TranslateFormat(waiting), PillKind.Info)
             : ((string?)null, PillKind.Neutral);
-        ActivitySubtitle = Books is null ? "Nothing on this phone yet" : FreshnessText;
+        ActivitySubtitle = Books is null ? "Nothing on this phone yet".Translate() : FreshnessText;
     }
 
     /// <summary>How fresh the books are in a few words, for the company card and the sync row.</summary>
     public static string Freshness(SyncStatus status, DateTimeOffset now)
     {
         if (status.Revoked || status.NeedsPairing)
-            return "Not connected to your computer";
+            return "Not connected to your computer".Translate();
         if (status.WaitingForFirstSync || status.BooksUpdatedAt is null)
-            return "Your books are on their way";
+            return "Your books are on their way".Translate();
         var updated = new DateTimeOffset(DateTime.SpecifyKind(status.BooksUpdatedAt.Value, DateTimeKind.Utc));
         if (!status.Online)
-            return "Offline, books from " + (DateOnly.FromDateTime(updated.LocalDateTime) == DateOnly.FromDateTime(now.LocalDateTime)
+            return "Offline, books from {0}".TranslateFormat(DateOnly.FromDateTime(updated.LocalDateTime) == DateOnly.FromDateTime(now.LocalDateTime)
                 ? DateText.Time(updated)
                 : DateText.Day(DateOnly.FromDateTime(updated.LocalDateTime), DateOnly.FromDateTime(now.LocalDateTime)));
         return RelativeTime.Updated(updated, now);
@@ -172,37 +173,37 @@ public sealed partial class MoreViewModel : BooksViewModel
         var company = books.Company;
         var rows = new List<MoreRecordRow>
         {
-            new(MoreSection.Customers, "Customers", Owed(figures.Receivables.Outstanding, figures.Receivables.Pending, "owed to you", "Nobody owes you right now"),
+            new(MoreSection.Customers, "Customers".Translate(), Owed(figures.Receivables.Outstanding, figures.Receivables.Pending, "Owed to you: rate pending".Translate(), "{0} owed to you".Translate(), "Nobody owes you right now".Translate()),
                 Count(lists.Customers.Count), MoreRoutes.Customers),
-            new(MoreSection.Suppliers, "Suppliers", Owed(figures.Payables.Outstanding, figures.Payables.Pending, "to pay", "Nothing to pay right now"),
+            new(MoreSection.Suppliers, "Suppliers".Translate(), Owed(figures.Payables.Outstanding, figures.Payables.Pending, "To pay: rate pending".Translate(), "{0} to pay".Translate(), "Nothing to pay right now".Translate()),
                 Count(lists.Suppliers.Count), MoreRoutes.Suppliers),
-            new(MoreSection.Products, "Products and services", ProductsSubtitle(books), Count(lists.Products.Count), MoreRoutes.Products),
-            new(MoreSection.Quotes, "Quotes", QuotesSubtitle(lists.Quotes), Count(lists.Quotes.Count), MoreRoutes.Quotes)
+            new(MoreSection.Products, "Products and services".Translate(), ProductsSubtitle(books), Count(lists.Products.Count), MoreRoutes.Products),
+            new(MoreSection.Quotes, "Quotes".Translate(), QuotesSubtitle(lists.Quotes), Count(lists.Quotes.Count), MoreRoutes.Quotes)
         };
         if (company.Features.Mileage || lists.Trips.Count > 0)
         {
             var last = lists.Trips.Count == 0 ? (DateOnly?)null : lists.Trips.Max(t => t.Date);
-            rows.Add(new(MoreSection.Mileage, "Mileage", last is { } day ? "Last trip " + DateText.Short(day, today) : "Log trips for mileage", null, MoreRoutes.Mileage));
+            rows.Add(new(MoreSection.Mileage, "Mileage".Translate(), last is { } day ? "Last trip {0}".TranslateFormat(DateText.Short(day, today)) : "Log trips for mileage".Translate(), null, MoreRoutes.Mileage));
         }
         if (company.Features.Payroll || lists.PayRuns.Count > 0)
         {
             var last = lists.PayRuns.Where(r => !string.Equals(r.Status, "Void", StringComparison.OrdinalIgnoreCase))
                 .Select(r => (DateOnly?)r.PayDate).DefaultIfEmpty().Max();
-            rows.Add(new(MoreSection.Payroll, "Payroll", last is { } day ? "Last pay run " + DateText.Short(day, today) : "No pay runs yet", null, MoreRoutes.Payroll));
+            rows.Add(new(MoreSection.Payroll, "Payroll".Translate(), last is { } day ? "Last pay run {0}".TranslateFormat(DateText.Short(day, today)) : "No pay runs yet".Translate(), null, MoreRoutes.Payroll));
         }
         if (company.TaxRegistrations.Count > 0 || figures.SalesTax.Count > 0)
-            rows.Add(new(MoreSection.SalesTax, "Sales tax", SalesTaxSubtitle(figures.SalesTax, today), null, MoreRoutes.SalesTax));
-        rows.Add(new(MoreSection.Reports, "Reports", "Profit and loss and more", null, MoreRoutes.Reports));
+            rows.Add(new(MoreSection.SalesTax, "Sales tax".Translate(), SalesTaxSubtitle(figures.SalesTax, today), null, MoreRoutes.SalesTax));
+        rows.Add(new(MoreSection.Reports, "Reports".Translate(), "Profit and loss and more".Translate(), null, MoreRoutes.Reports));
         return Divided(rows);
     }
 
     private static IReadOnlyList<MoreRecordRow> DefaultRows() => Divided(
     [
-        new(MoreSection.Customers, "Customers", null, null, MoreRoutes.Customers),
-        new(MoreSection.Suppliers, "Suppliers", null, null, MoreRoutes.Suppliers),
-        new(MoreSection.Products, "Products and services", null, null, MoreRoutes.Products),
-        new(MoreSection.Quotes, "Quotes", null, null, MoreRoutes.Quotes),
-        new(MoreSection.Reports, "Reports", null, null, MoreRoutes.Reports)
+        new(MoreSection.Customers, "Customers".Translate(), null, null, MoreRoutes.Customers),
+        new(MoreSection.Suppliers, "Suppliers".Translate(), null, null, MoreRoutes.Suppliers),
+        new(MoreSection.Products, "Products and services".Translate(), null, null, MoreRoutes.Products),
+        new(MoreSection.Quotes, "Quotes".Translate(), null, null, MoreRoutes.Quotes),
+        new(MoreSection.Reports, "Reports".Translate(), null, null, MoreRoutes.Reports)
     ]);
 
     private static IReadOnlyList<MoreRecordRow> Divided(List<MoreRecordRow> rows) =>
@@ -210,21 +211,30 @@ public sealed partial class MoreViewModel : BooksViewModel
 
     private static string? Count(int count) => count.ToString("N0");
 
-    private static string Owed(decimal amount, bool pending, string words, string none)
+    private static string Owed(decimal amount, bool pending, string pendingText, string amountText, string none)
     {
         if (pending)
-            return $"{char.ToUpperInvariant(words[0])}{words[1..]}: rate pending";
-        return amount > 0 ? $"{Money.Display(amount)} {words}" : none;
+            return pendingText;
+        if (amount <= 0)
+            return none;
+        try
+        {
+            return string.Format(PhoneLanguage.Culture, amountText, Money.Display(amount));
+        }
+        catch (FormatException)
+        {
+            return Money.Display(amount);
+        }
     }
 
     private static string ProductsSubtitle(PhoneSnapshot books)
     {
         var stock = books.Figures.Stock;
         if (books.Company.Features.Inventory && stock.OutOfStockCount > 0)
-            return $"{stock.OutOfStockCount:N0} out of stock";
+            return "{0} out of stock".TranslateFormat(stock.OutOfStockCount.ToString("N0", PhoneLanguage.Culture));
         if (books.Company.Features.Inventory && stock.LowStockCount > 0)
-            return $"{stock.LowStockCount:N0} low on stock";
-        return books.Company.Features.Inventory ? "Prices, costs and stock" : "Prices and costs";
+            return "{0} low on stock".TranslateFormat(stock.LowStockCount.ToString("N0", PhoneLanguage.Culture));
+        return books.Company.Features.Inventory ? "Prices, costs and stock".Translate() : "Prices and costs".Translate();
     }
 
     private static string QuotesSubtitle(IReadOnlyList<SnapQuote> quotes)
@@ -232,9 +242,9 @@ public sealed partial class MoreViewModel : BooksViewModel
         var waiting = quotes.Count(q => string.Equals(q.Status, "Sent", StringComparison.OrdinalIgnoreCase) && !q.IsExpired);
         return waiting switch
         {
-            0 => quotes.Count == 0 ? "None yet" : "None waiting for a reply",
-            1 => "1 waiting for a reply",
-            _ => $"{waiting:N0} waiting for a reply"
+            0 => quotes.Count == 0 ? "None yet".Translate() : "None waiting for a reply".Translate(),
+            1 => "1 waiting for a reply".Translate(),
+            _ => "{0} waiting for a reply".TranslateFormat(waiting.ToString("N0", PhoneLanguage.Culture))
         };
     }
 
@@ -242,11 +252,11 @@ public sealed partial class MoreViewModel : BooksViewModel
     {
         var overdue = rows.FirstOrDefault(r => r.Status == SnapSalesTaxStatus.Overdue);
         if (overdue is not null)
-            return $"{overdue.PeriodLabel} is overdue";
+            return "{0} is overdue".TranslateFormat(overdue.PeriodLabel);
         var next = rows.Where(r => !r.Filed && r.DueDate is { } due && due >= today).OrderBy(r => r.DueDate).FirstOrDefault();
         if (next?.DueDate is { } due)
-            return $"{next.PeriodLabel} due {DateText.Short(due, today)}";
-        return rows.Count == 0 ? "No periods yet" : "Every period filed";
+            return "{0} due {1}".TranslateFormat(next.PeriodLabel, DateText.Short(due, today));
+        return rows.Count == 0 ? "No periods yet".Translate() : "Every period filed".Translate();
     }
 
     private void OnDisplayChanged(object? sender, EventArgs e) => UiThread.Post(Build);

@@ -5,6 +5,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Avalonia;
 using Avalonia.Media;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Transactions;
 
@@ -198,35 +199,47 @@ public static class TransactionList
         {
             parts.Add(segment switch
             {
-                TransactionSegment.MoneyOut => $"{Money.Display(totals.Out)} across {Plural(totals.OutCount, "expense", "expenses")}",
-                TransactionSegment.MoneyIn => $"{Money.Display(totals.In)} across {Plural(totals.InCount, "sale", "sales")}",
+                TransactionSegment.MoneyOut => totals.OutCount == 1
+                    ? "{0} across 1 expense".TranslateFormat(Money.Display(totals.Out))
+                    : "{0} across {1} expenses".TranslateFormat(Money.Display(totals.Out), Count(totals.OutCount)),
+                TransactionSegment.MoneyIn => totals.InCount == 1
+                    ? "{0} across 1 sale".TranslateFormat(Money.Display(totals.In))
+                    : "{0} across {1} sales".TranslateFormat(Money.Display(totals.In), Count(totals.InCount)),
                 _ => AllText(totals)
             });
         }
         if (totals.PendingCount > 0)
-            parts.Add(totals.PendingCount == 1 ? "1 not in your books yet" : $"{totals.PendingCount} not in your books yet");
+            parts.Add(totals.PendingCount == 1 ? "1 not in your books yet".Translate() : "{0} not in your books yet".TranslateFormat(totals.PendingCount));
         if (totals.RatePendingCount > 0)
-            parts.Add(totals.RatePendingCount == 1 ? "1 waiting for an exchange rate" : $"{totals.RatePendingCount} waiting for an exchange rate");
+            parts.Add(totals.RatePendingCount == 1 ? "1 waiting for an exchange rate".Translate() : "{0} waiting for an exchange rate".TranslateFormat(totals.RatePendingCount));
         if (parts.Count == 0)
             return null;
         if (totals.BookedCount == 0)
             return Capitalise(string.Join(", ", parts));
-        return parts.Count == 1 ? parts[0] : parts[0] + ", plus " + string.Join(" and ", parts.Skip(1));
+        return parts.Count switch
+        {
+            1 => parts[0],
+            2 => "{0}, plus {1}".TranslateFormat(parts[0], parts[1]),
+            _ => "{0}, plus {1} and {2}".TranslateFormat(parts[0], parts[1], parts[2])
+        };
     }
 
-    public static string Plural(int count, string one, string many) => count == 1 ? "1 " + one : $"{count:N0} {many}";
+    private static string Count(int count) => count.ToString("N0", PhoneLanguage.Culture);
 
     private static string AllText(TransactionTotals totals)
     {
-        var amounts = new List<string>();
-        if (totals.InCount > 0)
-            amounts.Add(Money.Display(totals.In) + " in");
-        if (totals.OutCount > 0)
-            amounts.Add(Money.Display(totals.Out) + " out");
-        return string.Join(" and ", amounts) + " across " + Plural(totals.BookedCount, "transaction", "transactions");
+        var amounts = (totals.InCount > 0, totals.OutCount > 0) switch
+        {
+            (true, true) => "{0} in and {1} out".TranslateFormat(Money.Display(totals.In), Money.Display(totals.Out)),
+            (true, false) => "{0} in".TranslateFormat(Money.Display(totals.In)),
+            _ => "{0} out".TranslateFormat(Money.Display(totals.Out))
+        };
+        return totals.BookedCount == 1
+            ? "{0} across 1 transaction".TranslateFormat(amounts)
+            : "{0} across {1} transactions".TranslateFormat(amounts, Count(totals.BookedCount));
     }
 
-    private static string Capitalise(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
+    private static string Capitalise(string text) => text.Length == 0 ? text : char.ToUpper(text[0], PhoneLanguage.Culture) + text[1..];
 }
 
 /// <summary>The words, avatar, amount and pill of each row.</summary>
@@ -251,7 +264,7 @@ public static class TransactionRows
             Amount = entry.RatePending ? null : t.Total,
             Direction = entry.IsRevenue ? MoneyDirection.In : MoneyDirection.Out,
             ValueText = entry.RatePending ? ForeignAmount(t.Total, t.Currency) : null,
-            Meta = entry.RatePending ? "Rate pending" : null,
+            Meta = entry.RatePending ? "Rate pending".Translate() : null,
             PillText = pill,
             PillKind = kind,
             PillIcon = icon
@@ -286,7 +299,7 @@ public static class TransactionRows
             return t.CounterpartyName;
         if (!string.IsNullOrWhiteSpace(t.Description))
             return t.Description;
-        return t.Kind == SnapTransactionKind.Revenue ? "Revenue" : "Expense";
+        return t.Kind == SnapTransactionKind.Revenue ? "Revenue".Translate() : "Expense".Translate();
     }
 
     public static Geometry KindIcon(bool isRevenue) => isRevenue ? Icons.Payments : Icons.ShoppingBag;
@@ -304,7 +317,7 @@ public static class TransactionRows
         if (t.Total < 0 && description is not null)
             return description;
         if (entry.InvoiceNumber is { } invoice)
-            return "Invoice " + invoice;
+            return "Invoice {0}".TranslateFormat(invoice);
         if (IsMeaningful(t.CategoryName))
             return t.CategoryName;
         if (description is not null)
@@ -316,22 +329,22 @@ public static class TransactionRows
     public static (string? Text, PillKind Kind, Geometry? Icon) PillFor(SnapTransaction t, DateOnly today)
     {
         if (t.Total < 0)
-            return ("Refund", PillKind.Neutral, null);
+            return ("Refund".Translate(), PillKind.Neutral, null);
         if (t.Kind == SnapTransactionKind.Revenue)
         {
             return t.PaymentStatus?.ToLowerInvariant() switch
             {
-                "unpaid" when t.DueDate is { } due && due < today => ("Overdue", PillKind.Critical, Icons.WarningOutline),
-                "unpaid" => ("Unpaid", PillKind.Warning, null),
-                "partial" => ("Partly paid", PillKind.Partial, null),
+                "unpaid" when t.DueDate is { } due && due < today => ("Overdue".Translate(), PillKind.Critical, Icons.WarningOutline),
+                "unpaid" => ("Unpaid".Translate(), PillKind.Warning, null),
+                "partial" => ("Partly paid".Translate(), PillKind.Partial, null),
                 _ => (null, PillKind.Neutral, null)
             };
         }
         if (t.IsBill && !t.IsPaid)
         {
             return t.DueDate is { } due && due < today
-                ? ("Overdue", PillKind.Critical, Icons.WarningOutline)
-                : ("Unpaid", PillKind.Warning, null);
+                ? ("Overdue".Translate(), PillKind.Critical, Icons.WarningOutline)
+                : ("Unpaid".Translate(), PillKind.Warning, null);
         }
         return (null, PillKind.Neutral, null);
     }
@@ -344,9 +357,9 @@ public static class TransactionRows
 
     public static string SourceText(string? source) => source switch
     {
-        PhoneOpSources.Scan => "Scanned on this phone",
-        PhoneOpSources.Share => "Shared to this phone",
-        _ => "Added on this phone"
+        PhoneOpSources.Scan => "Scanned on this phone".Translate(),
+        PhoneOpSources.Share => "Shared to this phone".Translate(),
+        _ => "Added on this phone".Translate()
     };
 
     private static string PhoneSubtitle(TransactionEntry entry, string title, PendingItem item)

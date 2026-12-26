@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="https://argorobots.com/mobile"
              xmlns:ob="using:ArgoBooks.Mobile.UI.Features.Onboarding"
@@ -27,7 +28,7 @@
     <Grid RowDefinitions="Auto,*,Auto,Auto,Auto">
       <Grid ColumnDefinitions="*,Auto" Height="56" Margin="16,0,8,0">
         <m:Wordmark Height="24" HorizontalAlignment="Left" VerticalAlignment="Center" />
-        <Button Grid.Column="1" Theme="{StaticResource TextButton}" Content="Skip" Command="{Binding SkipCommand}"
+        <Button Grid.Column="1" Theme="{StaticResource TextButton}" Content="{loc:Loc 'Skip'}" Command="{Binding SkipCommand}"
                 VerticalAlignment="Center" IsVisible="{Binding !IsLast}" />
       </Grid>
 

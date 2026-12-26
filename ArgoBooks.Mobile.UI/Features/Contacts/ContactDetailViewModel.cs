@@ -7,6 +7,7 @@ using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Contacts;
 
@@ -157,8 +158,8 @@ public abstract partial class ContactDetailViewModel : ContactsViewModel
         var money = t.Kind == SnapTransactionKind.Revenue ? MoneyDirection.In : MoneyDirection.Out;
         var (pill, kind) = t.PaymentStatus switch
         {
-            "Unpaid" => ("Unpaid", Controls.PillKind.Warning),
-            "Partial" => ("Partial", Controls.PillKind.Partial),
+            "Unpaid" => ("Unpaid".Translate(), Controls.PillKind.Warning),
+            "Partial" => ("Partial".Translate(), Controls.PillKind.Partial),
             _ => ((string?)null, Controls.PillKind.Neutral)
         };
         return new ContactRow

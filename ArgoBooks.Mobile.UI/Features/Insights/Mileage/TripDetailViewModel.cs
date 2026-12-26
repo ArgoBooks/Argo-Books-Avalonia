@@ -6,6 +6,7 @@ using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Insights;
 
@@ -68,7 +69,7 @@ public sealed partial class TripDetailViewModel : InsightsViewModel
     public partial string? ResultText { get; private set; }
 
     [ObservableProperty]
-    public partial string ClosingNote { get; private set; } = "Edit this on your computer.";
+    public partial string ClosingNote { get; private set; } = "Edit this on your computer.".Translate();
 
     protected override void OnBooksChanged() => Rebuild();
 
@@ -115,29 +116,29 @@ public sealed partial class TripDetailViewModel : InsightsViewModel
         PendingItem = null;
         CanEdit = false;
         ResultText = null;
-        ClosingNote = "Edit this on your computer.";
+        ClosingNote = "Edit this on your computer.".Translate();
         Title = Heading(trip.WhereTo, trip.Purpose);
         Subtitle = string.Equals(Title, trip.Purpose, StringComparison.Ordinal) ? null : trip.Purpose;
         DistanceText = InsightsFormat.Distance(trip.Distance, unit);
         var car = books.Lists.Cars.FirstOrDefault(c => c.Id == trip.CarId);
         var personal = string.Equals(car?.Kind, "Personal", StringComparison.OrdinalIgnoreCase);
-        (PillText, PillKind, PillIcon, PillBusy) = trip.IsPaid ? ("Paid back", PillKind.Success, (Geometry?)null, false) : (null, PillKind.Neutral, null, false);
+        (PillText, PillKind, PillIcon, PillBusy) = trip.IsPaid ? ("Paid back".Translate(), PillKind.Success, (Geometry?)null, false) : (null, PillKind.Neutral, null, false);
 
         var facts = new List<Fact>
         {
-            new("Date", DateText.Long(trip.Date)),
-            new("Where to", Blank(trip.WhereTo)),
-            new("Purpose", Blank(trip.Purpose)),
-            new("Distance", DistanceText)
+            new("Date".Translate(), DateText.Long(trip.Date)),
+            new("Where to".Translate(), Blank(trip.WhereTo)),
+            new("Purpose".Translate(), Blank(trip.Purpose)),
+            new("Distance".Translate(), DistanceText)
         };
         if (CarText(car, trip.CarName) is { } carText)
-            facts.Add(new Fact("Car", carText));
+            facts.Add(new Fact("Car".Translate(), carText));
         if (!string.IsNullOrWhiteSpace(trip.DriverName))
-            facts.Add(new Fact("Driver", trip.DriverName!));
+            facts.Add(new Fact("Driver".Translate(), trip.DriverName!));
         if (trip.IsPaid)
-            facts.Add(new Fact("Paid back", trip.PaidAmount is { } paid ? Money.Display(paid) : "Yes"));
+            facts.Add(new Fact("Paid back".Translate(), trip.PaidAmount is { } paid ? Money.Display(paid) : "Yes".Translate()));
         else if (personal)
-            facts.Add(new Fact("Paid back", "Not yet"));
+            facts.Add(new Fact("Paid back".Translate(), "Not yet".Translate()));
         Facts = Divide(facts);
     }
 
@@ -148,7 +149,7 @@ public sealed partial class TripDetailViewModel : InsightsViewModel
         PendingItem = item;
         CanEdit = item.CanEdit;
         ResultText = item.NeedsAttention ? item.Result?.Message ?? item.Error : null;
-        ClosingNote = item.CanEdit ? "You can change this trip until it goes to your computer." : "Edit this on your computer once it arrives.";
+        ClosingNote = item.CanEdit ? "You can change this trip until it goes to your computer.".Translate() : "Edit this on your computer once it arrives.".Translate();
         Title = Heading(data.WhereTo, data.Purpose);
         Subtitle = string.Equals(Title, data.Purpose, StringComparison.Ordinal) ? null : data.Purpose;
         DistanceText = InsightsFormat.Distance(data.Distance, unit);
@@ -158,28 +159,28 @@ public sealed partial class TripDetailViewModel : InsightsViewModel
         var car = string.IsNullOrEmpty(data.CarId) ? MileageViewModel.MainCar(books) : books.Lists.Cars.FirstOrDefault(c => c.Id == data.CarId);
         var facts = new List<Fact>
         {
-            new("Date", DateText.Long(data.Date)),
-            new("Where to", Blank(data.WhereTo)),
-            new("Purpose", Blank(data.Purpose)),
-            new("Distance", DistanceText)
+            new("Date".Translate(), DateText.Long(data.Date)),
+            new("Where to".Translate(), Blank(data.WhereTo)),
+            new("Purpose".Translate(), Blank(data.Purpose)),
+            new("Distance".Translate(), DistanceText)
         };
         if (CarText(car, null) is { } carText)
-            facts.Add(new Fact("Car", carText));
+            facts.Add(new Fact("Car".Translate(), carText));
         Facts = Divide(facts);
     }
 
     private static string Heading(string whereTo, string purpose) =>
-        !string.IsNullOrWhiteSpace(whereTo) ? whereTo : !string.IsNullOrWhiteSpace(purpose) ? purpose : "Trip";
+        !string.IsNullOrWhiteSpace(whereTo) ? whereTo : !string.IsNullOrWhiteSpace(purpose) ? purpose : "Trip".Translate();
 
-    private static string Blank(string text) => string.IsNullOrWhiteSpace(text) ? "Not given" : text;
+    private static string Blank(string text) => string.IsNullOrWhiteSpace(text) ? "Not given".Translate() : text;
 
     private static string? CarText(SnapCar? car, string? fallbackName)
     {
         if (car is null)
             return string.IsNullOrWhiteSpace(fallbackName) ? null : fallbackName;
         if (string.Equals(car.Kind, "Personal", StringComparison.OrdinalIgnoreCase))
-            return string.IsNullOrWhiteSpace(car.OwnerName) ? $"{car.Name} · Personal car" : $"{car.Name} · {car.OwnerName}'s own car";
-        return $"{car.Name} · Business car";
+            return string.IsNullOrWhiteSpace(car.OwnerName) ? "{0} · Personal car".TranslateFormat(car.Name) : "{0} · {1}'s own car".TranslateFormat(car.Name, car.OwnerName);
+        return "{0} · Business car".TranslateFormat(car.Name);
     }
 
     private static List<Fact> Divide(List<Fact> facts) => facts.Select((f, i) => f with { HasDivider = i > 0 }).ToList();

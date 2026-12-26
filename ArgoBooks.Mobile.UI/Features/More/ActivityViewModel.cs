@@ -8,6 +8,7 @@ using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.More;
 
@@ -41,7 +42,7 @@ public sealed record ActivityItem(PendingItem Item, ActivityGroup Group, string 
 
     public bool CanDiscard => ShowActions && Item.CanDiscard;
 
-    public string EditText => Item.State == PendingState.Draft ? "Finish" : "Edit and send again";
+    public string EditText => Item.State == PendingState.Draft ? "Finish".Translate() : "Edit and send again".Translate();
 
     public bool HasMessage => !string.IsNullOrWhiteSpace(Message);
 
@@ -169,12 +170,12 @@ public sealed partial class ActivityViewModel : BooksViewModel
     {
         if (Books is not { } books)
             return;
-        var kind = row.Item.State == PendingState.Draft ? "receipt photo" : PendingDescriber.KindName(row.Item.Kind).ToLowerInvariant();
-        var request = new ConfirmRequest($"Discard this {kind}?", DiscardMessage(row.Item.State), "Discard");
+        var kind = row.Item.State == PendingState.Draft ? "receipt photo".Translate() : PhoneLanguage.MidSentence(PendingDescriber.KindName(row.Item.Kind));
+        var request = new ConfirmRequest("Discard this {0}?".TranslateFormat(kind), DiscardMessage(row.Item.State), "Discard".Translate());
         if (await _confirm(request) != ConfirmChoice.Confirm)
             return;
         if (!await books.DiscardAsync(row.Item.Id) && MobileApp.HasRoot)
-            MobileApp.Snackbars.Show("This one is already with your computer, so it stays.");
+            MobileApp.Snackbars.Show("This one is already with your computer, so it stays.".Translate());
     }
 
     [RelayCommand]
@@ -223,15 +224,15 @@ public sealed partial class ActivityViewModel : BooksViewModel
         IsBusy = status.Refreshing || status.Sending;
         (ConnectionText, Connection) = status switch
         {
-            { Refreshing: true } => ("Checking for updates", ConnectionState.Checking),
-            { Sending: true } => ("Sending", ConnectionState.Sending),
-            { Online: true } => ("You're online", ConnectionState.Online),
-            _ => ("You're offline", ConnectionState.Offline)
+            { Refreshing: true } => ("Checking for updates".Translate(), ConnectionState.Checking),
+            { Sending: true } => ("Sending".Translate(), ConnectionState.Sending),
+            { Online: true } => ("You're online".Translate(), ConnectionState.Online),
+            _ => ("You're offline".Translate(), ConnectionState.Offline)
         };
 
         BooksText = status.BooksUpdatedAt is { } updated ? Ago(updated, now)
-            : status.WaitingForFirstSync ? "On their way" : "Not yet";
-        ComputerText = status.ComputerLastSeenAt is { } seen ? Ago(seen, now) : "Not yet";
+            : status.WaitingForFirstSync ? "On their way".Translate() : "Not yet".Translate();
+        ComputerText = status.ComputerLastSeenAt is { } seen ? Ago(seen, now) : "Not yet".Translate();
 
         var pending = Pending;
         WaitingToSendText = Count(pending.Count(p => p.State is PendingState.Ready or PendingState.Sending));
@@ -252,9 +253,9 @@ public sealed partial class ActivityViewModel : BooksViewModel
     public static IReadOnlyList<ActivitySection> Group(IReadOnlyList<PendingItem> pending, PhoneSnapshot? books, DateTimeOffset now)
     {
         var sections = new List<ActivitySection>();
-        Add(ActivityGroup.NeedsALook, "Needs a look", pending.Where(p => p.NeedsAttention || p.State == PendingState.Draft));
-        Add(ActivityGroup.Waiting, "Waiting", pending.Where(p => p.State is PendingState.Ready or PendingState.Sending or PendingState.Sent));
-        Add(ActivityGroup.Booked, "In your books for 30 days", pending.Where(p => p.State == PendingState.Booked));
+        Add(ActivityGroup.NeedsALook, "Needs a look".Translate(), pending.Where(p => p.NeedsAttention || p.State == PendingState.Draft));
+        Add(ActivityGroup.Waiting, "Waiting".Translate(), pending.Where(p => p.State is PendingState.Ready or PendingState.Sending or PendingState.Sent));
+        Add(ActivityGroup.Booked, "In your books for 30 days".Translate(), pending.Where(p => p.State == PendingState.Booked));
         return sections;
 
         void Add(ActivityGroup group, string title, IEnumerable<PendingItem> items)
@@ -269,14 +270,14 @@ public sealed partial class ActivityViewModel : BooksViewModel
 
     public static ActivityItem Row(PendingItem item, ActivityGroup group, PhoneSnapshot? books, DateTimeOffset now)
     {
-        var kind = item.State == PendingState.Draft ? "Receipt photo" : PendingDescriber.KindName(item.Kind);
+        var kind = item.State == PendingState.Draft ? "Receipt photo".Translate() : PendingDescriber.KindName(item.Kind);
         var when = item.State switch
         {
-            PendingState.Booked when item.BookedAt is { } booked => "added " + Ago(booked, now),
-            PendingState.Sent when item.SentAt is { } sent => "sent " + Ago(sent, now),
-            _ => "saved " + Ago(item.CreatedAt, now)
+            PendingState.Booked when item.BookedAt is { } booked => "added {0}".TranslateFormat(Ago(booked, now)),
+            PendingState.Sent when item.SentAt is { } sent => "sent {0}".TranslateFormat(Ago(sent, now)),
+            _ => "saved {0}".TranslateFormat(Ago(item.CreatedAt, now))
         };
-        var subtitle = kind == item.Title ? Capitalize(when) : $"{kind}, {when}";
+        var subtitle = kind == item.Title ? Capitalize(when) : "{0}, {1}".TranslateFormat(kind, when);
         string? value = null;
         if (item.Kind == PhoneOpKinds.TripAdd && Distance(item) is { } distance)
         {
@@ -285,10 +286,10 @@ public sealed partial class ActivityViewModel : BooksViewModel
         }
         var message = group switch
         {
-            ActivityGroup.NeedsALook when item.State == PendingState.Draft => "Photos saved. Add the details to send it.",
+            ActivityGroup.NeedsALook when item.State == PendingState.Draft => "Photos saved. Add the details to send it.".Translate(),
             ActivityGroup.NeedsALook => item.Error ?? item.Result?.Message,
-            _ when item.WaitingForComputerUpdate => "Waits here until Argo Books on your computer is updated.",
-            _ when item.State == PendingState.Sent && item.StillWaiting => "Your computer hasn't added this yet. Open Argo Books on it, or send it again.",
+            _ when item.WaitingForComputerUpdate => "Waits here until Argo Books on your computer is updated.".Translate(),
+            _ when item.State == PendingState.Sent && item.StillWaiting => "Your computer hasn't added this yet. Open Argo Books on it, or send it again.".Translate(),
             _ => null
         };
         return new ActivityItem(item, group, subtitle, value, message);
@@ -296,28 +297,27 @@ public sealed partial class ActivityViewModel : BooksViewModel
 
     public static string Count(int count) => count switch
     {
-        0 => "Nothing",
-        1 => "1 item",
-        _ => $"{count:N0} items"
+        0 => "Nothing".Translate(),
+        1 => "1 item".Translate(),
+        _ => "{0} items".TranslateFormat(count.ToString("N0", PhoneLanguage.Culture))
     };
 
-    public const string DiscardWords = "It's removed from this phone and your computer won't add it. If it's already in your books, it stays there.";
+    public static string DiscardWords => "It's removed from this phone and your computer won't add it. If it's already in your books, it stays there.".Translate();
 
     public static string DiscardMessage(PendingState state) => state == PendingState.Booked
-        ? "It stays in your books on your computer. Only this phone's copy and its photos go."
+        ? "It stays in your books on your computer. Only this phone's copy and its photos go.".Translate()
         : DiscardWords;
 
     public static string OlderCopyWords(SyncStatus status, DateOnly today)
     {
-        var from = status.OlderCopyGeneratedAt is { } built
-            ? DateText.Day(LocalDay(built), today) switch
-            {
-                "Today" => " from earlier today",
-                "Yesterday" => " from yesterday",
-                var day => " from " + day
-            }
-            : string.Empty;
-        return $"Your computer sent a copy of your books{from}, older than the one on this phone. It may come from a backup or another copy of the company file.";
+        if (status.OlderCopyGeneratedAt is not { } built)
+            return "Your computer sent a copy of your books older than the one on this phone. It may come from a backup or another copy of the company file.".Translate();
+        var day = LocalDay(built);
+        if (day == today)
+            return "Your computer sent a copy of your books from earlier today, older than the one on this phone. It may come from a backup or another copy of the company file.".Translate();
+        if (day == today.AddDays(-1))
+            return "Your computer sent a copy of your books from yesterday, older than the one on this phone. It may come from a backup or another copy of the company file.".Translate();
+        return "Your computer sent a copy of your books from {0}, older than the one on this phone. It may come from a backup or another copy of the company file.".TranslateFormat(DateText.Day(day, today));
     }
 
     private static decimal? Distance(PendingItem item)
@@ -338,5 +338,5 @@ public sealed partial class ActivityViewModel : BooksViewModel
     private static DateOnly LocalDay(DateTime utc) =>
         DateOnly.FromDateTime(DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime());
 
-    private static string Capitalize(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
+    private static string Capitalize(string text) => text.Length == 0 ? text : char.ToUpper(text[0], PhoneLanguage.Culture) + text[1..];
 }

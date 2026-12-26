@@ -1,10 +1,11 @@
 <m:TabPage xmlns="https://github.com/avaloniaui"
+           xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
            xmlns:m="https://argorobots.com/mobile"
            xmlns:more="using:ArgoBooks.Mobile.UI.Features.More"
            x:Class="ArgoBooks.Mobile.UI.Features.More.MorePage"
            x:DataType="more:MoreViewModel"
-           Title="More"
+           Title="{loc:Loc 'More'}"
            RefreshCommand="{Binding RefreshCommand}">
   <m:TabPage.Styles>
     <Style Selector="TextBlock.group">
@@ -38,14 +39,14 @@
       </Grid>
     </Button>
 
-    <m:EmptyState Icon="{x:Static m:Icons.Link}" Title="No company on this phone"
-                  Message="Pair this phone with Argo Books on your computer to see your books here."
-                  ActionText="Pair with your computer" Command="{Binding PairCommand}" Margin="0,32,0,8"
+    <m:EmptyState Icon="{x:Static m:Icons.Link}" Title="{loc:Loc 'No company on this phone'}"
+                  Message="{loc:Loc 'Pair this phone with Argo Books on your computer to see your books here.'}"
+                  ActionText="{loc:Loc 'Pair with your computer'}" Command="{Binding PairCommand}" Margin="0,32,0,8"
                   IsVisible="{Binding !HasBooks}" />
     <Button Theme="{StaticResource TextButton}" Content="{Binding ExploreText}" Command="{Binding ExploreCommand}"
             HorizontalAlignment="Center" IsVisible="{Binding ShowExplore}" />
 
-    <TextBlock Classes="group caption semibold secondary" Text="Your records" IsVisible="{Binding HasBooks}" />
+    <TextBlock Classes="group caption semibold secondary" Text="{loc:Loc 'Your records'}" IsVisible="{Binding HasBooks}" />
     <m:ListCard IsVisible="{Binding HasBooks}">
       <ItemsControl ItemsSource="{Binding Records}">
         <ItemsControl.ItemTemplate>
@@ -64,17 +65,17 @@
       </ItemsControl>
     </m:ListCard>
 
-    <TextBlock Classes="group caption semibold secondary" Text="This phone" />
+    <TextBlock Classes="group caption semibold secondary" Text="{loc:Loc 'This phone'}" />
     <m:ListCard>
       <StackPanel>
-        <m:ListRow Title="Sync and activity" Subtitle="{Binding ActivitySubtitle}" Icon="{x:Static m:Icons.Sync}" ShowChevron="True"
+        <m:ListRow Title="{loc:Loc 'Sync and activity'}" Subtitle="{Binding ActivitySubtitle}" Icon="{x:Static m:Icons.Sync}" ShowChevron="True"
                    PillText="{Binding ActivityPillText}" PillKind="{Binding ActivityPillKind}"
                    Command="{Binding OpenCommand}" CommandParameter="{x:Static more:MoreRoutes.Activity}" />
         <Border Classes="row-divider" />
-        <m:ListRow Title="Settings" Subtitle="App lock, theme, hide amounts" Icon="{x:Static m:Icons.Settings}" ShowChevron="True"
+        <m:ListRow Title="{loc:Loc 'Settings'}" Subtitle="{loc:Loc 'App lock, theme, hide amounts'}" Icon="{x:Static m:Icons.Settings}" ShowChevron="True"
                    Command="{Binding OpenCommand}" CommandParameter="{x:Static m:Routes.Settings}" />
         <Border Classes="row-divider" />
-        <m:ListRow Title="Help" Subtitle="Guides and answers on our website" Icon="{x:Static m:Icons.HelpOutline}"
+        <m:ListRow Title="{loc:Loc 'Help'}" Subtitle="{loc:Loc 'Guides and answers on our website'}" Icon="{x:Static m:Icons.HelpOutline}"
                    Command="{Binding OpenHelpCommand}">
           <m:ListRow.TrailingContent>
             <PathIcon Data="{x:Static m:Icons.OpenInNew}" Width="20" Height="20" Margin="0,0,-4,0" Foreground="{DynamicResource TextTertiaryBrush}" />

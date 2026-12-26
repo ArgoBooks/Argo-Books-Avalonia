@@ -6,6 +6,7 @@ using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Shared.Mobile.V2;
 using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Contacts;
 
@@ -65,8 +66,8 @@ public sealed class ProductsViewModel : ContactListViewModel
         var rows = items.Select(Row).ToList();
 
         var low = items.Count(NeedsRestock);
-        var count = ContactsText.Count(rows.Count, "item", "items");
-        var summary = low > 0 ? $"{count} · {low:N0} low on stock" : count;
+        var count = ContactsText.Count(rows.Count, "1 item".Translate(), "{0} items".Translate());
+        var summary = low > 0 ? "{0} · {1} low on stock".TranslateFormat(count, low.ToString("N0", PhoneLanguage.Culture)) : count;
         return new ContactListResult(rows, books.Lists.Products.Count, summary);
     }
 
@@ -92,8 +93,8 @@ public sealed class ProductsViewModel : ContactListViewModel
     /// <summary>"Low stock" or "Out of stock" for a tracked item that needs restocking, otherwise null.</summary>
     public static string? StockPill(SnapProduct product) => !ShowsStock(product) ? null : product.StockStatus switch
     {
-        "LowStock" => "Low stock",
-        "OutOfStock" => "Out of stock",
+        "LowStock" => "Low stock".Translate(),
+        "OutOfStock" => "Out of stock".Translate(),
         _ => null
     };
 
@@ -102,13 +103,13 @@ public sealed class ProductsViewModel : ContactListViewModel
         var bought = IsBought(product);
         var price = bought ? product.CostPrice : product.UnitPrice;
         var pill = StockPill(product);
-        var stock = ShowsStock(product) && product.InStock is { } held ? $"{Quantity(held)} in stock" : null;
+        var stock = ShowsStock(product) && product.InStock is { } held ? "{0} in stock".TranslateFormat(Quantity(held)) : null;
         var parts = new List<string?> { stock ?? product.Sku, product.CategoryName };
         if (!string.Equals(product.Status, "Active", StringComparison.OrdinalIgnoreCase) && product.Status.Length > 0)
             parts.Add(product.Status);
         string? meta = null;
         if (pill is null)
-            meta = bought ? (price > 0 ? "Cost" : null) : product.CostPrice > 0 && price > 0 ? $"Cost {Money.Display(product.CostPrice)}" : null;
+            meta = bought ? (price > 0 ? "Cost".Translate() : null) : product.CostPrice > 0 && price > 0 ? "Cost {0}".TranslateFormat(Money.Display(product.CostPrice)) : null;
         return new ContactRow
         {
             Key = product.Id,

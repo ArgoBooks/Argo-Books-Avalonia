@@ -4,6 +4,7 @@ using ArgoBooks.Shared.Mobile.V2;
 using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Home;
 
@@ -143,7 +144,7 @@ public sealed partial class SearchViewModel : BooksViewModel
             var recent = LoadRecent();
             if (recent.Count > 0)
             {
-                rows.Add(new SearchHeaderRow("Recent searches", CanClear: true));
+                rows.Add(new SearchHeaderRow("Recent searches".Translate(), CanClear: true));
                 rows.AddRange(recent.Select((text, i) => new RecentSearchRow(text) { IsFirst = i == 0, IsLast = i == recent.Count - 1 }));
             }
             ShowHint = recent.Count == 0;
@@ -163,7 +164,7 @@ public sealed partial class SearchViewModel : BooksViewModel
         }
         ShowHint = false;
         ShowNothingFound = Groups.Count == 0;
-        NothingFoundTitle = ShowNothingFound ? $"Nothing matches \u201C{Query.Trim()}\u201D" : string.Empty;
+        NothingFoundTitle = ShowNothingFound ? "Nothing matches \u201C{0}\u201D".TranslateFormat(Query.Trim()) : string.Empty;
         Rows = rows;
     }
 

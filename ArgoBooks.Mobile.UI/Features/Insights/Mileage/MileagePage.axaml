@@ -1,24 +1,25 @@
 <m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:m="https://argorobots.com/mobile"
               xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
               x:Class="ArgoBooks.Mobile.UI.Features.Insights.MileagePage"
               x:DataType="local:MileageViewModel"
-              Title="Mileage" ScrollContent="False" RefreshCommand="{Binding RefreshCommand}">
+              Title="{loc:Loc 'Mileage'}" ScrollContent="False" RefreshCommand="{Binding RefreshCommand}">
   <m:DetailPage.Fab>
-    <m:ExtendedFab Icon="{x:Static m:Icons.Add}" Text="Log a trip" Command="{Binding LogTripCommand}" IsVisible="{Binding CanLog}" />
+    <m:ExtendedFab Icon="{x:Static m:Icons.Add}" Text="{loc:Loc 'Log a trip'}" Command="{Binding LogTripCommand}" IsVisible="{Binding CanLog}" />
   </m:DetailPage.Fab>
     <DockPanel>
       <StackPanel DockPanel.Dock="Top" Margin="16,4,16,0" Spacing="12">
         <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
                   Command="{Binding NoticeActionCommand}" Margin="0,0,0,4"
                   IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
-                      Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
-        <m:EmptyState Icon="{x:Static m:Icons.DirectionsCar}" Title="No trips yet" Message="{Binding EmptyMessage}"
+        <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="{loc:Loc 'Your books are on their way'}"
+                      Message="{loc:Loc 'Keep Argo Books open on your computer for a moment.'}" Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+        <m:EmptyState Icon="{x:Static m:Icons.DirectionsCar}" Title="{loc:Loc 'No trips yet'}" Message="{Binding EmptyMessage}"
                       Margin="0,64,0,0" IsVisible="{Binding ShowEmpty}" />
-        <m:EmptyState Icon="{x:Static m:Icons.DirectionsCar}" Title="Mileage is turned off"
-                      Message="Turn on mileage in Argo Books on your computer to keep a log of business trips."
+        <m:EmptyState Icon="{x:Static m:Icons.DirectionsCar}" Title="{loc:Loc 'Mileage is turned off'}"
+                      Message="{loc:Loc 'Turn on mileage in Argo Books on your computer to keep a log of business trips.'}"
                       Margin="0,64,0,0" IsVisible="{Binding ShowOff}" />
       </StackPanel>
 

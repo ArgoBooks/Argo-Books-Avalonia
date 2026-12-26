@@ -4,6 +4,7 @@ using ArgoBooks.Mobile.UI.Navigation;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Shell;
 
@@ -34,7 +35,7 @@ public static class PlaceholderPage
         Content = new EmptyState
         {
             Icon = Icons.Inbox,
-            Title = "On its way",
+            Title = "On its way".Translate(),
             Message = request.Route,
             Margin = new Thickness(16, 64, 16, 16)
         }
@@ -48,14 +49,14 @@ public sealed class QuickAddSheet : StackPanel, ISheetPage
     {
         Spacing = 0;
         Margin = new Thickness(-16, 0, -16, 0);
-        Add(Icons.ShoppingBag, "Add expense", "Type in a purchase or bill", Routes.NewExpense, 0);
-        Add(Icons.Payments, "Add revenue", "Record money that came in", Routes.NewRevenue, 4);
-        Add(Icons.RequestQuote, "New invoice", "Your computer sends it", Routes.NewInvoice, 1);
-        Add(Icons.DirectionsCar, "Log a trip", "Distance for mileage", Routes.NewTrip, 5);
-        Add(Icons.UploadFile, "Import a photo or PDF", "From your gallery or files", Routes.Import, 2);
+        Add(Icons.ShoppingBag, "Add expense".Translate(), "Type in a purchase or bill".Translate(), Routes.NewExpense, 0);
+        Add(Icons.Payments, "Add revenue".Translate(), "Record money that came in".Translate(), Routes.NewRevenue, 4);
+        Add(Icons.RequestQuote, "New invoice".Translate(), "Your computer sends it".Translate(), Routes.NewInvoice, 1);
+        Add(Icons.DirectionsCar, "Log a trip".Translate(), "Distance for mileage".Translate(), Routes.NewTrip, 5);
+        Add(Icons.UploadFile, "Import a photo or PDF".Translate(), "From your gallery or files".Translate(), Routes.Import, 2);
     }
 
-    public SheetOptions SheetOptions { get; } = new() { Title = "Add" };
+    public SheetOptions SheetOptions { get; } = new() { Title = "Add".Translate() };
 
     private void Add(Avalonia.Media.Geometry icon, string title, string subtitle, string route, int tint)
     {

@@ -1,10 +1,11 @@
 <m:TabPage xmlns="https://github.com/avaloniaui"
+           xmlns:loc="using:ArgoBooks.Mobile.UI.Localization"
            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
            xmlns:m="https://argorobots.com/mobile"
            xmlns:local="using:ArgoBooks.Mobile.UI.Features.Transactions"
            x:Class="ArgoBooks.Mobile.UI.Features.Transactions.TransactionsPage"
            x:DataType="local:TransactionsViewModel"
-           Title="Transactions"
+           Title="{loc:Loc 'Transactions'}"
            RefreshCommand="{Binding RefreshCommand}">
   <m:TabPage.Resources>
     <ResourceDictionary>
@@ -26,7 +27,7 @@
                   CanDismiss="{Binding Notice.CanDismiss, FallbackValue=False}" Command="{Binding NoticeActionCommand}" />
       </Border>
       <m:SegmentedControl Items="{Binding Segments}" SelectedIndex="{Binding SegmentIndex}" Margin="16,0" />
-      <TextBox Classes="search" PlaceholderText="Search transactions" Text="{Binding SearchText}" Margin="16,0" />
+      <TextBox Classes="search" PlaceholderText="{loc:Loc 'Search transactions'}" Text="{Binding SearchText}" Margin="16,0" />
       <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,0">
           <Button Theme="{StaticResource TxFiltersChip}" Content="{Binding FiltersText}" Classes.selected="{Binding FiltersSet}"
@@ -40,7 +41,7 @@
           <Button Theme="{StaticResource ValueChip}" Content="{Binding MethodText}" Classes.selected="{Binding MethodSet}"
                   Command="{Binding ChooseMethodCommand}" />
           <ToggleButton Theme="{StaticResource FilterChip}" Content="{Binding ReceiptChipText}" IsChecked="{Binding ReceiptChipChecked}" />
-          <Button Theme="{StaticResource TextButton}" Content="Clear" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding ShowClear}"
+          <Button Theme="{StaticResource TextButton}" Content="{loc:Loc 'Clear'}" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding ShowClear}"
                   MinHeight="36" Padding="8,0" FontSize="14" />
         </StackPanel>
       </ScrollViewer>

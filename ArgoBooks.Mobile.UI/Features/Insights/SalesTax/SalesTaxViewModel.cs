@@ -6,6 +6,7 @@ using ArgoBooks.Shared.Sync.V2;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Features.Insights;
 
@@ -20,18 +21,18 @@ public sealed partial class SalesTaxPeriod : ObservableObject
         RangeText = InsightsFormat.Range(row.PeriodStart, row.PeriodEnd, today);
         (PillText, PillKind) = row.Status switch
         {
-            SnapSalesTaxStatus.Overdue => ("Overdue", PillKind.Critical),
-            SnapSalesTaxStatus.Due => ("Due soon", PillKind.Warning),
-            SnapSalesTaxStatus.Filed => ("Filed", PillKind.Success),
-            SnapSalesTaxStatus.NothingToPay => ("Nothing to pay", PillKind.Neutral),
-            _ => ("In progress", PillKind.Neutral)
+            SnapSalesTaxStatus.Overdue => ("Overdue".Translate(), PillKind.Critical),
+            SnapSalesTaxStatus.Due => ("Due soon".Translate(), PillKind.Warning),
+            SnapSalesTaxStatus.Filed => ("Filed".Translate(), PillKind.Success),
+            SnapSalesTaxStatus.NothingToPay => ("Nothing to pay".Translate(), PillKind.Neutral),
+            _ => ("In progress".Translate(), PillKind.Neutral)
         };
         DueText = row.Filed || row.Status == SnapSalesTaxStatus.Filed
-            ? row.FiledOn is { } filed ? "Filed " + InsightsFormat.DateWithYear(filed) : "Filed"
+            ? row.FiledOn is { } filed ? "Filed {0}".TranslateFormat(InsightsFormat.DateWithYear(filed)) : "Filed".Translate()
             : row.DueDate is not { } due ? null
-            : row.Status == SnapSalesTaxStatus.Overdue ? $"Was due {InsightsFormat.DateWithYear(due)} · {DateText.Due(due, today)}"
+            : row.Status == SnapSalesTaxStatus.Overdue ? "Was due {0} · {1}".TranslateFormat(InsightsFormat.DateWithYear(due), DateText.Due(due, today))
             : row.Status == SnapSalesTaxStatus.NothingToPay ? null
-            : (due.DayNumber - today.DayNumber is > 0 and <= 30 ? DateText.Due(due, today) + " · " : string.Empty) + "Due " + InsightsFormat.DateWithYear(due);
+            : due.DayNumber - today.DayNumber is > 0 and <= 30 ? "{0} · Due {1}".TranslateFormat(DateText.Due(due, today), InsightsFormat.DateWithYear(due)) : "Due {0}".TranslateFormat(InsightsFormat.DateWithYear(due));
     }
 
     public SnapSalesTaxRow Row { get; }
@@ -51,7 +52,7 @@ public sealed partial class SalesTaxPeriod : ObservableObject
     public decimal Claimable => Row.Claimable;
 
     /// <summary>"You owe", "Refund due" or "Nothing to pay": a refund is never shown as a negative amount.</summary>
-    public string OweLabel => Row.Owed > 0 ? "You owe" : Row.Owed < 0 ? "Refund due" : "Nothing to pay";
+    public string OweLabel => Row.Owed > 0 ? "You owe".Translate() : Row.Owed < 0 ? "Refund due".Translate() : "Nothing to pay".Translate();
 
     public decimal OweAmount => Math.Abs(Row.Owed);
 
@@ -100,9 +101,9 @@ public sealed class SalesTaxCard
 
     public string PastText => FiledCount switch
     {
-        0 => Past.Count == 0 ? "No earlier periods" : "Earlier periods",
-        1 => "1 filed period",
-        _ => $"{FiledCount} filed periods"
+        0 => Past.Count == 0 ? "No earlier periods".Translate() : "Earlier periods".Translate(),
+        1 => "1 filed period".Translate(),
+        _ => "{0} filed periods".TranslateFormat(FiledCount)
     };
 
     public string Route => SalesTaxViewModel.RouteFor(RegistrationId);
@@ -172,7 +173,7 @@ public sealed partial class SalesTaxViewModel : InsightsViewModel
             RegistrationId = registrationId,
             Agency = !string.IsNullOrWhiteSpace(registration?.Agency) ? registration!.Agency
                 : !string.IsNullOrWhiteSpace(current.Agency) ? current.Agency
-                : "Sales tax",
+                : "Sales tax".Translate(),
             Subtitle = string.IsNullOrEmpty(subtitle) ? null : subtitle,
             Current = new SalesTaxPeriod(current, company, today),
             Past = past.Select((r, i) => new SalesTaxPeriod(r, company, today) { HasDivider = i > 0 }).ToList(),
@@ -219,7 +220,7 @@ public sealed partial class SalesTaxDetailViewModel : InsightsViewModel
     public partial bool ShowMissing { get; private set; }
 
     [ObservableProperty]
-    public partial string Title { get; private set; } = "Sales tax";
+    public partial string Title { get; private set; } = "Sales tax".Translate();
 
     public bool HasPast => Card?.Past.Count > 0;
 
@@ -241,7 +242,7 @@ public sealed partial class SalesTaxDetailViewModel : InsightsViewModel
             : null;
         HasCard = Card is not null;
         ShowMissing = Snapshot is not null && Card is null;
-        Title = Card?.Agency ?? "Sales tax";
+        Title = Card?.Agency ?? "Sales tax".Translate();
         OnPropertyChanged(nameof(HasPast));
     }
 }

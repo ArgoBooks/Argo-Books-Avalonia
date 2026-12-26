@@ -2,6 +2,7 @@ using ArgoBooks.Mobile.UI.Shell;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using ArgoBooks.Mobile.UI.Localization;
 
 namespace ArgoBooks.Mobile.UI.Controls;
 
@@ -16,7 +17,7 @@ public sealed record ConfirmRequest(string Title, string Message, string Confirm
     /// <summary>A third choice shown above the action, such as "See the items".</summary>
     public string? ExtraText { get; init; }
 
-    public string CancelText { get; init; } = "Cancel";
+    public string CancelText { get; init; } = "Cancel".Translate();
 }
 
 /// <summary>A confirmation as a bottom sheet; it closes with the ConfirmChoice the user picked.</summary>
