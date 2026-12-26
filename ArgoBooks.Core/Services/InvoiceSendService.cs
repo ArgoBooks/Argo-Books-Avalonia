@@ -49,7 +49,7 @@ public sealed class InvoiceSendService(
         SupplyPlace? place = null;
         foreach (var line in lines)
         {
-            var choice = TaxCodeChooser.ForSaleLine(data, rules, taxDate, request.CustomerId, line.ProductId, unsavedBeforeTax);
+            var choice = TaxCodeChooser.ForSaleLine(data, rules, taxDate, request.CustomerId, line.ProductId, unsavedBeforeTax, line.UnitPrice);
             line.TaxCodeId = string.IsNullOrEmpty(choice.CodeId) ? null : choice.CodeId;
             place = choice.Place;
         }

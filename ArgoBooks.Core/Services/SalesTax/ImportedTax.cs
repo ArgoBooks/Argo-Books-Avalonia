@@ -136,15 +136,14 @@ public static class ImportedTax
     public static string? ApplyToInvoice(ImportTaxContext tax, Invoice invoice, string? codeId = null, bool taxGiven = true)
     {
         DateTime date = invoice.IssueDate;
-        Product? product = invoice.LineItems.Select(l => l.ProductId).FirstOrDefault(id => !string.IsNullOrEmpty(id)) is { } productId
-            ? tax.Data.GetProduct(productId)
-            : null;
+        LineItem? productLine = invoice.LineItems.FirstOrDefault(l => !string.IsNullOrEmpty(l.ProductId));
+        Product? product = productLine != null ? tax.Data.GetProduct(productLine.ProductId!) : null;
         // An invoice whose sale is saved is counted toward a distance-sales threshold already.
         decimal? unsaved = !string.IsNullOrEmpty(invoice.Id) && tax.Data.Revenues.Any(r => r.InvoiceId == invoice.Id)
             ? null
             : InCompanyCurrency(tax.Data, invoice.Total - invoice.SecurityDeposit - invoice.TaxAmount, invoice.OriginalCurrency, date);
         TaxChoice choice = tax.Chooser.ForSale(new SaleContext(date, string.IsNullOrEmpty(invoice.CustomerId) ? null : invoice.CustomerId,
-            product?.Id, product?.ItemType == "Service", unsaved));
+            product?.Id, product?.ItemType == "Service", unsaved, UnitPrice: productLine?.UnitPrice));
         ResolvedTaxCode? named = tax.Catalog.Resolve(codeId, date);
         ResolvedTaxCode? code = named ?? tax.Catalog.Resolve(choice.CodeId, date);
         if (code == null)

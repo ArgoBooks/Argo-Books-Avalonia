@@ -259,7 +259,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
                 break;
             case "rate":
                 if (index is int ri && ri >= 0 && ri < LineItems.Count && TryParsePaperNumber(value, out var r))
-                    LineItems[ri].UnitPrice = RoundTyped(r, isMoney: true);
+                    SetLinePrice(LineItems[ri], RoundTyped(r, isMoney: true));
                 break;
             // An empty box means the placeholder is showing, i.e. zero (not "leave unchanged").
             case "taxValue":
@@ -647,6 +647,20 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
         RegeneratePaper();
     }
 
+    /// <summary>Sets a line's price; a line still on the code chosen for it takes the choice for the new price, since a code can be limited to cheaper items.</summary>
+    private void SetLinePrice(TLine line, decimal price)
+    {
+        if (line.UnitPrice == price) return;
+        string? chosen = line.LineProductId == null ? null : ChoiceFor(line)?.CodeId;
+        line.UnitPrice = price;
+        if (chosen == null || line.TaxCodeId != chosen || ChoiceFor(line) is not { } choice || choice.CodeId == chosen) return;
+        line.TaxCodeId = choice.CodeId;
+        DocumentSupplyPlace = choice.Place;
+        _taxOverride = null;
+        OnTaxChanged();
+        RegeneratePaper();
+    }
+
     /// <summary>Gives a line the code its sale starts with, from where the customer is and what the product is.</summary>
     protected void ChooseTaxCode(TLine line)
     {
@@ -658,7 +672,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     private TaxChoice? ChoiceFor(TLine line)
     {
         if (App.CompanyManager?.CompanyData is not { } data) return null;
-        return TaxCodeChooser.ForSaleLine(data, TaxRules, TaxDate, SelectedCustomer?.Id, line.LineProductId, UnsavedSaleBeforeTax(data));
+        return TaxCodeChooser.ForSaleLine(data, TaxRules, TaxDate, SelectedCustomer?.Id, line.LineProductId, UnsavedSaleBeforeTax(data), line.UnitPrice);
     }
 
     /// <summary>The currency of the document's amounts while it is a sale not saved yet, which a distance-sales threshold counts itself; null for any other document, whose sale is counted once saved or is no sale.</summary>

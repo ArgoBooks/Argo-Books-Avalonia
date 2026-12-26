@@ -667,7 +667,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
         var code = TaxCodeId != null && App.CompanyManager?.CompanyData is { } data
             ? new TaxCodeCatalog(data, TaxRules).Resolve(TaxCodeId, date)
             : null;
-        var parts = code == null ? [] : TaxPartMath.Compute(code, amount, _pricesIncludeTax);
+        var parts = code == null ? [] : TaxPartMath.Compute(code, TaxPartMath.Taxed(code, amount, [(1m, amount)]), _pricesIncludeTax);
         var tax = TaxPartMath.Tax(parts);
         var beforeTax = _pricesIncludeTax ? amount - tax : amount;
         var taxRate = beforeTax <= 0 ? 0m : Math.Round(tax / beforeTax * 100m, 3, MidpointRounding.AwayFromZero);

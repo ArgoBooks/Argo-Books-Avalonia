@@ -297,7 +297,7 @@ public static class RecurringTransactionService
                 // A coded tax that was never typed over follows the new amount; a typed one stays as the owner left it.
                 var code = catalog.Resolve(target.TaxCodeId, target.Date);
                 var followsCode = code != null
-                                  && TaxPartMath.Tax(TaxPartMath.Compute(code, ChargedOn(target), target.PricesIncludeTax)) == target.TaxAmount;
+                                  && TaxPartMath.Tax(TaxPartMath.Compute(code, TaxedOn(code, target, ChargedOn(target)), target.PricesIncludeTax)) == target.TaxAmount;
 
                 target.Quantity = template.Quantity;
                 target.UnitPrice = template.UnitPrice;
@@ -312,7 +312,7 @@ public static class RecurringTransactionService
 
                 if (followsCode)
                 {
-                    var parts = TaxPartMath.Compute(code!, ChargedOn(target), target.PricesIncludeTax);
+                    var parts = TaxPartMath.Compute(code!, TaxedOn(code!, target, ChargedOn(target)), target.PricesIncludeTax);
                     var tax = TaxPartMath.Tax(parts);
                     var beforeTax = target.PricesIncludeTax ? ChargedOn(target) - tax : ChargedOn(target);
                     target.TaxParts = parts;
@@ -333,6 +333,12 @@ public static class RecurringTransactionService
     }
 
     private static decimal ChargedOn(Transaction entry) => entry.Amount + entry.ShippingCost + entry.Fee - entry.Discount;
+
+    /// <summary>The part of the charge the code taxes, after any amount of each item's price the code leaves untaxed, as the transaction window works it out.</summary>
+    private static decimal TaxedOn(ResolvedTaxCode code, Transaction entry, decimal charged) =>
+        TaxPartMath.Taxed(code, charged, entry.LineItems.Count > 0
+            ? entry.LineItems.Select(l => (l.Quantity, l.UnitPrice)).ToList()
+            : [(entry.Quantity, entry.UnitPrice)]);
 
     /// <summary>The single line a schedule generates: one unit, no discount, no line tax.</summary>
     private static bool IsTemplateShaped(LineItem line) =>
@@ -360,11 +366,11 @@ public static class RecurringTransactionService
             return;
 
         var charged = entry.Amount + entry.ShippingCost + entry.Fee - entry.Discount;
-        var parts = TaxPartMath.Compute(code, charged, entry.PricesIncludeTax);
+        var parts = TaxPartMath.Compute(code, TaxedOn(code, entry, charged), entry.PricesIncludeTax);
 
         // A copy follows its code on its own date, unless the tax was typed over what the code gave, as Duplicate does.
         if (catalog.Resolve(entry.TaxCodeId, pricedOn) is not { } before
-            || TaxPartMath.Tax(TaxPartMath.Compute(before, charged, entry.PricesIncludeTax)) != entry.TaxAmount)
+            || TaxPartMath.Tax(TaxPartMath.Compute(before, TaxedOn(before, entry, charged), entry.PricesIncludeTax)) != entry.TaxAmount)
         {
             entry.TaxParts = TaxPartMath.ScaleChargedTo(parts, entry.TaxAmount);
             return;

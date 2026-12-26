@@ -153,6 +153,13 @@ public class TaxCodeCatalog(CompanyData data, SalesTaxRulesService? rules = null
         List<ResolvedPart> owedToState = own.Where(p => stateAgencies.Contains(p.AgencyId)).ToList();
         List<ResolvedPart> local = own.Where(p => !stateAgencies.Contains(p.AgencyId)).ToList();
 
+        // A code owed only to agencies the owner made holds the state's rate too, so it is split as if owed to the state.
+        if (owedToState.Count == 0 && own.Count > 0 && own.All(p => p.AgencyId.StartsWith(CustomPrefix, StringComparison.Ordinal)))
+        {
+            owedToState = own;
+            local = [];
+        }
+
         // A part at exactly the state's rate is the state's own, so the owner's other parts are the local ones; one part holding both keeps only what lies above the state's rate.
         if (owedToState.FirstOrDefault(p => p.Percent == stateRate) is { } stateOwn)
         {

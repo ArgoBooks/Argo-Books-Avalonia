@@ -708,4 +708,39 @@ public class RecurringTransactionServiceTests
         Assert.Equal(21.00m, sale.TaxAmount);
         Assert.Equal(21.00m, Assert.Single(sale.TaxParts).Amount);
     }
+
+    // MA DOR sales and use tax guide: clothing is taxed at 6.25% only on what an item costs above $175.
+    [Fact]
+    public void MassachusettsClothing_TaxesOnlyThePriceAboveOneHundredSeventyFive_InEveryOccurrence()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "United States";
+        data.Settings.Company.ProvinceState = "Massachusetts";
+        data.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration { Id = "REG-1", Country = "US", AgencyId = "us-ma", IsHome = true });
+        var schedule = new RecurringTransaction
+        {
+            Id = "REC-TXN-00001", Type = CategoryType.Revenue, Frequency = Frequency.Monthly,
+            StartDate = new DateTime(2027, 6, 1), NextDate = new DateTime(2027, 7, 1),
+            RevenueTemplate = new Revenue
+            {
+                Description = "Uniform", Date = new DateTime(2027, 6, 1), Quantity = 1, UnitPrice = 300m, Amount = 300m, Subtotal = 300m,
+                TaxAmount = 7.81m, TaxRate = 2.603m, Total = 307.81m, TaxCodeId = "US:ma-clothing", OriginalCurrency = "USD",
+                LineItems = [new LineItem { Description = "Uniform", Quantity = 1, UnitPrice = 300m }],
+                TaxParts = [new() { AgencyId = "us-ma", PartId = "us-ma-state", Name = "Massachusetts sales tax", Percent = 6.25m, Taxable = 125m, Amount = 7.81m, ClaimableShare = 0m }]
+            }
+        };
+        data.RecurringTransactions.Add(schedule);
+        var rules = ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("US");
+
+        var sale = Assert.Single(RecurringTransactionService.GenerateDue(data, new DateTime(2027, 7, 1), rules: rules));
+        Assert.Equal(7.81m, sale.TaxAmount);
+        Assert.Equal(125m, Assert.Single(sale.TaxParts).Taxable);
+
+        var template = schedule.RevenueTemplate!;
+        template.Amount = template.Subtotal = template.UnitPrice = 400m;
+        RecurringTransactionService.CorrectOccurrences(data, schedule, [sale], rules: rules);
+
+        Assert.Equal(14.06m, sale.TaxAmount);
+        Assert.Equal(414.06m, sale.Total);
+    }
 }

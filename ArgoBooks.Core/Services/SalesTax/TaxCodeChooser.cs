@@ -7,8 +7,9 @@ using ArgoBooks.Core.Models.Transactions;
 
 namespace ArgoBooks.Core.Services.SalesTax;
 
-/// <summary>A sale a tax code is chosen for; AmountBeforeTax, in the company's currency, counts the sale itself toward a bloc's distance-sales threshold, and Place, when set, is where the sale goes in place of the customer's address.</summary>
-public record SaleContext(DateTime Date, string? CustomerId, string? ProductId, bool IsService, decimal? AmountBeforeTax = null, SupplyPlace? Place = null);
+/// <summary>A sale a tax code is chosen for; AmountBeforeTax, in the company's currency, counts the sale itself toward a bloc's distance-sales threshold, Place, when set, is where the sale goes in place of the customer's address, and UnitPrice is the line's own price, which a code limited to cheaper items reads ahead of the product's list price.</summary>
+public record SaleContext(DateTime Date, string? CustomerId, string? ProductId, bool IsService, decimal? AmountBeforeTax = null, SupplyPlace? Place = null,
+    decimal? UnitPrice = null);
 
 /// <summary>What is sold: the product's tax kind and its own price, which a code limited to cheaper items reads.</summary>
 internal readonly record struct SoldItem(string? Kind, decimal? Price)
@@ -47,12 +48,12 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
     /// <summary>The code a line of a new invoice or quote starts with, from where the customer is and what the product is; <paramref name="unsavedBeforeTax"/>, in the company's currency, is the document's own sale while it is not saved, which a distance-sales threshold counts.</summary>
     public static TaxChoice ForSaleLine(CompanyData data, SalesTaxRulesService rules, DateTime date, string? customerId, string? productId,
-        decimal? unsavedBeforeTax = null)
+        decimal? unsavedBeforeTax = null, decimal? unitPrice = null)
     {
         Product? product = productId is { Length: > 0 } ? data.GetProduct(productId) : null;
         return new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules)
             .ForSale(new SaleContext(date, string.IsNullOrEmpty(customerId) ? null : customerId, product?.Id, product?.ItemType == "Service",
-                unsavedBeforeTax));
+                unsavedBeforeTax, UnitPrice: unitPrice));
     }
 
     public TaxChoice ForSale(SaleContext ctx)
@@ -63,7 +64,8 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         SupplyPlace? destination = ctx.Place ?? PlaceOf(customer?.Address, home);
         Product? product = ctx.ProductId is { } productId ? data.GetProduct(productId) : null;
         string? kind = product?.TaxKind;
-        var item = new SoldItem(kind, product?.UnitPrice);
+        // A price of 0 is one never entered, so it says nothing about whether the item is under a code's limit.
+        var item = new SoldItem(kind, ctx.UnitPrice is > 0 ? ctx.UnitPrice : product?.UnitPrice is > 0 ? product.UnitPrice : null);
         bool toBusiness = !string.IsNullOrWhiteSpace(customer?.TaxNumber);
         PlaceException? exception = homeFile?.PlaceOfSupply.Exceptions.FirstOrDefault(e => kind != null && e.ProductKind == kind);
         string placeRule = exception?.Place ?? PlaceRule(homeFile, ctx.IsService);
@@ -222,7 +224,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         (TaxCodeRule Rule, ResolvedTaxCode Code)? kindCode = file == null ? null : KindCode(file, place, date, item, oss);
 
         // A place with no tax on most sales, such as New Hampshire, still taxes the kinds it lists for a business registered for them.
-        if (code == null && kindCode is { } listed)
+        if (code == null && kindCode is { Code.Parts.Count: > 0 } listed)
         {
             return new TaxChoice(listed.Code.Id, place, listed.Code.Parts.FirstOrDefault()?.AgencyId, false);
         }

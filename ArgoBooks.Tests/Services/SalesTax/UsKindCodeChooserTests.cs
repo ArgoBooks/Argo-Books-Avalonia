@@ -228,4 +228,59 @@ public class UsKindCodeChooserTests
 
         Assert.Equal("US:none", Sale(data, AddProduct(data, "restaurantMeals")).CodeId);
     }
+
+    [Fact]
+    public void ExemptGroceries_InAStateWithoutARegistration_TakeNoTax_MarkedUnregistered()
+    {
+        CompanyData data = Company("Texas", "us-tx");
+        data.Customers.Add(new Customer { Id = "cus-la", Address = new Address { Country = "United States", State = "California" } });
+
+        TaxChoice choice = new TaxCodeChooser(data, new TaxCodeCatalog(data, Rules), Rules)
+            .ForSale(new SaleContext(Date, "cus-la", AddProduct(data, "groceries"), false));
+
+        Assert.Equal("US:none", choice.CodeId);
+        Assert.True(choice.Unregistered);
+        Assert.Equal("CA", choice.Place.Region);
+    }
+
+    [Fact]
+    public void ExemptGroceries_InTheRegisteredState_TakeTheStatesExemptCode()
+    {
+        CompanyData data = Company("New York", "us-ny");
+
+        TaxChoice choice = Sale(data, AddProduct(data, "groceries"));
+
+        Assert.Equal("US:ny-groceries", choice.CodeId);
+        Assert.False(choice.Unregistered);
+    }
+
+    // Publication 718-C: the $110 limit is on the price the item is sold for.
+    [Theory]
+    [InlineData(95, 150, "custom:buffalo")]
+    [InlineData(150, 95, "US:ny-clothing+custom:buffalo")]
+    [InlineData(0, null, "custom:buffalo")]
+    [InlineData(0, 50, "US:ny-clothing+custom:buffalo")]
+    public void NewYork_Clothing_GoesByTheLinesOwnPrice(int listPrice, int? linePrice, string expectedCode)
+    {
+        CompanyData data = Company("New York", "us-ny");
+        data.TaxCodes.Add(OwnerCode("custom:buffalo", "NY", ("us-ny", "New York State", 4m), ("us-ny", "Erie County", 4.75m)));
+        string productId = AddProduct(data, "clothing", listPrice);
+
+        TaxChoice choice = TaxCodeChooser.ForSaleLine(data, Rules, Date, null, productId, unitPrice: linePrice);
+
+        Assert.Equal(expectedCode, choice.CodeId);
+    }
+
+    // TN Sales and Use Tax Manual: food carries the 4% state rate plus the local rate, here 2.75% above Tennessee's 7%.
+    [Fact]
+    public void Tennessee_OwnersCodeOwedToTheirOwnAgency_AddsOnlyWhatLiesAboveTheStateRate()
+    {
+        CompanyData data = Company("Tennessee", "us-tn");
+        data.TaxCodes.Add(OwnerCode("custom:memphis", "TN", ("custom:abc", "Sales tax", 9.75m)));
+
+        ResolvedTaxCode code = new TaxCodeCatalog(data, Rules).Resolve("US:tn-groceries+custom:memphis", Date)!;
+
+        Assert.Equal(6.75m, code.Percent);
+        Assert.Equal(2.75m, code.Parts.Single(p => p.PartId != "us-tn-groceries").Percent);
+    }
 }
