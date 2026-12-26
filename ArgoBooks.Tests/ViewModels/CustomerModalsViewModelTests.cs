@@ -87,4 +87,25 @@ public class CustomerModalsViewModelTests : ModalViewModelTestBase
 
         Assert.Equal(EntityStatus.Inactive, Assert.Single(Company.Customers).Status);
     }
+
+    [Fact]
+    public async Task TheTaxNumber_IsSavedOnAddAndEdit_AndUndoPutsItBack()
+    {
+        var vm = new CustomerModalsViewModel();
+        vm.ModalFirstName = "Ann";
+        vm.ModalTaxNumber = " 123456789RT0001 ";
+        await vm.SaveNewCustomerAsync();
+
+        var customer = Assert.Single(Company.Customers);
+        Assert.Equal("123456789RT0001", customer.TaxNumber);
+
+        vm.OpenEditModal(new CustomerDisplayItem { Id = customer.Id, Name = customer.Name });
+        Assert.Equal("123456789RT0001", vm.ModalTaxNumber);
+        vm.ModalTaxNumber = "";
+        await vm.SaveEditedCustomerAsync();
+        Assert.Null(customer.TaxNumber);
+
+        Undo();
+        Assert.Equal("123456789RT0001", customer.TaxNumber);
+    }
 }

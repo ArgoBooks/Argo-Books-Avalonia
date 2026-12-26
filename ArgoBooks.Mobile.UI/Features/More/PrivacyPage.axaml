@@ -1,0 +1,59 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:more="using:ArgoBooks.Mobile.UI.Features.More"
+              x:Class="ArgoBooks.Mobile.UI.Features.More.PrivacyPage"
+              x:DataType="more:AboutViewModel"
+              Title="Privacy">
+  <m:DetailPage.Styles>
+    <Style Selector="Grid.point">
+      <Setter Property="Margin" Value="16" />
+    </Style>
+  </m:DetailPage.Styles>
+  <StackPanel Margin="16,8,16,0" Spacing="12">
+    <TextBlock Classes="body secondary" TextWrapping="Wrap" Margin="4,0,4,4"
+               Text="Your books belong to you. Here is what this phone keeps and where it goes." />
+    <m:ListCard>
+      <StackPanel>
+        <Grid Classes="point" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <m:IconTile Icon="{x:Static m:Icons.Lock}" VerticalAlignment="Top" />
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Classes="body-strong" Text="Locked on the way" TextWrapping="Wrap" />
+            <TextBlock Classes="callout secondary" TextWrapping="Wrap"
+                       Text="Your books are locked with a key only your computer and your paired phones have. Our server passes them along without being able to read them." />
+          </StackPanel>
+        </Grid>
+        <Border Classes="row-divider" />
+        <Grid Classes="point" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <m:IconTile Icon="{x:Static m:Icons.Smartphone}" Tint="1" VerticalAlignment="Top" />
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Classes="body-strong" Text="Locked on this phone" TextWrapping="Wrap" />
+            <TextBlock Classes="callout secondary" TextWrapping="Wrap"
+                       Text="What this phone keeps is locked with a key in the phone's secure storage, so a copied file or backup shows nothing. App lock adds your fingerprint or PIN." />
+          </StackPanel>
+        </Grid>
+        <Border Classes="row-divider" />
+        <Grid Classes="point" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <m:IconTile Icon="{x:Static m:Icons.DocumentScanner}" Tint="2" VerticalAlignment="Top" />
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Classes="body-strong" Text="Receipt reading" TextWrapping="Wrap" />
+            <TextBlock Classes="callout secondary" TextWrapping="Wrap"
+                       Text="When you use AI receipt reading, the photo goes to our server so the details can be filled in for you." />
+          </StackPanel>
+        </Grid>
+        <Border Classes="row-divider" />
+        <Grid Classes="point" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <m:IconTile Icon="{x:Static m:Icons.Logout}" Tint="3" VerticalAlignment="Top" />
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Classes="body-strong" Text="Yours to remove" TextWrapping="Wrap" />
+            <TextBlock Classes="callout secondary" TextWrapping="Wrap"
+                       Text="Removing a company deletes its books from this phone. Your computer keeps everything, and it can disconnect this phone at any time." />
+          </StackPanel>
+        </Grid>
+      </StackPanel>
+    </m:ListCard>
+    <Button Theme="{StaticResource OutlineButton}" Content="Read the privacy policy" HorizontalAlignment="Stretch"
+            m:ButtonAssist.Icon="{x:Static m:Icons.OpenInNew}"
+            Command="{Binding OpenUrlCommand}" CommandParameter="{x:Static more:MoreRoutes.PrivacyPolicyUrl}" />
+  </StackPanel>
+</m:DetailPage>

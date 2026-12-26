@@ -1,0 +1,104 @@
+{
+  "agencies": [
+    {
+      "id": "us-oh",
+      "name": "Ohio Department of Taxation",
+      "region": "OH",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "HalfYearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 23
+        },
+        {
+          "frequency": "HalfYearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 23
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-oh-state",
+      "name": "Ohio sales tax",
+      "agencyId": "us-oh",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 5.75
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "oh",
+      "name": "Ohio {rate}",
+      "treatment": "Standard",
+      "region": "OH",
+      "parts": [
+        {
+          "partId": "us-oh-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "oh-groceries",
+      "name": "Ohio exempt groceries",
+      "treatment": "Exempt",
+      "region": "OH",
+      "productKind": "groceries"
+    },
+    {
+      "id": "oh-medicine",
+      "name": "Ohio exempt medicine",
+      "treatment": "Exempt",
+      "region": "OH",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-oh",
+      "region": "OH",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Ohio asks out-of-state sellers to register once sales to Ohio customers pass US$100,000.00 in a year or reach 200 separate sales."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Ohio Department of Taxation: Sales and Use Tax",
+      "edition": "Read 2026-12-22 in Chrome",
+      "url": "https://tax.ohio.gov/business/sales-and-use-tax",
+      "file": "US/OH/oh-taxation-sales-and-use-tax.txt"
+    },
+    {
+      "title": "Ohio Department of Taxation: Information Release ST 2004-01, Food Definition (food for consumption off the premises is exempt)",
+      "edition": "Revised May 2015; read 2026-12-25",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/sales_and_use/information_releases/st200401.pdf",
+      "file": "US/OH/OH-IR-ST-2004-01-food.pdf"
+    },
+    {
+      "title": "Ohio Department of Taxation: Tax Expenditure Report FY 2026-2027 (1.30 prescription drugs, R.C. 5739.02(B)(18))",
+      "edition": "Read 2026-12-25",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/research/publications/Tax_Expenditure_Report_2026-2027_-_Final.pdf",
+      "file": "US/OH/OH-tax-expenditure-report-2026-2027.pdf"
+    }
+  ]
+}

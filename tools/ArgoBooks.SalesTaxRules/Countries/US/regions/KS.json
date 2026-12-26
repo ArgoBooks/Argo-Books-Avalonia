@@ -1,0 +1,148 @@
+{
+  "agencies": [
+    {
+      "id": "us-ks",
+      "name": "Kansas Department of Revenue",
+      "region": "KS",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        }
+      ],
+      "filingMethods": [
+        "regular",
+        "cash-allowed"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ks-state",
+      "name": "Kansas retailers' sales tax",
+      "agencyId": "us-ks",
+      "rates": [
+        {
+          "from": "2015-07-01",
+          "percent": 6.5
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-ks-groceries",
+      "name": "Kansas state sales tax on food",
+      "agencyId": "us-ks",
+      "rates": [
+        {
+          "from": "2015-07-01",
+          "percent": 6.5
+        },
+        {
+          "from": "2023-01-01",
+          "percent": 4
+        },
+        {
+          "from": "2024-01-01",
+          "percent": 2
+        },
+        {
+          "from": "2025-01-01",
+          "percent": 0
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ks",
+      "name": "Kansas {rate}",
+      "treatment": "Standard",
+      "region": "KS",
+      "parts": [
+        {
+          "partId": "us-ks-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "ks-groceries",
+      "name": "Kansas groceries {rate}",
+      "treatment": "Reduced",
+      "region": "KS",
+      "parts": [
+        {
+          "partId": "us-ks-groceries"
+        }
+      ],
+      "productKind": "groceries",
+      "keepsLocalTax": true
+    },
+    {
+      "id": "ks-medicine",
+      "name": "Kansas exempt medicine",
+      "treatment": "Exempt",
+      "region": "KS",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-ks",
+      "region": "KS",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Kansas asks remote sellers to register once sales into Kansas pass US$100,000.00 in the calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Kansas Department of Revenue: Sales Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.ksrevenue.gov/bustaxtypessales.html",
+      "file": "US/KS/KS-bustaxtypessales.html"
+    },
+    {
+      "title": "Kansas Department of Revenue: Pub. KS-1510 Kansas Retailers' Sales and Use Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.ksrevenue.gov/pub1510.html",
+      "file": "US/KS/KS-pub1510.html"
+    },
+    {
+      "title": "Kansas Department of Revenue: Pub. KS-1223, Food Sales Tax Rate Reduction (6.5% to 4.0% from January 1, 2023, 2.0% from January 1, 2024, 0.0% from January 1, 2025; local taxes still apply; prescriptions exempt under K.S.A. 79-3606(p))",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.ksrevenue.gov/pub1223.html",
+      "file": "US/KS/KS-pub1223.html"
+    },
+    {
+      "title": "Kansas Department of Revenue: Notice 24-21, State sales tax rate on food and food ingredients 0% starting January 1, 2025",
+      "edition": "Read 2026-12-25",
+      "url": "https://ksrevenue.gov/taxnotices/notice24-21.pdf",
+      "file": "US/KS/KS-notice24-21.pdf"
+    }
+  ]
+}

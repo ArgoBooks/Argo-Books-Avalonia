@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Desktop.Services;
+using ArgoBooks.Services;
 using Avalonia;
 using Velopack;
 
@@ -19,6 +20,9 @@ sealed class Program
         if (OperatingSystem.IsWindows())
             AddWindowsInstallHooks(velopack);
         velopack.Run();
+
+        if (args.FirstOrDefault(a => AppLink.Parse(a) != null) is { } link && AppLinkForwarder.TryForward(link))
+            return;
 
         StartupTimeline.MarkMain();
 

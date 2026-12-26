@@ -52,7 +52,7 @@
                                 Padding="8,4"
                                 VerticalAlignment="Center">
                             <TextBlock Text="{loc:Loc Esc}"
-                                       FontSize="11"
+                                       FontSize="12"
                                        Foreground="{DynamicResource TextTertiaryBrush}" />
                         </Border>
                     </Grid>
@@ -67,7 +67,7 @@
                         <!-- Top Results Section (shown when searching with strong matches) -->
                         <StackPanel IsVisible="{Binding HasTopResults}">
                             <TextBlock Text="{loc:Loc 'Top Results'}"
-                                       FontSize="11"
+                                       FontSize="12"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextTertiaryBrush}"
                                        Margin="16,12,16,8" />
@@ -107,7 +107,7 @@
                         <!-- Quick Actions Section -->
                         <StackPanel IsVisible="{Binding HasQuickActions}">
                             <TextBlock Text="{loc:Loc 'Quick Actions'}"
-                                       FontSize="11"
+                                       FontSize="12"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextTertiaryBrush}"
                                        Margin="16,12,16,8" />
@@ -147,7 +147,7 @@
                         <!-- Navigation Section -->
                         <StackPanel IsVisible="{Binding HasNavigationItems}">
                             <TextBlock Text="{loc:Loc 'Go To'}"
-                                       FontSize="11"
+                                       FontSize="12"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextTertiaryBrush}"
                                        Margin="16,12,16,8" />
@@ -187,7 +187,7 @@
                         <!-- Tools Section -->
                         <StackPanel IsVisible="{Binding HasToolsItems}">
                             <TextBlock Text="{loc:Loc 'Tools &amp; Settings'}"
-                                       FontSize="11"
+                                       FontSize="12"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextTertiaryBrush}"
                                        Margin="16,12,16,8" />
@@ -228,7 +228,7 @@
                              shown below the action/navigation results) -->
                         <StackPanel IsVisible="{Binding HasSearchResults}">
                             <TextBlock Text="{loc:Loc 'Results'}"
-                                       FontSize="11"
+                                       FontSize="12"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource TextTertiaryBrush}"
                                        Margin="16,12,16,8" />
@@ -332,7 +332,7 @@
             <!-- Grid that mirrors main layout for proper centering in content area -->
             <Grid ColumnDefinitions="Auto,*">
                 <!-- Spacer matching sidebar width -->
-                <Border Grid.Column="0" Width="{Binding SidebarWidth}">
+                <Border Grid.Column="0" x:Name="SidebarSpacer" Width="{Binding SidebarWidth}">
                     <Border.Transitions>
                         <Transitions>
                             <DoubleTransition Property="Width" Duration="0:0:0.2" Easing="CubicEaseOut" />

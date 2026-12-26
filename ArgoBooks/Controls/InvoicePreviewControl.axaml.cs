@@ -127,6 +127,12 @@ public partial class InvoicePreviewControl : UserControl
     /// <summary>Raised when a totals swap button toggles a field between percent and fixed. Arg is the field key.</summary>
     public event EventHandler<string>? TotalsModeToggled;
 
+    /// <summary>Raised when a tax code is chosen from a line's tax picker on the paper.</summary>
+    public event EventHandler<(int Index, string CodeId)>? TaxCodePicked;
+
+    /// <summary>Raised when "Add a code" is chosen from a line's tax picker (line index).</summary>
+    public event EventHandler<int>? CreateTaxCodeRequested;
+
     private NativeWebView? _webView;
     private Panel? _rootPanel;
     private Border? _fallbackPanel;
@@ -151,7 +157,7 @@ public partial class InvoicePreviewControl : UserControl
         var products = string.IsNullOrWhiteSpace(ProductsJson) ? "[]" : ProductsJson;
         var customers = string.IsNullOrWhiteSpace(CustomersJson) ? "[]" : CustomersJson;
         var totalsConfig = string.IsNullOrWhiteSpace(TotalsConfigJson) ? "{}" : TotalsConfigJson;
-        return EditingScriptTemplate
+        return "<script>" + PaperTaxScript.Source + "</script>" + EditingScriptTemplate
             .Replace("__PRODUCTS_JSON__", products)
             .Replace("__CUSTOMERS_JSON__", customers)
             .Replace("__TOTALS_CONFIG__", totalsConfig)
@@ -220,7 +226,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
     }
 
     // qty, rate and notes are free-text contenteditable.
-    var pickers = { customer: 1, description: 1, issueDate: 1, dueDate: 1 };
+    var pickers = { customer: 1, description: 1, issueDate: 1, dueDate: 1, supplyDate: 1 };
     var timers = {};
     document.querySelectorAll('[data-field]').forEach(function(el) {
         if (pickers[el.dataset.field]) return;
@@ -245,15 +251,29 @@ window.__totalsConfig = __TOTALS_CONFIG__;
     function positionDrop() {
         if (!drop || !target) return;
         var r = target.getBoundingClientRect();
-        drop.style.left = r.left + 'px';
         drop.style.top = (r.bottom + 4) + 'px';
         drop.style.minWidth = Math.max(240, r.width) + 'px';
+        // The list stays inside the paper's view, so a long name never runs under the side panel.
+        drop.style.maxWidth = (window.innerWidth - 16) + 'px';
+        drop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 8 - drop.offsetWidth)) + 'px';
     }
-    function sourceItems() { return mode === 'customer' ? (window.__invCustomers || []) : (window.__invProducts || []); }
+    var taxData = window.__paperTaxData || null;
+    var taxLabels = (taxData && taxData.labels) || {};
+    function sourceItems() {
+        if (mode === 'tax') return (taxData && taxData.options) || [];
+        return mode === 'customer' ? (window.__invCustomers || []) : (window.__invProducts || []);
+    }
+    function lineTaxCode(el) { return ((taxData && taxData.lines) || [])[parseInt(el.dataset.taxLine, 10)] || null; }
     function pick(p) {
         if (!target) return;
         target.textContent = p.name;
-        if (mode === 'customer') { closeDrop(); post({ type:'customerSelected', id: p.id }); }
+        if (mode === 'tax') {
+            var chip = target, ti = parseInt(chip.dataset.taxLine, 10);
+            closeDrop();
+            // Picking the code the line already has changes nothing, so a typed tax total and the place of supply stay as they are.
+            if (p.id === lineTaxCode(chip)) chip.blur(); else post({ type:'taxCodeSelected', index: ti, id: p.id });
+        }
+        else if (mode === 'customer') { closeDrop(); post({ type:'customerSelected', id: p.id }); }
         else { var idx = parseInt(target.dataset.lineIndex, 10); closeDrop(); post({ type:'productSelected', index: idx, id: p.id }); }
     }
     function render() {
@@ -261,7 +281,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
         drop.innerHTML = '';
         if (filtered.length === 0) {
             var em = document.createElement('div'); em.className = 'empty';
-            em.textContent = mode === 'customer' ? 'No customers found.' : 'No products found.';
+            em.textContent = mode === 'tax' ? (taxLabels.noCodes || '') : mode === 'customer' ? 'No customers found.' : 'No products found.';
             drop.appendChild(em);
         } else {
             filtered.forEach(function(p, i) {
@@ -273,10 +293,11 @@ window.__totalsConfig = __TOTALS_CONFIG__;
             });
         }
         var add = document.createElement('div'); add.className = 'add';
-        add.textContent = mode === 'customer' ? '+ Create new customer' : '+ Create new product';
+        add.textContent = mode === 'tax' ? (taxLabels.addCode || '') : mode === 'customer' ? '+ Create new customer' : '+ Create new product';
         add.addEventListener('mousedown', function(e) {
             e.preventDefault();
-            if (mode === 'customer') { closeDrop(); post({ type:'createCustomer' }); }
+            if (mode === 'tax') { var ci = target ? parseInt(target.dataset.taxLine, 10) : -1; closeDrop(); post({ type:'createTaxCode', index: ci }); }
+            else if (mode === 'customer') { closeDrop(); post({ type:'createCustomer' }); }
             else { var idx = target ? parseInt(target.dataset.lineIndex, 10) : -1; closeDrop(); post({ type:'createProduct', index: idx }); }
         });
         drop.appendChild(add);
@@ -291,7 +312,11 @@ window.__totalsConfig = __TOTALS_CONFIG__;
     function openFor(el, m) {
         target = el; mode = m;
         if (!drop) { drop = document.createElement('div'); drop.id = '__prodDrop'; document.body.appendChild(drop); }
-        filter(el.textContent); render(); positionDrop();
+        // A line's tax chip shows the chosen code's name, so opening it lists every code rather than searching for that name.
+        filter(m === 'tax' ? '' : el.textContent);
+        // The chip opens on the line's own code, so Enter keeps it rather than taking the first code listed.
+        if (m === 'tax') hl = filtered.map(function(p) { return p.id; }).indexOf(lineTaxCode(el));
+        render(); positionDrop();
     }
     function wirePicker(el, m) {
         el.setAttribute('contenteditable', 'true');
@@ -311,8 +336,8 @@ window.__totalsConfig = __TOTALS_CONFIG__;
     document.querySelectorAll(""[data-field='customer']"").forEach(function(el) { wirePicker(el, 'customer'); });
     window.addEventListener('scroll', positionDrop, true);
 
-    // ---- date editors (issue / due): click opens a native date input ----
-    document.querySelectorAll(""[data-field='issueDate'],[data-field='dueDate']"").forEach(function(el) {
+    // ---- date editors (issue / due / supply): click opens a native date input ----
+    document.querySelectorAll(""[data-field='issueDate'],[data-field='dueDate'],[data-field='supplyDate']"").forEach(function(el) {
         el.style.cursor = 'pointer';
         el.addEventListener('click', function() {
             var prev = document.getElementById('__dateInput'); if (prev) prev.remove();
@@ -362,6 +387,28 @@ window.__totalsConfig = __TOTALS_CONFIG__;
         });
     }
 
+    // ---- tax code per line: a chip under the line's amount opens the tax code picker ----
+    if (taxData && taxData.lines) {
+        document.querySelectorAll(""[data-out='lineAmount']"").forEach(function(amt) {
+            var idx = parseInt(amt.dataset.lineIndex, 10);
+            if (isNaN(idx) || !amt.parentNode) return;
+            var id = taxData.lines[idx];
+            var name = id ? ((taxData.names || {})[id] || taxLabels.unknown || id) : (taxLabels.choose || '');
+            var holder = document.createElement('div');
+            holder.setAttribute('data-editor-chrome', '1');
+            holder.style.cssText = 'margin-top:5px;line-height:1.2';
+            var chip = document.createElement('span');
+            chip.dataset.taxLine = String(idx);
+            chip.textContent = name;
+            chip.title = taxLabels.tip || '';
+            chip.style.cssText = 'display:inline-block;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;padding:2px 9px;border-radius:10px;background:#eef2ff;color:#3346a0;font-size:11px;font-weight:500;cursor:pointer;outline:none';
+            wirePicker(chip, 'tax');
+            chip.addEventListener('blur', function() { setTimeout(function() { chip.textContent = name; }, 160); });
+            holder.appendChild(chip);
+            amt.parentNode.appendChild(holder);
+        });
+    }
+
     // ---- logo: click to change; hover shows an 'x' to delete; a square prompt when there is none ----
     var logoEl = document.querySelector('[data-logo]');
     if (logoEl) {
@@ -403,7 +450,9 @@ window.__totalsConfig = __TOTALS_CONFIG__;
         var mode = cell.dataset.totalMode || '';     // percent | fixed | '' (shipping has no mode)
         var sym = cell.dataset.totalSymbol || '$';
         var raw = cell.dataset.totalRaw || '0';
-        var fieldName = which + 'Value';
+        // A coded document's tax box holds the tax itself, which scales the parts when typed over.
+        var isAmount = mode === 'amount';
+        var fieldName = isAmount ? 'taxAmountValue' : which + 'Value';
         var isPercent = mode === 'percent';
 
         cell.textContent = '';
@@ -449,6 +498,13 @@ window.__totalsConfig = __TOTALS_CONFIG__;
             // Keep the element truly empty when cleared so the :empty placeholder shows (browsers can
             // leave a stray <br> behind after deleting the last character).
             if (!val.textContent.trim()) val.innerHTML = '';
+            if (isAmount && taxData) {
+                // A tax equal to the one the codes work out is no override, which the editor decides the same way.
+                var cfgDec = (window.__totalsConfig && typeof window.__totalsConfig.decimals === 'number') ? window.__totalsConfig.decimals : 2;
+                var scale = Math.pow(10, cfgDec);
+                var typedTax = Math.round((parseFloat((val.textContent || '').replace(/[^0-9.\-]/g, '')) || 0) * scale) / scale;
+                taxData.override = Math.abs(typedTax - (window.__paperBaseTax || 0)) < 0.000001 ? null : typedTax;
+            }
             clearTimeout(t);
             t = setTimeout(function() { post({ type:'invoiceEdit', field: fieldName, index: null, value: val.textContent }); }, 150);
         });
@@ -459,7 +515,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
             post({ type:'invoiceEdit', field: fieldName, index: null, value: val.textContent });
         });
 
-        if (mode) {
+        if (mode && !isAmount) {
             var swap = document.createElement('button');
             swap.setAttribute('data-editor-chrome', '1');
             swap.type = 'button';
@@ -500,8 +556,56 @@ window.__totalsConfig = __TOTALS_CONFIG__;
             return el ? (el.dataset.totalMode || '') : '';
         }
 
+        // The rows were printed from the parts the paper opened with, so when the parts change they are built again from the tax row.
+        function showTaxParts(parts) {
+            var shown = parts.filter(function(p) { return !p.rc; });
+            var outs = Array.prototype.slice.call(document.querySelectorAll('[data-out=""taxPart""]'));
+            var taxBox = document.querySelector('[data-total=""tax""]');
+            var taxRow = taxBox ? totalsRow(taxBox) : null;
+            var wanted = shown.length === 1 ? [] : shown;
+            var same = outs.length === wanted.length && wanted.every(function(p, i) { return outs[i].dataset.partKey === p.key; })
+                && (shown.length !== 1 || !shown[0].label || !taxRow || taxRow.firstElementChild.textContent.indexOf(shown[0].label) === 0);
+            if (!same && taxRow) {
+                outs.forEach(function(o) { var row = totalsRow(o); if (row) row.remove(); });
+                wanted.forEach(function(p) {
+                    var row = taxRow.cloneNode(true);
+                    row.firstElementChild.textContent = p.label || '';
+                    var out = document.createElement('span');
+                    out.dataset.out = 'taxPart';
+                    out.dataset.partKey = p.key;
+                    row.lastElementChild.innerHTML = '';
+                    row.lastElementChild.appendChild(out);
+                    taxRow.parentNode.insertBefore(row, taxRow);
+                });
+                var labelCell = taxRow.firstElementChild, rateLabel = labelCell.querySelector('[data-out=""taxRateLabel""]');
+                var text = shown.length === 1 ? (shown[0].label || '') : ((((window.__paperTaxData || {}).labels) || {}).totalTax || '');
+                if (shown.length > 0 && text) {
+                    labelCell.textContent = text;
+                    if (rateLabel) labelCell.appendChild(rateLabel);
+                }
+            }
+            shown.forEach(function(p) {
+                document.querySelectorAll('[data-out=""taxPart""]').forEach(function(o) { if (o.dataset.partKey === p.key) o.textContent = money(p.amount); });
+            });
+        }
+
+        // A totals row is a table row in most templates and a flex div of label and amount in others, so it is the first ancestor holding both.
+        function totalsRow(el) {
+            var node = el.parentElement;
+            while (node && node.tagName !== 'TR' && node.children.length < 2) node = node.parentElement;
+            return node;
+        }
+
         window.__recomputeTotals = function() {
-            var subtotal = 0;
+            var subtotal = 0, subtotals = [], kept = null;
+            var keptData = window.__paperTaxData;
+            // A quote saves only the rows with a description, which the owner types into the paper, so each recompute reads them again.
+            if (keptData && keptData.describedOnly) {
+                kept = [];
+                document.querySelectorAll('[data-field=""description""]').forEach(function(d) {
+                    kept[parseInt(d.dataset.lineIndex, 10)] = (d.textContent || '').trim().length > 0;
+                });
+            }
             document.querySelectorAll('[data-field=""rate""]').forEach(function(rateEl) {
                 var idx = rateEl.dataset.lineIndex;
                 var qtyEl = document.querySelector('[data-field=""quantity""][data-line-index=""' + idx + '""]');
@@ -511,6 +615,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
                 var lineDiscount = amtOut ? (parseFloat(amtOut.dataset.lineDiscount) || 0) : 0;
                 var amt = Math.round(Math.max(0, num(qtyEl) * num(rateEl) - lineDiscount) * 100) / 100;
                 subtotal += amt;
+                subtotals[parseInt(idx, 10)] = amt;
                 if (amtOut) amtOut.textContent = money(amt);
             });
 
@@ -527,6 +632,20 @@ window.__totalsConfig = __TOTALS_CONFIG__;
             var taxableBase = Math.max(0, subtotal - discountCalc + feeCalc + shipping);
             var taxAmount = Math.max(0, taxMode === 'fixed' ? tax : taxableBase * tax / 100);
             var total = Math.max(0, taxableBase + taxAmount + deposit);
+            var taxData = window.__paperTaxData;
+            if (taxMode === 'amount' && taxData && window.__paperTax) {
+                for (var si = 0; si < taxData.lines.length; si++) if (subtotals[si] === undefined) subtotals[si] = 0;
+                var typedOverride = taxData.override;
+                taxData.override = null;
+                window.__paperBaseTax = window.__paperTax.totals(taxData, subtotals, discount, discMode, fee, feeMode, shipping, deposit, kept).tax;
+                taxData.override = typedOverride;
+                var r = window.__paperTax.totals(taxData, subtotals, discount, discMode, fee, feeMode, shipping, deposit, kept);
+                taxAmount = r.tax;
+                total = r.total;
+                showTaxParts(r.parts);
+                var taxIn = document.querySelector('[data-total=""tax""] [data-total-input]');
+                if (taxIn && document.activeElement !== taxIn) taxIn.textContent = r.tax === 0 ? '' : r.tax.toFixed(dec);
+            }
 
             // Less whatever has already been paid. Floored at zero so an overpayment does not
             // render a negative.
@@ -534,7 +653,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
             var procFee = (portal && passFee && balance > 0) ? Math.round((balance * __FEE_PERCENT__ / 100 + __FEE_FIXED__) * 100) / 100 : 0;
 
             // The (x%) suffix on the tax label is server-rendered, so it has to be rewritten here or it keeps showing the rate the paper loaded with.
-            setOut('taxRateLabel', taxMode === 'fixed' ? '' : ' (' + String(parseFloat(tax.toFixed(2))) + '%)');
+            if (taxMode !== 'amount') setOut('taxRateLabel', taxMode === 'fixed' ? '' : ' (' + String(parseFloat(tax.toFixed(2))) + '%)');
             setOut('subtotal', money(subtotal));
             setOut('processingFee', money(procFee));
             setOut('total', due(total));
@@ -906,6 +1025,24 @@ window.__totalsConfig = __TOTALS_CONFIG__;
             else if (messageType == "deleteLogo")
             {
                 Dispatcher.UIThread.Post(() => DeleteLogoRequested?.Invoke(this, EventArgs.Empty));
+            }
+            else if (messageType == "taxCodeSelected")
+            {
+                if (root.TryGetProperty("index", out var ti) && ti.ValueKind == System.Text.Json.JsonValueKind.Number
+                    && root.TryGetProperty("id", out var tid))
+                {
+                    var lineIndex = ti.GetInt32();
+                    var codeId = tid.GetString() ?? string.Empty;
+                    Dispatcher.UIThread.Post(() => TaxCodePicked?.Invoke(this, (lineIndex, codeId)));
+                }
+            }
+            else if (messageType == "createTaxCode")
+            {
+                if (root.TryGetProperty("index", out var cti) && cti.ValueKind == System.Text.Json.JsonValueKind.Number)
+                {
+                    var lineIndex = cti.GetInt32();
+                    Dispatcher.UIThread.Post(() => CreateTaxCodeRequested?.Invoke(this, lineIndex));
+                }
             }
             else if (messageType == "totalsToggle")
             {
@@ -1387,7 +1524,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
                 // "description" is intentionally excluded: it's a strict product picker, so its DOM text is
                 // only a search query and must never be committed to the model as a free-text description.
                 if (field is not ("quantity" or "rate" or "notes"
-                    or "taxValue" or "shippingValue" or "discountValue" or "feeValue"))
+                    or "taxValue" or "taxAmountValue" or "shippingValue" or "discountValue" or "feeValue"))
                     continue;
 
                 int? index = item.TryGetProperty("i", out var ie) && ie.ValueKind == System.Text.Json.JsonValueKind.Number

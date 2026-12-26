@@ -1,0 +1,64 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Fluent's own controls read these keys, so overriding them makes stock TextBox, ToggleSwitch and RefreshContainer match the tokens. -->
+  <Color x:Key="SystemAccentColor">#2563EB</Color>
+  <Color x:Key="SystemAccentColorDark1">#1D4ED8</Color>
+  <Color x:Key="SystemAccentColorDark2">#1E40AF</Color>
+  <Color x:Key="SystemAccentColorDark3">#1E3A8A</Color>
+  <Color x:Key="SystemAccentColorLight1">#3B82F6</Color>
+  <Color x:Key="SystemAccentColorLight2">#60A5FA</Color>
+  <Color x:Key="SystemAccentColorLight3">#93C5FD</Color>
+
+  <x:Double x:Key="ControlContentThemeFontSize">15</x:Double>
+  <x:Double x:Key="TextControlThemeMinHeight">48</x:Double>
+  <Thickness x:Key="TextControlThemePadding">14,12,14,12</Thickness>
+  <Thickness x:Key="TextControlBorderThemeThickness">1</Thickness>
+  <Thickness x:Key="TextControlBorderThemeThicknessFocused">2</Thickness>
+  <CornerRadius x:Key="ControlCornerRadius">12</CornerRadius>
+  <CornerRadius x:Key="OverlayCornerRadius">16</CornerRadius>
+
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#1A64748B" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="#CBD5E1" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#CBD5E1" />
+      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#2563EB" />
+      <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#E2E8F0" />
+      <SolidColorBrush x:Key="TextControlForeground" Color="#0F172A" />
+      <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#0F172A" />
+      <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#0F172A" />
+      <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#94A3B8" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#5E6E82" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#5E6E82" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#5E6E82" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundDisabled" Color="#94A3B8" />
+      <Color x:Key="TextControlSelectionHighlightColor">#662563EB</Color>
+      <SolidColorBrush x:Key="RefreshVisualizerBackground" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="RefreshVisualizerForeground" Color="#2563EB" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="TextControlBackground" Color="#1E293B" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#1E293B" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#1E293B" />
+      <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#1F94A3B8" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="#475569" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#475569" />
+      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#60A5FA" />
+      <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#334155" />
+      <SolidColorBrush x:Key="TextControlForeground" Color="#F1F5F9" />
+      <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#F1F5F9" />
+      <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#F1F5F9" />
+      <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#64748B" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#94A3B8" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#94A3B8" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#94A3B8" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundDisabled" Color="#64748B" />
+      <Color x:Key="TextControlSelectionHighlightColor">#663B82F6</Color>
+      <SolidColorBrush x:Key="RefreshVisualizerBackground" Color="#1E293B" />
+      <SolidColorBrush x:Key="RefreshVisualizerForeground" Color="#60A5FA" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

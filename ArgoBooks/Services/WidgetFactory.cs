@@ -30,6 +30,7 @@ public static class WidgetFactory
         [WidgetType.StatCardInventoryValue] = new(WidgetType.StatCardInventoryValue, "Inventory Value", "Total value of inventory on hand", "Statistics", Icons.Warehouse, WidgetSize.Tiny, [WidgetSize.Tiny, WidgetSize.Small, WidgetSize.Medium]),
         [WidgetType.StatCardOverdueInvoices] = new(WidgetType.StatCardOverdueInvoices, "Overdue Invoices", "Invoices past their due date", "Statistics", Icons.Warning, WidgetSize.Tiny, [WidgetSize.Tiny, WidgetSize.Small, WidgetSize.Medium]),
         [WidgetType.StatCardPayrollRemittance] = new(WidgetType.StatCardPayrollRemittance, "Next Remittance Due", "What you owe CRA next, and when", "Statistics", Icons.Bank, WidgetSize.Tiny, [WidgetSize.Tiny, WidgetSize.Small, WidgetSize.Medium]),
+        [WidgetType.StatCardSetAsideForTaxes] = new(WidgetType.StatCardSetAsideForTaxes, "Set aside for taxes", "Tax on your profit so far this year", "Statistics", Icons.Percent, WidgetSize.Tiny, [WidgetSize.Tiny, WidgetSize.Small, WidgetSize.Medium]),
         [WidgetType.QuickActions] = new(WidgetType.QuickActions, "Quick Actions", "Shortcut buttons for common tasks", "Actions", Icons.Lightning, WidgetSize.Large, [WidgetSize.Medium, WidgetSize.MedLarge, WidgetSize.Large]),
         [WidgetType.RecentTransactions] = new(WidgetType.RecentTransactions, "Recent Transactions", "Latest revenue and expense entries", "Tables", Icons.DocumentList, WidgetSize.Medium, [WidgetSize.Medium, WidgetSize.MedLarge, WidgetSize.Large]),
         [WidgetType.ActiveRentalsTable] = new(WidgetType.ActiveRentalsTable, "Active Rentals Table", "Currently active and overdue rentals", "Tables", Icons.RentalRecords, WidgetSize.Medium, [WidgetSize.Medium, WidgetSize.MedLarge, WidgetSize.Large]),
@@ -116,6 +117,7 @@ public static class WidgetFactory
         WidgetType.StatCardInventoryValue => new StatCardWidgetViewModel(StatCardKind.InventoryValue),
         WidgetType.StatCardOverdueInvoices => new StatCardWidgetViewModel(StatCardKind.OverdueInvoices),
         WidgetType.StatCardPayrollRemittance => new StatCardWidgetViewModel(StatCardKind.PayrollRemittance),
+        WidgetType.StatCardSetAsideForTaxes => new StatCardWidgetViewModel(StatCardKind.SetAsideForTaxes),
         WidgetType.QuickActions => new QuickActionsWidgetViewModel(),
         WidgetType.Chart => new UnifiedChartWidgetViewModel(ChartDataType.TotalProfits),
         WidgetType.RecentTransactions => new RecentTransactionsWidgetViewModel(),
@@ -138,7 +140,8 @@ public static class WidgetFactory
         WidgetType.StatCardTotalCustomers or
         WidgetType.StatCardInventoryValue or
         WidgetType.StatCardOverdueInvoices or
-        WidgetType.StatCardPayrollRemittance => new StatCardWidget(),
+        WidgetType.StatCardPayrollRemittance or
+        WidgetType.StatCardSetAsideForTaxes => new StatCardWidget(),
         WidgetType.QuickActions => new QuickActionsWidget(),
         WidgetType.Chart => new ChartWidget(),
         WidgetType.RecentTransactions => new RecentTransactionsWidget(),

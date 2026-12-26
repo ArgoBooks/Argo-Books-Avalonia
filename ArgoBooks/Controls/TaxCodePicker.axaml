@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="40"
+             x:Class="ArgoBooks.Controls.TaxCodePicker"
+             x:DataType="vm:TaxCodePickerViewModel"
+             x:Name="Root">
+
+    <StackPanel Spacing="4">
+        <controls:SearchableDropdown ItemsSource="{Binding Options}"
+                                     SelectedItem="{Binding SelectedOption, Mode=TwoWay}"
+                                     DisplayMemberPath="Display"
+                                     EnterSelectsBestMatch="True"
+                                     Placeholder="{loc:Loc 'Search tax codes'}"
+                                     EmptyMessage="{loc:Loc 'No tax codes found.'}"
+                                     ShowAddNew="{Binding #Root.AddCodeCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                     AddNewText="{loc:Loc 'Add a code'}"
+                                     AddNewCommand="{Binding #Root.AddCodeCommand}" />
+
+        <!-- A code the company made can be the default where the rules leave the choice to the owner, and can go while nothing saved uses it. -->
+        <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding CanManageSelected}">
+            <TextBlock Text="{loc:Loc 'Default for this place'}"
+                       FontSize="12"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextTertiaryBrush}"
+                       IsVisible="{Binding ShowIsDefault}" />
+            <Button Classes="link-button" FontSize="12"
+                    Content="{loc:Loc 'Make default'}"
+                    ToolTip.Tip="{loc:Loc 'New sales in this place start with this code'}"
+                    Command="{Binding MakeDefaultCommand}"
+                    IsVisible="{Binding ShowMakeDefault}" />
+            <Button Classes="link-button" FontSize="12"
+                    Content="{loc:Loc Remove}"
+                    ToolTip.Tip="{loc:Loc 'Remove this code, which nothing saved uses'}"
+                    Command="{Binding RemoveCodeCommand}"
+                    IsVisible="{Binding CanRemoveSelected}" />
+        </StackPanel>
+    </StackPanel>
+
+</UserControl>

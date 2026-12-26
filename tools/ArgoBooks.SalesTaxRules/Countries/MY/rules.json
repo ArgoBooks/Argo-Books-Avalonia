@@ -1,0 +1,98 @@
+{
+  "formatVersion": 1,
+  "country": "MY",
+  "name": "Malaysia",
+  "revision": 2,
+  "currency": "MYR",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": false,
+  "agencies": [
+    {
+      "id": "my-rmcd",
+      "name": "Royal Malaysian Customs Department",
+      "currency": "MYR",
+      "frequencies": [ "TwoMonthly" ],
+      "defaultFrequency": "TwoMonthly",
+      "due": [
+        { "frequency": "TwoMonthly", "rule": "endOfMonth", "months": 1 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "my-sales-tax-10",
+      "name": "Sales tax",
+      "agencyId": "my-rmcd",
+      "rates": [ { "from": "2018-09-01", "percent": 10 } ],
+      "claimableShare": 0
+    },
+    {
+      "id": "my-sales-tax-5",
+      "name": "Sales tax",
+      "agencyId": "my-rmcd",
+      "rates": [ { "from": "2018-09-01", "percent": 5 } ],
+      "claimableShare": 0
+    },
+    {
+      "id": "my-service-tax",
+      "name": "Service tax",
+      "agencyId": "my-rmcd",
+      "rates": [ { "from": "2018-09-01", "percent": 6 }, { "from": "2024-03-01", "percent": 8 } ],
+      "claimableShare": 0
+    },
+    {
+      "id": "my-service-tax-6",
+      "name": "Service tax",
+      "agencyId": "my-rmcd",
+      "rates": [ { "from": "2018-09-01", "percent": 6 } ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "service-8", "name": "Service tax {rate}", "treatment": "Standard", "parts": [ { "partId": "my-service-tax" } ], "isDefault": true },
+    { "id": "service-6", "name": "Service tax {rate} (food and drink, telecoms, parking, logistics, construction, private healthcare)", "treatment": "Reduced", "parts": [ { "partId": "my-service-tax-6" } ], "productKind": "restaurantMeals", "purchaseKind": "meals" },
+    { "id": "sales-10", "name": "Sales tax {rate}", "treatment": "Standard", "parts": [ { "partId": "my-sales-tax-10" } ] },
+    { "id": "sales-5", "name": "Sales tax {rate}", "treatment": "Reduced", "parts": [ { "partId": "my-sales-tax-5" } ] },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Exempt export", "treatment": "Exempt", "forPurchases": false },
+    { "id": "imported-service", "name": "Imported service tax {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "my-service-tax" } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "importedServicesCode": "imported-service"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular return (SST-02)", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "my-rmcd", "amount": 500000, "currency": "MYR", "basis": "previous12Months", "text": "Manufacturers register for sales tax once the sales value of taxable goods passes RM500,000 in 12 months." },
+    { "agencyId": "my-rmcd", "amount": 500000, "currency": "MYR", "basis": "previous12Months", "text": "Most taxable service providers, such as accommodation, rental or leasing, professional services and logistics, register for service tax once taxable services pass RM500,000 in 12 months." },
+    { "agencyId": "my-rmcd", "amount": 1500000, "currency": "MYR", "basis": "previous12Months", "text": "Food and beverage providers register for service tax once taxable services pass RM1,500,000 in 12 months." },
+    { "agencyId": "my-rmcd", "amount": 1500000, "currency": "MYR", "basis": "previous12Months", "text": "Construction services and private healthcare, traditional and complementary medicine and allied health services, taxed at 6% from 1 July 2025, register once taxable services pass RM1,500,000 in 12 months." },
+    { "agencyId": "my-rmcd", "amount": 500000, "currency": "MYR", "basis": "previous12Months", "text": "Rental or leasing, beauty and fee-based financial services, taxed at 8% from 1 July 2025, register once taxable services pass RM500,000 in 12 months." }
+  ],
+  "sources": [
+    { "title": "Sales Tax (Rates of Tax) Order 2018, P.U.(A) 221", "edition": "29 Aug 2018, in force 1 Sep 2018", "url": "https://mysst.customs.gov.my/wp-content/uploads/2025/03/Sales-Tax-Rates-Of-Tax-Order-2018.pdf", "file": "MY/MY-sales-tax-rates-order-2018.pdf" },
+    { "title": "Sales Tax (Rate of Sales Tax) (Amendment) Order 2025, P.U.(A) 199", "edition": "30 Jun 2025, in force 1 Jul 2025", "url": "https://mysst.customs.gov.my/wp-content/uploads/2025/07/2-PUA-199.2025.pdf", "file": "MY/MY-sales-tax-rate-order-2025.pdf" },
+    { "title": "Sales Tax (Rate of Sales Tax) (Amendment) Order 2026, P.U.(A) 281", "edition": "31 Jul 2026, in force 1 Aug 2026", "url": "https://pub-359af8e1f79c472292a7e44ec60f3027.r2.dev/SST%20Orders/PUA%20281%20PERINTAH%20CUKAI%20JUALAN%20(KADAR%20CUKAI%20JUALAN)%20(PINDAAN)%202026.pdf", "file": "MY/MY-rate-order-2026.pdf" },
+    { "title": "Sales Tax (Rate of Tax for Low Value Goods) Order 2023, P.U.(A) 404", "edition": "In force 1 Jan 2024", "url": "https://mysst.customs.gov.my/wp-content/uploads/2025/03/Perintah-Cukai-Jualan-Kadar-Cukai-Bagi-Barang-Bernilai-Rendah-2023.pdf", "file": "MY/MY-lvg-rate-order-2023.pdf" },
+    { "title": "Service Tax (Rate of Tax) Order 2018, P.U.(A) 213", "edition": "28 Aug 2018, in force 1 Sep 2018", "url": "https://mysst.customs.gov.my/wp-content/uploads/2025/03/Service-Tax-Rate-Of-Tax-Order-2018.pdf", "file": "MY/MY-service-tax-rate-order-2018.pdf" },
+    { "title": "Service Tax (Rate of Tax) (Amendment) Order 2024, P.U.(A) 64", "edition": "26 Feb 2024, in force 1 Mar 2024", "url": "https://mysst.customs.gov.my/wp-content/uploads/2025/03/PERINTAH-CUKAI-PERKHIDMATAN-KADAR-CUKAI-PINDAAN-2024.pdf", "file": "MY/MY-service-tax-rate-order-2024.pdf" },
+    { "title": "Guide on Digital Service by Foreign Service Provider, Appendix 1", "edition": "As at 30 Mar 2020", "url": "https://pub-359af8e1f79c472292a7e44ec60f3027.r2.dev/Specific%20Guides/EN/Guide%20on%20Digital%20Service%20by%20FSP_30032020.pdf", "file": "MY/MY-digital-services-guide-2020.pdf" },
+    { "title": "Guide on Return and Payment V3 (SST-02, SST-02A)", "edition": "As at 13 Oct 2020", "url": "https://pub-359af8e1f79c472292a7e44ec60f3027.r2.dev/Specific%20Guides/EN/Sales%20Tax_Service%20Tax_Guide%20on%20Return%20and%20Payment%20V3.pdf", "file": "MY/MY-return-payment-guide-2020.pdf" },
+    { "title": "RMCD Sales Tax FAQ", "edition": "Read 2026-12-21", "url": "https://mysst.customs.gov.my/faq-sales-tax/", "file": "MY/faq-sales-tax.txt" },
+    { "title": "RMCD Service Tax FAQ", "edition": "Read 2026-12-21", "url": "https://mysst.customs.gov.my/faq-services-tax/", "file": "MY/faq-services-tax.txt" },
+    { "title": "RMCD FAQ Expansion of Service Tax Scope 2025", "edition": "Last updated 2026-07-19, read 2026-12-25", "url": "https://mysst.customs.gov.my/faq-expansion-of-service-tax-scope-2025/", "file": "MY/faq-expansion-of-service-tax-scope-2025.txt" },
+    { "title": "RMCD Registering Business", "edition": "Read 2026-12-21", "url": "https://mysst.customs.gov.my/registering-business/", "file": "MY/registering-business.txt" }
+  ]
+}

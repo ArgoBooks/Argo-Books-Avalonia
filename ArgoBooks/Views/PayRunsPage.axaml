@@ -30,7 +30,7 @@
                                    Icon="{x:Static icons:Icons.Dollar}"
                                    IconColor="Success" />
                 <!-- What was owed for the year so far, employee and employer sides together, to CRA and Revenu Quebec combined. The Payroll Remittance report breaks it down by period and by agency. -->
-                <controls:StatCard Label="{loc:Loc 'Remittance this year'}"
+                <controls:StatCard Label="{Binding RemittanceYearLabel}"
                                    Value="{Binding YearToDateRemittance}"
                                    Icon="{x:Static icons:Icons.Bank}"
                                    IconColor="Warning" />
@@ -49,7 +49,7 @@
                              SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
                              SearchPlaceholder="{loc:Loc 'Search pay runs...'}"
                              ShowFilterButton="False"
-                             ShowAddButton="{Binding HasPremium}"
+                             ShowAddButton="{Binding HasPayroll}"
                              AddCommand="{Binding RunPayrollCommand}"
                              AddButtonText="{loc:Loc 'Run payroll'}"
                              AddButtonTooltip="{loc:Loc 'Run payroll'}"
@@ -64,23 +64,28 @@
                              ToggleColumnMenuCommand="{Binding ToggleColumnMenuCommand}"
                              EmptyIcon="{x:Static icons:Icons.Payments}"
                              EmptyTitle="{loc:Loc 'No pay runs yet'}"
-                             EmptyMessage="{loc:Loc 'Run payroll to work out deductions, produce pay stubs and record the wages. Payroll is Canada only: it uses CRA rates for every province and territory.'}">
+                             EmptyMessage="{Binding EmptyMessage}">
 
                 <table:ArgoTable.ExtraButtonsContent>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Classes="secondary-button"
-                                Content="{loc:Loc 'Record remittance'}"
-                                ToolTip.Tip="{loc:Loc 'Record what you paid CRA, so it is no longer shown as owed'}"
+                                Content="{Binding RecordRemittanceText}"
+                                ToolTip.Tip="{Binding RecordRemittanceTip}"
                                 IsVisible="{Binding HasRemittanceOwing}"
                                 Command="{Binding RecordRemittanceCommand}" />
                         <Button Classes="secondary-button"
+                                Content="{loc:Loc 'Payroll setup'}"
+                                ToolTip.Tip="{loc:Loc 'EIN, state accounts and deposit schedule'}"
+                                IsVisible="{Binding IsUnitedStates}"
+                                Command="{Binding OpenPayrollSetupCommand}" />
+                        <Button Classes="secondary-button"
                                 Content="{loc:Loc 'Year end'}"
-                                ToolTip.Tip="{loc:Loc 'T4 slips and the file CRA needs'}"
+                                ToolTip.Tip="{Binding YearEndTip}"
                                 Command="{Binding OpenYearEndCommand}" />
                     </StackPanel>
                 </table:ArgoTable.ExtraButtonsContent>
 
-                <!-- Only for a lapsed subscriber, who keeps a usable page because their real runs and their T4s are still here. A free user who has never run payroll gets the teaser overlay instead. -->
+                <!-- Only when real pay runs exist, so they stay listed; with none, the teaser overlay shows instead. -->
                 <table:ArgoTable.InfoBannerContent>
                     <Border Background="{DynamicResource SurfaceAltBrush}"
                             Padding="24,14"
@@ -89,10 +94,13 @@
                             IsVisible="{Binding ShowPayrollUpgradePrompt}">
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:Loc 'Payroll is a premium feature'}" FontSize="13" FontWeight="SemiBold"
+                                <TextBlock Text="{Binding PayrollUpgradeTitle}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="{loc:Loc 'Work out CPP, EI and tax, produce pay stubs, and record the wages in your books.'}"
-                                           FontSize="12" TextWrapping="Wrap"
+                                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !IsUnitedStates}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'Work out federal, state and local taxes, produce pay stubs, and record the wages in your books.'}"
+                                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IsUnitedStates}"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
                             <Button Grid.Column="1" Classes="primary-button" VerticalAlignment="Center"
@@ -255,10 +263,18 @@
                               Foreground="{DynamicResource PrimaryBrush}" />
                 </Border>
 
-                <TextBlock Text="{loc:Loc 'Unlock Canadian Payroll'}"
+                <TextBlock Text="{Binding UnlockTitle}"
                            FontSize="22"
                            FontWeight="Bold"
                            Foreground="{DynamicResource TextPrimaryBrush}"
+                           HorizontalAlignment="Center"
+                           TextAlignment="Center" />
+
+                <TextBlock Text="{Binding PayrollUpgradeTitle}"
+                           IsVisible="{Binding PlanCoversCanadaOnly}"
+                           FontSize="14"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            HorizontalAlignment="Center"
                            TextAlignment="Center" />
 
@@ -268,7 +284,10 @@
                                   Width="16" Height="16"
                                   Foreground="{DynamicResource SuccessBrush}" />
                         <TextBlock Text="{loc:Loc 'CPP, EI and income tax worked out for you'}"
-                                   FontSize="14"
+                                   FontSize="14" IsVisible="{Binding !IsUnitedStates}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Text="{loc:Loc 'Federal, state and local taxes worked out for you'}"
+                                   FontSize="14" IsVisible="{Binding IsUnitedStates}"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="10">
@@ -292,7 +311,10 @@
                                   Width="16" Height="16"
                                   Foreground="{DynamicResource SuccessBrush}" />
                         <TextBlock Text="{loc:Loc 'T4 slips and the year end file for CRA'}"
-                                   FontSize="14"
+                                   FontSize="14" IsVisible="{Binding !IsUnitedStates}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Text="{loc:Loc 'W-2s and the quarterly and annual payroll returns'}"
+                                   FontSize="14" IsVisible="{Binding IsUnitedStates}"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>
                 </StackPanel>
@@ -312,7 +334,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <PathIcon Data="{x:Static icons:Icons.Star}"
                                   Width="16" Height="16" />
-                        <TextBlock Text="{loc:Loc 'Upgrade to Premium'}"
+                        <TextBlock Text="{loc:Loc 'Get Premium with payroll'}"
                                    FontSize="14"
                                    FontWeight="SemiBold" />
                     </StackPanel>

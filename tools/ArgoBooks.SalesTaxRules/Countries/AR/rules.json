@@ -1,0 +1,158 @@
+{
+  "formatVersion": 1,
+  "country": "AR",
+  "name": "Argentina",
+  "revision": 1,
+  "currency": "ARS",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "ar-arca",
+      "name": "ARCA (Agencia de Recaudación y Control Aduanero)",
+      "currency": "ARS",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 18,
+          "exceptions": [
+            { "periodEndMonth": 12, "months": 1, "day": 18, "filingMethods": [ "cuit-0-1" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 19, "filingMethods": [ "cuit-2-3" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 20, "filingMethods": [ "cuit-4-5" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 21, "filingMethods": [ "cuit-6-7" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 22, "filingMethods": [ "cuit-8-9" ] },
+            { "periodEndMonth": 1, "months": 1, "day": 18, "filingMethods": [ "cuit-0-1" ] },
+            { "periodEndMonth": 1, "months": 1, "day": 19, "filingMethods": [ "cuit-2-3" ] },
+            { "periodEndMonth": 1, "months": 1, "day": 22, "filingMethods": [ "cuit-4-5" ] },
+            { "periodEndMonth": 1, "months": 1, "day": 23, "filingMethods": [ "cuit-6-7" ] },
+            { "periodEndMonth": 1, "months": 1, "day": 24, "filingMethods": [ "cuit-8-9" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 18, "filingMethods": [ "cuit-0-1" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 19, "filingMethods": [ "cuit-2-3" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 22, "filingMethods": [ "cuit-4-5" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 23, "filingMethods": [ "cuit-6-7" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 29, "filingMethods": [ "cuit-8-9" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 19, "filingMethods": [ "cuit-0-1" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 20, "filingMethods": [ "cuit-2-3" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 21, "filingMethods": [ "cuit-4-5" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 22, "filingMethods": [ "cuit-6-7" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 23, "filingMethods": [ "cuit-8-9" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 18, "filingMethods": [ "cuit-0-1" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 19, "filingMethods": [ "cuit-2-3" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 20, "filingMethods": [ "cuit-4-5" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 21, "filingMethods": [ "cuit-6-7" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 24, "filingMethods": [ "cuit-8-9" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 18, "filingMethods": [ "cuit-0-1" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 22, "filingMethods": [ "cuit-2-3" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 23, "filingMethods": [ "cuit-4-5" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 24, "filingMethods": [ "cuit-6-7" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 25, "filingMethods": [ "cuit-8-9" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 19, "filingMethods": [ "cuit-0-1" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 20, "filingMethods": [ "cuit-2-3" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 21, "filingMethods": [ "cuit-4-5" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 22, "filingMethods": [ "cuit-6-7" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 23, "filingMethods": [ "cuit-8-9" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 18, "filingMethods": [ "cuit-0-1" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 19, "filingMethods": [ "cuit-2-3" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 20, "filingMethods": [ "cuit-4-5" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 23, "filingMethods": [ "cuit-6-7" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 24, "filingMethods": [ "cuit-8-9" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 20, "filingMethods": [ "cuit-0-1" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 21, "filingMethods": [ "cuit-2-3" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 22, "filingMethods": [ "cuit-4-5" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 23, "filingMethods": [ "cuit-6-7" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 24, "filingMethods": [ "cuit-8-9" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 18, "filingMethods": [ "cuit-0-1" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 19, "filingMethods": [ "cuit-2-3" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 20, "filingMethods": [ "cuit-4-5" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 21, "filingMethods": [ "cuit-6-7" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 22, "filingMethods": [ "cuit-8-9" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 18, "filingMethods": [ "cuit-0-1" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 19, "filingMethods": [ "cuit-2-3" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 22, "filingMethods": [ "cuit-4-5" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 23, "filingMethods": [ "cuit-6-7" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 24, "filingMethods": [ "cuit-8-9" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 20, "filingMethods": [ "cuit-0-1" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 21, "filingMethods": [ "cuit-2-3" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 22, "filingMethods": [ "cuit-4-5" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 23, "filingMethods": [ "cuit-6-7" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 24, "filingMethods": [ "cuit-8-9" ] }
+          ]
+        }
+      ],
+      "filingMethods": [ "cuit-0-1", "cuit-2-3", "cuit-4-5", "cuit-6-7", "cuit-8-9" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "ar-iva",
+      "name": "IVA",
+      "agencyId": "ar-arca",
+      "rates": [
+        { "from": "1999-01-01", "percent": 21 },
+        { "from": "2002-11-18", "percent": 19 },
+        { "from": "2003-01-18", "percent": 21 }
+      ],
+      "aliases": [ "IVA", "I.V.A.", "VAT" ]
+    },
+    {
+      "id": "ar-iva-reduced",
+      "name": "IVA (reduced)",
+      "agencyId": "ar-arca",
+      "rates": [
+        { "from": "1999-01-01", "percent": 10.5 },
+        { "from": "2002-11-18", "percent": 9.5 },
+        { "from": "2003-01-18", "percent": 10.5 }
+      ],
+      "aliases": [ "IVA", "I.V.A." ]
+    },
+    {
+      "id": "ar-iva-utilities",
+      "name": "IVA (utilities)",
+      "agencyId": "ar-arca",
+      "rates": [ { "from": "1999-01-01", "percent": 27 } ],
+      "aliases": [ "IVA", "I.V.A." ]
+    }
+  ],
+  "codes": [
+    { "id": "standard", "name": "IVA {rate}", "treatment": "Standard", "parts": [ { "partId": "ar-iva" } ], "isDefault": true },
+    { "id": "reduced", "name": "IVA {rate}", "treatment": "Reduced", "parts": [ { "partId": "ar-iva-reduced" } ], "productKind": "passengerTransport" },
+    { "id": "utilities", "name": "IVA {rate} (gas, electricity, water, telecoms)", "treatment": "Standard", "parts": [ { "partId": "ar-iva-utilities" } ], "purchaseKind": "phone" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "books", "name": "Exempt (books)", "treatment": "Exempt", "productKind": "books" },
+    { "id": "newspapers", "name": "Exempt (newspapers and magazines)", "treatment": "Exempt", "productKind": "newspapers" },
+    { "id": "education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "residential-rent", "name": "Exempt (home rent)", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "export", "name": "Export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "meals", "name": "IVA {rate} (restaurants and hotels, no credit)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ar-iva", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "vehicles", "name": "IVA {rate} (cars, credit capped)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ar-iva", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "notOwed",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "cuit-0-1", "name": "CUIT ending in 0 or 1", "kind": "Regular", "isDefault": true },
+    { "id": "cuit-2-3", "name": "CUIT ending in 2 or 3", "kind": "Regular" },
+    { "id": "cuit-4-5", "name": "CUIT ending in 4 or 5", "kind": "Regular" },
+    { "id": "cuit-6-7", "name": "CUIT ending in 6 or 7", "kind": "Regular" },
+    { "id": "cuit-8-9", "name": "CUIT ending in 8 or 9", "kind": "Regular" }
+  ],
+  "thresholds": [],
+  "sources": [
+    { "title": "Ley de Impuesto al Valor Agregado, texto ordenado 1997 (Decreto 280/1997), texto actualizado: arts. 1, 3, 4, 5, 7, 8, 12, 27, 28, 36 and 43", "edition": "Updated text as served 2026-12-22", "url": "https://www.argentina.gob.ar/normativa/nacional/norma-42701/actualizacion", "file": "AR/argentina-gob-ley-iva-texto-actualizado-completo.txt" },
+    { "title": "ARCA Agenda de Vencimientos, IVA 2027, Libro de IVA Digital by CUIT ending", "edition": "Información actualizada al 21/12/2026", "url": "https://seti.afip.gob.ar/av/seleccionVencimientos.do", "file": "AR/arca-agenda-vencimientos-iva-2027.txt" },
+    { "title": "ARCA Agenda de Vencimientos, IVA 2027 results (second copy, with RG 549 and the Feria Fiscal option)", "edition": "Información actualizada al 21/12/2026", "url": "https://seti.afip.gob.ar/av/viewVencimientos.do", "file": "AR/arca-agenda-vencimientos-iva-2027-curl.txt" },
+    { "title": "ARCA Vencimientos, Destacados: IVA y Libro de IVA Digital, presentación y pago de declaración jurada", "edition": "December 2026 list, read 2026-12-22", "url": "https://www.afip.gob.ar/vencimientos/xml/vencimientos.xml", "file": "AR/arca-vencimientos-xml-iva-destacado-diciembre-2026.txt" },
+    { "title": "ARCA IVA Simple: Sujetos alcanzados and Presentación", "edition": "read 2026-12-22", "url": "https://www.afip.gob.ar/iva/iva-simple/default.asp", "file": "AR/arca-iva-simple.txt" },
+    { "title": "Secretaría de Industria y Comercio Resolución 4/2025, exhibición de precios (Ley 27.743 art. 99)", "edition": "Boletín Oficial, 16/01/2025", "url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/319787/20260117", "file": "AR/boletin-oficial-resolucion-4-2025-siyc-exhibicion-precios.txt" }
+  ]
+}

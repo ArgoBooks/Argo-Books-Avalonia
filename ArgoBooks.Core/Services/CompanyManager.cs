@@ -766,6 +766,9 @@ public class CompanyManager : IDisposable
                 StarterCategories.AddTo(CompanyData, companyInfo.Industry);
             }
 
+            // A new company has no records to give codes, and its registrations are the ones the owner confirmed, so the update never adds any back.
+            CompanyData.Settings.TaxCodesHealedVersion = TaxCodesHealVersion;
+
             if (string.IsNullOrEmpty(CompanyData.Settings.Company.Name))
                 CompanyData.Settings.Company.Name = companyName;
 
@@ -948,9 +951,14 @@ public class CompanyManager : IDisposable
             RecordImportedRefundsIfNeeded(CompanyData);
             LinkRecurringSourcesIfNeeded(CompanyData);
             ReactivateArchivedCustomers(CompanyData);
+            AssignTaxCodePartIds(CompanyData);
+            SalesTax.TaxCodeHeal.HealIfNeeded(CompanyData, SalesTax.SalesTaxRulesService.Shared);
+            // A corrected rules file on the server reaches the owner without a new release of the app.
+            SalesTax.SalesTaxRulesUpdateService.CheckForUpdates(CompanyData, _errorLogger);
 
             // Not marked as a change, so opening a file never asks to save it; the next open gives the same trips the same car.
             MileageLog.AssignCarless(CompanyData);
+            MileageLog.KeepKilometresFromBefore(CompanyData);
 
             CurrentFilePath = filePath;
             _currentPassword = password;
@@ -1320,6 +1328,9 @@ public class CompanyManager : IDisposable
         data.Settings.RecurringSourcesLinkedVersion = RecurringSourcesLinkVersion;
     }
 
+    /// <summary>Version of <see cref="SalesTax.TaxCodeHeal"/>. Changing it runs the update again; 2 redoes the recurring templates version 1 left without tax.</summary>
+    public const string TaxCodesHealVersion = "2";
+
     /// <summary>Makes a customer stored as Archived Active, because a customer is only Active or Inactive and nothing in the app can change an Archived one.</summary>
     public static void ReactivateArchivedCustomers(CompanyData data)
     {
@@ -1328,6 +1339,18 @@ public class CompanyManager : IDisposable
         foreach (var customer in data.Customers.Where(c => c.Status == EntityStatus.Archived))
         {
             customer.Status = EntityStatus.Active;
+            data.ChangesMade = true;
+        }
+    }
+
+    /// <summary>Gives each custom tax part without an id one and marks it to be saved, so the records charged under it keep matching it.</summary>
+    public static void AssignTaxCodePartIds(CompanyData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        foreach (var part in data.TaxCodes.SelectMany(c => c.Parts).Where(p => string.IsNullOrEmpty(p.Id)))
+        {
+            part.Id = Models.SalesTax.TaxCodePart.NewId();
             data.ChangesMade = true;
         }
     }
@@ -1445,6 +1468,7 @@ public class CompanyManager : IDisposable
             // Save data to temp directory. The flag goes up first, because a write that stops part way, on a full disk say, leaves files the company's file does not match.
             var companyDir = GetCompanyDirectory(_currentTempDirectory);
             _workingFolderAheadOfFile = true;
+            CountSaveForPhone(CompanyData!);
             await _fileService.SaveCompanyDataAsync(companyDir, CompanyData!, cancellationToken);
 
             // Apply pending rename before saving so the file is saved at the new path.
@@ -1569,10 +1593,19 @@ public class CompanyManager : IDisposable
 
             // The new file is a company of its own, so its backups must not pass for the original's.
             var originalCreatedAt = CompanyData.Settings.CreatedAt;
+            var mobileSync = CompanyData.Settings.MobileSync;
+            var originalLineageId = mobileSync.LineageId;
+            var originalReceive = mobileSync.ReceiveOnThisCopy;
             if (CurrentFilePath == null || !ArgoBooks.Core.Platform.PlatformServiceFactory.GetPlatformService().PathComparer
                     .Equals(Path.GetFullPath(CurrentFilePath), Path.GetFullPath(newFilePath)))
             {
                 CompanyData.Settings.CreatedAt = DateTime.UtcNow;
+                // The old file keeps the old line of saves, so the phone never takes one file's revisions for the other's.
+                if (originalLineageId != null)
+                    mobileSync.LineageId = Guid.NewGuid().ToString("N");
+                // The original file goes on booking what the phone sends, so the copy never takes an item meant for it.
+                if (!string.IsNullOrEmpty(mobileSync.CompanyUid))
+                    mobileSync.ReceiveOnThisCopy = false;
             }
 
             var moved = false;
@@ -1581,6 +1614,7 @@ public class CompanyManager : IDisposable
                 // Save data to temp directory
                 var companyDir = GetCompanyDirectory(_currentTempDirectory);
                 _workingFolderAheadOfFile = true;
+                CountSaveForPhone(CompanyData!);
                 await _fileService.SaveCompanyDataAsync(companyDir, CompanyData!, cancellationToken);
 
                 // The file lock is let go while the new file is written, and taken again in the finally below.
@@ -1612,6 +1646,8 @@ public class CompanyManager : IDisposable
                 // The company stays in its old file, so it keeps the name that file has.
                 CompanyData!.Settings.Company.Name = originalName;
                 CompanyData.Settings.CreatedAt = originalCreatedAt;
+                mobileSync.LineageId = originalLineageId;
+                mobileSync.ReceiveOnThisCopy = originalReceive;
                 throw;
             }
 
@@ -2394,7 +2430,18 @@ public class CompanyManager : IDisposable
     /// Whether <paramref name="companyData"/> was written to its file. False when it is no longer the
     /// open company, no company file is open, or the user has unsaved edits, in which case nothing was saved.
     /// </returns>
-    public async Task<bool> SavePaymentSyncAsync(CompanyData companyData, CancellationToken cancellationToken = default)
+    public async Task<bool> SavePaymentSyncAsync(CompanyData companyData, CancellationToken cancellationToken = default) =>
+        await SavePhoneBookingAsync(companyData, null, () => true, cancellationToken) == true;
+
+    /// <summary>
+    /// Runs <paramref name="book"/> and writes what it added in one step under the save lock, so neither a Save As nor
+    /// the user's own save can come between booking phone items and writing them to the file that receives them.
+    /// </summary>
+    /// <param name="receivingPath">The file that receives phone items; nothing is booked once the company is in another file or stops receiving. Null skips that check.</param>
+    /// <param name="book">Books the items and returns whether it changed the company.</param>
+    /// <returns>Null when <paramref name="book"/> never ran, otherwise whether the company was written to its file.</returns>
+    public async Task<bool?> SavePhoneBookingAsync(CompanyData companyData, string? receivingPath, Func<bool> book,
+        CancellationToken cancellationToken = default)
     {
         await _saveLock.WaitAsync(cancellationToken);
         try
@@ -2403,19 +2450,28 @@ public class CompanyManager : IDisposable
             // were synced into may have gone while this waited for it.
             if (!IsCompanyOpen || CurrentFilePath == null || _currentTempDirectory == null || CompanyData == null
                 || !ReferenceEquals(CompanyData, companyData))
-                return false;
+                return null;
 
             // Merge deferred receipts before writing receipts.json (see SaveCompanyAsync).
             await EnsureReceiptsLoadedAsync();
             if (!ReferenceEquals(CompanyData, companyData) || CurrentFilePath == null || _currentTempDirectory == null)
-                return false;
+                return null;
 
             // Checked again here as well as by the caller, because the user can make an edit while this waits for the lock and the receipts.
             if (HasUnsavedChanges)
+                return null;
+
+            if (receivingPath != null && (!companyData.Settings.MobileSync.ReceiveOnThisCopy
+                    || !ArgoBooks.Core.Platform.PlatformServiceFactory.GetPlatformService().PathComparer
+                        .Equals(Path.GetFullPath(CurrentFilePath), Path.GetFullPath(receivingPath))))
+                return null;
+
+            if (!book())
                 return false;
 
             var companyDir = GetCompanyDirectory(_currentTempDirectory);
             _workingFolderAheadOfFile = true;
+            CountSaveForPhone(CompanyData);
             await _fileService.SaveCompanyDataAsync(companyDir, CompanyData, cancellationToken);
 
             // Repackage the .argo file so changes persist across restarts
@@ -2438,7 +2494,16 @@ public class CompanyManager : IDisposable
         }
     }
 
-    /// <summary>Keeps how far the Stripe and API imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>
+    /// <summary>Counts a save of a company set up for the phone, so the phone and the desktop can tell an older copy of the file from the newest one.</summary>
+    private static void CountSaveForPhone(CompanyData data)
+    {
+        // A company with sync turned off still counts its saves, so turning sync back on can't make an older copy look current.
+        var mobileSync = data.Settings.MobileSync;
+        if (!string.IsNullOrEmpty(mobileSync.CompanyUid))
+            mobileSync.SyncRevision++;
+    }
+
+    /// <summary>Keeps how far the Stripe, API, Shopify and Steam imports have got as the file has it, because that progress belongs with the imported records, which a settings-only save leaves out.</summary>
     private static void KeepImportProgressAsSaved(Models.Integrations.IntegrationsSettings toWrite, Models.Integrations.IntegrationsSettings saved)
     {
         // Disconnecting starts the import over, and that is saved at once.
@@ -2448,6 +2513,19 @@ public class CompanyManager : IDisposable
         toWrite.ArgoApi.LastSyncTime = saved.ArgoApi.LastSyncTime;
         toWrite.ArgoApi.ImportedBatches = saved.ArgoApi.ImportedBatches;
         toWrite.ArgoApi.UnreleasedBatches = saved.ArgoApi.UnreleasedBatches;
+        // Disconnecting saves the claimed batches cleared, while a batch an undo still owes waits for a reconnect to the same store.
+        if (toWrite.Shopify.Connected)
+        {
+            toWrite.Shopify.LastSyncTime = saved.Shopify.LastSyncTime;
+            toWrite.Shopify.ImportedBatches = saved.Shopify.ImportedBatches;
+        }
+        toWrite.Shopify.UnreleasedBatches = saved.Shopify.UnreleasedBatches;
+        toWrite.Shopify.ImportedPayouts = saved.Shopify.ImportedPayouts;
+        if (toWrite.Steam.Connected)
+        {
+            toWrite.Steam.Highwatermark = saved.Steam.Highwatermark;
+            toWrite.Steam.LastSyncTime = saved.Steam.LastSyncTime;
+        }
     }
 
     /// <summary>Keeps the details Edit Company changes as the file has them, because that edit can be undone and waits for the full save like a record.</summary>
@@ -2457,6 +2535,8 @@ public class CompanyManager : IDisposable
         var company = toWrite.Company;
         company.Name = saved.Company.Name;
         company.BusinessType = saved.Company.BusinessType;
+        company.FinancialYearStartMonth = saved.Company.FinancialYearStartMonth;
+        company.FinancialYearStartDay = saved.Company.FinancialYearStartDay;
         company.Industry = saved.Company.Industry;
         company.Phone = saved.Company.Phone;
         company.Country = saved.Company.Country;
@@ -2464,6 +2544,15 @@ public class CompanyManager : IDisposable
         company.Address = saved.Company.Address;
         company.ProvinceState = saved.Company.ProvinceState;
         company.LogoFileName = saved.Company.LogoFileName;
+        company.SalesTaxRegistrations = saved.Company.SalesTaxRegistrations;
+        company.UsPayroll = saved.Company.UsPayroll;
+        company.Ein = saved.Company.Ein;
+        company.PayrollAccountNumber = saved.Company.PayrollAccountNumber;
+        company.PayrollContactName = saved.Company.PayrollContactName;
+        company.PayrollContactPhone = saved.Company.PayrollContactPhone;
+        company.PayrollContactEmail = saved.Company.PayrollContactEmail;
+        company.QuebecIdentificationNumber = saved.Company.QuebecIdentificationNumber;
+        company.RemitterType = saved.Company.RemitterType;
         toWrite.OpeningBalance = saved.OpeningBalance;
     }
 
@@ -2506,6 +2595,7 @@ public class CompanyManager : IDisposable
             settings.CostOfGoodsStartedVersion = onDisk?.CostOfGoodsStartedVersion;
             settings.ImportedRefundsRecordedVersion = onDisk?.ImportedRefundsRecordedVersion;
             settings.RecurringSourcesLinkedVersion = onDisk?.RecurringSourcesLinkedVersion;
+            settings.TaxCodesHealedVersion = onDisk?.TaxCodesHealedVersion;
             settings.BacktestVersion = onDisk?.BacktestVersion;
             settings.LastBacktestedMonth = onDisk?.LastBacktestedMonth;
 

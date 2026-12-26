@@ -1,0 +1,598 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="using:ArgoBooks.Mobile.UI"
+                    xmlns:ctl="using:ArgoBooks.Mobile.UI.Controls"
+                    xmlns:charts="using:ArgoBooks.Mobile.UI.Controls.Charts">
+
+  <ControlTheme x:Key="{x:Type ctl:Spinner}" TargetType="ctl:Spinner">
+    <Setter Property="Width" Value="20" />
+    <Setter Property="Height" Value="20" />
+    <Style Selector="^[IsVisible=True]">
+      <Style.Animations>
+        <Animation Duration="0:0:0.9" IterationCount="INFINITE">
+          <KeyFrame Cue="0%">
+            <Setter Property="RotateTransform.Angle" Value="0" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="RotateTransform.Angle" Value="360" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:SkeletonBlock}" TargetType="ctl:SkeletonBlock">
+    <Style Selector="^">
+      <Style.Animations>
+        <Animation Duration="0:0:0.9" IterationCount="INFINITE" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+          <KeyFrame Cue="0%">
+            <Setter Property="Opacity" Value="1" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="Opacity" Value="0.55" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:SkeletonRow}" TargetType="ctl:SkeletonRow">
+    <Style Selector="^">
+      <Style.Animations>
+        <Animation Duration="0:0:0.9" IterationCount="INFINITE" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+          <KeyFrame Cue="0%">
+            <Setter Property="Opacity" Value="1" />
+          </KeyFrame>
+          <KeyFrame Cue="100%">
+            <Setter Property="Opacity" Value="0.55" />
+          </KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:StatusPill}" TargetType="ctl:StatusPill">
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="CornerRadius" Value="11" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource NeutralBgBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource NeutralFgBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <PathIcon Name="PART_Icon" Width="12" Height="12" IsVisible="False" Data="{TemplateBinding Icon}" Foreground="{TemplateBinding Foreground}" />
+            <ctl:Spinner Name="PART_Spinner" Width="12" Height="12" StrokeThickness="1.5" IsVisible="False" Foreground="{TemplateBinding Foreground}" />
+            <TextBlock Classes="label" Text="{TemplateBinding Text}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:has-icon /template/ PathIcon#PART_Icon">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:busy /template/ PathIcon#PART_Icon">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:busy /template/ ctl|Spinner#PART_Spinner">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:success">
+      <Setter Property="Background" Value="{DynamicResource SuccessBgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SuccessFgBrush}" />
+    </Style>
+    <Style Selector="^:info">
+      <Setter Property="Background" Value="{DynamicResource InfoBgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource InfoFgBrush}" />
+    </Style>
+    <Style Selector="^:warning">
+      <Setter Property="Background" Value="{DynamicResource WarningBgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource WarningFgBrush}" />
+    </Style>
+    <Style Selector="^:critical">
+      <Setter Property="Background" Value="{DynamicResource CriticalBgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource CriticalFgBrush}" />
+    </Style>
+    <Style Selector="^:partial">
+      <Setter Property="Background" Value="{DynamicResource PartialBgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource PartialFgBrush}" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:Avatar}" TargetType="ctl:Avatar">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+          <TextBlock Text="{TemplateBinding ShownText}" FontSize="{TemplateBinding FontSize}" FontWeight="{TemplateBinding FontWeight}"
+                     Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:tint0">
+      <Setter Property="Background" Value="{DynamicResource Tint0BgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Tint0FgBrush}" />
+    </Style>
+    <Style Selector="^:tint1">
+      <Setter Property="Background" Value="{DynamicResource Tint1BgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Tint1FgBrush}" />
+    </Style>
+    <Style Selector="^:tint2">
+      <Setter Property="Background" Value="{DynamicResource Tint2BgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Tint2FgBrush}" />
+    </Style>
+    <Style Selector="^:tint3">
+      <Setter Property="Background" Value="{DynamicResource Tint3BgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Tint3FgBrush}" />
+    </Style>
+    <Style Selector="^:tint4">
+      <Setter Property="Background" Value="{DynamicResource Tint4BgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Tint4FgBrush}" />
+    </Style>
+    <Style Selector="^:tint5">
+      <Setter Property="Background" Value="{DynamicResource Tint5BgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Tint5FgBrush}" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:IconTile}" TargetType="ctl:IconTile">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+          <PathIcon Data="{TemplateBinding Icon}" Width="{TemplateBinding IconSize}" Height="{TemplateBinding IconSize}"
+                    Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:brand">
+      <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+    <Style Selector="^:tint0">
+      <Setter Property="Background" Value="{DynamicResource Tint0BgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Tint0FgBrush}" />
+    </Style>
+    <Style Selector="^:tint1">
+      <Setter Property="Background" Value="{DynamicResource Tint1BgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Tint1FgBrush}" />
+    </Style>
+    <Style Selector="^:tint2">
+      <Setter Property="Background" Value="{DynamicResource Tint2BgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Tint2FgBrush}" />
+    </Style>
+    <Style Selector="^:tint3">
+      <Setter Property="Background" Value="{DynamicResource Tint3BgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Tint3FgBrush}" />
+    </Style>
+    <Style Selector="^:tint4">
+      <Setter Property="Background" Value="{DynamicResource Tint4BgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Tint4FgBrush}" />
+    </Style>
+    <Style Selector="^:tint5">
+      <Setter Property="Background" Value="{DynamicResource Tint5BgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource Tint5FgBrush}" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:SectionHeader}" TargetType="ctl:SectionHeader">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+          <TextBlock Classes="title3" Text="{TemplateBinding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1" />
+          <Button Grid.Column="1" Theme="{DynamicResource TextButton}" Command="{TemplateBinding Command}" CommandParameter="{TemplateBinding CommandParameter}"
+                  Margin="0,-6,-12,-6" Padding="12,0,8,0" MinHeight="44"
+                  IsVisible="{TemplateBinding ActionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <TextBlock Text="{TemplateBinding ActionText}" Classes="callout semibold" VerticalAlignment="Center" />
+              <PathIcon Data="{x:Static ui:Icons.ChevronRight}" Width="16" Height="16" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:DateHeader}" TargetType="ctl:DateHeader">
+    <Setter Property="Padding" Value="16,16,16,8" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="*,Auto" Margin="{TemplateBinding Padding}">
+          <TextBlock Classes="caption semibold secondary" Text="{TemplateBinding Text}" />
+          <TextBlock Grid.Column="1" Classes="caption semibold secondary tnum" Text="{TemplateBinding TrailingText}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:EmptyState}" TargetType="ctl:EmptyState">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel Spacing="0" HorizontalAlignment="Center" MaxWidth="320">
+          <Border Width="72" Height="72" CornerRadius="36" Background="{DynamicResource PrimarySoftBrush}" HorizontalAlignment="Center">
+            <PathIcon Data="{TemplateBinding Icon}" Width="32" Height="32" Foreground="{DynamicResource PrimaryTextBrush}"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Classes="title3" Text="{TemplateBinding Title}" TextAlignment="Center" Margin="0,16,0,0" TextWrapping="Wrap" />
+          <TextBlock Classes="callout secondary" Text="{TemplateBinding Message}" TextAlignment="Center" TextWrapping="Wrap"
+                     MaxWidth="280" Margin="0,6,0,0"
+                     IsVisible="{TemplateBinding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <Button Theme="{DynamicResource TonalButton}" Classes="small" Content="{TemplateBinding ActionText}" Command="{TemplateBinding Command}"
+                  HorizontalAlignment="Center" Margin="0,20,0,0"
+                  IsVisible="{TemplateBinding ActionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:Banner}" TargetType="ctl:Banner">
+    <Setter Property="Background" Value="{DynamicResource WarningBgBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" Padding="12,10,4,10" MinHeight="48">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
+            <PathIcon Name="PART_Icon" Data="{TemplateBinding Icon}" Width="20" Height="20" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" Margin="0,0,10,0"
+                      IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Name="PART_Text" Grid.Column="1" Classes="callout" Text="{TemplateBinding Text}" TextWrapping="Wrap" VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,8,0" />
+            <Button Name="PART_Action" Grid.Column="2" Theme="{DynamicResource TextButton}" Content="{TemplateBinding ActionText}" Command="{TemplateBinding Command}"
+                    MinHeight="36" Padding="8,0" FontSize="14" VerticalAlignment="Center"
+                    IsVisible="{TemplateBinding ActionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Button Name="PART_Dismiss" Grid.Column="3" Theme="{DynamicResource IconButton}" Width="40" Height="40"
+                    ctl:ButtonAssist.Icon="{x:Static ui:Icons.Close}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"
+                    IsVisible="{TemplateBinding CanDismiss}" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <!-- A message too long to sit beside its action gets the action on a line of its own, lined up with the text. -->
+    <Style Selector="^:stacked /template/ Button#PART_Action">
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Grid.ColumnSpan" Value="3" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Margin" Value="-8,2,0,-6" />
+    </Style>
+    <Style Selector="^:stacked /template/ PathIcon#PART_Icon">
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="0,0,10,0" />
+    </Style>
+    <Style Selector="^:stacked /template/ Button#PART_Dismiss">
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="0,-10,0,0" />
+    </Style>
+    <Style Selector="^:info">
+      <Setter Property="Background" Value="{DynamicResource InfoBgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+    <Style Selector="^:critical">
+      <Setter Property="Background" Value="{DynamicResource CriticalBgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource CriticalTextBrush}" />
+    </Style>
+    <Style Selector="^:success">
+      <Setter Property="Background" Value="{DynamicResource SuccessBgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:SyncChip}" TargetType="ctl:SyncChip">
+    <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent">
+          <Border Name="PART_Pill" Background="{TemplateBinding Background}" CornerRadius="13" Height="26" Padding="0" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+              <PathIcon Name="PART_Icon" Data="{TemplateBinding Icon}" Width="16" Height="16" Foreground="{TemplateBinding Foreground}" />
+              <ctl:Spinner Name="PART_Spinner" Width="14" Height="14" StrokeThickness="1.5" IsVisible="False" Foreground="{TemplateBinding Foreground}" />
+              <TextBlock Name="PART_Text" Classes="caption" Text="{TemplateBinding Text}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:updating /template/ PathIcon#PART_Icon">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:updating /template/ ctl|Spinner#PART_Spinner">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:alert">
+      <Setter Property="Background" Value="{DynamicResource WarningBgBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource WarningFgBrush}" />
+    </Style>
+    <Style Selector="^:alert /template/ Border#PART_Pill">
+      <Setter Property="Padding" Value="10,0" />
+    </Style>
+    <Style Selector="^:alert /template/ TextBlock#PART_Text">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="^:alert /template/ PathIcon#PART_Icon">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Pill">
+      <Setter Property="Opacity" Value="0.7" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:NavItem}" TargetType="ctl:NavItem">
+    <!-- A long label such as "Transactions" may run a few dp past its fifth of a narrow bar. -->
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent">
+          <StackPanel Spacing="4" Margin="0,6,0,8" HorizontalAlignment="Center" VerticalAlignment="Top">
+            <Panel Width="56" Height="30" HorizontalAlignment="Center">
+              <Border Name="PART_Indicator" CornerRadius="15" Background="{DynamicResource PrimarySoftBrush}" Opacity="0">
+                <Border.Transitions>
+                  <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+                  </Transitions>
+                </Border.Transitions>
+              </Border>
+              <PathIcon Name="PART_Icon" Data="{TemplateBinding Icon}" Width="24" Height="24" Foreground="{TemplateBinding Foreground}" />
+              <PathIcon Name="PART_ActiveIcon" Data="{TemplateBinding ActiveIcon}" Width="24" Height="24" Foreground="{TemplateBinding Foreground}" IsVisible="False" />
+            </Panel>
+            <TextBlock Name="PART_Label" FontSize="12" LineHeight="16" LetterSpacing="0.1" FontWeight="Medium" Text="{TemplateBinding Label}" Foreground="{TemplateBinding Foreground}"
+                       HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1" Margin="-8,0" />
+          </StackPanel>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:active">
+      <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+    </Style>
+    <Style Selector="^:active /template/ Border#PART_Indicator">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="^:active /template/ PathIcon#PART_Icon">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:active /template/ PathIcon#PART_ActiveIcon">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:active /template/ TextBlock#PART_Label">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:CaptureButton}" TargetType="ctl:CaptureButton">
+    <!-- Templated controls clip to their bounds by default, which would cut the shadow off. -->
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Width" Value="68" />
+    <Setter Property="Height" Value="68" />
+    <Setter Property="RenderTransform" Value="none" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border CornerRadius="34" Background="{DynamicResource SurfaceBrush}" />
+          <Border Width="60" Height="60" CornerRadius="30" Background="{DynamicResource BrandGradientBrush}" BoxShadow="{DynamicResource ShadowBrand}">
+            <PathIcon Data="{x:Static ui:Icons.CaptureScan}" Width="28" Height="28" Foreground="{DynamicResource TextOnPrimaryBrush}" />
+          </Border>
+          <Border Name="PART_Badge" MinWidth="18" Height="18" CornerRadius="9" Padding="5,0" IsVisible="False"
+                  Background="{DynamicResource InverseSurfaceBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0">
+            <TextBlock Text="{TemplateBinding BadgeText}" FontSize="11" LineHeight="18" FontWeight="SemiBold"
+                       Foreground="{DynamicResource OnInverseBrush}" HorizontalAlignment="Center" />
+          </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.94)" />
+    </Style>
+    <Style Selector="^:badged /template/ Border#PART_Badge">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:ExtendedFab}" TargetType="ctl:ExtendedFab">
+    <!-- Templated controls clip to their bounds by default, which would cut the shadow off. -->
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Height" Value="56" />
+    <Setter Property="MinWidth" Value="56" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnPrimaryBrush}" />
+    <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="RenderTransform" Value="none" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="16" BoxShadow="{DynamicResource ShadowBrand}">
+          <StackPanel Name="PART_Content" Orientation="Horizontal" Spacing="8" Margin="16,0,20,0" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <PathIcon Data="{TemplateBinding Icon}" Width="24" Height="24" Foreground="{TemplateBinding Foreground}" />
+            <TextBlock Name="PART_Text" Classes="button" Text="{TemplateBinding Text}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pressed">
+      <Setter Property="Background" Value="{DynamicResource PrimaryPressedBrush}" />
+      <Setter Property="RenderTransform" Value="scale(0.96)" />
+    </Style>
+    <Style Selector="^:collapsed /template/ TextBlock#PART_Text">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:collapsed /template/ StackPanel#PART_Content">
+      <Setter Property="Margin" Value="16,0" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:ListRow}" TargetType="ctl:ListRow">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="MinHeight" Value="64" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" MinHeight="{TemplateBinding MinHeight}" CornerRadius="{TemplateBinding CornerRadius}">
+          <Panel>
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="{TemplateBinding Padding}">
+              <Panel Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center" IsVisible="{TemplateBinding ShowLeading}">
+                <ctl:Avatar DisplayName="{TemplateBinding AvatarName}" Size="40"
+                            IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNull}}" />
+                <ctl:IconTile Icon="{TemplateBinding Icon}" Tint="{TemplateBinding IconTint}" Size="40"
+                              IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </Panel>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                <TextBlock Classes="body-strong" Text="{TemplateBinding Title}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                <ctl:InlineIconPanel Spacing="6" IsVisible="{TemplateBinding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <TextBlock Classes="callout secondary" Text="{TemplateBinding Subtitle}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                  <PathIcon Width="16" Height="16" Data="{x:Static ui:Icons.Image}" Foreground="{DynamicResource TextTertiaryBrush}"
+                            IsVisible="{TemplateBinding HasReceipt}" />
+                </ctl:InlineIconPanel>
+              </StackPanel>
+              <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Spacing="3" Margin="12,0,0,0">
+                <ctl:MoneyText Classes="amount" Amount="{TemplateBinding Amount}" Direction="{TemplateBinding Direction}" Format="Signed"
+                               HorizontalAlignment="Right" TextAlignment="Right"
+                               IsVisible="{TemplateBinding Amount, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Classes="amount" Text="{TemplateBinding ValueText}" HorizontalAlignment="Right"
+                           IsVisible="{TemplateBinding ValueText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <ctl:StatusPill Text="{TemplateBinding PillText}" Kind="{TemplateBinding PillKind}" Icon="{TemplateBinding PillIcon}"
+                                IsBusy="{TemplateBinding PillBusy}" HorizontalAlignment="Right"
+                                IsVisible="{TemplateBinding PillText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="caption tertiary" Text="{TemplateBinding Meta}" HorizontalAlignment="Right"
+                           IsVisible="{TemplateBinding Meta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <ContentPresenter Content="{TemplateBinding TrailingContent}" HorizontalAlignment="Right"
+                                  IsVisible="{TemplateBinding TrailingContent, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </StackPanel>
+              <PathIcon Grid.Column="3" Data="{x:Static ui:Icons.ChevronRight}" Width="20" Height="20" Margin="8,0,-4,0"
+                        Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Center" IsVisible="{TemplateBinding ShowChevron}" />
+            </Grid>
+            <Border Name="PART_Overlay" Background="{DynamicResource PressedOverlayBrush}" CornerRadius="{TemplateBinding CornerRadius}" IsVisible="False" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^.compact">
+      <Setter Property="MinHeight" Value="52" />
+      <Setter Property="Padding" Value="16,8" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ctl:KpiTile}" TargetType="ctl:KpiTile">
+    <!-- Templated controls clip to their bounds by default, which would cut the shadow off. -->
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="RenderTransform" Value="none" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="16" BoxShadow="{DynamicResource ShadowCard}" MinHeight="112">
+          <Panel>
+            <DockPanel Margin="16,14,16,12">
+              <charts:Sparkline DockPanel.Dock="Bottom" Values="{TemplateBinding Trend}" DotBrush="{TemplateBinding TrendBrush}" Height="32" Margin="0,8,0,0"
+                                IsVisible="{TemplateBinding Trend, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <!-- Content takes the sparkline's place, such as an aging strip under "Who owes you". -->
+              <ContentPresenter DockPanel.Dock="Bottom" Content="{TemplateBinding Content}" Height="32" Margin="0,8,0,0"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Bottom"
+                                IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <StackPanel Spacing="2">
+                <TextBlock Classes="caption semibold secondary" Text="{TemplateBinding Label}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                <ctl:MoneyText Classes="kpi-value" Amount="{TemplateBinding Amount}" Format="Headline" MaxLines="1" TextTrimming="CharacterEllipsis"
+                               IsVisible="{TemplateBinding Amount, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Classes="kpi-value" Text="{TemplateBinding Value}" MaxLines="1" TextTrimming="CharacterEllipsis"
+                           IsVisible="{TemplateBinding Amount, Converter={x:Static ObjectConverters.IsNull}}" />
+                <!-- A dock panel rather than a horizontal stack, so a long change line ends in an ellipsis instead of being cut. -->
+                <DockPanel IsVisible="{TemplateBinding DeltaText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <PathIcon Name="PART_DeltaIcon" DockPanel.Dock="Left" Data="{TemplateBinding DeltaIcon}" Width="14" Height="14" Margin="0,0,2,0"
+                            VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"
+                            IsVisible="{TemplateBinding DeltaIcon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock Name="PART_DeltaText" Classes="caption secondary" Text="{TemplateBinding DeltaText}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <ctl:StatusPill Text="{TemplateBinding PillText}" Kind="{TemplateBinding PillKind}" Margin="0,4,0,0"
+                                IsVisible="{TemplateBinding PillText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </DockPanel>
+            <Border Name="PART_Overlay" Background="{DynamicResource PressedOverlayBrush}" CornerRadius="16" IsVisible="False" />
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:good /template/ TextBlock#PART_DeltaText">
+      <Setter Property="Foreground" Value="{DynamicResource MoneyInTextBrush}" />
+    </Style>
+    <Style Selector="^:good /template/ PathIcon#PART_DeltaIcon">
+      <Setter Property="Foreground" Value="{DynamicResource MoneyInTextBrush}" />
+    </Style>
+    <Style Selector="^:notgood /template/ TextBlock#PART_DeltaText">
+      <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+    </Style>
+    <Style Selector="^:notgood /template/ PathIcon#PART_DeltaIcon">
+      <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+    </Style>
+    <Style Selector="^:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.98)" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Overlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type charts:MeterRow}" TargetType="charts:MeterRow">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel Spacing="0">
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <TextBlock Classes="callout medium" Text="{TemplateBinding Label}" MaxLines="1" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <ctl:StatusPill Grid.Column="1" Text="{TemplateBinding PillText}" Kind="{TemplateBinding PillKind}" Margin="8,0,0,0" VerticalAlignment="Center"
+                            IsVisible="{TemplateBinding PillText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <ctl:MoneyText Grid.Column="2" Classes="callout semibold" Amount="{TemplateBinding Amount}" Margin="12,0,0,0" VerticalAlignment="Center" />
+          </Grid>
+          <charts:MeterBar Fraction="{TemplateBinding Fraction}" Fill="{TemplateBinding Fill}" Height="6" Margin="0,6,0,4" />
+          <TextBlock Classes="caption tertiary" Text="{TemplateBinding ShareText}"
+                     IsVisible="{TemplateBinding ShareText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <!-- Rows sit edge to edge inside; the inner border clips them to the rounded corners while the outer one keeps the shadow. -->
+  <ControlTheme x:Key="{x:Type ctl:ListCard}" TargetType="ctl:ListCard">
+    <Setter Property="ClipToBounds" Value="False" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" BoxShadow="{DynamicResource ShadowCard}">
+          <Border CornerRadius="{TemplateBinding CornerRadius}" ClipToBounds="True">
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Padding="{TemplateBinding Padding}" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" />
+          </Border>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

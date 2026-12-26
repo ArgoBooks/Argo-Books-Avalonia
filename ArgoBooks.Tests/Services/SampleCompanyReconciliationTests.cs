@@ -3,7 +3,9 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Tests.Services.Invariants;
+using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -16,10 +18,17 @@ namespace ArgoBooks.Tests.Services;
 [Collection("ExchangeRateSingleton")]
 public class SampleCompanyReconciliationTests
 {
-    private static readonly Lazy<Task<(CompanyData Data, ExchangeRateService Rates)>> Sample = new(BuildSampleAsync);
+    private static readonly SalesTaxRulesService Rules = SalesTaxTestRules.Service("CA");
+
+    private static readonly Lazy<Task<(CompanyData Data, ExchangeRateService Rates)>> Sample = new(() => BuildSampleAsync(Rules));
+
+    // Without Canada's rules no record gets a tax code, so its reports count tax from each record's tax amount alone.
+    private static readonly SalesTaxRulesService NoRules = SalesTaxTestRules.With();
+
+    private static readonly Lazy<Task<(CompanyData Data, ExchangeRateService Rates)>> Uncoded = new(() => BuildSampleAsync(NoRules));
 
     // Without a rate for every date the sample's CAD amounts wait for conversion and every report reads zero.
-    private static async Task<(CompanyData, ExchangeRateService)> BuildSampleAsync()
+    private static async Task<(CompanyData, ExchangeRateService)> BuildSampleAsync(SalesTaxRulesService rules)
     {
         var path = SampleInventoryResolutionTests.SampleXlsxPath();
         Assert.True(File.Exists(path), $"Sample workbook not found from {Directory.GetCurrentDirectory()}");
@@ -28,7 +37,7 @@ public class SampleCompanyReconciliationTests
         var prior = SetInstance(rates);
         try
         {
-            var probe = await ImportAsync(path, rates);
+            var probe = await SampleCompanyTaxCodeTests.BuildAsync(rules, rates);
             var dates = DisplayCurrency.ReportDates(probe, null)
                 .Concat(probe.Inventory.Select(i => i.LastUpdated))
                 .Concat(probe.Assets.Select(a => a.PurchaseDate))
@@ -38,7 +47,7 @@ public class SampleCompanyReconciliationTests
             foreach (var date in dates)
                 await rates.GetExchangeRateAsync("USD", "CAD", date);
 
-            return (await ImportAsync(path, rates), rates);
+            return (await SampleCompanyTaxCodeTests.BuildAsync(rules, rates), rates);
         }
         finally
         {
@@ -46,24 +55,19 @@ public class SampleCompanyReconciliationTests
         }
     }
 
-    private static async Task<CompanyData> ImportAsync(string path, ExchangeRateService rates)
-    {
-        var data = SampleCompanyService.CreateSampleCompanyData();
-        await new SpreadsheetImportService(exchangeRateService: rates)
-            .ImportFromExcelAsync(path, data, new ImportOptions { AutoCreateMissingReferences = true });
-        SampleCompanyService.CompleteImportedData(data);
-        return data;
-    }
-
     private static ExchangeRateService? SetInstance(ExchangeRateService? service) => ReportHelpers.SetInstance(service);
 
-    private static async Task<AccountingTableData> Report(AccountingReportType type, ReportFilters? filters = null, IncomeComparison comparison = IncomeComparison.None)
+    private static Task<AccountingTableData> Report(AccountingReportType type, ReportFilters? filters = null, IncomeComparison comparison = IncomeComparison.None) =>
+        Report(Sample, Rules, type, filters, comparison);
+
+    private static async Task<AccountingTableData> Report(Lazy<Task<(CompanyData Data, ExchangeRateService Rates)>> sample, SalesTaxRulesService rules,
+        AccountingReportType type, ReportFilters? filters = null, IncomeComparison comparison = IncomeComparison.None)
     {
-        var (data, rates) = await Sample.Value;
+        var (data, rates) = await sample.Value;
         var prior = SetInstance(rates);
         try
         {
-            return new AccountingReportDataService(data, filters ?? new ReportFilters()).GetReportData(type, comparison);
+            return new AccountingReportDataService(data, filters ?? new ReportFilters()) { SalesTaxRules = rules }.GetReportData(type, comparison);
         }
         finally
         {
@@ -220,5 +224,33 @@ public class SampleCompanyReconciliationTests
 
         Assert.Equal(plain, Amount(lastYear, "NET INCOME"));
         Assert.Equal(Math.Round(plain, MidpointRounding.AwayFromZero), ParseAmount(byMonth.Rows.Single(r => r.Label == "NET INCOME").Values[^1]));
+    }
+
+    [Fact]
+    public async Task TaxCodes_ChangeNoTotal_ButTheMealsExpense_WhichIsTaxedOnlyUnderTheRules()
+    {
+        var (data, _) = await Sample.Value;
+        var meal = data.Expenses.Single(e => e.TaxCodeId == "CA:meals-hst-on");
+        var unclaimed = meal.TaxAmount - PurchaseTax.Claimable(meal, PurchaseTax.RuleFor(data, Rules));
+        Assert.True(unclaimed > 0);
+
+        var coded = await Report(Sample, Rules, AccountingReportType.IncomeStatement);
+        var before = await Report(Uncoded, NoRules, AccountingReportType.IncomeStatement);
+        Assert.Equal(Amount(before, "Total Revenue"), Amount(coded, "Total Revenue"));
+        Assert.Equal(Math.Round(Amount(before, "Total Operating Expenses") + unclaimed, 2), Amount(coded, "Total Operating Expenses"));
+        Assert.Equal(Math.Round(Amount(before, "NET INCOME") - unclaimed, 2), Amount(coded, "NET INCOME"));
+
+        // Without the rules the lunch has no rate to charge, so only the coded sample pays its tax and claims back half of it.
+        var claimed = meal.TaxAmount - unclaimed;
+
+        // A registration counts each sale's own tax, where the company-wide figure counts a sale still waiting for its rate as nothing.
+        var waiting = data.Revenues.Where(r => r.IsPendingConversion).Sum(r => r.TaxAmount);
+        var payable = Amount(await Report(Sample, Rules, AccountingReportType.BalanceSheet), "GST/HST Payable");
+        var payableBefore = Amount(await Report(Uncoded, NoRules, AccountingReportType.BalanceSheet), "GST/HST Payable");
+        Assert.InRange(payable - (payableBefore - claimed + waiting), -0.01m, 0.01m);
+
+        var codedCash = await Report(Sample, Rules, AccountingReportType.CashFlowStatement);
+        var cashBefore = await Report(Uncoded, NoRules, AccountingReportType.CashFlowStatement);
+        Assert.Equal(GrandTotal(cashBefore) - meal.TaxAmount, GrandTotal(codedCash));
     }
 }

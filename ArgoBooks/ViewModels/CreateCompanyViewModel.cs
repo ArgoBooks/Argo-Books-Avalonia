@@ -1,5 +1,8 @@
+using System.Collections.ObjectModel;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -15,6 +18,17 @@ namespace ArgoBooks.ViewModels;
 /// </summary>
 public partial class CreateCompanyViewModel : ViewModelBase
 {
+    private readonly SalesTaxRulesService _rules;
+
+    public CreateCompanyViewModel() : this(null)
+    {
+    }
+
+    public CreateCompanyViewModel(SalesTaxRulesService? rules)
+    {
+        _rules = rules ?? SalesTaxRulesService.Shared;
+    }
+
     #region Wizard State
 
     [ObservableProperty]
@@ -48,6 +62,35 @@ public partial class CreateCompanyViewModel : ViewModelBase
 
     public string[] Industries { get; } = Core.Models.IndustryNames.All;
 
+    /// <summary>Asked here because it decides which tax forms and dashboard cards the company opens with.</summary>
+    [ObservableProperty]
+    private string? _businessType;
+
+    /// <summary>The business types the chosen country offers.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<BusinessTypeOption> _businessTypeOptions = BusinessTypeOptionsFor(null);
+
+    [ObservableProperty]
+    private BusinessTypeOption? _selectedBusinessTypeOption;
+
+    private static IReadOnlyList<BusinessTypeOption> BusinessTypeOptionsFor(string? country) =>
+        Core.Models.BusinessTypes.OptionsFor(country)
+            .Select(v => new BusinessTypeOption(v, EditCompanyModalViewModel.BusinessTypeLabel(v, country)))
+            .ToList();
+
+    partial void OnSelectedBusinessTypeOptionChanged(BusinessTypeOption? value)
+    {
+        // The list reports no choice while it is being refilled for a new country, which keeps the type if that country offers it.
+        if (value != null)
+            BusinessType = value.Value;
+    }
+
+    partial void OnBusinessTypeChanged(string? value)
+    {
+        OnPropertyChanged(nameof(IsStep1Valid));
+        OnPropertyChanged(nameof(CanCreate));
+    }
+
     [ObservableProperty]
     private string _selectedCurrency = "CAD - Canadian Dollar ($)";
 
@@ -79,11 +122,24 @@ public partial class CreateCompanyViewModel : ViewModelBase
     [ObservableProperty]
     private string? _country;
 
-    /// <summary>Asked only where it decides how much of the tax on purchases is claimed back.</summary>
+    /// <summary>Asked only where it decides the claim on purchases or, in a country whose rules tax by state, every sale's tax.</summary>
     [ObservableProperty]
     private string? _provinceState;
 
-    public bool IsProvinceRequired => Core.Services.PurchaseTax.NeedsProvince(Country);
+    public bool IsProvinceRequired => Core.Services.PurchaseTax.NeedsProvince(Country) || RegistrationSuggestions.NeedsRegion(Country, _rules);
+
+    /// <summary>The registrations the country and province suggest, ticked for the owner to confirm.</summary>
+    public ObservableCollection<TaxRegistrationRow> SuggestedRegistrations { get; } = [];
+
+    public bool HasSuggestedRegistrations => SuggestedRegistrations.Count > 0;
+
+    private void SuggestRegistrations()
+    {
+        SuggestedRegistrations.Clear();
+        foreach (var registration in RegistrationSuggestions.For(Country, IsProvinceRequired ? ProvinceState : null, _rules))
+            SuggestedRegistrations.Add(new TaxRegistrationRow(registration, _rules));
+        OnPropertyChanged(nameof(HasSuggestedRegistrations));
+    }
 
     #endregion
 
@@ -154,6 +210,7 @@ public partial class CreateCompanyViewModel : ViewModelBase
     #region Validation
 
     public bool IsStep1Valid => !string.IsNullOrWhiteSpace(CompanyName) && !string.IsNullOrWhiteSpace(Country)
+                                && !string.IsNullOrWhiteSpace(BusinessType)
                                 && (!IsProvinceRequired || !string.IsNullOrWhiteSpace(ProvinceState));
 
     // Applies the same strength rules as Settings > Security, so a company file cannot be
@@ -170,6 +227,7 @@ public partial class CreateCompanyViewModel : ViewModelBase
     public bool HasChanges =>
         !string.IsNullOrEmpty(CompanyName) ||
         !string.IsNullOrEmpty(Industry) ||
+        !string.IsNullOrEmpty(BusinessType) ||
         SelectedCurrency != "CAD - Canadian Dollar ($)" ||
         !string.IsNullOrWhiteSpace(OpeningBalanceText) ||
         !string.IsNullOrEmpty(Country) ||
@@ -318,12 +376,14 @@ public partial class CreateCompanyViewModel : ViewModelBase
         {
             CompanyName = CompanyName!.Trim(),
             Industry = Industry,
+            BusinessType = BusinessType,
             Country = Country,
             ProvinceState = IsProvinceRequired ? ProvinceState : null,
             DefaultCurrency = CurrencyInfo.ParseCodeFromDisplayString(SelectedCurrency),
             Password = EnablePassword ? Password : null,
             LogoPath = LogoPath,
-            OpeningBalance = openingBalance
+            OpeningBalance = openingBalance,
+            SalesTaxRegistrations = SuggestedRegistrations.Where(r => r.IsIncluded).Select(r => r.Registration).ToList()
         };
 
         CompanyCreated?.Invoke(this, args);
@@ -361,6 +421,8 @@ public partial class CreateCompanyViewModel : ViewModelBase
         CurrentStep = 1;
         CompanyName = null;
         Industry = null;
+        BusinessType = null;
+        SelectedBusinessTypeOption = null;
         SelectedCurrency = "CAD - Canadian Dollar ($)";
         OpeningBalanceText = "";
         OpeningBalanceError = null;
@@ -448,12 +510,18 @@ public partial class CreateCompanyViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsProvinceRequired));
         OnPropertyChanged(nameof(IsStep1Valid));
         OnPropertyChanged(nameof(CanCreate));
+        SuggestRegistrations();
+        var kept = BusinessType;
+        BusinessTypeOptions = BusinessTypeOptionsFor(value);
+        SelectedBusinessTypeOption = BusinessTypeOptions.FirstOrDefault(o => o.Value == kept);
+        BusinessType = SelectedBusinessTypeOption?.Value;
     }
 
     partial void OnProvinceStateChanged(string? value)
     {
         OnPropertyChanged(nameof(IsStep1Valid));
         OnPropertyChanged(nameof(CanCreate));
+        SuggestRegistrations();
     }
 
     partial void OnEnablePasswordChanged(bool value)
@@ -473,10 +541,12 @@ public class CompanyCreatedEventArgs : EventArgs
 {
     public required string CompanyName { get; init; }
     public string? Industry { get; init; }
+    public string? BusinessType { get; init; }
     public string? Country { get; init; }
     public string? ProvinceState { get; init; }
     public string? DefaultCurrency { get; init; }
     public string? Password { get; init; }
     public string? LogoPath { get; init; }
     public Core.Models.OpeningBalance? OpeningBalance { get; init; }
+    public List<TaxRegistration> SalesTaxRegistrations { get; init; } = [];
 }

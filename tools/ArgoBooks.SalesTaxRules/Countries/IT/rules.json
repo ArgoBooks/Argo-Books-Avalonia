@@ -1,0 +1,158 @@
+{
+  "formatVersion": 1,
+  "country": "IT",
+  "name": "Italy",
+  "memberOf": "EU",
+  "revision": 4,
+  "currency": "EUR",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "it-ade",
+      "name": "Agenzia delle Entrate",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "weekend": "after",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 16, "exceptions": [ { "periodEndMonth": 7, "months": 1, "day": 20 } ] },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 2, "day": 16, "exceptions": [ { "periodEndMonth": 6, "months": 2, "day": 20 }, { "periodEndMonth": 12, "months": 3, "day": 16 } ] }
+      ],
+      "filingMethods": [ "regular", "forfait-50", "forfettario" ],
+      "advance": {
+        "name": "Advance payment (acconto IVA)",
+        "text": "Paid by 27 December: 88% of what last year's December payment (monthly) or annual return (quarterly) owed, or of this year's if that is less. The December or fourth-quarter return takes it off.",
+        "frequencies": [ "Monthly", "Quarterly" ]
+      },
+      "interest": [ { "frequency": "Quarterly", "percent": 1 } ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "it-iva",
+      "name": "IVA",
+      "agencyId": "it-ade",
+      "rates": [
+        { "from": "2011-09-17", "percent": 21 },
+        { "from": "2013-10-01", "percent": 22 }
+      ],
+      "aliases": [ "VAT" ]
+    },
+    {
+      "id": "it-iva-10",
+      "name": "IVA",
+      "agencyId": "it-ade",
+      "rates": [ { "from": "2016-01-01", "percent": 10 } ],
+      "aliases": [ "VAT" ]
+    },
+    {
+      "id": "it-iva-5",
+      "name": "IVA",
+      "agencyId": "it-ade",
+      "rates": [ { "from": "2016-01-01", "percent": 5 } ],
+      "aliases": [ "VAT" ]
+    },
+    {
+      "id": "it-iva-4",
+      "name": "IVA",
+      "agencyId": "it-ade",
+      "rates": [ { "from": "2016-01-01", "percent": 4 } ],
+      "aliases": [ "VAT" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "IVA {rate}", "treatment": "Standard", "parts": [ { "partId": "it-iva" } ], "isDefault": true },
+    { "id": "reduced-10", "name": "IVA {rate}", "treatment": "Reduced", "parts": [ { "partId": "it-iva-10" } ] },
+    { "id": "reduced-5", "name": "IVA {rate}", "treatment": "Reduced", "parts": [ { "partId": "it-iva-5" } ] },
+    { "id": "reduced-4", "name": "IVA {rate}", "treatment": "Reduced", "parts": [ { "partId": "it-iva-4" } ] },
+    { "id": "books", "name": "IVA {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "it-iva-4" } ], "productKind": "books" },
+    { "id": "newspapers", "name": "IVA {rate} (newspapers and periodicals)", "treatment": "Reduced", "parts": [ { "partId": "it-iva-4" } ], "productKind": "newspapers" },
+    { "id": "medicine", "name": "IVA {rate} (medicines)", "treatment": "Reduced", "parts": [ { "partId": "it-iva-10" } ], "productKind": "medicine" },
+    { "id": "accommodation", "name": "IVA {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "it-iva-10" } ], "productKind": "accommodation" },
+    { "id": "restaurant-meals", "name": "IVA {rate} (food and drink served)", "treatment": "Reduced", "parts": [ { "partId": "it-iva-10" } ], "productKind": "restaurantMeals", "purchaseKind": "meals" },
+    { "id": "passenger-transport", "name": "IVA {rate} (passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "it-iva-10" } ], "productKind": "passengerTransport" },
+    { "id": "export", "name": "Non-taxable export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "operazione non imponibile" },
+    { "id": "non-taxable", "name": "Non-taxable", "treatment": "ZeroRated", "invoiceNote": "operazione non imponibile" },
+    { "id": "forfettario", "name": "Flat-rate regime (forfettario), no IVA", "treatment": "OutOfScope", "forPurchases": false, "invoiceNote": "Operazione senza applicazione dell'IVA, regime forfetario (artt. 232-243 D.Lgs. 117/2026)" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "operazione esente" },
+    { "id": "financial-services", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "operazione esente" },
+    { "id": "insurance", "name": "Exempt insurance", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "operazione esente" },
+    { "id": "education", "name": "Exempt education", "treatment": "Exempt", "productKind": "education", "invoiceNote": "operazione esente" },
+    { "id": "healthcare", "name": "Exempt health care", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "operazione esente" },
+    { "id": "residential-rent", "name": "Exempt residential rent", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "operazione esente" },
+    { "id": "eu-business-services", "name": "Services to an EU business (reverse charge)", "treatment": "OutOfScope", "forPurchases": false, "invoiceNote": "inversione contabile" },
+    { "id": "non-eu-business-services", "name": "Services to a business outside the EU", "treatment": "OutOfScope", "forPurchases": false, "invoiceNote": "operazione non soggetta" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge IVA {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "it-iva" } ], "forSales": false },
+    { "id": "construction-reverse-charge-sale", "name": "Domestic reverse charge (construction)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "inversione contabile" },
+    { "id": "construction-reverse-charge-purchase", "name": "Domestic reverse charge IVA {rate} (construction)", "treatment": "ReverseCharge", "parts": [ { "partId": "it-iva" } ], "forSales": false },
+    { "id": "construction-reverse-charge-purchase-10", "name": "Domestic reverse charge IVA {rate} (construction)", "treatment": "ReverseCharge", "parts": [ { "partId": "it-iva-10" } ], "forSales": false },
+    { "id": "vehicles", "name": "IVA {rate} (car not used only for the business, 40% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "it-iva", "claimableShare": 0.4 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "fuel", "name": "IVA {rate} (fuel for a car not used only for the business, 40% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "it-iva", "claimableShare": 0.4 } ], "purchaseKind": "fuel", "forSales": false },
+    { "id": "entertainment", "name": "IVA {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "it-iva", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "gifts", "name": "IVA {rate} (gifts over EUR 50 each, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "it-iva", "claimableShare": 0 } ], "purchaseKind": "gifts", "forSales": false },
+    { "id": "travel", "name": "IVA {rate} (passenger transport, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "it-iva-10", "claimableShare": 0 } ], "purchaseKind": "travel", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "exportCode": "export",
+    "businessServicesAbroadCode": "eu-business-services",
+    "businessServicesOutsideBlocCode": "non-eu-business-services",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true },
+    {
+      "id": "forfait-50",
+      "name": "Flat-rate deduction (50%)",
+      "kind": "DeemedPurchaseShare",
+      "base": "tax",
+      "rates": [
+        { "option": "agriturismo", "name": "Farm stays (agriturismo)", "from": "1992-01-01", "percent": 50 },
+        { "option": "agricultural-services", "name": "Services using the farm's own equipment", "from": "2004-01-01", "percent": 50 },
+        { "option": "enoturismo", "name": "Wine tourism (enoturismo)", "from": "2018-01-01", "percent": 50 },
+        { "option": "oleoturismo", "name": "Olive oil tourism (oleoturismo)", "from": "2020-01-01", "percent": 50 }
+      ]
+    },
+    {
+      "id": "forfettario",
+      "name": "Flat-rate regime (regime forfettario, no IVA charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "forfettario",
+      "rates": [ { "option": "forfettario", "name": "Individual with sales up to EUR 85,000 last year", "from": "2025-01-01", "percent": 0 } ]
+    }
+  ],
+  "thresholds": [
+    { "agencyId": "it-ade", "amount": 85000, "currency": "EUR", "basis": "calendarYear", "text": "An individual on the flat-rate regime (regime forfetario) charges no IVA while last year's sales stayed at or under EUR 85,000 and this year's stay at or under EUR 100,000." }
+  ],
+  "sources": [
+    { "title": "D.Lgs. 19 gennaio 2026, n. 10, Testo unico IVA (arts. 17, 23, 34, 37, 45, 58, 64, 70, 72, 111, 132, 135, 157, 171; Tabella A)", "edition": "Normattiva, updated 2026-12-07, applies from 2027-01-01", "url": "https://www.normattiva.it/esporta/attoCompleto?atto.dataPubblicazioneGazzetta=2026-01-30&atto.codiceRedazionale=26G00022", "file": "DLgs-10-2026-Testo-unico-IVA-normattiva.html" },
+    { "title": "DPR 26 ottobre 1972, n. 633 (arts. 7-ter, 8, 10, 16, 17, 19-bis1, 21, 34-bis; Tabella A)", "edition": "Normattiva, updated 2026-08-11", "url": "https://www.normattiva.it/esporta/attoCompleto?atto.dataPubblicazioneGazzetta=1972-11-11&atto.codiceRedazionale=072U0633", "file": "DPR-633-1972-testo-vigente.html" },
+    { "title": "DPR 633/1972 art. 16, text in force 17-9-2011 to 31-12-2015 (21%)", "edition": "Normattiva multivigente version 10", "url": "https://www.normattiva.it/atto/caricaArticolo?art.versione=10&art.idGruppo=1&art.flagTipoArticolo=0&art.codiceRedazionale=072U0633&art.idArticolo=16&art.idSottoArticolo=1&art.idSottoArticolo1=10&art.dataPubblicazioneGazzetta=1972-11-11&art.progressivo=0", "file": "DPR-633-art16-versione-2011-2015-normattiva.html" },
+    { "title": "DPR 633/1972 art. 16, text in force 1-1-2016 to 31-12-2026 (22%, 4%, 5%, 10%)", "edition": "Normattiva multivigente version 11", "url": "https://www.normattiva.it/atto/caricaArticolo?art.versione=11&art.idGruppo=1&art.flagTipoArticolo=0&art.codiceRedazionale=072U0633&art.idArticolo=16&art.idSottoArticolo=1&art.idSottoArticolo1=10&art.dataPubblicazioneGazzetta=1972-11-11&art.progressivo=0", "file": "DPR-633-art16-versione-2016-2026-normattiva.html" },
+    { "title": "D.L. 6 luglio 2011, n. 98, art. 40 c.1-ter (22% from 1 October 2013)", "edition": "Normattiva, current text", "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2011-07-06;98~art40", "file": "DL-98-2011-art40-normattiva.html" },
+    { "title": "DPR 23 marzo 1998, n. 100, art. 1 (monthly payments by the 16th)", "edition": "Normattiva, current text", "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:1998-03-23;100~art1", "file": "DPR-100-1998-art1-normattiva.html" },
+    { "title": "DPR 14 ottobre 1999, n. 542, art. 7 (quarterly payments)", "edition": "Normattiva, text in force from 2024-08-06", "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.del.presidente.della.repubblica:1999-10-14;542~art7", "file": "DPR-542-1999-art7-normattiva.html" },
+    { "title": "D.Lgs. 24 marzo 2025, n. 33, Testo unico versamenti e riscossione (arts. 8 and 11, August payments by the 20th)", "edition": "Normattiva, applies from 2027-01-01", "url": "https://www.normattiva.it/esporta/attoCompleto?atto.dataPubblicazioneGazzetta=2025-03-26&atto.codiceRedazionale=25G00044", "file": "DLgs-33-2025-Testo-unico-versamenti-riscossione-normattiva.html" },
+    { "title": "Agenzia delle Entrate, Istruzioni modello IVA 2026 (quarterly limits, cash basis, flat-rate deductions, payment dates)", "edition": "Provvedimento 15 January 2026, n. 51732", "url": "https://www.agenziaentrate.gov.it/portale/documents/20143/9602686/IVA_ANNUALE_2026_istr.pdf/2a42fb92-1b76-229a-d0f5-06069d79b514?t=1768504755711", "file": "IVA_ANNUALE_2026_istr.pdf" },
+    { "title": "Agenzia delle Entrate, comunicato stampa on circolare 32/E, regime forfetario EUR 85,000 and EUR 100,000", "edition": "5 December 2023", "url": "https://agenziaentrate.gov.it/portale/documents/20143/5718736/055_Com.+st.+Circolare+_nuovo_regime_forfettario_05.12.2023_v2/a8fc24ba-4a8e-9871-5f7b-6739c5cf4614", "file": "AdE-comunicato-circolare-32E-2023-forfetario.pdf" },
+    { "title": "D.Lgs. 19 giugno 2026, n. 117, Testo unico imposte sui redditi, arts. 232-238 (regime forfetario)", "edition": "Normattiva", "url": "https://www.normattiva.it/esporta/attoCompleto?atto.dataPubblicazioneGazzetta=2026-07-03&atto.codiceRedazionale=26G00131", "file": "DLgs-117-2026-Testo-unico-imposte-redditi-normattiva.html" },
+    { "title": "L. 30 dicembre 1991, n. 413, art. 5 (agriturismo 50% deduction)", "edition": "Normattiva, law in force from 1992-01-01", "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:1991-12-30;413~art5", "file": "L-413-1991-art5-agriturismo-normattiva.html" },
+    { "title": "L. 24 dicembre 2003, n. 350, art. 2 c.7 (art. 34-bis, connected agricultural services)", "edition": "Normattiva, law in force from 2004-01-01", "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2003-12-24;350~art2", "file": "L-350-2003-art2-normattiva.html" },
+    { "title": "L. 27 dicembre 2017, n. 205 (enoturismo)", "edition": "Normattiva, in force from 2018-01-01", "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2017-12-27;205~art1", "file": "L-205-2017-art1-enoturismo-normattiva.html" },
+    { "title": "L. 27 dicembre 2019, n. 160 (oleoturismo)", "edition": "Normattiva, in force from 2020-01-01", "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2019-12-27;160~art1", "file": "L-160-2019-art1-oleoturismo-normattiva.html" },
+    { "title": "D.Lgs. 6 settembre 2005, n. 206, Codice del consumo, art. 13 (prices include IVA)", "edition": "Normattiva, current text", "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2005-09-06;206~art13", "file": "DLgs-206-2005-art13-codice-consumo-normattiva.html" },
+    { "title": "Disegno di legge di bilancio 2027, A.C. 3174-bis (no IVA rate change; IVA forfetario entry limit unchanged)", "edition": "Camera dei deputati, bill as presented", "url": "https://documenti.camera.it/leg19/pdl/html/leg.19.pdl.camera.3174-bis.19PDL0221760.html", "file": "AC-3174-bis-ddl-bilancio-2027-camera.html" },
+    { "title": "Agenzia delle Entrate: Specifiche tecniche fattura elettronica, Allegato A (RF19 regime forfetario, artt. 232-243 D.Lgs. 117/2026)", "edition": "Versione 1.10 of 2026-11-20", "url": "https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-10", "file": "IT/AdE-fattura-elettronica-Allegato-A-specifiche-tecniche-v1.10-2026-11.pdf" }
+  ]
+}

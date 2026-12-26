@@ -1,0 +1,62 @@
+{
+  "formatVersion": 1,
+  "country": "TT",
+  "name": "Trinidad and Tobago",
+  "revision": 1,
+  "currency": "TTD",
+  "checkedOn": "2026-12-21",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": false,
+  "agencies": [
+    {
+      "id": "tt-bir",
+      "name": "Board of Inland Revenue",
+      "currency": "TTD",
+      "frequencies": [ "TwoMonthly" ],
+      "defaultFrequency": "TwoMonthly",
+      "due": [
+        { "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 25 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "tt-vat",
+      "name": "VAT",
+      "agencyId": "tt-bir",
+      "rates": [ { "from": "2016-02-01", "percent": 12.5 } ]
+    }
+  ],
+  "codes": [
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "tt-vat" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "groceries", "name": "Zero-rated food", "treatment": "ZeroRated", "productKind": "groceries" },
+    { "id": "medicine", "name": "Zero-rated medicine", "treatment": "ZeroRated", "productKind": "medicine" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-healthcare", "name": "Exempt healthcare", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-education", "name": "Exempt education", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-rent", "name": "Exempt residential rent", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "exempt-financial", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "exempt-transport", "name": "Exempt bus and taxi services", "treatment": "Exempt", "productKind": "passengerTransport" },
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [
+    { "agencyId": "tt-bir", "amount": 600000, "currency": "TTD", "basis": "previous12Months", "text": "Register for VAT once sales pass TT$600,000 in any twelve months, or are expected to." }
+  ],
+  "sources": [
+    { "title": "Value Added Tax Act, Chap. 75:06 (2024 revision)", "edition": "2024", "url": "https://www.ird.gov.tt/Media/Default/IRDLegislation/Ch2024_75.06-Value-Added-Tax-Act--2024.pdf", "file": "vat-act-2024.pdf" },
+    { "title": "IRD: Value Added Tax", "edition": "read 2026-12-21", "url": "https://www.ird.gov.tt/VAT", "file": "ird-vat.md" },
+    { "title": "IRD: VAT registration", "edition": "read 2026-12-21", "url": "https://www.ird.gov.tt/VAT/registration", "file": "ird-vat-registration.md" },
+    { "title": "IRD: Submission of the VAT return", "edition": "read 2026-12-21", "url": "https://www.ird.gov.tt/vat-submission-of-the-vat-return", "file": "ird-vat-return.md" }
+  ]
+}

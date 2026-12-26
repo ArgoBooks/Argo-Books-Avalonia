@@ -2,8 +2,10 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Reports;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 using ArgoBooks.Core.Utilities;
 
@@ -137,6 +139,92 @@ public class PurchaseTaxTests
 
         Assert.Equal(107m, Assert.Single(data.Assets).Cost);
         Assert.Equal(1m, AssetDepreciation.CapitalizedShare(expense, data.Assets, PurchaseTax.RuleFor(data)));
+    }
+
+    #endregion
+
+    #region Tax parts
+
+    private static RecordedTaxPart TaxPart(string agencyId, string partId, decimal amount, decimal claimableShare) =>
+        new() { AgencyId = agencyId, PartId = partId, Name = partId, Amount = amount, ClaimableShare = claimableShare };
+
+    private static CompanyData Registered(string province, string agencyId)
+    {
+        var data = Company("Canada", province);
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "reg-1", Country = "CA", AgencyId = agencyId, IsHome = true });
+        return data;
+    }
+
+    [Fact]
+    public void PartsDecideClaim()
+    {
+        var data = Registered("ON", "ca-cra");
+        var rule = PurchaseTax.RuleFor(data);
+
+        // $100 bought in BC: 5% GST owed to CRA and 7% PST owed to BC.
+        var withParts = Purchase(112m, 12m);
+        withParts.TaxParts = [TaxPart("ca-cra", "ca-gst", 5.00m, 1m), TaxPart("ca-bc", "ca-pst-bc", 7.00m, 0m)];
+        Assert.Equal(5.00m, PurchaseTax.Claimable(withParts, rule));
+        Assert.Equal(107.00m, PurchaseTax.Cost(withParts, rule));
+
+        var withoutParts = Purchase(112m, 12m);
+        Assert.Equal(12m, PurchaseTax.Claimable(withoutParts, rule));
+        Assert.Equal(100m, PurchaseTax.Cost(withoutParts, rule));
+    }
+
+    [Fact]
+    public void PartOwedToAnAgencyNotRegisteredWith_IsACost()
+    {
+        var data = Registered("ON", "ca-cra");
+
+        // A $100 meal in Quebec: 5.00 GST and 9.98 QST, half of each claimable where registered.
+        var meal = Purchase(114.98m, 14.98m);
+        meal.TaxParts = [TaxPart("ca-cra", "ca-gst", 5.00m, 0.5m), TaxPart("ca-rq", "ca-qst", 9.98m, 0.5m)];
+
+        Assert.Equal(2.50m, PurchaseTax.Claimable(meal, PurchaseTax.RuleFor(data)));
+        Assert.Equal(112.48m, PurchaseTax.Cost(meal, PurchaseTax.RuleFor(data)));
+    }
+
+    [Fact]
+    public void QuickMethod_AssetBoughtWithAnExpense_CostsWithoutTheClaimedTax()
+    {
+        var data = Company("Canada", "ON");
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+        {
+            Id = "reg-1", Country = "CA", AgencyId = "ca-cra", FilingMethodId = "quick", IsHome = true
+        });
+        var equipment = Purchase(2260m, 260m);
+        equipment.TaxParts = [TaxPart("ca-cra", "ca-hst-on", 260.00m, 1m)];
+        data.Expenses.Add(equipment);
+
+        ExpenseAssetLink.Apply(data, equipment, null, null, true, AssetType.Equipment, 5m, rules: SalesTaxTestRules.Service("CA"));
+
+        Assert.Equal(2000.00m, Assert.Single(data.Assets).Cost);
+    }
+
+    [Fact]
+    public void CapitalPurchaseMinimum_ClaimsFromTheMinimumUp()
+    {
+        SalesTaxRules zzFile = SalesTaxTestRules.Fixture("ZZ");
+        FilingMethodRule flat = zzFile.FilingMethods.Single(m => m.Id == "flat");
+        flat.ClaimsCapitalPurchases = true;
+        flat.CapitalPurchaseMinimum = 2000;
+        var rules = SalesTaxSchemesTests.ServiceWith(zzFile);
+        var data = SalesTaxSchemesTests.Company("Zedland", null, "EUR", SalesTaxSchemesTests.Registration("ZZ", "zz-tax", "flat", "general"));
+
+        var date = new DateTime(2027, 2, 1);
+        var belowMinimum = SalesTaxSchemesTests.Purchase(data, rules, "ZZ:standard", 1666.66m, date, "EUR");
+        var atMinimum = SalesTaxSchemesTests.Purchase(data, rules, "ZZ:standard", 1666.67m, date, "EUR");
+        var ordinary = SalesTaxSchemesTests.Purchase(data, rules, "ZZ:standard", 5000.00m, date, "EUR");
+        data.Assets.Add(new FixedAsset { Id = "AST-1", ExpenseId = belowMinimum.Id });
+        data.Assets.Add(new FixedAsset { Id = "AST-2", ExpenseId = atMinimum.Id });
+
+        var rule = PurchaseTax.RuleFor(data, rules);
+        Assert.Equal(1999.99m, belowMinimum.Total);
+        Assert.Equal(0.00m, PurchaseTax.Claimable(belowMinimum, rule));
+        Assert.Equal(2000.00m, atMinimum.Total);
+        Assert.Equal(333.33m, PurchaseTax.Claimable(atMinimum, rule));
+        Assert.Equal(0.00m, PurchaseTax.Claimable(ordinary, rule));
     }
 
     #endregion

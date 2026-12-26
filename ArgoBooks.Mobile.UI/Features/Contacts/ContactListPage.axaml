@@ -1,0 +1,87 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Contacts"
+              x:Class="ArgoBooks.Mobile.UI.Features.Contacts.ContactListPage"
+              x:DataType="local:ContactListViewModel" RefreshCommand="{Binding RefreshCommand}"
+              Title="{Binding Title}"
+              ScrollContent="False">
+  <m:DetailPage.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://ArgoBooks.Mobile.UI/Features/Contacts/ContactsResources.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </m:DetailPage.Resources>
+
+  <m:DetailPage.Fab>
+    <m:ExtendedFab Icon="{x:Static m:Icons.Add}" Text="{Binding AddText}" Command="{Binding AddCommand}" IsVisible="{Binding ShowAdd}" />
+  </m:DetailPage.Fab>
+
+  <DockPanel>
+    <!-- Search and chips stay put while the list scrolls under them. -->
+    <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="0,4,0,12">
+      <local:NoticeHost Notice="{Binding Notice}" ActionCommand="{Binding NoticeActionCommand}"
+                        DismissCommand="{Binding DismissNoticeCommand}" Margin="16,0" />
+      <TextBox Classes="search" Text="{Binding Search}" PlaceholderText="{Binding SearchHint}" Margin="16,0"
+               IsVisible="{Binding ShowControls}" />
+      <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" IsVisible="{Binding ShowControls}">
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,0">
+          <Button Theme="{StaticResource ValueChip}" Command="{Binding ChooseSortCommand}" IsVisible="{Binding HasSort}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <PathIcon Data="{x:Static m:Icons.Sort}" Width="16" Height="16" Foreground="{DynamicResource TextSecondaryBrush}" />
+              <TextBlock Text="{Binding SortText}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <ItemsControl ItemsSource="{Binding Chips}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:ListChip">
+                <ToggleButton Theme="{StaticResource FilterChip}" Content="{Binding Text}" IsChecked="{Binding IsChecked}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Theme="{StaticResource TextButton}" Content="{x:Static local:ContactsText.Clear}" Command="{Binding ClearChipsCommand}"
+                  IsVisible="{Binding HasCheckedChips}" MinHeight="36" Padding="8,0" FontSize="14" VerticalAlignment="Center" />
+        </StackPanel>
+      </ScrollViewer>
+    </StackPanel>
+    <Border x:Name="HeaderEdge" DockPanel.Dock="Top" Classes="hairline" IsVisible="False" />
+
+    <Panel>
+      <ScrollViewer x:Name="ListScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden"
+                    IsVisible="{Binding ShowRows}">
+        <StackPanel Margin="16,0">
+          <TextBlock Classes="callout secondary" Text="{Binding Summary}" Margin="4,0,4,8" TextTrimming="CharacterEllipsis" />
+          <m:ListCard>
+            <ItemsControl x:Name="RowList" ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource ContactRowTemplate}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+          </m:ListCard>
+          <m:SafeAreaDecorator Edges="Bottom" Extra="0,0,0,16" />
+        </StackPanel>
+      </ScrollViewer>
+
+      <m:EmptyState IsVisible="{Binding ShowEmpty}" Icon="{Binding EmptyIcon}" Title="{Binding EmptyTitle}" Message="{Binding EmptyMessage}"
+                    ActionText="{Binding EmptyActionText}" Command="{Binding RunEmptyActionCommand}"
+                    VerticalAlignment="Center" Margin="24,0,24,72" />
+
+      <StackPanel IsVisible="{Binding ShowFiltered}" VerticalAlignment="Center" Margin="24,0,24,72">
+        <m:EmptyState Icon="{x:Static m:Icons.Search}" Title="{Binding FilteredText}" />
+        <Button Theme="{StaticResource TextButton}" Content="{Binding ClearText}" Command="{Binding ClearFiltersCommand}"
+                HorizontalAlignment="Center" Margin="0,12,0,0" />
+      </StackPanel>
+
+      <m:EmptyState IsVisible="{Binding ShowWaiting}" Icon="{x:Static m:Icons.Schedule}" Title="{x:Static local:ContactsText.FirstSyncTitle}"
+                    Message="{x:Static local:ContactsText.FirstSyncMessage}" VerticalAlignment="Center" Margin="24,0,24,72" />
+    </Panel>
+  </DockPanel>
+</m:DetailPage>

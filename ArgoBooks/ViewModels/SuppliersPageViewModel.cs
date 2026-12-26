@@ -203,7 +203,7 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
     /// <summary>
     /// Loads suppliers from the company data.
     /// </summary>
-    private void LoadSuppliers()
+    internal void LoadSuppliers()
     {
         _allSuppliers.Clear();
         Suppliers.Clear();

@@ -24,10 +24,18 @@
     <ItemGroup>
         <ProjectReference Include="..\ArgoBooks.Core\ArgoBooks.Core.csproj" />
         <ProjectReference Include="..\ArgoBooks\ArgoBooks.csproj" />
+        <ProjectReference Include="..\tools\ArgoBooks.UsPayrollRates\ArgoBooks.UsPayrollRates.csproj" />
+        <ProjectReference Include="..\tools\ArgoBooks.SalesTaxRules\ArgoBooks.SalesTaxRules.csproj" />
     </ItemGroup>
 
     <ItemGroup>
         <None Include="Schemas\Cra\*.xsd" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Fixtures\Census\**" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Fixtures\UsPayroll\*.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Fixtures\SalesTax\*.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Fixtures\Shopify\*.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Fixtures\Plans\*.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Fixtures\Steam\*.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Schemas\ServiceCanada\*.xsd" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>

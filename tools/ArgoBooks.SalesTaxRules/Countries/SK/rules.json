@@ -1,0 +1,114 @@
+{
+  "formatVersion": 1,
+  "country": "SK",
+  "name": "Slovakia",
+  "memberOf": "EU",
+  "revision": 5,
+  "currency": "EUR",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "sk-fs",
+      "homeCurrencyTax": { "rateDay": "dayBefore" },
+      "name": "Finančná správa (Slovak Financial Administration)",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "daysAfterEnd", "months": 0, "days": 25 },
+        { "frequency": "Quarterly", "rule": "daysAfterEnd", "months": 0, "days": 25 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "sk-vat",
+      "name": "VAT",
+      "agencyId": "sk-fs",
+      "rates": [
+        { "from": "2024-01-01", "percent": 20 },
+        { "from": "2025-01-01", "percent": 23 }
+      ],
+      "aliases": [ "DPH" ]
+    },
+    {
+      "id": "sk-vat-19",
+      "name": "VAT (reduced)",
+      "agencyId": "sk-fs",
+      "rates": [
+        { "from": "2024-01-01", "percent": 10 },
+        { "from": "2025-01-01", "percent": 19 }
+      ],
+      "aliases": [ "DPH" ]
+    },
+    {
+      "id": "sk-vat-5",
+      "name": "VAT (reduced)",
+      "agencyId": "sk-fs",
+      "rates": [
+        { "from": "2024-01-01", "percent": 10 },
+        { "from": "2025-01-01", "percent": 5 }
+      ],
+      "aliases": [ "DPH" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "sk-vat" } ], "isDefault": true },
+    { "id": "reduced-19", "name": "VAT {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "sk-vat-19" } ], "productKind": "groceries" },
+    { "id": "reduced-5", "name": "VAT {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "medicine" },
+    { "id": "books", "name": "VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "books" },
+    { "id": "newspapers", "name": "VAT {rate} (newspapers)", "treatment": "Reduced", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "newspapers" },
+    { "id": "accommodation", "name": "VAT {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "accommodation" },
+    { "id": "restaurant-meals", "name": "VAT {rate} (restaurant meals)", "treatment": "Reduced", "parts": [ { "partId": "sk-vat-5" } ], "productKind": "restaurantMeals" },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated", "invoiceNote": "Dodanie je oslobodené od dane" },
+    { "id": "eu-supply", "name": "Zero-rated supply of goods to an EU business", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "VAT exempt intra-Community supply, Article 138 of Directive 2006/112/EC" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Oslobodené od dane podľa § 47 zákona č. 222/2004 Z. z." },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "Dodanie je oslobodené od dane" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "Oslobodené od dane podľa § 37 zákona č. 222/2004 Z. z." },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "Oslobodené od dane podľa § 39 zákona č. 222/2004 Z. z." },
+    { "id": "exempt-healthcare", "name": "Exempt (health care)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "Oslobodené od dane podľa § 29 zákona č. 222/2004 Z. z." },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "Oslobodené od dane podľa § 31 zákona č. 222/2004 Z. z." },
+    { "id": "exempt-residential-rent", "name": "Exempt (rent of property)", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "Oslobodené od dane podľa § 38 ods. 3 zákona č. 222/2004 Z. z." },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "sk-vat" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "prenesenie daňovej povinnosti (reverse charge)" },
+    { "id": "meals", "name": "VAT {rate} (meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "sk-vat-5", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "sk-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "vehicles", "name": "VAT {rate} (cars, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "sk-vat", "claimableShare": 0.5 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "fuel", "name": "VAT {rate} (car fuel, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "sk-vat", "claimableShare": 0.5 } ], "purchaseKind": "fuel", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "businessGoodsInBlocCode": "eu-supply",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true, "cashBasisNote": "daň sa uplatňuje na základe prijatia platby" }
+  ],
+  "thresholds": [
+    { "agencyId": "sk-fs", "amount": 50000, "currency": "EUR", "basis": "calendarYear", "text": "Slovakia asks businesses to register once sales in the previous calendar year pass EUR 50,000.00." },
+    { "agencyId": "sk-fs", "amount": 62500, "currency": "EUR", "basis": "calendarYear", "text": "A business must also register as soon as its sales in the current calendar year pass EUR 62,500.00." },
+    { "agencyId": "sk-fs", "amount": 0, "currency": "EUR", "basis": "calendarYear", "text": "A seller based outside Slovakia must register from its first taxable sale in Slovakia." }
+  ],
+  "sources": [
+    { "title": "Act 222/2004 Z. z. on value added tax, version effective 2027-01-01", "edition": "Version 2027-01-01 to 2028-06-30", "url": "https://www.slov-lex.sk/static/pdf/2004/222/ZZ_2004_222_20270101.pdf", "file": "zz-222-2004-20270101.pdf" },
+    { "title": "Act 222/2004 Z. z. on value added tax, current version", "edition": "Version 2026-12-19 to 2026-12-31", "url": "https://www.slov-lex.sk/static/pdf/2004/222/ZZ_2004_222_20261219.pdf", "file": "zz-222-2004-20261219.pdf" },
+    { "title": "Act 222/2004 Z. z. on value added tax, version with the 2025 rates", "edition": "Version 2025-01-01 to 2025-03-31", "url": "https://www.slov-lex.sk/static/pdf/2004/222/ZZ_2004_222_20250101.pdf", "file": "zz-222-2004-20250101.pdf" },
+    { "title": "Act 222/2004 Z. z. on value added tax, version with the 2024 rates", "edition": "Version 2024-07-01 to 2024-12-31", "url": "https://www.slov-lex.sk/static/pdf/2004/222/ZZ_2004_222_20240701.pdf", "file": "zz-222-2004-20240701.txt" },
+    { "title": "Act 18/1996 Z. z. on prices", "edition": "Version 2026-01-01", "url": "https://www.slov-lex.sk/static/pdf/1996/18/ZZ_1996_18_20260101.pdf", "file": "cen-1996-18-20260101.pdf" },
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 132, 135, 138, 146 and 226(11) (exemptions and the reference an invoice gives)", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
+    { "title": "Act 222/2004 Z. z., § 26, § 68d and § 74 (invoice contents)", "edition": "In force from 2026-12-19", "url": "https://static.slov-lex.sk/static/SK/ZZ/2004/222/20261219.html", "file": "SK/SK-222-2004-20261219.txt" }
+  ]
+}

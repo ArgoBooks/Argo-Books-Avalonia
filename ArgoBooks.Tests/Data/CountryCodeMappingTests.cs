@@ -23,6 +23,7 @@ public class CountryCodeMappingTests
     [InlineData("CA", "can")]
     [InlineData("ke", "ken")]
     [InlineData("PER", "per")]
+    [InlineData("PR", "pri")]
     public void IsoCodeMapsToAlpha3(string code, string expected) =>
         Assert.Equal(expected, CountryCodeMapping.GetIsoCode(code));
 

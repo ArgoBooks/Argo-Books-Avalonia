@@ -66,6 +66,42 @@ public class SupplierCreditEditTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ASupplierCredit_KeepsNegativePartsSummingToItsTax()
+    {
+        Company.Settings.Localization.Currency = "USD";
+        var purchase = new Expense
+        {
+            Id = "PUR-1", Date = new DateTime(2026, 2, 1), OriginalCurrency = "USD", Description = "Paper",
+            Quantity = 2, UnitPrice = 50m, Amount = 100m, TaxAmount = 14.98m, Total = 114.98m, TotalUSD = 114.98m,
+            TaxCodeId = "CA:gst-qst", SupplyPlace = new() { Country = "CA", Region = "QC" },
+            TaxParts =
+            [
+                new() { AgencyId = "ca-cra", PartId = "ca-gst", Name = "GST", Percent = 5m, Taxable = 100m, Amount = 5.00m, ClaimableShare = 1m },
+                new() { AgencyId = "ca-rq", PartId = "ca-qst", Name = "QST", Percent = 9.975m, Taxable = 100m, Amount = 9.98m, ClaimableShare = 1m }
+            ],
+            LineItems = [new() { Description = "Paper", Quantity = 2, UnitPrice = 50m }]
+        };
+        Company.Expenses.Add(purchase);
+        var returned = new Return
+        {
+            Id = "RET-1", ReturnType = "Expense", OriginalTransactionId = "PUR-1", ReturnDate = new DateTime(2026, 2, 10),
+            RefundAmount = 57.49m, RefundTax = 7.49m, Items = [new() { LineIndex = 0, Quantity = 1 }]
+        };
+        Company.Returns.Add(returned);
+
+        var credit = ArgoBooks.Core.Services.ReturnRefunds.Record(Company, returned)!.Expense!;
+
+        Assert.Equal(-7.49m, credit.TaxAmount);
+        Assert.Equal("CA:gst-qst", credit.TaxCodeId);
+        Assert.Equal("QC", credit.SupplyPlace?.Region);
+        Assert.Equal([-2.50m, -4.99m], credit.TaxParts.Select(p => p.Amount));
+        Assert.Equal(credit.TaxAmount, credit.TaxParts.Sum(p => p.Amount));
+        Assert.Equal([-50.00m, -50.00m], credit.TaxParts.Select(p => p.Taxable));
+        Assert.NotSame(purchase.SupplyPlace, credit.SupplyPlace);
+        Assert.Equal([5.00m, 9.98m], purchase.TaxParts.Select(p => p.Amount));
+    }
+
+    [Fact]
     public void BulkEditing_LeavesASupplierCreditAlone()
     {
         var credit = Credit();

@@ -7,6 +7,7 @@
              xmlns:icons="using:ArgoBooks"
              xmlns:controls="using:ArgoBooks.Controls"
              xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:behaviors="using:ArgoBooks.Behaviors"
              xmlns:tracking="using:ArgoBooks.Core.Models.Tracking"
              mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="550"
              x:Class="ArgoBooks.Modals.SettingsModal"
@@ -119,7 +120,7 @@
                                                   SelectedItem="{Binding MaxPieSlices}"
                                                   Classes="form-combobox"
                                                   Width="100" />
-                                        <TextBlock Text="{loc:Loc 'Additional items will be grouped into ''Other'''}"
+                                        <TextBlock Text="{loc:Loc 'Additional items will be grouped into &quot;Other&quot;'}"
                                                    FontSize="12"
                                                    Foreground="{DynamicResource TextTertiaryBrush}"
                                                    VerticalAlignment="Center" />
@@ -151,6 +152,11 @@
                                                        TextWrapping="Wrap"
                                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                                        IsVisible="{Binding UpdateEmailSubmitted}" />
+                                            <Button Classes="secondary-button"
+                                                    HorizontalAlignment="Left"
+                                                    Content="{loc:Loc 'Use a different email'}"
+                                                    Command="{Binding OpenUpdateEmailModalCommand}"
+                                                    IsVisible="{Binding UpdateEmailSubmitted}" />
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
@@ -187,6 +193,11 @@
                                                         Padding="12,6"
                                                         MinHeight="0" />
                                             </StackPanel>
+                                            <TextBlock Text="{loc:Loc 'The usage data on this computer is deleted.'}"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       IsVisible="{Binding TelemetryDeleted}" />
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
@@ -679,6 +690,32 @@
                                                 </Border>
                                             </Grid>
                                         </Button>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Zoom -->
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="{loc:Loc Zoom}"
+                                               FontSize="14"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <ComboBox ItemsSource="{Binding ZoomLevels}"
+                                                  SelectedItem="{Binding SelectedZoom}"
+                                                  Classes="form-combobox"
+                                                  Width="100">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="x:Int32">
+                                                    <TextBlock Text="{Binding StringFormat='{}{0}%'}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <TextBlock Text="{loc:Loc 'Makes text, buttons and spacing larger or smaller. Ctrl+Plus and Ctrl+Minus change it too, and Ctrl+0 resets it.'}"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   MaxWidth="420"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}"
+                                                   VerticalAlignment="Center" />
                                     </StackPanel>
                                 </StackPanel>
                             </StackPanel>
@@ -1273,8 +1310,13 @@
                                             CornerRadius="6"
                                             Padding="8,6"
                                             Margin="0,6,0,0"
-                                            HorizontalAlignment="Left"
-                                            IsVisible="{Binding !PortalOwnerEmailVerified}">
+                                            HorizontalAlignment="Left">
+                                        <Border.IsVisible>
+                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                <Binding Path="!PortalOwnerEmailVerified" />
+                                                <Binding Path="!IsSampleCompany" />
+                                            </MultiBinding>
+                                        </Border.IsVisible>
                                         <TextBlock Text="{loc:Loc 'Verify your business email above to turn this on.'}"
                                                    FontSize="12"
                                                    TextWrapping="Wrap"
@@ -1449,7 +1491,7 @@
                                 <!-- Empty state -->
                                 <Border Classes="empty-state"
                                         IsVisible="{Binding BankCategoryRules.Count, Converter={x:Static local:IntConverters.IsZero}}">
-                                    <TextBlock Text="{loc:Loc 'No rules yet. Click ''Add rule'' to create one.'}"
+                                    <TextBlock Text="{loc:Loc 'No rules yet. Click ','Add rule',' to create one.'}"
                                                FontSize="13"
                                                Foreground="{DynamicResource TextTertiaryBrush}"
                                                HorizontalAlignment="Center" />
@@ -1581,7 +1623,8 @@
                                 </StackPanel>
 
                                 <!-- Paired devices -->
-                                <StackPanel Spacing="8">
+                                <StackPanel Spacing="8"
+                                            IsVisible="{Binding PairedDevices.Count, Converter={x:Static local:IntConverters.IsPositive}}">
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                                         <TextBlock Grid.Column="0"
                                                    Text="{loc:Loc 'Paired devices'}"
@@ -1625,15 +1668,111 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                </StackPanel>
 
-                                    <!-- Empty state -->
-                                    <Border Classes="empty-state"
-                                            IsVisible="{Binding PairedDevices.Count, Converter={x:Static local:IntConverters.IsZero}}">
-                                        <TextBlock Text="{loc:Loc 'No phones paired yet.'}"
+                                <!-- Another copy of the company receives phone items -->
+                                <Border Classes="status-panel"
+                                        IsVisible="{Binding HasPhoneReceiverElsewhere}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding PhoneReceiverElsewhere}"
                                                    FontSize="13"
-                                                   Foreground="{DynamicResource TextTertiaryBrush}"
-                                                   HorizontalAlignment="Center" />
-                                    </Border>
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap"
+                                                   VerticalAlignment="Center" />
+                                        <Button Grid.Column="1"
+                                                Classes="secondary-button"
+                                                Content="{loc:Loc 'Receive them here'}"
+                                                Command="{Binding ReceivePhoneItemsHereCommand}"
+                                                VerticalAlignment="Center"
+                                                Padding="12,6"
+                                                MinHeight="0" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- The phone's copy of the books couldn't be updated -->
+                                <Border Classes="status-panel"
+                                        IsVisible="{Binding HasPhoneUploadProblem}">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{loc:Loc 'The phone\'s copy of your books couldn\'t be updated'}"
+                                                   FontSize="13"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                   TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding PhoneUploadProblem}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Older copy: the phone last synced with a newer save of this company -->
+                                <Border Classes="status-panel"
+                                        IsVisible="{Binding IsOlderPhoneCopy}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{loc:Loc 'Phone items are not added to this copy, because your phone last synced with a newer one.'}"
+                                                   FontSize="13"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap"
+                                                   VerticalAlignment="Center" />
+                                        <Button Grid.Column="1"
+                                                Classes="secondary-button"
+                                                Content="{loc:Loc 'Receive them here'}"
+                                                Command="{Binding ReceivePhoneItemsHereCommand}"
+                                                VerticalAlignment="Center"
+                                                Padding="12,6"
+                                                MinHeight="0" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- Phone items the desktop couldn't add -->
+                                <StackPanel Spacing="8"
+                                            IsVisible="{Binding HeldPhoneItems.Count, Converter={x:Static local:IntConverters.IsPositive}}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{loc:Loc 'Needs attention'}"
+                                                   FontSize="13"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Button Grid.Column="1"
+                                                Classes="secondary-button"
+                                                Content="{loc:Loc 'Try again'}"
+                                                Command="{Binding RetryHeldPhoneItemsCommand}"
+                                                IsEnabled="{Binding !IsRetryingHeldPhoneItems}"
+                                                Padding="12,6"
+                                                MinHeight="0" />
+                                    </Grid>
+
+                                    <ItemsControl ItemsSource="{Binding HeldPhoneItems}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:HeldPhoneItemRow">
+                                                <Border Classes="item-card" Padding="16" Margin="0,0,0,4">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Title}"
+                                                                       FontSize="14"
+                                                                       FontWeight="Medium"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                       TextWrapping="Wrap" />
+                                                            <TextBlock Text="{Binding Detail}"
+                                                                       FontSize="12"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                        </StackPanel>
+                                                        <Button Grid.Column="1"
+                                                                Classes="danger-outline-button"
+                                                                Content="{loc:Loc Discard}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:SettingsModalViewModel)DataContext).DiscardHeldPhoneItemCommand}"
+                                                                CommandParameter="{Binding}"
+                                                                VerticalAlignment="Center"
+                                                                Padding="12,6"
+                                                                MinHeight="0" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
 
                             </StackPanel>
@@ -1769,6 +1908,261 @@
                                                         Padding="12,6" MinHeight="0" />
                                                 <Button Classes="danger-outline-button" Content="{loc:Loc Disconnect}"
                                                         Command="{Binding DisconnectStripeIntegrationCommand}"
+                                                        Padding="12,6" MinHeight="0" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+
+                                <TabItem Header="{loc:Loc 'Shopify'}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0,14,8,0">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{loc:Loc 'Shopify'}" FontSize="18" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Bring your Shopify orders, refunds, fees and payouts into your books.'}"
+                                               FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                                    <TextBlock Text="{Binding ShopifyEndedText}" FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               IsVisible="{Binding ShopifyEndedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                    <!-- Not-connected state: code input + guidance -->
+                                    <StackPanel Spacing="8" IsVisible="{Binding !ShopifyConnected}">
+                                        <Border Background="{DynamicResource InfoLightBrush}"
+                                                BorderBrush="{DynamicResource InfoBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="14,12">
+                                            <StackPanel Spacing="8">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <PathIcon Data="{x:Static icons:Icons.Help}"
+                                                              Width="16" Height="16"
+                                                              Foreground="{DynamicResource InfoTextBrush}"
+                                                              VerticalAlignment="Center" />
+                                                    <TextBlock Text="{loc:Loc 'How to get the code'}"
+                                                               FontSize="13" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '1. Install Argo Books from the Shopify App Store.'}" />
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '2. Open it in Shopify and copy the code.'}" />
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '3. Type the code here.'}" />
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                                    <Button Classes="link" Content="{loc:Loc 'Open the Shopify App Store'}"
+                                                            FontSize="12" Padding="0" MinHeight="0"
+                                                            Command="{Binding OpenShopifyAppStoreCommand}" />
+                                                    <Button Classes="link" Content="{loc:Loc 'Open the Shopify guide'}"
+                                                            FontSize="12" Padding="0" MinHeight="0"
+                                                            Command="{Binding OpenShopifyGuideCommand}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <TextBox Text="{Binding ShopifyCodeInput, Mode=TwoWay}"
+                                                 Classes="form-input"
+                                                 PlaceholderText="K7Q-4PX"
+                                                 behaviors:PairingCodeBehavior.IsPairingCode="True"
+                                                 AcceptsReturn="False"
+                                                 MaxLength="16"
+                                                 Width="200"
+                                                 HorizontalAlignment="Left"
+                                                 IsEnabled="{Binding !IsSampleCompany}" />
+
+                                        <TextBlock Text="{Binding ShopifyError}" Foreground="{DynamicResource ErrorBrush}" FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   IsVisible="{Binding ShopifyError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                        <Button Content="{loc:Loc Connect}"
+                                                Classes="primary-button"
+                                                HorizontalAlignment="Left"
+                                                IsEnabled="{Binding CanConnectShopify}"
+                                                Command="{Binding ConnectShopifyCommand}"
+                                                Padding="12,6" MinHeight="0" />
+                                    </StackPanel>
+
+                                    <!-- Connected state -->
+                                    <Border Classes="status-panel on"
+                                            IsVisible="{Binding ShopifyConnected}"
+                                            IsEnabled="{Binding !IsSampleCompany}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc 'Connected'}" FontSize="12"
+                                                           Foreground="{DynamicResource SuccessBrush}" />
+                                                <TextBlock Text="{Binding ShopifyShopName}" FontSize="13"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding ShopifyShopName}"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding ShopifyLastSyncText}" FontSize="12"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                                           IsVisible="{Binding ShopifyLastSyncText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6"
+                                                                VerticalAlignment="Center"
+                                                                IsVisible="{Binding IsSyncingShopify}">
+                                                        <controls:LoadingSpinner SizePreset="Small"
+                                                                                 IsSpinning="{Binding IsSyncingShopify}"
+                                                                                 SpinnerBrush="{DynamicResource PrimaryBrush}"
+                                                                                 VerticalAlignment="Center" />
+                                                        <TextBlock Text="{Binding ShopifySyncStatus}" FontSize="12"
+                                                                   VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                <Button Classes="primary-button" Content="{loc:Loc 'Sync now'}"
+                                                        Command="{Binding SyncShopifyCommand}"
+                                                        IsEnabled="{Binding !IsSyncingShopify}"
+                                                        Padding="12,6" MinHeight="0" />
+                                                <Button Classes="danger-outline-button" Content="{loc:Loc Disconnect}"
+                                                        Command="{Binding DisconnectShopifyCommand}"
+                                                        Padding="12,6" MinHeight="0" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                                    </ScrollViewer>
+                                </TabItem>
+
+                                <TabItem Header="{loc:Loc 'Steam'}" IsVisible="{Binding IsSteamTabVisible}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0,14,8,0">
+                                <!-- IsEnabled sits on the inputs below, not here, so the sample
+                                     company keeps a clickable "Full guide" link. -->
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{loc:Loc 'Steam'}" FontSize="18" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Import your Steam game sales, in-game purchases, refunds and Steam\'s share into your books.'}"
+                                               FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                                    <!-- Not-connected state: key input + guidance -->
+                                    <StackPanel Spacing="8" IsVisible="{Binding !SteamIntegrationConnected}">
+                                        <TextBlock Text="{loc:Loc 'Paste the key from a Steamworks Financial API group. It can only read your sales reports. It cannot change anything in Steamworks.'}"
+                                                   FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                                        <Border Background="{DynamicResource InfoLightBrush}"
+                                                BorderBrush="{DynamicResource InfoBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="14,12">
+                                            <StackPanel Spacing="8">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <PathIcon Data="{x:Static icons:Icons.Help}"
+                                                              Width="16" Height="16"
+                                                              Foreground="{DynamicResource InfoTextBrush}"
+                                                              VerticalAlignment="Center" />
+                                                    <TextBlock Text="{loc:Loc 'How to get this key'}"
+                                                               FontSize="13" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '1. Sign in to Steamworks and open Users &amp; Permissions, then Manage Groups.'}" />
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '2. Create a new group and choose Financial API Group.'}" />
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '3. Open the group. Its key is shown on the group\'s page.'}" />
+                                                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                                                               Foreground="{DynamicResource InfoTextBrush}"
+                                                               Text="{loc:Loc '4. Copy the key and paste it below.'}" />
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Full guide: '}" FontSize="12"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource InfoTextBrush}" />
+                                                    <Button Classes="link" Content="{loc:Loc 'Open the Steam guide'}"
+                                                            FontSize="12" Padding="0" MinHeight="0"
+                                                            Command="{Binding OpenSteamGuideCommand}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Bring in sales from'}"
+                                                       FontSize="13"
+                                                       FontWeight="Medium"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <DatePicker SelectedDate="{Binding SteamImportFromDate, Mode=TwoWay}"
+                                                        Classes="form-datepicker"
+                                                        HorizontalAlignment="Left"
+                                                        Width="300"
+                                                        IsEnabled="{Binding !IsSampleCompany}" />
+                                        </StackPanel>
+
+                                        <TextBox Text="{Binding SteamKeyInput, Mode=TwoWay}"
+                                                 Classes="form-input"
+                                                 PlaceholderText="{loc:Loc 'Steam financial API key'}"
+                                                 TextWrapping="Wrap"
+                                                 AcceptsReturn="False"
+                                                 MinHeight="64" Height="64"
+                                                 VerticalContentAlignment="Top"
+                                                 IsEnabled="{Binding !IsSampleCompany}" />
+
+                                        <TextBlock Text="{Binding SteamIntegrationError}" Foreground="{DynamicResource ErrorBrush}" FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   IsVisible="{Binding SteamIntegrationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                        <!-- No IsSampleCompany check needed: CanConnectSteamIntegration
+                                             requires a key, and the box above is disabled. -->
+                                        <Button Content="{loc:Loc Connect}"
+                                                Classes="primary-button"
+                                                HorizontalAlignment="Left"
+                                                IsEnabled="{Binding CanConnectSteamIntegration}"
+                                                Command="{Binding ConnectSteamIntegrationCommand}"
+                                                Padding="12,6" MinHeight="0" />
+                                    </StackPanel>
+
+                                    <!-- Connected state -->
+                                    <Border Classes="status-panel on"
+                                            IsVisible="{Binding SteamIntegrationConnected}"
+                                            IsEnabled="{Binding !IsSampleCompany}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" MinHeight="40">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc 'Connected'}" FontSize="12"
+                                                           Foreground="{DynamicResource SuccessBrush}" />
+                                                <TextBlock Text="{Binding SteamIntegrationAccountLabel}" FontSize="13"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding SteamIntegrationAccountLabel}"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding SteamLastSyncedDisplay}" FontSize="12"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                                           IsVisible="{Binding SteamLastSyncedDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6"
+                                                                VerticalAlignment="Center"
+                                                                IsVisible="{Binding IsSyncingSteam}">
+                                                        <controls:LoadingSpinner SizePreset="Small"
+                                                                                 IsSpinning="{Binding IsSyncingSteam}"
+                                                                                 SpinnerBrush="{DynamicResource PrimaryBrush}"
+                                                                                 VerticalAlignment="Center" />
+                                                        <TextBlock Text="{Binding SteamSyncStatus}" FontSize="12"
+                                                                   VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                <Button Classes="primary-button" Content="{loc:Loc 'Sync now'}"
+                                                        Command="{Binding SyncSteamIntegrationCommand}"
+                                                        IsEnabled="{Binding !IsSyncingSteam}"
+                                                        Padding="12,6" MinHeight="0" />
+                                                <Button Classes="danger-outline-button" Content="{loc:Loc Disconnect}"
+                                                        Command="{Binding DisconnectSteamIntegrationCommand}"
                                                         Padding="12,6" MinHeight="0" />
                                             </StackPanel>
                                         </Grid>
@@ -2016,7 +2410,7 @@
                 <StackPanel>
                     <controls:ModalHeader Title="{loc:Loc 'Add Password'}" />
                     <StackPanel Margin="20" Spacing="16">
-                        <TextBlock Text="{loc:Loc 'Create a password to protect your company file. You''ll need this password to open the file.'}"
+                        <TextBlock Text="{loc:Loc 'Create a password to protect your company file. You','ll need this password to open the file.'}"
                                    FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                         <StackPanel Spacing="6">
                             <TextBlock Text="{loc:Loc 'New Password'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />

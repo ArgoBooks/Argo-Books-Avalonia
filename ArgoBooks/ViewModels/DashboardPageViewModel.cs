@@ -6,6 +6,7 @@ using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -336,18 +337,36 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
     public void RefreshSalesTaxBanner()
     {
         var data = _companyManager?.CompanyData;
-        if (data == null || SalesTaxPeriods.ComingDue(data, DateTime.Today) is not { } due)
+        if (data == null || SalesTaxBannerText(data, DateTime.Today) is not { } message)
         {
             ShowSalesTaxBanner = false;
             return;
         }
 
-        var name = SalesTaxPeriods.NameOf(due.Period, due.Frequency);
-        var date = DateFormatService.Format(due.Period.DueDate);
-        SalesTaxBannerMessage = due.Period.DueDate < DateTime.Today
-            ? "Your sales tax return for {0} was due on {1}.".TranslateFormat(name, date)
-            : "Your sales tax return for {0} is due on {1}.".TranslateFormat(name, date);
+        SalesTaxBannerMessage = message;
         ShowSalesTaxBanner = true;
+    }
+
+    /// <summary>The reminder for the return coming due, naming its agency, or null when none is.</summary>
+    internal static string? SalesTaxBannerText(CompanyData data, DateTime today, SalesTaxRulesService? rules = null)
+    {
+        if (SalesTaxPeriods.ComingDue(data, today, rules: rules) is not { Registration: var reg, Row: var row } || row.Period.DueDate is not { } dueDate)
+            return null;
+
+        var name = SalesTaxPeriods.NameOf(row.Period, row.Frequency);
+        var date = DateFormatService.Format(dueDate);
+        // A company with no registrations files one return, which has no agency to name.
+        if (string.IsNullOrEmpty(reg.Id))
+        {
+            return dueDate < today
+                ? "Your sales tax return for {0} was due on {1}.".TranslateFormat(name, date)
+                : "Your sales tax return for {0} is due on {1}.".TranslateFormat(name, date);
+        }
+
+        var agency = TaxRegistrationText.AgencyName(reg, rules ?? SalesTaxRulesService.Shared);
+        return dueDate < today
+            ? "{0} {1} was due {2}.".TranslateFormat(agency, name, date)
+            : "{0} {1} is due {2}.".TranslateFormat(agency, name, date);
     }
 
     partial void OnShowSalesTaxBannerChanged(bool value) => TrackBannerShown(value, SalesTaxBanner);

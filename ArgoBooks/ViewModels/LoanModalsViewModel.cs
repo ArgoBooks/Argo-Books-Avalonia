@@ -183,9 +183,6 @@ public partial class LoanModalsViewModel : ViewModelBase
         FormDateError = null;
     }
 
-    [RelayCommand]
-    public void CloseLoanForm() => IsLoanFormOpen = false;
-
     private sealed record LoanFormState(string Name, string Lender, string Rate, bool IsExisting, string Amount, DateTimeOffset? Date, string Notes);
 
     // The form as it opened, so closing it only asks to discard when something was changed.

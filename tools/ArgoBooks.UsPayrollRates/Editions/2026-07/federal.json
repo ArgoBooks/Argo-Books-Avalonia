@@ -1,0 +1,155 @@
+{
+  "year": 2026,
+  "socialSecurity": { "rate": 0.062, "wageBase": 184500 },
+  "medicare": { "rate": 0.0145, "additionalRate": 0.009, "additionalThreshold": 200000 },
+  "futa": { "grossRate": 0.06, "maxCredit": 0.054, "wageBase": 7000, "depositThreshold": 500, "creditReductions": { "CA": 0.015 } },
+  "withholding": {
+    "form2020": {
+      "step1gMarriedJointly": 12900,
+      "step1gOther": 8600,
+      "standard": {
+        "SingleOrMarriedSeparately": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 7500, "taxBase": 0, "rate": 0.1 },
+          { "over": 19900, "taxBase": 1240, "rate": 0.12 },
+          { "over": 57900, "taxBase": 5800, "rate": 0.22 },
+          { "over": 113200, "taxBase": 17966, "rate": 0.24 },
+          { "over": 209275, "taxBase": 41024, "rate": 0.32 },
+          { "over": 263725, "taxBase": 58448, "rate": 0.35 },
+          { "over": 648100, "taxBase": 192979.25, "rate": 0.37 }
+        ],
+        "MarriedJointly": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 19300, "taxBase": 0, "rate": 0.1 },
+          { "over": 44100, "taxBase": 2480, "rate": 0.12 },
+          { "over": 120100, "taxBase": 11600, "rate": 0.22 },
+          { "over": 230700, "taxBase": 35932, "rate": 0.24 },
+          { "over": 422850, "taxBase": 82048, "rate": 0.32 },
+          { "over": 531750, "taxBase": 116896, "rate": 0.35 },
+          { "over": 788000, "taxBase": 206583.5, "rate": 0.37 }
+        ],
+        "HeadOfHousehold": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 15550, "taxBase": 0, "rate": 0.1 },
+          { "over": 33250, "taxBase": 1770, "rate": 0.12 },
+          { "over": 83000, "taxBase": 7740, "rate": 0.22 },
+          { "over": 121250, "taxBase": 16155, "rate": 0.24 },
+          { "over": 217300, "taxBase": 39207, "rate": 0.32 },
+          { "over": 271750, "taxBase": 56631, "rate": 0.35 },
+          { "over": 656150, "taxBase": 191171, "rate": 0.37 }
+        ]
+      },
+      "step2Checkbox": {
+        "SingleOrMarriedSeparately": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 8050, "taxBase": 0, "rate": 0.1 },
+          { "over": 14250, "taxBase": 620, "rate": 0.12 },
+          { "over": 33250, "taxBase": 2900, "rate": 0.22 },
+          { "over": 60900, "taxBase": 8983, "rate": 0.24 },
+          { "over": 108938, "taxBase": 20512, "rate": 0.32 },
+          { "over": 136163, "taxBase": 29224, "rate": 0.35 },
+          { "over": 328350, "taxBase": 96489.63, "rate": 0.37 }
+        ],
+        "MarriedJointly": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 16100, "taxBase": 0, "rate": 0.1 },
+          { "over": 28500, "taxBase": 1240, "rate": 0.12 },
+          { "over": 66500, "taxBase": 5800, "rate": 0.22 },
+          { "over": 121800, "taxBase": 17966, "rate": 0.24 },
+          { "over": 217875, "taxBase": 41024, "rate": 0.32 },
+          { "over": 272325, "taxBase": 58448, "rate": 0.35 },
+          { "over": 400450, "taxBase": 103291.75, "rate": 0.37 }
+        ],
+        "HeadOfHousehold": [
+          { "over": 0, "taxBase": 0, "rate": 0 },
+          { "over": 12075, "taxBase": 0, "rate": 0.1 },
+          { "over": 20925, "taxBase": 885, "rate": 0.12 },
+          { "over": 45800, "taxBase": 3870, "rate": 0.22 },
+          { "over": 64925, "taxBase": 8077.5, "rate": 0.24 },
+          { "over": 112950, "taxBase": 19603.5, "rate": 0.32 },
+          { "over": 140175, "taxBase": 28315.5, "rate": 0.35 },
+          { "over": 332375, "taxBase": 95585.5, "rate": 0.37 }
+        ]
+      }
+    },
+    "pre2020": {
+      "allowanceAmount": 4300,
+      "single": [
+        { "over": 0, "taxBase": 0, "rate": 0 },
+        { "over": 7500, "taxBase": 0, "rate": 0.1 },
+        { "over": 19900, "taxBase": 1240, "rate": 0.12 },
+        { "over": 57900, "taxBase": 5800, "rate": 0.22 },
+        { "over": 113200, "taxBase": 17966, "rate": 0.24 },
+        { "over": 209275, "taxBase": 41024, "rate": 0.32 },
+        { "over": 263725, "taxBase": 58448, "rate": 0.35 },
+        { "over": 648100, "taxBase": 192979.25, "rate": 0.37 }
+      ],
+      "married": [
+        { "over": 0, "taxBase": 0, "rate": 0 },
+        { "over": 19300, "taxBase": 0, "rate": 0.1 },
+        { "over": 44100, "taxBase": 2480, "rate": 0.12 },
+        { "over": 120100, "taxBase": 11600, "rate": 0.22 },
+        { "over": 230700, "taxBase": 35932, "rate": 0.24 },
+        { "over": 422850, "taxBase": 82048, "rate": 0.32 },
+        { "over": 531750, "taxBase": 116896, "rate": 0.35 },
+        { "over": 788000, "taxBase": 206583.5, "rate": 0.37 }
+      ]
+    },
+    "nonresidentAlienAdded": {
+      "form2020": 16100,
+      "pre2020": 11800,
+      "form2020PerPeriod": { "260": 61.90, "52": 309.60, "26": 619.20, "24": 670.80, "12": 1341.70, "4": 4025.00, "2": 8050.00, "1": 16100.00 },
+      "pre2020PerPeriod": { "260": 45.40, "52": 226.90, "26": 453.80, "24": 491.70, "12": 983.30, "4": 2950.00, "2": 5900.00, "1": 11800.00 }
+    }
+  },
+  "supplemental": { "rate": 0.22, "highRate": 0.37, "highThreshold": 1000000 },
+  "deposits": { "nextDayThreshold": 100000, "quarterlyDeMinimis": 2500 },
+  "holidays": [
+    "2026-01-01",
+    "2026-01-19",
+    "2026-02-16",
+    "2026-05-25",
+    "2026-06-19",
+    "2026-07-03",
+    "2026-09-07",
+    "2026-10-12",
+    "2026-11-11",
+    "2026-11-26",
+    "2026-12-25",
+    "2027-01-01",
+    "2027-01-18",
+    "2027-02-15",
+    "2027-05-31",
+    "2027-06-18",
+    "2027-07-05",
+    "2027-09-06",
+    "2027-10-11",
+    "2027-11-11",
+    "2027-11-25",
+    "2027-12-24",
+    "2027-12-31"
+  ],
+  "irsHolidays": ["2026-04-16", "2027-04-16"],
+  "rothCatchUpWageThreshold": 150000,
+  "individual": {
+    "year": 2026,
+    "standardDeductionSingle": 16100,
+    "qbiRate": 0.2,
+    "qbiThresholdSingle": 201750,
+    "qbiPhaseInRangeSingle": 75000,
+    "selfEmploymentMinimum": 400,
+    "sources": [
+      { "title": "IRS Revenue Procedure 2025-32, section 4.14 (standard deduction, unmarried individuals $16,100) and section 4.26 (section 199A threshold $201,750 for all other returns, phase-in range ending $276,750)", "edition": "2026", "url": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf" },
+      { "title": "Internal Revenue Code section 199A(a) (20% deduction) and section 1402(b)(2) (no self-employment tax on net earnings under $400)", "edition": "2026", "url": "https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title26-section199A" }
+    ]
+  },
+  "sources": [
+    { "title": "IRS Publication 15-T, Federal Income Tax Withholding Methods (for use in 2026)", "edition": "2026", "url": "https://www.irs.gov/pub/irs-prior/p15t--2026.pdf" },
+    { "title": "IRS Publication 15 (Circular E), Employer's Tax Guide (2026)", "edition": "2026", "url": "https://www.irs.gov/pub/irs-prior/p15--2026.pdf" },
+    { "title": "IRS Publication 15-B, Employer's Tax Guide to Fringe Benefits (2026)", "edition": "2026", "url": "https://www.irs.gov/pub/irs-prior/p15b--2026.pdf" },
+    { "title": "IRS Form W-2 and W-3, Instructions for Employee (2026)", "edition": "2026", "url": "https://www.irs.gov/pub/irs-prior/fw2--2026.pdf" },
+    { "title": "IRS Notice 2025-67, 2026 Amounts Relating to Retirement Plans and IRAs (IR-2025-111, Nov. 13, 2025)", "edition": "2026", "url": "https://www.irs.gov/pub/irs-drop/n-25-67.pdf" },
+    { "title": "US Department of Labor, Final 2026 FUTA Credit Reductions (updated Nov. 10, 2026)", "edition": "2026", "url": "https://oui.doleta.gov/unemploy/futa_credit.asp" },
+    { "title": "IRS Publication 15 (Circular E), Employer's Tax Guide (2027), for the 2027 legal holidays", "edition": "2027", "url": "https://www.irs.gov/pub/irs-pdf/p15.pdf" }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "agencies": [
+    {
+      "id": "us-co",
+      "name": "Colorado Department of Revenue",
+      "region": "CO",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-co-state",
+      "name": "Colorado state sales tax",
+      "agencyId": "us-co",
+      "rates": [
+        {
+          "from": "2001-01-01",
+          "percent": 2.9
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "co",
+      "name": "Colorado {rate}",
+      "treatment": "Standard",
+      "region": "CO",
+      "parts": [
+        {
+          "partId": "us-co-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "co-groceries",
+      "name": "Colorado exempt groceries",
+      "treatment": "Exempt",
+      "region": "CO",
+      "productKind": "groceries"
+    },
+    {
+      "id": "co-medicine",
+      "name": "Colorado exempt medicine",
+      "treatment": "Exempt",
+      "region": "CO",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-co",
+      "region": "CO",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Colorado asks remote sellers to register once sales into Colorado pass US$100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Colorado Legislative Council Staff: Sales and Use Taxes (state rate history, 2.9 percent since 2001)",
+      "edition": "Read 2026-12-22",
+      "url": "https://content.leg.colorado.gov/agencies/legislative-council-staff/sales-and-use-taxes%C2%A0",
+      "file": "US/CO/CO-leg-council-sales-and-use-taxes.txt"
+    },
+    {
+      "title": "Colorado Sales Tax Guide",
+      "edition": "Revised May 2026",
+      "url": "https://tax.colorado.gov/sites/default/files/documents/Sales_Tax_Guide_May_2026.pdf",
+      "file": "US/CO/CO-Sales-Tax-Guide-May-2026.pdf"
+    },
+    {
+      "title": "Colorado Department of Revenue: FYI Sales 4, Taxable and Tax Exempt Sales of Food and Related Items",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.colorado.gov/sites/tax/files/Sales%204.pdf",
+      "file": "US/CO/CO-Sales-4-food.pdf"
+    },
+    {
+      "title": "Colorado Department of Revenue: Sales & Use Tax Topics, Medical Exemptions (July 2022)",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.colorado.gov/sites/tax/files/documents/SUTT_Medical_Exemptions_July_2022.pdf",
+      "file": "US/CO/CO-SUTT-Medical-Exemptions-July-2022.pdf"
+    }
+  ]
+}

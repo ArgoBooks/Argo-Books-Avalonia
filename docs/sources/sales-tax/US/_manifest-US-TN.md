@@ -1,0 +1,6 @@
+# US TN sources (read 2026-12-22)
+- TN-sales-and-use-tax.html | Tennessee Department of Revenue: Sales and Use Tax (Read 2026-12-21) | https://www.tn.gov/revenue/taxes/sales-and-use-tax.html
+- TN-due-dates-and-tax-rates.html | Tennessee Department of Revenue: Due Dates and Tax Rates (Read 2026-12-21) | https://www.tn.gov/revenue/taxes/sales-and-use-tax/due-dates-and-tax-rates.html
+- tn-revenue-out-of-state-dealers-marketplace-facilitators.txt | Tennessee Department of Revenue: Out of State Dealers Marketplace Facilitators (Read 2026-12-22 in Chrome) | https://www.tn.gov/revenue/taxes/sales-and-use-tax/out-of-state-dealers-marketplace-facilitators.html
+- tn-sales-use-tax-manual-august-2026.pdf | Tennessee Sales and Use Tax Manual (August 2026): food and food ingredients 4% state plus the applicable local rate (p.203); prescription drugs exempt (p.257) | https://www.tn.gov/content/dam/tn/revenue/documents/tax_manuals/august-2026/sales-use-tax-manual.pdf
+- tn-notice-26-19-local-tax-on-food.pdf | Tennessee Local Sales and Use Tax Notice 26-19 (September 2026): Davidson County local rate on food 1.75% from November 1, 2026 (not used for a figure) | https://www.tn.gov/content/dam/tn/revenue/documents/notices/sales/sales26-19.pdf

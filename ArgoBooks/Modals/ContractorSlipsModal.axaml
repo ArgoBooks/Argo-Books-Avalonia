@@ -5,6 +5,7 @@
              xmlns:vm="using:ArgoBooks.ViewModels"
              xmlns:controls="using:ArgoBooks.Controls"
              xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:behaviors="using:ArgoBooks.Behaviors"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
              x:Class="ArgoBooks.Modals.ContractorSlipsModal"
              x:DataType="vm:ContractorSlipsModalViewModel">
@@ -117,7 +118,7 @@
                                     <StackPanel Spacing="6">
                                         <TextBlock Text="{Binding EmptyTitle}" FontSize="16" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <TextBlock Text="{loc:Loc 'Tick Contractor on a supplier''s form, and what you paid them shows here.'}"
+                                        <TextBlock Text="{loc:Loc 'Tick Contractor on a supplier','s form, and what you paid them shows here.'}"
                                                    FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>
                                 </Border>
@@ -245,7 +246,7 @@
                                                 <StackPanel Grid.Column="0" Spacing="6">
                                                     <TextBlock FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}"><Run Text="{loc:Loc 'EIN'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" /></TextBlock>
                                                     <TextBox Text="{Binding Ein, Mode=TwoWay}" Classes="form-input"
-                                                             PlaceholderText="12-3456789" MaxLength="11" />
+                                                             PlaceholderText="12-3456789" behaviors:EinBehavior.IsEin="True" />
                                                     <TextBlock Text="{Binding EinError}" FontSize="14"
                                                                TextWrapping="Wrap"
                                                                Foreground="{DynamicResource ErrorBrush}"

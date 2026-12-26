@@ -147,7 +147,7 @@
                                            FontSize="16"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                <TextBlock Text="{loc:Loc 'Enter your company''s basic information'}"
+                                <TextBlock Text="{loc:Loc 'Enter your company','s basic information'}"
                                            FontSize="13"
                                            Foreground="{DynamicResource TextTertiaryBrush}" />
                             </StackPanel>
@@ -197,25 +197,77 @@
                                 </StackPanel>
                             </Grid>
 
-                            <!-- Industry and bank balance today (side by side) -->
+                            <!-- Sales tax registrations suggested from the country and province, for the owner to confirm -->
+                            <StackPanel Spacing="6" IsVisible="{Binding HasSuggestedRegistrations}">
+                                <TextBlock Text="{loc:Loc 'Sales tax registrations'}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'Businesses here usually register with these agencies. Untick any you are not registered with. You can change them later in Edit Company.'}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                <ItemsControl ItemsSource="{Binding SuggestedRegistrations}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:TaxRegistrationRow">
+                                            <CheckBox IsChecked="{Binding IsIncluded, Mode=TwoWay}" Margin="0,2">
+                                                <StackPanel Spacing="2">
+                                                    <TextBlock Text="{Binding AgencyName}" FontWeight="Medium"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding Details}" FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </StackPanel>
+                                            </CheckBox>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <!-- Business type and industry (side by side) -->
+                            <Grid ColumnDefinitions="*,16,*">
+                                <StackPanel Grid.Column="0" Spacing="6">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" Text="{loc:Loc 'Business Type'}" />
+                                        <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource ErrorBrush}" Text=" *" />
+                                    </StackPanel>
+                                    <ComboBox ItemsSource="{Binding BusinessTypeOptions}"
+                                              SelectedItem="{Binding SelectedBusinessTypeOption}"
+                                              DisplayMemberBinding="{Binding Label}"
+                                              Classes="form-combobox"
+                                              PlaceholderText="{loc:Loc 'Select business type'}"
+                                              HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="6">
+                                    <TextBlock Text="{loc:Loc Industry}"
+                                               FontSize="13"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <ComboBox ItemsSource="{Binding Industries}"
+                                              SelectedItem="{Binding Industry}"
+                                              Classes="form-combobox"
+                                              PlaceholderText="{loc:Loc 'Select industry'}"
+                                              HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Bank balance today -->
                             <StackPanel Spacing="6">
                                 <Grid ColumnDefinitions="*,16,*">
                                     <StackPanel Grid.Column="0" Spacing="6">
-                                        <TextBlock Text="{loc:Loc Industry}"
-                                                   FontSize="13"
-                                                   FontWeight="Medium"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
-                                        <ComboBox ItemsSource="{Binding Industries}"
-                                                  SelectedItem="{Binding Industry}"
-                                                  Classes="form-combobox"
-                                                  PlaceholderText="{loc:Loc 'Select industry'}"
-                                                  HorizontalAlignment="Stretch" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" Spacing="6">
-                                        <TextBlock Text="{loc:Loc 'Bank balance today'}"
-                                                   FontSize="13"
-                                                   FontWeight="Medium"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <TextBlock Text="{loc:Loc 'Bank balance today'}"
+                                                       FontSize="13"
+                                                       FontWeight="Medium"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <Button Classes="icon-button"
+                                                    Width="18" Height="18" Padding="0"
+                                                    VerticalAlignment="Center"
+                                                    ToolTip.Tip="{loc:Loc 'Your business bank balance at the start of today. The Balance Sheet starts its cash from it. Leave it empty if you are not sure.'}">
+                                                <PathIcon Data="{x:Static icons:Icons.InfoOutline}" Width="13" Height="13"
+                                                          Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </Button>
+                                        </StackPanel>
                                         <TextBox Classes="form-input"
                                                  Text="{Binding OpeningBalanceText, Mode=TwoWay}"
                                                  PlaceholderText="{loc:Loc 'Optional'}"
@@ -224,10 +276,6 @@
                                                  MaxLength="16" />
                                     </StackPanel>
                                 </Grid>
-                                <TextBlock Text="{loc:Loc 'Your business bank balance at the start of today. The Balance Sheet starts its cash from it. Leave it empty if you are not sure.'}"
-                                           FontSize="12"
-                                           TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextTertiaryBrush}" />
                                 <TextBlock Text="{Binding OpeningBalanceError}"
                                            FontSize="12"
                                            TextWrapping="Wrap"

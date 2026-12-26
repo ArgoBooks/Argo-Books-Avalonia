@@ -20,7 +20,8 @@
         <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
             <controls:ModalOverlay.ModalContent>
                 <Border Classes="modal-card"
-                    Width="780"
+                    Width="{Binding ModalWidth}"
+                    MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}"
                     MaxHeight="860">
 
                 <Grid RowDefinitions="Auto,*,Auto">
@@ -123,9 +124,10 @@
 
                                 <!-- Cards row. Top margin leaves room for the Premium card's
                                      "Recommended" flag, which rides above its top edge. -->
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="16" Margin="0,10,0,0">
+                                <!-- Equal columns let the cards narrow together in a window too small for them at full width. -->
+                                <UniformGrid Rows="1" ColumnSpacing="16" HorizontalAlignment="Center" Margin="0,10,0,0">
                                 <!-- Free Plan -->
-                                <Border Classes="plan-card" Width="340" IsVisible="{Binding !HasPremium}">
+                                <Border Classes="plan-card" MaxWidth="340" IsVisible="{Binding ShowFreeCard}">
                                     <StackPanel>
                                         <!-- Plan name: chip + "Plan" -->
                                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -186,7 +188,7 @@
                                 </Border>
 
                                 <!-- Premium Plan -->
-                                <Panel Width="340">
+                                <Panel MaxWidth="340" IsVisible="{Binding ShowPremiumCard}">
                                     <Border Classes="plan-card plan-card-premium">
                                     <StackPanel>
                                         <!-- Plan name: chip + "Plan" -->
@@ -206,7 +208,7 @@
                                                     VerticalAlignment="Center"
                                                     IsVisible="{Binding ShowPremiumActive}">
                                                 <TextBlock Text="{loc:Loc Active}"
-                                                           FontSize="11"
+                                                           FontSize="12"
                                                            FontWeight="SemiBold"
                                                            Foreground="White" />
                                             </Border>
@@ -285,7 +287,100 @@
                                         <TextBlock Text="{loc:Loc Recommended}" />
                                     </Border>
                                 </Panel>
-                                </StackPanel>
+
+                                <!-- Premium with payroll Plan -->
+                                <Border Classes="plan-card plan-card-premium" MaxWidth="340">
+                                    <StackPanel>
+                                        <!-- Plan name: chip + "with payroll" -->
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                                                <Border Classes="plan-chip plan-chip-premium">
+                                                    <TextBlock Text="{Binding PremiumChip}" />
+                                                </Border>
+                                                <TextBlock Classes="plan-name" Text="{loc:Loc 'with payroll'}" />
+                                            </StackPanel>
+
+                                            <!-- Active Badge (when has Premium with payroll) -->
+                                            <Border Grid.Column="2"
+                                                    Background="{DynamicResource SuccessBrush}"
+                                                    CornerRadius="4"
+                                                    Padding="8,4"
+                                                    VerticalAlignment="Center"
+                                                    IsVisible="{Binding ShowPayrollActive}">
+                                                <TextBlock Text="{loc:Loc Active}"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="White" />
+                                            </Border>
+                                        </Grid>
+
+                                        <!-- Pitch -->
+                                        <TextBlock Classes="plan-pitch" Text="{Binding PayrollPlanPitch}" />
+
+                                        <StackPanel Classes="price-block">
+                                            <StackPanel x:Name="PayrollPriceBlock" Spacing="2">
+                                                <StackPanel.RenderTransform>
+                                                    <TranslateTransform X="0" />
+                                                </StackPanel.RenderTransform>
+                                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                                    <TextBlock Classes="price-currency price-premium" Text="$" />
+                                                    <TextBlock Classes="price-amount price-premium"
+                                                               Text="{Binding PayrollAmountDisplay}" />
+                                                    <TextBlock Classes="price-period price-premium"
+                                                               Text="{Binding PremiumBillingPeriod}" />
+                                                </StackPanel>
+                                                <TextBlock Classes="price-strike"
+                                                           Text="{Binding PayrollStrikeText}"
+                                                           IsVisible="{Binding IsYearlyBilling}" />
+                                                <TextBlock Classes="price-strike"
+                                                           Text="{Binding PayrollStrikeText}"
+                                                           IsVisible="{Binding IsMonthlyBilling}"
+                                                           Opacity="0"
+                                                           IsHitTestVisible="False" />
+                                            </StackPanel>
+                                            <TextBlock Classes="price-billed" Text="{Binding PayrollBilledText}" />
+                                        </StackPanel>
+
+                                        <!-- CTA -->
+                                        <Button Classes="primary-button plan-cta"
+                                                Command="{Binding SelectPayrollCommand}"
+                                                Content="{Binding PayrollCtaText}"
+                                                IsVisible="{Binding ShowSelectPayroll}" />
+                                        <Button Classes="secondary-button plan-cta"
+                                                Command="{Binding CancelSubscriptionCommand}"
+                                                Content="{loc:Loc 'Manage Subscription'}"
+                                                IsVisible="{Binding ShowCancelPayroll}" />
+
+                                        <TextBlock Classes="plan-pitch"
+                                                   Text="{Binding PayrollCardNote}"
+                                                   IsVisible="{Binding PayrollCardNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                        <!-- Feature list lead-in -->
+                                        <Border Classes="plan-plus plan-plus-premium">
+                                            <TextBlock Classes="plan-plus-text"
+                                                       Text="{loc:Loc 'Everything in Premium, plus...'}" />
+                                        </Border>
+
+                                        <!-- Features (from API) -->
+                                        <ItemsControl ItemsSource="{Binding PayrollPlanFeatures}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Classes="feature-item">
+                                                        <Grid ColumnDefinitions="Auto,*">
+                                                            <PathIcon Grid.Column="0"
+                                                                      Data="{x:Static local:Icons.Check}"
+                                                                      Width="14" Height="14"
+                                                                      Foreground="{DynamicResource PrimaryBrush}"
+                                                                      Margin="0,0,10,0" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                                </UniformGrid>
                             </StackPanel>
                         </Panel>
                     </ScrollViewer>
@@ -553,7 +648,7 @@
             <Setter Property="Margin" Value="0,-11,0,0" />
         </Style>
         <Style Selector="Border.plan-badge TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="White" />
         </Style>
@@ -566,7 +661,7 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.plan-chip TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
@@ -730,7 +825,7 @@
         </Style>
 
         <Style Selector="Border.save-pill TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
@@ -749,6 +844,7 @@
         </Style>
         <Style Selector="Border.feature-item TextBlock">
             <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         </Style>
 

@@ -43,6 +43,10 @@ public partial class AppShellViewModel : ViewModelBase
     private MileagePayBackViewModel? _mileagePayBackViewModel;
     private SalesTaxModalsViewModel? _salesTaxModalsViewModel;
     private PayrollModalsViewModel? _payrollModalsViewModel;
+    private UsEmployeeModalViewModel? _usEmployeeModalViewModel;
+    private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
+    private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
+    private UsYearEndModalViewModel? _usYearEndModalViewModel;
     private PayRunModalsViewModel? _payRunModalsViewModel;
     private YearEndModalViewModel? _yearEndModalViewModel;
     private ContractorSlipsModalViewModel? _contractorSlipsModalViewModel;
@@ -510,6 +514,58 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _payrollModalsViewModel;
+        }
+    }
+
+    public UsPayrollSetupModalViewModel UsPayrollSetupModalViewModel
+    {
+        get
+        {
+            if (_usPayrollSetupModalViewModel == null)
+            {
+                _usPayrollSetupModalViewModel = new UsPayrollSetupModalViewModel();
+                OnPropertyChanged();
+            }
+            return _usPayrollSetupModalViewModel;
+        }
+    }
+
+    public UsRemittanceModalViewModel UsRemittanceModalViewModel
+    {
+        get
+        {
+            if (_usRemittanceModalViewModel == null)
+            {
+                _usRemittanceModalViewModel = new UsRemittanceModalViewModel();
+                OnPropertyChanged();
+            }
+            return _usRemittanceModalViewModel;
+        }
+    }
+
+    public UsYearEndModalViewModel UsYearEndModalViewModel
+    {
+        get
+        {
+            if (_usYearEndModalViewModel == null)
+            {
+                _usYearEndModalViewModel = new UsYearEndModalViewModel();
+                OnPropertyChanged();
+            }
+            return _usYearEndModalViewModel;
+        }
+    }
+
+    public UsEmployeeModalViewModel UsEmployeeModalViewModel
+    {
+        get
+        {
+            if (_usEmployeeModalViewModel == null)
+            {
+                _usEmployeeModalViewModel = new UsEmployeeModalViewModel();
+                OnPropertyChanged();
+            }
+            return _usEmployeeModalViewModel;
         }
     }
 
@@ -1219,23 +1275,56 @@ public partial class AppShellViewModel : ViewModelBase
             showInventory: visible.Inventory,
             showRentals: visible.Rentals,
             showPayroll: visible.Payroll);
+
+        RefreshPayrollAccess(settings);
+    }
+
+    /// <summary>Tells every screen again whether payroll is unlocked, since the Canadian payroll plan depends on the company's country.</summary>
+    public void RefreshPayrollAccess(CompanySettings? settings = null)
+    {
+        App.RaisePlanStatusChanged(SidebarViewModel.HasPremium, SidebarViewModel.HasTrialFeatures, HasPayrollFeatures(settings), CoversCanadaOnly(settings));
+    }
+
+    private bool HasPayrollFeatures(CompanySettings? settings) =>
+        PayrollAccess.Allows(SidebarViewModel.Plan, App.IsPremiumTrialActive, PayrollCountry(settings));
+
+    private bool CoversCanadaOnly(CompanySettings? settings) =>
+        PayrollAccess.CoversCanadaOnly(SidebarViewModel.Plan, App.IsPremiumTrialActive, PayrollCountry(settings));
+
+    private static string? PayrollCountry(CompanySettings? settings) =>
+        PayrollAccess.CountryFor((settings ?? App.CompanyManager?.CompanyData?.Settings)?.Company.Country, App.CompanyManager?.CompanyData);
+
+    /// <summary>Applies the plan to every screen with the stored licence's tier, or Free.</summary>
+    public void SetPlanStatus(bool hasPremium)
+    {
+        if (!hasPremium)
+        {
+            SetPlanStatus(PlanTier.Free);
+            return;
+        }
+
+        // A key that was verified but could not be saved still gives Premium for this session.
+        var stored = App.LicenseService?.LoadPlanTier() ?? PlanTier.Free;
+        SetPlanStatus(stored == PlanTier.Free ? PlanTier.Premium : stored);
     }
 
     /// <summary>
     /// Applies the plan to every screen, showing or hiding premium features. The single entry point
-    /// for a plan change, whether it comes from a licence loaded at startup, an online revalidation
-    /// that failed, or a key entered in the upgrade modal.
+    /// for a plan change, whether it comes from a licence loaded at startup, an online revalidation,
+    /// or a key entered in the upgrade modal.
     /// </summary>
-    public void SetPlanStatus(bool hasPremium)
+    public void SetPlanStatus(PlanTier tier)
     {
+        var hasPremium = tier != PlanTier.Free;
         var hasTrialFeatures = hasPremium || App.IsPremiumTrialActive;
 
         // SidebarViewModel.HasPremium is the current plan: screens built later read it back from here.
+        SidebarViewModel.Plan = tier;
         SidebarViewModel.HasPremium = hasPremium;
         SidebarViewModel.HasTrialFeatures = hasTrialFeatures;
         // Settings only gates biometric sign-in and the API, both of which the trial unlocks.
         SettingsModalViewModel.HasPremium = hasTrialFeatures;
-        UpgradeModalViewModel.HasPremium = hasPremium;
+        UpgradeModalViewModel.Plan = tier;
         HeaderViewModel.HasPremium = hasPremium;
         HeaderViewModel.RefreshTrial();
         App.SchedulePremiumTrialCheck(hasPremium);
@@ -1247,7 +1336,7 @@ public partial class AppShellViewModel : ViewModelBase
         _receiptsModalsViewModel?.InvalidateScanServices();
 
         // Notify lazily-created page ViewModels (e.g., InsightsPageViewModel)
-        App.RaisePlanStatusChanged(hasPremium, hasTrialFeatures);
+        App.RaisePlanStatusChanged(hasPremium, hasTrialFeatures, HasPayrollFeatures(null), CoversCanadaOnly(null));
     }
 
     /// <summary>

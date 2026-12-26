@@ -2,6 +2,8 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -472,5 +474,44 @@ public class ReportChartDataServiceTests
 
         Assert.Equal(new[] { "0%", "11-15%" }, labels);
         Assert.Equal(new[] { 1d, 1d }, revenueRates.Select(p => p.Value));
+    }
+
+    // A BC sale of 100.00 in January 2027 with 5.00 GST owed to CRA and 7.00 PST owed to BC.
+    private static CompanyData BcCompany(SalesTaxRulesService rules)
+    {
+        var data = SalesTaxSchemesTests.Company("Canada", "BC", "CAD",
+            SalesTaxSchemesTests.Registration("CA", "ca-cra", "regular", ""),
+            SalesTaxSchemesTests.Registration("CA", "ca-bc", "regular", ""));
+        SalesTaxSchemesTests.Sale(data, rules, "CA:gst-pst-bc", 100.00m, new DateTime(2027, 1, 15), "CAD");
+        return data;
+    }
+
+    private static readonly ReportFilters Q1Of2027 = new() { StartDate = new DateTime(2027, 1, 1), EndDate = new DateTime(2027, 3, 31) };
+
+    [Fact]
+    public void TaxRateDistribution_TheBcSale_CountsItsGstAndPstRates()
+    {
+        var rules = SalesTaxTestRules.Service("CA");
+
+        var (revenueRates, _, labels) = new ReportChartDataService(BcCompany(rules), Q1Of2027) { SalesTaxRules = rules }.GetTaxRateDistribution();
+
+        // 5% is in the 1-5% bracket and 7% in the 6-10% one, where the sale's combined 12% would be 11-15%.
+        Assert.Equal(new[] { "1-5%", "6-10%" }, labels);
+        Assert.Equal(new[] { 1d, 1d }, revenueRates.Select(p => p.Value));
+    }
+
+    [Fact]
+    public void TaxCollectedVsPaid_ByAgency_SplitsTheBcSale()
+    {
+        var rules = SalesTaxTestRules.Service("CA");
+        var service = new ReportChartDataService(BcCompany(rules), Q1Of2027) { SalesTaxRules = rules };
+
+        var split = service.GetTaxCollectedVsPaid(byAgency: true);
+
+        Assert.Equal(5d, SumOf(split, "Canada Revenue Agency"));
+        Assert.Equal(7d, SumOf(split, "British Columbia Ministry of Finance"));
+        Assert.DoesNotContain(split, s => s.Name == "Tax Collected");
+        Assert.Contains(split, s => s.Name == "Tax Paid");
+        Assert.Equal(12d, SumOf(service.GetTaxCollectedVsPaid(), "Tax Collected"));
     }
 }

@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
 
@@ -53,10 +54,10 @@ public static class ExpenseAssetLink
     /// <param name="currencyBeforeEdit">The expense's currency as it was before this save, or null for a new expense.</param>
     /// <param name="cca">The CRA class picked, which depreciates it by CRA's method, or null to depreciate it over <paramref name="usefulLifeYears"/>.</param>
     public static Change? Apply(CompanyData data, Expense expense, decimal? costBeforeEdit, string? currencyBeforeEdit,
-        bool isAsset, AssetType type, decimal? usefulLifeYears, CcaChoice? cca = null)
+        bool isAsset, AssetType type, decimal? usefulLifeYears, CcaChoice? cca = null, SalesTaxRulesService? rules = null)
     {
         var existing = AssetFor(data, expense.Id);
-        var rule = PurchaseTax.RuleFor(data);
+        var rule = PurchaseTax.RuleFor(data, rules, capitalExpenseId: expense.Id);
 
         if (!isAsset)
         {

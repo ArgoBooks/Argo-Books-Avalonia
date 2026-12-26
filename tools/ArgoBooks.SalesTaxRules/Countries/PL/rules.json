@@ -1,0 +1,102 @@
+{
+  "formatVersion": 1,
+  "country": "PL",
+  "name": "Poland",
+  "memberOf": "EU",
+  "revision": 5,
+  "currency": "PLN",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "pl-ksa",
+      "homeCurrencyTax": { "rateDay": "lastWorkingDayBefore" },
+      "name": "Krajowa Administracja Skarbowa (Urząd Skarbowy)",
+      "currency": "PLN",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 25 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 25 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "pl-vat-23",
+      "name": "VAT",
+      "agencyId": "pl-ksa",
+      "rates": [ { "from": "2004-05-01", "percent": 22 }, { "from": "2011-01-01", "percent": 23 } ],
+      "aliases": [ "PTU", "VAT 23%" ]
+    },
+    {
+      "id": "pl-vat-8",
+      "name": "VAT",
+      "agencyId": "pl-ksa",
+      "rates": [ { "from": "2004-05-01", "percent": 7 }, { "from": "2011-01-01", "percent": 8 } ],
+      "aliases": [ "PTU", "VAT 8%" ]
+    },
+    {
+      "id": "pl-vat-5",
+      "name": "VAT",
+      "agencyId": "pl-ksa",
+      "rates": [ { "from": "2004-05-01", "percent": 5 } ],
+      "aliases": [ "PTU", "VAT 5%" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "pl-vat-23" } ], "isDefault": true },
+    { "id": "reduced-8", "name": "VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "pl-vat-8" } ], "productKind": "restaurantMeals" },
+    { "id": "reduced-5", "name": "VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "pl-vat-5" } ], "productKind": "books" },
+    { "id": "groceries", "name": "VAT {rate} (food)", "treatment": "Reduced", "parts": [ { "partId": "pl-vat-5" } ], "productKind": "groceries" },
+    { "id": "medicine", "name": "VAT {rate} (medicines)", "treatment": "Reduced", "parts": [ { "partId": "pl-vat-8" } ], "productKind": "medicine" },
+    { "id": "medical-devices", "name": "VAT {rate} (medical devices)", "treatment": "Reduced", "parts": [ { "partId": "pl-vat-8" } ], "productKind": "medicalDevices" },
+    { "id": "accommodation", "name": "VAT {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "pl-vat-8" } ], "productKind": "accommodation", "forPurchases": false },
+    { "id": "passenger-transport", "name": "VAT {rate} (passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "pl-vat-8" } ], "productKind": "passengerTransport" },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "Zwolnione z VAT, art. 43 ust. 1 ustawy o VAT" },
+    { "id": "small-business", "name": "Exempt (small business, art. 113 ust. 1)", "treatment": "Exempt", "forPurchases": false, "invoiceNote": "Zwolnienie z VAT na podstawie art. 113 ust. 1 ustawy o VAT" },
+    { "id": "split-payment", "name": "VAT {rate} (split payment, Annex 15 over PLN 15,000)", "treatment": "Standard", "parts": [ { "partId": "pl-vat-23" } ], "forPurchases": false, "invoiceNote": "mechanizm podzielonej płatności" },
+    { "id": "exempt-healthcare", "name": "Exempt (medical care)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "Zwolnione z VAT, art. 43 ust. 1 pkt 19 ustawy o VAT" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "Zwolnione z VAT, art. 43 ust. 1 pkt 26 ustawy o VAT" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "Zwolnione z VAT, art. 43 ust. 1 pkt 38-41 ustawy o VAT" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "Zwolnione z VAT, art. 43 ust. 1 pkt 37 ustawy o VAT" },
+    { "id": "exempt-residential-rent", "name": "Exempt (residential rent)", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "Zwolnione z VAT, art. 43 ust. 1 pkt 36 ustawy o VAT" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge VAT {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "pl-vat-23" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge (buyer accounts for the tax)", "treatment": "OutOfScope", "forPurchases": false, "invoiceNote": "odwrotne obciążenie" },
+    { "id": "meals-no-claim", "name": "VAT {rate} (meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "pl-vat-8", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "vehicles-half", "name": "VAT {rate} (vehicle, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "pl-vat-23", "claimableShare": 0.5 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "fuel-half", "name": "VAT {rate} (vehicle fuel, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "pl-vat-23", "claimableShare": 0.5 } ], "purchaseKind": "fuel", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true, "cashBasisNote": "metoda kasowa" }
+  ],
+  "thresholds": [
+    { "agencyId": "pl-ksa", "amount": 240000, "currency": "PLN", "basis": "calendarYear", "text": "Poland lets a business based there stay VAT exempt while its sales stay at or under PLN 240,000.00 in the previous and the current year." }
+  ],
+  "sources": [
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 45, 58, 132 and 135", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
+    { "title": "Ustawa o podatku od towarów i usług (tekst jednolity)", "edition": "Dz.U. 2026 poz. 1263, notice of 2026-09-01", "url": "https://api.sejm.gov.pl/eli/acts/DU/2026/1263/text.pdf", "file": "PL/PL-ustawa-vat-tj-DU2026-1263.pdf" },
+    { "title": "podatki.gov.pl: Stawki i limity (VAT)", "edition": "Updated 2025-12-15", "url": "https://www.podatki.gov.pl/podatki-firmowe/vat/stawki-i-limity", "file": "PL/PL-stawki-i-limity.txt" },
+    { "title": "podatki.gov.pl: Zwolnienie podmiotowe od podatku VAT", "edition": "Read 2026-12-21", "url": "https://podatki.gov.pl/poradniki-i-informatory/zwolnienie-podmiotowe-od-podatku-vat", "file": "PL/PL-zwolnienie-podmiotowe.txt" },
+    { "title": "Ustawa o informowaniu o cenach towarów i usług (tekst jednolity)", "edition": "Dz.U. 2023 poz. 168", "url": "https://api.sejm.gov.pl/eli/acts/DU/2023/168/text.pdf", "file": "PL/PL-ustawa-ceny-tj-DU2023-168.pdf" },
+    { "title": "Ustawa zmieniająca ustawę o VAT (art. 113 ust. 1a from 2027-01-01)", "edition": "Dz.U. 2026 poz. 1270", "url": "https://api.sejm.gov.pl/eli/acts/DU/2026/1270/text.pdf", "file": "PL/amend-1270.pdf" }
+  ]
+}

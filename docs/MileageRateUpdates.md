@@ -1,6 +1,6 @@
 # Mileage rate updates
 
-The mileage log prices a trip at the rate for its date: CRA's automobile allowance for a Canadian company, the IRS standard mileage rate for a US one. Like the payroll tables and the CCA rates, none of those figures are in code. They are one data file, so a change is a file upload rather than a release.
+The mileage log prices a trip at the rate for its date: CRA's automobile allowance for a Canadian company, the IRS standard mileage rate for a US one, and the rate the tax authority publishes in the United Kingdom, Australia, New Zealand, Germany, Austria, Spain, Sweden, Finland and Denmark. A company anywhere else types its own rate on the Pay back window. Like the payroll tables and the CCA rates, none of those figures are in code. They are one data file, so a change is a file upload rather than a release.
 
 The file lives in two places.
 
@@ -13,7 +13,9 @@ The app only replaces its copy with a download whose `revision` is higher, so **
 
 ## When to look
 
-- **Late December, for both countries.** The IRS announces the next year's rate in December, and the Department of Finance announces CRA's new rates around the same time. Setting `reviewedOn` and raising `revision` is the whole job when nothing changed.
+- **Late December, for every country.** The IRS announces the next year's rate in December, and the Department of Finance announces CRA's new rates around the same time. Skatteverket, Verohallinto and Skattestyrelsen publish the next calendar year's rates in November or December. Germany, Austria and Spain set theirs in law with no end date, so their periods run to the end of next year and are carried on a year at a time. Setting `reviewedOn` and raising `revision` is the whole job when nothing changed.
+- **March, for the United Kingdom.** HMRC's approved mileage allowance payments follow the tax year, which starts on 6 April. The 2026 to 2027 period ends on 5 April 2027.
+- **June, for Australia and New Zealand.** The ATO registers the next income year's cents per kilometre rate in June, before the year starts on 1 July. Inland Revenue publishes the kilometre rates for the income year just ended (1 April to 31 March) around June, and says employers keep using the latest ones until then, so the latest rates are carried into the current income year and replaced when the new ones come out.
 - **Whenever the IRS announces a mid-year change**, as Announcement 2026-11 did from July 1, 2026. Add a period for the new dates and end the old one the day before.
 
 Add new periods and leave the past ones alone, because trips and summaries for earlier years still read them. A trip on a day no period covers has no rate, and the app says so rather than pricing it wrongly.
@@ -23,6 +25,15 @@ Add new periods and leave the past ones alone, because trips and summaries for e
 - Department of Finance Canada, the yearly announcement of the automobile deduction limits and expense benefit rates
 - [Automobile and motor vehicle allowances](https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/benefits-allowances/automobile/automobile-motor-vehicle-allowances.html), CRA's page with the tax-free rates
 - The IRS standard mileage rate notices, announced each December on irs.gov
+- [HMRC, rules for tax on business travel mileage](https://www.gov.uk/expenses-and-benefits-business-travel-mileage/rules-for-tax): cars and vans, per mile, with the lower rate after 10,000 business miles in a tax year
+- The ATO's cents per kilometre method, set each year by the Cents per Kilometre Deduction Rate for Car Expenses Determination on legislation.gov.au. ato.gov.au refuses plain requests, so read it in Chrome or check the determination and a firm's summary, such as CPA Australia's tax news
+- Inland Revenue's operational statement OS 19/04 for the year's [kilometre rates](https://www.taxtechnical.ird.govt.nz/overviews/km-rates), by fuel: petrol, diesel, petrol hybrid and electric
+- Germany: [BRKG section 5](https://www.gesetze-im-internet.de/brkg_2005/__5.html), which EStG section 9 points to for business trips in an employee's own car
+- Austria: the Kilometergeld on oesterreich.gv.at and in BGBl. II Nr. 289/2024, tax free for up to 30,000 km in a calendar year
+- Spain: the exempt amount for gastos de locomoción in the IRPF regulation, article 9, set by Orden HFP/792/2023
+- Sweden: Skatteverket's Belopp och procent page for the year, skattefri bilersättning for egen bil, in kronor per mil (10 km)
+- Finland: [Verohallinto's Kilometrikorvaus ja päiväraha](https://vero.fi/henkiloasiakkaat/vahennykset/kilometrikorvaus-ja-paivaraha/), the basic amount for a car
+- Denmark: Skattestyrelsen's skema til kørselsafregning for the year, with the rate up to 20,000 km and the rate after
 
 canada.ca blocks plain HTTP requests. Read it with Claude driving Chrome, as `PayrollRateUpdates.md` describes, or with Chrome in headless mode, as `AssetRateUpdates.md` shows. On the CRA page, the table lists each year's rate for the first 5,000 km and for the kilometres after that. The territories (Yukon, Northwest Territories and Nunavut) get 4 cents more on both, which is `territoryExtra`.
 
@@ -44,4 +55,18 @@ canada.ca blocks plain HTTP requests. Read it with Claude driving Chrome, as `Pa
 
 - **Canada** is dollars per kilometre. Each period is a whole calendar year, because CRA sets one rate per year, and `tierLimit` is the kilometres a year at the first rate.
 - **United States** is dollars per mile. A period can be shorter than a year.
-- Periods in one list may not overlap, and every rate must be above 0.
+- **countries** holds every other country, one entry each, in its own currency:
+
+```json
+{ "country": "GB", "unit": "miles", "yearStart": "04-06", "periods": [
+  { "from": "2026-04-06", "to": "2027-04-05", "firstTier": 0.55, "afterTier": 0.25, "tierLimit": 10000 }
+] }
+```
+
+  - `country` is the two-letter code and `unit` is `km` or `miles`.
+  - `yearStart` is the month and day (MM-dd) the tax year starts on, which the tier limit counts from: `04-06` for the United Kingdom, `07-01` for Australia, `04-01` for New Zealand. It is `01-01` when left out.
+  - A period gives either `rate`, one rate for every distance, or `firstTier`, `afterTier` and `tierLimit`. An `afterTier` of 0 means the authority's rate stops at the limit, as Australia's does at 5,000 km and Austria's at 30,000 km, so the distance after it is paid nothing.
+  - `fuel` (petrol, diesel, hybrid or electric) makes a period apply only to cars with that fuel, as New Zealand's rates do. The car form asks for the fuel only in a country whose rates have one, and a car with none set is paid the petrol rate.
+  - The tier limit counts the distance paid back to one person in the tax year. Inland Revenue counts all the car's travel, private as well, but the app only knows the trips it pays back.
+- Periods in one list may not overlap (for one fuel, or for a period with no fuel), and every rate must be above 0. Other countries' rates may be up to 100, since some currencies have small units.
+- The app logs trips in miles in the United States and the United Kingdom and in kilometres everywhere else, and converts the distance when the rate is in the other unit. A United Kingdom company that logged trips before version 2.0.28 keeps kilometres, so its distances keep their meaning, and so does a company that moves to a country using the other unit after logging trips.

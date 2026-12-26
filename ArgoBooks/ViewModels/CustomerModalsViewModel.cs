@@ -102,6 +102,10 @@ public partial class CustomerModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string _modalCompanyName = string.Empty;
 
+    /// <summary>The customer's VAT, GST or similar number, which makes it a business for where a sale is taxed.</summary>
+    [ObservableProperty]
+    private string _modalTaxNumber = string.Empty;
+
     [ObservableProperty]
     private string _modalEmail = string.Empty;
 
@@ -228,7 +232,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private sealed record EditState(
         string Id, string FirstName, string LastName, string CompanyName, string Email, string Phone,
         string StreetAddress, string City, string StateProvince, string PostalCode, string Country, string Notes,
-        string Tags, bool AvatarChanged);
+        string Tags, bool AvatarChanged, string TaxNumber);
 
     // The form as the edit modal opened, for change detection.
     private EditState? _original;
@@ -236,7 +240,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     private EditState Capture() => new(
         ModalId.Trim(), ModalFirstName, ModalLastName, ModalCompanyName, ModalEmail, ModalPhone,
         ModalStreetAddress, ModalCity, ModalStateProvince, ModalPostalCode, ModalCountry, ModalNotes,
-        TagsState(), _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave);
+        TagsState(), _pendingAvatarSourcePath != null || _shouldRemoveAvatarOnSave, ModalTaxNumber);
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -245,6 +249,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         !string.IsNullOrWhiteSpace(ModalFirstName) ||
         !string.IsNullOrWhiteSpace(ModalLastName) ||
         !string.IsNullOrWhiteSpace(ModalCompanyName) ||
+        !string.IsNullOrWhiteSpace(ModalTaxNumber) ||
         !string.IsNullOrWhiteSpace(ModalEmail) ||
         !string.IsNullOrWhiteSpace(ModalPhone) ||
         !string.IsNullOrWhiteSpace(ModalStreetAddress) ||
@@ -626,6 +631,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
             Id = newId,
             Name = $"{ModalFirstName.Trim()} {ModalLastName.Trim()}".Trim(),
             CompanyName = string.IsNullOrWhiteSpace(ModalCompanyName) ? null : ModalCompanyName.Trim(),
+            TaxNumber = TaxNumberToSave(),
             Email = ModalEmail.Trim(),
             Phone = ModalPhone.Trim(),
             Address = new Address
@@ -733,6 +739,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalFirstName = nameParts.Length > 0 ? nameParts[0] : string.Empty;
         ModalLastName = nameParts.Length > 1 ? nameParts[1] : string.Empty;
         ModalCompanyName = customer.CompanyName ?? string.Empty;
+        ModalTaxNumber = customer.TaxNumber ?? string.Empty;
         ModalEmail = customer.Email;
         ModalPhone = customer.Phone;
         ModalStreetAddress = customer.Address.Street;
@@ -804,6 +811,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var oldId = _editingCustomer.Id;
         var oldName = _editingCustomer.Name;
         var oldCompanyName = _editingCustomer.CompanyName;
+        var oldTaxNumber = _editingCustomer.TaxNumber;
         var oldEmail = _editingCustomer.Email;
         var oldPhone = _editingCustomer.Phone;
         var oldAddress = new Address
@@ -820,6 +828,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var newId = ModalId.Trim();
         var newName = $"{ModalFirstName.Trim()} {ModalLastName.Trim()}".Trim();
         var newCompanyName = string.IsNullOrWhiteSpace(ModalCompanyName) ? null : ModalCompanyName.Trim();
+        var newTaxNumber = TaxNumberToSave();
         var newEmail = ModalEmail.Trim();
         var newPhone = ModalPhone.Trim();
         var newAddress = new Address
@@ -839,6 +848,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var hasFieldChanges = hasIdChange ||
                          oldName != newName ||
                          oldCompanyName != newCompanyName ||
+                         oldTaxNumber != newTaxNumber ||
                          oldEmail != newEmail ||
                          oldPhone != newPhone ||
                          oldAddress.Street != newAddress.Street ||
@@ -900,6 +910,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         if (hasIdChange) changes["ID"] = new FieldChange { OldValue = oldId, NewValue = newId };
         if (oldName != newName) changes["Name"] = new FieldChange { OldValue = oldName, NewValue = newName };
         if (oldCompanyName != newCompanyName) changes["Company"] = new FieldChange { OldValue = oldCompanyName ?? "", NewValue = newCompanyName ?? "" };
+        if (oldTaxNumber != newTaxNumber) changes["Tax Number"] = new FieldChange { OldValue = oldTaxNumber ?? "", NewValue = newTaxNumber ?? "" };
         if (oldEmail != newEmail) changes["Email"] = new FieldChange { OldValue = oldEmail, NewValue = newEmail };
         if (oldPhone != newPhone) changes["Phone"] = new FieldChange { OldValue = oldPhone, NewValue = newPhone };
         var oldAddr = $"{oldAddress.Street}, {oldAddress.City}, {oldAddress.State} {oldAddress.ZipCode}".Trim(' ', ',');
@@ -926,6 +937,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
 
         customerToEdit.Name = newName;
         customerToEdit.CompanyName = newCompanyName;
+        customerToEdit.TaxNumber = newTaxNumber;
         customerToEdit.Email = newEmail;
         customerToEdit.Phone = newPhone;
         customerToEdit.Address = newAddress;
@@ -946,6 +958,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                     App.CompanyManager?.ChangeCustomerId(customerToEdit, oldId);
                 customerToEdit.Name = oldName;
                 customerToEdit.CompanyName = oldCompanyName;
+                customerToEdit.TaxNumber = oldTaxNumber;
                 customerToEdit.Email = oldEmail;
                 customerToEdit.Phone = oldPhone;
                 customerToEdit.Address = oldAddress;
@@ -963,6 +976,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                     App.CompanyManager?.ChangeCustomerId(customerToEdit, newId);
                 customerToEdit.Name = newName;
                 customerToEdit.CompanyName = newCompanyName;
+                customerToEdit.TaxNumber = newTaxNumber;
                 customerToEdit.Email = newEmail;
                 customerToEdit.Phone = newPhone;
                 customerToEdit.Address = newAddress;
@@ -1367,12 +1381,15 @@ public partial class CustomerModalsViewModel : ViewModelBase
 
     #region Modal Helpers
 
+    private string? TaxNumberToSave() => string.IsNullOrWhiteSpace(ModalTaxNumber) ? null : ModalTaxNumber.Trim();
+
     private void ClearModalFields()
     {
         ModalId = string.Empty;
         ModalFirstName = string.Empty;
         ModalLastName = string.Empty;
         ModalCompanyName = string.Empty;
+        ModalTaxNumber = string.Empty;
         ModalEmail = string.Empty;
         ModalPhone = string.Empty;
         ModalStreetAddress = string.Empty;

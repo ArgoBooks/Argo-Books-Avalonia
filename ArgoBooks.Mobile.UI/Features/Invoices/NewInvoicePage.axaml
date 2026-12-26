@@ -1,0 +1,136 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Invoices"
+              x:Class="ArgoBooks.Mobile.UI.Features.Invoices.NewInvoicePage"
+              x:DataType="local:NewInvoiceViewModel"
+              Title="{Binding Title}"
+              ShowClose="True"
+              BackCommand="{Binding CloseCommand}">
+  <m:DetailPage.Footer>
+    <StackPanel Spacing="8">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
+          <TextBlock Classes="title3 tnum" Text="{Binding EstimateText}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="caption secondary" Text="{Binding EstimateNote}" TextWrapping="Wrap" />
+        </StackPanel>
+        <Button Grid.Column="1" Theme="{StaticResource PrimaryButton}" Content="{Binding SaveText}" Command="{Binding SaveCommand}"
+                m:ButtonAssist.IsBusy="{Binding IsSaving}" MinWidth="120" VerticalAlignment="Center" />
+      </Grid>
+      <TextBlock Classes="caption critical" Text="{Binding SaveBlockedText}" TextWrapping="Wrap"
+                 IsVisible="{Binding SaveBlockedText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      <TextBlock Classes="caption secondary" Text="{Binding DraftNote}" TextWrapping="Wrap"
+                 IsVisible="{Binding DraftNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </StackPanel>
+  </m:DetailPage.Footer>
+
+  <StackPanel Margin="16,4,16,0" Spacing="20">
+    <m:Banner Text="{Binding Message}" Kind="Warning" Icon="{x:Static m:Icons.WarningOutline}" CanDismiss="False"
+              IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <!-- Who the invoice is for. -->
+    <StackPanel Spacing="8">
+      <TextBlock Classes="label secondary" Text="{x:Static local:NewInvoiceViewModel.CustomerLabel}" Margin="4,0" />
+      <m:FormField Message="{Binding CustomerMessage}" IsVisible="{Binding !HasCustomer}">
+        <m:PickerField Placeholder="Choose a customer" Text="" Icon="{x:Static m:Icons.Person}" Command="{Binding PickCustomerCommand}"
+                       IsInvalid="{Binding CustomerMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </m:FormField>
+      <Border Classes="card" Padding="0" IsVisible="{Binding HasCustomer}">
+        <Border CornerRadius="16" ClipToBounds="True">
+          <Button Theme="{StaticResource PlainButton}" Command="{Binding PickCustomerCommand}" HorizontalAlignment="Stretch">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="16,12">
+              <m:Avatar DisplayName="{Binding CustomerTitle}" Size="40" VerticalAlignment="Center" Margin="0,0,12,0" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                <TextBlock Classes="body-strong" Text="{Binding CustomerTitle}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="callout secondary" Text="{Binding CustomerDetail}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" Classes="callout semibold brand" Text="Change" VerticalAlignment="Center" Margin="12,0,0,0" />
+            </Grid>
+          </Button>
+        </Border>
+      </Border>
+    </StackPanel>
+
+    <!-- What was sold. -->
+    <StackPanel Spacing="8">
+      <TextBlock Classes="label secondary" Text="{x:Static local:NewInvoiceViewModel.ItemsLabel}" Margin="4,0" />
+      <Border Classes="card" Padding="0">
+        <Border CornerRadius="16" ClipToBounds="True">
+          <StackPanel>
+            <ItemsControl ItemsSource="{Binding Lines}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="local:NewInvoiceLine">
+                  <StackPanel>
+                    <Button Theme="{StaticResource PlainButton}" Command="{Binding Command}" HorizontalAlignment="Stretch">
+                      <Grid ColumnDefinitions="*,Auto" Margin="16,12">
+                        <StackPanel Spacing="1">
+                          <TextBlock Classes="body-strong" Text="{Binding Title}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="callout secondary tnum" Text="{Binding Detail}" />
+                        </StackPanel>
+                        <m:MoneyText Grid.Column="1" Classes="body tnum" Amount="{Binding Amount}" Currency="{Binding Currency}" Margin="12,0,0,0" />
+                      </Grid>
+                    </Button>
+                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="16,0" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Theme="{StaticResource PlainButton}" Command="{Binding AddLineCommand}" HorizontalAlignment="Stretch">
+              <StackPanel Orientation="Horizontal" Spacing="12" Margin="16,14">
+                <PathIcon Theme="{StaticResource GridIcon}" Data="{x:Static m:Icons.Add}" Width="20" Height="20" Foreground="{DynamicResource PrimaryTextBrush}" />
+                <TextBlock Classes="body-strong brand" Text="Add an item" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+      </Border>
+      <TextBlock Classes="caption critical" Text="{Binding LinesMessage}" TextWrapping="Wrap" Margin="4,0"
+                 IsVisible="{Binding LinesMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </StackPanel>
+
+    <!-- When it is dated and when it is due. -->
+    <StackPanel Spacing="12">
+      <Grid ColumnDefinitions="*,12,*">
+        <m:FormField Label="Issue date">
+          <m:PickerField Text="{Binding IssueText}" Icon="{x:Static m:Icons.Calendar}" Command="{Binding PickIssueDateCommand}" />
+        </m:FormField>
+        <m:FormField Grid.Column="2" Label="Due date" Message="{Binding DueMessage}">
+          <m:PickerField Text="{Binding DueText}" Icon="{x:Static m:Icons.Event}" Command="{Binding PickDueDateCommand}"
+                         IsInvalid="{Binding DueMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </m:FormField>
+      </Grid>
+      <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="-16,0">
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,0">
+          <ToggleButton Theme="{StaticResource FilterChip}" Content="On receipt" IsChecked="{Binding IsOnReceipt}" />
+          <ToggleButton Theme="{StaticResource FilterChip}" Content="15 days" IsChecked="{Binding Is15Days}" />
+          <ToggleButton Theme="{StaticResource FilterChip}" Content="30 days" IsChecked="{Binding Is30Days}" />
+          <ToggleButton Theme="{StaticResource FilterChip}" Content="60 days" IsChecked="{Binding Is60Days}" />
+        </StackPanel>
+      </ScrollViewer>
+    </StackPanel>
+
+    <m:FormField Label="Notes (optional)">
+      <TextBox Text="{Binding Notes}" PlaceholderText="Shown on the invoice" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88"
+               MaxLength="1000" VerticalContentAlignment="Top" />
+    </m:FormField>
+
+    <!-- Whether the computer emails it once it adds it. -->
+    <Border Classes="card" Padding="16" Margin="0,0,0,8">
+      <StackPanel Spacing="12">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock Classes="body-strong" Text="Email it to the customer" />
+            <TextBlock Classes="caption secondary" Text="{Binding SendNote}" TextWrapping="Wrap"
+                       IsVisible="{Binding SendNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+          <ToggleSwitch Grid.Column="1" IsChecked="{Binding SendByEmail}" IsEnabled="{Binding CanSend}" OnContent="" OffContent=""
+                        VerticalAlignment="Center" Margin="12,0,0,0" />
+        </Grid>
+        <m:FormField Label="To" Message="{Binding EmailMessage}" IsVisible="{Binding ShowAddress}">
+          <TextBox Text="{Binding SendTo}" PlaceholderText="name@example.com"
+                   Classes.invalid="{Binding EmailMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </m:FormField>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</m:DetailPage>

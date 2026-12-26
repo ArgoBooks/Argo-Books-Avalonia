@@ -1,0 +1,141 @@
+{
+  "agencies": [
+    {
+      "id": "us-sc",
+      "name": "South Carolina Department of Revenue",
+      "region": "SC",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-sc-state",
+      "name": "South Carolina sales tax",
+      "agencyId": "us-sc",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 6
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-sc-groceries",
+      "name": "South Carolina sales tax on unprepared food",
+      "agencyId": "us-sc",
+      "rates": [
+        {
+          "from": "2007-11-01",
+          "percent": 0
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "sc",
+      "name": "South Carolina {rate}",
+      "treatment": "Standard",
+      "region": "SC",
+      "parts": [
+        {
+          "partId": "us-sc-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "sc-groceries",
+      "name": "South Carolina groceries {rate}",
+      "treatment": "Reduced",
+      "region": "SC",
+      "parts": [
+        {
+          "partId": "us-sc-groceries"
+        }
+      ],
+      "productKind": "groceries",
+      "keepsLocalTax": true
+    },
+    {
+      "id": "sc-medicine",
+      "name": "South Carolina exempt medicine",
+      "treatment": "Exempt",
+      "region": "SC",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-sc",
+      "region": "SC",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "South Carolina asks remote sellers to register once gross revenue from sales into South Carolina passes US$100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "SCDOR: Sales & Use Tax Index",
+      "edition": "Read 2026-12-21",
+      "url": "https://dor.sc.gov/sales-use-tax-index",
+      "file": "US/SC/SC-sales-use.html"
+    },
+    {
+      "title": "SCDOR: Sales Tax",
+      "edition": "Read 2026-12-22 in Chrome",
+      "url": "https://dor.sc.gov/sales-use-tax-index/sales-tax",
+      "file": "US/SC/sc-dor-sales-tax.txt"
+    },
+    {
+      "title": "SCDOR: Remote Sellers",
+      "edition": "Read 2026-12-22 in Chrome",
+      "url": "https://dor.sc.gov/sales-use-tax-index/sales-tax/remote-sellers",
+      "file": "US/SC/sc-dor-remote-sellers.txt"
+    },
+    {
+      "title": "SCDOR Sales and Use Tax Manual, Chapter 21: Unprepared Food Exemption",
+      "edition": "September 2025",
+      "url": "https://dor.sc.gov/resources-site/lawandpolicy/Documents/Chapter%2021%20-%20Unprepared%20Food%20Exemption.pdf",
+      "file": "US/SC/sc-manual-ch21-unprepared-food.pdf"
+    },
+    {
+      "title": "SCDOR Sales and Use Tax Manual, Chapter 9: Full Exemptions",
+      "edition": "September 2025",
+      "url": "https://dor.sc.gov/resources-site/lawandpolicy/Documents/Chapter%209%20-%20Exemptions.pdf",
+      "file": "US/SC/sc-manual-ch9-exemptions.pdf"
+    }
+  ]
+}

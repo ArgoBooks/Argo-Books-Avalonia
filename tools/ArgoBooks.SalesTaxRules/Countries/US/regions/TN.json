@@ -1,0 +1,135 @@
+{
+  "agencies": [
+    {
+      "id": "us-tn",
+      "name": "Tennessee Department of Revenue",
+      "region": "TN",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-tn-state",
+      "name": "Tennessee sales tax",
+      "agencyId": "us-tn",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 7
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-tn-groceries",
+      "name": "Tennessee sales tax on food",
+      "agencyId": "us-tn",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 4
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "tn",
+      "name": "Tennessee {rate}",
+      "treatment": "Standard",
+      "region": "TN",
+      "parts": [
+        {
+          "partId": "us-tn-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "tn-groceries",
+      "name": "Tennessee food {rate}",
+      "treatment": "Reduced",
+      "region": "TN",
+      "parts": [
+        {
+          "partId": "us-tn-groceries"
+        }
+      ],
+      "productKind": "groceries",
+      "keepsLocalTax": true
+    },
+    {
+      "id": "tn-medicine",
+      "name": "Tennessee exempt medicine",
+      "treatment": "Exempt",
+      "region": "TN",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-tn",
+      "region": "TN",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "previous12Months",
+      "text": "Tennessee asks out-of-state dealers to register once sales to Tennessee customers reach US$100,000.00 in the previous 12 months."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Tennessee Department of Revenue: Sales and Use Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.tn.gov/revenue/taxes/sales-and-use-tax.html",
+      "file": "US/TN/TN-sales-and-use-tax.html"
+    },
+    {
+      "title": "Tennessee Department of Revenue: Due Dates and Tax Rates",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.tn.gov/revenue/taxes/sales-and-use-tax/due-dates-and-tax-rates.html",
+      "file": "US/TN/TN-due-dates-and-tax-rates.html"
+    },
+    {
+      "title": "Tennessee Department of Revenue: Out of State Dealers Marketplace Facilitators",
+      "edition": "Read 2026-12-22 in Chrome",
+      "url": "https://www.tn.gov/revenue/taxes/sales-and-use-tax/out-of-state-dealers-marketplace-facilitators.html",
+      "file": "US/TN/tn-revenue-out-of-state-dealers-marketplace-facilitators.txt"
+    },
+    {
+      "title": "Tennessee Department of Revenue: Sales and Use Tax Manual",
+      "edition": "August 2026",
+      "url": "https://www.tn.gov/content/dam/tn/revenue/documents/tax_manuals/august-2026/sales-use-tax-manual.pdf",
+      "file": "US/TN/tn-sales-use-tax-manual-august-2026.pdf"
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="560"
+             x:Class="ArgoBooks.Modals.TaxCodeFormModal"
+             x:DataType="vm:TaxCodePickerViewModel">
+
+    <Design.DataContext>
+        <vm:TaxCodePickerViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsFormOpen}"
+                               ClosingCommand="{Binding CloseFormCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="560" MaxHeight="680">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'Add a Tax Code'}"
+                                              Subtitle="{loc:Loc 'A rate of your own, such as the combined sales tax of a city'}"
+                                              CloseCommand="{Binding CloseFormCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,16" Spacing="16">
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="field-label">
+                                        <Run Text="{loc:Loc Name}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
+                                    </TextBlock>
+                                    <TextBox Classes="form-input"
+                                             Text="{Binding FormName, Mode=TwoWay}"
+                                             PlaceholderText="{loc:Loc 'Such as Texas, Austin'}"
+                                             MaxLength="80" />
+                                    <TextBlock Text="{loc:Loc 'The combined rate is added to the name, so two places with the same name read apart.'}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+
+                                <ItemsControl ItemsSource="{Binding FormParts}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="12" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:TaxCodePartRow">
+                                            <Border Background="{DynamicResource SurfaceAltBrush}"
+                                                    BorderBrush="{DynamicResource BorderBrush}"
+                                                    BorderThickness="1" CornerRadius="8" Padding="12">
+                                                <StackPanel Spacing="12">
+                                                    <Grid ColumnDefinitions="*,8,Auto">
+                                                        <StackPanel Grid.Column="0" Spacing="6">
+                                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Owed to'}" />
+                                                            <ComboBox ItemsSource="{Binding $parent[ItemsControl].((vm:TaxCodePickerViewModel)DataContext).AgencyOptions}"
+                                                                      SelectedItem="{Binding Agency}"
+                                                                      Classes="form-combobox"
+                                                                      HorizontalAlignment="Stretch">
+                                                                <ComboBox.ItemTemplate>
+                                                                    <DataTemplate x:DataType="vm:RegistrationChoice">
+                                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                                    </DataTemplate>
+                                                                </ComboBox.ItemTemplate>
+                                                            </ComboBox>
+                                                        </StackPanel>
+                                                        <Button Grid.Column="2" Classes="icon-button danger"
+                                                                VerticalAlignment="Bottom"
+                                                                ToolTip.Tip="{loc:Loc 'Remove this tax'}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:TaxCodePickerViewModel)DataContext).RemovePartCommand}"
+                                                                CommandParameter="{Binding}">
+                                                            <PathIcon Data="{x:Static icons:Icons.Delete}" Width="16" Height="16" />
+                                                        </Button>
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="*,12,110,12,110">
+                                                        <StackPanel Grid.Column="0" Spacing="6">
+                                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Tax name'}" />
+                                                            <TextBox Classes="form-input" Text="{Binding Name, Mode=TwoWay}" MaxLength="40" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="2" Spacing="6">
+                                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Rate %'}" />
+                                                            <TextBox Classes="form-input" Text="{Binding Percent, Mode=TwoWay}" PlaceholderText="0" MaxLength="8" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="4" Spacing="6">
+                                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Claimable %'}"
+                                                                       ToolTip.Tip="{loc:Loc 'How much of this tax a purchase can claim back'}" />
+                                                            <TextBox Classes="form-input" Text="{Binding ClaimablePercent, Mode=TwoWay}" PlaceholderText="0" MaxLength="6" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Button Classes="secondary-button" HorizontalAlignment="Left" Command="{Binding AddPartCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <PathIcon Data="{x:Static icons:Icons.Add}" Width="14" Height="14" />
+                                        <TextBlock Text="{loc:Loc 'Add a tax'}" />
+                                    </StackPanel>
+                                </Button>
+
+                                <TextBlock Text="{Binding FormError}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding FormError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                <Button Grid.Column="1"
+                                        Classes="secondary-button"
+                                        Command="{Binding CloseFormCommand}"
+                                        Margin="0,0,8,0">
+                                    <TextBlock Text="{loc:Loc Cancel}" />
+                                </Button>
+                                <Button Grid.Column="2"
+                                        Classes="primary-button"
+                                        Command="{Binding SaveCodeCommand}">
+                                    <TextBlock Text="{loc:Loc Save}" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

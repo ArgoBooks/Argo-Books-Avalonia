@@ -1,0 +1,105 @@
+{
+  "formatVersion": 1,
+  "country": "GR",
+  "name": "Greece",
+  "memberOf": "EU",
+  "revision": 6,
+  "currency": "EUR",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-25",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "gr-aade",
+      "name": "Independent Authority for Public Revenue (AADE)",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 },
+        { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 }
+      ],
+      "filingMethods": [ "regular", "small-business" ]
+    }
+  ],
+  "parts": [
+    { "id": "gr-vat", "name": "VAT", "agencyId": "gr-aade", "rates": [ { "from": "2016-06-01", "percent": 24 } ] },
+    { "id": "gr-vat-13", "name": "VAT (reduced)", "agencyId": "gr-aade", "rates": [ { "from": "2016-06-01", "percent": 13 } ] },
+    { "id": "gr-vat-6", "name": "VAT (super-reduced)", "agencyId": "gr-aade", "rates": [ { "from": "2016-06-01", "percent": 6 } ] },
+    { "id": "gr-vat-island", "name": "VAT (islands)", "agencyId": "gr-aade", "rates": [ { "from": "2016-06-01", "percent": 17 } ] },
+    { "id": "gr-vat-13-island", "name": "VAT (reduced, islands)", "agencyId": "gr-aade", "rates": [ { "from": "2016-06-01", "percent": 9 } ] },
+    { "id": "gr-vat-6-island", "name": "VAT (super-reduced, islands)", "agencyId": "gr-aade", "rates": [ { "from": "2016-06-01", "percent": 4 } ] },
+    { "id": "gr-vat-4", "name": "VAT (accessibility works)", "agencyId": "gr-aade", "rates": [ { "from": "2023-11-01", "percent": 4 } ] },
+    { "id": "gr-vat-4-island", "name": "VAT (accessibility works, islands)", "agencyId": "gr-aade", "rates": [ { "from": "2023-11-01", "percent": 3 } ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "gr-vat" } ], "isDefault": true },
+    { "id": "reduced-13", "name": "VAT {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-13" } ], "productKind": "groceries" },
+    { "id": "restaurant-meals", "name": "VAT {rate} (restaurants and cafes)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-13" } ], "productKind": "restaurantMeals" },
+    { "id": "accommodation", "name": "VAT {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-13" } ], "productKind": "accommodation" },
+    { "id": "reduced-6", "name": "VAT {rate} (super-reduced)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-6" } ] },
+    { "id": "medicine", "name": "VAT {rate} (medicine)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-6" } ], "productKind": "medicine" },
+    { "id": "books", "name": "VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-6" } ], "productKind": "books" },
+    { "id": "newspapers", "name": "VAT {rate} (newspapers and magazines)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-6" } ], "productKind": "newspapers" },
+    { "id": "standard-islands", "name": "VAT {rate} (islands)", "treatment": "Standard", "parts": [ { "partId": "gr-vat-island" } ] },
+    { "id": "reduced-13-islands", "name": "VAT {rate} (reduced, islands)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-13-island" } ] },
+    { "id": "reduced-6-islands", "name": "VAT {rate} (super-reduced, islands)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-6-island" } ] },
+    { "id": "accessibility-works", "name": "VAT {rate} (works removing obstacles for disabled people)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-4" } ] },
+    { "id": "accessibility-works-islands", "name": "VAT {rate} (works removing obstacles for disabled people, islands)", "treatment": "Reduced", "parts": [ { "partId": "gr-vat-4-island" } ] },
+    { "id": "small-business", "name": "Small business scheme, no VAT", "treatment": "Exempt", "forPurchases": false, "invoiceNote": "χωρίς φόρο προστιθέμενης αξίας-απαλλαγή μικρών επιχειρήσεων" },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Απαλλαγή ΦΠΑ, άρθρο 29 παρ. 1 Κώδικα ΦΠΑ (ν. 5144/2024)" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "Απαλλαγή ΦΠΑ, άρθρο 27 παρ. 1 Κώδικα ΦΠΑ (ν. 5144/2024)" },
+    { "id": "exempt-healthcare", "name": "Exempt (medical care)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "Απαλλαγή ΦΠΑ, άρθρο 27 παρ. 1 Κώδικα ΦΠΑ (ν. 5144/2024)" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "Απαλλαγή ΦΠΑ, άρθρο 27 παρ. 1 Κώδικα ΦΠΑ (ν. 5144/2024)" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "Απαλλαγή ΦΠΑ, άρθρο 27 παρ. 1 Κώδικα ΦΠΑ (ν. 5144/2024)" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "Απαλλαγή ΦΠΑ, άρθρο 27 παρ. 1 Κώδικα ΦΠΑ (ν. 5144/2024)" },
+    { "id": "exempt-residential-rent", "name": "Exempt (residential letting)", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "Απαλλαγή ΦΠΑ, άρθρο 27 παρ. 1 Κώδικα ΦΠΑ (ν. 5144/2024)" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "gr-vat" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Αντίστροφη επιβάρυνση" }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true },
+    {
+      "id": "small-business",
+      "name": "Small business scheme (no VAT charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "small-business",
+      "rates": [ { "option": "small-business", "name": "Business with sales up to EUR 10,000 last year", "from": "2025-01-01", "percent": 0 } ]
+    }
+  ],
+  "thresholds": [
+    { "agencyId": "gr-aade", "amount": 10000, "currency": "EUR", "basis": "calendarYear", "text": "Greece moves a small business to normal VAT from the sale that takes its sales in the year past EUR 10,000.00." }
+  ],
+  "sources": [
+    { "title": "Ministry of Finance VAT guide (exemptions and rates)", "edition": "Read 2026-12-23", "url": "https://minfin.gov.gr/en/tax-policy/tax-guide/value-added-tax-vat/", "file": "minfin-vat-guide-full.txt" },
+    { "title": "Directive 98/6/EC on consumer protection in the indication of the prices of products, art. 2(a)", "edition": "Read 2026-12-23", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:31998L0006", "file": "eurlex-directive-98-6-ec-price-indication.txt" },
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 45, 58, 132 and 135", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
+    { "title": "Basic VAT rates", "edition": "read 2026-12-22", "url": "https://www.aade.gr/en/services-information/useful-guides/commencement-business-activity/basic-vat-rates", "file": "aade-basic-vat-rates.txt" },
+    { "title": "Basic VAT rates (gov.gr)", "edition": "last updated 15/09/22", "url": "https://www.gov.gr/en/sdg/taxes/vat/general/basic-vat-rates", "file": "govgr-basic-vat-rates.txt" },
+    { "title": "Submission of VAT returns", "edition": "read 2026-12-22", "url": "https://www.aade.gr/en/services-information/useful-guides/commencement-business-activity/submission-vat-returns", "file": "aade-submission-of-vat-returns.txt" },
+    { "title": "Special VAT schemes", "edition": "read 2026-12-22", "url": "https://www.aade.gr/en/services-information/useful-guides/commencement-business-activity/special-vat-schemes", "file": "aade-special-vat-schemes.txt" },
+    { "title": "Cross-border - Special Small Business Regime", "edition": "read 2026-12-22", "url": "https://www.aade.gr/en/cross-border-special-small-business-regime", "file": "aade-cross-border-special-small-business-regime.txt" },
+    { "title": "Greece SME rules - VAT rules for small enterprises", "edition": "read 2026-12-22", "url": "https://sme-vat-rules.ec.europa.eu/national-vat-rules/greece-sme-rules_en", "file": "ec-sme-vat-rules-greece.txt" },
+    { "title": "Law 5057/2023, 4% rate for works removing obstacles for disabled people from 1 November 2023 (VATupdate summary)", "edition": "2023-10-12", "url": "https://www.vatupdate.com/2023/10/12/changes-in-greeces-vat-rates-for-agriculture-and-disability-services-from-november-2023", "file": "vatupdate-law-5057-2023.txt" },
+    { "title": "Your Europe: Cross-border VAT rates and rules", "edition": "last checked 13/07/2026", "url": "https://europa.eu/youreurope/business/taxation/vat/cross-border-vat/index_en.htm", "file": "youreurope-cross-border-vat.html" },
+    { "title": "Ν. 5144/2024 Κώδικας ΦΠΑ (ΦΕΚ Α 162/11.10.2024), άρθρα 27 και 29", "edition": "Original gazette text", "url": "https://ia37rg02wpsa01.blob.core.windows.net/fek/01/2024/20240100162.pdf", "file": "GR/GR-n5144-2024-fek-a-162.txt" },
+    { "title": "Ν. 4308/2014 (ΦΕΚ Α 251/24.11.2014), άρθρο 9 παρ. 1 ιβ και ιγ (invoice contents)", "edition": "Original gazette text", "url": "https://ia37rg02wpsa01.blob.core.windows.net/fek/01/2014/20140100251.pdf", "file": "GR/GR-n4308-2014-fek-a-251.txt" },
+    { "title": "Ν. 5222/2025 (ΦΕΚ Α 134/28.07.2025), άρθρο 227: Κώδικας ΦΠΑ άρθρο 44α παρ. 8 (invoice mention for small businesses)", "edition": "Original gazette text", "url": "https://ia37rg02wpsa01.blob.core.windows.net/fek/01/2025/20250100134.pdf", "file": "GR/GR-n5222-2025-fek-a-134-arthro-227-44a-endeixi-apallagi-mikron.pdf" }
+  ]
+}

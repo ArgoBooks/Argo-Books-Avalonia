@@ -1,5 +1,6 @@
 ﻿using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ArgoBooks.Core.Services;
 
@@ -47,6 +48,11 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonPropertyName("dueDate")]
     public DateTime DueDate { get; set; }
 
+    /// <summary>The day the goods were delivered or the work was done, when it is not the issue date; the invoice prints it only then.</summary>
+    [JsonPropertyName("supplyDate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? SupplyDate { get; set; }
+
     /// <summary>
     /// Line items on the invoice.
     /// </summary>
@@ -71,6 +77,20 @@ public partial class Invoice : ObservableObject, IRecord
     /// </summary>
     [JsonPropertyName("taxAmount")]
     public decimal TaxAmount { get; set; }
+
+    /// <summary>The tax owed to each agency, worked out from the lines' tax codes.</summary>
+    [JsonPropertyName("taxParts")]
+    public List<RecordedTaxPart> TaxParts { get; set; } = [];
+
+    /// <summary>True when the line prices already include the tax.</summary>
+    [JsonPropertyName("pricesIncludeTax")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PricesIncludeTax { get; set; }
+
+    /// <summary>Where the sale is taxed, or null when none was worked out.</summary>
+    [JsonPropertyName("supplyPlace")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SupplyPlace? SupplyPlace { get; set; }
 
     /// <summary>
     /// Security deposit amount.
@@ -249,6 +269,11 @@ public partial class Invoice : ObservableObject, IRecord
     /// </summary>
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>The phone's id for the op that added this record, so the op is never booked twice and the phone can find it in the books.</summary>
+    [JsonPropertyName("phoneUid")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PhoneUid { get; set; }
 
     /// <summary>
     /// When the record was last updated.

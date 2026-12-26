@@ -1,0 +1,53 @@
+{
+  "formatVersion": 1,
+  "country": "ZY",
+  "name": "Yland",
+  "memberOf": "ZB",
+  "revision": 1,
+  "currency": "EUR",
+  "checkedOn": "2026-12-01",
+  "reviewBy": "2027-12-01",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "zy-tax",
+      "name": "Yland Tax Office",
+      "currency": "EUR",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "zy-vat",
+      "name": "VAT",
+      "agencyId": "zy-tax",
+      "rates": [ { "from": "2020-01-01", "percent": 25 } ]
+    }
+  ],
+  "codes": [
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "zy-vat" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "zero"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true }
+  ],
+  "sources": [
+    { "title": "Yland VAT guide", "edition": "2026", "url": "https://example.invalid/zy-vat-guide", "file": "zy-vat-guide.pdf" }
+  ]
+}

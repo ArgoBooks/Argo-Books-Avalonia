@@ -153,13 +153,13 @@ public static class TransactionReturns
                 quantities.TryGetValue(i, out var q) && li.Quantity != 0 ? li.Subtotal * Math.Min(q, li.Quantity) / li.Quantity : 0m)
             .Sum();
         var share = allItems > 0 ? returnedItems / allItems : 0m;
-
+        // Prices that hold the tax give back their tax on its own line, so the rest of each figure is before tax.
         return new Amounts(
-            Round(returnedItems),
-            Round(transaction.Discount * share),
+            Round(transaction.BeforeTax(returnedItems)),
+            Round(transaction.BeforeTax(transaction.Discount * share)),
             Round(transaction.TaxAmount * share),
-            shipping ? transaction.ShippingCost : 0m,
-            fee ? transaction.Fee : 0m);
+            shipping ? Round(transaction.BeforeTax(transaction.ShippingCost)) : 0m,
+            fee ? Round(transaction.BeforeTax(transaction.Fee)) : 0m);
     }
 
     /// <summary>

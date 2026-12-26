@@ -1,0 +1,112 @@
+ARGO BOOKS FOR IPHONE: ANSWERS FOR APP STORE CONNECT'S PRIVACY AND REVIEW FORMS
+
+App Store Connect > Apps > Argo Books. The forms are below in the order App Store Connect shows them, each with the
+answer to click and why. Apple rewords its questions now and then, so where a form reads differently, answer by the
+meaning given here. Anything marked CHECK: needs a look before it is sent.
+
+What the answers rest on, from the code and the privacy policy's "Argo Books Mobile App" section
+(argorobots.com/legal/privacy.php):
+- The books travel between the computer and the iPhone through argorobots.com, end-to-end encrypted: only the
+  computer and the paired phones hold the key, and the server passes the data along without being able to read it.
+  This covers every expense, income, trip, invoice, payment, reminder, customer name, email address and receipt
+  picture the iPhone sends or receives. Apple counts data as collected only when the developer or a partner can
+  read it, so none of this is declared.
+- Pairing sends the phone's device name to argorobots.com in plain form, so the computer's list of phones can show
+  it. Since iOS 16 Apple gives apps only the generic name "iPhone", never the name the owner chose. The server also
+  keeps a hashed copy of the phone's sign-in token, tied to the company and to a hash of the license key.
+- AI receipt reading sends the receipt photo, or PDF, to argorobots.com readable, and the server passes it to
+  Google's Gemini service to read the details. It runs only when the person chooses to read a receipt. The server
+  counts the reads for the plan's monthly allowance and keeps no copy of the picture.
+- Scanning uses Apple's own document camera and QR reader on the phone. Unlike the Android app there is no Google
+  ML Kit, so nothing goes to Google except a receipt the person chooses to have read.
+- No ads, no analytics, no crash reporting, no tracking and no advertising identifier anywhere in the app. The
+  iPhone app sells nothing: the plan is the company's, bought on the website.
+- The app's privacy manifest (ArgoBooks.Mobile.iOS/PrivacyInfo.xcprivacy) declares the same three data types as
+  below. Keep the two in step if either changes.
+
+CHECK: the privacy policy's "Argo Books Mobile App" section still says "The Argo Books app for Android" and
+describes Android only (ML Kit, fingerprint, Android backups, blocking screenshots). Before submitting, it should
+also cover the iPhone: Face ID or passcode for the app lock, Apple's on-phone scanners instead of ML Kit, iCloud
+backups leaving the books out, and the app switcher hiding the screen (iOS cannot block screenshots).
+
+
+1. PRIVACY POLICY URL (App Privacy page)
+
+Answer: https://argorobots.com/legal/privacy.php
+
+
+2. APP PRIVACY: DATA COLLECTION (App Privacy > Get Started)
+
+Do you or your third-party partners collect data from this app? Yes, we collect data from this app.
+
+Data types to tick, each with its answers:
+
+Photos or Videos > Photos or Videos
+  Why: receipt photos sent for AI reading, which Gemini reads on Argo Books' behalf.
+  Used for: App Functionality.
+  Linked to the user's identity: No. The server passes the picture through without storing it, and Google gets it
+  with no account or device details.
+  Used for tracking: No.
+
+Financial Info > Other Financial Info
+  Why: a receipt shows a purchase, and receipt PDFs sent for AI reading are covered here.
+  Used for: App Functionality.
+  Linked to the user's identity: No, for the same reason as the photos.
+  Used for tracking: No.
+
+Identifiers > Device ID
+  Why: the phone's sign-in token and its device name, which the server keeps for each paired phone.
+  Used for: App Functionality.
+  Linked to the user's identity: Yes. Pairing ties the phone to the company and to the license.
+  Used for tracking: No.
+  CHECK: Apple's nearest type for a pairing token. If Apple's help text at the time fits "User ID" better, tick
+  that instead and change NSPrivacyCollectedDataTypeDeviceID in PrivacyInfo.xcprivacy to match.
+
+Not ticked: Contact Info, Health, Location, Contacts, User Content, Browsing History, Search History, Purchases,
+Usage Data, Diagnostics, Sensitive Info and Other Data. The books' contents are end-to-end encrypted, as above.
+
+Expected result on the listing: "Data Linked to You: Identifiers" and "Data Not Linked to You: Financial Info,
+Photos or Videos". No "Data Used to Track You".
+
+
+3. APP REVIEW INFORMATION (version page > App Review Information)
+
+Sign-in required: No.
+Notes (paste as it is):
+  No account or login is needed. On the first screen, tap "Explore with sample books". Every feature then works with
+  a sample company kept on the phone: home, transactions, invoices, contacts, scanning a receipt, adding an expense,
+  creating an invoice, recording a payment and logging a trip. Nothing entered is sent anywhere. Tap "Leave sample
+  books" at the top of the screen to go back. Real users connect their own books by pairing the phone with the free
+  Argo Books desktop app.
+Contact information: your name, phone number and email address, for Apple's reviewers only.
+
+
+4. EXPORT COMPLIANCE (asked on the first build in TestFlight, then on each new build)
+
+Does your app use encryption? Yes.
+Does your app qualify for any of the exemptions provided in Category 5, Part 2 of the U.S. Export Administration
+Regulations? Yes: the app uses standard encryption only, to protect the user's own data and its connections.
+Why: HTTPS for every connection, and AES for the books, through the encryption built into iOS. Nothing is
+proprietary.
+CHECK: Apple then lets the answer be stored in the app as ITSAppUsesNonExemptEncryption = false in Info.plist, which
+stops TestFlight asking for every build. It is left out of Info.plist until you have confirmed this answer.
+
+
+5. CONTENT RIGHTS (App Information)
+
+Does your app contain, show or access third-party content? No.
+
+
+6. AGE RATING (App Information > Age Rating)
+
+Every question: None or No. The app has no chat, user-made content shared with others, web browsing, gambling or
+purchases. Expected result: 4+.
+
+
+7. PRICING AND AVAILABILITY
+
+Price: Free (CAD 0.00). The plan is bought on argorobots.com and the app links to no purchase, so no in-app purchase
+is needed.
+Availability: all countries and regions the desktop app is sold in.
+CHECK: the European Union asks for trader status under the Digital Services Act before the app can be offered there
+(App Store Connect > Business > your account, or the prompt on the Pricing and Availability page).

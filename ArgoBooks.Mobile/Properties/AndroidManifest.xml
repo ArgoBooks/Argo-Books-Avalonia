@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:installLocation="auto">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" android:installLocation="auto">
 	<uses-permission android:name="android.permission.INTERNET" />
-	<application android:label="Argo Books" android:icon="@drawable/Icon" />
+	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+	<!-- Only for the plain photo taken when Google's scanner can't run on the phone. -->
+	<uses-permission android:name="android.permission.CAMERA" />
+	<uses-feature android:name="android.hardware.camera" android:required="false" />
+	<queries>
+		<intent>
+			<action android:name="android.media.action.IMAGE_CAPTURE" />
+		</intent>
+	</queries>
+	<application android:label="Argo Books" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"
+		android:allowBackup="true" android:fullBackupContent="@xml/backup_rules" android:dataExtractionRules="@xml/data_extraction_rules">
+		<!-- WorkManager starts on first use (MainApplication is its configuration provider), so it stays out of app start-up. -->
+		<provider android:name="androidx.startup.InitializationProvider" android:authorities="com.argorobots.argobooks.androidx-startup"
+			android:exported="false" tools:node="merge">
+			<meta-data android:name="androidx.work.WorkManagerInitializer" android:value="androidx.startup" tools:node="remove" />
+		</provider>
+	</application>
 </manifest>

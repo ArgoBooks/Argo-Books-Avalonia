@@ -1,0 +1,125 @@
+{
+  "agencies": [
+    {
+      "id": "us-ri",
+      "name": "Rhode Island Division of Taxation",
+      "region": "RI",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "endOfMonth",
+          "months": 1
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ri-state",
+      "name": "Rhode Island sales tax",
+      "agencyId": "us-ri",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 7
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ri",
+      "name": "Rhode Island {rate}",
+      "treatment": "Standard",
+      "region": "RI",
+      "parts": [
+        {
+          "partId": "us-ri-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "ri-groceries",
+      "name": "Rhode Island exempt groceries",
+      "treatment": "Exempt",
+      "region": "RI",
+      "productKind": "groceries"
+    },
+    {
+      "id": "ri-medicine",
+      "name": "Rhode Island exempt medicine",
+      "treatment": "Exempt",
+      "region": "RI",
+      "productKind": "medicine"
+    },
+    {
+      "id": "ri-clothing",
+      "name": "Rhode Island clothing over $250 {rate}",
+      "treatment": "Reduced",
+      "region": "RI",
+      "parts": [
+        {
+          "partId": "us-ri-state"
+        }
+      ],
+      "productKind": "clothing",
+      "exemptPerItem": 250
+    },
+    {
+      "id": "ri-childrens-clothing",
+      "name": "Rhode Island children's clothing over $250 {rate}",
+      "treatment": "Reduced",
+      "region": "RI",
+      "parts": [
+        {
+          "partId": "us-ri-state"
+        }
+      ],
+      "productKind": "childrensClothing",
+      "exemptPerItem": 250
+    }
+  ],
+  "sources": [
+    {
+      "title": "Rhode Island Division of Taxation: Sales & Use Tax",
+      "edition": "Read 2026-12-22 in Chrome",
+      "url": "https://tax.ri.gov/tax-sections/sales-excise-taxes/sales-use-tax",
+      "file": "US/RI/ri-taxation-sales-use-tax.txt"
+    },
+    {
+      "title": "Rhode Island General Laws 44-18-30 Gross receipts exempt from sales and use taxes",
+      "edition": "Read 2026-12-25",
+      "url": "http://webserver.rilegislature.gov/Statutes/TITLE44/44-18/44-18-30.htm",
+      "file": "US/RI/ri-gl-44-18-30-exemptions.html"
+    },
+    {
+      "title": "280-RICR-20-70-6 Clothing, Clothing Accessories, Sports or Recreational Equipment, and Protective Equipment",
+      "edition": "Effective 01/04/2022, read 2026-12-25",
+      "url": "https://rules.sos.ri.gov/Regulations/part/280-20-70-6",
+      "file": "US/RI/ri-reg-280-20-70-6-clothing.html"
+    },
+    {
+      "title": "280-RICR-20-70-4 Food and Food Ingredients, Prepared Food, and Meals and Beverages",
+      "edition": "Effective 01/04/2022, read 2026-12-25",
+      "url": "https://rules.sos.ri.gov/Regulations/part/280-20-70-4",
+      "file": "US/RI/ri-reg-280-20-70-4-food.html"
+    }
+  ]
+}

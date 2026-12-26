@@ -26,6 +26,9 @@ public class FileService(
     string? recoveryPublicKeyPem = null)
     : IFileService
 {
+    private const string UsFiledFormsFile = "usFiledForms.json";
+    internal const string PhoneSyncFile = "phoneSync.json";
+
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -291,8 +294,7 @@ public class FileService(
         var replacing = File.Exists(filePath);
         try
         {
-            await using (var fileStream = new FileStream(
-                tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true))
+            await using (var fileStream = FileAccessHelper.Create(tempPath, useAsync: true))
             {
                 contentStream.Position = 0;
                 await contentStream.CopyToAsync(fileStream, cancellationToken);
@@ -302,6 +304,12 @@ public class FileService(
                 fileStream.Flush(flushToDisk: true);
             }
             await AtomicFile.ReplaceAsync(tempPath, filePath, overwrite: true, cancellationToken);
+        }
+        catch (FileNotFoundException ex) when (FileAccessHelper.IsRefusedWrite(ex, filePath))
+        {
+            // The new file vanishing between the write and the swap is antivirus quarantining it.
+            AtomicFile.TryDeleteTemp(tempPath, filePath, replacing);
+            throw FileAccessHelper.ForWrite(ex, filePath);
         }
         catch
         {
@@ -478,6 +486,7 @@ public class FileService(
 
         // Absent from every file written before sales tax filing shipped.
         var salesTaxFilingsTask   = ReadJsonAsync<List<Models.Transactions.SalesTaxFiling>>(tempDirectory, "salesTaxFilings.json", cancellationToken);
+        var taxCodesTask          = ReadJsonAsync<List<Models.SalesTax.TaxCode>>(tempDirectory, "taxCodes.json", cancellationToken);
         var ownerMoneyTask        = ReadJsonAsync<List<Models.Transactions.OwnerMoneyEntry>>(tempDirectory, "ownerMoney.json", cancellationToken);
         var loansTask             = ReadJsonAsync<List<Models.Transactions.Loan>>(tempDirectory, "loans.json", cancellationToken);
         var loanEntriesTask       = ReadJsonAsync<List<Models.Transactions.LoanEntry>>(tempDirectory, "loanEntries.json", cancellationToken);
@@ -492,6 +501,10 @@ public class FileService(
         // ReadJsonAsync handles by returning null.
         var pairedDevicesTask     = ReadJsonAsync<List<Models.Tracking.PairedDevice>>(tempDirectory, "pairedDevices.json", cancellationToken);
         var ingestedScanUidsTask  = ReadJsonAsync<List<string>>(tempDirectory, "ingestedScanUids.json", cancellationToken);
+        var phoneSyncTask         = ReadJsonAsync<Models.Tracking.PhoneSyncState>(tempDirectory, PhoneSyncFile, cancellationToken);
+
+        // Written only once a US form is filed, so a missing file leaves the list null.
+        var usFiledFormsTask      = ReadJsonAsync<List<Models.Payroll.Us.UsFiledForm>>(tempDirectory, UsFiledFormsFile, cancellationToken);
 
         // The version is checked before the rest is awaited, because a file from a newer build may hold enum values this one cannot deserialise.
         Task[] otherReads =
@@ -504,9 +517,9 @@ public class FileService(
             rentalInventoryTask, rentalsTask, returnsTask, lostDamagedTask, receiptsTask,
             invoiceTemplatesTask, eventLogTask, pendingConversionsTask,
             forecastRecordsTask, bankImportSessionsTask,
-            employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
+            employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, taxCodesTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
-            pairedDevicesTask, ingestedScanUidsTask
+            pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask
         ];
 
         var settings = await settingsTask;
@@ -559,6 +572,7 @@ public class FileService(
             PayRuns = payRunsTask.Result ?? [],
             Assets = assetsTask.Result ?? [],
             SalesTaxFilings = salesTaxFilingsTask.Result ?? [],
+            TaxCodes = taxCodesTask.Result ?? [],
             OwnerMoney = ownerMoneyTask.Result ?? [],
             Loans = loansTask.Result ?? [],
             LoanEntries = loanEntriesTask.Result ?? [],
@@ -569,7 +583,9 @@ public class FileService(
             Trips = tripsTask.Result ?? [],
             MileageYears = mileageYearsTask.Result ?? [],
             PairedDevices = pairedDevicesTask.Result ?? [],
-            IngestedScanUids = ingestedScanUidsTask.Result ?? []
+            IngestedScanUids = ingestedScanUidsTask.Result ?? [],
+            PhoneSync = phoneSyncTask.Result ?? new Models.Tracking.PhoneSyncState(),
+            UsFiledForms = usFiledFormsTask.Result
         };
     }
 
@@ -638,6 +654,7 @@ public class FileService(
         Add("payRuns.json", data.PayRuns);
         Add("assets.json", data.Assets);
         Add("salesTaxFilings.json", data.SalesTaxFilings);
+        Add("taxCodes.json", data.TaxCodes);
         Add("ownerMoney.json", data.OwnerMoney);
         Add("loans.json", data.Loans);
         Add("loanEntries.json", data.LoanEntries);
@@ -649,6 +666,9 @@ public class FileService(
         Add("mileageYears.json", data.MileageYears);
         Add("pairedDevices.json", data.PairedDevices);
         Add("ingestedScanUids.json", data.IngestedScanUids);
+        Add(PhoneSyncFile, data.PhoneSync);
+        if (data.UsFiledForms != null)
+            Add(UsFiledFormsFile, data.UsFiledForms);
 
         // Write directly to the provided company directory - caller is responsible for providing the correct path
         await Task.Run(() =>
@@ -658,6 +678,10 @@ public class FileService(
                 cancellationToken.ThrowIfCancellationRequested();
                 File.WriteAllBytes(Path.Combine(companyDirectory, fileName), bytes);
             }
+
+            // The directory is reused between saves, so a list undone back to null must not leave the last save's file behind.
+            if (data.UsFiledForms == null)
+                File.Delete(Path.Combine(companyDirectory, UsFiledFormsFile));
         }, cancellationToken);
 
         // Deliberately does not mark the data saved, because this only stages JSON into the temp directory and nothing is durable until the caller commits.

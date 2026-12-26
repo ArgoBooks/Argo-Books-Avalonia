@@ -73,15 +73,19 @@
                         </Grid>
 
                         <!-- Two column layout for fields -->
-                        <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,16,Auto,16,Auto,16,Auto,16,Auto,16,Auto">
+                        <Grid ColumnDefinitions="*,16,*" RowDefinitions="Auto,16,Auto,16,Auto,16,Auto,16,Auto,16,Auto,16,Auto">
                             <!-- Business Type -->
                             <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6">
-                                <TextBlock Text="{loc:Loc 'Business Type'}"
-                                           FontSize="13"
-                                           FontWeight="Medium"
-                                           Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <ComboBox ItemsSource="{Binding BusinessTypes}"
-                                          SelectedItem="{Binding BusinessType}"
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{loc:Loc 'Business Type'}"
+                                               FontSize="13"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource ErrorBrush}" Text=" *" />
+                                </StackPanel>
+                                <ComboBox ItemsSource="{Binding BusinessTypeOptions}"
+                                          SelectedItem="{Binding SelectedBusinessTypeOption}"
+                                          DisplayMemberBinding="{Binding Label}"
                                           Classes="form-combobox"
                                           PlaceholderText="{loc:Loc 'Select business type'}"
                                           HorizontalAlignment="Stretch" />
@@ -146,8 +150,23 @@
                                 <controls:RegionInput Country="{Binding Country}" Value="{Binding ProvinceState, Mode=TwoWay}" />
                             </StackPanel>
 
-                            <!-- City -->
+                            <!-- Financial year -->
                             <StackPanel Grid.Row="6" Grid.Column="0" Spacing="6">
+                                <TextBlock Text="{loc:Loc 'Financial year starts'}"
+                                           FontSize="13"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox ItemsSource="{Binding FinancialYearOptions}"
+                                          SelectedItem="{Binding SelectedFinancialYearOption}"
+                                          DisplayMemberBinding="{Binding Label}"
+                                          Classes="form-combobox"
+                                          HorizontalAlignment="Stretch" />
+                                <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"
+                                           Text="{loc:Loc 'Reports use it for This Year and Last Year.'}" />
+                            </StackPanel>
+
+                            <!-- City -->
+                            <StackPanel Grid.Row="8" Grid.Column="0" Spacing="6">
                                 <TextBlock Text="{loc:Loc City}"
                                            FontSize="13"
                                            FontWeight="Medium"
@@ -159,7 +178,7 @@
                             </StackPanel>
 
                             <!-- Address -->
-                            <StackPanel Grid.Row="6" Grid.Column="2" Spacing="6">
+                            <StackPanel Grid.Row="8" Grid.Column="2" Spacing="6">
                                 <TextBlock Text="{loc:Loc Address}"
                                            FontSize="13"
                                            FontWeight="Medium"
@@ -171,7 +190,7 @@
                             </StackPanel>
 
                             <!-- Company Logo -->
-                            <StackPanel Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3" Spacing="6">
+                            <StackPanel Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="3" Spacing="6">
                                 <TextBlock Text="{loc:Loc 'Company Logo'}"
                                            FontSize="13"
                                            FontWeight="Medium"
@@ -219,7 +238,7 @@
                                 </Grid>
                             </StackPanel>
                             <!-- Opening bank balance: one line until the person chooses to set or change it -->
-                            <StackPanel Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="3" Spacing="6">
+                            <StackPanel Grid.Row="12" Grid.Column="0" Grid.ColumnSpan="3" Spacing="6">
                                 <Grid ColumnDefinitions="Auto,Auto,*" IsVisible="{Binding !IsEditingOpeningBalance}">
                                     <TextBlock Grid.Column="0"
                                                Text="{loc:Loc 'Opening bank balance'}"
@@ -245,10 +264,20 @@
                                 <StackPanel IsVisible="{Binding IsEditingOpeningBalance}" Spacing="6">
                                     <Grid ColumnDefinitions="*,16,*">
                                         <StackPanel Grid.Column="0" Spacing="6">
-                                            <TextBlock Text="{Binding OpeningBalanceLabel}"
-                                                       FontSize="13"
-                                                       FontWeight="Medium"
-                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                <TextBlock Text="{Binding OpeningBalanceLabel}"
+                                                           FontSize="13"
+                                                           FontWeight="Medium"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <Button Classes="icon-button"
+                                                        Width="18" Height="18" Padding="0"
+                                                        VerticalAlignment="Center"
+                                                        ToolTip.Tip="{Binding OpeningBalanceHint}">
+                                                    <PathIcon Data="{x:Static icons:Icons.InfoOutline}" Width="13" Height="13"
+                                                              Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </Button>
+                                            </StackPanel>
                                             <TextBox Classes="form-input"
                                                      x:Name="OpeningBalanceBox"
                                                      Text="{Binding OpeningBalanceText, Mode=TwoWay}"
@@ -258,10 +287,6 @@
                                                      MaxLength="16" />
                                         </StackPanel>
                                     </Grid>
-                                    <TextBlock Text="{Binding OpeningBalanceHint}"
-                                               FontSize="12"
-                                               TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextTertiaryBrush}" />
                                     <TextBlock Text="{Binding OpeningBalanceError}"
                                                FontSize="12"
                                                TextWrapping="Wrap"
@@ -270,6 +295,110 @@
                                 </StackPanel>
                             </StackPanel>
                         </Grid>
+
+                        <!-- Sales tax registrations -->
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Loc 'Sales Tax'}"
+                                               FontSize="13"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'The agencies you are registered with, how often you file with each, and how you work out the return.'}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+                                <Button Grid.Column="1"
+                                        Classes="secondary-button"
+                                        VerticalAlignment="Center"
+                                        Margin="12,0,0,0"
+                                        Command="{Binding AddRegistrationCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Data="{x:Static icons:Icons.Add}" Width="14" Height="14" />
+                                        <TextBlock Text="{loc:Loc 'Add Registration'}" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <TextBlock Text="{loc:Loc 'No sales tax registrations yet.'}"
+                                       FontSize="13"
+                                       IsVisible="{Binding !HasRegistrations}"
+                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                            <ItemsControl ItemsSource="{Binding Registrations}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="vm:TaxRegistrationRow">
+                                        <Border Background="{DynamicResource SurfaceAltBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="12,10"
+                                                Margin="0,0,0,8">
+                                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding AgencyName}"
+                                                               FontWeight="Medium"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding Details}"
+                                                               FontSize="12"
+                                                               TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1"
+                                                        Classes="text-button"
+                                                        VerticalAlignment="Center"
+                                                        Command="{Binding $parent[ItemsControl].((vm:EditCompanyModalViewModel)DataContext).EditRegistrationCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <TextBlock Text="{loc:Loc Edit}" Foreground="{DynamicResource PrimaryBrush}" />
+                                                </Button>
+                                                <Button Grid.Column="2"
+                                                        Classes="text-button"
+                                                        VerticalAlignment="Center"
+                                                        Command="{Binding $parent[ItemsControl].((vm:EditCompanyModalViewModel)DataContext).RemoveRegistrationCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <TextBlock Text="{loc:Loc Remove}" Foreground="{DynamicResource DangerBrush}" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Text="{Binding RegistrationError}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       IsVisible="{Binding RegistrationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                            <!-- Suggested when the country or province changes, for the owner to confirm -->
+                            <Border Background="{DynamicResource InfoLightBrush}"
+                                    CornerRadius="8"
+                                    Padding="12,10"
+                                    IsVisible="{Binding HasSuggestedRegistrations}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{loc:Loc 'Your new country or province usually needs these registrations. The ticked ones are added when you save.'}"
+                                               FontSize="13"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource InfoTextBrush}" />
+                                    <ItemsControl ItemsSource="{Binding SuggestedRegistrations}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:TaxRegistrationRow">
+                                                <CheckBox IsChecked="{Binding IsIncluded, Mode=TwoWay}" Margin="0,0,0,4">
+                                                    <StackPanel Spacing="2">
+                                                        <TextBlock Text="{Binding AgencyName}" FontWeight="Medium"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBlock Text="{Binding Details}" FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    </StackPanel>
+                                                </CheckBox>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -294,6 +423,9 @@
             </Border>
         </controls:ModalOverlay.ModalContent>
     </controls:ModalOverlay>
+
+    <!-- Opened from the Sales Tax section, so it draws on top of this modal. -->
+    <modals:TaxRegistrationModal DataContext="{Binding RegistrationModal}" />
 
     <!-- Currency Loading Modal (progress bar + cancel) -->
     <modals:CurrencyLoadingModal />

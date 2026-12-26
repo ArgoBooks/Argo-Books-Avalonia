@@ -1,0 +1,120 @@
+{
+  "state": "RI",
+  "name": "Rhode Island",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "withholdingAgency": { "id": "state:RI", "name": "Rhode Island Division of Taxation" },
+  "unemploymentAgency": { "id": "sui:RI", "name": "Rhode Island Department of Labor and Training" },
+  "newHire": { "url": "https://www.re-newhire.com", "days": 14 },
+  "deposits": [
+    { "frequency": "Quarterly", "due": { "rule": "lastDayOfMonthAfterQuarter" } },
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 20, "quarterEndWithReturn": true } },
+    { "frequency": "Weekly", "due": { "rule": "daysAfterPayDate", "days": 2 } }
+  ],
+  "unemployment": {
+    "wageBase": 30800,
+    "newEmployerRate": 0.01,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [
+    {
+      "code": "TDI",
+      "name": "Rhode Island Temporary Disability Insurance",
+      "agency": { "id": "sui:RI", "name": "Rhode Island Department of Labor and Training" },
+      "employeeRate": 0.011,
+      "employerRate": 0,
+      "wageBase": 100000
+    },
+    {
+      "code": "JDF",
+      "name": "Rhode Island Job Development Fund",
+      "agency": { "id": "sui:RI", "name": "Rhode Island Department of Labor and Training" },
+      "employeeRate": 0,
+      "employerRate": 0.0021,
+      "wageBase": 30800
+    }
+  ],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "supplementalRate": 0.0599,
+    "maxAllowances": 10,
+    "periods": {
+      "52": { "exemption": 19.23, "exemptionEndsOver": 5592.31, "brackets": [{ "over": 0, "base": 0, "rate": 0.0375 }, { "over": 1578, "base": 59.18, "rate": 0.0475 }, { "over": 3586, "base": 154.56, "rate": 0.0599 }] },
+      "26": { "exemption": 38.46, "exemptionEndsOver": 11184.62, "brackets": [{ "over": 0, "base": 0, "rate": 0.0375 }, { "over": 3156, "base": 118.35, "rate": 0.0475 }, { "over": 7171, "base": 309.06, "rate": 0.0599 }] },
+      "24": { "exemption": 41.67, "exemptionEndsOver": 12116.67, "brackets": [{ "over": 0, "base": 0, "rate": 0.0375 }, { "over": 3419, "base": 128.21, "rate": 0.0475 }, { "over": 7769, "base": 334.84, "rate": 0.0599 }] },
+      "12": { "exemption": 83.33, "exemptionEndsOver": 24233.33, "brackets": [{ "over": 0, "base": 0, "rate": 0.0375 }, { "over": 6838, "base": 256.43, "rate": 0.0475 }, { "over": 15538, "base": 669.68, "rate": 0.0599 }] },
+      "4": { "exemption": 250, "exemptionEndsOver": 72700, "brackets": [{ "over": 0, "base": 0, "rate": 0.0375 }, { "over": 20513, "base": 769.24, "rate": 0.0475 }, { "over": 46613, "base": 2008.99, "rate": 0.0599 }] },
+      "2": { "exemption": 500, "exemptionEndsOver": 145400, "brackets": [{ "over": 0, "base": 0, "rate": 0.0375 }, { "over": 41025, "base": 1538.44, "rate": 0.0475 }, { "over": 93225, "base": 4017.94, "rate": 0.0599 }] },
+      "1": { "exemption": 1000, "exemptionEndsOver": 290800, "brackets": [{ "over": 0, "base": 0, "rate": 0.0375 }, { "over": 82050, "base": 3076.88, "rate": 0.0475 }, { "over": 186450, "base": 8035.88, "rate": 0.0599 }] }
+    }
+  },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 11200,
+    "standardDeductionPhaseout": {
+      "from": 257275,
+      "to": 294525,
+      "minimum": 0
+    },
+    "personalExemption": 5250,
+    "personalExemptionPhaseout": {
+      "from": 257275,
+      "to": 294525,
+      "minimum": 0
+    },
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0375
+      },
+      {
+        "over": 82050,
+        "rate": 0.0475
+      },
+      {
+        "over": 186450,
+        "rate": 0.0599
+      }
+    ],
+    "sources": [
+      {
+        "title": "Rhode Island Division of Taxation ADV 2025-22, Inflation Adjustments for tax year 2026 (single standard deduction $11,200, exemption $5,250, phase-out range $261,000 to $290,800 in $7,450 increments, brackets 3.75% to $82,050, 4.75% to $186,450, 5.99% above)",
+        "edition": "November 3, 2025",
+        "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-11/ADV_2025_22_Inflation_Adjustments.pdf"
+      },
+      {
+        "title": "2026 RI-1040R Instructions (same 2026 amounts)",
+        "edition": "11/2026",
+        "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-11/2026%201040R%20Instructions_112026_b.pdf"
+      },
+      {
+        "title": "2025 Tax Rate and Worksheets (standard deduction and exemption worksheets: excess AGI over the threshold divided by the increment, rounded up, each step removing 20%, nothing left above the top of the range)",
+        "edition": "2026-01",
+        "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-01/2025%20Tax%20Rate%20and%20Worksheets.pdf"
+      },
+      {
+        "title": "2026 Employer's Income Tax Withholding Tables (annual brackets $82,050 / $186,450 and no exemption above $290,800, used to confirm)",
+        "edition": "2025-11-04",
+        "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-12/2026%20Withholding%20Tax%20Booklet.pdf"
+      }
+    ]
+  },
+  "sources": [
+    { "title": "Rhode Island Division of Taxation, 2026 Employer's Income Tax Withholding Tables (percentage method, supplemental wages, deposits)", "edition": "2025-11-04", "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-12/2026%20Withholding%20Tax%20Booklet.pdf" },
+    { "title": "Rhode Island Division of Taxation, Form RI W-4 Employee's Withholding Allowance Certificate", "edition": "2026", "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-01/RI%20W-4%202026.pdf" },
+    { "title": "Rhode Island Department of Labor and Training, 2026 UI and TDI Quick Reference", "edition": "2026-01-01", "url": "https://dlt.ri.gov/employers/employer-tax-unit" },
+    { "title": "Rhode Island Department of Labor and Training, 2026 Tax Rates for Unemployment Insurance and Temporary Disability Insurance", "edition": "2025-12-18", "url": "https://dlt.ri.gov/press-releases/2026-tax-rates-unemployment-insurance-and-temporary-disability-insurance" },
+    { "title": "Rhode Island Department of Labor and Training, Employer Tax Unit (wage bases, new employer rate, Job Development Fund and TDI rates)", "edition": "2026", "url": "https://dlt.ri.gov/employers/employer-tax-unit" },
+    { "title": "Rhode Island Department of Labor and Training, Frequently Asked Employer Tax Questions (quarterly due dates)", "edition": "2026", "url": "https://dlt.ri.gov/employers/employer-tax-unit/frequently-asked-employer-tax-questions?language=en" },
+    { "title": "Rhode Island Department of Labor and Training, Quarterly Tax and Wage Report TX-17", "edition": "Rev. 1/26", "url": "https://dlt.ri.gov/employers/employer-tax-unit" },
+    { "title": "Rhode Island Office of Child Support Services, New Hire Reporting (14 days)", "edition": "2026", "url": "https://ocss.ri.gov/employer-info/new-hire-reporting" },
+    { "title": "US Department of Labor, Significant Provisions of State Unemployment Insurance Laws (Rhode Island wage base $30,800 and new employer rate 1.00%)", "edition": "2026-07", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" }
+  ]
+}

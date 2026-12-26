@@ -1,0 +1,131 @@
+{
+  "formatVersion": 1,
+  "country": "CO",
+  "name": "Colombia",
+  "revision": 2,
+  "currency": "COP",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "co-dian",
+      "name": "DIAN",
+      "currency": "COP",
+      "frequencies": [ "TwoMonthly", "FourMonthly" ],
+      "defaultFrequency": "FourMonthly",
+      "due": [
+        {
+          "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 9,
+          "exceptions": [
+            { "periodEndMonth": 2, "months": 3, "day": 12, "filingMethods": [ "simple" ] },
+            { "periodEndMonth": 4, "months": 2, "day": 10, "filingMethods": [ "simple" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 9 },
+            { "periodEndMonth": 4, "months": 1, "day": 12 },
+            { "periodEndMonth": 6, "months": 1, "day": 12 },
+            { "periodEndMonth": 8, "months": 1, "day": 9 },
+            { "periodEndMonth": 10, "months": 1, "day": 10 },
+            { "periodEndMonth": 12, "months": 1, "day": 12 }
+          ]
+        },
+        {
+          "frequency": "FourMonthly", "rule": "dayOfMonth", "months": 1, "day": 9,
+          "exceptions": [
+            { "periodEndMonth": 4, "months": 1, "day": 12 },
+            { "periodEndMonth": 8, "months": 1, "day": 9 },
+            { "periodEndMonth": 12, "months": 1, "day": 12 }
+          ]
+        }
+      ],
+      "filingMethods": [ "regular", "simple" ]
+    },
+    {
+      "id": "co-dian-inc",
+      "name": "DIAN (national consumption tax)",
+      "currency": "COP",
+      "frequencies": [ "TwoMonthly" ],
+      "defaultFrequency": "TwoMonthly",
+      "due": [
+        {
+          "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 9,
+          "exceptions": [
+            { "periodEndMonth": 2, "months": 1, "day": 9 },
+            { "periodEndMonth": 4, "months": 1, "day": 12 },
+            { "periodEndMonth": 6, "months": 1, "day": 12 },
+            { "periodEndMonth": 8, "months": 1, "day": 9 },
+            { "periodEndMonth": 10, "months": 1, "day": 10 },
+            { "periodEndMonth": 12, "months": 1, "day": 12 }
+          ]
+        }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "co-iva", "name": "IVA", "agencyId": "co-dian", "rates": [ { "from": "2017-01-01", "percent": 19 } ], "aliases": [ "Impuesto sobre las ventas", "VAT" ] },
+    { "id": "co-iva-5", "name": "IVA (5%)", "agencyId": "co-dian", "rates": [ { "from": "2013-01-01", "percent": 5 } ], "aliases": [ "IVA" ] },
+    {
+      "id": "co-inc", "name": "National consumption tax", "agencyId": "co-dian-inc",
+      "rates": [
+        { "from": "2013-01-01", "percent": 8 },
+        { "from": "2020-05-21", "percent": 0 },
+        { "from": "2022-01-01", "percent": 8 }
+      ],
+      "claimableShare": 0,
+      "aliases": [ "INC", "Impuesto nacional al consumo", "Impoconsumo" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "IVA {rate}", "treatment": "Standard", "parts": [ { "partId": "co-iva" } ], "isDefault": true },
+    { "id": "reduced", "name": "IVA {rate} (art. 468-1 and 468-3 goods and services)", "treatment": "Reduced", "parts": [ { "partId": "co-iva-5" } ] },
+    { "id": "exempt", "name": "Exempt with refund (exento, art. 477)", "treatment": "ZeroRated" },
+    { "id": "books", "name": "Exempt books and magazines", "treatment": "ZeroRated", "productKind": "books" },
+    { "id": "newspapers", "name": "Exempt newspapers and periodicals", "treatment": "ZeroRated", "productKind": "newspapers" },
+    { "id": "export", "name": "Export, exempt (art. 481)", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "excluded", "name": "Excluded from IVA (excluido)", "treatment": "Exempt" },
+    { "id": "medicine", "name": "Excluded medicines", "treatment": "Exempt", "productKind": "medicine" },
+    { "id": "healthcare", "name": "Excluded health services", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "education", "name": "Excluded education", "treatment": "Exempt", "productKind": "education" },
+    { "id": "residential-rent", "name": "Excluded residential rent", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "restaurant-inc", "name": "Consumption tax {rate} (restaurants and bars)", "treatment": "Standard", "parts": [ { "partId": "co-inc" } ], "productKind": "restaurantMeals", "forPurchases": false },
+    { "id": "meals", "name": "Consumption tax {rate} (restaurant meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "co-inc", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "capital", "name": "IVA {rate} (fixed assets, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "co-iva", "claimableShare": 0 } ], "purchaseKind": "capital", "forSales": false },
+    { "id": "reverse-charge-purchase", "name": "IVA {rate} (services from abroad, withheld)", "treatment": "ReverseCharge", "parts": [ { "partId": "co-iva" } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "importedServicesCode": "reverse-charge-purchase",
+    "exceptions": []
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "owed",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular", "kind": "Regular", "isDefault": true },
+    { "id": "simple", "name": "SIMPLE regime (IVA paid with each two-monthly SIMPLE advance, one yearly IVA return in February)", "kind": "Regular" }
+  ],
+  "thresholds": [
+    { "agencyId": "co-dian", "amount": 183309000, "currency": "COP", "basis": "calendarYear", "text": "Colombia asks individuals to register for IVA once income from the activity reaches 3,500 UVT (COP 183,309,000.00 at the 2026 UVT) in the previous or current year, while companies register from their first taxed sale, and the due dates shown are for a NIT ending in 1, as later final NIT digits are due a few business days later." },
+    { "agencyId": "co-dian-inc", "amount": 183309000, "currency": "COP", "basis": "calendarYear", "text": "Colombia asks individual restaurant and bar owners to register for the national consumption tax once the previous year's income reaches 3,500 UVT (COP 183,309,000.00 at the 2026 UVT), and the due dates shown are for a NIT ending in 1, as later final NIT digits are due a few business days later." }
+  ],
+  "sources": [
+    { "title": "Estatuto Tributario (arts. 420, 424, 429, 437, 437-1, 437-2, 468, 468-1, 468-3, 476, 477, 478, 481, 485, 488, 491, 512-1, 512-9, 512-13, 600)", "edition": "DIAN normograma, read 2026-12-22", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/estatuto_tributario.htm", "file": "estatuto_tributario.htm" },
+    { "title": "Decreto 2229 de 2023 (DUR 1625 de 2016 arts. 1.6.1.13.2.30 to 1.6.1.13.2.32, 1.6.1.13.2.51 and 1.6.1.13.2.52)", "edition": "2024 and each following year", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/decreto_2229_2023.htm", "file": "decreto_2229_2023.htm" },
+    { "title": "DIAN: Calendario Tributario 2026", "edition": "2026", "url": "https://www.dian.gov.co/Calendarios/Calendario_Tributario_2026.pdf", "file": "dian-calendario-2026.pdf" },
+    { "title": "DIAN: Vencimientos tributarios enero de 2027", "edition": "January 2027", "url": "https://www.dian.gov.co/Paginas/Vencimientos-tributarios-enero-2027.aspx", "file": "dian-vencimientos-enero-2027.html" },
+    { "title": "Ley 51 de 1983 (public holidays), art. 1", "edition": "6 December 1983", "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=4954", "file": "ley_51_1983_funcionpublica.html" },
+    { "title": "DIAN Resolución 000238 de 2025 (UVT 2026: COP 52,374)", "edition": "15 December 2025", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/resolucion_dian_0238_2025.htm", "file": "resolucion_dian_0238_2025.htm" },
+    { "title": "Ley 1480 de 2011 (Estatuto del Consumidor), art. 26", "edition": "DIAN normograma, read 2026-12-22", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/ley_1480_2011.htm", "file": "ley_1480_2011.htm" },
+    { "title": "DIAN Oficio 1239 de 2020 (IVA withheld on services from abroad is claimable)", "edition": "2020", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/oficio_dian_1239_2020.htm", "file": "oficio_dian_1239_2020.htm" },
+    { "title": "DIAN Oficio 1218 de 2026 (100% withholding on services from abroad)", "edition": "2026", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/oficio_dian_1218_2026.htm", "file": "oficio_dian_1218_2026.htm" },
+    { "title": "Ley 1819 de 2016, arts. 184 and 376", "edition": "Diario Oficial 50.101, 29 December 2016", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/ley_1819_2016.htm", "file": "ley_1819_2016.htm" },
+    { "title": "Ley 1607 de 2012, arts. 71 and 79", "edition": "Diario Oficial 48.655, 26 December 2012", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/ley_1607_2012.htm", "file": "ley_1607_2012.htm" },
+    { "title": "Ley 2068 de 2020, arts. 47 and 55", "edition": "Diario Oficial 51.544, 31 December 2020", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/ley_2068_2020.htm", "file": "ley_2068_2020.htm" },
+    { "title": "Decreto Legislativo 682 de 2020, arts. 9 and 12", "edition": "Diario Oficial 51.321, 21 May 2020", "url": "https://normograma.dian.gov.co/dian/compilacion/docs/decreto_0682_2020.htm", "file": "decreto_0682_2020.htm" }
+  ]
+}

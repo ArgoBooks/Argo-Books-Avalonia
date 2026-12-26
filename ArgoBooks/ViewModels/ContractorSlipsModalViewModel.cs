@@ -407,7 +407,9 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
     #region Rows
 
     private bool NeedsSlip(decimal amount) =>
-        IsUnitedStates ? Form1099NecService.NeedsForm(amount) : T4AService.NeedsSlip(amount);
+        IsUnitedStates ? Form1099NecService.NeedsForm(amount, SlipYear) : T4AService.NeedsSlip(amount);
+
+    private int SlipYear => SelectedYear ?? DateTime.Today.Year;
 
     /// <summary>Canadian slips are in Canadian dollars and US forms in US dollars, whatever currency the books are shown in.</summary>
     private string Money(decimal amount) => CurrencyInfo.GetByCode(IsUnitedStates ? "USD" : "CAD").Format(amount);
@@ -490,7 +492,7 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
         row.UseWorkedText = "Use {0}".TranslateFormat(Money(worked));
         row.UnderThreshold = NeedsSlip(amount)
             ? string.Empty
-            : IsUnitedStates ? "under $2,000".Translate() : "$500 or less".Translate();
+            : IsUnitedStates ? "under {0}".TranslateFormat(CurrencyInfo.GetByCode("USD").Format(Form1099NecService.Threshold(SlipYear))) : "$500 or less".Translate();
         row.Pending = pending switch
         {
             0 => string.Empty,

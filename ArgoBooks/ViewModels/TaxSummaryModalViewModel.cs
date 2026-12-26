@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.TaxReturn;
@@ -29,7 +30,47 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
     private bool _isOpen;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsT2125Intro), nameof(ShowsScheduleCIntro))]
     private bool _isT2125 = true;
+
+    /// <summary>Set when the business files a return the summary doesn't cover, in place of the form's figures.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasForm), nameof(ShowsT2125Intro), nameof(ShowsScheduleCIntro))]
+    private string? _otherReturnText;
+
+    /// <summary>A line about who the form is for, such as a partner's share, when the business type calls for one.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFormNote))]
+    private string? _formNote;
+
+    public bool HasForm => OtherReturnText == null;
+
+    public bool HasFormNote => !string.IsNullOrEmpty(FormNote);
+
+    public bool ShowsT2125Intro => HasForm && IsT2125;
+
+    public bool ShowsScheduleCIntro => HasForm && !IsT2125;
+
+    public static string OtherReturnNote(OtherTaxReturn? other) => other switch
+    {
+        OtherTaxReturn.CanadianCorporation => "Corporations report their income on a corporate tax return (T2), which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.CanadianCoOperative => "Co-operatives report their income on a corporate tax return (T2), which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.CanadianNonProfit => "Non-profits file a T1044 information return, or a T3010 if they are a registered charity. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.UsPartnership => "Partnerships report their income on Form 1065, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.UsSCorporation => "S corporations report their income on Form 1120-S, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.UsCCorporation => "C corporations report their income on Form 1120, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.UsNonProfit => "Non-profits report to the IRS on Form 990, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        _ => string.Empty
+    };
+
+    public static string? FormNoteFor(TaxForm form, string? businessType) => form switch
+    {
+        TaxForm.T2125 when BusinessTypes.Is(businessType, CompanyInfo.Partnership) =>
+            "Each partner reports their share of the profit on their own T2125.".Translate(),
+        TaxForm.ScheduleC when BusinessTypes.Is(businessType, CompanyInfo.Llc) =>
+            "This is for an LLC with one owner. An LLC with several owners files Form 1065 instead.".Translate(),
+        _ => null
+    };
 
     /// <summary>Nullable because the year list pushes null back while it is being refilled.</summary>
     [ObservableProperty]
@@ -224,13 +265,25 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
 
     #region Opening and closing
 
-    /// <summary>Opens the window on the newest tax year that has ended.</summary>
+    /// <summary>Opens the window on the newest tax year that has ended, or on a note naming the return a business that doesn't file the form uses.</summary>
     public void Open()
     {
-        if (App.CompanyManager?.CompanyData is not { } data || TaxSummaryService.FormFor(data) is not { } form)
+        if (App.CompanyManager?.CompanyData is not { } data || !TaxSummaryService.HasSummary(data))
             return;
 
+        if (TaxSummaryService.FormFor(data) is not { } form)
+        {
+            _form = null;
+            OtherReturnText = OtherReturnNote(TaxSummaryService.OtherReturnFor(data));
+            FormNote = null;
+            Refresh();
+            IsOpen = true;
+            return;
+        }
+
         _form = form;
+        OtherReturnText = null;
+        FormNote = FormNoteFor(form, data.Settings.Company.BusinessType);
         IsT2125 = form == TaxForm.T2125;
         string formCurrency = IsT2125 ? "CAD" : "USD";
         string booksCurrency = data.Settings.Localization.Currency;
@@ -255,14 +308,14 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
 
         if (AvailableYears.Count == 0)
         {
-            AvailableYears.Add(DateTime.Today.Year);
+            AvailableYears.Add(TaxSummaryService.CurrentYear(data));
         }
 
         _stateOnOpen = StoredState(data);
 
         // Reselect before lifting the guard, so the refill produces one rebuild here rather than one from the setter as well.
         SelectedYear = null;
-        SelectedYear = AvailableYears.FirstOrDefault(y => y < DateTime.Today.Year, AvailableYears[0]);
+        SelectedYear = AvailableYears.FirstOrDefault(y => y < TaxSummaryService.CurrentYear(data), AvailableYears[0]);
         _refillingYears = false;
 
         if (App.PendingConversionService is { } conversions)

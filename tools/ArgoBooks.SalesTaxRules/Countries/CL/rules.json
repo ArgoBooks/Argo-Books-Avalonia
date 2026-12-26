@@ -1,0 +1,90 @@
+{
+  "formatVersion": 1,
+  "country": "CL",
+  "name": "Chile",
+  "revision": 2,
+  "currency": "CLP",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "cl-sii",
+      "name": "Servicio de Impuestos Internos (SII)",
+      "currency": "CLP",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20,
+          "exceptions": [
+            { "periodEndMonth": 1, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 28, "filingMethods": [ "no-movement" ] },
+            { "periodEndMonth": 1, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 2, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 3, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 4, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 5, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 6, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 7, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 8, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 9, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 10, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 11, "months": 1, "day": 12, "filingMethods": [ "in-person" ] },
+            { "periodEndMonth": 12, "months": 1, "day": 12, "filingMethods": [ "in-person" ] }
+          ]
+        }
+      ],
+      "filingMethods": [ "regular", "no-movement", "in-person" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "cl-iva",
+      "name": "IVA",
+      "agencyId": "cl-sii",
+      "rates": [ { "from": "2003-10-01", "percent": 19 } ],
+      "aliases": [ "IVA", "VAT" ]
+    }
+  ],
+  "codes": [
+    { "id": "standard", "name": "IVA {rate}", "treatment": "Standard", "parts": [ { "partId": "cl-iva" } ], "isDefault": true },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "vehicles", "name": "IVA {rate} (vehicles, no credit)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cl-iva", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "fuel", "name": "IVA {rate} (fuel, no credit)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cl-iva", "claimableShare": 0 } ], "purchaseKind": "fuel", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "owed",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Online filing and payment", "kind": "Regular", "isDefault": true },
+    { "id": "no-movement", "name": "Return with no movement", "kind": "Regular" },
+    { "id": "in-person", "name": "Paid at a collecting institution", "kind": "Regular" }
+  ],
+  "thresholds": [],
+  "sources": [
+    { "title": "Decreto Ley 825 (IVA law), articles 14, 23 and 64", "edition": "Última versión, read 2026-12-22", "url": "https://www.bcn.cl/leychile/navegar?idNorma=6369", "file": "bcn-leychile-dl-825-art-14-23-64.txt" },
+    { "title": "SII: Declarar IVA, Formulario 29 deadlines", "edition": "read 2026-12-22", "url": "https://www.sii.cl/destacados/iva/iva_vende.html", "file": "sii-iva-vende-f29-plazos.txt" },
+    { "title": "SII: IVA on remote services and goods sold by sellers abroad (Ley 21.210 and Ley 21.713)", "edition": "read 2026-12-25", "url": "https://www.sii.cl/vat/faq1_esp.html", "file": "CL/sii-faq-iva-servicios-digitales.txt" },
+    { "title": "Decreto Ley 825, article 11 e) (the beneficiary pays IVA on a service from a provider abroad)", "edition": "SII text updated to Ley 21.045", "url": "https://www.sii.cl/normativa_legislacion/dl825.pdf", "file": "CL/sii-dl825.pdf" }
+  ]
+}

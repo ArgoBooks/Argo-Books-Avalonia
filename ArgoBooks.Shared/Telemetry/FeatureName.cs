@@ -135,6 +135,11 @@ public enum FeatureName
     ContractorSlipsFiled,
     TaxSummaryDownloaded,
 
+    // US year end: W-2s made, the SSA's EFW2 file built, and a quarterly or annual form marked filed with its kind in the context.
+    W2sGenerated,
+    Efw2FileGenerated,
+    UsFormMarkedFiled,
+
     // The dashboard editor
     DashboardCustomized,
     DashboardReset,

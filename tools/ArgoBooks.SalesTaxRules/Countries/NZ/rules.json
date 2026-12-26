@@ -1,0 +1,78 @@
+{
+  "formatVersion": 1,
+  "country": "NZ",
+  "name": "New Zealand",
+  "revision": 2,
+  "currency": "NZD",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "nz-ird",
+      "name": "Inland Revenue",
+      "currency": "NZD",
+      "frequencies": [ "Monthly", "TwoMonthly", "HalfYearly" ],
+      "defaultFrequency": "TwoMonthly",
+      "defaultYearStartMonth": 4,
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 28, "exceptions": [ { "periodEndMonth": 11, "months": 2, "day": 15 }, { "periodEndMonth": 3, "months": 2, "day": 7 } ] },
+        { "frequency": "TwoMonthly", "rule": "dayOfMonth", "months": 1, "day": 28, "exceptions": [ { "periodEndMonth": 11, "months": 2, "day": 15 }, { "periodEndMonth": 3, "months": 2, "day": 7 } ] },
+        { "frequency": "HalfYearly", "rule": "dayOfMonth", "months": 1, "day": 28, "exceptions": [ { "periodEndMonth": 11, "months": 2, "day": 15 }, { "periodEndMonth": 3, "months": 2, "day": 7 } ] }
+      ],
+      "filingMethods": [ "regular" ],
+      "weekend": "after"
+    }
+  ],
+  "parts": [
+    {
+      "id": "nz-gst",
+      "name": "GST",
+      "agencyId": "nz-ird",
+      "rates": [ { "from": "2010-10-01", "percent": 15 } ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "gst", "name": "GST {rate}", "treatment": "Standard", "parts": [ { "partId": "nz-gst" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "financial-services", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "residential-rent", "name": "Exempt residential rent", "treatment": "Exempt", "productKind": "residentialRent" },
+    { "id": "entertainment-gst", "name": "GST {rate} (entertainment, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "nz-gst", "claimableShare": 0.5 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "reverse-charge-purchase", "name": "Imported services, reverse charge GST {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "nz-gst" } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "owed",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true }
+  ],
+  "thresholds": [
+    { "agencyId": "nz-ird", "amount": 60000, "currency": "NZD", "basis": "previous12Months", "text": "Inland Revenue asks sellers to register for GST once sales pass NZ$60,000 in the last 12 months or are expected to in the next 12, and overseas sellers count their sales to New Zealand customers." }
+  ],
+  "sources": [
+    { "title": "Inland Revenue: when to pay (a due date on a weekend or public holiday moves to the next working day)", "edition": "Read 2026-12-25", "url": "https://www.ird.govt.nz/managing-my-tax/make-a-payment/when-to-pay", "file": "NZ/ird-when-to-pay.html" },
+    { "title": "GST guide, Working with GST (IR375)", "edition": "March 2026", "url": "https://www.ird.govt.nz/-/media/project/ir/home/documents/forms-and-guides/ir300---ir399/ir375/ir375.pdf?modified=20260331214047", "file": "ir375-2026-03.pdf" },
+    { "title": "What GST is", "edition": "Last updated 01 Apr 2026", "url": "https://www.ird.govt.nz/gst/what-gst-is", "file": "gst_what-gst-is.html" },
+    { "title": "Registering for GST", "edition": "Last updated 13 Feb 2025", "url": "https://www.ird.govt.nz/gst/registering-for-gst", "file": "gst_registering-for-gst.html" },
+    { "title": "Filing and paying GST and refunds", "edition": "Last updated 13 May 2024", "url": "https://www.ird.govt.nz/gst/filing-and-paying-gst-and-refunds", "file": "gst_filing-and-paying-gst-and-refunds.html" },
+    { "title": "Changing your GST filing frequency", "edition": "Last updated 31 Mar 2025", "url": "https://www.ird.govt.nz/gst/changing-your-filing-frequency-or-accounting-basis/changing-your-gst-filing-frequency", "file": "gst_changing-your-filing-frequency-or-accounting-basis_changing-your-gst-filing-frequency.html" },
+    { "title": "Special supplies", "edition": "Last updated 01 Apr 2026", "url": "https://www.ird.govt.nz/gst/charging-gst/special-supplies", "file": "gst_charging-gst_special-supplies.html" },
+    { "title": "Zero-rated supplies", "edition": "Last updated 22 Jun 2026", "url": "https://www.ird.govt.nz/gst/charging-gst/zero-rated-supplies", "file": "gst_charging-gst_zero-rated-supplies.html" },
+    { "title": "Exempt supplies", "edition": "Last updated 01 Apr 2026", "url": "https://www.ird.govt.nz/gst/charging-gst/exempt-supplies", "file": "gst_charging-gst_exempt-supplies.html" },
+    { "title": "Supplying remote services into New Zealand", "edition": "Last updated 12 Sep 2026", "url": "https://www.ird.govt.nz/gst/gst-for-overseas-businesses/supplying-remote-services-into-new-zealand", "file": "gst_gst-for-overseas-businesses_supplying-remote-services-into-new-zealand.html" },
+    { "title": "Supplying low value imported goods", "edition": "Last updated 28 Nov 2023", "url": "https://www.ird.govt.nz/gst/gst-for-overseas-businesses/gst-on-low-value-imported-goods", "file": "gst_low-value-imported-goods.html" },
+    { "title": "GST rate increase (Taxation (Budget Measures) Act 2010)", "edition": "2010", "url": "https://www.taxtechnical.ird.govt.nz/new-legislation/act-articles/taxation-budget-measures-act-2010/gst-rate-increase", "file": "gst-rate-increase.html" },
+    { "title": "The Fair Trading Act: Pricing fact sheet", "edition": "June 2017", "url": "https://www.comcom.govt.nz/__data/assets/pdf_file/0026/90746/Pricing-Fact-sheet-June-2017.pdf", "file": "comcom-pricing-fact-sheet-2017-06.pdf" }
+  ]
+}

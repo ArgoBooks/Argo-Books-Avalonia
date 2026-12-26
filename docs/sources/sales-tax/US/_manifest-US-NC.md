@@ -1,0 +1,6 @@
+# US NC sources (read 2026-12-22)
+- NC-rates.html | NCDOR: Sales and Use Tax Rates (Current rates effective July 1, 2026; read 2026-12-21) | https://www.ncdor.gov/taxes-forms/sales-and-use-tax/sales-and-use-tax-rates
+- NC-faq.html | NCDOR: Sales and Use Tax Frequently Asked Questions (Read 2026-12-21) | https://www.ncdor.gov/taxes-forms/sales-and-use-tax/sales-and-use-tax-frequently-asked-questions
+- NC-remote-sales-faq.html | NCDOR: Frequently Asked Questions, Remote Sales (Read 2026-12-21) | https://www.ncdor.gov/taxes-forms/sales-and-use-tax/other-sales-and-use-tax-resources/remote-sales/frequently-asked-questions-remote-sales
+- NC-food.html (text copy NC-food.txt) | NCDOR: Food, Non-Qualifying Food, and Prepaid Meal Plans (2.00% local rate on qualifying food; state, transit and other local rates do not apply) (Read 2026-12-25) | https://www.ncdor.gov/taxes-forms/sales-and-use-tax/food-non-qualifying-food-and-prepaid-meal-plans
+- NC-instructions-form-E-500.html (text copy NC-instructions-form-E-500.txt) | NCDOR: Instructions for Form E-500, Sales and Use Tax Return (exempt prescription drugs; 2% food rate line) (Read 2026-12-25) | https://www.ncdor.gov/taxes-forms/sales-and-use-tax/sales-and-use-tax-forms-and-certificates/tax-return-forms-schedules/instructions-form-e-500-sales-and-use-tax-return

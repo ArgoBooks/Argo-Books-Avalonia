@@ -1,0 +1,86 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
+              x:Class="ArgoBooks.Mobile.UI.Features.Insights.ReceivablesPage"
+              x:DataType="local:ReceivablesViewModel" RefreshCommand="{Binding RefreshCommand}"
+              Title="Who owes you">
+  <StackPanel Margin="16,4,16,0" Spacing="12">
+    <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
+              Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
+                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+    <m:EmptyState Icon="{x:Static m:Icons.RequestQuote}" Title="Nobody owes you money"
+                  Message="Invoices waiting to be paid show up here, grouped by how late they are."
+                  ActionText="New invoice" Command="{Binding NewInvoiceCommand}" Margin="0,64,0,0" IsVisible="{Binding ShowEmpty}" />
+
+    <StackPanel Spacing="12" IsVisible="{Binding HasOwed}">
+      <m:Banner Text="{Binding Note}" Kind="Info" Icon="{x:Static m:Icons.InfoOutline}"
+                IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <Border Classes="card">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="callout medium secondary" Text="Owed to you" />
+          <m:MoneyText Classes="display" Amount="{Binding Outstanding}" Format="Headline" />
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+            <TextBlock Classes="callout secondary" Text="{Binding CountText}" VerticalAlignment="Center" />
+            <m:StatusPill Text="{Binding OverdueText}" Kind="Critical" Icon="{x:Static m:Icons.WarningOutline}" VerticalAlignment="Center"
+                          IsVisible="{Binding OverdueText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="title3" Text="By age" />
+          <ItemsControl ItemsSource="{Binding Meters}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="14" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:AgingMeter">
+                <m:MeterRow Label="{Binding Label}" Amount="{Binding Amount}" Fraction="{Binding Fraction}" ShareText="{Binding ShareText}"
+                            PillText="{Binding PillText}" FillKey="{Binding FillKey}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <ItemsControl ItemsSource="{Binding Groups}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="4" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:AgingGroup">
+            <StackPanel>
+              <Grid ColumnDefinitions="*,Auto" Margin="4,12,4,8">
+                <TextBlock Classes="caption semibold secondary" Text="{Binding Title}" />
+                <m:MoneyText Grid.Column="1" Classes="caption semibold secondary" Amount="{Binding Amount}" />
+              </Grid>
+              <m:ListCard>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:ReceivableRow">
+                      <StackPanel>
+                        <Border Classes="row-divider" IsVisible="{Binding HasDivider}" />
+                        <m:ListRow Title="{Binding Customer}" Subtitle="{Binding Subtitle}" Amount="{Binding Amount}" ValueText="{Binding ValueText}"
+                                   PillText="{Binding PillText}" PillKind="Neutral"
+                                   Command="{Binding $parent[local:ReceivablesPage].((local:ReceivablesViewModel)DataContext).OpenInvoiceCommand}"
+                                   CommandParameter="{Binding}" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </m:ListCard>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </StackPanel>
+</m:DetailPage>

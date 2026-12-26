@@ -162,6 +162,38 @@ public class PayrollService(PayrollRateService? rateService = null)
             line.ProvincialTax = d.ProvincialTax;
             line.NetPay = d.NetPay;
         }
+
+        // The rate depends on the whole run's pay, so it is applied once every line's gross pay is known.
+        decimal hsfRate = rates.Quebec?.HealthServicesFund is { } hsf ? HealthServicesFundRate(data, run, hsf) : 0m;
+        foreach (PayRunLine line in run.Lines)
+        {
+            line.HsfEmployer = Payroll.CraFormat.IsQuebec(line.Province)
+                ? Math.Round(line.GrossPay * hsfRate, 2, MidpointRounding.AwayFromZero)
+                : 0m;
+        }
+    }
+
+    /// <summary>
+    /// The health services fund rate for a run (TP-1015.G-V sections 6.1 and 6.6): from the previous
+    /// year's total payroll once the company paid Quebec wages in each of the two years before, and
+    /// in its first two years from the payroll paid so far this year, including this run.
+    /// </summary>
+    public static decimal HealthServicesFundRate(CompanyData data, PayRun run, HealthServicesFundRates hsf)
+    {
+        int year = run.PayDate.Year;
+        List<PayRun> counted = data.PayRuns
+            .Where(r => r.Status != PayRunStatus.Draft || r.Id == run.Id)
+            .ToList();
+
+        bool PaidQuebecWagesIn(int y) => counted.Any(r => r.PayDate.Year == y && r.Lines.Any(l => Payroll.CraFormat.IsQuebec(l.Province) && l.GrossPay > 0));
+        decimal PayrollIn(IEnumerable<PayRun> runs) => runs.Sum(r => r.Lines.Sum(l => l.GrossPay));
+
+        decimal total = PaidQuebecWagesIn(year - 1) && PaidQuebecWagesIn(year - 2)
+            ? PayrollIn(counted.Where(r => r.PayDate.Year == year - 1))
+            : PayrollIn(counted.Where(r => r.PayDate.Year == year && r.PayDate <= run.PayDate));
+
+        bool primaryOrManufacturing = data.Settings.Company.Industry == Models.IndustryNames.Manufacturing;
+        return hsf.RateFor(total, primaryOrManufacturing);
     }
 
     /// <summary>
@@ -247,7 +279,43 @@ public class PayrollService(PayrollRateService? rateService = null)
             }
         }
 
+        if (data.Employees.FirstOrDefault(e => e.Id == employeeId) is { } employee
+            && employee.EarlierThisYear is { } earlier && earlier.Year == year)
+        {
+            ytd.GrossPay += earlier.GrossPay;
+            ytd.PensionableEarnings += earlier.PensionableEarnings;
+            ytd.InsurableEarnings += earlier.InsurableEarnings;
+            ytd.CppEmployee += earlier.Cpp;
+            ytd.Cpp2Employee += earlier.Cpp2;
+            ytd.EiEmployee += earlier.Ei;
+
+            // Earlier pay has no recorded province, so it is read at the rate of where the employee works.
+            if (Payroll.CraFormat.IsQuebec(employee.Province))
+                ytd.EiEmployeeQuebec += earlier.Ei;
+            ytd.QpipEmployee += earlier.Qpip;
+        }
+
         return ytd;
+    }
+
+    /// <summary>Whether the review asks for earlier pay: the employee could have been paid this year before the period, yet has no pay this year and no earlier amounts.</summary>
+    public bool NeedsEarlierPayReminder(CompanyData data, Employee employee, DateTime periodStart, DateTime payDate)
+    {
+        if (employee.StartDate is not { } start)
+            return false;
+
+        var firstDay = start.Date > new DateTime(payDate.Year, 1, 1) ? start.Date : new DateTime(payDate.Year, 1, 1);
+        if (firstDay >= periodStart.Date)
+            return false;
+
+        if (employee.EarlierThisYear is { } earlier && earlier.Year == payDate.Year && earlier.GrossPay != 0m)
+            return false;
+
+        // A voided run and its reversal paid nothing between them, so only a run that stands counts.
+        return !data.PayRuns.Any(r => r.Status == PayRunStatus.Approved
+                                      && string.IsNullOrEmpty(r.VoidsPayRunId)
+                                      && r.PayDate.Year == payDate.Year
+                                      && r.Lines.Any(l => l.EmployeeId == employee.Id));
     }
 
     /// <summary>
@@ -490,6 +558,13 @@ public class PayrollService(PayrollRateService? rateService = null)
             MileagePayback.EnsureMileageProduct(data);
         }
 
+        // Card tips are paid out with the wages but reported under their own category, so labour cost is not overstated.
+        if (run.TotalCardTips != 0)
+        {
+            PayrollBooks.EnsureTipsCategory(data);
+        }
+
+        string symbol = CurrencyInfo.GetSymbol(companyCurrency);
         foreach (PayRunLine line in run.Lines)
         {
             if (line.TotalPaid == 0)
@@ -497,10 +572,18 @@ public class PayrollService(PayrollRateService? rateService = null)
                 continue;
             }
 
+            List<string> included = [];
+            if (line.CardTips != 0)
+            {
+                included.Add($"{MoneyFormat.Format(line.CardTips, symbol, 2)} card tips");
+            }
+            if (line.Mileage != 0)
+            {
+                included.Add($"{MoneyFormat.Format(line.Mileage, symbol, 2)} mileage");
+            }
+
             string notes = $"Net pay for {run.PeriodStart:yyyy-MM-dd} to {run.PeriodEnd:yyyy-MM-dd} ({run.Id})";
-            notes += line.Mileage != 0
-                ? $", including {MoneyFormat.Format(line.Mileage, CurrencyInfo.GetSymbol(companyCurrency), 2)} mileage."
-                : ".";
+            notes += included.Count > 0 ? $", including {string.Join(" and ", included)}." : ".";
 
             // Mileage rides in the wages expense because the employee gets it in the same bank transfer.
             Expense expense = TransactionFactory.CreateExpense(data, new TransactionDraft(
@@ -570,6 +653,7 @@ public class PayrollService(PayrollRateService? rateService = null)
                 EiEmployer = -line.EiEmployer,
                 QpipEmployee = -line.QpipEmployee,
                 QpipEmployer = -line.QpipEmployer,
+                HsfEmployer = -line.HsfEmployer,
                 FederalTax = -line.FederalTax,
                 ProvincialTax = -line.ProvincialTax,
                 NetPay = -line.NetPay,

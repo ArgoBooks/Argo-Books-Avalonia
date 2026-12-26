@@ -1,0 +1,149 @@
+{
+  "agencies": [
+    {
+      "id": "us-al",
+      "name": "Alabama Department of Revenue",
+      "region": "AL",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "HalfYearly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "HalfYearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-al-state",
+      "name": "Alabama state sales tax",
+      "agencyId": "us-al",
+      "rates": [
+        {
+          "from": "2023-07-25",
+          "percent": 4
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-al-groceries",
+      "name": "Alabama state sales tax on food",
+      "agencyId": "us-al",
+      "rates": [
+        {
+          "from": "2023-09-01",
+          "percent": 3
+        },
+        {
+          "from": "2025-09-01",
+          "percent": 2
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "al",
+      "name": "Alabama {rate}",
+      "treatment": "Standard",
+      "region": "AL",
+      "parts": [
+        {
+          "partId": "us-al-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "al-groceries",
+      "name": "Alabama groceries {rate}",
+      "treatment": "Reduced",
+      "region": "AL",
+      "parts": [
+        {
+          "partId": "us-al-groceries"
+        }
+      ],
+      "productKind": "groceries",
+      "keepsLocalTax": true
+    },
+    {
+      "id": "al-medicine",
+      "name": "Alabama exempt medicine",
+      "treatment": "Exempt",
+      "region": "AL",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [],
+  "sources": [
+    {
+      "title": "Alabama Department of Revenue: Sales Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.revenue.alabama.gov/sales-use/sales-tax/",
+      "file": "US/AL/AL-sales-tax.html"
+    },
+    {
+      "title": "Alabama Department of Revenue: Notice, State Sales and Use Tax Rate Reduced on Food Beginning September 1, 2023",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.revenue.alabama.gov/notice-state-sales-and-use-tax-rate-reduced-on-food-beginning-september-1-2023/",
+      "file": "US/AL/AL-notice-food-2023-09-01.html"
+    },
+    {
+      "title": "Alabama Department of Revenue: Notice, State Sales and Use Tax Rate Reduced on Food Beginning September 1, 2025",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.revenue.alabama.gov/notice-state-sales-and-use-tax-rate-reduced-on-food-beginning-september-1-2025/",
+      "file": "US/AL/AL-notice-food-2025-09-01.html"
+    },
+    {
+      "title": "Alabama Department of Revenue: State Sales and Use Tax Rates",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.revenue.alabama.gov/sales-use/state-sales-use-tax-rates/",
+      "file": "US/AL/AL-state-rates.html"
+    },
+    {
+      "title": "Alabama Department of Revenue: Sales and Use Tax Rates",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.revenue.alabama.gov/sales-use/tax-rates/",
+      "file": "US/AL/AL-tax-rates.html"
+    },
+    {
+      "title": "Alabama Department of Revenue: Sales and Use Tax Rule 810-6-3-.47.01 Prescription Drugs",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.revenue.alabama.gov/wp-content/uploads/2021/12/810-6-3-.47.01.pdf",
+      "file": "US/AL/AL-rule-810-6-3-.47.01.pdf"
+    }
+  ]
+}

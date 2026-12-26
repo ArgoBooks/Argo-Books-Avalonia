@@ -32,6 +32,11 @@ public class Customer : BaseEntity, IAvatarOwner
     [JsonPropertyName("notes")]
     public string Notes { get; set; } = string.Empty;
 
+    /// <summary>The customer's VAT, GST or similar number, which marks it as a business for place-of-supply and reverse-charge rules.</summary>
+    [JsonPropertyName("taxNumber")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TaxNumber { get; set; }
+
     /// <summary>
     /// Free-form labels such as "Red Flag" or "2026". Their colours are kept once per company in
     /// <see cref="Models.CompanySettings.CustomerTagColors"/>.

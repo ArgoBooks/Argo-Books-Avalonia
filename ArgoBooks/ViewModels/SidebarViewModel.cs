@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Avalonia.Media.Imaging;
 using ArgoBooks.Controls;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -83,6 +84,10 @@ public partial class SidebarViewModel : ViewModelBase
     /// <summary>Premium or a running trial, for the features the trial unlocks.</summary>
     [ObservableProperty]
     private bool _hasTrialFeatures;
+
+    /// <summary>The plan the licence belongs to, Free without one.</summary>
+    [ObservableProperty]
+    private PlanTier _plan;
 
     #endregion
 

@@ -165,8 +165,7 @@
     <Popup x:Name="DropdownPopup"
            IsOpen="{Binding IsDropdownOpen, RelativeSource={RelativeSource AncestorType=controls:SearchableDropdown}, Mode=TwoWay}"
            PlacementTarget="{Binding #DropdownBorder}"
-           Placement="Bottom"
-           PlacementGravity="BottomLeft"
+           Placement="BottomEdgeAlignedLeft"
            IsLightDismissEnabled="True">
 
         <Border Background="{DynamicResource SurfaceBrush}"

@@ -299,7 +299,7 @@ public partial class AssetModalsViewModel : ViewModelBase
         _currency = expense.OriginalCurrency;
         ModalName = expense.Description;
         ModalPurchaseDate = new DateTimeOffset(expense.Date);
-        ModalCost = PurchaseTax.Cost(expense, PurchaseTax.RuleFor(data));
+        ModalCost = PurchaseTax.Cost(expense, PurchaseTax.RuleFor(data, capitalExpenseId: expense.Id));
         SourceExpenseText = "From expense {0}. The reports count this cost as depreciation instead of as an expense.".TranslateFormat(expense.Id);
         UseTypeRate();
         UpdatePreview();

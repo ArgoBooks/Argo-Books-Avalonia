@@ -1,0 +1,372 @@
+{
+  "formatVersion": 1,
+  "country": "MT",
+  "name": "Malta",
+  "memberOf": "EU",
+  "revision": 4,
+  "currency": "EUR",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-25",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "mt-cfr",
+      "name": "Commissioner for Revenue (VAT Department)",
+      "currency": "EUR",
+      "frequencies": [
+        "Quarterly"
+      ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 2,
+          "day": 15
+        }
+      ],
+      "filingMethods": [
+        "regular",
+        "small-enterprise"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "mt-vat-standard",
+      "name": "VAT",
+      "agencyId": "mt-cfr",
+      "rates": [
+        {
+          "from": "2022-01-01",
+          "percent": 18
+        }
+      ],
+      "aliases": [
+        "VAT"
+      ]
+    },
+    {
+      "id": "mt-vat-5",
+      "name": "VAT (5% rate)",
+      "agencyId": "mt-cfr",
+      "rates": [
+        {
+          "from": "2022-01-01",
+          "percent": 5
+        }
+      ],
+      "aliases": [
+        "VAT"
+      ]
+    },
+    {
+      "id": "mt-vat-7",
+      "name": "VAT (7% rate)",
+      "agencyId": "mt-cfr",
+      "rates": [
+        {
+          "from": "2022-01-01",
+          "percent": 7
+        }
+      ],
+      "aliases": [
+        "VAT"
+      ]
+    },
+    {
+      "id": "mt-vat-12",
+      "name": "VAT (12% rate)",
+      "agencyId": "mt-cfr",
+      "rates": [
+        {
+          "from": "2022-01-01",
+          "percent": 12
+        }
+      ],
+      "aliases": [
+        "VAT"
+      ]
+    }
+  ],
+  "codes": [
+    {
+      "id": "standard",
+      "name": "VAT {rate}",
+      "treatment": "Standard",
+      "parts": [
+        {
+          "partId": "mt-vat-standard"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "reduced-5",
+      "name": "VAT {rate} (reduced)",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "mt-vat-5"
+        }
+      ]
+    },
+    {
+      "id": "reduced-7",
+      "name": "VAT {rate} (reduced)",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "mt-vat-7"
+        }
+      ]
+    },
+    {
+      "id": "reduced-12",
+      "name": "VAT {rate} (reduced)",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "mt-vat-12"
+        }
+      ]
+    },
+    {
+      "id": "books",
+      "name": "VAT {rate} (books)",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "mt-vat-5"
+        }
+      ],
+      "productKind": "books"
+    },
+    {
+      "id": "newspapers",
+      "name": "VAT {rate} (newspapers)",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "mt-vat-5"
+        }
+      ],
+      "productKind": "newspapers"
+    },
+    {
+      "id": "accommodation",
+      "name": "VAT {rate} (accommodation)",
+      "treatment": "Reduced",
+      "parts": [
+        {
+          "partId": "mt-vat-7"
+        }
+      ],
+      "productKind": "accommodation"
+    },
+    {
+      "id": "groceries",
+      "name": "Zero-rated (food)",
+      "treatment": "ZeroRated",
+      "productKind": "groceries",
+      "invoiceNote": "Exempt with credit supply – Fifth Schedule, Part One, item 9, VAT Act (Cap. 406)"
+    },
+    {
+      "id": "medicine",
+      "name": "Zero-rated (pharmaceutical goods)",
+      "treatment": "ZeroRated",
+      "productKind": "medicine",
+      "invoiceNote": "Exempt with credit supply – Fifth Schedule, Part One, item 10, VAT Act (Cap. 406)"
+    },
+    {
+      "id": "financial",
+      "name": "Exempt (financial services)",
+      "treatment": "Exempt",
+      "productKind": "financialServices",
+      "invoiceNote": "Exempt without credit supply – Fifth Schedule, Part Two, item 3, VAT Act (Cap. 406)"
+    },
+    {
+      "id": "insurance",
+      "name": "Exempt (insurance)",
+      "treatment": "Exempt",
+      "productKind": "insurance",
+      "invoiceNote": "Exempt without credit supply – Fifth Schedule, Part Two, item 2, VAT Act (Cap. 406)"
+    },
+    {
+      "id": "education",
+      "name": "Exempt (education)",
+      "treatment": "Exempt",
+      "productKind": "education",
+      "invoiceNote": "Exempt without credit supply – Fifth Schedule, Part Two, item 12, VAT Act (Cap. 406)"
+    },
+    {
+      "id": "healthcare",
+      "name": "Exempt (health care)",
+      "treatment": "Exempt",
+      "productKind": "healthcare",
+      "invoiceNote": "Exempt without credit supply – Fifth Schedule, Part Two, item 11, VAT Act (Cap. 406)"
+    },
+    {
+      "id": "residential-rent",
+      "name": "Exempt (residential rent)",
+      "treatment": "Exempt",
+      "productKind": "residentialRent",
+      "invoiceNote": "Exempt without credit supply – Fifth Schedule, Part Two, item 1(1), VAT Act (Cap. 406)"
+    },
+    {
+      "id": "land",
+      "name": "Exempt (land and buildings)",
+      "treatment": "Exempt",
+      "productKind": "land",
+      "invoiceNote": "Exempt without credit supply – Fifth Schedule, Part Two, item 1(2), VAT Act (Cap. 406)"
+    },
+    {
+      "id": "zero",
+      "name": "Zero-rated",
+      "treatment": "ZeroRated",
+      "invoiceNote": "Exempt with credit supply – Fifth Schedule, Part One, VAT Act (Cap. 406)"
+    },
+    {
+      "id": "small-enterprise",
+      "name": "Small enterprise (Article 11), no VAT",
+      "treatment": "Exempt",
+      "forPurchases": false
+    },
+    {
+      "id": "exempt",
+      "name": "Exempt",
+      "treatment": "Exempt",
+      "invoiceNote": "Exempt without credit supply – Fifth Schedule, Part Two, VAT Act (Cap. 406)"
+    },
+    {
+      "id": "none",
+      "name": "No tax",
+      "treatment": "OutOfScope"
+    },
+    {
+      "id": "reverse-charge-purchase",
+      "name": "Reverse charge {rate}",
+      "treatment": "ReverseCharge",
+      "parts": [
+        {
+          "partId": "mt-vat-standard"
+        }
+      ],
+      "forSales": false
+    },
+    {
+      "id": "reverse-charge-sale",
+      "name": "Reverse charge",
+      "treatment": "ZeroRated",
+      "forPurchases": false,
+      "invoiceNote": "Reverse charge"
+    },
+    {
+      "id": "entertainment",
+      "name": "VAT {rate} (entertainment)",
+      "treatment": "PartlyClaimable",
+      "parts": [
+        {
+          "partId": "mt-vat-standard",
+          "claimableShare": 0
+        }
+      ],
+      "purchaseKind": "entertainment",
+      "forSales": false
+    },
+    {
+      "id": "meals",
+      "name": "VAT {rate} (meals and hospitality)",
+      "treatment": "PartlyClaimable",
+      "parts": [
+        {
+          "partId": "mt-vat-standard",
+          "claimableShare": 0
+        }
+      ],
+      "purchaseKind": "meals",
+      "forSales": false
+    },
+    {
+      "id": "vehicles",
+      "name": "VAT {rate} (vehicles)",
+      "treatment": "PartlyClaimable",
+      "parts": [
+        {
+          "partId": "mt-vat-standard",
+          "claimableShare": 0
+        }
+      ],
+      "purchaseKind": "vehicles",
+      "forSales": false
+    },
+    {
+      "id": "fuel",
+      "name": "VAT {rate} (vehicle fuel)",
+      "treatment": "PartlyClaimable",
+      "parts": [
+        {
+          "partId": "mt-vat-standard",
+          "claimableShare": 0
+        }
+      ],
+      "purchaseKind": "fuel",
+      "forSales": false
+    }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "exportCode": "zero",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    {
+      "id": "regular",
+      "name": "Regular",
+      "kind": "Regular",
+      "isDefault": true,
+      "cashBasisAllowed": true
+    },
+    {
+      "id": "small-enterprise",
+      "name": "Small enterprise registered under Article 11 (no VAT charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "small-enterprise",
+      "rates": [
+        {
+          "option": "small-enterprise",
+          "name": "Turnover up to EUR 35,000 a year",
+          "from": "2025-01-01",
+          "percent": 0
+        }
+      ]
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "mt-cfr",
+      "amount": 35000,
+      "currency": "EUR",
+      "basis": "calendarYear",
+      "text": "Malta businesses may register as small enterprises, which charge no VAT, while yearly sales stay at or below EUR 35,000."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Chapter 406, Value Added Tax Act (consolidated English text)",
+      "edition": "point in time 2026-10-01, amendments to L.N. 86 of 2026",
+      "url": "https://legislation.mt/eli/cap/406/eng/pdf",
+      "file": "legislation-mt-cap-406-vat-act.pdf"
+    },
+    { "title": "VAT Act (Cap. 406), Fifth Schedule and Twelfth Schedule item 3", "edition": "Version of 2026-10-01", "url": "https://legislation.mt/eli/cap/406/eng", "file": "MT/MT-cap406-2026-10-01.txt" }
+  ]
+}

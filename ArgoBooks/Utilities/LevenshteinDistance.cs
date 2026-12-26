@@ -129,14 +129,21 @@ public static class LevenshteinDistance
         if (searchLower.Length < 3)
             return -1;
 
+        // Text that differs from the search in as many letters as the search has is no typo of it, as "tax" is not of "track".
+        double TypoSimilarity(string text)
+        {
+            var distance = Compute(searchLower, text);
+            return distance < searchLower.Length ? 1.0 - (double)distance / Math.Max(searchLower.Length, text.Length) : 0.0;
+        }
+
         // Fuzzy match using normalized similarity
-        var similarity = NormalizedSimilarity(searchLower, targetLower);
+        var similarity = TypoSimilarity(targetLower);
 
         // Also check similarity against individual words
         var maxWordSimilarity = 0.0;
         foreach (var word in words)
         {
-            var wordSimilarity = NormalizedSimilarity(searchLower, word);
+            var wordSimilarity = TypoSimilarity(word);
             maxWordSimilarity = Math.Max(maxWordSimilarity, wordSimilarity);
         }
 

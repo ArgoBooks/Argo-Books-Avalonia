@@ -1,0 +1,15 @@
+# US AZ sources (read 2026-12-22, through Chrome)
+- azdor-tpt-rate-table-2027-01-page1.txt | TPT Rate Table January 2027, page 1 (state rate 5.6%, effective January 1, 2027, no changes) | https://azdor.gov/sites/default/files/document/TPT_RATETABLE_01012027.pdf
+- azdor-tax-rate-table-page.txt | Tax Rate Table | https://azdor.gov/business/transaction-privilege-tax/tax-rate-table
+- azdor-economic-threshold-out-of-state-sellers.txt | Economic Thresholds for Out of State Sellers ($100,000 from 2021) | https://azdor.gov/business/transaction-privilege-tax/retail-sales-subject-tpt/out-state-sellers/economic-threshold
+- azdor-tpt-filing-frequency.txt | TPT Filing Frequency | https://azdor.gov/transaction-privilege-tax/tpt-license/tpt-filing-frequency
+- azdor-tpt-due-dates-page.txt | Due Dates | https://azdor.gov/business/transaction-privilege-tax/due-dates
+- AZ-ARS-42-5014.txt | A.R.S. 42-5014 Payment of tax; due dates | https://www.azleg.gov/ars/42/05014.htm
+- AZ-ARS-42-5010.txt | A.R.S. 42-5010 Rates | https://www.azleg.gov/ars/42/05010.htm
+- AZ-ARS-42-5010.01.txt | A.R.S. 42-5010.01 Additional rate increment (0.6% from and after June 30, 2021 through June 30, 2041; with 42-5010 A's 5%, 5.6% from July 1, 2021) | read 2026-12-22 | https://www.azleg.gov/ars/42/05010-01.htm
+- AZ-ARS-42-5102.html | A.R.S. 42-5102 Tax exemption for sales of food (state TPT does not apply to food sold by grocers, except food for consumption on the premises) (read 2026-12-25) | https://www.azleg.gov/ars/42/05102.htm
+- AZ-ARS-42-5061.html | A.R.S. 42-5061 Retail classification, (A)(8) prescribed drugs and medical oxygen exempt (read 2026-12-25) | https://www.azleg.gov/ars/42/05061.htm
+- AZ-ARS-42-6103.html | A.R.S. 42-6103 County general excise tax on businesses taxed under chapter 5, article 1 (read 2026-12-25) | https://www.azleg.gov/ars/42/06103.htm
+- AZ-ARS-42-6015.html | A.R.S. 42-6015 Municipal transaction privilege tax on food (cities may tax food for home consumption) (read 2026-12-25) | https://www.azleg.gov/ars/42/06015.htm
+- AZ-ARS-42-6004.html | A.R.S. 42-6004 Exemption from municipal tax (no food or drug item; read for the city question, not cited) (read 2026-12-25) | https://www.azleg.gov/ars/42/06004.htm
+- Not saved: ADOR ruling LR21-001 and the city TPT rate table, azdor.gov returns 403 to scripted fetches.

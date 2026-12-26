@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="https://argorobots.com/mobile"
+             xmlns:local="using:ArgoBooks.Mobile.UI.Features.Invoices"
+             x:Class="ArgoBooks.Mobile.UI.Features.Invoices.SendReminderSheet"
+             x:DataType="local:SendReminderViewModel">
+  <StackPanel Spacing="16">
+    <TextBlock Classes="callout secondary" Text="{Binding ContextLine}" TextWrapping="Wrap"
+               IsVisible="{Binding ContextLine, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <m:Banner Text="{Binding BlockedText}" Kind="Info" Icon="{x:Static m:Icons.InfoOutline}" CanDismiss="False"
+              IsVisible="{Binding BlockedText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <m:FormField Label="To" Message="{Binding Message}">
+      <TextBox Text="{Binding SendTo}" PlaceholderText="name@example.com" IsEnabled="{Binding CanSave}" />
+    </m:FormField>
+    <Grid ColumnDefinitions="Auto,*">
+      <PathIcon Theme="{StaticResource GridIcon}" Data="{x:Static m:Icons.InfoOutline}" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,8,0"
+                Foreground="{DynamicResource TextTertiaryBrush}" />
+      <TextBlock Grid.Column="1" Classes="caption secondary" Text="{Binding Explanation}" TextWrapping="Wrap" />
+    </Grid>
+    <Button Theme="{StaticResource PrimaryButton}" Content="Send reminder" HorizontalAlignment="Stretch" m:ButtonAssist.Icon="{x:Static m:Icons.Email}"
+            Command="{Binding SendCommand}" IsEnabled="{Binding CanSave}" m:ButtonAssist.IsBusy="{Binding IsSaving}" />
+  </StackPanel>
+</UserControl>

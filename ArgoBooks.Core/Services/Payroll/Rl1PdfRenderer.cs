@@ -30,7 +30,7 @@ public static class Rl1PdfRenderer
         ArgumentNullException.ThrowIfNull(rl1);
         ArgumentNullException.ThrowIfNull(slip);
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         using var ms = new MemoryStream();
 
@@ -158,7 +158,7 @@ public static class Rl1PdfRenderer
     {
         ArgumentNullException.ThrowIfNull(rl1);
 
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         using var ms = new MemoryStream();
 
@@ -221,6 +221,7 @@ public static class Rl1PdfRenderer
                         Box(rows, "H", "Total QPIP premiums withheld", rl1.TotalQpip);
                         Box(rows, "H", "Total employer QPIP premiums", rl1.TotalEmployerQpip);
                         Box(rows, "E", "Total Quebec income tax withheld", rl1.TotalQuebecIncomeTax);
+                        Plain(rows, "Contribution to the health services fund", Money(rl1.TotalHealthServicesFund));
                     });
                 });
 
@@ -238,10 +239,11 @@ public static class Rl1PdfRenderer
 
                 // Said plainly because it is the single most likely way this summary is wrong.
                 col.Item().Text(
-                        "This total covers QPP, QPIP and Quebec income tax only. It does NOT include the "
-                        + "contribution to the health services fund, the contribution related to labour "
-                        + "standards, or the workforce skills development contribution, which Argo Books does "
-                        + "not calculate. Add those before comparing this against what you remitted.")
+                        "This total covers QPP, QPIP, Quebec income tax and the contribution to the health "
+                        + "services fund on the pay runs in Argo Books, at the rate for your total payroll. It does "
+                        + "NOT include the contribution related to labour standards or the workforce skills "
+                        + "development contribution, which Argo Books does not calculate, and it counts no other "
+                        + "company you are associated with. Add those before comparing this against what you remitted.")
                     .FontSize(9).FontColor(Colors.Grey.Darken2);
 
                 col.Item().Text(

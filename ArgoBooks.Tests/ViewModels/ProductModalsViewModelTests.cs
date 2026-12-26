@@ -165,4 +165,26 @@ public class ProductModalsViewModelTests : ModalViewModelTestBase
         Assert.Equal(5, warehouse.ReorderPoint);
         Assert.Equal(200, warehouse.OverstockThreshold);
     }
+
+    [Fact]
+    public void TheTaxType_IsSavedOnAddAndEdit_AndUndoPutsItBack()
+    {
+        var vm = new ProductModalsViewModel();
+        vm.ModalTaxKind = vm.ProductKindOptions.First(o => o.Id == "groceries");
+        Add(vm, "Bread");
+        Assert.Equal("groceries", Assert.Single(Company.Products).TaxKind);
+
+        Company.Categories.Add(new Category { Id = "CAT-PUR-001", Name = "Ingredients", Type = CategoryType.Expense });
+        var flour = new Product { Id = "PRD-9", Name = "Flour", Sku = "PRD-9", CategoryId = "CAT-PUR-001", TaxKind = "groceries" };
+        Company.Products.Add(flour);
+        var editor = new ProductModalsViewModel();
+        editor.OpenEditModal(new ProductDisplayItem { Id = "PRD-9", Name = "Flour" });
+        Assert.Equal("groceries", editor.ModalTaxKind?.Id);
+        editor.ModalTaxKind = editor.ProductKindOptions.First(o => o.Id == "books");
+        editor.SaveEditedProduct();
+        Assert.Equal("books", flour.TaxKind);
+
+        Undo();
+        Assert.Equal("groceries", flour.TaxKind);
+    }
 }

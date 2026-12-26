@@ -223,6 +223,109 @@
                         </Grid>
                     </Border>
 
+                    <!-- Same shape as the Stripe banner above; Later only hides it until the page is next opened. -->
+                    <Border HorizontalAlignment="Center"
+                            Background="{DynamicResource SurfaceAltBrush}"
+                            BorderBrush="{DynamicResource PrimaryBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="14,10"
+                            Margin="0,0,0,4"
+                            IsVisible="{Binding ShopifyBannerVisible}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                            <PathIcon Grid.Column="0"
+                                      Data="{x:Static icons:Icons.Download}"
+                                      Width="16" Height="16"
+                                      Foreground="{DynamicResource PrimaryBrush}"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,10,0" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding ShopifyBannerText}"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <Button Grid.Column="2"
+                                    Classes="primary-button"
+                                    Padding="10,4"
+                                    Content="{loc:Loc 'Sync now'}"
+                                    Command="{Binding SyncShopifyFromBannerCommand}"
+                                    IsVisible="{Binding !IsSyncingShopify}"
+                                    Margin="8,0,6,0" />
+                            <Button Grid.Column="3"
+                                    Classes="secondary-button"
+                                    Padding="10,4"
+                                    Content="{loc:Loc Later}"
+                                    Command="{Binding DismissShopifyBannerCommand}"
+                                    IsVisible="{Binding !IsSyncingShopify}" />
+
+                            <!-- Replaces both buttons while the sync runs, because dismissing mid-import hides the only thing reporting the rate fetching. -->
+                            <StackPanel Grid.Column="2" Grid.ColumnSpan="2"
+                                        Orientation="Horizontal" Spacing="8"
+                                        VerticalAlignment="Center"
+                                        Margin="8,0,0,0"
+                                        IsVisible="{Binding IsSyncingShopify}">
+                                <controls:LoadingSpinner SizePreset="Small"
+                                                         IsSpinning="{Binding IsSyncingShopify}"
+                                                         SpinnerBrush="{DynamicResource PrimaryBrush}"
+                                                         VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding ShopifySyncStatus}"
+                                           FontSize="12"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border HorizontalAlignment="Center"
+                            Background="{DynamicResource SurfaceAltBrush}"
+                            BorderBrush="{DynamicResource PrimaryBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="14,10"
+                            Margin="0,0,0,4"
+                            IsVisible="{Binding SteamBannerVisible}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                            <PathIcon Grid.Column="0"
+                                      Data="{x:Static icons:Icons.Download}"
+                                      Width="16" Height="16"
+                                      Foreground="{DynamicResource PrimaryBrush}"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,10,0" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding SteamBannerText}"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <Button Grid.Column="2"
+                                    Classes="primary-button"
+                                    Padding="10,4"
+                                    Content="{loc:Loc 'Sync now'}"
+                                    Command="{Binding SyncSteamFromBannerCommand}"
+                                    IsVisible="{Binding !IsSyncingSteam}"
+                                    Margin="8,0,6,0" />
+                            <Button Grid.Column="3"
+                                    Classes="secondary-button"
+                                    Padding="10,4"
+                                    Content="{loc:Loc Dismiss}"
+                                    Command="{Binding DismissSteamBannerCommand}"
+                                    IsVisible="{Binding !IsSyncingSteam}" />
+
+                            <!-- Replaces both buttons while the sync runs, because dismissing mid-import hides the only thing reporting the rate fetching. -->
+                            <StackPanel Grid.Column="2" Grid.ColumnSpan="2"
+                                        Orientation="Horizontal" Spacing="8"
+                                        VerticalAlignment="Center"
+                                        Margin="8,0,0,0"
+                                        IsVisible="{Binding IsSyncingSteam}">
+                                <controls:LoadingSpinner SizePreset="Small"
+                                                         IsSpinning="{Binding IsSyncingSteam}"
+                                                         SpinnerBrush="{DynamicResource PrimaryBrush}"
+                                                         VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding SteamSyncStatus}"
+                                           FontSize="12"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
                     <!-- Same shape as the Stripe banner above. This one matters more: a connected app pushes on its own schedule, so without it nothing tells the merchant data has arrived. -->
                     <Border HorizontalAlignment="Center"
                             Background="{DynamicResource SurfaceAltBrush}"

@@ -1,0 +1,137 @@
+{
+  "state": "LA",
+  "name": "Louisiana",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": true,
+  "withholdingAgency": {
+    "id": "state:LA",
+    "name": "Louisiana Department of Revenue"
+  },
+  "unemploymentAgency": {
+    "id": "sui:LA",
+    "name": "Louisiana Workforce Commission"
+  },
+  "newHire": {
+    "url": "https://www.la-newhire.com",
+    "days": 20
+  },
+  "deposits": [
+    {
+      "frequency": "Quarterly",
+      "due": {
+        "rule": "lastDayOfMonthAfterQuarter"
+      }
+    },
+    {
+      "frequency": "Monthly",
+      "due": {
+        "rule": "dayOfNextMonth",
+        "day": 31
+      }
+    },
+    {
+      "frequency": "SemiMonthly",
+      "due": {
+        "rule": "semiMonthly",
+        "day": 15
+      }
+    }
+  ],
+  "unemployment": {
+    "wageBase": 7000,
+    "newEmployerRate": 0,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": {
+      "rule": "lastDayOfMonthAfterQuarter"
+    }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": false,
+  "deductionTaxability": {},
+  "withholding": {
+    "rate": 0.0309,
+    "standardDeductionSingle": 12875,
+    "standardDeductionJoint": 25750
+  },
+  "incomeTax": {
+    "year": 2026,
+    "base": "federalAgi",
+    "standardDeduction": 12838,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.03
+      }
+    ],
+    "sources": [
+      {
+        "title": "Revenue Information Bulletin No. 26-019, Inflation Adjustment to Standard Deduction and Retirement Income Exemption (2026 standard deduction single / married filing separately $12,838, 2.7% CPI-U multiplier on $12,500)",
+        "edition": "September 28, 2026",
+        "url": "https://dam.ldr.la.gov/lawspolicies/RIB%2026-019.pdf"
+      },
+      {
+        "title": "2025 IT-540 instructions (Line 7 federal AGI; Line 8 standard deduction; Line 10 = Line 7 - Line 8; Line 11 multiply Line 10 by .03; flat 3% under Act 11 of the 2024 Third Extraordinary Session)",
+        "edition": "Revised 7/26",
+        "url": "https://dam.ldr.la.gov/taxforms/IT540i-WEB-2025-Revised-7-26.pdf"
+      },
+      {
+        "title": "LDR FAQ, What are the individual income tax rates and brackets? (for taxable periods beginning on or after January 1, 2025, a flat 3%)",
+        "edition": "read 2026-12-25",
+        "url": "https://revenue.louisiana.gov/tax-education-and-faqs/faqs/income-tax-reform/what-are-the-individual-income-tax-rates-and-brackets/"
+      }
+    ]
+  },
+  "sources": [
+    {"title": "Louisiana withholding payment due dates: quarterly payments are due the last day of the month after the quarter", "edition": "2026", "url": "https://revenue.la.gov/tax-education-and-faqs/faqs/withholding-tax/when-are-my-payments-due"},
+    {
+      "title": "Louisiana Withholding Tables and Formulas (R-1306)",
+      "edition": "1/26",
+      "url": "https://dam.ldr.la.gov/taxforms/R-1306(1_26).pdf"
+    },
+    {
+      "title": "Withholding Tax Formula Method (R-1210)",
+      "edition": "1/26",
+      "url": "https://dam.ldr.la.gov/taxforms/R-1210(1_26).pdf"
+    },
+    {
+      "title": "Employee's Withholding Certificate L-4 (R-1300)",
+      "edition": "1/26",
+      "url": "https://dam.ldr.la.gov/taxforms/R-1300(1_26).pdf"
+    },
+    {
+      "title": "Revenue Information Bulletin No. 26-005, Notice Concerning Updated Withholding Tables",
+      "edition": "January 12, 2026",
+      "url": "https://dam.ldr.la.gov/rib/RIB-26-005.pdf"
+    },
+    {
+      "title": "Louisiana Department of Revenue, How often must I submit my withholding tax? and When are my payments due?",
+      "edition": "web page, read 2026-12-17",
+      "url": "https://revenue.louisiana.gov/tax-education-and-faqs/faqs/withholding-tax/how-often-must-i-submit-my-withholding-tax/"
+    },
+    {
+      "title": "Louisiana Directory of New Hires",
+      "edition": "web page",
+      "url": "https://www.la-newhire.com"
+    },
+    {
+          "title": "Louisiana Workforce Commission, 2026 Unemployment Insurance Contribution Rate Table (2026 wage base $7,000)",
+          "edition": "2026",
+          "url": "https://www.laworks.net/unemploymentinsurance/ui_lainsurancetaxrates.asp"
+    },
+    {
+          "title": "Louisiana Workforce Commission, Unemployment Insurance Tax Rates page (states the 2027 wage base is $7,000; new employer rate is the weighted average for the industrial classification)",
+          "edition": "web page, read 2026-12-18",
+          "url": "https://www.laworks.net/unemploymentinsurance/ui_lainsurancetaxrates.asp"
+    },
+    {
+          "title": "Louisiana Workforce Commission, Employer Taxes FAQ (taxes due the last day of the month after each quarter)",
+          "edition": "web page, read 2026-12-18",
+          "url": "https://www.laworks.net/FAQs/FAQ_UI_EmployerTaxes.asp"
+    }
+  ],
+  "effectiveFrom": "2027-01-01"
+}

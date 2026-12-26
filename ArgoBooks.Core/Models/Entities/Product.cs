@@ -68,6 +68,11 @@ public class Product : IRecord
     [JsonPropertyName("taxRate")]
     public decimal TaxRate { get; set; }
 
+    /// <summary>The product kind from SalesTaxKinds, such as groceries, that can give it a code other than the standard rate.</summary>
+    [JsonPropertyName("taxKind")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TaxKind { get; set; }
+
     /// <summary>
     /// Whether to track inventory for this product.
     /// </summary>

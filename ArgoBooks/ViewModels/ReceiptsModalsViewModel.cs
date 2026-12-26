@@ -8,6 +8,8 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Integrations;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Data;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
@@ -32,6 +34,20 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
     /// Provides sample data so the scan review modal is visible in the preview.
     /// </summary>
     public static ReceiptsModalsViewModel DesignInstance { get; } = CreateDesignInstance();
+
+    private readonly SalesTaxRulesService? _taxRules;
+
+    // Kept apart from the review's tax box so each printed tax can become its own part when the receipt is saved.
+    private List<ScannedTaxLine> _scannedTaxLines = [];
+
+    public ReceiptsModalsViewModel() : this(null)
+    {
+    }
+
+    public ReceiptsModalsViewModel(SalesTaxRulesService? rules)
+    {
+        _taxRules = rules;
+    }
 
     private static ReceiptsModalsViewModel CreateDesignInstance()
     {
@@ -235,6 +251,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
     private readonly List<Supplier> _createdSuppliersForUndo = new();
     private Category? _createdCategoryForUndo;
     private readonly List<Product> _createdProductsForUndo = new();
+    private readonly List<ArgoBooks.Core.Models.SalesTax.TaxCode> _createdTaxCodesForUndo = new();
 
     // Set once a transaction is created so the auto-created entities are handed off to the
     // undo action instead of being rolled back when the modal closes.
@@ -1652,6 +1669,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
+                ScannedTaxMatcher.Apply(companyData, revenue, scanResult.TaxLines, _taxRules, newScan: true, _createdTaxCodesForUndo);
                 ApplyDisplayCurrency(companyData, revenue, currency);
 
                 receipt.TransactionId = revenueId;
@@ -1684,6 +1702,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
                     CreatedAt = DateTime.UtcNow,
                     UpdatedAt = DateTime.UtcNow
                 };
+                ScannedTaxMatcher.Apply(companyData, expense, scanResult.TaxLines, _taxRules, newScan: true, _createdTaxCodesForUndo);
                 ApplyDisplayCurrency(companyData, expense, currency);
 
                 receipt.TransactionId = expenseId;
@@ -2251,6 +2270,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
                 : DateTimeOffset.Now;
             ExtractedSubtotal = result.Subtotal?.ToString("F2") ?? "0.00";
             ExtractedTax = result.TaxAmount?.ToString("F2") ?? "0.00";
+            _scannedTaxLines = result.TaxLines.ToList();
             ExtractedTotal = result.TotalAmount?.ToString("F2") ?? "0.00";
 
             // Detect if this is a revenue or expense based on merchant name matching company name
@@ -2351,7 +2371,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
     }
 
     private CreatedEntities CaptureCreatedEntities()
-        => new(_createdSuppliersForUndo.ToList(), _createdCategoryForUndo, _createdProductsForUndo.ToList());
+        => new(_createdSuppliersForUndo.ToList(), _createdCategoryForUndo, _createdProductsForUndo.ToList(), _createdTaxCodesForUndo.ToList());
 
     /// <summary>
     /// Removes the suggestion-created supplier/products/category that no saved transaction uses, such
@@ -2374,19 +2394,19 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             : null;
         if (unusedCategory != null) _createdCategoryForUndo = null;
 
-        new CreatedEntities(unusedSuppliers, unusedCategory, unusedProducts).Remove(companyData);
+        new CreatedEntities(unusedSuppliers, unusedCategory, unusedProducts, []).Remove(companyData);
     }
 
     /// <summary>
     /// The supplier/category/products auto-created from suggestions during a review, captured so
     /// the undo of the transactions they were created for removes them and redo puts them back.
     /// </summary>
-    private sealed record CreatedEntities(List<Supplier> Suppliers, Category? Category, List<Product> Products)
+    private sealed record CreatedEntities(List<Supplier> Suppliers, Category? Category, List<Product> Products, List<ArgoBooks.Core.Models.SalesTax.TaxCode> TaxCodes)
     {
         /// <summary>Returns true when anything was removed.</summary>
         public bool Remove(CompanyData companyData)
         {
-            var removedAny = false;
+            var removedAny = IntegrationTaxCodes.RemoveUnused(companyData, TaxCodes);
             foreach (var product in Products)
                 removedAny |= companyData.Products?.RemoveRecord(product) == true;
             if (Category != null)
@@ -2404,6 +2424,8 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
                 companyData.Categories.RestoreRecord(Category);
             foreach (var product in Products)
                 companyData.Products?.RestoreRecord(product);
+            foreach (var code in TaxCodes.Where(c => !companyData.TaxCodes.Contains(c)))
+                companyData.TaxCodes.Add(code);
         }
     }
 
@@ -2685,6 +2707,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
+        ScannedTaxMatcher.Apply(companyData, expense, _scannedTaxLines, _taxRules, newScan: true, _createdTaxCodesForUndo);
         ApplyDisplayCurrency(companyData, expense, currency);
 
         var receipt = new Receipt
@@ -2762,6 +2785,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
+        ScannedTaxMatcher.Apply(companyData, revenue, _scannedTaxLines, _taxRules, newScan: true, _createdTaxCodesForUndo);
         ApplyDisplayCurrency(companyData, revenue, currency);
 
         var receipt = new Receipt
@@ -3430,6 +3454,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         ExtractedDate = DateTimeOffset.Now;
         ExtractedSubtotal = string.Empty;
         ExtractedTax = string.Empty;
+        _scannedTaxLines = [];
         ExtractedDiscount = string.Empty;
         ExtractedShipping = string.Empty;
         ExtractedTotal = string.Empty;
@@ -3466,6 +3491,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         _createdSuppliersForUndo.Clear();
         _createdCategoryForUndo = null;
         _createdProductsForUndo.Clear();
+        _createdTaxCodesForUndo.Clear();
         _createdEntitiesCommitted = false;
 
         // Reset usage state (keep cached values for display)

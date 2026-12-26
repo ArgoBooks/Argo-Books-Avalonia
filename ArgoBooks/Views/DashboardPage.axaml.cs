@@ -716,7 +716,7 @@ public partial class DashboardPage : UserControl
                 HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                 VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 Cursor = new Cursor(StandardCursorType.Hand),
-                FontSize = 11,
+                FontSize = 12,
                 FontWeight = Avalonia.Media.FontWeight.Medium,
                 Tag = size,
                 IsEnabled = fits || isSelected,

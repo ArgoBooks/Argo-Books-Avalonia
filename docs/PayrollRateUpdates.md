@@ -2,6 +2,8 @@
 
 CRA issues new payroll deduction tables **twice a year**. Argo Books keeps none of those figures in code: every rate, threshold and constant is data, which is why an update is a file rather than a release.
 
+**This document is for Canada.** US payroll has its own editions, build tool and sources: see [UsPayrollRateUpdates.md](UsPayrollRateUpdates.md).
+
 Each edition lives in two places.
 
 | | Where | Who it serves |
@@ -216,6 +218,9 @@ Quebec administers its own income tax, pension plan and parental insurance plan,
 - [QPIP maximums and premium rates](https://www.revenuquebec.ca/en/businesses/source-deductions-and-employer-contributions/calculating-source-deductions-and-contributions/qpip-premiums/maximum-insurable-earnings-and-premium-rate/)
 - The Quebec EI maximum, which is lower than the rest of Canada because QPIP covers parental benefits. The RATE is in T4127; the maximum is announced with the EI rate each autumn.
 - The federal abatement, 16.5%, which is in T4127's Table 8.2 against QC.
+- [TP-1015.G-V, Guide for Employers](https://www.revenuquebec.ca/en/online-services/forms-and-publications/current-details/tp-1015-g-v/), section 6.1, for the **health services fund** employer scale in the `healthServicesFund` block, beside the self-employed figures the set-aside card reads: the lowest rate up to \$1 million of total payroll (1.65%, or 1.25% for the primary and manufacturing sectors), the base and per-million rates between, and the highest rate (4.26%) from `payrollThreshold` (\$7.8 million for 2026 and 2027). Revenu Québec's web page on the fund answers 410, so the guide is the source.
+
+**The health services fund.** Every Quebec line in a pay run carries the employer's contribution (`HsfEmployer`), its gross pay times the rate for the company's total payroll, remitted to Revenu Québec with the source deductions. The rate is read from the previous year's total payroll of all the company's pay runs once it paid Quebec wages in each of the two years before, and in its first two years from the payroll paid so far this year, as section 6.6 of the guide sets out. A company whose industry is Manufacturing gets the primary and manufacturing scale. Associated employers are not known to the app.
 
 **The oracle is not WebRAS.** This is the opposite of the rest of Canada. Revenu Quebec states in the guide and again inside WebRAS itself: "In the event of a discrepancy between the calculations using the formulas and those using WebRAS, the calculations using the formulas prevail." So TP-1015.F is authoritative and WebRAS is a sanity check. Do not "fix" the calculator to match WebRAS.
 
@@ -268,7 +273,7 @@ Three things about those boxes are easy to get wrong:
 
 ### What the RL-1 Summary does NOT cover
 
-The summary's remittance total is QPP, QPIP and Quebec income tax. It excludes the **contribution to the health services fund**, the **contribution related to labour standards**, and the **workforce skills development contribution**, none of which this app calculates. The PDF says so on its face, because an employer comparing the total against what they actually remitted would otherwise conclude they had overpaid.
+The summary's remittance total is QPP, QPIP, Quebec income tax and the **contribution to the health services fund** on the pay runs in Argo Books. It excludes the **contribution related to labour standards** and the **workforce skills development contribution**, which this app does not calculate, and it knows nothing of associated employers, whose payroll counts toward the fund's rate. The PDF says so on its face, because an employer comparing the total against what they actually remitted would otherwise conclude they had overpaid.
 
 Employment insurance is federal and is deliberately absent: it is on the T4 Summary.
 

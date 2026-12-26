@@ -1,0 +1,23 @@
+{
+  "agencies": [],
+  "parts": [],
+  "codes": [],
+  "thresholds": [
+    {
+      "agencyId": "us-ak-arsstc",
+      "region": "AK",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "The Alaska Remote Seller Sales Tax Commission asks remote sellers to register once sales into Alaska pass US$100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "ARSSTC For Businesses/Sellers",
+      "edition": "Read 2026-12-21",
+      "url": "https://arsstc.org/business-sellers/",
+      "file": "US/AK/ARSSTC-business-sellers.txt"
+    }
+  ]
+}

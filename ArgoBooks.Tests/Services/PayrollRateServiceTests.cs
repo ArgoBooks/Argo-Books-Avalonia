@@ -174,7 +174,7 @@ public class PayrollRateServiceTests : IDisposable
     {
         // A correction to an edition already shipped inside the app has to win, otherwise it
         // could only be fixed by a release, which is the situation this exists to avoid.
-        WriteCached("2026-07.json", Edition("2026-07", "2026-07-01", "2026-12-31"));
+        WriteCached("2026-07.json", Edition("2026-07", "2026-07-01", "2026-12-31").Replace("\"editionId\"", "\"revision\": 99, \"editionId\""));
 
         PayrollRateTable table = Service().GetForDate(new DateTime(2026, 8, 15))!;
 

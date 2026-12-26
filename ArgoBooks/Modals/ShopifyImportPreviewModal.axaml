@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:services="using:ArgoBooks.Services"
+             xmlns:controls="using:ArgoBooks.Controls"
+             mc:Ignorable="d" d:DesignWidth="540" d:DesignHeight="520"
+             x:Class="ArgoBooks.Modals.ShopifyImportPreviewModal"
+             x:DataType="vm:ShopifyImportPreviewViewModel"
+             Focusable="True"
+             KeyboardNavigation.IsTabStop="False"
+             IsVisible="{Binding IsOpen}">
+
+    <UserControl.Styles>
+        <Style Selector="Border.preview-row">
+            <Setter Property="Padding" Value="0,10" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderLightBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+        <Style Selector="Border.preview-row.sub">
+            <Setter Property="Padding" Value="16,10,0,10" />
+        </Style>
+        <Style Selector="Border.preview-row.note">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0,8,0,0" />
+        </Style>
+        <Style Selector="Border.preview-row TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.preview-row TextBlock.amount">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.preview-row.sub TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="FontWeight" Value="Normal" />
+        </Style>
+        <Style Selector="Border.preview-row.note TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <controls:ModalOverlay IsOpen="{Binding IsOpen}"
+                           ClosingCommand="{Binding CancelCommand}">
+        <controls:ModalOverlay.ModalContent>
+            <Border Classes="modal-card"
+                    Width="540"
+                    MaxHeight="640">
+
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <controls:ModalHeader Grid.Row="0"
+                                          Title="{loc:Loc 'Bring in from Shopify'}"
+                                          Subtitle="{Binding Subtitle}"
+                                          CloseCommand="{Binding CancelCommand}" />
+
+                    <!-- A label on the left and its amount on the right, with tax lines indented under the orders. -->
+                    <ScrollViewer Grid.Row="1"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding Rows}" Margin="24,8,24,16">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="services:ShopifyPreviewRow">
+                                    <Border Classes="preview-row"
+                                            Classes.sub="{Binding IsSub}"
+                                            Classes.note="{Binding IsNote}">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding Label}"
+                                                       TextWrapping="Wrap" />
+                                            <TextBlock Grid.Column="1"
+                                                       Classes="amount"
+                                                       Text="{Binding Amount}"
+                                                       Margin="12,0,0,0"
+                                                       IsVisible="{Binding !IsNote}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <Border Grid.Row="2" Classes="modal-footer">
+                        <StackPanel Classes="modal-actions">
+                            <Button Classes="secondary-button"
+                                    Content="{loc:Loc Cancel}"
+                                    Command="{Binding CancelCommand}" />
+                            <Button Classes="primary-button"
+                                    Content="{loc:Loc Import}"
+                                    Command="{Binding ImportCommand}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </controls:ModalOverlay.ModalContent>
+    </controls:ModalOverlay>
+</UserControl>

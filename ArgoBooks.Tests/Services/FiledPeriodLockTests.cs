@@ -1,9 +1,11 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -238,5 +240,188 @@ public class FiledPeriodLockTests
         data.Returns.Add(ret);
 
         Assert.False(FiledPeriodLock.IsReturnLocked(data, ret));
+    }
+
+    private static readonly SalesTaxRulesService CaRules = SalesTax.SalesTaxTestRules.Service("CA");
+
+    // A BC company registered with CRA (GST) and BC (PST), with sales in Q1 2026 carrying GST and PST, GST only, and no parts.
+    private static (CompanyData Data, Revenue Both, Revenue GstOnly, Revenue NoParts) BcBooks()
+    {
+        TaxRegistration cra = new() { Id = "cra", Country = "CA", AgencyId = "ca-cra", Frequency = SalesTaxFrequency.Quarterly, IsHome = true };
+        TaxRegistration bc = new() { Id = "bc", Country = "CA", AgencyId = "ca-bc", Frequency = SalesTaxFrequency.Quarterly, IsHome = true };
+        var data = SalesTax.SalesTaxSchemesTests.Company("Canada", "BC", "CAD", cra, bc);
+        var both = SalesTax.SalesTaxSchemesTests.Sale(data, CaRules, "CA:gst-pst-bc", 100m, new DateTime(2026, 2, 10), "CAD");
+        var gstOnly = SalesTax.SalesTaxSchemesTests.Sale(data, CaRules, "CA:gst", 100m, new DateTime(2026, 2, 11), "CAD");
+        var noParts = Sale("SAL-9", new DateTime(2026, 2, 12));
+        data.Revenues.Add(noParts);
+        return (data, both, gstOnly, noParts);
+    }
+
+    [Fact]
+    public void LockOnFirstFiling()
+    {
+        var (data, both, gstOnly, noParts) = BcBooks();
+        var bcQ1 = Q1();
+        bcQ1.RegistrationIds = ["bc"];
+        bcQ1.Owed = 7m;
+        data.SalesTaxFilings.Add(bcQ1);
+        var gstRefund = new Payment { Id = "PAY-1", RevenueId = gstOnly.Id, Date = new DateTime(2026, 3, 1), Amount = -10m, IsRefund = true, OriginalCurrency = "CAD" };
+        data.Payments.Add(gstRefund);
+
+        Assert.Same(bcQ1, FiledPeriodLock.LockingFiling(data, both));
+        Assert.Null(FiledPeriodLock.LockingFiling(data, gstOnly));
+        Assert.Null(FiledPeriodLock.LockingFiling(data, gstRefund));
+        Assert.Same(bcQ1, FiledPeriodLock.LockingFiling(data, noParts));
+        Assert.Same(bcQ1, FiledPeriodLock.LockingFiling(data, gstOnly.Date));
+
+        var before = Print(data);
+        gstOnly.Total = 999m;
+        Assert.Equal(before, Print(data));
+        both.TaxParts[1].Amount = 8m;
+        Assert.NotEqual(before, Print(data));
+    }
+
+    // A refund for a returned sale with no invoice names neither the invoice nor the revenue, so the return says which sale's parts it gives back.
+    [Fact]
+    public void RefundOfAReturnedSale_IsFingerprintedOnlyWhereItsSaleIsOwed()
+    {
+        var (data, _, gstOnly, _) = BcBooks();
+        var bcQ1 = Q1();
+        bcQ1.RegistrationIds = ["bc"];
+        bcQ1.Owed = 7m;
+        data.SalesTaxFilings.Add(bcQ1);
+        var refund = new Payment { Id = "PAY-1", Date = new DateTime(2026, 3, 1), Amount = -10m, IsRefund = true, OriginalCurrency = "CAD" };
+        data.Payments.Add(refund);
+        var ret = new Return { Id = "RET-1", OriginalTransactionId = gstOnly.Id, ReturnType = "Customer", RefundRecordId = refund.Id };
+        data.Returns.Add(ret);
+
+        Assert.Null(FiledPeriodLock.ReturnLockingFiling(data, ret));
+        var before = Print(data);
+        refund.Amount = -20m;
+        Assert.Equal(before, Print(data));
+    }
+
+    [Fact]
+    public void LegacyFilingLocksAsBefore()
+    {
+        var (data, both, gstOnly, noParts) = BcBooks();
+        var purchase = SalesTax.SalesTaxSchemesTests.Purchase(data, CaRules, "CA:gst", 50m, new DateTime(2026, 3, 5), "CAD");
+        var q1 = Q1();
+        q1.RegistrationIds = ["cra", "bc"];
+        q1.Collected = 22m;
+        q1.ClaimedBack = 2.5m;
+        data.SalesTaxFilings.Add(q1);
+
+        Assert.All(new Transaction[] { both, gstOnly, noParts, purchase }, t => Assert.Same(q1, FiledPeriodLock.LockingFiling(data, t)));
+        Assert.Equal(19.5m, q1.Amount);
+        Assert.Empty(q1.Parts);
+    }
+
+    [Fact]
+    public void LegacyFiling_LocksPartsOwedElsewhere_AndAfterARegistrationIsRemoved()
+    {
+        var (data, _, _, _) = BcBooks();
+        var abroad = new Expense
+        {
+            Id = "PUR-9", Date = new DateTime(2026, 3, 5), OriginalCurrency = "CAD", Total = 120m, TaxAmount = 20m,
+            TaxParts = [new RecordedTaxPart { AgencyId = "gb-hmrc", PartId = "gb-vat", Name = "VAT", Percent = 20m, Taxable = 100m, Amount = 20m }]
+        };
+        var pstOnly = new Revenue
+        {
+            Id = "SAL-8", Date = new DateTime(2026, 3, 6), OriginalCurrency = "CAD", Total = 107m, TaxAmount = 7m,
+            TaxParts = [new RecordedTaxPart { AgencyId = "ca-bc", PartId = "ca-pst-bc", Name = "PST", Percent = 7m, Taxable = 100m, Amount = 7m }]
+        };
+        data.Expenses.Add(abroad);
+        data.Revenues.Add(pstOnly);
+        var q1 = Q1();
+        q1.RegistrationIds = ["cra", "bc"];
+        data.SalesTaxFilings.Add(q1);
+
+        Assert.Same(q1, FiledPeriodLock.LockingFiling(data, abroad));
+        var before = Print(data);
+        abroad.TaxParts[0].Amount = 21m;
+        Assert.NotEqual(before, Print(data));
+
+        data.Settings.Company.SalesTaxRegistrations.RemoveAll(r => r.Id == "bc");
+        Assert.Same(q1, FiledPeriodLock.LockingFiling(data, pstOnly));
+    }
+
+    // A Zedland business filing on cash basis, with an invoice of 1,000.00 + 200.00 VAT issued in December 2026 and paid in February 2027.
+    private static (CompanyData Data, TaxRegistration Zz, Invoice Invoice, Revenue Sale, Payment Payment) CashBooks()
+    {
+        TaxRegistration zz = new() { Id = "zz", Country = "ZZ", AgencyId = "zz-tax", Frequency = SalesTaxFrequency.Quarterly, IsHome = true, CashBasis = true };
+        var data = SalesTax.SalesTaxSchemesTests.Company("Zedland", null, "EUR", zz);
+        var issued = new DateTime(2026, 12, 15);
+        var parts = TaxPartMath.Compute(new TaxCodeCatalog(data, CaRules).Resolve("ZZ:standard", issued)!, 1000m, amountIncludesTax: false);
+        var invoice = new Invoice
+        {
+            Id = "INV-1", IssueDate = issued, DueDate = issued.AddDays(30), OriginalCurrency = "EUR", Subtotal = 1000m, TaxAmount = 200m,
+            Total = 1200m, TotalUSD = 1200m, TaxParts = parts
+        };
+        var sale = new Revenue
+        {
+            Id = "REV-1", Date = issued, OriginalCurrency = "EUR", InvoiceId = invoice.Id, Total = 1200m, TotalUSD = 1200m, TaxAmount = 200m,
+            TaxAmountUSD = 200m, TaxCodeId = "ZZ:standard", TaxParts = parts.Select(p => p.Clone()).ToList(), PaymentStatus = RevenuePaymentStatus.Paid
+        };
+        var payment = new Payment
+        {
+            Id = "PAY-1", InvoiceId = invoice.Id, Date = new DateTime(2027, 2, 10), OriginalCurrency = "EUR", Amount = 1200m, AmountUSD = 1200m
+        };
+        data.Invoices.Add(invoice);
+        data.Revenues.Add(sale);
+        data.Payments.Add(payment);
+        return (data, zz, invoice, sale, payment);
+    }
+
+    private static SalesTaxFiling FileQ1(CompanyData data, TaxRegistration reg)
+    {
+        var filing = SalesTaxReturns.NewFiling(data, reg, new SalesTaxPeriods.Period(new DateTime(2027, 1, 1), new DateTime(2027, 3, 31), null), CaRules);
+        filing.Id = "STX-001";
+        filing.PaidDate = new DateTime(2027, 4, 20);
+        data.SalesTaxFilings.Add(filing);
+        return filing;
+    }
+
+    [Fact]
+    public void CashBasisFiling_LocksWhatItCountedByPaymentDate()
+    {
+        var (data, zz, invoice, sale, payment) = CashBooks();
+        var bill = new Expense
+        {
+            Id = "PUR-1", Date = new DateTime(2026, 12, 20), DueDate = new DateTime(2027, 1, 20), PaidDate = new DateTime(2027, 3, 1),
+            OriginalCurrency = "EUR", Total = 120m, TotalUSD = 120m, TaxAmount = 20m, TaxAmountUSD = 20m, TaxCodeId = "ZZ:standard",
+            TaxParts = TaxPartMath.Compute(new TaxCodeCatalog(data, CaRules).Resolve("ZZ:standard", new DateTime(2026, 12, 20))!, 100m, amountIncludesTax: false)
+        };
+        data.Expenses.Add(bill);
+        var q1 = FileQ1(data, zz);
+        Assert.Equal(200m, q1.Collected);
+
+        Assert.Same(q1, FiledPeriodLock.LockingFiling(data, payment, CaRules));
+        Assert.Same(q1, FiledPeriodLock.LockingFiling(data, sale, CaRules));
+        Assert.Same(q1, FiledPeriodLock.LockingFiling(data, bill, CaRules));
+        Assert.True(FiledPeriodLock.IsInvoiceLocked(data, invoice, CaRules));
+
+        var before = FiledPeriodLock.Fingerprints(data, CaRules)[q1.Id];
+        payment.Amount = 600m;
+        Assert.NotEqual(before, FiledPeriodLock.Fingerprints(data, CaRules)[q1.Id]);
+        payment.Amount = 1200m;
+        invoice.TaxAmount = 210m;
+        Assert.NotEqual(before, FiledPeriodLock.Fingerprints(data, CaRules)[q1.Id]);
+        invoice.TaxAmount = 200m;
+        bill.PaidDate = new DateTime(2027, 4, 2);
+        Assert.NotEqual(before, FiledPeriodLock.Fingerprints(data, CaRules)[q1.Id]);
+    }
+
+    [Fact]
+    public void InvoiceBasisFiling_LeavesOrdinaryPaymentsOpen()
+    {
+        var (data, zz, invoice, sale, payment) = CashBooks();
+        zz.CashBasis = false;
+        var q1 = FileQ1(data, zz);
+
+        Assert.Null(FiledPeriodLock.LockingFiling(data, payment, CaRules));
+        Assert.Null(FiledPeriodLock.LockingFiling(data, sale, CaRules));
+        Assert.False(FiledPeriodLock.IsInvoiceLocked(data, invoice, CaRules));
+        Assert.Equal(0m, q1.Collected);
     }
 }

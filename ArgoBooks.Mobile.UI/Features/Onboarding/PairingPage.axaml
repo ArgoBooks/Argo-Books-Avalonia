@@ -1,0 +1,152 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:ob="using:ArgoBooks.Mobile.UI.Features.Onboarding"
+              x:Class="ArgoBooks.Mobile.UI.Features.Onboarding.PairingPage"
+              x:DataType="ob:PairingViewModel"
+              Title="{Binding Title}"
+              ShowClose="True">
+  <m:DetailPage.Styles>
+    <Style Selector="Border.cell">
+      <Setter Property="Height" Value="52" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    </Style>
+    <Style Selector="Border.cell.active">
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+    <Style Selector="Border.step">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Border.step > TextBlock">
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource OnPrimarySoftBrush}" />
+    </Style>
+    <Style Selector="Border.note">
+      <Setter Property="Background" Value="{DynamicResource WarningBgBrush}" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="12" />
+    </Style>
+  </m:DetailPage.Styles>
+
+  <m:DetailPage.Footer>
+    <StackPanel Margin="16,8,16,16" Spacing="8">
+      <Button Theme="{StaticResource PrimaryButton}" Content="Scan the code" HorizontalAlignment="Stretch"
+              m:ButtonAssist.Icon="{x:Static m:Icons.QrCodeScanner}" Command="{Binding ScanCommand}" IsVisible="{Binding IsScan}" />
+      <Button Theme="{StaticResource TextButton}" Content="Enter the code instead" HorizontalAlignment="Stretch"
+              Command="{Binding EnterCodeCommand}" IsVisible="{Binding IsScan}" />
+      <Button Theme="{StaticResource TextButton}" Content="{Binding ExploreText}" HorizontalAlignment="Stretch"
+              Command="{Binding ExploreCommand}" IsVisible="{Binding ShowExplore}" />
+      <Button Theme="{StaticResource PrimaryButton}" Content="Pair this phone" HorizontalAlignment="Stretch"
+              Command="{Binding SubmitCodeCommand}" IsEnabled="{Binding CanSubmit}" IsVisible="{Binding IsCode}" />
+      <Button Theme="{StaticResource OutlineButton}" Content="Cancel" HorizontalAlignment="Stretch"
+              Command="{Binding CancelCommand}" IsVisible="{Binding IsWorking}" />
+      <Button Theme="{StaticResource PrimaryButton}" Content="Open my books" HorizontalAlignment="Stretch"
+              Command="{Binding OpenBooksCommand}" IsVisible="{Binding IsDone}" />
+    </StackPanel>
+  </m:DetailPage.Footer>
+
+  <Panel Margin="16,0,16,16">
+    <StackPanel Spacing="16" IsVisible="{Binding IsScan}">
+      <m:Wordmark Height="28" HorizontalAlignment="Center" Margin="0,8,0,8" />
+      <Border Width="112" Height="112" CornerRadius="32" HorizontalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
+        <PathIcon Data="{x:Static m:Icons.QrCodeScanner}" Width="56" Height="56" Foreground="{DynamicResource PrimaryTextBrush}" />
+      </Border>
+      <StackPanel Spacing="4">
+        <TextBlock Classes="title2" Text="Scan the code on your computer" TextAlignment="Center" TextWrapping="Wrap" />
+        <TextBlock Classes="body secondary" Text="Your books come straight to this phone, locked so only you can read them."
+                   TextAlignment="Center" TextWrapping="Wrap" />
+      </StackPanel>
+      <Border Classes="note" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <PathIcon Data="{x:Static m:Icons.InfoOutline}" Width="20" Height="20" VerticalAlignment="Top" Foreground="{DynamicResource WarningFgBrush}" />
+          <TextBlock Grid.Column="1" Classes="callout" Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource WarningFgBrush}" />
+        </Grid>
+      </Border>
+      <m:ListCard>
+        <StackPanel Margin="16" Spacing="12">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Border Classes="step"><TextBlock Classes="caption semibold" Text="1" /></Border>
+            <TextBlock Grid.Column="1" Classes="body" Text="Open Argo Books on your computer" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </Grid>
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Border Classes="step"><TextBlock Classes="caption semibold" Text="2" /></Border>
+            <TextBlock Grid.Column="1" Classes="body" Text="Go to Settings, then Phone" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </Grid>
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <Border Classes="step"><TextBlock Classes="caption semibold" Text="3" /></Border>
+            <TextBlock Grid.Column="1" Classes="body" Text="Select Show code, then scan it here" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </Grid>
+        </StackPanel>
+      </m:ListCard>
+    </StackPanel>
+
+    <StackPanel Spacing="16" IsVisible="{Binding IsCode}">
+      <TextBlock Classes="body secondary" TextWrapping="Wrap" Margin="0,8,0,0"
+                 Text="Type the 8 letters and numbers shown under the QR code on your computer, in Settings, then Phone." />
+      <Panel MaxWidth="360">
+        <Grid ColumnDefinitions="*,*,*,*,Auto,*,*,*,*" ColumnSpacing="6">
+          <Border Grid.Column="0" Classes="cell" Classes.active="{Binding Cells[0].IsActive}" Classes.filled="{Binding Cells[0].IsFilled}">
+            <TextBlock Classes="title2 tnum" Text="{Binding Cells[0].Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <Border Grid.Column="1" Classes="cell" Classes.active="{Binding Cells[1].IsActive}" Classes.filled="{Binding Cells[1].IsFilled}">
+            <TextBlock Classes="title2 tnum" Text="{Binding Cells[1].Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <Border Grid.Column="2" Classes="cell" Classes.active="{Binding Cells[2].IsActive}" Classes.filled="{Binding Cells[2].IsFilled}">
+            <TextBlock Classes="title2 tnum" Text="{Binding Cells[2].Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <Border Grid.Column="3" Classes="cell" Classes.active="{Binding Cells[3].IsActive}" Classes.filled="{Binding Cells[3].IsFilled}">
+            <TextBlock Classes="title2 tnum" Text="{Binding Cells[3].Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <Border Grid.Column="5" Classes="cell" Classes.active="{Binding Cells[4].IsActive}" Classes.filled="{Binding Cells[4].IsFilled}">
+            <TextBlock Classes="title2 tnum" Text="{Binding Cells[4].Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <Border Grid.Column="6" Classes="cell" Classes.active="{Binding Cells[5].IsActive}" Classes.filled="{Binding Cells[5].IsFilled}">
+            <TextBlock Classes="title2 tnum" Text="{Binding Cells[5].Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <Border Grid.Column="7" Classes="cell" Classes.active="{Binding Cells[6].IsActive}" Classes.filled="{Binding Cells[6].IsFilled}">
+            <TextBlock Classes="title2 tnum" Text="{Binding Cells[6].Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <Border Grid.Column="8" Classes="cell" Classes.active="{Binding Cells[7].IsActive}" Classes.filled="{Binding Cells[7].IsFilled}">
+            <TextBlock Classes="title2 tnum" Text="{Binding Cells[7].Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Grid.Column="4" Classes="title2 tertiary" Text="-" VerticalAlignment="Center" Margin="2,0" />
+        </Grid>
+        <TextBox Name="CodeBox" Text="{Binding Code, Mode=TwoWay}" Opacity="0" MaxLength="12"
+                 Background="Transparent" BorderThickness="0" Foreground="Transparent" CaretBrush="Transparent" />
+      </Panel>
+      <TextBlock Classes="caption secondary" Text="Letters and numbers, like K7MX-3QPA. Capitals and the dash are added for you."
+                 TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center" />
+      <Border Classes="note" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+          <PathIcon Data="{x:Static m:Icons.InfoOutline}" Width="20" Height="20" VerticalAlignment="Top" Foreground="{DynamicResource WarningFgBrush}" />
+          <TextBlock Grid.Column="1" Classes="callout" Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource WarningFgBrush}" />
+        </Grid>
+      </Border>
+      <Button Theme="{StaticResource TextButton}" Content="Scan the code instead" HorizontalAlignment="Center"
+              Command="{Binding ScanCommand}" />
+    </StackPanel>
+
+    <StackPanel Spacing="16" IsVisible="{Binding IsWorking}" VerticalAlignment="Center" Margin="16,0">
+      <m:Spinner Width="48" Height="48" HorizontalAlignment="Center" Foreground="{DynamicResource PrimaryBrush}" />
+      <TextBlock Classes="title2" Text="{Binding WorkingText}" TextAlignment="Center" TextWrapping="Wrap" />
+      <TextBlock Classes="body secondary" Text="{Binding WorkingHint}" TextAlignment="Center" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <StackPanel Spacing="16" IsVisible="{Binding IsDone}" VerticalAlignment="Center" Margin="16,0">
+      <Border Width="112" Height="112" CornerRadius="56" HorizontalAlignment="Center" Background="{DynamicResource SuccessBgBrush}">
+        <PathIcon Data="{x:Static m:Icons.Check}" Width="56" Height="56" Foreground="{DynamicResource SuccessFgBrush}" />
+      </Border>
+      <TextBlock Classes="title1" Text="You're paired" TextAlignment="Center" />
+      <TextBlock Classes="body secondary" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding DoneText}" />
+    </StackPanel>
+  </Panel>
+</m:DetailPage>

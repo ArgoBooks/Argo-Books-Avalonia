@@ -10,6 +10,8 @@ using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Core.Models.SalesTax;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ArgoBooks.Core.Models.Telemetry;
@@ -53,7 +55,11 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
 
     #endregion
 
-    public ExpenseModalsViewModel()
+    public ExpenseModalsViewModel() : this(null)
+    {
+    }
+
+    public ExpenseModalsViewModel(SalesTaxRulesService? rules) : base(rules)
     {
         // Bills are the expense form's own statuses, after Completed.
         StatusFilterOptions.Insert(2, "Unpaid");
@@ -264,6 +270,10 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
 
         SelectedSupplier = SupplierOptions.FirstOrDefault(s => s.Id == order.SupplierId);
         PopulateFormFromTransaction(bill);
+        StartNewTax();
+        // A purchase order's costs hold no tax, so the bill keeps the order's amounts whatever code it gets.
+        ModalPricesIncludeTax = false;
+        StartFromTax(bill.TaxAmount);
         ModalBillPaid = false;
         BillForPurchaseOrder = order;
         IsEditMode = false;
@@ -463,8 +473,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
     {
         var reason = MapToLostDamagedReason(SelectedItemStatusReason ?? "Other");
         var productId = purchase.LineItems.FirstOrDefault()?.ProductId ?? "";
-        // The goods are what was lost, so the tax, shipping and fees paid with them stay out of their value.
-        var valueLost = purchase.Amount;
+        var valueLost = ReturnLossAmounts.LostValue(purchase);
 
         var lostDamaged = new LostDamaged
         {
@@ -507,8 +516,12 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             Quantity = totalQuantity,
             UnitPrice = averageUnitPrice,
             Amount = Subtotal,
-            TaxRate = Subtotal > 0 ? (TaxAmount / Subtotal) * 100 : 0,
+            TaxRate = TaxRateToSave(),
             TaxAmount = TaxAmount,
+            TaxCodeId = ModalTaxCodeId,
+            TaxParts = TaxPartsToSave(),
+            PricesIncludeTax = ModalPricesIncludeTax,
+            SupplyPlace = SupplyPlaceToSave(),
             ShippingCost = ModalShipping,
             Discount = ModalDiscount,
             Fee = ModalFee,
@@ -599,8 +612,12 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         expense.Quantity = totalQuantity;
         expense.UnitPrice = averageUnitPrice;
         expense.Amount = Subtotal;
-        expense.TaxRate = Subtotal > 0 ? (TaxAmount / Subtotal) * 100 : 0;
+        expense.TaxRate = TaxRateToSave();
         expense.TaxAmount = TaxAmount;
+        expense.TaxCodeId = ModalTaxCodeId;
+        expense.TaxParts = TaxPartsToSave();
+        expense.PricesIncludeTax = ModalPricesIncludeTax;
+        expense.SupplyPlace = SupplyPlaceToSave();
         expense.ShippingCost = ModalShipping;
         expense.Discount = ModalDiscount;
         expense.Fee = ModalFee;
@@ -804,6 +821,10 @@ internal class TransactionState
     public decimal Subtotal { get; set; }
     public decimal TaxRate { get; set; }
     public decimal TaxAmount { get; set; }
+    public string? TaxCodeId { get; set; }
+    public List<RecordedTaxPart> TaxParts { get; set; } = [];
+    public bool PricesIncludeTax { get; set; }
+    public SupplyPlace? SupplyPlace { get; set; }
     public decimal ShippingCost { get; set; }
     public decimal Discount { get; set; }
     public decimal Fee { get; set; }
@@ -840,6 +861,10 @@ internal class TransactionState
         Amount = transaction.Amount,
         TaxRate = transaction.TaxRate,
         TaxAmount = transaction.TaxAmount,
+        TaxCodeId = transaction.TaxCodeId,
+        TaxParts = [.. transaction.TaxParts.Select(p => p.Clone())],
+        PricesIncludeTax = transaction.PricesIncludeTax,
+        SupplyPlace = CopyOf(transaction.SupplyPlace),
         ShippingCost = transaction.ShippingCost,
         Discount = transaction.Discount,
         Fee = transaction.Fee,
@@ -858,6 +883,9 @@ internal class TransactionState
         FeeUSD = transaction.FeeUSD
     };
 
+    private static SupplyPlace? CopyOf(SupplyPlace? place) =>
+        place == null ? null : new SupplyPlace { Country = place.Country, Region = place.Region };
+
     /// <summary>Puts the shared fields back. The caller restores its counterparty and anything of its own.</summary>
     public void RestoreTo(Transaction transaction)
     {
@@ -869,6 +897,10 @@ internal class TransactionState
         transaction.Amount = Amount;
         transaction.TaxRate = TaxRate;
         transaction.TaxAmount = TaxAmount;
+        transaction.TaxCodeId = TaxCodeId;
+        transaction.TaxParts = [.. TaxParts.Select(p => p.Clone())];
+        transaction.PricesIncludeTax = PricesIncludeTax;
+        transaction.SupplyPlace = CopyOf(SupplyPlace);
         transaction.ShippingCost = ShippingCost;
         transaction.Discount = Discount;
         transaction.Fee = Fee;

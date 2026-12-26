@@ -17,7 +17,11 @@ public static class ReturnLossAmounts
     /// come back. <paramref name="itemsAmount"/> is the items' total before that discount.
     /// </summary>
     public static decimal RefundFor(Transaction transaction, decimal itemsAmount) =>
-        Math.Max(0m, itemsAmount - transaction.Discount + transaction.TaxAmount);
+        Math.Max(0m, transaction.BeforeTax(itemsAmount - transaction.Discount) + transaction.TaxAmount);
+
+    /// <summary>The value of the goods a sale or purchase lost: its items before tax, without the shipping and fees paid with them.</summary>
+    public static decimal LostValue(Transaction transaction) =>
+        transaction.BeforeTax(transaction is Revenue { Subtotal: > 0 } sale ? sale.Subtotal : transaction.Amount);
 
     /// <summary>The currency a return's <see cref="Return.RefundAmount"/> is recorded in.</summary>
     public static string CurrencyOf(CompanyData data, Return returnRecord) =>

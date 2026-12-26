@@ -1,0 +1,153 @@
+{
+  "agencies": [
+    {
+      "id": "us-ct",
+      "name": "Connecticut Department of Revenue Services",
+      "region": "CT",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "endOfMonth",
+          "months": 1
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "endOfMonth",
+          "months": 1
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "endOfMonth",
+          "months": 1
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ct-state",
+      "name": "Connecticut sales tax",
+      "agencyId": "us-ct",
+      "rates": [
+        {
+          "from": "2011-07-01",
+          "percent": 6.35
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-ct-meals",
+      "name": "Connecticut additional sales tax on meals",
+      "agencyId": "us-ct",
+      "rates": [
+        {
+          "from": "2019-10-01",
+          "percent": 1
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-ct-room-occupancy",
+      "name": "Connecticut room occupancy tax",
+      "agencyId": "us-ct",
+      "rates": [
+        {
+          "from": "2011-07-01",
+          "percent": 15
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ct",
+      "name": "Connecticut {rate}",
+      "treatment": "Standard",
+      "region": "CT",
+      "parts": [
+        {
+          "partId": "us-ct-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "ct-restaurant-meals",
+      "name": "Connecticut meals {rate}",
+      "treatment": "Standard",
+      "region": "CT",
+      "parts": [
+        {
+          "partId": "us-ct-state"
+        },
+        {
+          "partId": "us-ct-meals"
+        }
+      ],
+      "productKind": "restaurantMeals"
+    },
+    {
+      "id": "ct-accommodation",
+      "name": "Connecticut hotel rooms {rate}",
+      "treatment": "Standard",
+      "region": "CT",
+      "parts": [
+        {
+          "partId": "us-ct-room-occupancy"
+        }
+      ],
+      "productKind": "accommodation"
+    },
+    {
+      "id": "ct-groceries",
+      "name": "Connecticut exempt groceries",
+      "treatment": "Exempt",
+      "region": "CT",
+      "productKind": "groceries"
+    },
+    {
+      "id": "ct-medicine",
+      "name": "Connecticut exempt medicine",
+      "treatment": "Exempt",
+      "region": "CT",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-ct",
+      "region": "CT",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "previous12Months",
+      "text": "Connecticut asks remote sellers to register once sales into Connecticut pass US$100,000.00 and 200 retail sales in the twelve months ended the September 30 before the period."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Connecticut General Statutes, Chapter 219: Sales and Use Taxes",
+      "edition": "Revised to January 1, 2026",
+      "url": "https://www.cga.ct.gov/current/pub/chap_219.htm",
+      "file": "US/CT/CT-chap219-statute.htm"
+    },
+    {
+      "title": "Connecticut DRS: Sales and Use Tax",
+      "edition": "Page updated 25-Sep-2026",
+      "url": "https://portal.ct.gov/drs/sales-tax/tax-information",
+      "file": "US/CT/CT-sales.html"
+    }
+  ]
+}

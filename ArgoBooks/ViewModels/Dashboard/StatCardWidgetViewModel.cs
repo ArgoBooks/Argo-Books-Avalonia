@@ -3,6 +3,10 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Dashboard;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
+using ArgoBooks.Core.Services.TaxSetAside;
+using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -19,12 +23,24 @@ public enum StatCardKind
     TotalCustomers,
     InventoryValue,
     OverdueInvoices,
-    PayrollRemittance
+    PayrollRemittance,
+    SetAsideForTaxes
 }
 
 public partial class StatCardWidgetViewModel : WidgetViewModelBase
 {
     public StatCardKind Kind { get; }
+
+    /// <summary>The US rates the payroll card reads; tests pass their own.</summary>
+    internal UsPayrollRateService UsRates { get; init; } = UsPayrollRateService.Shared;
+
+    /// <summary>The wait for the first read of the US rates, which ends once the payroll card is filled in.</summary>
+    internal Task UsRatesLoaded { get; private set; } = Task.CompletedTask;
+
+    /// <summary>The CRA editions the set-aside card reads; tests pass their own.</summary>
+    internal PayrollRateService CanadaRates { get; init; } = SharedCanadaRates.Value;
+
+    private static readonly Lazy<PayrollRateService> SharedCanadaRates = new(() => new PayrollRateService());
 
     public override WidgetType WidgetType => Kind switch
     {
@@ -37,6 +53,7 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
         StatCardKind.InventoryValue => WidgetType.StatCardInventoryValue,
         StatCardKind.OverdueInvoices => WidgetType.StatCardOverdueInvoices,
         StatCardKind.PayrollRemittance => WidgetType.StatCardPayrollRemittance,
+        StatCardKind.SetAsideForTaxes => WidgetType.StatCardSetAsideForTaxes,
         _ => WidgetType.StatCardRevenue
     };
 
@@ -63,6 +80,9 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
 
     [ObservableProperty]
     private string? _secondaryText;
+
+    [ObservableProperty]
+    private string? _infoText;
 
     public StatCardWidgetViewModel(StatCardKind kind)
     {
@@ -119,6 +139,11 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
                 IconGeometry = Geometry.Parse(Icons.Bank);
                 IconColor = StatCardColor.Warning;
                 break;
+            case StatCardKind.SetAsideForTaxes:
+                Label = "Set aside for taxes".Translate();
+                IconGeometry = Geometry.Parse(Icons.Percent);
+                IconColor = StatCardColor.Primary;
+                break;
         }
     }
 
@@ -161,6 +186,9 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
             case StatCardKind.PayrollRemittance:
                 LoadPayrollRemittance(data);
                 break;
+            case StatCardKind.SetAsideForTaxes:
+                LoadSetAside(data);
+                break;
         }
     }
 
@@ -168,56 +196,25 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
     {
         // Total Revenue display uses gross-of-tax USD per docs/Calculations.md
         // §2 Rule 1, paid-only per Rule 2, full refund subtraction per §8.
-        var grossUSD = RevenueAggregator.SumCollectedRevenueUSD(data.Revenues, startDate, endDate);
-        var refundsUSD = RefundAggregator.GetRefundedInDateRangeUSD(RefundAggregator.ForPaidSales(data), startDate, endDate);
-        var currentUSD = grossUSD - refundsUSD;
         Value = DashboardCalculations.FormatRevenue(data, startDate, endDate);
 
         var (prevStart, prevEnd) = DashboardCalculations.GetComparisonPeriod();
-        if (prevStart != DateTime.MinValue && DashboardCalculations.HasSufficientPriorData(data, prevStart))
-        {
-            var prevGrossUSD = RevenueAggregator.SumCollectedRevenueUSD(data.Revenues, prevStart, prevEnd);
-            var prevRefundsUSD = RefundAggregator.GetRefundedInDateRangeUSD(RefundAggregator.ForPaidSales(data), prevStart, prevEnd);
-            var prevUSD = prevGrossUSD - prevRefundsUSD;
-            ChangeValue = DashboardCalculations.CalculatePercentageChange(prevUSD, currentUSD);
-            ChangeText = DashboardCalculations.FormatPercentageChange(ChangeValue);
-        }
-        else
-        {
-            ChangeValue = null;
-            ChangeText = null;
-        }
+        ChangeValue = DashboardFigures.RevenueChange(data, startDate, endDate, prevStart, prevEnd);
+        ChangeText = DashboardCalculations.FormatPercentageChange(ChangeValue);
     }
 
     private void LoadExpenses(CompanyData data, DateTime startDate, DateTime endDate)
     {
-        var currentUSD = ExpenseAggregator.SumExpensesUSD(data.Expenses, startDate, endDate);
         Value = DashboardCalculations.FormatExpenses(data, startDate, endDate);
 
         var (prevStart, prevEnd) = DashboardCalculations.GetComparisonPeriod();
-        if (prevStart != DateTime.MinValue && DashboardCalculations.HasSufficientPriorData(data, prevStart))
-        {
-            var prevUSD = ExpenseAggregator.SumExpensesUSD(data.Expenses, prevStart, prevEnd);
-            ChangeValue = DashboardCalculations.CalculatePercentageChange(prevUSD, currentUSD);
-            ChangeText = DashboardCalculations.FormatPercentageChange(ChangeValue);
-        }
-        else
-        {
-            ChangeValue = null;
-            ChangeText = null;
-        }
+        ChangeValue = DashboardFigures.ExpensesChange(data, startDate, endDate, prevStart, prevEnd);
+        ChangeText = DashboardCalculations.FormatPercentageChange(ChangeValue);
     }
 
     private void LoadOutstandingInvoices(CompanyData data)
     {
-        var unpaid = data.Invoices
-            .Where(i => i.Status != InvoiceStatus.Paid
-                     && i.Status != InvoiceStatus.Cancelled
-                     && i.Status != InvoiceStatus.WrittenOff
-                     && i.Status != InvoiceStatus.Draft
-                     // A refunded invoice is not Paid by status but owes nothing.
-                     && Math.Round(i.Balance, 2, MidpointRounding.AwayFromZero) > 0)
-            .ToList();
+        var unpaid = DashboardFigures.OutstandingInvoices(data);
         // Convert each invoice balance at its OWN issue date before summing (Calculations.md Rule 4).
         Value = CurrencyService.FormatSumDisplayFromUSD(
             unpaid, i => i.Balance, i => i.OriginalCurrency, i => i.BalanceUSD, i => i.IssueDate);
@@ -238,25 +235,12 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
     {
         // ProfitCalculator owns the formula (pre-tax revenue − expenses −
         // pre-tax refunds); see docs/Calculations.md §2 and §8.
-        var profitUSD = ProfitCalculator.CalculateNetProfitUSD(data, startDate, endDate);
         // Convert each contributing transaction at its OWN date before summing (Calculations.md Rule 4).
-        // profitUSD is kept for the currency-agnostic period-over-period change below.
         Value = CurrencyService.FormatNetProfitOrPending(data, startDate, endDate);
 
-        // A profit still waiting for its stock's cost is overstated, so there is no change to show.
         var (prevStart, prevEnd) = DashboardCalculations.GetComparisonPeriod();
-        if (prevStart != DateTime.MinValue && DashboardCalculations.HasSufficientPriorData(data, prevStart)
-            && !CostOfGoodsAggregator.IsProfitChangePending(data.Revenues, startDate, endDate, prevStart, prevEnd))
-        {
-            var prevProfit = ProfitCalculator.CalculateNetProfitUSD(data, prevStart, prevEnd);
-            ChangeValue = DashboardCalculations.CalculatePercentageChange(prevProfit, profitUSD);
-            ChangeText = DashboardCalculations.FormatPercentageChange(ChangeValue);
-        }
-        else
-        {
-            ChangeValue = null;
-            ChangeText = null;
-        }
+        ChangeValue = DashboardFigures.NetProfitChange(data, startDate, endDate, prevStart, prevEnd);
+        ChangeText = DashboardCalculations.FormatPercentageChange(ChangeValue);
     }
 
     private void LoadTotalCustomers(CompanyData data)
@@ -267,12 +251,38 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
     private void LoadInventoryValue(CompanyData data)
     {
         Value = CurrencyService.FormatStockValue(data.Inventory);
-        var lowStock = data.Inventory.Count(i => i.InStock <= i.ReorderPoint && i.InStock > 0);
+        var lowStock = DashboardFigures.LowStockCount(data.Inventory);
         SecondaryText = lowStock > 0 ? $"{lowStock} low stock" : $"{data.Inventory.Count} items";
     }
 
-    private void LoadPayrollRemittance(CompanyData data) =>
-        (Value, SecondaryText) = PayrollRemittanceCard(data, DateTime.Today);
+    private void LoadPayrollRemittance(CompanyData data)
+    {
+        bool waiting = PayrollCountry.IsUnitedStates(data) && !UsRates.IsLoaded;
+        (Value, SecondaryText) = PayrollRemittanceCard(data, DateTime.Today, UsRates);
+        if (waiting && UsRatesLoaded.IsCompleted)
+        {
+            UsRatesLoaded = LoadPayrollRemittanceAfterRatesAsync();
+        }
+    }
+
+    /// <summary>Fills in the payroll card once the first read of the US rates finishes.</summary>
+    private async Task LoadPayrollRemittanceAfterRatesAsync()
+    {
+        try
+        {
+            await UsRates.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Dashboard.LoadUsRates");
+            return;
+        }
+
+        if (UsRates.IsLoaded && CompanyManager?.CompanyData is { } data)
+        {
+            LoadPayrollRemittance(data);
+        }
+    }
 
     /// <summary>
     /// What is owed to CRA next, and the date it is due: the Pay runs page's own figure from the
@@ -283,8 +293,21 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
     /// Quebec income tax, QPP and QPIP are a separate payment to Revenu Quebec, so they are named
     /// beside the CRA figure rather than added to it.
     /// </summary>
-    internal static (string Value, string SecondaryText) PayrollRemittanceCard(CompanyData data, DateTime today)
+    internal static (string Value, string SecondaryText) PayrollRemittanceCard(CompanyData data, DateTime today, UsPayrollRateService? usRates = null)
     {
+        if (PayrollCountry.IsUnitedStates(data))
+        {
+            // The first read checks cached rate files, which can take a second, so the card says so rather than hold up the dashboard.
+            var rates = usRates ?? UsPayrollRateService.Shared;
+            if (!rates.IsLoaded)
+            {
+                return (string.Empty, "Loading...".Translate());
+            }
+
+            var owed = UsRemittances.Owed(data, today, rates);
+            return (CurrencyService.Format(UsRemittanceModalViewModel.NextDueAmount(owed)), UsRemittanceModalViewModel.NextDueText(owed));
+        }
+
         (decimal cra, decimal quebec, DateTime due) = PayrollService.NextRemittanceByAgency(
             data.PayRuns, today, data.Settings.Company.RemitterType, data.Expenses);
 
@@ -297,9 +320,81 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
         return (CurrencyService.Format(cra), secondary);
     }
 
+    private void LoadSetAside(CompanyData data)
+    {
+        var (availability, country, _) = SetAsideForTaxes.Availability(data.Settings.Company);
+        IsWidgetVisible = availability != SetAsideAvailability.NotOffered;
+        bool waiting = availability == SetAsideAvailability.Offered && country == "US" && !UsRates.IsLoaded;
+        (Value, SecondaryText, InfoText) = SetAsideCard(data, DateTime.Today, CanadaRates, UsRates);
+        if (waiting && UsRatesLoaded.IsCompleted)
+        {
+            UsRatesLoaded = LoadSetAsideAfterRatesAsync();
+        }
+    }
+
+    /// <summary>Fills in the set-aside card once the first read of the US rates finishes.</summary>
+    private async Task LoadSetAsideAfterRatesAsync()
+    {
+        try
+        {
+            await UsRates.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Dashboard.LoadUsRates");
+            return;
+        }
+
+        if (UsRates.IsLoaded && CompanyManager?.CompanyData is { } data)
+        {
+            LoadSetAside(data);
+        }
+    }
+
+    /// <summary>The set-aside card's amount, the line under it, and the breakdown its info button shows.</summary>
+    internal static (string Value, string? SecondaryText, string? InfoText) SetAsideCard(
+        CompanyData data, DateTime today, PayrollRateService canadaRates, UsPayrollRateService usRates)
+    {
+        var (availability, country, _) = SetAsideForTaxes.Availability(data.Settings.Company);
+        if (availability == SetAsideAvailability.NotOffered)
+        {
+            return (string.Empty, null, null);
+        }
+
+        if (availability == SetAsideAvailability.NeedsRegion)
+        {
+            return (string.Empty, country == "CA"
+                ? "Set your province in company settings to see this.".Translate()
+                : "Set your state in company settings to see this.".Translate(), null);
+        }
+
+        if (country == "US" && !usRates.IsLoaded)
+        {
+            return (string.Empty, "Loading...".Translate(), null);
+        }
+
+        var result = SetAsideForTaxes.For(data, today, canadaRates, usRates);
+        if (result.Status != SetAsideStatus.Ready || result.Breakdown is not { } breakdown)
+        {
+            return (CurrencyService.PendingMarker.Translate(), "Tax on your profit so far this year".Translate(), null);
+        }
+
+        string Money(decimal amount) => Core.Models.Common.CurrencyInfo.GetByCode(breakdown.Currency)
+            .Format(amount, !string.Equals(breakdown.Currency, CurrencyService.CurrentCurrencyCode, StringComparison.OrdinalIgnoreCase));
+
+        var lines = new List<string> { $"{SetAsideLabels.ProfitSoFar.Translate()}: {Money(breakdown.Profit)}" };
+        lines.AddRange(breakdown.Lines.Select(l => $"{l.Label.Translate()}: {Money(l.Amount)}"));
+        lines.Add(string.Empty);
+        lines.Add(country == "CA"
+            ? "Other income, RRSP and credits can change your final bill.".Translate()
+            : "Other income, retirement savings and credits can change your final bill.".Translate());
+
+        return (Money(breakdown.Total), "Tax on your profit so far this year".Translate(), string.Join(Environment.NewLine, lines));
+    }
+
     private void LoadOverdueInvoices(CompanyData data)
     {
-        var overdue = data.Invoices.Where(i => i.IsOverdue).ToList();
+        var overdue = DashboardFigures.OverdueInvoices(data);
         // Convert each invoice balance at its OWN issue date before summing (Calculations.md Rule 4).
         Value = CurrencyService.FormatSumDisplayFromUSD(
             overdue, i => i.Balance, i => i.OriginalCurrency, i => i.BalanceUSD, i => i.IssueDate);

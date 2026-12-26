@@ -20,7 +20,7 @@ public static class DashboardCustomization
         if (added == 0 && removed == 0 && SameShape(before, after))
             return null;
 
-        var isDefault = SameShape(after, DashboardLayout.CreateDefault()) ? "yes" : "no";
+        var isDefault = SameShape(after, DashboardLayout.CreateDefault()) || SameShape(after, DashboardLayout.CreateDefault(setAsideForTaxes: true)) ? "yes" : "no";
         return $"widgets:{afterIds.Count},rows:{after.Rows.Count},added:{added},removed:{removed},default:{isDefault}";
     }
 

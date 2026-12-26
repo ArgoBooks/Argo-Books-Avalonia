@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# Package Argo Books for macOS with Velopack: a signed, notarized .app in a .zip, plus the update package.
+# Package Argo Books for macOS with Velopack: a signed, notarized .app in a .zip and a .dmg, plus the update package.
 #
 # Usage:
 #   ./packaging/macos/build-app.sh [version]
@@ -211,8 +211,26 @@ vpk "${PACK_ARGS[@]}"
 OUTPUT_FILE="$OUT_DIR/ArgoBooks-${VERSION}-${RID}.zip"
 cp "$VELOPACK_DIR/ArgoBooksApp-${RID}-Portable.zip" "$OUTPUT_FILE"
 
+# Mac users expect a disk image they open and drag to Applications, so the same signed app also ships in a .dmg.
+DMG_FILE="$OUT_DIR/ArgoBooks-${VERSION}-${RID}.dmg"
+DMG_STAGE="$OUT_DIR/dmg-$RID"
+rm -rf "$DMG_STAGE" "$DMG_FILE"
+mkdir -p "$DMG_STAGE"
+ditto -x -k "$OUTPUT_FILE" "$DMG_STAGE"
+ln -s /Applications "$DMG_STAGE/Applications"
+hdiutil create -volname "$APP_NAME" -srcfolder "$DMG_STAGE" -fs HFS+ -format UDZO -ov "$DMG_FILE"
+rm -rf "$DMG_STAGE"
+if [ -n "${APPLE_SIGN_IDENTITY:-}" ]; then
+    codesign --force --timestamp --sign "$APPLE_SIGN_IDENTITY" "$DMG_FILE"
+    if [ -n "${APPLE_NOTARY_PROFILE:-}" ]; then
+        xcrun notarytool submit "$DMG_FILE" --keychain-profile "$APPLE_NOTARY_PROFILE" --wait
+        xcrun stapler staple "$DMG_FILE"
+    fi
+fi
+
 echo ""
 echo "Created: $OUTPUT_FILE"
+echo "Created: $DMG_FILE"
 echo "Update files: $VELOPACK_DIR"
 if [ -z "${APPLE_SIGN_IDENTITY:-}" ]; then
     echo "UNSIGNED: it runs on this Mac, but a downloaded copy is rejected as damaged on any other."

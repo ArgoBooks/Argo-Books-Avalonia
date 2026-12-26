@@ -1,0 +1,103 @@
+{
+  "formatVersion": 1,
+  "country": "TR",
+  "name": "Turkey",
+  "revision": 2,
+  "currency": "TRY",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "tr-gib",
+      "name": "Gelir İdaresi Başkanlığı (Revenue Administration)",
+      "currency": "TRY",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 28 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 28 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "tr-kdv-standard",
+      "name": "KDV",
+      "agencyId": "tr-gib",
+      "rates": [
+        { "from": "2007-12-31", "percent": 18 },
+        { "from": "2023-07-10", "percent": 20 }
+      ],
+      "aliases": [ "KDV", "Katma Değer Vergisi" ]
+    },
+    {
+      "id": "tr-kdv-reduced",
+      "name": "KDV",
+      "agencyId": "tr-gib",
+      "rates": [
+        { "from": "2007-12-31", "percent": 8 },
+        { "from": "2023-07-10", "percent": 10 }
+      ],
+      "aliases": [ "KDV", "Katma Değer Vergisi" ]
+    },
+    {
+      "id": "tr-kdv-low",
+      "name": "KDV",
+      "agencyId": "tr-gib",
+      "rates": [ { "from": "2007-12-31", "percent": 1 } ],
+      "aliases": [ "KDV", "Katma Değer Vergisi" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "KDV {rate}", "treatment": "Standard", "parts": [ { "partId": "tr-kdv-standard" } ], "isDefault": true },
+    { "id": "reduced", "name": "KDV {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "tr-kdv-reduced" } ] },
+    { "id": "low", "name": "KDV {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "tr-kdv-low" } ] },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "services-abroad", "name": "Zero-rated services to customers abroad", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "tr-kdv-standard" } ], "forSales": false },
+    { "id": "groceries", "name": "KDV {rate} (groceries)", "treatment": "Reduced", "parts": [ { "partId": "tr-kdv-low" } ], "productKind": "groceries" },
+    { "id": "newspapers", "name": "KDV {rate} (newspapers and magazines)", "treatment": "Reduced", "parts": [ { "partId": "tr-kdv-low" } ], "productKind": "newspapers" },
+    { "id": "books", "name": "KDV {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "tr-kdv-reduced" } ], "productKind": "books" },
+    { "id": "restaurant-meals", "name": "KDV {rate} (restaurant meals)", "treatment": "Reduced", "parts": [ { "partId": "tr-kdv-reduced" } ], "productKind": "restaurantMeals", "purchaseKind": "meals" },
+    { "id": "accommodation", "name": "KDV {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "tr-kdv-reduced" } ], "productKind": "accommodation" },
+    { "id": "medicine", "name": "KDV {rate} (medicine)", "treatment": "Reduced", "parts": [ { "partId": "tr-kdv-reduced" } ], "productKind": "medicine" },
+    { "id": "medical-devices", "name": "KDV {rate} (medical devices)", "treatment": "Reduced", "parts": [ { "partId": "tr-kdv-reduced" } ], "productKind": "medicalDevices" },
+    { "id": "education", "name": "KDV {rate} (education)", "treatment": "Reduced", "parts": [ { "partId": "tr-kdv-reduced" } ], "productKind": "education" },
+    { "id": "healthcare", "name": "KDV {rate} (health services)", "treatment": "Reduced", "parts": [ { "partId": "tr-kdv-reduced" } ], "productKind": "healthcare" },
+    { "id": "clothing", "name": "KDV {rate} (clothing)", "treatment": "Reduced", "parts": [ { "partId": "tr-kdv-reduced" } ], "productKind": "childrensClothing" },
+    { "id": "financial-services", "name": "Exempt (banking)", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance" },
+    { "id": "passenger-cars", "name": "KDV {rate} (passenger car, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "tr-kdv-standard", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "services-abroad",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [],
+  "sources": [
+    { "title": "KDV Kanunu (VAT Law No. 3065)", "edition": "Consolidated text including Law 7524 of 2024", "url": "https://www.mevzuat.gov.tr/MevzuatMetin/1.5.3065.pdf", "file": "TR/kdv-law-3065.pdf" },
+    { "title": "KDV Genel Uygulama Tebliği (RG 26 April 2014, no. 28983)", "edition": "GIB consolidated, includes Seri No. 56 (1 January 2026)", "url": "https://cdn.gib.gov.tr/api/gibportal-file/file/getFile?objectKey=MEVZUAT_TEBLIGLER%2FUNIVERSAL%2F2026%2Fkdv_genteb.pdf", "file": "TR/kdv-gut.pdf" },
+    { "title": "Güncel KDV Oranları (Decision 2007/13033 with lists I and II)", "edition": "GIB consolidated, includes Decisions 7346 and 9126", "url": "https://cdn.gib.gov.tr/api/gibportal-file/file/getFileResources?objectKey=arsiv%2Fyardim-kaynaklar%2Fyararli-bilgiler%2Fkdv-oranlari.pdf", "file": "TR/kdv-oranlari-gib.pdf" },
+    { "title": "Presidential Decision 7346 (KDV rates 20% and 10%)", "edition": "Resmi Gazete 7 July 2023, no. 32241", "url": "https://www.resmigazete.gov.tr/eskiler/2023/07/20230707-11.pdf", "file": "TR/rg-20230707-7346.pdf" },
+    { "title": "Presidential Decision 9126 (list II medical goods)", "edition": "Resmi Gazete 14 November 2024, no. 32722", "url": "https://www.resmigazete.gov.tr/eskiler/2024/11/20241114-4.pdf", "file": "TR/rg-20241114-9126.pdf" },
+    { "title": "Fiyat Etiketi Yönetmeliği (Price Label Regulation)", "edition": "Includes amendment of 11 October 2025", "url": "https://www.mevzuat.gov.tr/MevzuatMetin/yonetmelik/7.5.19819.pdf", "file": "TR/fiyat-etiketi.pdf" },
+    { "title": "Vergi Usul Kanunu Sirküleri 149: KDV returns filed and paid by the end of the 28th of the following month (copy attached to ECC Denetim circular 2022/89)", "edition": "VUK-149/2022-12 of 22 December 2022, for returns due from 1 December 2022", "url": "https://tr.andersen.com/tr/images/pdf/2022-89-kdv-beyannamelerının-bıldırım-sürelerı-uzatıldı.pdf", "file": "TR/vuk-sirkuler-149-ecc.pdf" },
+    { "title": "EY Türkiye tax calendar: monthly KDV filed and paid on the 28th", "edition": "2026 calendar, read 2026-12-25", "url": "https://www.ey.com/tr_tr/services/tax/vergi-takvimi", "file": "TR/ey-vergi-takvimi-2026.txt" }
+  ]
+}

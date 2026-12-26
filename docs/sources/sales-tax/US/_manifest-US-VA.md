@@ -1,0 +1,9 @@
+# US VA sources (read 2026-12-22)
+- va-sut.html | Retail Sales and Use Tax, Virginia Tax (monthly or quarterly, due the 20th of the month after the period; remote seller test) | https://www.tax.virginia.gov/retail-sales-and-use-tax
+- va-tax-retail-sales-and-use-tax.txt | Retail Sales and Use Tax, Virginia Tax (rates table and filing text copied in Chrome) | https://www.tax.virginia.gov/retail-sales-and-use-tax
+- va-nexus.html | Remote Sellers, Marketplace Facilitators, and Economic Nexus, Virginia Tax (more than $100,000 or 200 transactions, previous or current calendar year) | https://www.tax.virginia.gov/remote-sellers-marketplace-facilitators-economic-nexus
+- va-tax-ruling-13-175-state-rate-4.3-from-2013-07-01.txt | Public Document 13-175, Virginia Tax (state rate rose from 4% to 4.3% on July 1, 2013; local option 1%) | https://www.tax.virginia.gov/laws-rules-decisions/rulings-tax-commissioner/13-175
+- va-tax-news-pittsylvania-2023-state-4.3.txt | Sales Tax Increase in Pittsylvania County Beginning July 1, 2023, Virginia Tax (4.3% state tax, 1% local option) | https://www.tax.virginia.gov/news/sales-tax-increase-pittsylvania-county-beginning-july-1-2023
+- va-tb-22-12-grocery-tax-reduction.pdf | Virginia Tax Bulletin 22-12 (October 31, 2022): food 2.5% (1.5% state + 1% local) from July 1, 2005; state 1.5% ends January 1, 2023, local 1% stays | https://www.tax.virginia.gov/sites/default/files/inline-files/tb-22-12-grocery-tax-reduction.pdf
+- va-tax-grocery-tax.html | Grocery Tax, Virginia Tax (read 2026-12-25): food for home consumption taxed at 1% throughout Virginia | https://www.tax.virginia.gov/grocery-tax
+- va-code-58.1-609.10-medical.html | Code of Virginia 58.1-609.10 Miscellaneous exemptions (read 2026-12-25): (9) medicines and drugs sold on prescription | https://law.lis.virginia.gov/vacode/title58.1/chapter6/section58.1-609.10/

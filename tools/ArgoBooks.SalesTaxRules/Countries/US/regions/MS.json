@@ -1,0 +1,144 @@
+{
+  "agencies": [
+    {
+      "id": "us-ms",
+      "name": "Mississippi Department of Revenue",
+      "region": "MS",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ms-state",
+      "name": "Mississippi sales tax",
+      "agencyId": "us-ms",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 7
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-ms-groceries",
+      "name": "Mississippi sales tax on groceries",
+      "agencyId": "us-ms",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 7
+        },
+        {
+          "from": "2025-07-01",
+          "percent": 5
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ms",
+      "name": "Mississippi {rate}",
+      "treatment": "Standard",
+      "region": "MS",
+      "parts": [
+        {
+          "partId": "us-ms-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "ms-groceries",
+      "name": "Mississippi groceries {rate}",
+      "treatment": "Reduced",
+      "region": "MS",
+      "parts": [
+        {
+          "partId": "us-ms-groceries"
+        }
+      ],
+      "productKind": "groceries"
+    },
+    {
+      "id": "ms-medicine",
+      "name": "Mississippi exempt medicine",
+      "treatment": "Exempt",
+      "region": "MS",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-ms",
+      "region": "MS",
+      "amount": 250000,
+      "currency": "USD",
+      "basis": "previous12Months",
+      "text": "Mississippi asks remote sellers to register once total sales into Mississippi pass US$250,000.00 in the prior twelve months."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Mississippi Department of Revenue: Sales Tax Rates",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.dor.ms.gov/business/sales-use-tax/sales-tax-rates",
+      "file": "US/MS/ms-dor-sales-tax-rates.txt"
+    },
+    {
+      "title": "Mississippi Department of Revenue: Reporting Requirements",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.dor.ms.gov/business/sales-use-tax/reporting-requirements",
+      "file": "US/MS/ms-dor-reporting-requirements.txt"
+    },
+    {
+      "title": "Mississippi Department of Revenue: Sales and Use Tax Guidance for Online Sellers",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.dor.ms.gov/sites/default/files/notices-technical-bulletins/Online%2520Seller%2520Guidance.pdf",
+      "file": "US/MS/ms-dor-online-seller-guidance.txt"
+    },
+    {
+      "title": "Mississippi Department of Revenue: Reduced Sales Tax on Groceries Begins July 1 (7% to 5%)",
+      "edition": "May 1, 2025; read 2026-12-25",
+      "url": "https://www.dor.ms.gov/news/reduced-sales-tax-groceries-begins-july-1",
+      "file": "US/MS/MS-reduced-sales-tax-groceries-begins-july-1.html"
+    },
+    {
+      "title": "Mississippi Department of Revenue: Sales Tax Exemptions (retail sales of prescription medicines and drugs)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.dor.ms.gov/business/sales-use-tax/sales-tax-exemptions",
+      "file": "US/MS/MS-sales-tax-exemptions.html"
+    }
+  ]
+}

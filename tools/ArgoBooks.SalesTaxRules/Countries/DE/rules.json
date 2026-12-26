@@ -1,0 +1,170 @@
+{
+  "formatVersion": 1,
+  "country": "DE",
+  "name": "Germany",
+  "memberOf": "EU",
+  "revision": 3,
+  "currency": "EUR",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "de-fa",
+      "name": "Finanzamt (tax office)",
+      "currency": "EUR",
+      "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
+      "defaultFrequency": "Quarterly",
+      "weekend": "after",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 10 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 10 },
+        { "frequency": "Yearly", "rule": "endOfMonth", "months": 7 }
+      ],
+      "filingMethods": [ "regular", "nonprofit", "farm", "small-business" ],
+      "dueExtension": { "name": "One-month extension (Dauerfristverlängerung)", "months": 1, "frequencies": [ "Monthly", "Quarterly" ] },
+      "advance": {
+        "name": "Special prepayment (Sondervorauszahlung)",
+        "text": "A monthly filer with the one-month extension pays one eleventh of last year's prepayments by 10 February. The December return takes it off.",
+        "frequencies": [ "Monthly" ],
+        "requiresExtension": true
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "de-vat",
+      "name": "VAT",
+      "agencyId": "de-fa",
+      "rates": [ { "from": "2020-07-01", "percent": 16 }, { "from": "2021-01-01", "percent": 19 } ],
+      "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Mehrwertsteuer" ]
+    },
+    {
+      "id": "de-vat-reduced",
+      "name": "VAT",
+      "agencyId": "de-fa",
+      "rates": [ { "from": "2020-07-01", "percent": 5 }, { "from": "2021-01-01", "percent": 7 } ],
+      "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Mehrwertsteuer" ]
+    },
+    {
+      "id": "de-vat-restaurant",
+      "name": "VAT",
+      "agencyId": "de-fa",
+      "rates": [
+        { "from": "2020-07-01", "percent": 5 },
+        { "from": "2021-01-01", "percent": 7 },
+        { "from": "2024-01-01", "percent": 19 },
+        { "from": "2026-01-01", "percent": 7 }
+      ],
+      "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Mehrwertsteuer" ]
+    },
+    {
+      "id": "de-vat-farm",
+      "name": "VAT (farm flat rate)",
+      "agencyId": "de-fa",
+      "rates": [ { "from": "2024-12-06", "percent": 8.4 }, { "from": "2025-01-01", "percent": 7.8 } ],
+      "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Durchschnittssatz" ]
+    },
+    {
+      "id": "de-vat-forestry",
+      "name": "VAT (forestry flat rate)",
+      "agencyId": "de-fa",
+      "rates": [ { "from": "2025-01-01", "percent": 5.5 } ],
+      "aliases": [ "USt", "MwSt", "Umsatzsteuer", "Durchschnittssatz" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "de-vat" } ], "isDefault": true },
+    { "id": "reduced", "name": "Reduced VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "de-vat-reduced" } ] },
+    { "id": "groceries", "name": "Reduced VAT {rate} (food)", "treatment": "Reduced", "parts": [ { "partId": "de-vat-reduced" } ], "productKind": "groceries" },
+    { "id": "books", "name": "Reduced VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "de-vat-reduced" } ], "productKind": "books" },
+    { "id": "newspapers", "name": "Reduced VAT {rate} (newspapers and magazines)", "treatment": "Reduced", "parts": [ { "partId": "de-vat-reduced" } ], "productKind": "newspapers" },
+    { "id": "medical-aids", "name": "Reduced VAT {rate} (wheelchairs and orthopaedic aids)", "treatment": "Reduced", "parts": [ { "partId": "de-vat-reduced" } ], "productKind": "medicalDevices" },
+    { "id": "passenger-transport", "name": "Reduced VAT {rate} (rail and local passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "de-vat-reduced" } ], "productKind": "passengerTransport" },
+    { "id": "accommodation", "name": "Reduced VAT {rate} (short-term accommodation)", "treatment": "Reduced", "parts": [ { "partId": "de-vat-reduced" } ], "productKind": "accommodation" },
+    { "id": "restaurant-food", "name": "VAT {rate} (restaurant food, not drinks)", "treatment": "Reduced", "parts": [ { "partId": "de-vat-restaurant" } ], "productKind": "restaurantMeals" },
+    { "id": "farm", "name": "Farm flat rate {rate}", "treatment": "Reduced", "parts": [ { "partId": "de-vat-farm" } ], "invoiceNote": "Durchschnittssatz nach § 24 UStG" },
+    { "id": "forestry", "name": "Forestry flat rate {rate}", "treatment": "Reduced", "parts": [ { "partId": "de-vat-forestry" } ], "invoiceNote": "Durchschnittssatz nach § 24 UStG" },
+    { "id": "solar", "name": "Zero rate (solar panels)", "treatment": "ZeroRated" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "Steuerfreie Leistung nach § 4 UStG" },
+    { "id": "financial-services", "name": "Exempt (credit and financial services)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "Steuerfrei nach § 4 Nr. 8 UStG" },
+    { "id": "land", "name": "Exempt (sale of land and buildings)", "treatment": "Exempt", "productKind": "land", "invoiceNote": "Steuerfrei nach § 4 Nr. 9 Buchstabe a UStG" },
+    { "id": "insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "Steuerfrei nach § 4 Nr. 10 UStG" },
+    { "id": "residential-rent", "name": "Exempt (letting of property)", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "Steuerfrei nach § 4 Nr. 12 UStG" },
+    { "id": "healthcare", "name": "Exempt (medical treatment)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "Steuerfrei nach § 4 Nr. 14 UStG" },
+    { "id": "education", "name": "Exempt (schools and education)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "Steuerfrei nach § 4 Nr. 21 UStG" },
+    { "id": "export", "name": "Tax-free export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Steuerfreie Ausfuhrlieferung (§ 4 Nr. 1 Buchstabe a UStG)" },
+    { "id": "eu-supply", "name": "Tax-free supply to an EU business", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Steuerfreie innergemeinschaftliche Lieferung (§ 4 Nr. 1 Buchstabe b UStG)" },
+    { "id": "small-business", "name": "Small business, no VAT", "treatment": "Exempt", "forPurchases": false, "invoiceNote": "Steuerbefreiung für Kleinunternehmer (§ 19 UStG)" },
+    { "id": "reverse-charge-sale", "name": "Reverse charge (customer owes the VAT)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Steuerschuldnerschaft des Leistungsempfängers" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate} (you owe the VAT)", "treatment": "ReverseCharge", "parts": [ { "partId": "de-vat" } ], "forSales": false },
+    { "id": "gifts-over-50", "name": "VAT {rate} (gifts above EUR 50, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "de-vat", "claimableShare": 0 } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "businessGoodsInBlocCode": "eu-supply",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true },
+    {
+      "id": "nonprofit",
+      "name": "Average rate for non-profit bodies (§ 23a UStG)",
+      "kind": "PercentOfSales",
+      "cashBasisAllowed": true,
+      "base": "taxExcluded",
+      "rates": [
+        { "option": "nonprofit", "name": "Non-profit body not required to keep books, taxable sales up to EUR 50,000 last year, sales at 19%", "partId": "de-vat", "from": "2026-01-01", "percent": 19, "uncappedCreditPercent": 7 },
+        { "option": "nonprofit", "name": "Non-profit body not required to keep books, taxable sales up to EUR 50,000 last year, sales at 7%", "partId": "de-vat-reduced", "from": "2026-01-01", "percent": 7, "uncappedCreditPercent": 7 },
+        { "option": "nonprofit", "name": "Non-profit body not required to keep books, taxable sales up to EUR 50,000 last year, restaurant food", "partId": "de-vat-restaurant", "from": "2026-01-01", "percent": 7, "uncappedCreditPercent": 7 }
+      ]
+    },
+    {
+      "id": "farm",
+      "name": "Average rates for farms and forestry (§ 24 UStG)",
+      "kind": "PercentOfSales",
+      "cashBasisAllowed": true,
+      "base": "taxExcluded",
+      "rates": [
+        { "option": "farm", "name": "Farm or forestry business with turnover up to EUR 600,000 last year, farm sales", "partId": "de-vat-farm", "from": "2024-12-06", "percent": 8.4, "uncappedCreditPercent": 8.4 },
+        { "option": "farm", "name": "Farm or forestry business with turnover up to EUR 600,000 last year, farm sales", "partId": "de-vat-farm", "from": "2025-01-01", "percent": 7.8, "uncappedCreditPercent": 7.8 },
+        { "option": "farm", "name": "Farm or forestry business with turnover up to EUR 600,000 last year, forestry sales", "partId": "de-vat-forestry", "from": "2025-01-01", "percent": 5.5, "uncappedCreditPercent": 5.5 },
+        { "option": "farm", "name": "Farm or forestry business with turnover up to EUR 600,000 last year, drinks and sawmill products at 19%", "partId": "de-vat", "from": "2024-12-06", "percent": 19, "uncappedCreditPercent": 8.4 },
+        { "option": "farm", "name": "Farm or forestry business with turnover up to EUR 600,000 last year, drinks and sawmill products at 19%", "partId": "de-vat", "from": "2025-01-01", "percent": 19, "uncappedCreditPercent": 7.8 }
+      ]
+    },
+    {
+      "id": "small-business",
+      "name": "Small business (Kleinunternehmer, § 19 UStG, no VAT charged or claimed)",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "small-business",
+      "rates": [ { "option": "small-business", "name": "Turnover up to EUR 25,000 last year and EUR 100,000 this year", "from": "2025-01-01", "percent": 0 } ]
+    }
+  ],
+  "thresholds": [
+    { "agencyId": "de-fa", "amount": 25000, "currency": "EUR", "basis": "calendarYear", "text": "A business based in Germany charges VAT once its turnover passed EUR 25,000 last calendar year or passes EUR 100,000 this year, and a business based outside the EU has no threshold." }
+  ],
+  "sources": [
+    { "title": "Umsatzsteuergesetz (UStG)", "edition": "Zuletzt geändert durch Art. 5 G v. 29.6.2026 I Nr. 197", "url": "https://www.gesetze-im-internet.de/ustg_1980/BJNR119530979.html", "file": "DE/ustg-full.html" },
+    { "title": "Umsatzsteuer-Durchführungsverordnung (UStDV)", "edition": "Zuletzt geändert durch Art. 7 V v. 19.12.2025 I Nr. 372", "url": "https://www.gesetze-im-internet.de/ustdv_1980/BJNR023590979.html", "file": "DE/ustdv-full.html" },
+    { "title": "Steueränderungsgesetz 2025, BGBl. 2025 I Nr. 363", "edition": "23.12.2025", "url": "https://www.recht.bund.de/bgbl/1/2025/363/VO.html", "file": "DE/bgbl-2025-I-363-staendg2025.pdf" },
+    { "title": "Bundestag Drucksache 21/1974, Entwurf eines Steueränderungsgesetzes 2025", "edition": "06.10.2025", "url": "https://dserver.bundestag.de/btd/21/019/2101974.pdf", "file": "DE/bt-drs-21-1974-staendg2025-entwurf.pdf" },
+    { "title": "Jahressteuergesetz 2024, BGBl. 2024 I Nr. 387", "edition": "05.12.2024", "url": "https://www.recht.bund.de/bgbl/1/2024/387/VO.html", "file": "DE/bgbl-2024-I-387-jstg2024.pdf" },
+    { "title": "Abgabenordnung § 149 Abgabe der Steuererklärungen", "edition": "Read 2026-12-21", "url": "https://www.gesetze-im-internet.de/ao_1977/__149.html", "file": "DE/ao-149.html" },
+    { "title": "Abgabenordnung § 108 Fristen und Termine", "edition": "Read 2026-12-21", "url": "https://www.gesetze-im-internet.de/ao_1977/__108.html", "file": "DE/ao-108.html" },
+    { "title": "EGAO Art. 97 § 36 Sonderregelungen auf Grund der Corona-Pandemie", "edition": "Read 2026-12-21", "url": "https://www.gesetze-im-internet.de/aoeg_1977/art_97__36.html", "file": "DE/egao-art97-36.html" },
+    { "title": "Einkommensteuergesetz § 4", "edition": "Read 2026-12-21", "url": "https://www.gesetze-im-internet.de/estg/__4.html", "file": "DE/estg-4.html" },
+    { "title": "Preisangabenverordnung (PAngV)", "edition": "Zuletzt geändert durch Art. 3 G v. 19.10.2026 I Nr. 314", "url": "https://www.gesetze-im-internet.de/pangv_2022/BJNR492110021.html", "file": "DE/pangv-full.html" }
+  ]
+}

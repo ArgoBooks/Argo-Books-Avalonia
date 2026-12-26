@@ -13,6 +13,12 @@ public static class WebsiteUrls
     /// <summary>The setup steps rather than the marketing page, since someone in Settings has already decided to connect.</summary>
     public const string StripeGuide = ApiConfig.BaseUrl + "/documentation/pages/integrations/stripe-integration.php";
 
+    public const string ShopifyGuide = ApiConfig.BaseUrl + "/documentation/pages/integrations/shopify-integration.php";
+
+    public const string SteamGuide = ApiConfig.BaseUrl + "/documentation/pages/integrations/steam-integration.php";
+
+    public const string ShopifyAppStore = "https://apps.shopify.com/argo-books";
+
     /// <summary>The page's real path: these pages link their assets relatively, so a shorter alias loads unstyled.</summary>
     public const string ApiDocs = ApiConfig.BaseUrl + "/documentation/pages/api/overview.php";
 }

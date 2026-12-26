@@ -2,6 +2,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Integrations;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Portal;
 
 namespace ArgoBooks.Core.Models;
@@ -88,12 +89,20 @@ public class CompanySettings
     [JsonPropertyName("recurringSourcesLinkedVersion")]
     public string? RecurringSourcesLinkedVersion { get; set; }
 
+    /// <summary>Records that every saved record has been given a tax code and tax parts, so the update runs once per file.</summary>
+    [JsonPropertyName("taxCodesHealedVersion")]
+    public string? TaxCodesHealedVersion { get; set; }
+
     /// <summary>
     /// Set when the invoice editor's prompt about blank company details is dismissed, for the user
     /// who leaves the address, phone and email off their invoices deliberately.
     /// </summary>
     [JsonPropertyName("companyDetailsPromptDismissed")]
     public bool CompanyDetailsPromptDismissed { get; set; }
+
+    /// <summary>The reports starred on the Reports page, in the order they were starred.</summary>
+    [JsonPropertyName("favoriteReports")]
+    public List<string> FavoriteReports { get; set; } = [];
 
     [JsonPropertyName("company")]
     public CompanyInfo Company { get; set; } = new();
@@ -149,9 +158,19 @@ public class CompanySettings
     [JsonPropertyName("mileageCategoryId")]
     public string? MileageCategoryId { get; set; }
 
-    /// <summary>Paid back per distance unit in countries other than Canada and the United States, which have their own published rates.</summary>
+    /// <summary>The category card tips paid out are booked to.</summary>
+    [JsonPropertyName("tipsCategoryId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TipsCategoryId { get; set; }
+
+    /// <summary>Paid back per distance unit in countries whose tax authority publishes no rate.</summary>
     [JsonPropertyName("mileageRate")]
     public decimal? MileageRate { get; set; }
+
+    /// <summary>The unit the trips are logged in, set only when it differs from the country's usual one. Null follows the country.</summary>
+    [JsonPropertyName("mileageUnit")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DistanceUnit? MileageUnit { get; set; }
 }
 
 /// <summary>
@@ -188,10 +207,39 @@ public sealed record OpeningBalance
 
 public class CompanyInfo
 {
+    /// <summary>The business type a sole owner picks, which some due dates depend on.</summary>
+    public const string SoleProprietorship = "Sole Proprietorship";
+
+    // The stored text is the same in every country, so a company keeps its type and its due dates when its country changes.
+    public const string Partnership = "Partnership";
+    public const string Corporation = "Corporation";
+    public const string Llc = "LLC";
+    public const string SCorporation = "S Corporation";
+    public const string CCorporation = "C Corporation";
+    public const string CoOperative = "Co-operative";
+    public const string LimitedCompany = "Limited Company";
+    public const string Llp = "LLP";
+    public const string Charity = "Charity";
+    public const string NonProfit = "Non-Profit";
+    public const string Trust = "Trust";
+    public const string LookThroughCompany = "Look-Through Company";
+    public const string HinduUndividedFamily = "HUF";
+    public const string OtherBusinessType = "Other";
+
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
     [JsonPropertyName("businessType")]
     public string? BusinessType { get; set; }
+
+    /// <summary>The month the financial year starts in, or null to follow the country (see <see cref="FinancialYear"/>).</summary>
+    [JsonPropertyName("financialYearStartMonth")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? FinancialYearStartMonth { get; set; }
+
+    /// <summary>The day of that month it starts on, which is 6 for the United Kingdom's tax year and otherwise 1.</summary>
+    [JsonPropertyName("financialYearStartDay")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? FinancialYearStartDay { get; set; }
     [JsonPropertyName("industry")]
     public string? Industry { get; set; }
     [JsonPropertyName("email")]
@@ -216,6 +264,11 @@ public class CompanyInfo
     [JsonPropertyName("postalCode")]
     public string? PostalCode { get; set; }
 
+    /// <summary>The employer's US payroll accounts. Null until they are set up.</summary>
+    [JsonPropertyName("usPayroll")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UsPayrollSetup? UsPayroll { get; set; }
+
     /// <summary>
     /// How often the business files sales tax. Null until it is chosen on the Sales Tax page, and only then
     /// does the dashboard remind the business of a return coming due.
@@ -229,6 +282,10 @@ public class CompanyInfo
     /// </summary>
     [JsonPropertyName("salesTaxYearStartMonth")]
     public int? SalesTaxYearStartMonth { get; set; }
+
+    /// <summary>The agencies the business is registered with for sales tax, each with how it files there.</summary>
+    [JsonPropertyName("salesTaxRegistrations")]
+    public List<SalesTax.TaxRegistration> SalesTaxRegistrations { get; set; } = [];
 
     /// <summary>
     /// CRA payroll program account, the fifteen character BN15 in the form 000000000RP0000.

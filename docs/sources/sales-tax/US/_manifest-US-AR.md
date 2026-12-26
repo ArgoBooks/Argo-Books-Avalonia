@@ -1,0 +1,11 @@
+# US AR sources (read 2026-12-22)
+- AR-state-sales-use-tax-rates.txt | State Sales and Use Tax Rates (6.5% from 07/01/2013; reduced food 0% from 01/01/2026) | https://www.dfa.arkansas.gov/excise-tax/sales-and-use-tax/state-sales-use-tax-rates/
+- AR-remote-sellers.txt | Remote Sellers ($100,000 or 200 taxable transactions, current or previous year) | https://www.dfa.arkansas.gov/excise-tax/sales-and-use-tax/remote-sellers/
+- AR-due-dates.txt | Sales and Use Tax Due Dates (2026 table, monthly report the 20th) | https://www.dfa.arkansas.gov/excise-tax/sales-and-use-tax/due-dates/
+- AR-sales-use-tax-home.txt | Sales and Use Tax home (monthly, quarterly or annual reporting form) | https://www.dfa.arkansas.gov/excise-tax/sales-and-use-tax/
+- Not found: Arkansas quarterly and annual due dates and the income limits for each frequency (the due-dates page lists monthly only).
+- AR-quarterly-2019-1.pdf | Arkansas State Revenue Tax Quarterly, Vol. XXV Qtr. 1, Jan-Mar 2019 (state rate on food 1.5% to 0.125%, effective January 1, 2019; read 2026-12-25) | https://dfa.arkansas.gov/wp-content/uploads/quarterly2019-1.pdf
+- AR-whats-new-2025.pdf | DFA What's New in Sales Tax for 2025 (Act 1008: state exemption for food, city and county taxes still apply; read 2026-12-25) | https://www.dfa.arkansas.gov/wp-content/uploads/Whatsnew2025.pdf
+- AR-gross-receipts-tax-rules-2006.pdf | Arkansas Gross Receipts Tax Rules, Arkansas Register 2006 (GR-38 prescription drugs exempt; GR-91 local taxes administered under the same rules; read 2026-12-25) | https://www.sos.arkansas.gov/uploads/rulesRegs/Arkansas%20Register/2006/nov_dec_2006/006.05.06-005.pdf
+- AR-recent-changes-in-state-taxes.txt | DFA State Sales & Use Tax Rate Changes (State Reduced Food Tax 0.000% effective 01/01/2026; read 2026-12-25) | https://www.dfa.arkansas.gov/excise-tax/sales-and-use-tax/recent-changes-in-state-taxes/
+- AR-taxability-matrix-2008.pdf | SST Taxability Matrix completed by DFA, revised May 7, 2008 (clothing taxable; not cited; read 2026-12-25) | https://dfa.arkansas.gov/wp-content/uploads/taxabilityMatrix2008.pdf

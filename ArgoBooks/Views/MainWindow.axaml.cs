@@ -2,6 +2,7 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using ArgoBooks.Controls;
@@ -85,6 +86,9 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, StepIntoModalOnTab, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(GotFocusEvent, (_, _) => _lastFocused = FocusManager?.GetFocusedElement(), RoutingStrategies.Bubble, handledEventsToo: true);
         Activated += RestoreFocusAfterActivation;
+
+        ApplyZoom();
+        ZoomService.Instance.ZoomChanged += OnZoomChanged;
 
         // Subscribe to window events for state persistence
         Opened += OnWindowOpened;
@@ -181,6 +185,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// F11 toggles fullscreen; Escape leaves it, but only when nothing else wanted the
     /// key first.
+    /// Ctrl with plus, minus or 0 changes the zoom from Settings.
     ///
     /// The window draws its own chrome, so fullscreen is the only way to get the app
     /// edge to edge with nothing above it.
@@ -207,8 +212,34 @@ public partial class MainWindow : Window
             ToggleFullScreen();
             e.Handled = true;
         }
+        else if (!e.Handled && e.KeyModifiers.HasCommand())
+        {
+            switch (e.Key)
+            {
+                case Key.OemPlus or Key.Add:
+                    ZoomService.Instance.ZoomIn();
+                    e.Handled = true;
+                    break;
+                case Key.OemMinus or Key.Subtract:
+                    ZoomService.Instance.ZoomOut();
+                    e.Handled = true;
+                    break;
+                case Key.D0 or Key.NumPad0:
+                    ZoomService.Instance.Reset();
+                    e.Handled = true;
+                    break;
+            }
+        }
 
         base.OnKeyDown(e);
+    }
+
+    private void OnZoomChanged(object? sender, EventArgs e) => ApplyZoom();
+
+    private void ApplyZoom()
+    {
+        var scale = ZoomService.Instance.Scale;
+        ZoomRoot.LayoutTransform = new ScaleTransform(scale, scale);
     }
 
     /// <summary>Closes a pop-up when Tab takes focus out of it and the control it drops from, as a click outside it already does.</summary>

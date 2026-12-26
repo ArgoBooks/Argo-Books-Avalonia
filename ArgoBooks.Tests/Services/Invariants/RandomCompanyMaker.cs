@@ -413,7 +413,7 @@ internal static class RandomCompanyMaker
             {
                 invoice.Status = InvoiceStatus.Sent;
                 invoice.History.Add(new Core.Models.Common.InvoiceHistoryEntry { Action = "Sent", Details = "Invoice sent", Timestamp = DateTime.UtcNow });
-                InvoiceModalsViewModel.CreateRevenueFromInvoice(invoice, _data);
+                InvoiceSendService.CreateRevenueFromInvoice(invoice, _data);
             }
             else
                 Count("draft invoices");

@@ -1,0 +1,124 @@
+{
+  "agencies": [
+    {
+      "id": "us-fl",
+      "name": "Florida Department of Revenue",
+      "region": "FL",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "HalfYearly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "HalfYearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-fl-state",
+      "name": "Florida sales tax",
+      "agencyId": "us-fl",
+      "rates": [
+        {
+          "from": "1988-01-01",
+          "percent": 6
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "fl",
+      "name": "Florida {rate}",
+      "treatment": "Standard",
+      "region": "FL",
+      "parts": [
+        {
+          "partId": "us-fl-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "fl-groceries",
+      "name": "Florida exempt groceries",
+      "treatment": "Exempt",
+      "region": "FL",
+      "productKind": "groceries"
+    },
+    {
+      "id": "fl-medicine",
+      "name": "Florida exempt medicine",
+      "treatment": "Exempt",
+      "region": "FL",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-fl",
+      "region": "FL",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Florida asks remote sellers to register once taxable sales into Florida pass US$100,000.00 in the previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Florida Revenue Estimating Conference: 2025 Florida Tax Handbook, Sales and Use Tax (6 percent from January 1, 1988)",
+      "edition": "2025 edition, read 2026-12-22",
+      "url": "https://edr.state.fl.us/Content/revenues/reports/tax-handbook/taxhandbook2025.pdf",
+      "file": "US/FL/FL-tax-handbook-2025.pdf"
+    },
+    {
+      "title": "Florida Department of Revenue: Sales and Use Tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://floridarevenue.com/taxes/taxesfees/Pages/sales_tax.aspx",
+      "file": "US/FL/FL-sales.html"
+    },
+    {
+      "title": "Florida Statutes 212.08 Sales, rental, use, consumption, distribution, and storage tax; specified exemptions ((1)(a) food products for human consumption; (2)(a) medicine dispensed according to an individual prescription)",
+      "edition": "Read 2026-12-25",
+      "url": "http://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0200-0299/0212/Sections/0212.08.html",
+      "file": "US/FL/FL-statute-212.08.html"
+    },
+    {
+      "title": "Florida Statutes 212.054 Discretionary sales surtax ((2)(a) surtax on transactions subject to the state tax)",
+      "edition": "Read 2026-12-25",
+      "url": "http://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0200-0299/0212/Sections/0212.054.html",
+      "file": "US/FL/FL-statute-212.054.html"
+    }
+  ]
+}

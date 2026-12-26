@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Insights;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
@@ -62,6 +63,11 @@ public class CompanyData
     [JsonPropertyName("payRuns")]
     public List<Models.Payroll.PayRun> PayRuns { get; init; } = [];
 
+    /// <summary>The US payroll forms the business has filed. Null until the first one is filed.</summary>
+    [JsonPropertyName("usFiledForms")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<UsFiledForm>? UsFiledForms { get; set; }
+
     /// <summary>
     /// All categories (revenue, expense, rental).
     /// </summary>
@@ -91,6 +97,10 @@ public class CompanyData
     /// </summary>
     [JsonPropertyName("salesTaxFilings")]
     public List<SalesTaxFiling> SalesTaxFilings { get; init; } = [];
+
+    /// <summary>The tax codes the company made itself, with ids custom:{id}.</summary>
+    [JsonPropertyName("taxCodes")]
+    public List<Models.SalesTax.TaxCode> TaxCodes { get; init; } = [];
 
     /// <summary>
     /// Money the owner put into the business or took out of it.
@@ -263,6 +273,10 @@ public class CompanyData
     /// </summary>
     [JsonPropertyName("ingestedScanUids")]
     public List<string> IngestedScanUids { get; set; } = [];
+
+    /// <summary>What this file has done with the ops its phones sent (phoneSync.json).</summary>
+    [JsonPropertyName("phoneSync")]
+    public PhoneSyncState PhoneSync { get; set; } = new();
 
     #endregion
 

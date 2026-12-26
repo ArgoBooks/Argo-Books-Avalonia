@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services;
 
 namespace ArgoBooks.Core.Models.Transactions;
@@ -68,6 +69,28 @@ public abstract class Transaction : IRecord
     /// </summary>
     [JsonPropertyName("taxAmount")]
     public decimal TaxAmount { get; set; }
+
+    /// <summary>The tax code the tax was worked out with: {CC}:{id} from a rules file, or custom:{id}.</summary>
+    [JsonPropertyName("taxCodeId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TaxCodeId { get; set; }
+
+    /// <summary>The tax owed to each agency, which together make up TaxAmount apart from reverse-charge parts.</summary>
+    [JsonPropertyName("taxParts")]
+    public List<RecordedTaxPart> TaxParts { get; set; } = [];
+
+    /// <summary>True when the amount already includes the tax.</summary>
+    [JsonPropertyName("pricesIncludeTax")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PricesIncludeTax { get; set; }
+
+    /// <summary>The part of an amount on the record that is before tax: all of it, or less when the prices hold the tax.</summary>
+    public decimal BeforeTax(decimal amount) => PricesIncludeTax && Total != 0 ? amount * (Total - TaxAmount) / Total : amount;
+
+    /// <summary>Where the sale or purchase is taxed, or null when none was worked out.</summary>
+    [JsonPropertyName("supplyPlace")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SupplyPlace? SupplyPlace { get; set; }
 
     /// <summary>
     /// Shipping cost.
@@ -283,4 +306,9 @@ public abstract class Transaction : IRecord
     [JsonPropertyName("importSource")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ImportSource { get; set; }
+
+    /// <summary>The phone's id for the op that added this record, so the op is never booked twice and the phone can find it in the books.</summary>
+    [JsonPropertyName("phoneUid")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PhoneUid { get; set; }
 }

@@ -52,22 +52,29 @@ public class Rl1Service(PayrollRateService? rates = null)
             .SelectMany(r => r.Lines)
             .ToList();
 
-        foreach (var group in lines.GroupBy(l => l.EmployeeId))
+        PayrollRateTable? table = _rates.GetForDate(new DateTime(taxYear, 12, 31));
+
+        var employeeIds = lines.Select(l => l.EmployeeId)
+            .Concat(data.Employees.Where(e => EarlierFor(e, taxYear) != null).Select(e => e.Id))
+            .Distinct();
+
+        foreach (string employeeId in employeeIds)
         {
-            Employee? employee = data.Employees.FirstOrDefault(e => e.Id == group.Key);
+            Employee? employee = data.Employees.FirstOrDefault(e => e.Id == employeeId);
             if (employee == null)
             {
                 continue;
             }
 
             // The Quebec part of the year only, read off each line rather than from where the employee works now, since somebody may have moved.
-            List<PayRunLine> quebecLines = group.Where(l => IsQuebec(l, employee)).ToList();
-            if (quebecLines.Count == 0)
+            List<PayRunLine> quebecLines = lines.Where(l => l.EmployeeId == employeeId && IsQuebec(l, employee)).ToList();
+            EarlierThisYear? earlier = EarlierFor(employee, taxYear);
+            if (quebecLines.Count == 0 && earlier == null)
             {
                 continue;
             }
 
-            Rl1Slip slip = BuildSlip(employee, quebecLines, ceilings);
+            Rl1Slip slip = BuildSlip(employee, quebecLines, ceilings, earlier, table);
 
             // A slip whose every figure nets to zero is one whose runs were all voided. There
             // is nothing to report.
@@ -86,22 +93,30 @@ public class Rl1Service(PayrollRateService? rates = null)
     {
         ArgumentNullException.ThrowIfNull(data);
 
-        return data.PayRuns.Any(r => r.Status != PayRunStatus.Draft
+        return data.Employees.Any(e => EarlierFor(e, taxYear) != null)
+               || data.PayRuns.Any(r => r.Status != PayRunStatus.Draft
                                      && r.PayDate.Year == taxYear
                                      && r.Lines.Any(l => data.Employees.FirstOrDefault(e => e.Id == l.EmployeeId)
                                                              is { } employee
                                                          && IsQuebec(l, employee)));
     }
 
+    /// <summary>Earlier pay belongs on the RL-1 only for an employee who works in Quebec, since it records no province.</summary>
+    private static EarlierThisYear? EarlierFor(Employee employee, int taxYear) =>
+        T4Service.HasEarlier(employee, taxYear) && CraFormat.IsQuebec(employee.Province) ? employee.EarlierThisYear : null;
+
     private static bool IsQuebec(PayRunLine line, Employee employee) =>
         CraFormat.IsQuebec(T4Service.ProvinceOf(line, employee));
 
-    private static Rl1Slip BuildSlip(Employee employee, List<PayRunLine> lines, EarningsCeilings ceilings)
+    private static Rl1Slip BuildSlip(Employee employee, List<PayRunLine> lines, EarningsCeilings ceilings,
+                                   EarlierThisYear? earlier, PayrollRateTable? table)
     {
         (string surname, string given) = SplitName(employee.Name);
 
-        decimal gross = lines.Sum(l => l.GrossPay);
-        decimal qpip = lines.Sum(l => l.QpipEmployee);
+        decimal gross = lines.Sum(l => l.GrossPay) + (earlier?.GrossPay ?? 0m);
+        decimal qpip = lines.Sum(l => l.QpipEmployee) + (earlier?.Qpip ?? 0m);
+        (decimal earlierQpp, decimal earlierQpp2, _, decimal earlierQpip) =
+            earlier == null ? default : T4Service.EarlierEmployerShare(earlier, table, quebec: true);
 
         return new Rl1Slip
         {
@@ -114,26 +129,28 @@ public class Rl1Service(PayrollRateService? rates = null)
             EmploymentIncome = gross,
 
             // The pay run stores Quebec's pension contributions in the CPP fields, because they are the same column in the same run and only their destination differs.
-            QppContribution = lines.Sum(l => l.CppEmployee),
-            AdditionalQppContribution = lines.Sum(l => l.Cpp2Employee),
+            QppContribution = lines.Sum(l => l.CppEmployee) + (earlier?.Cpp ?? 0m),
+            AdditionalQppContribution = lines.Sum(l => l.Cpp2Employee) + (earlier?.Cpp2 ?? 0m),
 
-            EiPremium = lines.Sum(l => l.EiEmployee),
+            EiPremium = lines.Sum(l => l.EiEmployee) + (earlier?.Ei ?? 0m),
 
             // Box E is the Quebec tax alone, because the federal half is remitted to CRA and reported on the T4.
-            QuebecIncomeTax = lines.Sum(l => l.ProvincialTax),
+            QuebecIncomeTax = lines.Sum(l => l.ProvincialTax) + (earlier?.ProvincialTax ?? 0m),
 
             // Capped at the year's ceilings, as the T4's boxes 24 and 26 are, since somebody earning above one stopped contributing part way through.
             QppPensionableSalary = lines.All(l => T4Service.WasCppExempt(l, employee))
+                                   && (earlier == null || (earlier.Cpp == 0m && earlier.PensionableEarnings == 0m))
                 ? 0m
-                : ceilings.CapPensionable(lines.Where(l => !l.CppExempt).Sum(l => l.GrossPay)),
+                : ceilings.CapPensionable(lines.Where(l => !l.CppExempt).Sum(l => l.GrossPay) + (earlier?.PensionableEarnings ?? 0m)),
             QpipPremium = qpip,
 
             // Revenu Quebec is explicit that box I takes "0" when there is none rather than being left blank, so the figure is always set even when it is nil.
             QpipEligibleSalary = qpip > 0 ? ceilings.CapQpip(gross) : 0m,
 
-            EmployerQpp = lines.Sum(l => l.CppEmployer),
-            EmployerQpp2 = lines.Sum(l => l.Cpp2Employer),
-            EmployerQpip = lines.Sum(l => l.QpipEmployer),
+            EmployerQpp = lines.Sum(l => l.CppEmployer) + earlierQpp,
+            EmployerQpp2 = lines.Sum(l => l.Cpp2Employer) + earlierQpp2,
+            EmployerQpip = lines.Sum(l => l.QpipEmployer) + earlierQpip,
+            EmployerHsf = lines.Sum(l => l.HsfEmployer),
         };
     }
 

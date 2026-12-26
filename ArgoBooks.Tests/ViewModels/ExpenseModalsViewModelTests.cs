@@ -19,6 +19,9 @@ public class ExpenseModalsViewModelTests : ModalViewModelTestBase
         public void PickReceiptFile(string path) =>
             Attachments.Add(new TransactionAttachment(null, Path.GetFileName(path), path));
 
+        /// <summary>What the real Attach button does with the file the picker returns.</summary>
+        public Task<bool> AttachPickedFile(string path) => AddPickedFileAsync(path);
+
         /// <summary>Taking a document off the list, which the real form does with the X beside it.</summary>
         public void DropAttachments() => Attachments.Clear();
     }
@@ -224,6 +227,24 @@ public class ExpenseModalsViewModelTests : ModalViewModelTestBase
         Redo();
         Assert.Same(newReceipt, Assert.Single(Company.Receipts));
         Assert.Equal(newReceipt.Id, expense.ReceiptId);
+    }
+
+    /// <summary>A file moved or deleted after it was picked is still the receipt the record is saved with.</summary>
+    [Fact]
+    public async Task AReceiptMovedAfterItWasPicked_IsStillSavedWithTheExpense()
+    {
+        var vm = NewExpenseVmWithProduct();
+        FillLineItem(vm, 100m);
+        var path = TempReceiptFile("receipt.png", [7, 8, 9]);
+        Assert.True(await vm.AttachPickedFile(path));
+        File.Delete(path);
+
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var receipt = Assert.Single(Company.Receipts);
+        Assert.Equal(Convert.ToBase64String([7, 8, 9]), receipt.FileData);
+        Assert.Equal(3, receipt.FileSize);
+        Assert.Equal(receipt.Id, Company.Expenses.Single().ReceiptId);
     }
 
     /// <summary>
@@ -453,5 +474,295 @@ public class ExpenseModalsViewModelTests : ModalViewModelTestBase
 
         Undo();
         Assert.Single(Company.Assets);
+    }
+}
+
+/// <summary>The expense window's tax code: chosen from the supplier, product and category, kept when the tax is typed, and worked out again when it changes.</summary>
+public class ExpenseModalsTaxCodeTests : ModalViewModelTestBase
+{
+    private ArgoBooks.Core.Services.SalesTax.SalesTaxRulesService Rules { get; } =
+        ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("CA");
+
+    private ExpenseModalsViewModel Window(string province)
+    {
+        Company.Settings.Localization.Currency = "USD";
+        Company.Settings.Company.Country = "Canada";
+        Company.Settings.Company.ProvinceState = province;
+        Company.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration
+        {
+            Id = "REG-1", Country = "CA", AgencyId = "ca-cra", IsHome = true,
+            Frequency = ArgoBooks.Core.Enums.SalesTaxFrequency.Quarterly
+        });
+        Company.Suppliers.Add(new Supplier
+        {
+            Id = "SUP-ON", Name = "Toronto Diner", Address = new ArgoBooks.Core.Models.Common.Address { Country = "Canada", State = "ON" }
+        });
+        Company.Categories.Add(new Category { Id = "CAT-MEALS", Name = "Meals", Type = ArgoBooks.Core.Enums.CategoryType.Expense });
+        Company.Categories.Add(new Category { Id = "CAT-OFFICE", Name = "Office", Type = ArgoBooks.Core.Enums.CategoryType.Expense });
+        Company.Products.Add(new Product { Id = "P-PAPER", Name = "Printer paper", CostPrice = 200m, CategoryId = "CAT-OFFICE" });
+        var vm = new ExpenseModalsViewModel(Rules);
+        vm.OpenAddModal();
+        return vm;
+    }
+
+    private static void BuyPaper(ExpenseModalsViewModel vm, decimal price)
+    {
+        vm.SelectedSupplier = vm.SupplierOptions.First(s => s.Id == "SUP-ON");
+        var line = vm.LineItems.First();
+        line.SelectedProduct = vm.ProductOptions.First(p => p.Id == "P-PAPER");
+        line.Quantity = 1;
+        line.UnitPrice = price;
+    }
+
+    [Fact]
+    public void RemovingTheOpenPurchasesOwnCode_ChoosesItsCodeAgain()
+    {
+        var vm = Window("ON");
+        BuyPaper(vm, 200m);
+        Company.TaxCodes.Add(new ArgoBooks.Core.Models.SalesTax.TaxCode
+        {
+            Id = "custom:shop", Name = "Shop 10%", Treatment = ArgoBooks.Core.Models.SalesTax.TaxTreatment.Standard, Country = "CA",
+            Parts = [new ArgoBooks.Core.Models.SalesTax.TaxCodePart { Id = "p1", AgencyId = "ca-cra", Name = "Tax", Percent = 10m }]
+        });
+        vm.TaxPicker.Refresh();
+        vm.TaxPicker.SelectedOption = vm.TaxPicker.Options.First(o => o.Id == "custom:shop");
+        Assert.Equal("custom:shop", vm.ModalTaxCodeId);
+
+        vm.TaxPicker.RemoveCodeCommand.Execute(null);
+
+        Assert.Equal("CA:hst-on", vm.ModalTaxCodeId);
+        Assert.Equal(26.00m, vm.ModalTaxAmount);
+    }
+
+    [Fact]
+    public void AnOntarioMealFromAnOntarioSupplier_FillsTheMealsCode()
+    {
+        var vm = Window("ON");
+        vm.SelectedSupplier = vm.SupplierOptions.First(s => s.Id == "SUP-ON");
+        var line = vm.LineItems.First();
+        line.SelectedCategory = vm.CategoryOptions.First(c => c.Id == "CAT-MEALS");
+        line.Quantity = 1;
+        line.UnitPrice = 200m;
+
+        Assert.Equal("CA:meals-hst-on", vm.ModalTaxCodeId);
+        var part = Assert.Single(vm.TaxParts);
+        Assert.Equal(26.00m, part.Amount);
+        Assert.Equal(0.5m, part.ClaimableShare);
+        Assert.Equal(26.00m, vm.ModalTaxAmount);
+    }
+
+    [Fact]
+    public async Task TypingTheTaxOnA200HstExpense_KeepsTheCodeWithOnePart()
+    {
+        var vm = Window("ON");
+        BuyPaper(vm, 200m);
+
+        vm.ModalTaxAmount = 26.00m;
+
+        Assert.Equal("CA:hst-on", vm.ModalTaxCodeId);
+        Assert.Equal(26.00m, Assert.Single(vm.TaxParts).Amount);
+
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var expense = Assert.Single(Company.Expenses);
+        Assert.Equal("CA:hst-on", expense.TaxCodeId);
+        var saved = Assert.Single(expense.TaxParts);
+        Assert.Equal("ca-hst-on", saved.PartId);
+        Assert.Equal(26.00m, saved.Amount);
+        Assert.Equal(26.00m, expense.TaxAmount);
+        Assert.Equal(226.00m, expense.Total);
+        Assert.Equal("CA", expense.SupplyPlace?.Country);
+        Assert.Equal("ON", expense.SupplyPlace?.Region);
+    }
+
+    [Fact]
+    public void ATypedTax_ScalesThePart_AndChangingTheCodeWorksItOutAgain()
+    {
+        var vm = Window("ON");
+        BuyPaper(vm, 200m);
+
+        vm.ModalTaxAmount = 25.00m;
+
+        Assert.Equal("CA:hst-on", vm.ModalTaxCodeId);
+        Assert.Equal(25.00m, Assert.Single(vm.TaxParts).Amount);
+        Assert.Equal(225.00m, vm.Total);
+
+        vm.SelectTaxCode("CA:gst");
+
+        Assert.Equal(10.00m, vm.ModalTaxAmount);
+        Assert.Equal(10.00m, Assert.Single(vm.TaxParts).Amount);
+        Assert.Equal(210.00m, vm.Total);
+    }
+
+    [Fact]
+    public void PricesIncludingTax_WorkTheTaxOutFromInside_AndAddNothing()
+    {
+        var vm = Window("ON");
+        BuyPaper(vm, 226m);
+
+        vm.ModalPricesIncludeTax = true;
+
+        Assert.Equal(26.00m, vm.ModalTaxAmount);
+        Assert.Equal(200.00m, Assert.Single(vm.TaxParts).Taxable);
+        Assert.Equal(226.00m, vm.Total);
+    }
+
+    [Fact]
+    public async Task ASavedQuebecPurchase_OpensAndSavesWithItsAmountsAsSaved()
+    {
+        var vm = Window("QC");
+        Company.Expenses.Add(new ArgoBooks.Core.Models.Transactions.Expense
+        {
+            Id = "PUR-1", Date = new DateTime(2026, 3, 2), SupplierId = "SUP-ON", OriginalCurrency = "USD",
+            Description = "Printer paper", Quantity = 1, UnitPrice = 100m, Amount = 100m,
+            TaxRate = 15m, TaxAmount = 15.00m, Total = 115.00m, TotalUSD = 115.00m,
+            TaxCodeId = "CA:gst-qst",
+            TaxParts =
+            [
+                new() { AgencyId = "ca-cra", PartId = "ca-gst", Name = "GST", Percent = 5m, Taxable = 100m, Amount = 5.01m },
+                new() { AgencyId = "ca-rq", PartId = "ca-qst", Name = "QST", Percent = 9.975m, Taxable = 100m, Amount = 9.99m }
+            ],
+            LineItems = [new() { ProductId = "P-PAPER", Description = "Printer paper", Quantity = 1, UnitPrice = 100m }]
+        });
+
+        vm.OpenEditModal(new ExpenseDisplayItem { Id = "PUR-1" });
+        Assert.Equal(15.00m, vm.ModalTaxAmount);
+        vm.ModalNotes = "Checked";
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var expense = Company.Expenses.Single();
+        Assert.Equal("CA:gst-qst", expense.TaxCodeId);
+        Assert.Equal([5.01m, 9.99m], expense.TaxParts.Select(p => p.Amount));
+        Assert.Equal(15.00m, expense.TaxAmount);
+        Assert.Equal(115.00m, expense.Total);
+        Assert.Equal(15m, expense.TaxRate);
+
+        vm.OpenEditModal(new ExpenseDisplayItem { Id = "PUR-1" });
+        vm.LineItems.First().UnitPrice = 200m;
+
+        Assert.Equal([10.00m, 19.95m], vm.TaxParts.Select(p => p.Amount));
+        Assert.Equal(29.95m, vm.ModalTaxAmount);
+    }
+
+    [Fact]
+    public async Task ATypedTaxOnAnExemptCode_GoesBackToWhatTheCodeGives()
+    {
+        var vm = Window("ON");
+        BuyPaper(vm, 200m);
+        vm.SelectTaxCode("CA:exempt");
+
+        vm.ModalTaxAmount = 12.00m;
+
+        Assert.Equal(0m, vm.ModalTaxAmount);
+        Assert.Empty(vm.TaxParts);
+        Assert.Equal(200.00m, vm.Total);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var expense = Assert.Single(Company.Expenses);
+        Assert.Equal(0m, expense.TaxAmount);
+        Assert.Empty(expense.TaxParts);
+        Assert.Equal(200.00m, expense.Total);
+    }
+
+    [Fact]
+    public async Task ABillFromAPurchaseOrder_KeepsTheOrdersAmounts()
+    {
+        var vm = Window("ON");
+        var order = new PurchaseOrder
+        {
+            Id = "PO-1", PoNumber = "PO-1", SupplierId = "SUP-ON", OrderDate = new DateTime(2026, 3, 1), OriginalCurrency = "USD",
+            LineItems = [new PurchaseOrderLineItem { ProductId = "P-PAPER", Quantity = 2, QuantityReceived = 2, UnitCost = 50m }],
+            Subtotal = 100m, ShippingCost = 10m, Total = 110m
+        };
+
+        vm.OpenRecordBillModal(order);
+
+        Assert.Equal(0m, vm.ModalTaxAmount);
+        Assert.Equal(110.00m, vm.Total);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var bill = Assert.Single(Company.Expenses);
+        Assert.Equal(0m, bill.TaxAmount);
+        Assert.Equal(0m, bill.TaxParts.Sum(p => p.Amount));
+        Assert.Equal(110.00m, bill.Total);
+    }
+
+    [Fact]
+    public void ACopy_FollowsItsCodeOnItsOwnDate_UnlessTheTaxWasTyped()
+    {
+        var vm = Window("ON");
+        ArgoBooks.Core.Models.Transactions.Expense Purchase(string id, decimal tax) => new()
+        {
+            Id = id, Date = new DateTime(2025, 1, 15), SupplierId = "SUP-ON", OriginalCurrency = "USD",
+            Description = "Printer paper", Quantity = 1, UnitPrice = 100m, Amount = 100m,
+            TaxRate = 15m, TaxAmount = tax, Total = 100m + tax, TotalUSD = 100m + tax, TaxCodeId = "CA:hst-ns",
+            TaxParts = [new() { AgencyId = "ca-cra", PartId = "ca-hst-ns", Name = "HST", Percent = 15m, Taxable = 100m, Amount = tax }],
+            LineItems = [new() { ProductId = "P-PAPER", Description = "Printer paper", Quantity = 1, UnitPrice = 100m }]
+        };
+        Company.Expenses.Add(Purchase("PUR-1", 15.00m));
+        Company.Expenses.Add(Purchase("PUR-2", 12.00m));
+
+        vm.OpenDuplicateModal(new ExpenseDisplayItem { Id = "PUR-1" });
+        Assert.Equal(14.00m, vm.ModalTaxAmount);
+        Assert.Equal(14m, Assert.Single(vm.TaxParts).Percent);
+
+        vm.OpenDuplicateModal(new ExpenseDisplayItem { Id = "PUR-2" });
+        Assert.Equal(12.00m, vm.ModalTaxAmount);
+        Assert.Equal(12.00m, Assert.Single(vm.TaxParts).Amount);
+    }
+
+    [Fact]
+    public async Task TheSavedRate_IsTheTaxOverEverythingItIsWorkedOutOn()
+    {
+        var vm = Window("ON");
+        BuyPaper(vm, 200m);
+        vm.ModalShipping = 20m;
+
+        Assert.Equal(28.60m, vm.ModalTaxAmount);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        Assert.Equal(13m, Company.Expenses.Single().TaxRate);
+    }
+
+    [Fact]
+    public async Task APurchaseWhosePricesHoldTheTax_KeepsTheTaxInItsAmount_AndOutOfItsValueStockCostAndReturn()
+    {
+        var vm = Window("ON");
+        BuyPaper(vm, 226m);
+        vm.ModalPricesIncludeTax = true;
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var expense = Assert.Single(Company.Expenses);
+        Assert.Equal((226.00m, 26.00m, 226.00m), (expense.Amount, expense.TaxAmount, expense.Total));
+        Assert.Equal(200.00m, ReturnLossAmounts.LostValue(expense));
+        Assert.Equal(200.00m, CostOfGoodsAggregator.LineCost(expense, expense.LineItems, expense.LineItems[0]));
+        var page = new ExpensesPageViewModel();
+        var row = page.Expenses.Single(e => e.Id == expense.Id);
+        Assert.Equal((200.00m, 200.00m), (row.Amount, row.AmountUSD));
+        page.Cleanup();
+
+        var whole = TransactionReturns.AmountsFor(expense, new Dictionary<int, decimal> { [0] = 1 }, shipping: false, fee: false);
+        Assert.Equal((200.00m, 26.00m, 226.00m), (whole.Items, whole.Tax, whole.Total));
+    }
+
+    [Fact]
+    public async Task UndoingAnEdit_PutsTheCodeAndPartsBack()
+    {
+        var vm = Window("ON");
+        BuyPaper(vm, 200m);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+        var expense = Company.Expenses.Single();
+
+        vm.OpenEditModal(new ExpenseDisplayItem { Id = expense.Id });
+        vm.SelectTaxCode("CA:gst");
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+        Assert.Equal("CA:gst", expense.TaxCodeId);
+        Assert.Equal(10.00m, Assert.Single(expense.TaxParts).Amount);
+
+        Undo();
+
+        Assert.Equal("CA:hst-on", expense.TaxCodeId);
+        Assert.Equal(26.00m, Assert.Single(expense.TaxParts).Amount);
+        Assert.Equal(226.00m, expense.Total);
     }
 }

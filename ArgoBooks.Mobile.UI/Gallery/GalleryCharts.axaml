@@ -1,0 +1,21 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              x:Class="ArgoBooks.Mobile.UI.Gallery.GalleryCharts"
+              Title="Figures and cash flow">
+  <StackPanel Margin="16,4,16,0" Spacing="12">
+    <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,12,Auto">
+      <m:KpiTile x:Name="MoneyIn" Label="Money in" Amount="18420" TrendBrush="{DynamicResource ChartMoneyInBrush}" DeltaText="12% vs last month" DeltaTone="Good" DeltaUp="True" />
+      <m:KpiTile x:Name="MoneyOut" Grid.Column="2" Label="Money out" Amount="11385.4" TrendBrush="{DynamicResource ChartMoneyOutBrush}" DeltaText="4% vs last month" DeltaTone="Good" DeltaUp="False" />
+      <m:KpiTile x:Name="Owed" Grid.Row="2" Label="Who owes you" Amount="6240" PillText="2 overdue" PillKind="Critical" />
+      <m:KpiTile x:Name="MarginTile" Grid.Row="2" Grid.Column="2" Label="Profit margin" Value="38%" DeltaText="About the same" />
+    </Grid>
+
+    <Border Classes="card">
+      <StackPanel Spacing="12">
+        <m:SectionHeader Title="Cash flow" ActionText="See all" />
+        <m:CashFlowChart x:Name="CashFlow" SelectedIndex="5" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</m:DetailPage>

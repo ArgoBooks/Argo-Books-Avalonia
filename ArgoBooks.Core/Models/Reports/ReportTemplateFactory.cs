@@ -104,7 +104,7 @@ public static class ReportTemplateFactory
             TemplateNames.GeneralLedger => CreateAccountingTemplate(AccountingReportType.GeneralLedger, "General Ledger", DatePresetNames.ThisMonth),
             TemplateNames.ARaging => CreateAccountingTemplate(AccountingReportType.AccountsReceivableAging, "Accounts Receivable Aging", DatePresetNames.AllTime),
             TemplateNames.APaging => CreateAccountingTemplate(AccountingReportType.AccountsPayableAging, "Accounts Payable Aging", DatePresetNames.AllTime),
-            TemplateNames.TaxSummary => CreateAccountingTemplate(AccountingReportType.TaxSummary, "Tax Summary", DatePresetNames.YearToDate),
+            TemplateNames.TaxSummary => CreateAccountingTemplate(AccountingReportType.TaxSummary, "Sales Tax Summary", DatePresetNames.YearToDate),
             TemplateNames.ProductSales => CreateAccountingTemplate(AccountingReportType.ProductSales, "Sales by Product", DatePresetNames.YearToDate),
             TemplateNames.PayrollRemittance => CreateAccountingTemplate(AccountingReportType.PayrollRemittance, "Payroll Remittance", DatePresetNames.ThisMonth),
             TemplateNames.CustomerStatement => CreateAccountingTemplate(AccountingReportType.CustomerStatement, "Customer Statement", DatePresetNames.LastMonth),

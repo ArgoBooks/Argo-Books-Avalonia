@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
 
@@ -100,7 +101,7 @@ public static class ReceiptTypeConverter
     /// creating them from the receipt when nothing matches, the way a receipt scan already handles
     /// a name it has not seen before.
     /// </summary>
-    public static ReceiptSwitchResult Switch(CompanyData data, Receipt receipt)
+    public static ReceiptSwitchResult Switch(CompanyData data, Receipt receipt, SalesTaxRulesService? rules = null)
     {
         var existing = Find(data, receipt) ?? throw new InvalidOperationException(
             $"Receipt {receipt.Id} has no transaction to switch.");
@@ -146,6 +147,9 @@ public static class ReceiptTypeConverter
             created = expense;
         }
 
+        // Purchase and sales codes differ, so the new side gets its own code for the same taxes and amounts.
+        ScannedTaxMatcher.Apply(data, created,
+            existing.TaxParts.Where(p => !p.ReverseCharge).Select(p => new ScannedTaxLine(p.Name, p.Amount, p.Percent)).ToList(), rules);
         created.ReceiptId = receipt.Id;
         created.UpdatedAt = DateTime.UtcNow;
         receipt.TransactionId = created.Id;
@@ -395,6 +399,7 @@ public static class ReceiptTypeConverter
         to.Amount = from.Amount;
         to.TaxRate = from.TaxRate;
         to.TaxAmount = from.TaxAmount;
+        to.PricesIncludeTax = from.PricesIncludeTax;
         to.ShippingCost = from.ShippingCost;
         to.Discount = from.Discount;
         to.Fee = from.Fee;

@@ -2,7 +2,9 @@ using System.Collections.ObjectModel;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -17,6 +19,98 @@ namespace ArgoBooks.ViewModels;
 /// </summary>
 public partial class RecurringScheduleEditorViewModel : ViewModelBase
 {
+    public RecurringScheduleEditorViewModel() : this(null)
+    {
+    }
+
+    public RecurringScheduleEditorViewModel(SalesTaxRulesService? rules)
+    {
+        _taxRules = rules;
+        TaxPicker = new TaxCodePickerViewModel(() => TaxRules, () => TaxDate);
+        TaxPicker.CodeChosen += SelectTaxCode;
+        TaxPicker.CodeRemoved += id =>
+        {
+            if (TaxCodeId != id) return;
+            TaxCodeId = null;
+            ChooseTaxCode();
+        };
+    }
+
+    private readonly SalesTaxRulesService? _taxRules;
+
+    private SalesTaxRulesService TaxRules => _taxRules ?? SalesTaxRulesService.Shared;
+
+    /// <summary>The list of codes the generated sales or purchases carry, filled in from the customer or supplier and product as the transaction windows do.</summary>
+    public TaxCodePickerViewModel TaxPicker { get; }
+
+    /// <summary>The code each occurrence works its tax out with, or null for an older schedule saved without one.</summary>
+    [ObservableProperty]
+    private string? _taxCodeId;
+
+    private bool _pricesIncludeTax;
+    private SupplyPlace? _supplyPlace;
+    private bool _loadingTax;
+
+    private DateTime TaxDate => (StartDate ?? DateTimeOffset.Now).Date;
+
+    partial void OnTaxCodeIdChanged(string? value) => TaxPicker.ShowCommon(value);
+
+    partial void OnSelectedCounterpartyChanged(CounterpartyOption? value) => ChooseTaxCode();
+
+    partial void OnSelectedProductChanged(ProductOption? value) => ChooseTaxCode();
+
+    private TaxChoice? ChoiceForSchedule()
+    {
+        if (App.CompanyManager?.CompanyData is not { } data) return null;
+        var product = SelectedProduct?.Id is { Length: > 0 } productId ? data.GetProduct(productId) : null;
+        var counterpartyId = string.IsNullOrEmpty(SelectedCounterparty?.Id) ? null : SelectedCounterparty!.Id;
+        var isService = product?.ItemType == "Service";
+        var chooser = new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules);
+        return _side == CategoryType.Revenue
+            ? chooser.ForSale(new SaleContext(TaxDate, counterpartyId, product?.Id, isService))
+            : chooser.ForPurchase(new PurchaseContext(TaxDate, counterpartyId, product?.Id, product?.CategoryId, isService));
+    }
+
+    /// <summary>Chooses the code again after the customer, supplier or product changes, as the transaction windows do.</summary>
+    private void ChooseTaxCode()
+    {
+        if (_loadingTax || ChoiceForSchedule() is not { } choice) return;
+        _supplyPlace = choice.Place;
+        TaxCodeId = choice.CodeId;
+    }
+
+    private void SelectTaxCode(string codeId)
+    {
+        var resolved = App.CompanyManager?.CompanyData is { } data ? new TaxCodeCatalog(data, TaxRules).Resolve(codeId, TaxDate) : null;
+        _supplyPlace = TaxCodePickerViewModel.PlaceOfPickedCode(ChoiceForSchedule(), codeId, resolved);
+        TaxCodeId = codeId;
+    }
+
+    [RelayCommand]
+    private void AddTaxCode() => TaxPicker.OpenAddForm(code => SelectTaxCode(code.Id));
+
+    private void StartTax(Transaction? template)
+    {
+        TaxPicker.ForPurchases = _side == CategoryType.Expense;
+        TaxPicker.Refresh();
+        if (template == null)
+        {
+            _pricesIncludeTax = App.CompanyManager?.CompanyData is { } data
+                                && new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules).PricesIncludeTaxByDefault();
+            _supplyPlace = null;
+            TaxCodeId = null;
+            _loadingTax = false;
+            ChooseTaxCode();
+            return;
+        }
+
+        _pricesIncludeTax = template.PricesIncludeTax;
+        _supplyPlace = template.SupplyPlace is { } place ? new SupplyPlace { Country = place.Country, Region = place.Region } : null;
+        TaxCodeId = template.TaxCodeId;
+        TaxPicker.ShowCommon(TaxCodeId);
+        _loadingTax = false;
+    }
+
     /// <summary>Raised after a save so the list that opened it can reload.</summary>
     public event Action? Saved;
 
@@ -75,7 +169,11 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
 
     partial void OnErrorMessageChanged(string value) => OnPropertyChanged(nameof(HasError));
 
-    partial void OnStartDateChanged(DateTimeOffset? value) => RefreshFiledLabel();
+    partial void OnStartDateChanged(DateTimeOffset? value)
+    {
+        RefreshFiledLabel();
+        if (IsOpen) TaxPicker.Refresh();
+    }
 
     partial void OnEndDateChanged(DateTimeOffset? value) => RefreshFiledLabel();
 
@@ -113,6 +211,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
     {
         _side = side;
         _editingId = null;
+        _loadingTax = true;
         Title = (side == CategoryType.Revenue ? "New recurring revenue" : "New recurring expense").Translate();
         Amount = string.Empty;
         FrequencyIndex = (int)Frequency.Monthly;
@@ -125,6 +224,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
         SelectedProduct = null;
         HasCounterpartyError = false;
         HasProductError = false;
+        StartTax(null);
         _originalSnapshot = Snapshot();
         IsOpen = true;
         _filedLabel = null;
@@ -137,8 +237,9 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
 
         _side = schedule.Type;
         _editingId = schedule.Id;
+        _loadingTax = true;
         Title = "Edit recurring transaction".Translate();
-        Amount = schedule.Template.Total.ToString("0.##");
+        Amount = schedule.Template.Amount.ToString("0.##");
         FrequencyIndex = (int)schedule.Frequency;
         StartDate = new DateTimeOffset(schedule.StartDate);
         EndDate = schedule.EndDate == null ? null : new DateTimeOffset(schedule.EndDate.Value);
@@ -153,6 +254,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
         SelectedProduct = ProductOptions.FirstOrDefault(o => o.Id == productId);
         HasCounterpartyError = false;
         HasProductError = false;
+        StartTax(schedule.Template);
         _originalSnapshot = Snapshot();
         IsOpen = true;
         _filedLabel = null;
@@ -271,10 +373,10 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
     }
 
     private sealed record EditState(
-        string Amount, int FrequencyIndex, DateTime? StartDate, DateTime? EndDate, string? CounterpartyId, string? ProductId);
+        string Amount, int FrequencyIndex, DateTime? StartDate, DateTime? EndDate, string? CounterpartyId, string? ProductId, string? TaxCodeId);
 
     private EditState Snapshot() =>
-        new(Amount, FrequencyIndex, StartDate?.Date, EndDate?.Date, SelectedCounterparty?.Id, SelectedProduct?.Id);
+        new(Amount, FrequencyIndex, StartDate?.Date, EndDate?.Date, SelectedCounterparty?.Id, SelectedProduct?.Id, TaxCodeId);
 
     private bool IsDirty => Snapshot() != _originalSnapshot;
 
@@ -348,7 +450,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
 
             var dateBefore = created.NextDate;
             var stock = new Dictionary<Transaction, List<StockChange>>();
-            var generated = GenerateDueNow(data, created, stock);
+            var generated = GenerateDueNow(data, created, stock, TaxRules);
             var dateAfter = created.NextDate;
 
             App.UndoRedoManager.RecordAction(new DelegateAction(
@@ -383,7 +485,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             var lastGeneratedBefore = existing.LastGeneratedAt;
             var startChanged = existing.StartDate.Date != start;
             var frequencyChanged = existing.Frequency != (Frequency)FrequencyIndex;
-            var oldAmount = existing.Template?.Total ?? 0m;
+            var oldAmount = existing.Template?.Amount ?? 0m;
             var amountChanged = existing.Template != null && oldAmount != amount;
 
             existing.Frequency = (Frequency)FrequencyIndex;
@@ -409,7 +511,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             var after = Capture(existing);
 
             var stock = new Dictionary<Transaction, List<StockChange>>();
-            var generated = GenerateDueNow(data, existing, stock);
+            var generated = GenerateDueNow(data, existing, stock, TaxRules);
             var dateAfter = existing.NextDate;
             var lastGeneratedAfter = existing.LastGeneratedAt;
             var statusAfter = existing.Status;
@@ -493,12 +595,12 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
     /// and undoing this save must not delete an entry another schedule legitimately produced.
     /// </returns>
     private static IReadOnlyList<Transaction> GenerateDueNow(
-        CompanyData data, RecurringTransaction saved, Dictionary<Transaction, List<StockChange>> stock)
+        CompanyData data, RecurringTransaction saved, Dictionary<Transaction, List<StockChange>> stock, SalesTaxRulesService rules)
     {
         // The saved schedule goes last. Undo puts stock back to what it was before these
         // entries, which is only right while nothing after them has moved the same stock.
-        var others = RecurringTransactionService.GenerateDue(data, DateTime.Today, only: s => s != saved);
-        var own = RecurringTransactionService.GenerateDue(data, DateTime.Today, stockChanges: stock, only: s => s == saved);
+        var others = RecurringTransactionService.GenerateDue(data, DateTime.Today, only: s => s != saved, rules: rules);
+        var own = RecurringTransactionService.GenerateDue(data, DateTime.Today, stockChanges: stock, only: s => s == saved, rules: rules);
 
         var expenses = others.Concat(own).Count(t => t is Expense);
         var total = others.Count + own.Count;
@@ -561,6 +663,16 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             }
         };
 
+        // The template is priced on the start date, and each occurrence works its parts out again on its own date.
+        var code = TaxCodeId != null && App.CompanyManager?.CompanyData is { } data
+            ? new TaxCodeCatalog(data, TaxRules).Resolve(TaxCodeId, date)
+            : null;
+        var parts = code == null ? [] : TaxPartMath.Compute(code, amount, _pricesIncludeTax);
+        var tax = TaxPartMath.Tax(parts);
+        var beforeTax = _pricesIncludeTax ? amount - tax : amount;
+        var taxRate = beforeTax <= 0 ? 0m : Math.Round(tax / beforeTax * 100m, 3, MidpointRounding.AwayFromZero);
+        var total = amount + (_pricesIncludeTax ? 0m : tax);
+
         if (schedule.Type == CategoryType.Revenue)
         {
             schedule.ExpenseTemplate = null;
@@ -569,7 +681,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
                 Description = description,
                 Amount = amount,
                 Subtotal = amount,
-                Total = amount,
+                Total = total,
                 Quantity = 1,
                 UnitPrice = amount,
                 CustomerId = SelectedCounterparty?.Id,
@@ -584,7 +696,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             {
                 Description = description,
                 Amount = amount,
-                Total = amount,
+                Total = total,
                 Quantity = 1,
                 UnitPrice = amount,
                 SupplierId = SelectedCounterparty?.Id,
@@ -593,7 +705,15 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             };
         }
 
-        UsdConversion.SetAmounts(schedule.Template!, rate);
+        var template = schedule.Template!;
+        template.TaxCodeId = code?.Id;
+        template.TaxParts = parts;
+        template.TaxAmount = tax;
+        template.TaxRate = taxRate;
+        template.PricesIncludeTax = _pricesIncludeTax;
+        template.SupplyPlace = code != null && _supplyPlace is { } place ? new SupplyPlace { Country = place.Country, Region = place.Region } : null;
+
+        UsdConversion.SetAmounts(template, rate);
     }
 
     private static (Frequency Freq, DateTime Start, DateTime? End, Expense? Exp, Revenue? Rev) Capture(
@@ -637,7 +757,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
 
         if (result != ConfirmationResult.Primary) return;
 
-        var correction = RecurringTransactionService.CorrectOccurrences(data, schedule, correctable);
+        var correction = RecurringTransactionService.CorrectOccurrences(data, schedule, correctable, rules: TaxRules);
 
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Update {correctable.Count} past entries for {schedule.Id}",

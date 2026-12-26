@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
@@ -115,6 +116,19 @@ public partial class UpgradeModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _premiumPlanPitch = "";
 
+    [ObservableProperty]
+    private string _payrollPlanPitch = "";
+
+    // The payroll card shows its own prices because its plan costs more than Premium.
+    [ObservableProperty]
+    private string _payrollAmountDisplay = "";
+
+    [ObservableProperty]
+    private string _payrollStrikeText = "";
+
+    [ObservableProperty]
+    private string _payrollBilledText = "";
+
     // Uppercase plan chips ("FREE" / "PREMIUM") beside the word "Plan".
     [ObservableProperty]
     private string _freeChip = "";
@@ -155,47 +169,105 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
     public ObservableCollection<string> PremiumPlanFeatures { get; } = [];
 
+    public ObservableCollection<string> PayrollPlanFeatures { get; } = [];
+
     // Raw label/detail pairs from the API, kept so we can re-translate when the language changes
     private List<PlanFeature> _rawFreeFeatures = [];
     private List<PlanFeature> _rawPremiumFeatures = [];
+    private List<PlanFeature> _rawPayrollFeatures = [];
 
     // Raw pricing strings from the API, kept so we can re-translate when the language changes
     private string? _rawPremiumYearlyPriceDisplay;
-    private string? _rawPremiumYearlySavingsDisplay;
+    private string? _rawPayrollYearlyPriceDisplay;
+    private string? _rawYearlySavingsUpToDisplay;
 
     // Raw numeric pricing from the API, used to derive the strike/per-month/savings-percent
     // strings for the yearly toggle state.
     private double _rawMonthlyPrice;
     private double _rawYearlyPrice;
+    private double _rawPayrollMonthlyPrice;
+    private double _rawPayrollYearlyPrice;
     private string _rawCurrency = "CAD";
 
     #endregion
 
     #region Plan Status
 
+    /// <summary>The plan the customer is on, which decides which cards and buttons the window shows.</summary>
     [ObservableProperty]
-    private bool _hasPremium;
+    private PlanTier _plan = PlanTier.Free;
 
-    /// <summary>
-    /// Gets whether to show "Active" badge on Premium card.
-    /// </summary>
-    public bool ShowPremiumActive => HasPremium;
+    /// <summary>The open company's country as payroll access reads it, which decides whether a Canadian payroll plan covers it.</summary>
+    [ObservableProperty]
+    private string? _companyCountry;
 
-    /// <summary>
-    /// Gets whether to show Select Premium button (doesn't have Premium).
-    /// </summary>
-    public bool ShowSelectPremium => !HasPremium;
+    private bool CanadaOnlyHere => PayrollAccess.CoversCanadaOnly(Plan, false, CompanyCountry);
 
-    /// <summary>
-    /// Gets whether to show the cancel subscription button for Premium.
-    /// </summary>
-    public bool ShowCancelPremium => HasPremium;
+    public bool HasPremium => Plan != PlanTier.Free;
 
-    partial void OnHasPremiumChanged(bool value)
+    private bool HasPayroll => Plan is PlanTier.PremiumPayroll or PlanTier.PremiumPayrollCanada;
+
+    /// <summary>The Free card is only offered to someone on Free.</summary>
+    public bool ShowFreeCard => Plan == PlanTier.Free;
+
+    /// <summary>The Premium card is hidden once payroll is bought, since that plan already includes Premium.</summary>
+    public bool ShowPremiumCard => Plan is PlanTier.Free or PlanTier.Premium;
+
+    public bool ShowPremiumActive => Plan == PlanTier.Premium;
+
+    public bool ShowSelectPremium => Plan == PlanTier.Free;
+
+    public bool ShowCancelPremium => Plan == PlanTier.Premium;
+
+    public bool ShowPayrollActive => HasPayroll && !CanadaOnlyHere;
+
+    public bool ShowCancelPayroll => HasPayroll && !CanadaOnlyHere;
+
+    public bool ShowSelectPayroll => Plan is PlanTier.Free or PlanTier.Premium || CanadaOnlyHere;
+
+    public string PayrollCtaText => CanadaOnlyHere
+        ? "Add US payroll".Translate()
+        : Plan == PlanTier.Premium ? "Add payroll".Translate() : "Buy now".Translate();
+
+    public string? PayrollCardNote => CanadaOnlyHere
+        ? "Your plan covers Canadian payroll. US payroll needs Premium with payroll.".Translate()
+        : Plan == PlanTier.PremiumPayrollCanada
+            ? "Your plan includes payroll for Canada.".Translate()
+            : null;
+
+    /// <summary>Three cards need the wider window, and two fit the narrower one.</summary>
+    public double ModalWidth => ShowFreeCard ? 1120 : 780;
+
+    /// <summary>The Premium card pitch is the same everywhere, since payroll has its own card.</summary>
+    public static string PlanPitchFor(string? country) =>
+        "Want unlimited invoicing, bigger monthly limits, and forecasts you can act on? Go Premium.".Translate();
+
+    /// <summary>The payroll card pitch names the year-end forms of the company's country, and only Canada and the United States have them.</summary>
+    public static string PayrollPitchFor(string? country)
     {
+        if (Core.Services.Payroll.CraFormat.IsUnitedStates(country))
+            return "Run payroll yourself, right in your books, with W-2s ready at year end. One price, no per-employee fees.".Translate();
+        return Core.Services.Payroll.CraFormat.IsCanada(country)
+            ? "Run payroll yourself, right in your books, with T4s ready at year end. One price, no per-employee fees.".Translate()
+            : "Run Canadian or US payroll yourself, right in your books. One price, no per-employee fees.".Translate();
+    }
+
+    partial void OnCompanyCountryChanged(string? value) => OnPlanChanged(Plan);
+
+    partial void OnPlanChanged(PlanTier value)
+    {
+        OnPropertyChanged(nameof(HasPremium));
+        OnPropertyChanged(nameof(ShowFreeCard));
+        OnPropertyChanged(nameof(ShowPremiumCard));
         OnPropertyChanged(nameof(ShowPremiumActive));
         OnPropertyChanged(nameof(ShowSelectPremium));
         OnPropertyChanged(nameof(ShowCancelPremium));
+        OnPropertyChanged(nameof(ShowPayrollActive));
+        OnPropertyChanged(nameof(ShowCancelPayroll));
+        OnPropertyChanged(nameof(ShowSelectPayroll));
+        OnPropertyChanged(nameof(PayrollCtaText));
+        OnPropertyChanged(nameof(PayrollCardNote));
+        OnPropertyChanged(nameof(ModalWidth));
     }
 
     #endregion
@@ -231,6 +303,10 @@ public partial class UpgradeModalViewModel : ViewModelBase
         foreach (var feature in _rawPremiumFeatures)
             PremiumPlanFeatures.Add(feature.DisplayText);
 
+        PayrollPlanFeatures.Clear();
+        foreach (var feature in _rawPayrollFeatures)
+            PayrollPlanFeatures.Add(feature.DisplayText);
+
         RefreshPricingDisplay();
     }
 
@@ -247,15 +323,13 @@ public partial class UpgradeModalViewModel : ViewModelBase
             : _rawCurrency + "/" + monthWord;
 
         FreePlanPitch = "Just starting out, or you only need the basics? This is the place.".Translate();
-        // Payroll only runs for Canadian companies, so only they are pitched it.
-        PremiumPlanPitch = Core.Services.Payroll.CraFormat.IsCanada(App.CompanyManager?.CompanyData?.Settings.Company.Country)
-            ? "Want unlimited invoicing, bigger monthly limits, and payroll with T4s? Go Premium.".Translate()
-            : "Want unlimited invoicing, bigger monthly limits, and forecasts you can act on? Go Premium.".Translate();
+        PremiumPlanPitch = PlanPitchFor(App.CompanyManager?.CompanyData?.Settings.Company.Country);
+        PayrollPlanPitch = PayrollPitchFor(App.CompanyManager?.CompanyData?.Settings.Company.Country);
         FreeChip = "Free".Translate().ToUpperInvariant();
         PremiumChip = "Premium".Translate().ToUpperInvariant();
 
-        YearlySavingsDisplay = _rawPremiumYearlySavingsDisplay is not null
-            ? "Save {0}".TranslateFormat(_rawPremiumYearlySavingsDisplay)
+        YearlySavingsDisplay = _rawYearlySavingsUpToDisplay is not null
+            ? "Save up to {0}".TranslateFormat(_rawYearlySavingsUpToDisplay)
             // Clear stale text from a prior fetch, otherwise an API response that omits
             // the yearly fields would leave the previous savings figure visible.
             : string.Empty;
@@ -269,6 +343,13 @@ public partial class UpgradeModalViewModel : ViewModelBase
                 _rawMonthlyPrice)
             : string.Empty;
 
+        PayrollStrikeText = _rawPayrollMonthlyPrice > 0
+            ? string.Format(
+                System.Globalization.CultureInfo.InvariantCulture,
+                "${0:0}/month",
+                _rawPayrollMonthlyPrice)
+            : string.Empty;
+
         RefreshCycleDisplay();
     }
 
@@ -278,32 +359,28 @@ public partial class UpgradeModalViewModel : ViewModelBase
     /// </summary>
     private void RefreshCycleDisplay()
     {
-        if (_rawMonthlyPrice <= 0 || _rawYearlyPrice <= 0)
-        {
-            PremiumAmountDisplay = string.Empty;
-            PremiumBilledText = string.Empty;
-            return;
-        }
+        (PremiumAmountDisplay, PremiumBilledText) = CycleText(_rawMonthlyPrice, _rawYearlyPrice, _rawPremiumYearlyPriceDisplay);
+        (PayrollAmountDisplay, PayrollBilledText) = CycleText(_rawPayrollMonthlyPrice, _rawPayrollYearlyPrice, _rawPayrollYearlyPriceDisplay);
+    }
+
+    private (string Amount, string Billed) CycleText(double monthly, double yearly, string? yearlyPriceDisplay)
+    {
+        if (monthly <= 0 || yearly <= 0)
+            return (string.Empty, string.Empty);
 
         if (IsYearlyBilling)
         {
             // The headline figure is the per-month equivalent so it compares with the monthly plan, but what is charged today has to be stated as well.
-            PremiumAmountDisplay = string.Format(
-                System.Globalization.CultureInfo.InvariantCulture,
-                "{0:0.00}",
-                _rawYearlyPrice / 12.0);
-            PremiumBilledText = _rawPremiumYearlyPriceDisplay is not null
-                ? "Billed annually at {0}".TranslateFormat(_rawPremiumYearlyPriceDisplay)
-                : "Billed annually".Translate();
+            return (
+                string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.00}", yearly / 12.0),
+                yearlyPriceDisplay is not null
+                    ? "Billed annually at {0}".TranslateFormat(yearlyPriceDisplay)
+                    : "Billed annually".Translate());
         }
-        else
-        {
-            PremiumAmountDisplay = string.Format(
-                System.Globalization.CultureInfo.InvariantCulture,
-                "{0:0}",
-                _rawMonthlyPrice);
-            PremiumBilledText = "Billed monthly".Translate();
-        }
+
+        return (
+            string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0}", monthly),
+            "Billed monthly".Translate());
     }
 
     #region Commands
@@ -311,7 +388,12 @@ public partial class UpgradeModalViewModel : ViewModelBase
     [RelayCommand]
     private void Open()
     {
+        CompanyCountry = PayrollAccess.CountryFor(App.CompanyManager?.CompanyData);
         IsOpen = true;
+
+        // A plan bought or changed on the website since the last check shows here without a restart.
+        if (HasPremium)
+            _ = App.RefreshPlanAsync();
 
         // Fetch plans on first open, or retry if a previous attempt failed
         if (!_hasFetchedPlans || IsOffline || HasLoadError)
@@ -463,12 +545,27 @@ public partial class UpgradeModalViewModel : ViewModelBase
     /// </summary>
     public string OpenedFrom { get; set; } = "unknown";
 
+    // track_referral.php accepts [A-Za-z0-9_-] and ignores a source holding anything else.
+    private string SafeSource()
+    {
+        var source = new string(OpenedFrom.Where(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_').ToArray());
+        return source.Length == 0 ? "unknown" : source;
+    }
+
     [RelayCommand]
     private void SelectPremium()
     {
-        // track_referral.php accepts [A-Za-z0-9_-] and ignores a source holding anything else.
-        var source = new string(OpenedFrom.Where(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_').ToArray());
-        UrlHelper.SafeOpenUrl($"{WebsiteUrls.Pricing}?source=app-{(source.Length == 0 ? "unknown" : source)}");
+        UrlHelper.SafeOpenUrl($"{WebsiteUrls.Pricing}?source=app-{SafeSource()}");
+        Close();
+    }
+
+    [RelayCommand]
+    private void SelectPayroll()
+    {
+        // Someone already on Premium changes plan on their subscription page rather than buying again.
+        UrlHelper.SafeOpenUrl(Plan == PlanTier.Premium || CanadaOnlyHere
+            ? CancelSubscriptionUrl
+            : $"{WebsiteUrls.Pricing}?source=app-{SafeSource()}&plan=premium_payroll#premium-payroll");
         Close();
     }
 
@@ -610,7 +707,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
                 {
                     try
                     {
-                        await App.LicenseService.SaveLicenseAsync(hasPremium, key);
+                        await App.LicenseService.SaveLicenseAsync(hasPremium, key, response.Plan);
                     }
                     catch (Exception ex)
                     {
@@ -685,6 +782,43 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
     #region Plans API
 
+    /// <summary>Reads a plans response into the cards, split from the download so a saved response can drive it.</summary>
+    internal void ApplyPlansJson(string json)
+    {
+        var apiResponse = JsonSerializer.Deserialize<PlansApiResponse>(json);
+
+        if (apiResponse?.Pricing != null)
+        {
+            _rawPremiumYearlyPriceDisplay = apiResponse.Pricing.PremiumYearlyPriceDisplay;
+            _rawPayrollYearlyPriceDisplay = apiResponse.Pricing.PayrollYearlyPriceDisplay;
+            _rawYearlySavingsUpToDisplay = apiResponse.Pricing.YearlySavingsUpToDisplay;
+            _rawMonthlyPrice = apiResponse.Pricing.PremiumMonthlyPriceNumeric;
+            _rawYearlyPrice = apiResponse.Pricing.PremiumYearlyPriceNumeric;
+            _rawPayrollMonthlyPrice = apiResponse.Pricing.PayrollMonthlyPriceNumeric;
+            _rawPayrollYearlyPrice = apiResponse.Pricing.PayrollYearlyPriceNumeric;
+            _rawCurrency = apiResponse.Pricing.Currency ?? "CAD";
+            RefreshPricingDisplay();
+        }
+
+        if (apiResponse?.Plans != null)
+        {
+            _rawFreeFeatures = apiResponse.Plans.Free?.Features ?? [];
+            _rawPremiumFeatures = apiResponse.Plans.Premium?.Features ?? [];
+            _rawPayrollFeatures = apiResponse.Plans.PremiumPayroll?.Features ?? [];
+            RefreshFeatureDisplay();
+        }
+
+        if (apiResponse?.Limits != null)
+        {
+            FreePlanLimits.Apply(
+                apiResponse.Limits.FreeInvoiceMonthlyLimit,
+                apiResponse.Limits.FreeReceiptScanMonthlyLimit);
+        }
+
+        _hasFetchedPlans = true;
+        OnPropertyChanged(nameof(ShowPlans));
+    }
+
     /// <summary>
     /// Fetches plan details and pricing from the website API.
     /// Updates features lists and pricing from the server so the app stays in sync.
@@ -700,35 +834,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
         try
         {
-            var response = await HttpClient.GetStringAsync(PricingApiUrl);
-            var apiResponse = JsonSerializer.Deserialize<PlansApiResponse>(response);
-
-            if (apiResponse?.Pricing != null)
-            {
-                _rawPremiumYearlyPriceDisplay = apiResponse.Pricing.PremiumYearlyPriceDisplay;
-                _rawPremiumYearlySavingsDisplay = apiResponse.Pricing.PremiumYearlySavingsDisplay;
-                _rawMonthlyPrice = apiResponse.Pricing.PremiumMonthlyPriceNumeric;
-                _rawYearlyPrice = apiResponse.Pricing.PremiumYearlyPriceNumeric;
-                _rawCurrency = apiResponse.Pricing.Currency ?? "CAD";
-                RefreshPricingDisplay();
-            }
-
-            if (apiResponse?.Plans != null)
-            {
-                _rawFreeFeatures = apiResponse.Plans.Free?.Features ?? [];
-                _rawPremiumFeatures = apiResponse.Plans.Premium?.Features ?? [];
-                RefreshFeatureDisplay();
-            }
-
-            if (apiResponse?.Limits != null)
-            {
-                FreePlanLimits.Apply(
-                    apiResponse.Limits.FreeInvoiceMonthlyLimit,
-                    apiResponse.Limits.FreeReceiptScanMonthlyLimit);
-            }
-
-            _hasFetchedPlans = true;
-            OnPropertyChanged(nameof(ShowPlans));
+            ApplyPlansJson(await HttpClient.GetStringAsync(PricingApiUrl));
         }
         catch (Exception ex)
         {
@@ -783,6 +889,9 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
         [JsonPropertyName("premium")]
         public PlanInfo? Premium { get; init; }
+
+        [JsonPropertyName("premium_payroll")]
+        public PlanInfo? PremiumPayroll { get; init; }
     }
 
     private class PlanInfo
@@ -813,8 +922,17 @@ public partial class UpgradeModalViewModel : ViewModelBase
         [JsonPropertyName("premium_yearly_price_display")]
         public string? PremiumYearlyPriceDisplay { get; init; }
 
-        [JsonPropertyName("premium_yearly_savings_display")]
-        public string? PremiumYearlySavingsDisplay { get; init; }
+        [JsonPropertyName("yearly_savings_up_to_display")]
+        public string? YearlySavingsUpToDisplay { get; init; }
+
+        [JsonPropertyName("premium_payroll_yearly_price_display")]
+        public string? PayrollYearlyPriceDisplay { get; init; }
+
+        [JsonPropertyName("premium_payroll_monthly_price")]
+        public double PayrollMonthlyPriceNumeric { get; init; }
+
+        [JsonPropertyName("premium_payroll_yearly_price")]
+        public double PayrollYearlyPriceNumeric { get; init; }
 
         [JsonPropertyName("premium_monthly_price")]
         public double PremiumMonthlyPriceNumeric { get; init; }
@@ -851,6 +969,9 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
         [JsonPropertyName("duration_months")]
         public int DurationMonths { get; init; }
+
+        [JsonPropertyName("plan")]
+        public string? Plan { get; init; }
 
         /// <summary>
         /// True when the server holds no contact address for this key, which is the case for a

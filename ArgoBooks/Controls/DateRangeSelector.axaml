@@ -23,7 +23,7 @@
 
         <!-- Date range display label -->
         <TextBlock Text="{Binding DateRangeDisplayText}"
-                   FontSize="11"
+                   FontSize="12"
                    Foreground="{DynamicResource TextTertiaryBrush}"
                    HorizontalAlignment="Right"
                    IsVisible="{Binding DateRangeDisplayText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

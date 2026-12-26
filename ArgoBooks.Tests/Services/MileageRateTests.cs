@@ -28,7 +28,8 @@ public class MileageRateTests : IDisposable
           "reviewedOn": "2027-06-15",
           "canada": [
             { "from": "2025-01-01", "to": "2025-12-31", "firstTier": 0.72, "afterTier": 0.66, "tierLimit": 5000, "territoryExtra": 0.04 },
-            { "from": "{{secondFrom}}", "to": "2026-12-31", "firstTier": {{canadaRate}}, "afterTier": 0.67, "tierLimit": 5000, "territoryExtra": 0.04 }
+            { "from": "{{secondFrom}}", "to": "2026-12-31", "firstTier": {{canadaRate}}, "afterTier": 0.67, "tierLimit": 5000, "territoryExtra": 0.04 },
+            { "from": "2027-01-01", "to": "2027-12-31", "firstTier": 0.77, "afterTier": 0.71, "tierLimit": 5000, "territoryExtra": 0.04 }
           ],
           "unitedStates": [
             { "from": "2024-01-01", "to": "2024-12-31", "rate": 0.67 },
@@ -36,9 +37,12 @@ public class MileageRateTests : IDisposable
             { "from": "2026-01-01", "to": "2026-06-30", "rate": 0.725 },
             { "from": "2026-07-01", "to": "2026-12-31", "rate": {{usRate}} }
           ],
+          "countries": {{BuiltInCountries}},
           "sources": []
         }
         """;
+
+    private static readonly string BuiltInCountries = System.Text.Json.JsonSerializer.Serialize(MileageRateService.BuiltIn()!.Countries);
 
     #region The built-in file
 
@@ -63,7 +67,24 @@ public class MileageRateTests : IDisposable
         Assert.Equal(0.72m, rate2025.FirstTier);
         Assert.Equal(0.66m, rate2025.AfterTier);
 
-        Assert.Null(file.CanadaRateOn(new DateTime(2027, 1, 1)));
+        Assert.Null(file.CanadaRateOn(new DateTime(2024, 12, 31)));
+    }
+
+    [Fact(DisplayName = "Department of Finance, December 22, 2026: 2027 allowance is 77 cents for the first 5,000 km and 71 cents after, territories 81 and 75")]
+    public void BuiltIn_HasThe2027CanadianRates()
+    {
+        var file = MileageRateService.BuiltIn()!;
+
+        var rate2027 = file.CanadaRateOn(new DateTime(2027, 1, 1))!;
+        Assert.Equal(0.77m, rate2027.FirstTier);
+        Assert.Equal(0.71m, rate2027.AfterTier);
+        Assert.Equal(5000m, rate2027.TierLimit);
+        Assert.Equal(0.81m, rate2027.FirstTier + rate2027.TerritoryExtra);
+        Assert.Equal(0.75m, rate2027.AfterTier + rate2027.TerritoryExtra);
+        Assert.Equal(0.73m, file.CanadaRateOn(new DateTime(2026, 12, 31))!.FirstTier);
+        Assert.Equal(0.77m, file.CanadaRateOn(new DateTime(2027, 12, 31))!.FirstTier);
+        Assert.Null(file.CanadaRateOn(new DateTime(2028, 1, 1)));
+        Assert.Null(file.UsRateOn(new DateTime(2027, 1, 1)));
     }
 
     [Fact]
@@ -263,4 +284,105 @@ public class MileageRateTests : IDisposable
         public string GetMachineId() => "test-machine-id";
         public StringComparer PathComparer => StringComparer.Ordinal;
     }
+
+    #region Other countries
+
+    [Fact]
+    public void BuiltIn_HasTheUkRatesPerMile_CountedFrom6April()
+    {
+        var uk = MileageRateService.BuiltIn()!.CountryRates("United Kingdom")!;
+
+        Assert.Equal(Core.Enums.DistanceUnit.Miles, uk.DistanceUnit);
+        Assert.Equal(0.45m, uk.RateOn(new DateTime(2026, 4, 5), null)!.FirstTier);
+        Assert.Equal(0.55m, uk.RateOn(new DateTime(2026, 4, 6), null)!.FirstTier);
+        Assert.Equal(0.25m, uk.RateOn(new DateTime(2026, 4, 6), null)!.AfterTier);
+        Assert.Equal(new DateTime(2026, 4, 6), uk.TaxYearStartOn(new DateTime(2027, 4, 5)));
+        Assert.Equal(new DateTime(2027, 4, 6), uk.TaxYearStartOn(new DateTime(2027, 4, 6)));
+    }
+
+    [Fact]
+    public void BuiltIn_NewZealandRatesFollowTheFuel()
+    {
+        var nz = MileageRateService.BuiltIn()!.CountryRates("NZ")!;
+        var day = new DateTime(2026, 6, 1);
+
+        Assert.True(nz.DependsOnFuel);
+        Assert.Equal(1.20m, nz.RateOn(day, null)!.FirstTier);
+        Assert.Equal(1.30m, nz.RateOn(day, CarFuel.Diesel)!.FirstTier);
+        Assert.Equal(0.24m, nz.RateOn(day, CarFuel.Hybrid)!.AfterTier);
+        Assert.Equal(1.08m, nz.RateOn(new DateTime(2025, 3, 31), CarFuel.Electric)!.FirstTier);
+    }
+
+    [Fact]
+    public void BuiltIn_HasNoRatesForACountryThatPublishesNone()
+    {
+        Assert.Null(MileageRateService.BuiltIn()!.CountryRates("Brazil"));
+        Assert.Null(MileageRateService.BuiltIn()!.CountryRates("Canada"));
+    }
+
+    [Fact]
+    public void TieredRate_PaysNothingPastACap()
+    {
+        var rate = new TieredMileageRate { FirstTier = 0.91m, AfterTier = 0m, TierLimit = 5000m };
+
+        Assert.Equal(910m, rate.Amount(4000m, 2000m));
+        Assert.Equal(0m, rate.Amount(5000m, 100m));
+        Assert.Equal(30m, new TieredMileageRate { Rate = 0.30m }.Amount(99999m, 100m));
+    }
+
+    private static MileageRateFile WithCountry(CountryMileageRates country)
+    {
+        var file = RatesOf();
+        file.Countries = [country];
+        return file;
+    }
+
+    private static CountryMileageRates Country(string code = "DE", string unit = "km", string yearStart = "01-01", params TieredMileageRate[] periods) =>
+        new() { Country = code, Unit = unit, YearStart = yearStart, Periods = periods.ToList() };
+
+    private static TieredMileageRate Period(string from, string to, decimal? rate = 0.30m, string? fuel = null) =>
+        new() { From = DateTime.Parse(from), To = DateTime.Parse(to), Rate = rate, Fuel = fuel };
+
+    [Fact]
+    public void Validator_ChecksOtherCountries()
+    {
+        Assert.Empty(MileageRateValidator.Validate(WithCountry(Country(periods: Period("2026-01-01", "2026-12-31")))));
+
+        Assert.Contains("\"Germany\" is not a two-letter country code.",
+            MileageRateValidator.Validate(WithCountry(Country("Germany", periods: Period("2026-01-01", "2026-12-31")))));
+        Assert.Contains("DE has a unit that is neither km nor miles.",
+            MileageRateValidator.Validate(WithCountry(Country(unit: "mi", periods: Period("2026-01-01", "2026-12-31")))));
+        Assert.Contains("DE has a tax year start that is not a day of the year (MM-dd).",
+            MileageRateValidator.Validate(WithCountry(Country(yearStart: "02-30", periods: Period("2026-01-01", "2026-12-31")))));
+        Assert.Contains("DE has no rates.", MileageRateValidator.Validate(WithCountry(Country())));
+        Assert.Contains("The DE rate starting 2026-01-01 has a rate that is not above 0 and at most 100.",
+            MileageRateValidator.Validate(WithCountry(Country(periods: Period("2026-01-01", "2026-12-31", 300m)))));
+        Assert.Contains("The DE rate starting 2026-01-01 is for a fuel other than petrol, diesel, hybrid or electric.",
+            MileageRateValidator.Validate(WithCountry(Country(periods: Period("2026-01-01", "2026-12-31", fuel: "coal")))));
+        Assert.Contains("The DE rate starting 2026-01-01 needs a rate, or a first tier, an after tier and a tier limit.",
+            MileageRateValidator.Validate(WithCountry(Country(periods: new TieredMileageRate
+                { From = new DateTime(2026, 1, 1), To = new DateTime(2026, 12, 31), FirstTier = 0.3m }))));
+    }
+
+    [Fact]
+    public void Validator_AllowsOneFuelBesideAnother_ButNotBesideARateForEveryCar()
+    {
+        Assert.Empty(MileageRateValidator.Validate(WithCountry(Country("NZ", periods:
+            [Period("2026-01-01", "2026-12-31", fuel: "petrol"), Period("2026-01-01", "2026-12-31", fuel: "diesel")]))));
+
+        Assert.Contains("NZ has rates with dates that overlap.", MileageRateValidator.Validate(WithCountry(Country("NZ", periods:
+            [Period("2026-01-01", "2026-12-31"), Period("2026-06-01", "2026-12-31", fuel: "diesel")]))));
+    }
+
+    [Fact]
+    public async Task Download_ThatDropsACountry_IsIgnored()
+    {
+        var rates = Rates();
+        var json = FileJson(rates.Current!.Revision + 1).Replace(BuiltInCountries, "[]");
+        Assert.NotNull(MileageRateService.ParseValid(json));
+
+        Assert.False(await Updater(rates, HttpStatusCode.OK, json).TryUpdateAsync());
+    }
+
+    #endregion
 }

@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -59,6 +61,7 @@ public partial class QuickActionsPanel : UserControl
                         {
                             if (vm.IsDropdownMode)
                             {
+                                AlignWithSearchBox();
                                 DropdownBorder.Opacity = 1;
                                 DropdownBorder.RenderTransform = new TranslateTransform(0, 0);
                             }
@@ -99,6 +102,29 @@ public partial class QuickActionsPanel : UserControl
             _previousVm = null;
             _propertyChangedHandler = null;
         }
+    }
+
+    /// <summary>
+    /// Centres the dropdown under the header's search box, which moves off the centre when the window is narrow.
+    /// </summary>
+    private void AlignWithSearchBox()
+    {
+        var searchBox = TopLevel.GetTopLevel(this)?.GetVisualDescendants()
+            .OfType<Border>()
+            .FirstOrDefault(b => b.Name == "SearchBox" && b.IsEffectivelyVisible);
+        if (searchBox == null || DropdownBorder.Parent is not Visual layout)
+            return;
+
+        var center = searchBox.TranslatePoint(new Point(searchBox.Bounds.Width / 2, 0), layout);
+        if (center == null)
+            return;
+
+        double room = layout.Bounds.Width - SidebarSpacer.Bounds.Width;
+        double left = center.Value.X - SidebarSpacer.Bounds.Width - DropdownBorder.Width / 2;
+        left = Math.Max(8, Math.Min(left, room - DropdownBorder.Width - 8));
+
+        DropdownBorder.HorizontalAlignment = HorizontalAlignment.Left;
+        DropdownBorder.Margin = new Thickness(left, DropdownBorder.Margin.Top, 0, 0);
     }
 
     /// <summary>

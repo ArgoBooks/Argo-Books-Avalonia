@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- Builds each country's sales tax rules file from the sourced files under Countries. -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net11.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>ArgoBooks.SalesTaxRulesTool</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\ArgoBooks.Core\ArgoBooks.Core.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Remove="Countries\**" />
+        <None Include="Countries\**" />
+    </ItemGroup>
+
+</Project>

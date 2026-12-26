@@ -5,6 +5,9 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
@@ -95,33 +98,36 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     #region Premium
 
     /// <summary>
-    /// Payroll is premium only. Two CRA rate updates a year with hard deadlines is a recurring
+    /// Payroll needs the payroll plan. Two CRA rate updates a year with hard deadlines is a recurring
     /// maintenance cost, so it sits against recurring revenue.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowTeaser))]
     [NotifyPropertyChangedFor(nameof(ShowPayrollUpgradePrompt))]
-    private bool _hasPremium;
+    private bool _hasPayroll;
 
     /// <summary>
-    /// Covers the page with the upgrade card, over sample figures, the way the Insights page
-    /// does. Showing what a filled-in payroll looks like sells the feature better than any
-    /// description of it, which is why the sample data exists at all.
-    ///
-    /// Only when there are no real pay runs. Someone whose subscription lapsed still has T4s to
-    /// produce for the year they did pay, and Year end is deliberately not gated, so their page
-    /// has to stay usable. They get the banner below instead.
+    /// Covers the page with the upgrade card over sample figures, but only when there are no real pay runs, so someone with past runs keeps a usable list and sees the banner instead.
     /// </summary>
-    public bool ShowTeaser => !HasPremium && _all.Count == 0;
+    public bool ShowTeaser => !HasPayroll && _all.Count == 0;
 
     /// <summary>The quieter prompt for a lapsed subscriber, whose real runs stay reachable.</summary>
-    public bool ShowPayrollUpgradePrompt => !HasPremium && _all.Count > 0;
+    public bool ShowPayrollUpgradePrompt => !HasPayroll && _all.Count > 0;
 
     /// <summary>Swapping the plan swaps the page between the sample figures and the real ones.</summary>
-    partial void OnHasPremiumChanged(bool value) => Load();
+    partial void OnHasPayrollChanged(bool value) => Load();
 
     /// <summary>Raised when the upgrade prompt is clicked, so the shell can open the modal.</summary>
     public event EventHandler? UpgradeRequested;
+
+    /// <summary>True for the Canadian payroll plan in a company outside Canada, which needs its own message rather than the general one.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PayrollUpgradeTitle))]
+    private bool _planCoversCanadaOnly;
+
+    public string PayrollUpgradeTitle => PlanCoversCanadaOnly
+        ? "Your plan covers Canadian payroll. US payroll needs Premium with payroll.".Translate()
+        : "Payroll is part of Premium with payroll".Translate();
 
     [RelayCommand]
     private void Upgrade() => UpgradeRequested?.Invoke(this, EventArgs.Empty);
@@ -137,6 +143,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             modals.PayRunChanged += OnPayRunChanged;
         }
 
+        if (App.UsRemittanceModalViewModel is { } remittances)
+        {
+            remittances.Recorded += OnPayRunChanged;
+        }
+
         App.PlanStatusChanged += OnPlanStatusChanged;
     }
 
@@ -149,10 +160,19 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             modals.PayRunChanged -= OnPayRunChanged;
         }
 
+        if (App.UsRemittanceModalViewModel is { } remittances)
+        {
+            remittances.Recorded -= OnPayRunChanged;
+        }
+
         App.PlanStatusChanged -= OnPlanStatusChanged;
     }
 
-    private void OnPlanStatusChanged(object? sender, PlanStatusChangedEventArgs e) => HasPremium = e.HasTrialFeatures;
+    private void OnPlanStatusChanged(object? sender, PlanStatusChangedEventArgs e)
+    {
+        PlanCoversCanadaOnly = e.CanadianPayrollOnly;
+        HasPayroll = e.HasPayrollFeatures;
+    }
 
     private void OnPayRunChanged(object? sender, EventArgs e) => Load();
 
@@ -190,15 +210,103 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
     #endregion
 
+    #region Country text
+
+    [ObservableProperty]
+    private bool _isUnitedStates;
+
+    [ObservableProperty]
+    private string _recordRemittanceTip = "Record what you paid CRA, so it is no longer shown as owed".Translate();
+
+    [ObservableProperty]
+    private string _recordRemittanceText = "Record remittance".Translate();
+
+    [ObservableProperty]
+    private string _remittanceYearLabel = "Remittance this year".Translate();
+
+    [ObservableProperty]
+    private string _unlockTitle = "Unlock Canadian Payroll".Translate();
+
+    [ObservableProperty]
+    private string _yearEndTip = "T4 slips and the file CRA needs".Translate();
+
+    [ObservableProperty]
+    private string _emptyMessage = CanadianEmptyMessage;
+
+    private static string CanadianEmptyMessage =>
+        "Run payroll to work out deductions, produce pay stubs and record the wages. Payroll is Canada only: it uses CRA rates for every province and territory.".Translate();
+
+    private static string UsEmptyMessage =>
+        "Run payroll for any US state to work out federal, state and local taxes, produce pay stubs and record the wages.".Translate();
+
+    private void RefreshCountryText()
+    {
+        IsUnitedStates = PayrollCountry.IsUnitedStates();
+        RecordRemittanceTip = IsUnitedStates
+            ? "Record what you paid each agency, so it is no longer shown as owed".Translate()
+            : "Record what you paid CRA, so it is no longer shown as owed".Translate();
+        RecordRemittanceText = IsUnitedStates ? "Record payments".Translate() : "Record remittance".Translate();
+        RemittanceYearLabel = IsUnitedStates ? "Payroll taxes this year".Translate() : "Remittance this year".Translate();
+        UnlockTitle = IsUnitedStates ? "Unlock Payroll".Translate() : "Unlock Canadian Payroll".Translate();
+        YearEndTip = IsUnitedStates
+            ? "W-2s and the quarterly and annual payroll returns".Translate()
+            : "T4 slips and the file CRA needs".Translate();
+        EmptyMessage = IsUnitedStates ? UsEmptyMessage : CanadianEmptyMessage;
+    }
+
+    protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
+    {
+        RefreshCountryText();
+        OnPropertyChanged(nameof(PayrollUpgradeTitle));
+        base.OnLanguageChanged(sender, e);
+    }
+
+    #endregion
+
     #region Commands
 
+    /// <summary>The rate editions the setup check reads; tests swap in their own.</summary>
+    public UsPayrollRateService Rates { get; set; } = UsPayrollRateService.Shared;
+
+    // The rate service whose first read the page is waiting on, so a second Load doesn't start a second wait.
+    private UsPayrollRateService? _awaitedRates;
+
+    /// <summary>The wait for the first read of the US rates, which ends once the due figures are filled in.</summary>
+    internal Task RatesLoaded { get; private set; } = Task.CompletedTask;
+
+    [RelayCommand]
+    private void OpenPayrollSetup()
+    {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        App.UsPayrollSetupModalViewModel?.Open();
+    }
+
     /// <summary>
-    /// Year end is a modal rather than a nav item because it is used once a year, and it is
-    /// not premium-gated the way running a payroll is: someone who ran payroll while
-    /// subscribed must still be able to produce the T4s for that year.
+    /// Year end is a modal rather than a nav item because it is used once a year, and it needs
+    /// the payroll plan like running a payroll does.
     /// </summary>
     [RelayCommand]
-    private void OpenYearEnd() => App.YearEndModalViewModel?.Open();
+    private void OpenYearEnd()
+    {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        if (PayrollCountry.IsUnitedStates(App.CompanyManager?.CompanyData))
+        {
+            App.UsYearEndModalViewModel?.Open();
+            return;
+        }
+
+        App.YearEndModalViewModel?.Open();
+    }
 
     /// <summary>
     /// Records paying the remittance owed for every pay run paid by today, as one expense per agency, so the
@@ -207,9 +315,21 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private async Task RecordRemittanceAsync()
     {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         var data = App.CompanyManager?.CompanyData;
         if (data == null)
             return;
+
+        if (PayrollCountry.IsUnitedStates(data))
+        {
+            App.UsRemittanceModalViewModel?.Open();
+            return;
+        }
 
         var today = DateTime.Today;
         var cra = PayrollBooks.Owed(data, PayrollBooks.Agency.Cra, today);
@@ -260,11 +380,47 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     }
 
     [RelayCommand]
-    private void RunPayroll()
+    private async Task RunPayrollAsync()
     {
-        if (!HasPremium)
+        if (!HasPayroll)
         {
             UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        if (App.CompanyManager?.CompanyData is not { } data || !PayrollCountry.IsUnitedStates(data))
+        {
+            App.PayRunModalsViewModel?.OpenRunModal();
+            return;
+        }
+
+        if (!Rates.IsLoaded)
+        {
+            // The run window says the tables are loading, so the button answers at once and the setup check follows the read.
+            App.PayRunModalsViewModel?.OpenRunModal();
+            try
+            {
+                await Rates.LoadAsync();
+            }
+            catch (Exception ex)
+            {
+                App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.LoadUsRates");
+                return;
+            }
+
+            if (App.PayRunModalsViewModel is { IsRunModalOpen: true } modals && UsPayrollSetupCheck.Missing(data, Rates).Count > 0)
+            {
+                modals.CloseRunModalCommand.Execute(null);
+                App.UsPayrollSetupModalViewModel?.Open(thenRunPayroll: true);
+            }
+
+            return;
+        }
+
+        // The setup window lists what is missing, so a US company is sent there until it is filled in.
+        if (UsPayrollSetupCheck.Missing(data, Rates).Count > 0)
+        {
+            App.UsPayrollSetupModalViewModel?.Open(thenRunPayroll: true);
             return;
         }
 
@@ -294,6 +450,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         try
         {
             string symbol = CurrencyService.CurrentSymbol;
+            bool isUs = run.RateEditionId.StartsWith("US-", StringComparison.Ordinal);
 
             // One entry per employee, each holding a closure rather than bytes. Nothing is rendered until a name is chosen, and the viewer's cache keeps a second look at the same person instant.
             var documents = run.Lines.Select(line => new ViewerDocument
@@ -305,6 +462,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 // what gets added to it rather than counted twice. Same rule as the download.
                 LoadAsync = () => Task.Run(() =>
                 {
+                    if (isUs)
+                    {
+                        return UsPayStubPdfRenderer.Render(data, run, line, symbol, LanguageServiceTranslationProvider.Instance);
+                    }
+
                     PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
                     return PayStubPdfRenderer.Render(run, line, ytd, data, symbol);
                 }),
@@ -367,11 +529,22 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
             foreach (PayRunLine line in run.Lines)
             {
-                // Year to date up to but not including this run, so the stub's own figures
-                // are what gets added to it rather than counted twice.
-                PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
+                byte[] bytes;
 
-                byte[] bytes = await Task.Run(() => PayStubPdfRenderer.Render(run, line, ytd, data, symbol));
+                if (run.RateEditionId.StartsWith("US-", StringComparison.Ordinal))
+                {
+                    bytes = await Task.Run(() => UsPayStubPdfRenderer.Render(data, run, line, symbol, LanguageServiceTranslationProvider.Instance));
+                }
+                else
+                {
+                    // Year to date up to but not including this run, so the stub's own figures
+                    // are what gets added to it rather than counted twice.
+                    PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
+
+                    bytes = await Task.Run(() => PayStubPdfRenderer.Render(run, line, ytd, data, symbol));
+                }
+
+
                 string name = $"{run.PayDate:yyyy-MM-dd}-{SafeFileName.Create(line.EmployeeName, "export", replaceSpaces: true)}.pdf";
 
                 await File.WriteAllBytesAsync(UnusedPath.ForFile(Path.Combine(directory, name)), bytes);
@@ -402,11 +575,19 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
         if (App.ConfirmationDialog is { } confirm)
         {
+            string message = ("Pay run {0} will be reversed and the wage expenses it created will be " +
+                              "removed. The run stays in the list so the history survives.").TranslateFormat(run.Id);
+            foreach ((string name, decimal amount) in CollectedLaterFor(data, run))
+            {
+                message += "\n\n" + ("A later pay run took back {1} of tax on tips from {0} that this run could not collect. " +
+                                     "After voiding, that much was withheld too much; refund it to them.")
+                    .TranslateFormat(name, CurrencyService.Format(amount));
+            }
+
             ConfirmationResult result = await confirm.ShowAsync(new ConfirmationDialogOptions
             {
                 Title = "Void this pay run?".Translate(),
-                Message = ("Pay run {0} will be reversed and the wage expenses it created will be " +
-                           "removed. The run stays in the list so the history survives.").TranslateFormat(run.Id),
+                Message = message,
                 PrimaryButtonText = "Void".Translate(),
                 CancelButtonText = "Cancel".Translate(),
                 IsPrimaryDestructive = true,
@@ -429,7 +610,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         List<(PayRunLine Line, string? ExpenseId)> expenseIds =
             run.Lines.Select(l => (l, l.ExpenseId)).ToList();
 
-        PayRun? reversal = _payroll.Void(data, run);
+        PayRun? reversal = PayrollCountry.IsUnitedStates(data)
+            ? new UsPayrollService().Void(data, run)
+            : _payroll.Void(data, run);
         if (reversal == null)
         {
             return;
@@ -469,6 +652,30 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         Load();
     }
 
+    // Voiding does not give back what a later run took for this run's shortfalls, so the owner is told whose and how much to refund.
+    private static List<(string Name, decimal Amount)> CollectedLaterFor(CompanyData data, PayRun run)
+    {
+        var counted = data.PayRuns
+            .Where(r => r.Status == PayRunStatus.Approved && r.VoidsPayRunId is not { Length: > 0 } && r.PayDate.Year == run.PayDate.Year)
+            .ToList();
+        var collected = new List<(string Name, decimal Amount)>();
+
+        foreach (IGrouping<string, PayRunLine> employee in run.Lines.Where(l => l.Us != null).GroupBy(l => l.EmployeeId))
+        {
+            var parts = UsTips.Parts(counted
+                .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employee.Key && l.Us != null)
+                    .SelectMany(l => l.Us!.Taxes.Select(t => (r.PayDate, t)))));
+            decimal amount = employee.SelectMany(l => l.Us!.Taxes).GroupBy(t => t.Code).Sum(code => Math.Min(code.Sum(t => t.TipShortfall),
+                parts.Where(p => p.Outcome == UsTipOutcome.Collected && p.Code == code.Key && p.PaidOn == run.PayDate.Date).Sum(p => p.Amount)));
+            if (amount > 0m)
+            {
+                collected.Add((employee.First().EmployeeName, amount));
+            }
+        }
+
+        return collected;
+    }
+
     #endregion
 
     protected override void OnSortOrPageChanged() => Filter();
@@ -476,6 +683,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     public void Load()
     {
         _all.Clear();
+        RefreshCountryText();
+        if (IsUnitedStates)
+        {
+            UsPayrollRateUpdateService.CheckForUpdateOnce();
+        }
 
         List<PayRun>? runs = App.CompanyManager?.CompanyData?.PayRuns;
         if (runs != null)
@@ -565,6 +777,32 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         YearToDateGross = CurrencyService.Format(thisYear.Sum(r => r.TotalGross));
         YearToDateRemittance = CurrencyService.Format(thisYear.Sum(r => r.TotalRemittance));
 
+        if (App.CompanyManager?.CompanyData is { } usData && PayrollCountry.IsUnitedStates(usData))
+        {
+            RemittanceDueLabel = "Due next".Translate();
+            RemittanceScheduleHint = "Set the IRS and state deposit schedules under Payroll setup.".Translate();
+            if (!Rates.IsLoaded)
+            {
+                // The first read checks cached rate files, which can take a second, so the due figures follow it rather than hold up the page.
+                HasRemittanceOwing = false;
+                RemittanceDue = string.Empty;
+                RemittanceDueQuebec = "Loading the US payroll tables...".Translate();
+                if (_awaitedRates != Rates)
+                {
+                    _awaitedRates = Rates;
+                    RatesLoaded = UpdateWhenRatesLoadAsync(Rates);
+                }
+
+                return;
+            }
+
+            var owed = UsRemittances.Owed(usData, DateTime.Today, Rates);
+            HasRemittanceOwing = owed.Count > 0;
+            RemittanceDue = CurrencyService.Format(UsRemittanceModalViewModel.NextDueAmount(owed));
+            RemittanceDueQuebec = UsRemittanceModalViewModel.NextDueText(owed);
+            return;
+        }
+
         // Read off every run rather than off thisYear, because the deadline in the first half of
         // January covers the previous December.
         RemitterType remitter = App.CompanyManager?.CompanyData?.Settings.Company.RemitterType
@@ -584,6 +822,34 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         RemittanceScheduleHint =
             $"{remitter.DisplayName()}. {remitter.Description()} Change it under Year end if CRA "
             + "has you on a different schedule.";
+    }
+
+    /// <summary>Fills in the US due figures once the first read of the rates finishes.</summary>
+    private async Task UpdateWhenRatesLoadAsync(UsPayrollRateService rates)
+    {
+        try
+        {
+            await rates.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.LoadUsRates");
+        }
+
+        if (_awaitedRates != rates)
+        {
+            return;
+        }
+
+        _awaitedRates = null;
+        if (rates.IsLoaded && !ShowTeaser)
+        {
+            UpdateStatistics();
+        }
+        else
+        {
+            RemittanceDueQuebec = null;
+        }
     }
 
     private void Filter()

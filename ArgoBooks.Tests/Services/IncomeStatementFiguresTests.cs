@@ -110,6 +110,47 @@ public class IncomeStatementFiguresTests
     }
 
     [Fact]
+    public void RefundGivingBackTheProcessingFee_TakesTheSaleBeforeTaxAndTheFeeOffProfit()
+    {
+        var prior = SetInstance(null);
+        try
+        {
+            var data = new CompanyData();
+            data.Settings.Localization.Currency = "USD";
+            data.Invoices.Add(new Invoice
+            {
+                Id = "INV-1", InvoiceNumber = "INV-1", CustomerId = "C1", OriginalCurrency = "USD", IssueDate = new DateTime(2026, 1, 20),
+                Subtotal = 1000m, TaxAmount = 200m, Total = 1200m, TotalUSD = 1200m, Status = InvoiceStatus.Refunded
+            });
+            data.Revenues.Add(new Revenue
+            {
+                Id = "R1", InvoiceId = "INV-1", Date = new DateTime(2026, 1, 20), OriginalCurrency = "USD",
+                Subtotal = 1000m, TaxAmount = 200m, Total = 1200m, TotalUSD = 1200m
+            });
+            data.Payments.Add(new Payment
+            {
+                Id = "PAY-1", InvoiceId = "INV-1", OriginalCurrency = "USD", Date = new DateTime(2026, 2, 10), Amount = 1236m, AmountUSD = 1236m, ProcessingFee = 36m
+            });
+            data.Payments.Add(new Payment
+            {
+                Id = "PAY-2", InvoiceId = "INV-1", OriginalCurrency = "USD", Date = new DateTime(2026, 5, 1), Amount = -1236m, AmountUSD = -1236m,
+                IsRefund = true, RefundedFromPaymentId = "PAY-1"
+            });
+
+            var service = new AccountingReportDataService(data, Year(2026));
+            var report = service.GetReportData(AccountingReportType.IncomeStatement);
+            var figures = service.IncomeStatementFiguresIn("USD");
+
+            Assert.Equal(1036m, figures.Refunds);
+            Assert.Equal(1036m, Math.Abs(ParseAmount(report.Rows.Single(r => r.Label == "Refunds").Values[0])));
+        }
+        finally
+        {
+            SetInstance(prior);
+        }
+    }
+
+    [Fact]
     public async Task MissingCadRate_NeedsRatesInsteadOfUsdFigures()
     {
         var prior = SetInstance(await SeededServiceAsync());

@@ -1,0 +1,153 @@
+{
+  "agencies": [
+    {
+      "id": "us-az",
+      "name": "Arizona Department of Revenue",
+      "region": "AZ",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-az-state",
+      "name": "Arizona transaction privilege tax",
+      "agencyId": "us-az",
+      "rates": [
+        {
+          "from": "2021-07-01",
+          "percent": 5.6
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "az",
+      "name": "Arizona {rate}",
+      "treatment": "Standard",
+      "region": "AZ",
+      "parts": [
+        {
+          "partId": "us-az-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "az-groceries",
+      "name": "Arizona exempt groceries",
+      "treatment": "Exempt",
+      "region": "AZ",
+      "productKind": "groceries"
+    },
+    {
+      "id": "az-medicine",
+      "name": "Arizona exempt medicine",
+      "treatment": "Exempt",
+      "region": "AZ",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-az",
+      "region": "AZ",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "Arizona asks remote sellers to register once sales into Arizona pass US$100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Arizona Revised Statutes 42-5010: Rates; distribution base (A: 5 percent)",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.azleg.gov/ars/42/05010.htm",
+      "file": "US/AZ/AZ-ARS-42-5010.html"
+    },
+    {
+      "title": "Arizona Revised Statutes 42-5010.01: Transaction privilege tax; additional rate increment (0.6 percent from and after June 30, 2021)",
+      "edition": "Read 2026-12-22",
+      "url": "https://www.azleg.gov/ars/42/05010-01.htm",
+      "file": "US/AZ/AZ-ARS-42-5010.01.txt"
+    },
+    {
+      "title": "Arizona Department of Revenue: TPT Rate Table, January 2027 (page 1)",
+      "edition": "Effective January 1, 2027; read 2026-12-22",
+      "url": "https://azdor.gov/sites/default/files/document/TPT_RATETABLE_01012027.pdf",
+      "file": "US/AZ/azdor-tpt-rate-table-2027-01-page1.txt"
+    },
+    {
+      "title": "Arizona Department of Revenue: Economic Thresholds for Out of State Sellers",
+      "edition": "Read 2026-12-22",
+      "url": "https://azdor.gov/business/transaction-privilege-tax/retail-sales-subject-tpt/out-state-sellers/economic-threshold",
+      "file": "US/AZ/azdor-economic-threshold-out-of-state-sellers.txt"
+    },
+    {
+      "title": "Arizona Department of Revenue: TPT Filing Frequency",
+      "edition": "Read 2026-12-22",
+      "url": "https://azdor.gov/transaction-privilege-tax/tpt-license/tpt-filing-frequency",
+      "file": "US/AZ/azdor-tpt-filing-frequency.txt"
+    },
+    {
+      "title": "A.R.S. 42-5014 Return and payment of tax",
+      "edition": "Revised to January 1, 2026",
+      "url": "https://www.azleg.gov/ars/42/05014.htm",
+      "file": "US/AZ/AZ-ARS-42-5014.txt"
+    },
+    {
+      "title": "A.R.S. 42-5102 Tax exemption for sales of food; nonexempt sales",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.azleg.gov/ars/42/05102.htm",
+      "file": "US/AZ/AZ-ARS-42-5102.html"
+    },
+    {
+      "title": "A.R.S. 42-5061 Retail classification; definitions (A)(8) prescribed drugs",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.azleg.gov/ars/42/05061.htm",
+      "file": "US/AZ/AZ-ARS-42-5061.html"
+    },
+    {
+      "title": "A.R.S. 42-6103 County general excise tax (levied on businesses taxed under chapter 5, article 1)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.azleg.gov/ars/42/06103.htm",
+      "file": "US/AZ/AZ-ARS-42-6103.html"
+    },
+    {
+      "title": "A.R.S. 42-6015 Municipal transaction privilege tax; food; exemption",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.azleg.gov/ars/42/06015.htm",
+      "file": "US/AZ/AZ-ARS-42-6015.html"
+    }
+  ]
+}

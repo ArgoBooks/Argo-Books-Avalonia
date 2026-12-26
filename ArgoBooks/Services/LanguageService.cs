@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ArgoBooks.Core.Models.Telemetry;
@@ -459,30 +460,82 @@ public partial class LanguageService
         if (string.IsNullOrEmpty(text))
             return text;
 
-        // If English, return original text (or lookup from English cache if needed)
+        var decoded = DecodeHtmlEntities(text);
+
+        // English shows the caller's own text, since several spellings of a label share one key.
         if (CurrentIsoCode == "en")
-        {
-            var englishKey = GetStringKey(text);
-            if (_englishCache.TryGetValue(englishKey, out var englishValue))
-            {
-                // Decode HTML entities in case the translation file contains encoded characters
-                return DecodeHtmlEntities(englishValue);
-            }
-            return DecodeHtmlEntities(text);
-        }
+            return decoded;
 
         // Look up in translation cache
         var key = GetStringKey(text);
         var result = GetCachedTranslationByKey(CurrentIsoCode, key);
 
         // Log missing translations to console
-        if (result == null && text.Length < 100)
+        if (result == null)
         {
-            Console.WriteLine($"[TRANSLATE] Missing: '{DecodeHtmlEntities(text)}' (key: {key}) for {CurrentIsoCode}");
-            return DecodeHtmlEntities(text);
+            if (text.Length < 100)
+                Console.WriteLine($"[TRANSLATE] Missing: '{decoded}' (key: {key}) for {CurrentIsoCode}");
+            return decoded;
         }
 
-        return result ?? DecodeHtmlEntities(text);
+        return _englishCache.TryGetValue(key, out var source) && DecodeHtmlEntities(source) is var english && english != decoded
+            ? MatchVariant(result, english, decoded, CurrentIsoCode)
+            : result;
+    }
+
+    /// <summary>Fits a translation to another spelling of its label that shares the key, keeping the caller's marks and capitals.</summary>
+    public static string MatchVariant(string translation, string english, string text, string isoCode)
+    {
+        var (textPrefix, textCore, textSuffix) = SplitMarks(text);
+        var (englishPrefix, englishCore, englishSuffix) = SplitMarks(english);
+
+        if (!SameWords(textCore, englishCore))
+            return text;
+        if (textCore.Length == 0 || englishCore.Length == 0)
+            return translation;
+
+        var marksDiffer = textPrefix != englishPrefix || textSuffix != englishSuffix;
+        var body = marksDiffer ? SplitMarks(translation).Core : translation;
+        if (body.Length == 0)
+            return translation;
+
+        if (IsAllCaps(textCore) && !IsAllCaps(englishCore))
+            body = body.ToUpper(CultureFor(isoCode));
+        else if (char.IsLower(textCore[0]) && char.IsUpper(englishCore[0]) && char.IsUpper(body[0]) && !NounCapitalLanguages.Contains(isoCode))
+            body = char.ToLower(body[0], CultureFor(isoCode)) + body[1..];
+        else if (char.IsUpper(textCore[0]) && char.IsLower(englishCore[0]) && char.IsLower(body[0]))
+            body = char.ToUpper(body[0], CultureFor(isoCode)) + body[1..];
+
+        return marksDiffer ? textPrefix + body + textSuffix : body;
+    }
+
+    /// <summary>Languages that write every noun with a capital, where lowering the first letter would be a spelling mistake.</summary>
+    private static readonly HashSet<string> NounCapitalLanguages = new(StringComparer.OrdinalIgnoreCase) { "de", "lb" };
+
+    /// <summary>Splits off the marks before and after a label's words, such as "← ", "(", "...", " #", "?" or " ($)".</summary>
+    private static (string Prefix, string Core, string Suffix) SplitMarks(string text)
+    {
+        var start = 0;
+        while (start < text.Length && !char.IsLetterOrDigit(text[start]) && text[start] != '{')
+            start++;
+
+        var end = text.Length;
+        while (end > start && !char.IsLetterOrDigit(text[end - 1]) && text[end - 1] != '}')
+            end--;
+
+        return (text[..start], text[start..end], text[end..]);
+    }
+
+    private static bool SameWords(string a, string b) =>
+        a.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).SequenceEqual(b.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant));
+
+    private static bool IsAllCaps(string text) =>
+        text.Any(char.IsLetter) && !text.Any(char.IsLower);
+
+    private static CultureInfo CultureFor(string isoCode)
+    {
+        try { return CultureInfo.GetCultureInfo(isoCode); }
+        catch (CultureNotFoundException) { return CultureInfo.InvariantCulture; }
     }
 
     /// <summary>

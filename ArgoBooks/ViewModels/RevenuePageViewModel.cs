@@ -292,6 +292,8 @@ public RevenuePageViewModel()
             onNavigatedHere: () =>
             {
                 _ = CheckStripePendingAsync();
+                _ = CheckShopifyPendingAsync();
+                _ = CheckSteamPendingAsync();
                 _ = CheckArgoApiPendingAsync();
             });
 
@@ -575,7 +577,7 @@ public RevenuePageViewModel()
                 UndoReturnLockedTooltip = FiledPeriodText.UndoReturnTooltip(companyData, revenue.Id),
                 Total = netTotal,
                 TotalUSD = revenue.Total != 0 ? revenue.EffectiveTotalUSD * (netTotal / revenue.Total) : revenue.EffectiveTotalUSD,
-                AmountUSD = revenue.Amount > 0 && revenue.Total > 0 ? revenue.EffectiveTotalUSD * (revenue.Amount / revenue.Total) : 0,
+                AmountUSD = revenue.Amount > 0 && revenue.Total > 0 ? revenue.EffectiveTotalUSD * revenue.BeforeTax(revenue.Amount) / revenue.Total : 0,
                 TaxAmountUSD = revenue.TaxAmountUSD > 0 ? revenue.TaxAmountUSD : revenue.TaxAmount,
                 ShippingCostUSD = revenue.EffectiveShippingCostUSD,
                 DiscountUSD = revenue.DiscountUSD > 0 ? revenue.DiscountUSD : revenue.Discount,
@@ -585,7 +587,7 @@ public RevenuePageViewModel()
                 Notes = revenue.Notes,
                 CustomerId = revenue.CustomerId,
                 CategoryId = categoryId,
-                Amount = revenue.Amount,
+                Amount = revenue.BeforeTax(revenue.Amount),
                 TaxAmount = revenue.TaxAmount,
                 TaxRate = revenue.TaxRate,
                 ShippingCost = revenue.ShippingCost,
@@ -954,6 +956,159 @@ public RevenuePageViewModel()
 
     [RelayCommand]
     private void DismissStripeBanner() => StripeBannerVisible = false;
+
+    #endregion
+
+    #region Shopify sync banner
+
+    [ObservableProperty]
+    private bool _shopifyBannerVisible;
+
+    [ObservableProperty]
+    private string _shopifyBannerText = string.Empty;
+
+    /// <summary>Checks what the store has waiting and shows the banner when there is any; a store that can't be reached leaves the banner as it was.</summary>
+    private async Task CheckShopifyPendingAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        var counts = await ShopifyPendingNotice.CheckCountsAsync(data, App.SharedHttpClient);
+        if (counts == null)
+        {
+            if (data?.Settings.Integrations.Shopify.Connected != true)
+                ShopifyBannerVisible = false;
+            return;
+        }
+
+        ShopifyBannerText = ArgoBooks.Services.ShopifyBannerText.For(counts.Orders, counts.Refunds, counts.Payouts);
+        ShopifyBannerVisible = counts.Orders + counts.Refunds + counts.Payouts > 0;
+    }
+
+    /// <summary>Runs the same store check the page runs when it is opened, for a link that lands while the page is already showing.</summary>
+    public Task CheckShopifyPendingNowAsync() => CheckShopifyPendingAsync();
+
+    [ObservableProperty]
+    private bool _isSyncingShopify;
+
+    [ObservableProperty]
+    private string _shopifySyncStatus = string.Empty;
+
+    [RelayCommand]
+    private async Task SyncShopifyFromBannerAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        var shopify = data?.Settings.Integrations.Shopify;
+        if (data == null || shopify is not { Connected: true } || App.SharedHttpClient == null) return;
+
+        IsSyncingShopify = true;
+        try
+        {
+            await IntegrationImportFlow.RunShopifyAsync(data, App.SharedHttpClient, new IntegrationImportFlow.Host
+            {
+                SetStatus = v => ShopifySyncStatus = v,
+                SetBusy = busy => IsSyncingShopify = busy,
+                Inform = Notify,
+                AfterChange = LoadRevenue,
+                AfterQueueChange = RefreshShopifyQueueAsync
+            });
+        }
+        finally
+        {
+            IsSyncingShopify = false;
+            ShopifySyncStatus = string.Empty;
+            // An ended connection is reconnected from Settings, so the banner has nothing more to offer.
+            if (!shopify.Connected)
+                ShopifyBannerVisible = false;
+        }
+    }
+
+    /// <summary>Re-reads what waits, announcing the count again even if it matches the last one, since after an undo it returns to what it was before the import.</summary>
+    private Task RefreshShopifyQueueAsync()
+    {
+        ShopifyPendingNotice.Forget();
+        return CheckShopifyPendingAsync();
+    }
+
+    [RelayCommand]
+    private void DismissShopifyBanner() => ShopifyBannerVisible = false;
+
+    #endregion
+
+    #region Steam sync banner
+
+    [ObservableProperty]
+    private bool _steamBannerVisible;
+
+    [ObservableProperty]
+    private int _steamPendingCount;
+
+    public string SteamBannerText => "Steam: new sales are ready to sync.".Translate();
+
+    private int _lastNotifiedSteamPending;
+
+    /// <summary>Checks whether Steam has changed days waiting and shows the banner if so; a Steam that can't be reached leaves the banner as it was.</summary>
+    private async Task CheckSteamPendingAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        var count = await SteamPendingCheck.CountAsync(data, App.SharedHttpClient);
+        if (count == null)
+        {
+            if (data?.Settings.Integrations.Steam.Connected != true)
+                SteamBannerVisible = false;
+            return;
+        }
+
+        SteamPendingCount = count.Value;
+        SteamBannerVisible = count > 0;
+
+        if (count > 0 && count != _lastNotifiedSteamPending)
+        {
+            _lastNotifiedSteamPending = count.Value;
+            App.AddNotification(
+                "Steam".Translate(),
+                "New Steam sales are ready to sync.".Translate(),
+                NotificationType.Info,
+                () => _ = App.OpenRevenueImportAsync(revenue => revenue.SyncSteamFromBannerCommand));
+        }
+        else if (count == 0)
+        {
+            _lastNotifiedSteamPending = 0;
+        }
+    }
+
+    [ObservableProperty]
+    private bool _isSyncingSteam;
+
+    [ObservableProperty]
+    private string _steamSyncStatus = string.Empty;
+
+    [RelayCommand]
+    private async Task SyncSteamFromBannerAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        var steam = data?.Settings.Integrations.Steam;
+        if (data == null || steam is not { Connected: true } || App.SharedHttpClient == null) return;
+
+        IsSyncingSteam = true;
+        try
+        {
+            await IntegrationImportFlow.RunSteamAsync(data, App.SharedHttpClient, new IntegrationImportFlow.Host
+            {
+                SetStatus = v => SteamSyncStatus = v,
+                SetBusy = busy => IsSyncingSteam = busy,
+                Inform = Notify,
+                AfterChange = LoadRevenue,
+                AfterQueueChange = CheckSteamPendingAsync
+            });
+        }
+        finally
+        {
+            IsSyncingSteam = false;
+            SteamSyncStatus = string.Empty;
+        }
+    }
+
+    [RelayCommand]
+    private void DismissSteamBanner() => SteamBannerVisible = false;
 
     #endregion
 

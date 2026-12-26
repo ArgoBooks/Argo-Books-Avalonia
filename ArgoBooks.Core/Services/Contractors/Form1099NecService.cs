@@ -8,8 +8,14 @@ namespace ArgoBooks.Core.Services.Contractors;
 /// <summary>Builds and checks a year's 1099-NEC return for contractors.</summary>
 public static class Form1099NecService
 {
-    /// <summary>The IRS wants a 1099-NEC once a contractor is paid $2,000 or more.</summary>
-    public static bool NeedsForm(decimal amount) => amount >= 2000m;
+    // $600 through 2025; $2,000 for 2026 under IRC 6041(a) as amended by P.L. 119-21 section 70433; $2,100 for 2027 under Rev. Proc. 2026-35 section 3.52.
+    private static readonly (int FromYear, decimal Amount)[] Thresholds = [(int.MinValue, 600m), (2026, 2000m), (2027, 2100m)];
+
+    /// <summary>The payments in a calendar year that make a contractor need a 1099-NEC; a year after the last one announced keeps the last amount until the IRS publishes the next.</summary>
+    public static decimal Threshold(int paymentYear) => Thresholds.Last(t => t.FromYear <= paymentYear).Amount;
+
+    /// <summary>The IRS wants a 1099-NEC once a contractor's payments in the year reach the year's threshold.</summary>
+    public static bool NeedsForm(decimal amount, int paymentYear) => amount >= Threshold(paymentYear);
 
     /// <summary>Assembles the return, with one slip for each non-corporate contractor that has a total or a saved amount in the year.</summary>
     public static Form1099NecReturn Build(CompanyData data, int taxYear)

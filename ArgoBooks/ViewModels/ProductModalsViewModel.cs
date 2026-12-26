@@ -169,6 +169,13 @@ public partial class ProductModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string _modalReorderPoint = string.Empty;
 
+    /// <summary>The kinds of product a rules file can give a rate other than the standard one.</summary>
+    public IReadOnlyList<TaxKindOption> ProductKindOptions { get; } = TaxKindOption.ProductKinds();
+
+    /// <summary>The product's tax type, or null when none is picked.</summary>
+    [ObservableProperty]
+    private TaxKindOption? _modalTaxKind;
+
     [ObservableProperty]
     private string _modalOverstockThreshold = string.Empty;
 
@@ -229,7 +236,7 @@ public partial class ProductModalsViewModel : ViewModelBase
     private sealed record EditState(
         string Id, string Name, string Description, string ItemType, string? CategoryId, string? SupplierId,
         bool TrackInventory, string UnitOfMeasure, string ReorderPoint, string OverstockThreshold,
-        string UnitPrice, string CostPrice, string Sku);
+        string UnitPrice, string CostPrice, string Sku, string? TaxKind);
 
     // The form as the edit modal opened, for change detection.
     private EditState? _original;
@@ -237,7 +244,7 @@ public partial class ProductModalsViewModel : ViewModelBase
     private EditState Capture() => new(
         ModalId.Trim(), ModalProductName, ModalDescription, ModalItemType, ModalCategory?.Id, ModalSupplier?.Id,
         ModalTrackInventory, ModalUnitOfMeasure, ModalReorderPoint, ModalOverstockThreshold,
-        ModalUnitPrice, ModalCostPrice, ModalSku);
+        ModalUnitPrice, ModalCostPrice, ModalSku, ModalTaxKind?.Id);
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -251,7 +258,8 @@ public partial class ProductModalsViewModel : ViewModelBase
         !string.IsNullOrWhiteSpace(ModalOverstockThreshold) ||
         !string.IsNullOrWhiteSpace(ModalUnitPrice) ||
         !string.IsNullOrWhiteSpace(ModalCostPrice) ||
-        !string.IsNullOrWhiteSpace(ModalSku);
+        !string.IsNullOrWhiteSpace(ModalSku) ||
+        ModalTaxKind != null;
 
     /// <summary>
     /// Returns true if any changes have been made in the Edit modal.
@@ -451,6 +459,7 @@ public partial class ProductModalsViewModel : ViewModelBase
             CostPrice = decimal.TryParse(ModalCostPrice, out var costPrice) ? costPrice : 0,
             TrackInventory = ModalTrackInventory,
             UnitOfMeasure = ModalUnitOfMeasure,
+            TaxKind = ModalTaxKind?.Id,
             ReorderPoint = reorderPoint,
             OverstockThreshold = overstockThreshold,
             Status = EntityStatus.Active,
@@ -526,6 +535,7 @@ public partial class ProductModalsViewModel : ViewModelBase
 
         ModalTrackInventory = product.TrackInventory;
         ModalUnitOfMeasure = string.IsNullOrEmpty(product.UnitOfMeasure) ? StockUnits.Each : product.UnitOfMeasure;
+        ModalTaxKind = ProductKindOptions.FirstOrDefault(o => o.Id == product.TaxKind);
         ModalReorderPoint = product.ReorderPoint > 0 ? product.ReorderPoint.ToString() : string.Empty;
         ModalOverstockThreshold = product.OverstockThreshold > 0 ? product.OverstockThreshold.ToString() : string.Empty;
 
@@ -582,6 +592,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         var oldCostPrice = _editingProduct.CostPrice;
         var oldTrackInventory = _editingProduct.TrackInventory;
         var oldUnitOfMeasure = _editingProduct.UnitOfMeasure;
+        var oldTaxKind = _editingProduct.TaxKind;
         var oldReorderPoint = _editingProduct.ReorderPoint;
         var oldOverstockThreshold = _editingProduct.OverstockThreshold;
 
@@ -599,6 +610,8 @@ public partial class ProductModalsViewModel : ViewModelBase
         var newOverstockThreshold = decimal.TryParse(ModalOverstockThreshold, out var ot) ? ot : 0;
         var newTrackInventory = ModalTrackInventory;
         var newUnitOfMeasure = ModalUnitOfMeasure;
+        // A kind the list doesn't know stays as saved, since the box shows nothing for it.
+        var newTaxKind = ModalTaxKind?.Id ?? (ProductKindOptions.Any(o => o.Id == oldTaxKind) ? null : oldTaxKind);
 
         // Check if anything actually changed
         var hasIdChange = oldId != newId;
@@ -613,6 +626,7 @@ public partial class ProductModalsViewModel : ViewModelBase
                          oldCostPrice != newCostPrice ||
                          oldTrackInventory != newTrackInventory ||
                          oldUnitOfMeasure != newUnitOfMeasure ||
+                         oldTaxKind != newTaxKind ||
                          oldReorderPoint != newReorderPoint ||
                          oldOverstockThreshold != newOverstockThreshold;
 
@@ -634,6 +648,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         if (oldCostPrice != newCostPrice) changes["Cost Price"] = new FieldChange { OldValue = oldCostPrice.ToString("F2"), NewValue = newCostPrice.ToString("F2") };
         if (oldTrackInventory != newTrackInventory) changes["Track Inventory"] = new FieldChange { OldValue = oldTrackInventory.ToString(), NewValue = newTrackInventory.ToString() };
         if (oldUnitOfMeasure != newUnitOfMeasure) changes["Unit"] = new FieldChange { OldValue = oldUnitOfMeasure, NewValue = newUnitOfMeasure };
+        if (oldTaxKind != newTaxKind) changes["Tax Type"] = new FieldChange { OldValue = TaxKindOption.NameOf(ProductKindOptions, oldTaxKind), NewValue = TaxKindOption.NameOf(ProductKindOptions, newTaxKind) };
         if (oldReorderPoint != newReorderPoint) changes["Reorder Point"] = new FieldChange { OldValue = oldReorderPoint.ToString(), NewValue = newReorderPoint.ToString() };
         if (oldOverstockThreshold != newOverstockThreshold) changes["Overstock Threshold"] = new FieldChange { OldValue = oldOverstockThreshold.ToString(), NewValue = newOverstockThreshold.ToString() };
         if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
@@ -663,6 +678,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         productToEdit.CostPrice = newCostPrice;
         productToEdit.TrackInventory = newTrackInventory;
         productToEdit.UnitOfMeasure = newUnitOfMeasure;
+        productToEdit.TaxKind = newTaxKind;
         productToEdit.ReorderPoint = newReorderPoint;
         productToEdit.OverstockThreshold = newOverstockThreshold;
         productToEdit.UpdatedAt = DateTime.UtcNow;
@@ -710,6 +726,7 @@ public partial class ProductModalsViewModel : ViewModelBase
                 productToEdit.CostPrice = oldCostPrice;
                 productToEdit.TrackInventory = oldTrackInventory;
                 productToEdit.UnitOfMeasure = oldUnitOfMeasure;
+                productToEdit.TaxKind = oldTaxKind;
                 productToEdit.ReorderPoint = oldReorderPoint;
                 productToEdit.OverstockThreshold = oldOverstockThreshold;
                 foreach (var (item, oldUnit) in stockUnits) item.UnitOfMeasure = oldUnit;
@@ -735,6 +752,7 @@ public partial class ProductModalsViewModel : ViewModelBase
                 productToEdit.CostPrice = newCostPrice;
                 productToEdit.TrackInventory = newTrackInventory;
                 productToEdit.UnitOfMeasure = newUnitOfMeasure;
+                productToEdit.TaxKind = newTaxKind;
                 productToEdit.ReorderPoint = newReorderPoint;
                 productToEdit.OverstockThreshold = newOverstockThreshold;
                 foreach (var (item, _) in stockUnits) item.UnitOfMeasure = newUnitOfMeasure;
@@ -970,6 +988,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         ModalTrackInventory = false;
         IsForInventory = false;
         ModalUnitOfMeasure = StockUnits.Each;
+        ModalTaxKind = null;
         ModalReorderPoint = string.Empty;
         ModalOverstockThreshold = string.Empty;
         ModalUnitPrice = string.Empty;

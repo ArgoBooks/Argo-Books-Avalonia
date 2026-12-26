@@ -88,6 +88,75 @@ public class PayrollServiceTests
         Assert.Equal(26.00m, ytd.EiEmployeeQuebec);
     }
 
+    [Theory]
+    [InlineData(500_000, false, "0.0165")]
+    [InlineData(1_000_000, false, "0.0165")]
+    [InlineData(4_000_000, false, "0.028014")]
+    [InlineData(7_800_000, false, "0.0426")]
+    [InlineData(9_000_000, true, "0.0426")]
+    [InlineData(1_000_000, true, "0.0125")]
+    [InlineData(4_000_000, true, "0.025778")]
+    public void HealthServicesFund_RateFollowsTheTotalPayrollScale(int totalPayroll, bool manufacturing, string expected)
+    {
+        HealthServicesFundRates hsf = new PayrollRateService().GetForDate(PayDate)!.Quebec!.HealthServicesFund!;
+
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), hsf.RateFor(totalPayroll, manufacturing));
+    }
+
+    [Fact]
+    public void Recalculate_ChargesTheHealthServicesFundOnQuebecPayOnly()
+    {
+        CompanyData data = DataWithEmployee();
+        data.Employees[0].Province = "QC";
+        data.Employees.Add(new Employee
+        {
+            Id = "EMP-002", Name = "Ontario Person", Province = "ON",
+            PayType = PayType.Salary, PayRate = 52000m, PayFrequency = PayFrequency.Biweekly,
+        });
+
+        PayRun run = new PayrollService().CreateDraft(data, PayDate, PayDate.AddDays(-13), PayDate)!;
+
+        // A small payroll pays the lowest rate, 1.65% of the 2,000 gross.
+        PayRunLine quebec = run.Lines.Single(l => l.EmployeeId == "EMP-001");
+        Assert.Equal(33.00m, quebec.HsfEmployer);
+        Assert.Equal(0m, run.Lines.Single(l => l.EmployeeId == "EMP-002").HsfEmployer);
+        Assert.Equal(quebec.ProvincialTax + quebec.CppEmployee + quebec.CppEmployer + quebec.Cpp2Employee
+                     + quebec.Cpp2Employer + quebec.QpipEmployee + quebec.QpipEmployer + 33.00m,
+                     quebec.QuebecRemittance);
+        Assert.Equal(33.00m, quebec.EmployerShare - quebec.CppEmployer - quebec.Cpp2Employer - quebec.EiEmployer - quebec.QpipEmployer);
+    }
+
+    [Fact]
+    public void Recalculate_UsesTheManufacturingScaleForAManufacturer()
+    {
+        CompanyData data = DataWithEmployee();
+        data.Employees[0].Province = "QC";
+        data.Settings.Company.Industry = ArgoBooks.Core.Models.IndustryNames.Manufacturing;
+
+        PayRun run = new PayrollService().CreateDraft(data, PayDate, PayDate.AddDays(-13), PayDate)!;
+
+        Assert.Equal(25.00m, run.Lines[0].HsfEmployer);
+    }
+
+    [Fact]
+    public void HealthServicesFund_UsesLastYearsPayrollOnceTheCompanyPaidQuebecWagesTwoYearsRunning()
+    {
+        CompanyData data = DataWithEmployee();
+        PayRun older = ApprovedRun("PR-0001", new DateTime(2024, 6, 14), "EMP-001", 100m, 0m, 0m);
+        older.Lines[0].Province = "QC";
+        PayRun lastYear = ApprovedRun("PR-0002", new DateTime(2025, 6, 13), "EMP-001", 4_000_000m, 0m, 0m);
+        lastYear.Lines[0].Province = "QC";
+        data.PayRuns.Add(older);
+        data.PayRuns.Add(lastYear);
+        PayRun draft = ApprovedRun("PR-0003", PayDate, "EMP-001", 2000m, 0m, 0m);
+        draft.Status = PayRunStatus.Draft;
+        draft.Lines[0].Province = "QC";
+        data.PayRuns.Add(draft);
+        HealthServicesFundRates hsf = new PayrollRateService().GetForDate(PayDate)!.Quebec!.HealthServicesFund!;
+
+        Assert.Equal(0.028014m, PayrollService.HealthServicesFundRate(data, draft, hsf));
+    }
+
     private static PayRun ApprovedRun(string id, DateTime payDate, string employeeId, decimal gross,
                                       decimal cpp, decimal ei) => new()
     {

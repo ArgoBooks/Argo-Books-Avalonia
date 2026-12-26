@@ -7,8 +7,10 @@ using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Rentals;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.InvoiceTemplates;
+using ArgoBooks.Core.Services.SalesTax;
 using SkiaSharp;
 
 namespace ArgoBooks.Core.Services;
@@ -38,6 +40,8 @@ public class SampleCompanyService
     /// </summary>
     private const int SamplePayPeriods = 2;
 
+    private const string BcPstAgency = "ca-bc";
+
     /// <summary>
     /// Creates a new SampleCompanyService instance.
     /// </summary>
@@ -54,7 +58,9 @@ public class SampleCompanyService
         string outputPath,
         CancellationToken cancellationToken = default)
     {
-        var data = CreateSampleCompanyData();
+        var rules = _importService.SalesTaxRules
+                    ?? throw new InvalidOperationException("The sample is built from the importer's sales tax rules, so the importer needs them set.");
+        var data = CreateSampleCompanyData(rules);
 
         var validation = await _importService.ValidateImportAsync(workbookPath, data, cancellationToken);
         var problems = validation.Errors
@@ -74,7 +80,7 @@ public class SampleCompanyService
                 new ImportOptions { AutoCreateMissingReferences = true },
                 cancellationToken);
 
-            CompleteImportedData(data);
+            CompleteImportedData(data, rules);
 
             var logo = DrawLogo();
             await File.WriteAllBytesAsync(Path.Combine(tempRoot, LogoFileName), logo, cancellationToken);
@@ -128,8 +134,10 @@ public class SampleCompanyService
     }
 
     /// <summary>Turns the imported workbook into the finished sample company, before it is saved.</summary>
-    internal static void CompleteImportedData(CompanyData data)
+    internal static void CompleteImportedData(CompanyData data, SalesTaxRulesService? rules = null)
     {
+        rules ??= SalesTaxRulesService.Shared;
+
         // The spreadsheet importer auto-creates Revenue records for paid invoices, but the XLSX Revenue sheet already contains all the financial data we need.
         RemoveAutoCreatedInvoiceRevenues(data);
         ConvertStockCostsToUsd(data);
@@ -141,6 +149,8 @@ public class SampleCompanyService
         // Link invoices to existing revenue records by customer + closest date.
         LinkInvoicesToRevenues(data);
         MatchInvoicesToTheirSales(data);
+        ItemizeUnbilledInvoices(data);
+        ChargeUnbilledInvoicesLikeTheSales(data, rules);
         RecordReturnRefunds(data);
 
         // Dated from the data's own max date rather than today, so TimeShiftSampleData moves these along with everything else.
@@ -158,22 +168,128 @@ public class SampleCompanyService
 
         // One quote per state, so the Quotes page shows what the feature does instead of an
         // empty table to someone who opened the sample to look around.
-        AddSampleQuotes(data, maxDate);
+        AddSampleQuotes(data, maxDate, rules);
 
         AddSampleRecurringExpenses(data, maxDate);
         AddSampleOwnerMoney(data, maxDate);
         AddSampleLoans(data, maxDate);
         AddSampleContractors(data, maxDate);
+        AddSampleMeal(data, maxDate, rules);
         AddSampleTrips(data, maxDate);
         FitSampleOdometers(data);
         SampleReceipts.Attach(data);
+
+        // Codes what the steps above made without a code, such as wages and loan interest, the way every saved file is given its codes.
+        TaxCodeHeal.HealIfNeeded(data, rules);
+    }
+
+    /// <summary>Bills an invoice that no sale bills, which the workbook leaves without items, for what its customer was billed last, so it shows what it charges for.</summary>
+    internal static void ItemizeUnbilledInvoices(CompanyData data)
+    {
+        foreach (var invoice in data.Invoices.Where(i => i.LineItems.Count == 0 && i.Subtotal > 0 && data.Revenues.All(r => r.InvoiceId != i.Id)))
+        {
+            var last = data.Invoices
+                .Where(i => i.CustomerId == invoice.CustomerId && i.LineItems.Count > 0)
+                .OrderByDescending(i => i.IssueDate)
+                .Select(i => i.LineItems[0])
+                .FirstOrDefault();
+            invoice.LineItems = [new LineItem { ProductId = last?.ProductId, Description = last?.Description ?? "Services", Quantity = 1, UnitPrice = invoice.Subtotal }];
+        }
+    }
+
+    /// <summary>Gives an invoice no sale bills the code its customer's place takes, keeping its tax, as every sale in the workbook is coded.</summary>
+    internal static void ChargeUnbilledInvoicesLikeTheSales(CompanyData data, SalesTaxRulesService rules)
+    {
+        if (!rules.IsChecked(data.Settings.Company.Country))
+            return;
+
+        var tax = new ImportTaxContext(data, rules);
+        foreach (var invoice in data.Invoices.Where(i => data.Revenues.All(r => r.InvoiceId != i.Id)))
+        {
+            invoice.LineItems.ForEach(l => l.TaxCodeId = null);
+            ImportedTax.ApplyToInvoice(tax, invoice);
+        }
+    }
+
+    /// <summary>Adds a client lunch under a meals category, which claims back only half its tax.</summary>
+    internal static void AddSampleMeal(CompanyData data, DateTime referenceDate, SalesTaxRulesService? rules = null)
+    {
+        if (data.Categories.Any(c => c.Type == CategoryType.Expense && c.Name == "Meals and Entertainment")) return;
+
+        rules ??= SalesTaxRulesService.Shared;
+        var ids = new IdGenerator(data);
+        var category = new Category
+        {
+            Id = ids.NextCategoryId(CategoryType.Expense),
+            Type = CategoryType.Expense,
+            Name = "Meals and Entertainment",
+            Icon = "🍽️",
+            PurchaseKind = "meals"
+        };
+        data.Categories.Add(category);
+
+        var restaurant = new Supplier
+        {
+            Id = ids.NextSupplierId(),
+            Name = "Harbourfront Bistro",
+            Phone = "+1 4165550187",
+            Address = new Address { Street = "235 Queens Quay W", City = "Toronto", State = "ON", ZipCode = "M5J 2G8", Country = "Canada" },
+            Notes = "Client lunches"
+        };
+        data.Suppliers.Add(restaurant);
+
+        var date = referenceDate.Date.AddDays(-40);
+        var product = new Product
+        {
+            Id = ids.NextProductId(),
+            Name = "Client Lunch",
+            ItemType = "Service",
+            Type = CategoryType.Expense,
+            CategoryId = category.Id,
+            SupplierId = restaurant.Id,
+            CreatedAt = date,
+            UpdatedAt = date
+        };
+        data.Products.Add(product);
+
+        const decimal price = 180m;
+        // The category's kind picks the meals code, as it does for a purchase entered by hand, and with no rules to pick one the lunch carries no tax.
+        ImportTaxContext? context = rules.IsChecked(data.Settings.Company.Country) ? new ImportTaxContext(data, rules) : null;
+        var code = context?.Catalog.Resolve(context.Chooser.ForPurchase(new PurchaseContext(date, restaurant.Id, product.Id, category.Id, IsService: true)).CodeId, date);
+        var rate = code?.Percent ?? 0m;
+        var tax = Math.Round(price * rate / 100m, 2, MidpointRounding.AwayFromZero);
+        var currency = data.Settings.Localization.Currency;
+        var expense = new Expense
+        {
+            Id = ids.NextExpenseId(date),
+            Date = date,
+            SupplierId = restaurant.Id,
+            Description = "Lunch with Pinnacle Consulting Group",
+            Quantity = 1,
+            UnitPrice = price,
+            Amount = price,
+            TaxRate = rate,
+            TaxAmount = tax,
+            Total = price + tax,
+            PaymentMethod = PaymentMethod.CreditCard,
+            OriginalCurrency = currency,
+            CreatedAt = date,
+            UpdatedAt = date,
+            LineItems = [new LineItem { ProductId = product.Id, Description = product.Name, Quantity = 1, UnitPrice = price, TaxRate = rate / 100m }]
+        };
+        data.Expenses.Add(expense);
+        UsdConversion.Apply(data, expense, UsdConversion.CachedRate(currency, date));
+
+        if (context != null && code != null)
+            ImportedTax.Apply(context, expense, code.Id);
     }
 
     /// <summary>
     /// Creates the sample company data with default settings.
     /// </summary>
-    internal static CompanyData CreateSampleCompanyData()
+    internal static CompanyData CreateSampleCompanyData(SalesTaxRulesService? rules = null)
     {
+        rules ??= SalesTaxRulesService.Shared;
         var companyData = new CompanyData();
 
         // Set company information
@@ -185,9 +301,35 @@ public class SampleCompanyService
             Email = "example@samplecompany.com",
             Phone = "+1 5551000000",
             Country = "Canada",
-            ProvinceState = "ON",
-            SalesTaxFrequency = SalesTaxFrequency.Quarterly
+            ProvinceState = "ON"
         };
+
+        // Without the country's rules the registrations would be a stand-in agency, so they are left for the update on open to add.
+        if (rules.IsChecked(companyData.Settings.Company.Country))
+        {
+            foreach (var registration in RegistrationSuggestions.For(companyData.Settings.Company.Country, companyData.Settings.Company.ProvinceState, rules))
+            {
+                // Quarterly from January, so the sample shows several filed returns in its year.
+                registration.Frequency = SalesTaxFrequency.Quarterly;
+                registration.YearStartMonth = 1;
+                companyData.Settings.Company.SalesTaxRegistrations.Add(registration);
+            }
+
+            // The sample sells goods to a customer in British Columbia, so it also collects BC's PST.
+            if (rules.For(companyData.Settings.Company.Country) is { } file && file.Agency(BcPstAgency) is { } bc)
+            {
+                companyData.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+                {
+                    Id = Guid.NewGuid().ToString("N"),
+                    Country = file.Country,
+                    AgencyId = bc.Id,
+                    Frequency = SalesTaxFrequency.Quarterly,
+                    YearStartMonth = 1,
+                    FilingMethodId = bc.FilingMethods.FirstOrDefault() ?? "regular",
+                    IsHome = true
+                });
+            }
+        }
 
         companyData.Settings.AppVersion = AppInfo.VersionNumber;
 
@@ -374,8 +516,12 @@ public class SampleCompanyService
                 Unit = li.Unit,
                 UnitPrice = li.UnitPrice,
                 TaxRate = li.TaxRate,
+                TaxCodeId = li.TaxCodeId ?? sale.TaxCodeId,
                 Discount = li.Discount
             }).ToList();
+            invoice.TaxParts = sale.TaxParts.Select(p => p.Clone()).ToList();
+            invoice.SupplyPlace = sale.SupplyPlace;
+            invoice.PricesIncludeTax = sale.PricesIncludeTax;
             invoice.Subtotal = invoice.LineItems.Sum(li => li.Subtotal);
             invoice.DiscountAmount = sale.Discount;
             invoice.DiscountIsPercent = false;
@@ -437,13 +583,14 @@ public class SampleCompanyService
     /// Adds one quote in each state a quote can be in: waiting on the customer, accepted,
     /// declined, already turned into an invoice, and one still being written.
     /// </summary>
-    private static void AddSampleQuotes(CompanyData data, DateTime referenceDate)
+    private static void AddSampleQuotes(CompanyData data, DateTime referenceDate, SalesTaxRulesService rules)
     {
         var customers = data.Customers;
         var products = data.Products;
         if (customers.Count == 0 || products.Count == 0) return;
 
         var ids = new IdGenerator(data);
+        var tax = rules.IsChecked(data.Settings.Company.Country) ? new ImportTaxContext(data, rules) : null;
 
         Quote Build(int customerIndex, int[] productIndexes, decimal[] quantities, DateTime issued, int validForDays)
         {
@@ -474,7 +621,21 @@ public class SampleCompanyService
 
             quote.Subtotal = InvoiceMath.Subtotal(quote.LineItems);
             var taxableBase = InvoiceMath.TaxableBase(quote.Subtotal, discount: 0m, customFee: 0m, shipping: 0m);
-            quote.TaxAmount = InvoiceMath.Tax(taxableBase, quote.TaxRate, quote.TaxIsFixed);
+            if (tax != null)
+            {
+                foreach (var line in quote.LineItems)
+                {
+                    var product = data.GetProduct(line.ProductId!);
+                    line.TaxCodeId = tax.Chooser.ForSale(new SaleContext(issued, quote.CustomerId, product?.Id, product?.ItemType == "Service")).CodeId;
+                }
+                quote.TaxParts = InvoiceMath.TaxParts(quote.LineItems, 0m, 0m, 0m, id => tax.Catalog.Resolve(id, issued), pricesIncludeTax: false);
+                quote.TaxRate = tax.Catalog.Resolve(quote.LineItems[0].TaxCodeId, issued)?.Percent ?? 0m;
+                quote.TaxAmount = TaxPartMath.Tax(quote.TaxParts);
+            }
+            else
+            {
+                quote.TaxAmount = InvoiceMath.Tax(taxableBase, quote.TaxRate, quote.TaxIsFixed);
+            }
             quote.Total = InvoiceMath.Total(taxableBase, quote.TaxAmount, securityDeposit: 0m);
             quote.History.Add(new InvoiceHistoryEntry { Action = "Created", Timestamp = issued });
             return quote;
@@ -939,15 +1100,52 @@ public class SampleCompanyService
         return encoded.ToArray();
     }
 
-    /// <summary>Files the sample's sales tax for every period past its due date, replacing earlier filings, with what the Sales Tax page works out for each.</summary>
+    /// <summary>Files the sample's sales tax for every period past its due date, replacing earlier filings, with what the Sales Tax page works out for each registration.</summary>
     /// <returns>Whether any return was filed.</returns>
-    public static bool FileSampleReturns(CompanyData data, DateTime today, string currency, Func<decimal, DateTime, decimal?> toCurrency)
+    public static bool FileSampleReturns(CompanyData data, DateTime today, string currency, Func<decimal, DateTime, decimal?> toCurrency,
+        SalesTaxRulesService? rules = null)
     {
+        rules ??= SalesTaxRulesService.Shared;
         data.SalesTaxFilings.Clear();
-        var frequency = data.Settings.Company.SalesTaxFrequency ?? SalesTaxFrequency.Quarterly;
         var ids = new IdGenerator(data);
 
-        foreach (var row in SalesTaxPeriods.Rows(data, frequency, today).Where(r => r.Period.DueDate < today.Date).OrderBy(r => r.Period.Start))
+        var registrations = SalesTaxRegistrations.Of(data);
+        if (registrations.Count == 0)
+        {
+            FileCompanyWideReturns(data, today, currency, toCurrency, ids, rules);
+            return data.SalesTaxFilings.Count > 0;
+        }
+
+        foreach (var reg in registrations)
+        {
+            foreach (var row in SalesTaxPeriods.Rows(data, reg, today, rules)
+                         .Where(r => r.Filing == null && !r.Pending && r.Period.DueDate < today.Date)
+                         .OrderBy(r => r.Period.Start))
+            {
+                var filing = SalesTaxReturns.NewFiling(data, reg, row.Period, rules);
+                if (filing.Amount == 0) continue;
+
+                var paid = row.Period.DueDate!.Value.AddDays(-6);
+                filing.Id = ids.NextSalesTaxFilingId();
+                filing.PaidDate = paid;
+                filing.PaymentMethod = "Bank transfer";
+                filing.CreatedAt = paid;
+                // Someone exploring the sample should be able to edit any of its records.
+                filing.Unlocked = true;
+                data.SalesTaxFilings.Add(filing);
+            }
+        }
+
+        return data.SalesTaxFilings.Count > 0;
+    }
+
+    /// <summary>Files one company-wide return per quarter for a sample with no registrations, which a build without its country's rules makes.</summary>
+    private static void FileCompanyWideReturns(CompanyData data, DateTime today, string currency, Func<decimal, DateTime, decimal?> toCurrency,
+        IdGenerator ids, SalesTaxRulesService rules)
+    {
+        const SalesTaxFrequency frequency = SalesTaxFrequency.Quarterly;
+        var standIn = SalesTaxPeriods.CompanyWide(data, frequency, rules);
+        foreach (var row in SalesTaxPeriods.Rows(data, standIn, today, rules).Where(r => r.Period.DueDate < today.Date).OrderBy(r => r.Period.Start))
         {
             var missing = false;
             var amounts = SalesTaxPeriods.For(data, row.Period, (usd, date) =>
@@ -958,7 +1156,7 @@ public class SampleCompanyService
             });
             if (missing || amounts.Net == 0 || SalesTaxPeriods.IsWaitingForRate(data, row.Period)) continue;
 
-            var paid = row.Period.DueDate.AddDays(-6);
+            var paid = row.Period.DueDate!.Value.AddDays(-6);
             data.SalesTaxFilings.Add(new SalesTaxFiling
             {
                 Id = ids.NextSalesTaxFilingId(),
@@ -973,12 +1171,9 @@ public class SampleCompanyService
                 ClaimedBack = amounts.ClaimedBack,
                 PaymentMethod = "Bank transfer",
                 CreatedAt = paid,
-                // Someone exploring the sample should be able to edit any of its records.
                 Unlocked = true
             });
         }
-
-        return data.SalesTaxFilings.Count > 0;
     }
 
     private static void AddSampleActiveRentals(CompanyData data, DateTime referenceDate)

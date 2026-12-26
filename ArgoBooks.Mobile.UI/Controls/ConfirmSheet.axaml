@@ -1,0 +1,27 @@
+<StackPanel xmlns="https://github.com/avaloniaui"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:m="https://argorobots.com/mobile"
+            xmlns:ctl="using:ArgoBooks.Mobile.UI.Controls"
+            x:Class="ArgoBooks.Mobile.UI.Controls.ConfirmSheet"
+            x:DataType="ctl:ConfirmRequest"
+            Spacing="16">
+  <TextBlock Classes="body secondary" Text="{Binding Message}" TextWrapping="Wrap" />
+  <Border Background="{DynamicResource WarningBgBrush}" CornerRadius="12" Padding="12"
+          IsVisible="{Binding Warning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+      <PathIcon Data="{x:Static m:Icons.WarningOutline}" Width="20" Height="20" VerticalAlignment="Top"
+                Foreground="{DynamicResource WarningFgBrush}" />
+      <TextBlock Grid.Column="1" Classes="callout" Text="{Binding Warning}" TextWrapping="Wrap"
+                 Foreground="{DynamicResource WarningFgBrush}" />
+    </Grid>
+  </Border>
+  <StackPanel Spacing="8" Margin="0,4,0,0">
+    <Button Theme="{StaticResource TonalButton}" Content="{Binding ExtraText}" HorizontalAlignment="Stretch" Click="OnExtra"
+            IsVisible="{Binding ExtraText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <Button Theme="{StaticResource DestructiveButton}" Content="{Binding ConfirmText}" HorizontalAlignment="Stretch" Click="OnConfirm"
+            IsVisible="{Binding Destructive}" />
+    <Button Theme="{StaticResource PrimaryButton}" Content="{Binding ConfirmText}" HorizontalAlignment="Stretch" Click="OnConfirm"
+            IsVisible="{Binding !Destructive}" />
+    <Button Theme="{StaticResource OutlineButton}" Content="{Binding CancelText}" HorizontalAlignment="Stretch" Click="OnCancel" />
+  </StackPanel>
+</StackPanel>

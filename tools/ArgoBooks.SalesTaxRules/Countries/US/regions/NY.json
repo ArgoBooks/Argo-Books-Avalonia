@@ -1,0 +1,179 @@
+{
+  "agencies": [
+    {
+      "id": "us-ny",
+      "name": "New York State Department of Taxation and Finance",
+      "region": "NY",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Quarterly",
+      "defaultYearStartMonth": 3,
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "daysAfterEnd",
+          "days": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "daysAfterEnd",
+          "days": 20
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "daysAfterEnd",
+          "days": 20
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-ny-state",
+      "name": "New York State sales tax",
+      "agencyId": "us-ny",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 4
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-ny-clothing",
+      "name": "New York State sales tax on clothing and footwear under $110",
+      "agencyId": "us-ny",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 0
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "ny",
+      "name": "New York {rate}",
+      "treatment": "Standard",
+      "region": "NY",
+      "parts": [
+        {
+          "partId": "us-ny-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "ny-groceries",
+      "name": "New York exempt groceries",
+      "treatment": "Exempt",
+      "region": "NY",
+      "productKind": "groceries"
+    },
+    {
+      "id": "ny-medicine",
+      "name": "New York exempt medicine",
+      "treatment": "Exempt",
+      "region": "NY",
+      "productKind": "medicine"
+    },
+    {
+      "id": "ny-clothing",
+      "name": "New York clothing under $110 {rate}",
+      "treatment": "Reduced",
+      "region": "NY",
+      "parts": [
+        {
+          "partId": "us-ny-clothing"
+        }
+      ],
+      "productKind": "clothing",
+      "priceUnder": 110,
+      "keepsLocalTax": true
+    },
+    {
+      "id": "ny-childrens-clothing",
+      "name": "New York children's clothing under $110 {rate}",
+      "treatment": "Reduced",
+      "region": "NY",
+      "parts": [
+        {
+          "partId": "us-ny-clothing"
+        }
+      ],
+      "productKind": "childrensClothing",
+      "priceUnder": 110,
+      "keepsLocalTax": true
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-ny",
+      "region": "NY",
+      "amount": 500000,
+      "currency": "USD",
+      "basis": "previous12Months",
+      "text": "New York asks remote sellers to register once sales into New York pass US$500,000.00 and exceed 100 sales in the previous four sales tax quarters."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NY Tax Department: Find sales tax rates",
+      "edition": "Updated September 24, 2019; read 2026-12-21",
+      "url": "https://www.tax.ny.gov/bus/st/stidx.htm",
+      "file": "US/NY/NY-sales-tax-rates.html"
+    },
+    {
+      "title": "NY Tax Department: File sales tax returns",
+      "edition": "Updated September 08, 2021; read 2026-12-21",
+      "url": "https://www.tax.ny.gov/bus/st/stidx.htm",
+      "file": "US/NY/NY-file-sales-tax-returns.html"
+    },
+    {
+      "title": "NY Tax Bulletin TB-ST-275: Filing Requirements for Sales and Use Tax Returns",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.tax.ny.gov/pubs_and_bulls/tg_bulletins/st/filing_requirements_for_sales_and_use_tax_returns.htm",
+      "file": "US/NY/NY-TB-ST-275.html"
+    },
+    {
+      "title": "NY Tax Bulletin TB-ST-175: Do I Need to Register for Sales Tax?",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.tax.ny.gov/bus/st/stidx.htm",
+      "file": "US/NY/NY-TB-ST-do-i-need-to-register.html"
+    },
+    {
+      "title": "NY Tax Department: Register for sales tax",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.tax.ny.gov/bus/st/register.htm",
+      "file": "US/NY/NY-register.html"
+    },
+    {
+      "title": "NY Tax Department: Publication 718-C, Sales and Use Tax Rates on Clothing and Footwear",
+      "edition": "(2/25), effective March 1, 2025; read 2026-12-25",
+      "url": "https://www.tax.ny.gov/pdf/publications/sales/pub718c.pdf",
+      "file": "US/NY/NY-pub718c.pdf"
+    },
+    {
+      "title": "NY Tax Bulletin TB-ST-283: Food and Food Products Sold by Food Stores and Similar Establishments",
+      "edition": "Updated October 16, 2026; read 2026-12-25",
+      "url": "https://www.tax.ny.gov/pubs_and_bulls/tg_bulletins/st/food_sold_by_food_stores.htm",
+      "file": "US/NY/NY-TB-ST-283-food-sold-by-food-stores.html"
+    },
+    {
+      "title": "NY Tax Bulletin TB-ST-193: Drugstores and Pharmacies",
+      "edition": "Updated October 16, 2026; read 2026-12-25",
+      "url": "https://tax.ny.gov/pubs_and_bulls/tg_bulletins/st/drugstores.htm",
+      "file": "US/NY/NY-TB-ST-193-drugstores.html"
+    }
+  ]
+}

@@ -175,6 +175,7 @@ public partial class QuickActionsViewModel : ViewModelBase
             new QuickActionItem("Analytics", "View analytics and charts", Icons.Analytics, QuickActionType.Navigation, "Analytics"),
             new QuickActionItem("Reports", "Generate and view reports", Icons.Reports, QuickActionType.Navigation, "Reports"),
             new QuickActionItem("Insights", "View business insights (Premium)", Icons.Insights, QuickActionType.Navigation, "Insights"),
+            new QuickActionItem("Sales Tax", "Sales tax collected, paid and owed", Icons.SalesTax, QuickActionType.Navigation, "SalesTax"),
 
             // Transactions
             new QuickActionItem("Expenses", "View and manage expenses", Icons.Expenses, QuickActionType.Navigation, "Expenses"),
@@ -185,6 +186,7 @@ public partial class QuickActionsViewModel : ViewModelBase
             new QuickActionItem("Invoices", "Manage invoices", Icons.Invoices, QuickActionType.Navigation, "Invoices"),
             new QuickActionItem("Quotes", "Manage quotes", Icons.Quotes, QuickActionType.Navigation, "Quotes"),
             new QuickActionItem("Receipts", "View and manage receipts", Icons.Receipts, QuickActionType.Navigation, "Receipts"),
+            new QuickActionItem("Bank Matching", "Match bank transactions to your records", Icons.Bank, QuickActionType.Navigation, "BankMatching"),
             new QuickActionItem("Purchase Orders", "Manage purchase orders", Icons.PurchaseOrders, QuickActionType.Navigation, "PurchaseOrders"),
             new QuickActionItem("Returns", "Manage returns", Icons.Returns, QuickActionType.Navigation, "Returns"),
             new QuickActionItem("Lost & Damaged", "Track lost and damaged items", Icons.LostDamaged, QuickActionType.Navigation, "LostDamaged"),
@@ -193,6 +195,10 @@ public partial class QuickActionsViewModel : ViewModelBase
             new QuickActionItem("Customers", "Manage customers", Icons.Customers, QuickActionType.Navigation, "Customers"),
             new QuickActionItem("Suppliers", "Manage suppliers", Icons.Suppliers, QuickActionType.Navigation, "Suppliers"),
             new QuickActionItem("Assets", "Land, buildings, vehicles and equipment", Icons.Assets, QuickActionType.Navigation, "Assets"),
+
+            // Payroll
+            new QuickActionItem("Employees", "The people you pay", Icons.Customers, QuickActionType.Navigation, "Employees"),
+            new QuickActionItem("Pay Runs", "Run payroll and see past pay runs", Icons.Payments, QuickActionType.Navigation, "PayRuns"),
 
             // Inventory
             new QuickActionItem("Products", "Manage products and services", Icons.Products, QuickActionType.Navigation, "Products"),
@@ -483,6 +489,11 @@ public partial class QuickActionsViewModel : ViewModelBase
         if (SelectedIndex >= 0 && SelectedIndex < allItems.Count)
         {
             ExecuteAction(allItems[SelectedIndex]);
+        }
+        // Typing clears the highlight, so Enter straight after a search opens the top match.
+        else if (SelectedIndex < 0 && !string.IsNullOrWhiteSpace(SearchQuery) && allItems.Count > 0)
+        {
+            ExecuteAction(allItems[0]);
         }
     }
 

@@ -252,7 +252,7 @@ public partial class CustomersPageViewModel : SortablePageViewModelBase
     /// <summary>
     /// Loads customers from the company data.
     /// </summary>
-    private void LoadCustomers()
+    internal void LoadCustomers()
     {
         _allCustomers.Clear();
         Customers.Clear();

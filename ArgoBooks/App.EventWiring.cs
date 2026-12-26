@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 using ArgoBooks.Helpers;
@@ -7,6 +8,7 @@ using ArgoBooks.Core.Models.Portal;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -282,16 +284,18 @@ public partial class App
 
                     ApplyPortalSyncInterval();
 
-                    await AutoMobileSyncAsync();
-                    StartMobileSyncTimer();
-
                     // Here as well as on the Revenue page, so data a connected app sent while the app was closed is announced without visiting it.
                     await ArgoApiPendingNotice.CheckAsync(CompanyManager.CompanyData, SharedHttpClient);
+                    await ShopifyPendingNotice.CheckAsync(CompanyManager.CompanyData, SharedHttpClient);
                 }
                 catch (Exception ex)
                 {
                     ErrorLogger?.LogError(ex, ErrorCategory.Unknown, "Deferred post-open initialization failed");
                 }
+
+                // Outside the try above, so a failed step there still brings in what the phone sent; the sync reports its own failures.
+                StartMobileSyncTimer();
+                await AutoMobileSyncAsync();
             }, Avalonia.Threading.DispatcherPriority.Background);
 
             if (samplePrepareError != null)
@@ -361,6 +365,10 @@ public partial class App
                 UndoRedoManager.MarkSaved(_saveUndoPoint);
 
                 BackUpAfterSaveIfDue();
+
+                ScheduleShopifySummary();
+
+                ScheduleMobileSyncAfterSave();
 
                 // The UI stays usable while a save writes, and an edit made meanwhile that has no undo
                 // entry is not in the file either.
@@ -630,8 +638,10 @@ public partial class App
             {
                 Name = args.CompanyName,
                 Industry = args.Industry,
+                BusinessType = args.BusinessType,
                 Country = args.Country,
-                ProvinceState = args.ProvinceState
+                ProvinceState = args.ProvinceState,
+                SalesTaxRegistrations = args.SalesTaxRegistrations
             };
 
             // Keep the loading overlay up across the close-then-open transition inside
@@ -884,6 +894,7 @@ public partial class App
                     // Capture old values for undo
                     var oldName = settings.Company.Name;
                     var oldBusinessType = settings.Company.BusinessType;
+                    var oldYearStart = FinancialYear.Stored(settings.Company);
                     var oldIndustry = settings.Company.Industry;
                     var oldPhone = settings.Company.Phone;
                     var oldEmail = settings.Company.Email;
@@ -893,6 +904,7 @@ public partial class App
                     var oldProvinceState = settings.Company.ProvinceState;
                     var oldLogoFileName = settings.Company.LogoFileName;
                     var oldOpeningBalance = settings.OpeningBalance;
+                    var oldRegistrations = settings.Company.SalesTaxRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
 
                     // Save old logo bytes for potential undo restore
                     byte[]? oldLogoBytes = null;
@@ -904,17 +916,34 @@ public partial class App
 
                     var nameChanged = oldName != args.CompanyName;
 
+                    void SetYearStart(YearStart? start)
+                    {
+                        settings.Company.FinancialYearStartMonth = start?.Month;
+                        settings.Company.FinancialYearStartDay = start?.Day;
+                    }
+
+                    // The history names a start the company didn't set as following the country.
+                    string YearStartText(YearStart? start) => start is { } set
+                        ? $"{set.Month:00}-{set.Day:00}"
+                        : "Country's usual";
+
                     // Apply new values
                     settings.Company.Name = args.CompanyName;
                     settings.Company.BusinessType = args.BusinessType;
+                    SetYearStart(args.FinancialYearStart);
                     settings.Company.Industry = args.Industry;
                     settings.Company.Phone = args.Phone;
                     settings.Company.Email = args.Email;
+                    if (CompanyManager.CompanyData is { } companyData)
+                        MileageLog.KeepUnitAcrossCountryChange(companyData, oldCountry, args.Country);
                     settings.Company.Country = args.Country;
                     settings.Company.City = args.City;
                     settings.Company.Address = args.Address;
                     settings.Company.ProvinceState = args.ProvinceState;
                     settings.OpeningBalance = args.OpeningBalance;
+                    var newRegistrations = args.SalesTaxRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
+                    var registrationsChanged = JsonSerializer.Serialize(oldRegistrations) != JsonSerializer.Serialize(newRegistrations);
+                    settings.Company.SalesTaxRegistrations = newRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
 
                     // Handle logo update if a new one was uploaded
                     if (!string.IsNullOrEmpty(args.LogoPath))
@@ -973,6 +1002,7 @@ public partial class App
                     // Record undo/redo action only if non-currency fields changed
                     var newName = args.CompanyName;
                     var newBusinessType = args.BusinessType;
+                    var newYearStart = args.FinancialYearStart;
                     var newIndustry = args.Industry;
                     var newPhone = args.Phone;
                     var newEmail = args.Email;
@@ -984,6 +1014,7 @@ public partial class App
 
                     var hasNonCurrencyChanges = oldName != newName
                         || oldBusinessType != newBusinessType
+                        || oldYearStart != newYearStart
                         || oldIndustry != newIndustry
                         || oldPhone != newPhone
                         || oldEmail != args.Email
@@ -992,6 +1023,7 @@ public partial class App
                         || oldAddress != newAddress
                         || oldProvinceState != newProvinceState
                         || oldOpeningBalance != newOpeningBalance
+                        || registrationsChanged
                         || oldLogoFileName != newLogoFileName
                         || !(oldLogoBytes ?? []).AsSpan().SequenceEqual(newLogoBytes ?? []);
 
@@ -1006,6 +1038,8 @@ public partial class App
                     }
                     Track("Name", oldName, newName);
                     Track("Business type", oldBusinessType, newBusinessType);
+                    if (oldYearStart != newYearStart)
+                        Track("Financial year starts", YearStartText(oldYearStart), YearStartText(newYearStart));
                     Track("Industry", oldIndustry, newIndustry);
                     Track("Phone", oldPhone, newPhone);
                     Track("Email", oldEmail, newEmail);
@@ -1015,49 +1049,59 @@ public partial class App
                     Track("Address", oldAddress, newAddress);
                     if (oldOpeningBalance != newOpeningBalance)
                         Track("Opening bank balance", OpeningBalanceInput.Describe(oldOpeningBalance), OpeningBalanceInput.Describe(newOpeningBalance));
+                    if (registrationsChanged)
+                        Track("Sales tax registrations", string.Join(", ", oldRegistrations.Select(r => r.AgencyId)), string.Join(", ", newRegistrations.Select(r => r.AgencyId)));
                     if (changes.Count > 0) EventLogService?.SetPendingChanges(changes);
 
-                    UndoRedoManager.RecordAction(new DelegateAction(
-                        $"Edit company '{newName}'",
-                        () =>
-                        {
-                            // Restore old values
-                            settings.Company.Name = oldName;
-                            settings.Company.BusinessType = oldBusinessType;
-                            settings.Company.Industry = oldIndustry;
-                            settings.Company.Phone = oldPhone;
-                            settings.Company.Email = oldEmail;
-                            settings.Company.Country = oldCountry;
-                            settings.Company.City = oldCity;
-                            settings.Company.Address = oldAddress;
-                            settings.Company.ProvinceState = oldProvinceState;
-                            settings.OpeningBalance = oldOpeningBalance;
+                    void UndoEdit()
+                    {
+                        // Restore old values
+                        settings.Company.Name = oldName;
+                        settings.Company.BusinessType = oldBusinessType;
+                        SetYearStart(oldYearStart);
+                        settings.Company.Industry = oldIndustry;
+                        settings.Company.Phone = oldPhone;
+                        settings.Company.Email = oldEmail;
+                        settings.Company.Country = oldCountry;
+                        settings.Company.City = oldCity;
+                        settings.Company.Address = oldAddress;
+                        settings.Company.ProvinceState = oldProvinceState;
+                        settings.OpeningBalance = oldOpeningBalance;
+                        settings.Company.SalesTaxRegistrations = oldRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
 
-                            // An earlier edit may have queued a rename of its own, which stays queued.
-                            CompanyManager?.RestorePendingRename(renameBefore);
+                        // An earlier edit may have queued a rename of its own, which stays queued.
+                        CompanyManager?.RestorePendingRename(renameBefore);
 
-                            settings.ChangesMade = true;
-                            CompanyManager?.RestoreCompanyLogo(oldLogoFileName, oldLogoBytes, () => RefreshCompanyUi(oldName));
-                        },
-                        () =>
-                        {
-                            // Re-apply new values
-                            settings.Company.Name = newName;
-                            settings.Company.BusinessType = newBusinessType;
-                            settings.Company.Industry = newIndustry;
-                            settings.Company.Phone = newPhone;
-                            settings.Company.Email = newEmail;
-                            settings.Company.Country = newCountry;
-                            settings.Company.City = newCity;
-                            settings.Company.Address = newAddress;
-                            settings.Company.ProvinceState = newProvinceState;
-                            settings.OpeningBalance = newOpeningBalance;
+                        settings.ChangesMade = true;
+                        CompanyManager?.RestoreCompanyLogo(oldLogoFileName, oldLogoBytes, () => RefreshCompanyUi(oldName));
+                    }
 
-                            CompanyManager?.RestorePendingRename(renameAfter);
+                    void RedoEdit()
+                    {
+                        // Re-apply new values
+                        settings.Company.Name = newName;
+                        settings.Company.BusinessType = newBusinessType;
+                        SetYearStart(newYearStart);
+                        settings.Company.Industry = newIndustry;
+                        settings.Company.Phone = newPhone;
+                        settings.Company.Email = newEmail;
+                        settings.Company.Country = newCountry;
+                        settings.Company.City = newCity;
+                        settings.Company.Address = newAddress;
+                        settings.Company.ProvinceState = newProvinceState;
+                        settings.OpeningBalance = newOpeningBalance;
+                        settings.Company.SalesTaxRegistrations = newRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
 
-                            settings.ChangesMade = true;
-                            CompanyManager?.RestoreCompanyLogo(newLogoFileName, newLogoBytes, () => RefreshCompanyUi(newName));
-                        }));
+                        CompanyManager?.RestorePendingRename(renameAfter);
+
+                        settings.ChangesMade = true;
+                        CompanyManager?.RestoreCompanyLogo(newLogoFileName, newLogoBytes, () => RefreshCompanyUi(newName));
+                    }
+
+                    var description = $"Edit company '{newName}'";
+                    UndoRedoManager.RecordAction(registrationsChanged
+                        ? new RegistrationChangeAction(description, UndoEdit, RedoEdit)
+                        : new DelegateAction(description, UndoEdit, RedoEdit));
                 }
             }
             catch (Exception ex)
@@ -1749,15 +1793,12 @@ public partial class App
                 [
                     new FilePickerFileType("QuickBooks exports")
                     {
-                        Patterns = ["*.xlsx", "*.xls", "*.csv", "*.zip"]
+                        Patterns = ["*.xlsx", "*.xls", "*.csv", "*.zip", .. QuickBooksImportModalViewModel.UnreadableExtensions.Select(e => "*" + e)]
                     }
                 ]
             });
 
-            foreach (var file in files)
-            {
-                quickBooks.AddFile(file.Path.LocalPath);
-            }
+            quickBooks.AddFiles(files.Select(file => file.Path.LocalPath));
         };
 
         quickBooks.ImportRequested += async (_, _) =>
@@ -1785,9 +1826,8 @@ public partial class App
             {
                 foreach (var path in paths)
                 {
-                    var isCsv = SpreadsheetFiles.IsDelimitedText(path);
                     var report = QuickBooksReportFlattener.FlattenOpenInvoices(path, flattened) ?? path;
-                    await PerformAiImportAsync(report, CompanyManager.CompanyData, isCsv);
+                    await PerformAiImportAsync(report, CompanyManager.CompanyData, SpreadsheetFiles.IsDelimitedText(report));
                 }
             }
             finally

@@ -337,7 +337,8 @@ public class ReportFilters
     /// Used by both chart and table data services to ensure identical date ranges.
     /// </summary>
     /// <param name="earliestDate">Optional earliest transaction date for "All Time". Defaults to today if null.</param>
-    public (DateTime Start, DateTime End) GetDateRange(DateTime? earliestDate = null)
+    /// <param name="yearStart">The company's financial year start, which This Year and Last Year follow. January when null.</param>
+    public (DateTime Start, DateTime End) GetDateRange(DateTime? earliestDate = null, YearStart? yearStart = null)
     {
         // For custom ranges, use the explicit start/end dates from filters
         if (string.IsNullOrEmpty(DatePresetName) || IsCustomRange(DatePresetName))
@@ -349,7 +350,7 @@ public class ReportFilters
         }
 
         // For preset names, calculate the date range
-        return DatePresetNames.GetDateRange(DatePresetName, earliestDate);
+        return DatePresetNames.GetDateRange(DatePresetName, earliestDate, yearStart);
     }
 }
 
@@ -467,10 +468,15 @@ public static class DatePresetNames
     /// </summary>
     /// <param name="presetName">The preset name (e.g., "This Month", "All Time").</param>
     /// <param name="earliestDate">Optional earliest transaction date for "All Time". Defaults to today if null.</param>
-    public static (DateTime Start, DateTime End) GetDateRange(string presetName, DateTime? earliestDate = null)
+    /// <param name="yearStart">The company's financial year start, which This Year and Last Year follow. January when null.</param>
+    public static (DateTime Start, DateTime End) GetDateRange(string presetName, DateTime? earliestDate = null, YearStart? yearStart = null) =>
+        GetDateRangeAsOf(presetName, DateTime.Now, earliestDate, yearStart);
+
+    /// <summary><see cref="GetDateRange"/> as it reads at <paramref name="now"/>, for figures built for a given day.</summary>
+    public static (DateTime Start, DateTime End) GetDateRangeAsOf(string presetName, DateTime now, DateTime? earliestDate = null, YearStart? yearStart = null)
     {
-        var now = DateTime.Now;
         var today = now.Date;
+        var thisYearStart = (yearStart ?? YearStart.January).StartOn(today);
 
         // Normalize to lowercase for case-insensitive comparison
         var presetLower = presetName.ToLowerInvariant();
@@ -492,8 +498,8 @@ public static class DatePresetNames
             "last 6 months" => (today.AddMonths(-6), today.AddDays(1).AddTicks(-1)),
             "this quarter" => GetThisQuarterRange(now),
             "last quarter" => GetLastQuarterRange(now),
-            "this year" => (new DateTime(now.Year, 1, 1), today.AddDays(1).AddTicks(-1)),
-            "last year" => (new DateTime(now.Year - 1, 1, 1), new DateTime(now.Year, 1, 1).AddTicks(-1)),
+            "this year" => (thisYearStart, today.AddDays(1).AddTicks(-1)),
+            "last year" => (thisYearStart.AddYears(-1), thisYearStart.AddTicks(-1)),
             "all time" => (earliestDate ?? today, today.AddDays(1).AddTicks(-1)),
 
             // Future date presets for forecasting

@@ -162,7 +162,7 @@ public partial class CategoriesPageViewModel : SortablePageViewModelBase
     /// <summary>
     /// Loads categories from the company data.
     /// </summary>
-    private void LoadCategories()
+    internal void LoadCategories()
     {
         _allCategories.Clear();
         ExpenseCategories.Clear();

@@ -1,0 +1,118 @@
+{
+  "formatVersion": 1,
+  "country": "US",
+  "name": "United States",
+  "revision": 5,
+  "currency": "USD",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-06-01",
+  "pricesIncludeTax": false,
+  "agencies": [
+    {
+      "id": "us-ak-arsstc",
+      "name": "Alaska Remote Seller Sales Tax Commission",
+      "region": "AK",
+      "currency": "USD",
+      "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 },
+        { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 },
+        { "frequency": "Yearly", "rule": "endOfMonth", "months": 1 }
+      ],
+      "filingMethods": [ "regular" ],
+      "optional": true
+    },
+    {
+      "id": "us-al-local",
+      "name": "Alabama local sales tax (ONE SPOT)",
+      "region": "AL",
+      "currency": "USD",
+      "frequencies": [ "Monthly", "Quarterly", "HalfYearly", "Yearly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 20 },
+        { "frequency": "HalfYearly", "rule": "dayOfMonth", "months": 1, "day": 20 },
+        { "frequency": "Yearly", "rule": "dayOfMonth", "months": 1, "day": 20 }
+      ],
+      "filingMethods": [ "regular" ],
+      "optional": true
+    },
+    {
+      "id": "us-co-home-rule",
+      "name": "Colorado home-rule city sales tax (self-collected)",
+      "region": "CO",
+      "currency": "USD",
+      "frequencies": [],
+      "due": [],
+      "filingMethods": [ "regular" ],
+      "optional": true
+    },
+    {
+      "id": "us-la-local",
+      "name": "Louisiana parish sales tax collector",
+      "region": "LA",
+      "currency": "USD",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 20 }
+      ],
+      "filingMethods": [ "regular" ],
+      "optional": true
+    },
+    {
+      "id": "us-la-remote",
+      "name": "Louisiana Sales and Use Tax Commission for Remote Sellers",
+      "region": "LA",
+      "currency": "USD",
+      "frequencies": [ "Monthly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 }
+      ],
+      "filingMethods": [ "regular" ],
+      "optional": true
+    }
+  ],
+  "parts": [],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "exempt", "name": "Exempt (resale or exemption certificate)", "treatment": "Exempt" },
+    { "id": "export", "name": "Export (no sales tax)", "treatment": "OutOfScope", "forPurchases": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "owed",
+    "servicesToBusinesses": "owed"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true },
+    { "id": "cash-allowed", "name": "Regular method, cash basis allowed", "kind": "Regular", "cashBasisAllowed": true }
+  ],
+  "thresholds": [],
+  "sources": [
+    { "title": "South Dakota v. Wayfair, Inc., 585 U.S. (2018), slip opinion (copy published by the Louisiana Department of Revenue)", "edition": "Decided June 21, 2018", "url": "https://dam.ldr.la.gov/miscellaneous/Wayfair%20Decision.pdf", "file": "US/SCOTUS-17-494-Wayfair-LDR-copy.pdf" },
+    { "title": "The Constitution of the United States: A Transcription (Article I, Section 10, Clause 2)", "edition": "Read 2026-12-21", "url": "https://www.archives.gov/founding-docs/constitution-transcript", "file": "US/US-Constitution-transcript-archives.txt" },
+    { "title": "IRS Publication 334, Tax Guide for Small Business", "edition": "2025 returns, Feb 10, 2026", "url": "https://www.irs.gov/pub/irs-pdf/p334.pdf", "file": "US/IRS-Pub-334-2025.pdf" },
+    { "title": "Colorado Sales Tax Guide", "edition": "Revised May 2026", "url": "https://tax.colorado.gov/sites/default/files/documents/Sales_Tax_Guide_May_2026.pdf", "file": "US/CO-Sales-Tax-Guide-May-2026.pdf" },
+    { "title": "Colorado Department of Revenue: SUTS Participating Jurisdictions", "edition": "Read 2026-12-21", "url": "https://tax.colorado.gov/SUTS-jurisdictions", "file": "US/CO-SUTS-jurisdictions.html" },
+    { "title": "RCW 82.32.730 Sourcing: Retail sales, leases, and rentals", "edition": "2026 c 250 s 18", "url": "https://app.leg.wa.gov/RCW/default.aspx?cite=82.32.730", "file": "US/WA-RCW-82.32.730.html" },
+    { "title": "RCW 82.08.050 Buyer to pay, seller to collect tax: tax stated separately from the selling price", "edition": "2025 c 411 s 3", "url": "https://app.leg.wa.gov/RCW/default.aspx?cite=82.08.050", "file": "US/WA-RCW-82.08.050.html" },
+    { "title": "WAC 458-20-193C Imports and exports", "edition": "WSR 19-18-068, effective 10/4/19", "url": "https://app.leg.wa.gov/wac/default.aspx?cite=458-20-193C", "file": "US/WA-WAC-458-20-193C.html" },
+    { "title": "WAC 458-20-199 Accounting methods", "edition": "WSR 96-12-024, effective 6/30/96", "url": "https://app.leg.wa.gov/wac/default.aspx?cite=458-20-199", "file": "US/WA-WAC-458-20-199.html" },
+    { "title": "ARSSTC FAQs for Sellers", "edition": "Read 2026-12-21", "url": "https://arsstc.org/faqs-for-sellers/", "file": "US/ARSSTC-faqs-for-sellers.html" },
+    { "title": "ARSSTC For Businesses/Sellers", "edition": "Read 2026-12-21", "url": "https://arsstc.org/business-sellers/", "file": "US/ARSSTC-business-sellers.txt" },
+    { "title": "Alabama Department of Revenue: ONE SPOT", "edition": "Read 2026-12-21", "url": "https://www.revenue.alabama.gov/sales-use/one-spot/", "file": "US/AL-one-spot.html" },
+    { "title": "Alabama Department of Revenue: Due Date Calendar for Taxes Administered by Sales & Use", "edition": "Read 2026-12-21", "url": "https://revenue.alabama.gov/sales-use/due-date-calendar-for-taxes-administered-by-sales-use/", "file": "US/AL-due-date-calendar.html" },
+    { "title": "Louisiana R.S. 47:337.18 Returns and payment of tax", "edition": "As amended by Acts 2025, No. 327, eff. July 1, 2025", "url": "https://www.legis.la.gov/Legis/LawPrint.aspx?d=208511", "file": "US/LA-RS-47-337.18.html" },
+    { "title": "Louisiana Sales and Use Tax Commission for Remote Sellers: FAQ", "edition": "Read 2026-12-21", "url": "https://remotesellers.louisiana.gov/FAQ", "file": "US/LA-remote-sellers-faq.html" }
+  ]
+}

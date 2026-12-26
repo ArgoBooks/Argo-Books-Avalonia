@@ -16,4 +16,12 @@ public class IntegrationsSettings
     /// </summary>
     [JsonPropertyName("argoApi")]
     public ArgoApiIntegrationSettings ArgoApi { get; set; } = new();
+
+    /// <summary>The merchant's Shopify store, paired through the Argo Books app in Shopify.</summary>
+    [JsonPropertyName("shopify")]
+    public ShopifyIntegrationSettings Shopify { get; set; } = new();
+
+    /// <summary>The user's Steamworks partner account, read with a Financial API group key.</summary>
+    [JsonPropertyName("steam")]
+    public SteamIntegrationSettings Steam { get; set; } = new();
 }

@@ -3,9 +3,14 @@ using System.Globalization;
 using Avalonia.Threading;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Us.Rates;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.Us;
+using ArgoBooks.Core.Services.Payroll.Us.Engine;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
@@ -35,6 +40,10 @@ public partial class PayRunModalsViewModel : ViewModelBase
     private readonly PayrollRateService _rates = new();
 
     private readonly PayrollService _payroll;
+
+    // The app's shared US editions, so an update fetched by the Employees or Pay runs page is seen here too.
+    private readonly UsPayrollRateService _usRates;
+    private readonly UsPayrollService _usPayroll;
     private PayRun? _draft;
 
     /// <summary>True while a rate download is in flight, so a rapid date change cannot start several.</summary>
@@ -43,7 +52,19 @@ public partial class PayRunModalsViewModel : ViewModelBase
     /// <summary>The editions this run of the app has already asked the website about.</summary>
     private static readonly HashSet<string> CheckedEditions = new(StringComparer.OrdinalIgnoreCase);
 
-    public PayRunModalsViewModel() => _payroll = new PayrollService(_rates);
+    public PayRunModalsViewModel(UsPayrollRateService? usRates = null, IUsPayrollCalculator? usCalculator = null)
+    {
+        _payroll = new PayrollService(_rates);
+        _usRates = usRates ?? UsPayrollRateService.Shared;
+        _usPayroll = new UsPayrollService(usCalculator, _usRates, App.ErrorLogger);
+    }
+
+    /// <summary>True for a US company, whose run has its own columns, review rows and totals, and its own rate editions.</summary>
+    [ObservableProperty]
+    private bool _isUnitedStates;
+
+    /// <summary>The pay run events say which country's payroll ran, so US and Canadian use can be told apart.</summary>
+    public static string TelemetryRegionFor(bool isUnitedStates) => isUnitedStates ? "US" : "CA";
 
     [ObservableProperty]
     private bool _isRunModalOpen;
@@ -123,7 +144,20 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
     public bool HasNobodyToPay => NoEmployeesMessage.Length > 0;
 
-    public bool CanGoNext => !HasNobodyToPay && PayDateError == null;
+    /// <summary>Why the typed amounts can't be worked out, or empty when they can; the run can't go on while it is set.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanGoNext))]
+    private string _amountsError = string.Empty;
+
+    /// <summary>True while the US editions are read for the first time; the run can't leave the first step until they are.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanGoNext))]
+    private bool _isLoadingUsRates;
+
+    /// <summary>The wait for the first read of the US editions, which finishes once the window shows the edition.</summary>
+    internal Task UsRatesLoaded { get; private set; } = Task.CompletedTask;
+
+    public bool CanGoNext => !HasNobodyToPay && PayDateError == null && AmountsError.Length == 0 && !IsLoadingUsRates;
 
     partial void OnPayDateChanged(DateTimeOffset? value)
     {
@@ -140,6 +174,14 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _totalGross = "$0.00";
+
+    /// <summary>True when anyone in the run gets tips, which adds the tip column.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RunModalWidth))]
+    private bool _showTipColumns;
+
+    // The tip boxes need room, or the other columns get too narrow to type in.
+    public double RunModalWidth => ShowTipColumns ? 960 : 820;
 
     #endregion
 
@@ -174,6 +216,9 @@ public partial class PayRunModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string _totalCost = "$0.00";
 
+    [ObservableProperty]
+    private string _totalCostCaption = "Gross plus your share of taxes".Translate();
+
     /// <summary>
     /// When the withheld amounts are due. A regular remitter pays by the 15th of the month
     /// after the one the employees were paid in.
@@ -195,6 +240,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
     public void OpenRunModal()
     {
         MileageRates.CheckForUpdateOnce();
+        IsUnitedStates = PayrollCountry.IsUnitedStates(App.CompanyManager?.CompanyData);
         _draft = null;
         Step = 1;
         PayDate = DateTimeOffset.Now;
@@ -272,6 +318,13 @@ public partial class PayRunModalsViewModel : ViewModelBase
     private void RefreshRateEdition()
     {
         DateTime date = PayDate?.DateTime ?? DateTime.Today;
+
+        if (IsUnitedStates)
+        {
+            RefreshUsRateEdition(date);
+            return;
+        }
+
         PayrollRateTable? table = _rates.GetForDate(date);
 
         if (table == null)
@@ -350,6 +403,119 @@ public partial class PayRunModalsViewModel : ViewModelBase
         }
     }
 
+    private void RefreshUsRateEdition(DateTime date)
+    {
+        if (!_usRates.IsLoaded)
+        {
+            // The first read checks any cached copies, which can take seconds, so the window waits for it without holding up the screen.
+            RateEditionNote = "Loading the US payroll tables...".Translate();
+            BlockingError = string.Empty;
+            if (!IsLoadingUsRates)
+            {
+                IsLoadingUsRates = true;
+                UsRatesLoaded = WaitForUsRatesAsync();
+            }
+
+            return;
+        }
+
+        ShowUsRateEdition(date);
+    }
+
+    /// <summary>Waits for the first read of the US editions off the screen's thread, then shows the edition for the pay date.</summary>
+    private async Task WaitForUsRatesAsync()
+    {
+        try
+        {
+            await _usRates.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.LoadUsRates");
+        }
+        finally
+        {
+            IsLoadingUsRates = false;
+        }
+
+        // A read that failed is retried here on the screen's thread, so the window still ends on an edition or a message.
+        if (IsUnitedStates)
+        {
+            ShowUsRateEdition(PayDate?.DateTime ?? DateTime.Today);
+        }
+    }
+
+    private void ShowUsRateEdition(DateTime date)
+    {
+        UsPayrollRateTable? table = _usRates.GetForDate(date);
+
+        if (table == null)
+        {
+            RateEditionNote = string.Empty;
+            BlockingError = "No US payroll tables are loaded for {0}. Checking for an update.".TranslateFormat($"{date:d MMMM yyyy}");
+
+            // The edition a pay date needs can be on the server before this install has it.
+            _ = FetchUsRatesForAsync(date);
+            return;
+        }
+
+        BlockingError = string.Empty;
+        RateEditionNote = "Using US payroll tables effective {0}.".TranslateFormat($"{table.EffectiveFrom:d MMMM yyyy}");
+
+        // A state can change its rates part way through an edition, and the correction reaches the website as a file.
+        if (CheckedEditions.Add(table.EditionId))
+            _ = CheckForUsCorrectionAsync(table.EditionId);
+    }
+
+    /// <summary>Takes a corrected copy of a US edition already in use from the website, in the background.</summary>
+    private async Task CheckForUsCorrectionAsync(string editionId)
+    {
+        try
+        {
+            string fileId = editionId.StartsWith("US-", StringComparison.OrdinalIgnoreCase) ? editionId[3..] : editionId;
+            if (await new UsPayrollRateUpdateService(_usRates).TryUpdateAsync(fileId))
+                await Dispatcher.UIThread.InvokeAsync(RefreshRateEdition);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Api, "Payroll.CheckForUsCorrection");
+        }
+    }
+
+    /// <summary>Tries to fetch the US edition covering this pay date, quietly like the Canadian one, and refreshes the screen if one arrives.</summary>
+    private async Task FetchUsRatesForAsync(DateTime payDate)
+    {
+        if (_fetchingRates)
+        {
+            return;
+        }
+
+        _fetchingRates = true;
+
+        try
+        {
+            bool arrived = await new UsPayrollRateUpdateService(_usRates).TryUpdateForDateAsync(payDate);
+
+            if (!arrived)
+            {
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                    BlockingError = "No US payroll tables are loaded for {0}. Update the rates before running payroll for this date."
+                        .TranslateFormat($"{payDate:d MMMM yyyy}"));
+                return;
+            }
+
+            await Dispatcher.UIThread.InvokeAsync(RefreshRateEdition);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Api, "Payroll.FetchUsRates");
+        }
+        finally
+        {
+            _fetchingRates = false;
+        }
+    }
+
     /// <summary>
     /// Prefills the period from the most common frequency among the selected employees, which
     /// is right for the overwhelmingly common case of everyone on the same schedule and easy
@@ -393,6 +559,12 @@ public partial class PayRunModalsViewModel : ViewModelBase
         }
 
         Step--;
+
+        // The amounts are worked out afresh when the run comes back to them, so their refusal mustn't hold the first step.
+        if (Step == 1)
+        {
+            AmountsError = string.Empty;
+        }
     }
 
     // Approving books the wages as expenses dated on the pay date, so a filed date stops the run at the first step.
@@ -403,7 +575,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
     private void Next()
     {
         RefreshPayDateError();
-        if (PayDateError != null) return;
+        if (PayDateError != null || IsLoadingUsRates) return;
 
         switch (Step)
         {
@@ -417,12 +589,21 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 break;
 
             case 2:
-                Recalculate();
+                if (!Recalculate())
+                {
+                    return;
+                }
+
                 BuildReview();
                 Step = 3;
                 break;
 
             case 3:
+                if (AmountsError.Length > 0)
+                {
+                    return;
+                }
+
                 Approve();
                 break;
         }
@@ -457,7 +638,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
         DateTime payDate = PayDate?.DateTime.Date ?? DateTime.Today;
 
         // Asked before the draft is built, not after. The calculator throws for a province it has no table for.
-        List<string> unsupported = data.Employees
+        List<string> unsupported = IsUnitedStates ? [] : data.Employees
             .Where(e => chosen.Contains(e.Id) && !_payroll.Supports(payDate, e.Province))
             .Select(e => $"{e.Name} ({e.Province})")
             .ToList();
@@ -472,14 +653,26 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
         try
         {
-            _draft = _payroll.CreateDraft(
-                data,
-                payDate,
-                PeriodStart?.DateTime.Date ?? payDate,
-                PeriodEnd?.DateTime.Date ?? payDate,
-                chosen);
+            // Checked before the draft is built, like the provinces above, since the engine refuses what it can't work out.
+            if (IsUnitedStates && _usPayroll.Unsupported(data, payDate, chosen) is { Count: > 0 } usUnsupported)
+            {
+                BlockingError = string.Join(" ", usUnsupported.Select(r => UsRefusal(r, payDate)));
+                return false;
+            }
 
-            _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunDrafted);
+            DateTime start = PeriodStart?.DateTime.Date ?? payDate;
+            DateTime end = PeriodEnd?.DateTime.Date ?? payDate;
+            _draft = IsUnitedStates
+                ? _usPayroll.CreateDraft(data, payDate, start, end, chosen)
+                : _payroll.CreateDraft(data, payDate, start, end, chosen);
+
+            _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunDrafted, TelemetryRegionFor(IsUnitedStates));
+        }
+        catch (UsPayrollNotSupportedException ex)
+        {
+            _draft = null;
+            BlockingError = UsCantWorkOut(ex);
+            return false;
         }
         catch (Exception ex)
         {
@@ -487,7 +680,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
             // run and saying so beats taking the window down with the draft half built.
             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.BuildDraft");
             _draft = null;
-            BlockingError = $"This pay run could not be calculated: {ex.Message}";
+            BlockingError = IsUnitedStates ? UsTablesFault() : $"This pay run could not be calculated: {ex.Message}";
             return false;
         }
 
@@ -513,6 +706,8 @@ public partial class PayRunModalsViewModel : ViewModelBase
     private void ResetRunState()
     {
         ClearAmountRows();
+        ShowTipColumns = false;
+        AmountsError = string.Empty;
         ReviewRows.Clear();
         Warnings.Clear();
         HasWarnings = false;
@@ -524,6 +719,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
         TotalWithheld = CurrencyService.Format(0m);
         TotalEmployerShare = CurrencyService.Format(0m);
         TotalCost = CurrencyService.Format(0m);
+        TotalCostCaption = "Gross plus your share of taxes".Translate();
         RemittanceDueNote = string.Empty;
         NetPayDueNote = string.Empty;
     }
@@ -543,7 +739,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
         // What has already been typed, keyed by employee.
         var typed = AmountRows.ToDictionary(
             r => r.EmployeeId,
-            r => (r.Hours, r.Bonus, r.VacationPay, r.VacationPaidOut, r.IncludeMileage),
+            r => (r.Hours, r.Bonus, r.VacationPay, r.VacationPaidOut, r.IncludeMileage, r.OvertimeHours, r.SickHours, r.CardTipsText, r.CashTipsText),
             StringComparer.Ordinal);
 
         ClearAmountRows();
@@ -563,12 +759,17 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 EmployeeId = line.EmployeeId,
                 EmployeeName = line.EmployeeName,
                 IsHourly = hourly,
+                IsUnitedStates = IsUnitedStates,
+                ShowOvertime = IsUnitedStates && hourly,
+                ShowSick = IsUnitedStates && employee?.Us?.SickLeave != null,
+                GetsTips = IsUnitedStates && employee?.Us?.GetsTips == true,
                 RateNote = employee == null
                     ? string.Empty
                     : hourly
                         ? $"{CurrencyService.Format(employee.PayRate)} / hour"
                         : $"{CurrencyService.Format(employee.PayRate)} / year",
-                UnitLabel = hourly ? "hrs" : CurrencyService.CurrentSymbol,
+                UnitLabel = hourly ? "hrs".Translate() : string.Empty,
+                MoneySign = hourly ? string.Empty : CurrencyService.CurrentSymbol,
                 Hours = string.Empty,
                 BasePay = hourly ? string.Empty : line.BasePay.ToString("0.00", CultureInfo.CurrentCulture),
                 Bonus = string.Empty,
@@ -588,11 +789,17 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 row.VacationPay = previous.VacationPay;
                 row.VacationPaidOut = previous.VacationPaidOut;
                 row.IncludeMileage = previous.IncludeMileage;
+                row.OvertimeHours = previous.OvertimeHours;
+                row.SickHours = previous.SickHours;
+                row.CardTipsText = previous.CardTipsText;
+                row.CashTipsText = previous.CashTipsText;
             }
 
             row.Changed += OnAmountChanged;
             AmountRows.Add(row);
         }
+
+        ShowTipColumns = AmountRows.Any(r => r.GetsTips);
 
         // The same pair the amount-changed handler runs, or the rows show an empty Gross until the first keystroke even though the figures are known.
         Recalculate();
@@ -605,13 +812,38 @@ public partial class PayRunModalsViewModel : ViewModelBase
         UpdateGrossTotal();
     }
 
-    /// <summary>Pushes the typed amounts onto the draft and re-runs the deductions.</summary>
-    private void Recalculate()
+    private static string UsCantWorkOut(UsPayrollNotSupportedException ex) => UsCantWorkOut(ex.Message.TrimEnd('.'));
+
+    private static string UsCantWorkOut(string names) =>
+        "US payroll can't be worked out yet for {0}. Leave them out of this run, or check back after an update.".TranslateFormat(names);
+
+    // Only a state missing from the tables waits for new rates; a work state or area the owner can fix sends them to the employee.
+    private static string UsRefusal(UsPayRefusal refusal, DateTime payDate) => refusal.Kind switch
+    {
+        UsPayRefusalKind.NoWorkState =>
+            "{0} has no work state. Add one on the Employees page, or leave them out of this run.".TranslateFormat(refusal.EmployeeName),
+        UsPayRefusalKind.NotAUsState =>
+            "{0} works in {1}, which isn't a US state. Correct their work state on the Employees page, or leave them out of this run."
+                .TranslateFormat(refusal.EmployeeName, refusal.Detail),
+        UsPayRefusalKind.AreaChanged when refusal.Detail.Length == 0 =>
+            "A local tax area for {0} ended or changed. Edit them on the Employees page and pick their local tax again, or leave them out of this run."
+                .TranslateFormat(refusal.EmployeeName),
+        UsPayRefusalKind.AreaChanged =>
+            "The local tax area {0} for {1} ended or changed. Edit them on the Employees page and pick their local tax again, or leave them out of this run."
+                .TranslateFormat(refusal.Detail, refusal.EmployeeName),
+        UsPayRefusalKind.StateNotInTables =>
+            "US payroll can't be worked out yet for {0}, since {1} isn't in the US payroll tables for {2}. Leave them out of this run, or check back after the rates are updated."
+                .TranslateFormat(refusal.EmployeeName, refusal.Detail, $"{payDate:d MMMM yyyy}"),
+        _ => UsCantWorkOut($"{refusal.EmployeeName} ({refusal.Detail})"),
+    };
+
+    /// <summary>Pushes the typed amounts onto the draft and re-runs the deductions; false when the engine can't work them out.</summary>
+    private bool Recalculate()
     {
         CompanyData? data = App.CompanyManager?.CompanyData;
         if (_draft == null || data == null)
         {
-            return;
+            return false;
         }
 
         foreach (PayRunLine line in _draft.Lines)
@@ -624,8 +856,17 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
             line.HoursWorked = Parse(row.Hours);
             line.Bonus = Parse(row.Bonus);
-            line.VacationPay = Parse(row.VacationPay);
-            line.VacationPaidOut = row.VacationPaidOut;
+            line.VacationPay = IsUnitedStates ? 0m : Parse(row.VacationPay);
+            line.VacationPaidOut = !IsUnitedStates && row.VacationPaidOut;
+
+            if (IsUnitedStates)
+            {
+                line.Us ??= new UsPayLine();
+                line.Us.OvertimeHours = Parse(row.OvertimeHours);
+                line.Us.SickHours = Parse(row.SickHours);
+                line.Us.CardTips = row.GetsTips ? row.CardTips : 0m;
+                line.Us.CashTips = row.GetsTips ? row.CashTips : 0m;
+            }
 
             // A salaried person's base pay stays editable, since a mid-period start or an
             // unpaid day is entered by adjusting it.
@@ -645,17 +886,56 @@ public partial class PayRunModalsViewModel : ViewModelBase
             }
         }
 
-        _payroll.Recalculate(data, _draft);
+        if (IsUnitedStates)
+        {
+            try
+            {
+                _usPayroll.Recalculate(data, _draft);
+            }
+            catch (UsPayrollNotSupportedException ex)
+            {
+                return RefuseAmounts(UsCantWorkOut(ex));
+            }
+            catch (Exception ex)
+            {
+                // A fault in the rate data is refused like a rule the app can't work out yet, so the window stays usable.
+                App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.UsRecalculate");
+                return RefuseAmounts(UsTablesFault());
+            }
+        }
+        else
+        {
+            _payroll.Recalculate(data, _draft);
+        }
 
+        AmountsError = string.Empty;
         foreach (PayRunAmountRow row in AmountRows)
         {
             PayRunLine? line = _draft.Lines.FirstOrDefault(l => l.EmployeeId == row.EmployeeId);
             row.GrossDisplay = line == null ? CurrencyService.Format(0) : CurrencyService.Format(line.GrossPay);
         }
+
+        return true;
+    }
+
+    // The owner can't act on an exception's own text, so a US run's fault is put as what they can do about it.
+    private static string UsTablesFault() =>
+        "US payroll couldn't work out this pay run because of a problem in the payroll tables. Check back after the rates are updated.".Translate();
+
+    // The draft is left half worked out, so its figures are blanked rather than shown as if they were right.
+    private bool RefuseAmounts(string message)
+    {
+        AmountsError = message;
+        foreach (PayRunAmountRow row in AmountRows)
+        {
+            row.GrossDisplay = string.Empty;
+        }
+
+        return false;
     }
 
     private void UpdateGrossTotal() =>
-        TotalGross = CurrencyService.Format(_draft?.TotalGross ?? 0m);
+        TotalGross = AmountsError.Length > 0 ? string.Empty : CurrencyService.Format(_draft?.TotalGross ?? 0m);
 
     // Only a row that showed mileage and is still ticked pays it, so the run never pays trips nobody saw.
     private static bool PaysMileage(PayRunAmountRow? row) => row is { IncludeMileage: true, MileageText.Length: > 0 };
@@ -675,9 +955,16 @@ public partial class PayRunModalsViewModel : ViewModelBase
             return;
         }
 
-        PayrollRateTable? rates = _rates.GetForDate(_draft.PayDate);
+        PayrollRateTable? rates = IsUnitedStates ? null : _rates.GetForDate(_draft.PayDate);
 
         AddOverlapWarning(data);
+        AddEarlierPayReminders(data);
+
+        if (IsUnitedStates)
+        {
+            BuildUsReview();
+            return;
+        }
 
         foreach (PayRunLine line in _draft.Lines)
         {
@@ -738,6 +1025,143 @@ public partial class PayRunModalsViewModel : ViewModelBase
             : $"{CurrencyService.Format(_draft.CraRemittance)} due to CRA by {due:d MMMM yyyy}, "
               + $"{CurrencyService.Format(quebecShare)} to Revenu Quebec.";
     }
+
+    private void AddEarlierPayReminders(CompanyData data)
+    {
+        if (_draft == null)
+        {
+            return;
+        }
+
+        foreach (PayRunLine line in _draft.Lines)
+        {
+            Employee? employee = data.Employees.FirstOrDefault(e => e.Id == line.EmployeeId);
+            if (employee != null && _payroll.NeedsEarlierPayReminder(data, employee, _draft.PeriodStart, _draft.PayDate))
+            {
+                Warnings.Add(IsUnitedStates
+                    ? "If {0} was paid earlier this year, enter that pay under Earlier this year so limits and W-2s are right."
+                        .TranslateFormat(employee.Name)
+                    : "{0} could have been paid earlier this year. If they were, enter that pay under Earlier this year so limits and slips are right."
+                        .TranslateFormat(employee.Name));
+            }
+        }
+    }
+
+    private void BuildUsReview()
+    {
+        if (_draft == null)
+        {
+            return;
+        }
+
+        foreach (PayRunLine line in _draft.Lines)
+        {
+            var row = new PayRunReviewRow
+            {
+                EmployeeName = line.EmployeeName,
+                Gross = CurrencyService.Format(line.GrossPay),
+                IsUnitedStates = true,
+                Mileage = CurrencyService.Format(line.Mileage),
+                HasMileage = line.Mileage != 0m,
+                NetPay = CurrencyService.Format(line.TotalPaid),
+            };
+
+            foreach (UsDeductionLine d in line.Us?.Deductions ?? [])
+            {
+                row.UsLines.Add(new PayRunReviewLine(DeductionName(d.Kind), CurrencyService.Format(d.Amount)));
+            }
+
+            foreach (UsTaxLine t in (line.Us?.Taxes ?? []).Where(t => t.Employee != 0m))
+            {
+                row.UsLines.Add(new PayRunReviewLine(t.Name, CurrencyService.Format(t.Employee)));
+            }
+
+            // Cash tips are in gross but not in net pay, so the breakdown takes them off again.
+            if (line.CashTips != 0m)
+            {
+                row.UsLines.Add(new PayRunReviewLine("Cash tips (already received)".Translate(), CurrencyService.Format(line.CashTips)));
+            }
+
+            foreach (UsDeductionLine d in (line.Us?.Deductions ?? []).Where(d => d.ReducedBy > 0m))
+            {
+                row.Notes.Add("{0} reduced by {1} so take-home pay isn't below zero."
+                    .TranslateFormat(DeductionName(d.Kind), CurrencyService.Format(d.ReducedBy)));
+            }
+
+            // A local line is cut only when it is a flat fee, which gives way whole; a state or federal line loses its extra withholding.
+            foreach (UsTaxLine t in (line.Us?.Taxes ?? []).Where(t => t.ReducedBy > 0m))
+            {
+                row.Notes.Add(t.Code.StartsWith("local:", StringComparison.Ordinal)
+                    ? "{0} reduced by {1} so take-home pay isn't below zero.".TranslateFormat(t.Name, CurrencyService.Format(t.ReducedBy))
+                    : "{0}: extra withholding reduced by {1} so take-home pay isn't below zero."
+                        .TranslateFormat(t.Name, CurrencyService.Format(t.ReducedBy)));
+            }
+
+            decimal collected = (line.Us?.Taxes ?? []).Sum(t => t.CollectedForEarlier);
+            if (collected != 0m)
+            {
+                row.Notes.Add("Includes {0} of tax on earlier tips that couldn't be taken then."
+                    .TranslateFormat(CurrencyService.Format(collected)));
+            }
+
+            ReviewRows.Add(row);
+            AddTipWarnings(line);
+        }
+
+        HasWarnings = Warnings.Count > 0;
+
+        TotalNetPay = CurrencyService.Format(_draft.TotalNetPay + _draft.TotalMileage);
+        TotalMileage = CurrencyService.Format(_draft.TotalMileage);
+        HasMileage = _draft.TotalMileage != 0m;
+
+        // Taxes only, so the figure matches what the agencies are paid; the deductions show on each employee's row.
+        TotalRemittance = CurrencyService.Format(_draft.TotalRemittance);
+        TotalWithheld = CurrencyService.Format(_draft.TotalWithheld);
+        TotalEmployerShare = CurrencyService.Format(_draft.TotalEmployerShare);
+        TotalCost = CurrencyService.Format(_draft.TotalCost);
+
+        // Cash tips are already in the employees' hands, so the total cost leaves them out and the caption says so.
+        TotalCostCaption = _draft.TotalCashTips > 0m
+            ? "Gross less cash tips, plus your share of taxes".Translate()
+            : "Gross plus your share of taxes".Translate();
+        NetPayDueNote = "Due to your employees on {0}.".TranslateFormat($"{_draft.PayDate:d MMMM yyyy}");
+        RemittanceDueNote = string.Empty;
+    }
+
+    /// <summary>Names the tax on tips this pay leaves short, drops, or gives up collecting.</summary>
+    private void AddTipWarnings(PayRunLine line)
+    {
+        List<UsTaxLine> taxes = line.Us?.Taxes ?? [];
+
+        string Named(Func<UsTaxLine, decimal> amount) => string.Join(", ",
+            taxes.Where(t => amount(t) > 0m).Select(t => $"{t.Name} {CurrencyService.Format(amount(t))}"));
+
+        if (Named(t => t.TipShortfall) is { Length: > 0 } shortfall)
+        {
+            Warnings.Add("{0}: not all the tax on tips could be taken from this pay ({1}). A later pay can collect it until {2}, and what is still short then goes on the W-2."
+                .TranslateFormat(line.EmployeeName, shortfall, $"{UsTips.CollectBy(_draft!.PayDate):d MMMM yyyy}"));
+        }
+
+        if (Named(t => t.Uncollected) is { Length: > 0 } uncollected)
+        {
+            Warnings.Add("{0}: some tax on tips couldn't be taken from this pay and won't be collected later ({1})."
+                .TranslateFormat(line.EmployeeName, uncollected));
+        }
+
+        if (Named(t => t.WrittenOff) is { Length: > 0 } writtenOff)
+        {
+            Warnings.Add("{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2."
+                .TranslateFormat(line.EmployeeName, writtenOff));
+        }
+    }
+
+    private static string DeductionName(UsDeductionKind kind) => kind switch
+    {
+        UsDeductionKind.Traditional401k => "401(k)".Translate(),
+        UsDeductionKind.SimpleIra => "SIMPLE IRA".Translate(),
+        UsDeductionKind.Section125Health => "Health insurance (Section 125)".Translate(),
+        _ => "HSA".Translate(),
+    };
 
     /// <summary>
     /// Says so when somebody in this run has already been paid for a period that overlaps this
@@ -899,9 +1323,11 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
         data.PayRuns.Add(run);
 
-        List<Core.Models.Transactions.Expense> expenses = _payroll.ApproveAndRecord(data, run);
+        List<Core.Models.Transactions.Expense> expenses = IsUnitedStates
+            ? _usPayroll.ApproveAndRecord(data, run)
+            : _payroll.ApproveAndRecord(data, run);
 
-        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunApproved);
+        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunApproved, TelemetryRegionFor(IsUnitedStates));
         if (run.TotalMileage > 0)
         {
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.MileagePaidBack, "payroll");
@@ -935,7 +1361,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
     #endregion
 
-    private static decimal Parse(string text) =>
+    internal static decimal Parse(string text) =>
         decimal.TryParse(text, NumberStyles.Any, CultureInfo.CurrentCulture, out decimal d) ? d : 0m;
 }
 
@@ -971,6 +1397,47 @@ public partial class PayRunAmountRow : ObservableObject
     private bool _isHourly;
 
     [ObservableProperty]
+    private bool _isUnitedStates;
+
+    /// <summary>US overtime is typed for hourly employees only.</summary>
+    [ObservableProperty]
+    private bool _showOvertime;
+
+    /// <summary>US sick hours are typed for anyone who tracks sick leave; a salaried employee's pay stays the same.</summary>
+    [ObservableProperty]
+    private bool _showSick;
+
+    [ObservableProperty]
+    private string _overtimeHours = string.Empty;
+
+    [ObservableProperty]
+    private string _sickHours = string.Empty;
+
+    /// <summary>Tips are typed only for an employee who gets them.</summary>
+    [ObservableProperty]
+    private bool _getsTips;
+
+    [ObservableProperty]
+    private string _cardTipsText = string.Empty;
+
+    [ObservableProperty]
+    private string _cashTipsText = string.Empty;
+
+    /// <summary>Tips paid out on this check.</summary>
+    public decimal CardTips
+    {
+        get => PayRunModalsViewModel.Parse(CardTipsText);
+        set => CardTipsText = value.ToString(CultureInfo.CurrentCulture);
+    }
+
+    /// <summary>Tips the employee already has in hand.</summary>
+    public decimal CashTips
+    {
+        get => PayRunModalsViewModel.Parse(CashTipsText);
+        set => CashTipsText = value.ToString(CultureInfo.CurrentCulture);
+    }
+
+    [ObservableProperty]
     private string _rateNote = string.Empty;
 
     /// <summary>
@@ -981,6 +1448,10 @@ public partial class PayRunAmountRow : ObservableObject
     /// </summary>
     [ObservableProperty]
     private string _unitLabel = string.Empty;
+
+    /// <summary>The currency sign in front of a salaried employee's pay box, the money counterpart of "hrs".</summary>
+    [ObservableProperty]
+    private string _moneySign = string.Empty;
 
     [ObservableProperty]
     private string _hours = string.Empty;
@@ -1009,6 +1480,10 @@ public partial class PayRunAmountRow : ObservableObject
     private bool _includeMileage = true;
 
     partial void OnHoursChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
+    partial void OnOvertimeHoursChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
+    partial void OnSickHoursChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
+    partial void OnCardTipsTextChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
+    partial void OnCashTipsTextChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnBasePayChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnBonusChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
     partial void OnVacationPayChanged(string value) => Changed?.Invoke(this, EventArgs.Empty);
@@ -1063,6 +1538,20 @@ public partial class PayRunReviewRow : ObservableObject
     [ObservableProperty]
     private bool _isExpanded;
 
+    [ObservableProperty]
+    private bool _isUnitedStates;
+
+    /// <summary>The US deductions and employee taxes, listed in the order the stub shows them.</summary>
+    public ObservableCollection<PayRunReviewLine> UsLines { get; } = [];
+
+    /// <summary>What was cut from the usual deductions or extra withholding so take-home pay isn't below zero.</summary>
+    public ObservableCollection<string> Notes { get; } = [];
+
+    public bool HasNotes => Notes.Count > 0;
+
     [RelayCommand]
     private void ToggleExpanded() => IsExpanded = !IsExpanded;
 }
+
+/// <summary>One named amount in a US review row.</summary>
+public record PayRunReviewLine(string Name, string Amount);

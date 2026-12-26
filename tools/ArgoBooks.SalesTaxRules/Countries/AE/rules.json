@@ -1,0 +1,72 @@
+{
+  "formatVersion": 1,
+  "country": "AE",
+  "name": "United Arab Emirates",
+  "revision": 3,
+  "currency": "AED",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "ae-fta",
+      "invoiceTitle": "Tax Invoice",
+      "homeCurrencyTax": { "rateDay": "taxPoint" },
+      "name": "Federal Tax Authority",
+      "currency": "AED",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Monthly", "rule": "daysAfterEnd", "months": 0, "days": 28 },
+        { "frequency": "Quarterly", "rule": "daysAfterEnd", "months": 0, "days": 28 }
+      ],
+      "filingMethods": [ "regular" ],
+      "numberFormats": [ { "format": "TRN: {number}" } ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "ae-vat",
+      "name": "VAT",
+      "agencyId": "ae-fta",
+      "rates": [ { "from": "2018-01-01", "percent": 5 } ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "ae-vat" } ], "isDefault": true },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt-residential-rent", "name": "Exempt residential property", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false },
+    { "id": "exempt-land", "name": "Exempt bare land", "treatment": "Exempt", "productKind": "land", "forPurchases": false },
+    { "id": "exempt-financial-services", "name": "Exempt financial services", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false },
+    { "id": "entertainment", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ae-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "vehicles", "name": "VAT {rate} (vehicles available for personal use, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "ae-vat", "claimableShare": 0 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "zero-healthcare", "name": "Zero-rated (preventive and basic healthcare)", "treatment": "ZeroRated", "productKind": "healthcare" },
+    { "id": "reverse-charge", "name": "Reverse charge {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "ae-vat" } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "importedServicesCode": "reverse-charge"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true }
+  ],
+  "thresholds": [
+    { "agencyId": "ae-fta", "amount": 375000, "currency": "AED", "basis": "previous12Months", "text": "The UAE asks businesses to register for VAT once taxable sales pass AED 375,000 in the last 12 months or are expected to in the next 30 days." }
+  ],
+  "sources": [
+    { "title": "Federal Decree-Law No. 8 of 2017 on Value Added Tax and its amendments", "edition": "2025 publication, with Decree-Laws 18 of 2022 and 16 of 2024", "url": "https://tax.gov.ae/Datafolder/Files/Legislation/2025/Federal-Decree-Law-No-8-of-2017-and-amendments.pdf", "file": "AE/vat-decree-law-2025.pdf" },
+    { "title": "Cabinet Decision No. 52 of 2017 (Executive Regulation) and its amendments", "edition": "Includes Cabinet Decision No. 149 of 2026, 09 2026", "url": "https://tax.gov.ae/datafolder/Files/Legislation/2026/Law-No-8-of-2017-and-its-amendments--09-2026.pdf", "file": "AE/vat-executive-regulation-2026.pdf" },
+    { "title": "VAT Public Clarification VATP046: Amendments to the VAT Decree-Law (Decree-Laws 16 of 2024 and 16 of 2025)", "edition": "09 2026", "url": "https://tax.gov.ae/Datafolder/Files/Guides/VAT/PublicClarifications/VATP046%20-%20Amendments%20to%20VAT%20Decree-Law%20-%2009%202026.pdf", "file": "AE/VATP046-amendments-2026.pdf" },
+    { "title": "FTA VAT registration threshold factsheet", "edition": "2023", "url": "https://tax.gov.ae/Datafolder/Files/Pdf/2023/Knowledge%20Center%20Page/vat1-vat-registration-threshold-en.pdf", "file": "AE/vat-registration-threshold.pdf" }
+  ]
+}

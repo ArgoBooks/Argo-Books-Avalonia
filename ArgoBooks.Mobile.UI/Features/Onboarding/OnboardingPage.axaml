@@ -1,0 +1,76 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="https://argorobots.com/mobile"
+             xmlns:ob="using:ArgoBooks.Mobile.UI.Features.Onboarding"
+             x:Class="ArgoBooks.Mobile.UI.Features.Onboarding.OnboardingPage"
+             x:DataType="ob:OnboardingViewModel"
+             Background="{DynamicResource PageBackgroundBrush}">
+  <UserControl.Styles>
+    <Style Selector="Border.dot">
+      <Setter Property="Width" Value="8" />
+      <Setter Property="Height" Value="8" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Background" Value="{DynamicResource BorderStrongBrush}" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Width" Duration="0:0:0.2" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border.dot.current">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <m:SafeAreaDecorator Edges="All">
+    <Grid RowDefinitions="Auto,*,Auto,Auto,Auto">
+      <Grid ColumnDefinitions="*,Auto" Height="56" Margin="16,0,8,0">
+        <m:Wordmark Height="24" HorizontalAlignment="Left" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Theme="{StaticResource TextButton}" Content="Skip" Command="{Binding SkipCommand}"
+                VerticalAlignment="Center" IsVisible="{Binding !IsLast}" />
+      </Grid>
+
+      <Carousel Grid.Row="1" Name="Slides" ItemsSource="{Binding Slides}" SelectedIndex="{Binding Index, Mode=TwoWay}"
+                IsSwipeEnabled="True">
+        <Carousel.PageTransition>
+          <PageSlide Duration="0:0:0.25" Orientation="Horizontal" />
+        </Carousel.PageTransition>
+        <Carousel.ItemTemplate>
+          <DataTemplate x:DataType="ob:OnboardingSlide">
+            <StackPanel VerticalAlignment="Center" Margin="32,0" Spacing="16">
+              <Border Width="160" Height="160" CornerRadius="48" HorizontalAlignment="Center" Margin="0,0,0,24"
+                      Background="{DynamicResource PrimarySoftBrush}">
+                <Panel>
+                  <m:BooksMark Width="104" Height="104" IsVisible="{Binding IsBooks}" />
+                  <PathIcon Data="{Binding Icon}" Width="72" Height="72" Foreground="{DynamicResource PrimaryTextBrush}"
+                            IsVisible="{Binding !IsBooks}" />
+                </Panel>
+              </Border>
+              <TextBlock Classes="title1" Text="{Binding Title}" TextAlignment="Center" TextWrapping="Wrap" />
+              <TextBlock Classes="body secondary" Text="{Binding Body}" TextAlignment="Center" TextWrapping="Wrap" />
+            </StackPanel>
+          </DataTemplate>
+        </Carousel.ItemTemplate>
+      </Carousel>
+
+      <ItemsControl Grid.Row="2" ItemsSource="{Binding Dots}" HorizontalAlignment="Center" Margin="0,16,0,24">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="8" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:Boolean">
+            <Border Classes="dot" Classes.current="{Binding}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <Button Grid.Row="3" Theme="{StaticResource PrimaryButton}" Content="{Binding NextText}" Command="{Binding NextCommand}"
+              HorizontalAlignment="Stretch" Margin="16,0,16,4" />
+      <Button Grid.Row="4" Theme="{StaticResource TextButton}" Content="{Binding ExploreText}" Command="{Binding ExploreCommand}"
+              HorizontalAlignment="Stretch" Margin="16,0,16,12" />
+    </Grid>
+  </m:SafeAreaDecorator>
+</UserControl>

@@ -1,0 +1,400 @@
+{
+  "sources": [
+    {
+      "title": "DOR Statewide Transit Tax",
+      "edition": "2026",
+      "url": "https://www.oregon.gov/DOR/programs/businesses/Pages/Statewide-Transit-Tax.aspx"
+    },
+    {
+      "title": "2026 Combined Payroll Tax Report 150-211-155",
+      "edition": "2026",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/combined-payroll_211-155-2_2026.pdf"
+    },
+    {
+      "title": "Portland Revenue: personal income tax withholding for employers",
+      "edition": "2026",
+      "url": "https://www.portland.gov/revenue/withholding"
+    },
+    {
+      "title": "Portland Revenue: personal tax rates and thresholds",
+      "edition": "2026",
+      "url": "https://www.portland.gov/revenue/personal-tax"
+    },
+    {
+      "title": "Metro SHS taxes FAQ",
+      "edition": "2026",
+      "url": "https://www.oregonmetro.gov/what-metro-does/housing-and-homelessness/supportive-housing-services/pay-my-shs-taxes/shs-taxes-faq"
+    },
+    {
+      "title": "Multnomah County Preschool for All tax FAQ",
+      "edition": "Revised 10/06/2025",
+      "url": "https://multco.us/file/preschool_for_all_faq/download"
+    },
+    {
+      "title": "Letter to Multnomah County employers about PFA tax",
+      "edition": "undated",
+      "url": "https://multco.us/file/letter_to_employer_about_pfa_tax/download"
+    },
+    {
+      "title": "TriMet payroll and self-employment tax information",
+      "edition": "Updated February 2026",
+      "url": "https://trimet.org/taxinfo/"
+    },
+    {
+      "title": "Oregon DOR TriMet and Lane Transit payroll taxes 150-211-503",
+      "edition": "Rev. 11-18-25",
+      "url": "https://www.oregon.gov/dor/forms/formspubs/transit-payroll-taxes_211-503.pdf"
+    }
+  ],
+  "areas": [
+    {
+      "id": "OR-STT",
+      "state": "OR",
+      "name": "Oregon Statewide Transit Tax",
+      "kind": "statewide",
+      "family": "or-statewide-transit",
+      "residentRate": 0.001,
+      "nonresidentRate": 0.001,
+      "flatAmount": null,
+      "flatPer": null,
+      "threshold": null,
+      "collectorId": "OR-DOR",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null
+    },
+    {
+      "id": "OR-METRO",
+      "state": "OR",
+      "name": "Metro Supportive Housing Services tax",
+      "kind": "district",
+      "family": "or-metro-shs",
+      "residentRate": 0.01,
+      "nonresidentRate": 0.01,
+      "flatAmount": null,
+      "flatPer": null,
+      "threshold": 200000,
+      "collectorId": "OR-PORTLAND",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null
+    },
+    {
+      "id": "OR-MULT",
+      "state": "OR",
+      "name": "Multnomah County Preschool for All tax",
+      "kind": "county",
+      "family": "or-multnomah-pfa",
+      "residentRate": 0.015,
+      "nonresidentRate": 0.015,
+      "flatAmount": null,
+      "flatPer": null,
+      "threshold": 200000,
+      "collectorId": "OR-PORTLAND",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null,
+      "parameters": {
+        "upperThreshold": 400000,
+        "upperRate": 0.03
+      }
+    },
+    {
+      "id": "OR-TRIMET",
+      "state": "OR",
+      "name": "TriMet transit payroll tax",
+      "kind": "district",
+      "family": "or-district-transit",
+      "residentRate": 0,
+      "nonresidentRate": 0,
+      "flatAmount": null,
+      "flatPer": null,
+      "threshold": null,
+      "collectorId": "OR-DOR-DISTRICT",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null,
+      "parameters": {
+        "employerRate": 0.008237
+      }
+    },
+    {
+      "id": "OR-LTD",
+      "state": "OR",
+      "name": "Lane Transit District payroll tax",
+      "kind": "district",
+      "family": "or-district-transit",
+      "residentRate": 0,
+      "nonresidentRate": 0,
+      "flatAmount": null,
+      "flatPer": null,
+      "threshold": null,
+      "collectorId": "OR-DOR-DISTRICT",
+      "effectiveFrom": null,
+      "retired": false,
+      "replacedBy": null,
+      "parameters": {
+        "employerRate": 0.008
+      }
+    }
+  ],
+  "collectors": [
+    {
+      "id": "OR-DOR",
+      "name": "Oregon Department of Revenue",
+      "deposits": [
+        {
+          "frequency": "Quarterly",
+          "due": {
+            "rule": "lastDayOfMonthAfterQuarter",
+            "day": null,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        },
+        {
+          "frequency": "Monthly",
+          "due": {
+            "rule": "dayOfNextMonth",
+            "day": 15,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        },
+        {
+          "frequency": "Semiweekly",
+          "due": {
+            "rule": "semiweeklyFederal",
+            "day": null,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "OR-PORTLAND",
+      "name": "City of Portland Revenue Division",
+      "deposits": [
+        {
+          "frequency": "Quarterly",
+          "due": {
+            "rule": "lastDayOfMonthAfterQuarter",
+            "day": null,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        },
+        {
+          "frequency": "Monthly",
+          "due": {
+            "rule": "dayOfNextMonth",
+            "day": 15,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        },
+        {
+          "frequency": "Semiweekly",
+          "due": {
+            "rule": "semiweeklyFederal",
+            "day": null,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "OR-DOR-DISTRICT",
+      "name": "Oregon Department of Revenue (TriMet and Lane Transit taxes)",
+      "deposits": [
+        {
+          "frequency": "Quarterly",
+          "due": {
+            "rule": "lastDayOfMonthAfterQuarter",
+            "day": null,
+            "month": null,
+            "days": null,
+            "quarterEndWithReturn": false
+          }
+        }
+      ]
+    }
+  ],
+  "zips": {
+    "97009": [
+      "OR-MULT"
+    ],
+    "97014": [
+      "OR-MULT"
+    ],
+    "97019": [
+      "OR-MULT"
+    ],
+    "97024": [
+      "OR-MULT"
+    ],
+    "97030": [
+      "OR-MULT"
+    ],
+    "97034": [
+      "OR-MULT"
+    ],
+    "97035": [
+      "OR-MULT"
+    ],
+    "97056": [
+      "OR-MULT"
+    ],
+    "97060": [
+      "OR-MULT"
+    ],
+    "97080": [
+      "OR-MULT"
+    ],
+    "97124": [
+      "OR-MULT"
+    ],
+    "97133": [
+      "OR-MULT"
+    ],
+    "97201": [
+      "OR-MULT"
+    ],
+    "97202": [
+      "OR-MULT"
+    ],
+    "97203": [
+      "OR-MULT"
+    ],
+    "97204": [
+      "OR-MULT"
+    ],
+    "97205": [
+      "OR-MULT"
+    ],
+    "97206": [
+      "OR-MULT"
+    ],
+    "97208": [
+      "OR-MULT"
+    ],
+    "97209": [
+      "OR-MULT"
+    ],
+    "97210": [
+      "OR-MULT"
+    ],
+    "97211": [
+      "OR-MULT"
+    ],
+    "97212": [
+      "OR-MULT"
+    ],
+    "97213": [
+      "OR-MULT"
+    ],
+    "97214": [
+      "OR-MULT"
+    ],
+    "97215": [
+      "OR-MULT"
+    ],
+    "97216": [
+      "OR-MULT"
+    ],
+    "97217": [
+      "OR-MULT"
+    ],
+    "97218": [
+      "OR-MULT"
+    ],
+    "97219": [
+      "OR-MULT"
+    ],
+    "97220": [
+      "OR-MULT"
+    ],
+    "97221": [
+      "OR-MULT"
+    ],
+    "97227": [
+      "OR-MULT"
+    ],
+    "97229": [
+      "OR-MULT"
+    ],
+    "97230": [
+      "OR-MULT"
+    ],
+    "97231": [
+      "OR-MULT"
+    ],
+    "97232": [
+      "OR-MULT"
+    ],
+    "97233": [
+      "OR-MULT"
+    ],
+    "97236": [
+      "OR-MULT"
+    ],
+    "97239": [
+      "OR-MULT"
+    ],
+    "97258": [
+      "OR-MULT"
+    ],
+    "97266": [
+      "OR-MULT"
+    ]
+  },
+  "census": {
+    "county:41051": [
+      "OR-MULT"
+    ]
+  },
+  "zipMajority": {
+    "97019": ["OR-MULT"],
+    "97024": ["OR-MULT"],
+    "97030": ["OR-MULT"],
+    "97060": ["OR-MULT"],
+    "97080": ["OR-MULT"],
+    "97201": ["OR-MULT"],
+    "97202": ["OR-MULT"],
+    "97203": ["OR-MULT"],
+    "97204": ["OR-MULT"],
+    "97205": ["OR-MULT"],
+    "97206": ["OR-MULT"],
+    "97208": ["OR-MULT"],
+    "97209": ["OR-MULT"],
+    "97210": ["OR-MULT"],
+    "97211": ["OR-MULT"],
+    "97212": ["OR-MULT"],
+    "97213": ["OR-MULT"],
+    "97214": ["OR-MULT"],
+    "97215": ["OR-MULT"],
+    "97216": ["OR-MULT"],
+    "97217": ["OR-MULT"],
+    "97218": ["OR-MULT"],
+    "97219": ["OR-MULT"],
+    "97220": ["OR-MULT"],
+    "97221": ["OR-MULT"],
+    "97227": ["OR-MULT"],
+    "97230": ["OR-MULT"],
+    "97231": ["OR-MULT"],
+    "97232": ["OR-MULT"],
+    "97233": ["OR-MULT"],
+    "97236": ["OR-MULT"],
+    "97239": ["OR-MULT"],
+    "97258": ["OR-MULT"],
+    "97266": ["OR-MULT"]
+  }
+}

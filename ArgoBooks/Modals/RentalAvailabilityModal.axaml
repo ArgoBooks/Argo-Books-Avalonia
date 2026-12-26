@@ -132,7 +132,7 @@
                                             IsVisible="{Binding HasNextAvailable}">
                                         <StackPanel Spacing="4">
                                             <TextBlock Text="{loc:Loc 'NEXT AVAILABLE'}"
-                                                       FontSize="11"
+                                                       FontSize="12"
                                                        FontWeight="Bold"
                                                        Foreground="{DynamicResource SuccessTextBrush}"
                                                        />
@@ -156,7 +156,7 @@
                                             IsVisible="{Binding !HasNextAvailable}">
                                         <StackPanel Spacing="4">
                                             <TextBlock Text="{loc:Loc 'NOT AVAILABLE'}"
-                                                       FontSize="11"
+                                                       FontSize="12"
                                                        FontWeight="Bold"
                                                        Foreground="{DynamicResource ErrorBrush}"
                                                        />
@@ -264,7 +264,7 @@
                                             Content="{loc:Loc 'Today'}"
                                             HorizontalContentAlignment="Center"
                                             VerticalContentAlignment="Center"
-                                            FontSize="11" />
+                                            FontSize="12" />
                                     <Button Classes="icon-button"
                                             Command="{Binding NextMonthCommand}"
                                             Width="30" Height="30"
@@ -277,13 +277,13 @@
 
                             <!-- Day-of-week headers -->
                             <UniformGrid Grid.Row="1" Columns="7" Margin="0,0,0,4">
-                                <TextBlock Text="{loc:Loc 'Sun'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Padding="0,6" />
-                                <TextBlock Text="{loc:Loc 'Mon'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Padding="0,6" />
-                                <TextBlock Text="{loc:Loc 'Tue'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Padding="0,6" />
-                                <TextBlock Text="{loc:Loc 'Wed'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Padding="0,6" />
-                                <TextBlock Text="{loc:Loc 'Thu'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Padding="0,6" />
-                                <TextBlock Text="{loc:Loc 'Fri'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Padding="0,6" />
-                                <TextBlock Text="{loc:Loc 'Sat'}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Padding="0,6" />
+                                <TextBlock Text="{loc:Loc 'Sun'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Padding="0,6" />
+                                <TextBlock Text="{loc:Loc 'Mon'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Padding="0,6" />
+                                <TextBlock Text="{loc:Loc 'Tue'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Padding="0,6" />
+                                <TextBlock Text="{loc:Loc 'Wed'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Padding="0,6" />
+                                <TextBlock Text="{loc:Loc 'Thu'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Padding="0,6" />
+                                <TextBlock Text="{loc:Loc 'Fri'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Padding="0,6" />
+                                <TextBlock Text="{loc:Loc 'Sat'}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextTertiaryBrush}" HorizontalAlignment="Center" Padding="0,6" />
                             </UniformGrid>
 
                             <!-- Day grid -->
@@ -307,12 +307,12 @@
                                                 <Grid RowDefinitions="Auto,Auto,*">
                                                     <TextBlock Grid.Row="0"
                                                                Text="{Binding DayNumber}"
-                                                               FontSize="11"
+                                                               FontSize="12"
                                                                FontWeight="SemiBold"
                                                                Foreground="{Binding State, Converter={x:Static converters:StatusConverters.AvailabilityDayForeground}}" />
                                                     <TextBlock Grid.Row="1"
                                                                Text="{Binding FreeLabel}"
-                                                               FontSize="11"
+                                                               FontSize="12"
                                                                FontWeight="SemiBold"
                                                                Margin="0,4,0,0"
                                                                IsVisible="{Binding ShowFreeLabel}"
@@ -325,7 +325,7 @@
                                                             Background="{DynamicResource PrimaryBrush}"
                                                             IsVisible="{Binding HasEvent}">
                                                         <TextBlock Text="{Binding EventLabel}"
-                                                                   FontSize="11"
+                                                                   FontSize="12"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    Foreground="White" />
                                                     </Border>
@@ -355,7 +355,7 @@
                                         BorderBrush="{DynamicResource SuccessBrush}"
                                         BorderThickness="1" />
                                 <TextBlock Text="{Binding MeetsNeedLegendText}"
-                                           FontSize="11"
+                                           FontSize="12"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -364,7 +364,7 @@
                                         BorderBrush="{DynamicResource WarningBrush}"
                                         BorderThickness="1" />
                                 <TextBlock Text="{loc:Loc 'Partially booked'}"
-                                           FontSize="11"
+                                           FontSize="12"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -373,7 +373,7 @@
                                         BorderBrush="{DynamicResource ErrorBrush}"
                                         BorderThickness="1" />
                                 <TextBlock Text="{loc:Loc 'Fully booked'}"
-                                           FontSize="11"
+                                           FontSize="12"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -382,7 +382,7 @@
                                         BorderBrush="{DynamicResource PrimaryBrush}"
                                         BorderThickness="2" />
                                 <TextBlock Text="{loc:Loc 'Today'}"
-                                           FontSize="11"
+                                           FontSize="12"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
                         </StackPanel>

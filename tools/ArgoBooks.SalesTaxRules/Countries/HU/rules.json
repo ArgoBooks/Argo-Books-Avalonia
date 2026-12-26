@@ -1,0 +1,94 @@
+{
+  "formatVersion": 1,
+  "country": "HU",
+  "name": "Hungary",
+  "memberOf": "EU",
+  "revision": 4,
+  "currency": "HUF",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-12-21",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "hu-nav",
+      "homeCurrencyTax": { "rateDay": "taxPoint" },
+      "name": "National Tax and Customs Administration (NAV)",
+      "currency": "HUF",
+      "frequencies": [ "Monthly", "Quarterly", "Yearly" ],
+      "defaultFrequency": "Quarterly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 20 },
+        { "frequency": "Yearly", "rule": "dayOfMonth", "months": 2, "day": 25 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "hu-vat-27", "name": "VAT", "agencyId": "hu-nav", "rates": [ { "from": "2017-01-01", "percent": 27 } ], "aliases": [ "ÁFA" ] },
+    { "id": "hu-vat-18", "name": "VAT", "agencyId": "hu-nav", "rates": [ { "from": "2017-01-01", "percent": 18 } ], "aliases": [ "ÁFA" ] },
+    { "id": "hu-vat-5", "name": "VAT", "agencyId": "hu-nav", "rates": [ { "from": "2017-01-01", "percent": 5 } ], "aliases": [ "ÁFA" ] },
+    { "id": "hu-vat-rx-medicine", "name": "VAT", "agencyId": "hu-nav", "rates": [ { "from": "2017-01-01", "percent": 5 }, { "from": "2026-09-01", "percent": 0 } ], "aliases": [ "ÁFA" ] }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "hu-vat-27" } ], "isDefault": true },
+    { "id": "reduced-18", "name": "VAT {rate} (reduced, dairy and bakery)", "treatment": "Reduced", "parts": [ { "partId": "hu-vat-18" } ] },
+    { "id": "reduced-5", "name": "VAT {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "hu-vat-5" } ] },
+    { "id": "restaurant", "name": "VAT {rate} (restaurant meals)", "treatment": "Reduced", "parts": [ { "partId": "hu-vat-5" } ], "productKind": "restaurantMeals" },
+    { "id": "accommodation", "name": "VAT {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "hu-vat-5" } ], "productKind": "accommodation" },
+    { "id": "books", "name": "VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "hu-vat-5" } ], "productKind": "books" },
+    { "id": "medicine", "name": "VAT {rate} (medicines)", "treatment": "Reduced", "parts": [ { "partId": "hu-vat-5" } ], "productKind": "medicine" },
+    { "id": "rx-medicine", "name": "VAT {rate} (prescription-only medicines)", "treatment": "Reduced", "parts": [ { "partId": "hu-vat-rx-medicine" } ] },
+    { "id": "newspapers", "name": "Zero-rated daily newspapers", "treatment": "ZeroRated", "productKind": "newspapers" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "invoiceNote": "Adómentes" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "invoiceNote": "Adómentes, Áfa tv. 86. § (1) b)–g)" },
+    { "id": "exempt-insurance", "name": "Exempt (insurance)", "treatment": "Exempt", "productKind": "insurance", "invoiceNote": "Adómentes, Áfa tv. 86. § (1) a)" },
+    { "id": "exempt-education", "name": "Exempt (education)", "treatment": "Exempt", "productKind": "education", "invoiceNote": "Adómentes, Áfa tv. 85. § (1) i)–j)" },
+    { "id": "exempt-healthcare", "name": "Exempt (healthcare)", "treatment": "Exempt", "productKind": "healthcare", "invoiceNote": "Adómentes, Áfa tv. 85. § (1) b), c), e)" },
+    { "id": "exempt-rent", "name": "Exempt (rent of property)", "treatment": "Exempt", "productKind": "residentialRent", "invoiceNote": "Adómentes, Áfa tv. 86. § (1) l)" },
+    { "id": "exempt-land", "name": "Exempt (land and used buildings)", "treatment": "Exempt", "productKind": "land", "invoiceNote": "Adómentes, Áfa tv. 86. § (1) j)–k)" },
+    { "id": "small-business", "name": "Small-business exempt (alanyi adómentes)", "treatment": "Exempt", "forPurchases": false, "invoiceNote": "Alanyi adómentes (Áfa tv. 187. §)" },
+    { "id": "export", "name": "Zero-rated export outside the EU", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Adómentes termékexport (Áfa tv. 98. §)" },
+    { "id": "eu-supply", "name": "Zero-rated supply of goods to an EU business", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Adómentes Közösségen belüli termékértékesítés (Áfa tv. 89. §)" },
+    { "id": "services-abroad", "name": "Services to a business abroad (reverse charge)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Fordított adózás" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge VAT {rate} (services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "hu-vat-27" } ], "forSales": false },
+    { "id": "domestic-reverse-charge-sale", "name": "Domestic reverse charge (construction, scrap and similar)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Fordított adózás" },
+    { "id": "domestic-reverse-charge-purchase", "name": "Domestic reverse charge VAT {rate} (construction, scrap and similar)", "treatment": "ReverseCharge", "parts": [ { "partId": "hu-vat-27" } ], "forSales": false },
+    { "id": "meals-5", "name": "VAT {rate} (restaurant meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "hu-vat-5", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "hu-vat-27", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "fuel", "name": "VAT {rate} (car fuel, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "hu-vat-27", "claimableShare": 0 } ], "purchaseKind": "fuel", "forSales": false },
+    { "id": "vehicle-running", "name": "VAT {rate} (car running costs, 50% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "hu-vat-27", "claimableShare": 0.5 } ], "purchaseKind": "vehicles", "forSales": false },
+    { "id": "phone", "name": "VAT {rate} (phone, 70% claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "hu-vat-27", "claimableShare": 0.7 } ], "purchaseKind": "phone", "forSales": false },
+    { "id": "car-purchase", "name": "VAT {rate} (passenger car, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "hu-vat-27", "claimableShare": 0 } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exceptions": [ { "productKind": "digitalServices", "place": "customer" } ],
+    "businessGoodsInBlocCode": "eu-supply",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "services-abroad",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": true, "cashBasisNote": "pénzforgalmi elszámolás" }
+  ],
+  "thresholds": [
+    { "agencyId": "hu-nav", "amount": 22000000, "currency": "HUF", "basis": "calendarYear", "text": "A seller in Hungary can stay VAT exempt (alanyi adómentes) while yearly sales stay at or below HUF 22,000,000 for 2027, and charges VAT above it." }
+  ],
+  "sources": [
+    { "title": "Áfa tv. (2007. évi CXXVII. törvény az általános forgalmi adóról)", "edition": "In force 2026-12-01 to 2026-12-31", "url": "https://net.jogtar.hu/jogszabaly?docid=a0700127.tv", "file": "HU/afa-tv-jogtar.txt" },
+    { "title": "Áfa tv., next version", "edition": "In force 2027-01-01 to 2027-06-30", "url": "https://net.jogtar.hu/jogszabaly?docid=a0700127.tv&timeshift=20270101", "file": "HU/afa-tv-jogtar-2027.txt" },
+    { "title": "Áfa tv. as in force 2026-09-01 (prescription-only medicines at 0%)", "edition": "In force 2026-09-01 to 2026-09-14", "url": "https://net.jogtar.hu/jogszabaly?docid=a0700127.tv&timeshift=20260901", "file": "HU/afa-tv-jogtar-20260901.txt" },
+    { "title": "Áfa tv. as in force 2017-01-01 (27%, 18% and 5% rates)", "edition": "In force 2017-01-01 to 2017-06-19", "url": "https://net.jogtar.hu/jogszabaly?docid=a0700127.tv&timeshift=20170101", "file": "HU/afa-tv-jogtar-20170101.txt" },
+    { "title": "Art. (2017. évi CL. törvény az adózás rendjéről), 2. és 3. melléklet", "edition": "In force 2026-12-01 to 2026-12-30", "url": "https://net.jogtar.hu/jogszabaly?docid=a1700150.tv", "file": "HU/art-jogtar.txt" },
+    { "title": "Fgytv. (1997. évi CLV. törvény a fogyasztóvédelemről), 14. §", "edition": "In force from 2026-10-01", "url": "https://net.jogtar.hu/jogszabaly?docid=99700155.tv", "file": "HU/fgytv-jogtar.txt" },
+    { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 132, 135, 138, 146 and 226(11) (exemptions and the reference an invoice gives)", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" }
+  ]
+}

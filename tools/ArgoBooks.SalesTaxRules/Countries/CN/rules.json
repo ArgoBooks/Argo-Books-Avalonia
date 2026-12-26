@@ -1,0 +1,170 @@
+{
+  "formatVersion": 2,
+  "country": "CN",
+  "name": "China",
+  "revision": 2,
+  "currency": "CNY",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-01-15",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "cn-sta",
+      "name": "State Taxation Administration",
+      "currency": "CNY",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 15 },
+        { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 15 }
+      ],
+      "filingMethods": [ "regular", "small-scale" ],
+      "weekend": "after",
+      "dueDateMoves": [
+        { "from": "2026-01-15", "to": "2026-01-20" },
+        { "from": "2026-02-15", "to": "2026-02-24" },
+        { "from": "2026-03-15", "to": "2026-03-16" },
+        { "from": "2026-04-15", "to": "2026-04-20" },
+        { "from": "2026-05-15", "to": "2026-05-22" },
+        { "from": "2026-08-15", "to": "2026-08-17" },
+        { "from": "2026-10-15", "to": "2026-10-26" },
+        { "from": "2026-11-15", "to": "2026-11-16" }
+      ],
+      "surcharges": [
+        {
+          "id": "cn-umct",
+          "name": "Urban maintenance and construction tax",
+          "rates": [
+            { "option": "city", "name": "City district (construction tax 7%)", "from": "2021-09-01", "percent": 7 },
+            { "option": "county", "name": "County seat or town (construction tax 5%)", "from": "2021-09-01", "percent": 5 },
+            { "option": "other", "name": "Elsewhere (construction tax 1%)", "from": "2021-09-01", "percent": 1 }
+          ],
+          "reliefs": [ { "from": "2023-01-01", "to": "2027-12-31", "share": 0.5, "filingMethods": [ "small-scale" ], "businessTypes": [ "Sole Proprietorship" ] } ]
+        },
+        {
+          "id": "cn-education",
+          "name": "Education surcharge",
+          "rates": [ { "from": "2021-09-01", "percent": 3 } ],
+          "reliefs": [ { "from": "2023-01-01", "to": "2027-12-31", "share": 0.5, "filingMethods": [ "small-scale" ], "businessTypes": [ "Sole Proprietorship" ] } ]
+        },
+        {
+          "id": "cn-local-education",
+          "name": "Local education surcharge",
+          "rates": [ { "from": "2021-09-01", "percent": 2 } ],
+          "reliefs": [ { "from": "2023-01-01", "to": "2027-12-31", "share": 0.5, "filingMethods": [ "small-scale" ], "businessTypes": [ "Sole Proprietorship" ] } ]
+        }
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "cn-vat-13",
+      "name": "VAT",
+      "agencyId": "cn-sta",
+      "rates": [ { "from": "2019-04-01", "percent": 13 } ],
+      "aliases": [ "增值税" ]
+    },
+    {
+      "id": "cn-vat-9",
+      "name": "VAT",
+      "agencyId": "cn-sta",
+      "rates": [ { "from": "2019-04-01", "percent": 9 } ],
+      "aliases": [ "增值税" ]
+    },
+    {
+      "id": "cn-vat-6",
+      "name": "VAT",
+      "agencyId": "cn-sta",
+      "rates": [ { "from": "2016-05-01", "percent": 6 } ],
+      "aliases": [ "增值税" ]
+    },
+    {
+      "id": "cn-vat-small",
+      "name": "VAT (small-scale)",
+      "agencyId": "cn-sta",
+      "rates": [
+        { "from": "2023-01-01", "percent": 1 },
+        { "from": "2028-01-01", "percent": 3 }
+      ],
+      "aliases": [ "增值税" ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "vat-13", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "cn-vat-13" } ], "isDefault": true },
+    { "id": "vat-9", "name": "VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "cn-vat-9" } ] },
+    { "id": "vat-6", "name": "VAT {rate}", "treatment": "Reduced", "parts": [ { "partId": "cn-vat-6" } ] },
+    { "id": "groceries-9", "name": "VAT {rate} (farm produce, edible oil and salt)", "treatment": "Reduced", "parts": [ { "partId": "cn-vat-9" } ], "productKind": "groceries" },
+    { "id": "books-9", "name": "VAT {rate} (books and magazines)", "treatment": "Reduced", "parts": [ { "partId": "cn-vat-9" } ], "productKind": "books" },
+    { "id": "newspapers-9", "name": "VAT {rate} (newspapers)", "treatment": "Reduced", "parts": [ { "partId": "cn-vat-9" } ], "productKind": "newspapers" },
+    { "id": "transport-9", "name": "VAT {rate} (transport)", "treatment": "Reduced", "parts": [ { "partId": "cn-vat-9" } ], "productKind": "passengerTransport" },
+    { "id": "property-9", "name": "VAT {rate} (property and land use rights)", "treatment": "Reduced", "parts": [ { "partId": "cn-vat-9" } ], "productKind": "land" },
+    { "id": "rent-9", "name": "VAT {rate} (property rental)", "treatment": "Reduced", "parts": [ { "partId": "cn-vat-9" } ], "productKind": "residentialRent" },
+    { "id": "catering-6", "name": "VAT {rate} (catering)", "treatment": "Reduced", "parts": [ { "partId": "cn-vat-6" } ], "productKind": "restaurantMeals" },
+    { "id": "accommodation-6", "name": "VAT {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "cn-vat-6" } ], "productKind": "accommodation" },
+    { "id": "financial-6", "name": "VAT {rate} (financial services)", "treatment": "Reduced", "parts": [ { "partId": "cn-vat-6" } ], "productKind": "financialServices" },
+    { "id": "insurance-6", "name": "VAT {rate} (insurance)", "treatment": "Reduced", "parts": [ { "partId": "cn-vat-6" } ], "productKind": "insurance" },
+    { "id": "it-services-6", "name": "VAT {rate} (IT services)", "treatment": "Reduced", "parts": [ { "partId": "cn-vat-6" } ], "productKind": "digitalServices" },
+    { "id": "medical-exempt", "name": "Exempt medical services", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "education-exempt", "name": "Exempt school education", "treatment": "Exempt", "productKind": "education" },
+    { "id": "small-scale", "name": "VAT {rate} (small-scale taxpayer)", "treatment": "Standard", "parts": [ { "partId": "cn-vat-small" } ] },
+    { "id": "small-scale-exempt", "name": "Exempt (small-scale, sales within CN¥100,000 a month or CN¥300,000 a quarter)", "treatment": "Exempt", "forPurchases": false },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "services-abroad-zero", "name": "Zero-rated service abroad", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "services-abroad-exempt", "name": "Exempt service abroad", "treatment": "Exempt", "forPurchases": false },
+    { "id": "meals", "name": "VAT {rate} (catering, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cn-vat-6", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cn-vat-6", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "gifts", "name": "VAT {rate} (business gifts, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cn-vat-13", "claimableShare": 0 } ], "purchaseKind": "gifts", "forSales": false },
+    { "id": "reverse-charge-6", "name": "VAT {rate} withheld on services from abroad", "treatment": "ReverseCharge", "parts": [ { "partId": "cn-vat-6" } ], "forSales": false },
+    { "id": "reverse-charge-9", "name": "VAT {rate} withheld on services from abroad", "treatment": "ReverseCharge", "parts": [ { "partId": "cn-vat-9" } ], "forSales": false },
+    { "id": "reverse-charge-13", "name": "VAT {rate} withheld on services from abroad", "treatment": "ReverseCharge", "parts": [ { "partId": "cn-vat-13" } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "services-abroad-exempt",
+    "importedServicesCode": "reverse-charge-6"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "notOwed",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "General method", "kind": "Regular", "isDefault": true },
+    {
+      "id": "small-scale",
+      "name": "Small-scale taxpayer simplified method",
+      "kind": "PercentOfSales",
+      "base": "taxExcluded",
+      "defaultSalesCode": "small-scale",
+      "rates": [
+        { "option": "general", "name": "Small-scale levy rate", "partId": "cn-vat-small", "from": "2023-01-01", "percent": 1 },
+        { "option": "general", "name": "Small-scale levy rate", "partId": "cn-vat-small", "from": "2028-01-01", "percent": 3 }
+      ]
+    }
+  ],
+  "thresholds": [
+    { "agencyId": "cn-sta", "amount": 5000000, "currency": "CNY", "basis": "previous12Months", "text": "Register as a general VAT taxpayer once taxable sales pass CN¥5,000,000 a year." }
+  ],
+  "sources": [
+    { "title": "Urban Maintenance and Construction Tax Law, articles 2, 4 and 11 (7% city, 5% county or town, 1% elsewhere, on VAT actually paid)", "edition": "In force 2021-09-01, read 2026-12-25", "url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5193055/content.html", "file": "CN/umct-law.html" },
+    { "title": "MOF notice 财综〔2010〕98号 on the local education surcharge (2% of VAT actually paid)", "edition": "2010-11-07, read 2026-12-25", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5194201/content.html", "file": "CN/caizong-2010-98.html" },
+    { "title": "Jiangsu Tax Bureau answer: which documents set construction tax 7%, education surcharge 3% and local education surcharge 2%", "edition": "2021-09-10, read 2026-12-25", "url": "https://jiangsu.chinatax.gov.cn/art/2021/9/10/art_16876_1324.html", "file": "CN/js-surcharge-rates.html" },
+    { "title": "MOF and STA Announcement 2023 No. 12 (construction tax, education surcharge and local education surcharge halved for small-scale taxpayers, small low-profit enterprises and individual businesses, 2023-01-01 to 2027-12-31)", "edition": "2023-08-02, read 2026-12-25", "url": "https://jiangsu.chinatax.gov.cn/art/2023/8/2/art_8349_429588.html", "file": "CN/mof-sta-2023-12.html" },
+    { "title": "Value-Added Tax Law of the People's Republic of China", "edition": "Adopted 2024-12-25, in force 2026-01-01", "url": "https://fgk.chinatax.gov.cn/zcfgk/c100009/c5237365/content.html", "file": "CN/vat-law.html" },
+    { "title": "Implementing Regulations of the VAT Law (State Council Order No. 826)", "edition": "2025-12-25, in force 2026-01-01", "url": "https://fgk.chinatax.gov.cn/zcfgk/c100010/c5246349/content.html", "file": "CN/vat-law-regs.html" },
+    { "title": "MOF and STA Announcement 2026 No. 10 on VAT incentives after the VAT Law", "edition": "2026-01-30, in force 2026-01-01", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5247434/content.html", "file": "CN/mof-sta-2026-10.html" },
+    { "title": "MOF and STA Announcement 2026 No. 11 on VAT and consumption tax for exports", "edition": "2026-01-30, in force 2026-01-01", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5247437/content.html", "file": "CN/mof-sta-2026-11.html" },
+    { "title": "STA Announcement 2026 No. 4 on the threshold and other VAT administration", "edition": "2026-01-30", "url": "https://fgk.chinatax.gov.cn/zcfgk/c100012/c5247426/content.html", "file": "CN/sta-2026-4.html" },
+    { "title": "STA interpretation of Announcement 2026 No. 4", "edition": "2026-01-30", "url": "https://fgk.chinatax.gov.cn/zcfgk/c100015/c5247429/content.html", "file": "CN/sta-2026-4-interpretation.html" },
+    { "title": "Jiangsu Tax Bureau filing guide: VAT small-scale taxpayer returns", "edition": "2025-12-31", "url": "https://jiangsu.chinatax.gov.cn/art/2025/12/31/art_16717_362477.html", "file": "CN/js-small-scale-filing.html" },
+    { "title": "MOF and STA Announcement 2023 No. 19 on small-scale taxpayer VAT relief", "edition": "2023-08-01", "url": "https://www.gov.cn/zhengce/zhengceku/202308/content_6896287.htm", "file": "CN/mof-sta-2023-19.html" },
+    { "title": "STA General Office notice on 2026 filing deadlines (税总办征科函〔2025〕64号: 20 Jan, 24 Feb, 16 Mar, 20 Apr, 22 May, 17 Aug, 26 Oct, 16 Nov; made under article 109 of the Implementing Rules of the Tax Collection and Administration Law, which moves a deadline on a rest day to the next working day; the 2027 notice was not yet published on 2026-12-25)", "edition": "2025-12-10, read 2026-12-25", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102424/c5245729/content.html", "file": "CN/sta-2026-filing-calendar.html" },
+    { "title": "MOF, STA and GAC Announcement 2019 No. 39 on deepening VAT reform", "edition": "2019-03-20, in force 2019-04-01", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5202330/content.html", "file": "CN/mof-sta-gac-2019-39.html" },
+    { "title": "MOF and SAT notice Caishui [2016] No. 36 on the nationwide VAT pilot for services, with attachment 1 Implementation Measures", "edition": "2016-03-23, in force 2016-05-01", "url": "https://fgk.chinatax.gov.cn/zcfgk/c102416/c5203752/content.html", "file": "CN/mof-sat-2016-36.html" }
+  ]
+}

@@ -328,6 +328,10 @@ public class QuebecRates
     [JsonPropertyName("qpip")]
     public QpipRates Qpip { get; set; } = new();
 
+    /// <summary>The health services fund: what a Quebec resident pays on income other than wages, such as business profit, and the employer's contribution on payroll. Null in an edition that doesn't carry it.</summary>
+    [JsonPropertyName("healthServicesFund")]
+    public HealthServicesFundRates? HealthServicesFund { get; set; }
+
     [JsonPropertyName("brackets")]
     public List<TaxBracket> Brackets { get; set; } = [];
 
@@ -398,6 +402,10 @@ public class QpipRates
     [JsonPropertyName("rateEmployer")]
     public decimal RateEmployer { get; set; }
 
+    /// <summary>The premium rate on self-employment income, which is lower than the employee and employer rates together.</summary>
+    [JsonPropertyName("rateSelfEmployed")]
+    public decimal RateSelfEmployed { get; set; }
+
     [JsonPropertyName("maxInsurableEarnings")]
     public decimal MaxInsurableEarnings { get; set; }
 
@@ -406,4 +414,88 @@ public class QpipRates
 
     [JsonPropertyName("maxPremiumEmployer")]
     public decimal MaxPremiumEmployer { get; set; }
+}
+
+/// <summary>
+/// The health services fund. An individual pays on income other than wages in two bands up to a
+/// maximum. An employer pays on its payroll at a rate set by its total payroll (TP-1015.G-V
+/// section 6.1): the lowest rate up to the small payroll limit, the highest from the payroll
+/// threshold, and between them a base plus a rate for each million dollars of total payroll.
+/// </summary>
+public class HealthServicesFundRates
+{
+    [JsonPropertyName("rate")]
+    public decimal Rate { get; set; }
+
+    [JsonPropertyName("threshold")]
+    public decimal Threshold { get; set; }
+
+    [JsonPropertyName("firstMaximum")]
+    public decimal FirstMaximum { get; set; }
+
+    [JsonPropertyName("secondThreshold")]
+    public decimal SecondThreshold { get; set; }
+
+    [JsonPropertyName("maximum")]
+    public decimal Maximum { get; set; }
+
+    [JsonPropertyName("smallPayrollLimit")]
+    public decimal SmallPayrollLimit { get; set; }
+
+    [JsonPropertyName("payrollThreshold")]
+    public decimal PayrollThreshold { get; set; }
+
+    [JsonPropertyName("lowestRate")]
+    public decimal LowestRate { get; set; }
+
+    [JsonPropertyName("highestRate")]
+    public decimal HighestRate { get; set; }
+
+    [JsonPropertyName("baseRate")]
+    public decimal BaseRate { get; set; }
+
+    [JsonPropertyName("ratePerMillion")]
+    public decimal RatePerMillion { get; set; }
+
+    /// <summary>The scale for an employer whose payroll is mostly in the primary or manufacturing sectors.</summary>
+    [JsonPropertyName("lowestRatePrimaryManufacturing")]
+    public decimal LowestRatePrimaryManufacturing { get; set; }
+
+    [JsonPropertyName("baseRatePrimaryManufacturing")]
+    public decimal BaseRatePrimaryManufacturing { get; set; }
+
+    [JsonPropertyName("ratePerMillionPrimaryManufacturing")]
+    public decimal RatePerMillionPrimaryManufacturing { get; set; }
+
+    /// <summary>An individual's contribution on this much income other than wages.</summary>
+    public decimal ContributionOn(decimal income)
+    {
+        decimal first = Math.Min(FirstMaximum, Math.Max(0m, income - Threshold) * Rate);
+        decimal second = Math.Max(0m, income - SecondThreshold) * Rate;
+        return Math.Min(Maximum, first + second);
+    }
+
+    /// <summary>The employer's rate, as a fraction, for this total payroll; 0 in an edition without the employer scale.</summary>
+    public decimal RateFor(decimal totalPayroll, bool primaryOrManufacturing)
+    {
+        if (PayrollThreshold <= 0)
+        {
+            return 0m;
+        }
+
+        if (totalPayroll >= PayrollThreshold)
+        {
+            return HighestRate;
+        }
+
+        if (totalPayroll <= SmallPayrollLimit)
+        {
+            return primaryOrManufacturing ? LowestRatePrimaryManufacturing : LowestRate;
+        }
+
+        decimal millions = totalPayroll / 1_000_000m;
+        return primaryOrManufacturing
+            ? BaseRatePrimaryManufacturing + RatePerMillionPrimaryManufacturing * millions
+            : BaseRate + RatePerMillion * millions;
+    }
 }

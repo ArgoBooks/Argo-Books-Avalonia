@@ -152,7 +152,7 @@ public class InvoiceTemplate : IRecord
     public bool ShowCompanyCountry { get; set; } = true;
 
     /// <summary>
-    /// Whether to show the tax breakdown.
+    /// Whether to show the tax lines: one per tax part on a document with parts, otherwise one for the whole tax.
     /// </summary>
     [JsonPropertyName("showTaxBreakdown")]
     public bool ShowTaxBreakdown { get; set; } = true;

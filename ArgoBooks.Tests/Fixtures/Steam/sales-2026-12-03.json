@@ -1,0 +1,12 @@
+{
+  "response": {
+    "results": [
+      {"partnerid": "10500", "date": "2026/12/03", "line_item_type": "Package", "packageid": 2000, "primary_appid": 1000, "package_sale_type": "Steam", "platform": "Windows", "country_code": "CA", "gross_units_sold": 0, "gross_units_returned": -2, "gross_sales_usd": "0.0000", "gross_returns_usd": "-30.0000", "net_tax_usd": "-2.7273", "net_units_sold": -2, "net_sales_usd": "-27.2727", "additional_revenue_share_tier": 0}
+    ],
+    "max_id": "100",
+    "package_info": [{"packageid": 2000, "package_name": "Maple Quest"}],
+    "app_info": [{"appid": 1000, "app_name": "Maple Quest"}],
+    "game_item_info": [],
+    "partner_info": [{"partnerid": "10500", "partner_name": "Slow Pine Games"}]
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "state": "MI",
+  "name": "Michigan",
+  "hasIncomeTax": true,
+  "implemented": true,
+  "carriedForward": true,
+  "withholdingAgency": { "id": "state:MI", "name": "Michigan Department of Treasury" },
+  "unemploymentAgency": { "id": "sui:MI", "name": "Michigan Unemployment Insurance Agency" },
+  "newHire": { "url": "https://www.mi-newhire.com", "days": 20 },
+  "deposits": [
+    { "frequency": "Monthly", "due": { "rule": "dayOfNextMonth", "day": 20 } },
+    { "frequency": "Quarterly", "due": { "rule": "dayOfMonthAfterQuarter", "day": 20 } },
+    { "frequency": "Annually", "due": { "rule": "annual", "month": 2, "day": 28 } },
+    { "frequency": "Semiweekly", "due": { "rule": "semiweeklyFederal" } }
+  ],
+  "unemployment": {
+    "wageBase": 9000,
+    "newEmployerRate": 0.027,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "dayOfMonthAfterQuarter", "day": 25 }
+  },
+  "programs": [],
+  "reciprocity": ["IL", "IN", "KY", "MN", "OH", "WI"],
+  "residentCredit": false,
+  "deductionTaxability": {
+    "Traditional401k": { "local": false },
+    "SimpleIra": { "local": false }
+  },
+  "withholding": {
+    "rate": 0.0425,
+    "personalExemption": 6100,
+    "supplementalRate": 0.0425
+  },
+  "incomeTax": {
+    "year": 2027,
+    "base": "federalAgi",
+    "personalExemption": 6100,
+    "brackets": [
+      {
+        "over": 0,
+        "rate": 0.0425
+      }
+    ],
+    "sources": [
+      {
+        "title": "Michigan Treasury, Withholding Tax Information by Calendar Year (2027: rate 4.25%, personal exemption 6,100)",
+        "edition": "checked 2026-12-25",
+        "url": "https://www.michigan.gov/taxes/business-taxes/withholding/calendar-year-tax-information"
+      },
+      {
+        "title": "Michigan Treasury notice on the 2026 rate, explaining the MCL 206.51(1)(c) annual formula reduction that is decided each spring",
+        "edition": "April 15, 2026",
+        "url": "https://www.michigan.gov/treasury/reference/taxpayer-notices/2026/04/15/425-income-tax-rate-for-individuals-and-fiduciaries-in-2026-tax-year"
+      }
+    ]
+  },
+  "sources": [
+    {"title": "Michigan Treasury, Withholding Tax Information by Calendar Year (2027 withholding rate 4.25%, personal exemption 6,100; Form 446 is discontinued for 2027)", "edition": "checked 2026-12-23", "url": "https://www.michigan.gov/taxes/business-taxes/withholding/calendar-year-tax-information"},
+    {"title": "The UIA's 2027 unemployment figures could not be opened when checked; the 9,000 base and 2.7% new employer rate are repeated", "edition": "checked 2026-12-23", "url": "https://www.michigan.gov/leo/bureaus-agencies/uia/tools/employer-help-center/submit-reports-and-payments"},
+    { "title": "Form 446, 2026 Michigan Income Tax Withholding Guide", "edition": "Rev. 02-26", "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/SUW/TY2026/446_Withholding-Guide_2026.pdf" },
+    { "title": "MI-W4 Employee's Michigan Withholding Exemption Certificate", "edition": "Rev. 12-20", "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/All-Years/MIW4.pdf" },
+    { "title": "DOL Significant Provisions of State UI Laws (wage base 9,000, new employer rate 2.70%)", "edition": "July 2026", "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf" },
+    { "title": "Michigan Treasury, Filing and Payment Due Dates", "edition": "2026", "url": "https://www.michigan.gov/taxes/business-taxes/payroll-service-providers/filing-and-payment-due-dates" },
+    { "title": "Michigan UIA, Submit Reports and Payments (quarterly reports and tax due the 25th of the month after the quarter)", "edition": "current", "url": "https://www.michigan.gov/leo/bureaus-agencies/uia/tools/employer-help-center/submit-reports-and-payments" },
+    { "title": "Michigan New Hire Reporting", "edition": "current", "url": "https://www.mi-newhire.com" }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "formatVersion": 1,
+  "country": "VN",
+  "name": "Vietnam",
+  "revision": 3,
+  "currency": "VND",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-01-01",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "vn-gdt",
+      "name": "Tax Department, Ministry of Finance",
+      "currency": "VND",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 },
+        { "frequency": "Quarterly", "rule": "endOfMonth", "months": 1 }
+      ],
+      "filingMethods": [ "regular", "direct" ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "vn-vat",
+      "name": "VAT",
+      "agencyId": "vn-gdt",
+      "rates": [ { "from": "2022-02-01", "percent": 8 }, { "from": "2023-01-01", "percent": 10 }, { "from": "2023-07-01", "percent": 8 }, { "from": "2024-01-01", "percent": 8 }, { "from": "2027-01-01", "percent": 10 } ],
+      "aliases": [ "GTGT", "Thuế giá trị gia tăng" ]
+    },
+    {
+      "id": "vn-vat-5",
+      "name": "VAT",
+      "agencyId": "vn-gdt",
+      "rates": [ { "from": "2025-07-01", "percent": 5 } ]
+    },
+    {
+      "id": "vn-vat-10",
+      "name": "VAT",
+      "agencyId": "vn-gdt",
+      "rates": [ { "from": "2025-07-01", "percent": 10 } ]
+    }
+  ],
+  "codes": [
+    { "id": "none", "name": "No tax", "treatment": "OutOfScope" },
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "vn-vat" } ], "isDefault": true },
+    { "id": "standard-10", "name": "VAT {rate} (telecoms, finance, real estate, metal, mining, excise goods)", "treatment": "Standard", "parts": [ { "partId": "vn-vat-10" } ] },
+    { "id": "reduced-5", "name": "VAT {rate} (5% list)", "treatment": "Reduced", "parts": [ { "partId": "vn-vat-5" } ] },
+    { "id": "medicine", "name": "VAT {rate} (medicine)", "treatment": "Reduced", "parts": [ { "partId": "vn-vat-5" } ], "productKind": "medicine" },
+    { "id": "medical-devices", "name": "VAT {rate} (medical devices)", "treatment": "Reduced", "parts": [ { "partId": "vn-vat-5" } ], "productKind": "medicalDevices" },
+    { "id": "books", "name": "VAT {rate} (books)", "treatment": "Reduced", "parts": [ { "partId": "vn-vat-5" } ], "productKind": "books" },
+    { "id": "zero", "name": "Zero-rated", "treatment": "ZeroRated" },
+    { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "exempt-education", "name": "Exempt (teaching)", "treatment": "Exempt", "productKind": "education" },
+    { "id": "exempt-healthcare", "name": "Exempt (health services)", "treatment": "Exempt", "productKind": "healthcare" },
+    { "id": "exempt-financial", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices" },
+    { "id": "exempt-land", "name": "Exempt (land use rights)", "treatment": "Exempt", "productKind": "land" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge {rate} (services from abroad)", "treatment": "ReverseCharge", "parts": [ { "partId": "vn-vat" } ], "forSales": false }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "customer",
+    "exportCode": "export",
+    "importedServicesCode": "reverse-charge-purchase"
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "notOwed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Deduction method", "kind": "Regular", "isDefault": true },
+    {
+      "id": "direct",
+      "name": "Direct method on revenue",
+      "kind": "PercentOfSales",
+      "base": "taxIncluded",
+      "rates": [
+        { "option": "goods", "name": "Distributing or supplying goods", "from": "2025-07-01", "percent": 1 },
+        { "option": "services", "name": "Services, and construction without materials", "from": "2025-07-01", "percent": 5 },
+        { "option": "production", "name": "Production, transport, services tied to goods, construction with materials", "from": "2025-07-01", "percent": 3 },
+        { "option": "other", "name": "Other business activities", "from": "2025-07-01", "percent": 2 }
+      ]
+    }
+  ],
+  "thresholds": [
+    { "agencyId": "vn-gdt", "amount": 1000000000, "currency": "VND", "basis": "calendarYear", "text": "Businesses with annual revenue of VND 1,000,000,000 or more use the deduction method, and those below it pay a percentage of revenue." }
+  ],
+  "sources": [
+    { "title": "KPMG tax alert on Decree 15/2022/ND-CP: VAT 8% from 2022-02-01 to 2022-12-31, then the 10% standard rate", "edition": "January 2022, read 2026-12-25", "url": "https://assets.kpmg.com/content/dam/kpmg/vn/pdf/tax-alert/2022/1/TA-Decree-15-on-VAT-reduction-and-CIT-deductibility-on-donation-expenses-2022-VN.pdf", "file": "VN/kpmg-decree-15-2022.pdf" },
+    { "title": "Deloitte tax alert on Decree 15/2022/ND-CP", "edition": "January 2022, read 2026-12-25", "url": "https://www2.deloitte.com/content/dam/Deloitte/vn/Documents/tax/vn-tax-alert-decree15-jan2022-en.pdf", "file": "VN/deloitte-decree-15-2022.pdf" },
+    { "title": "KPMG tax alert on Decree 44/2023/ND-CP: VAT 8% from 2023-07-01 to 2023-12-31", "edition": "July 2023, read 2026-12-25", "url": "https://assets.kpmg.com/content/dam/kpmg/vn/pdf/tax-alert/2023/07/tax-alert-decree-44-vn.pdf", "file": "VN/kpmg-decree-44-2023.pdf" },
+    { "title": "EY tax alert on Decree 44/2023/ND-CP", "edition": "July 2023, read 2026-12-25", "url": "https://ey.com/content/dam/ey-unified-site/ey-com/vi-vn/technical/tax/documents/ey-tax-alert-july-2023-vat-reduction-vn.pdf", "file": "VN/ey-decree-44-2023.pdf" },
+    { "title": "Consolidated Law on Value-Added Tax 48/2024/QH15 (VBHN 2026)", "edition": "2026 consolidated text", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/02/12-vbhn-vpqh.pdf", "file": "VN/vbhn-vat-law-2026.pdf" },
+    { "title": "Law on Value-Added Tax 48/2024/QH15", "edition": "26 Nov 2024", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/01/luat48.pdf", "file": "VN/law-48-2024-vat.pdf" },
+    { "title": "Law on Tax Administration 38/2019/QH15, Article 44", "edition": "13 Jun 2019", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2019/07/38.signed.pdf", "file": "VN/tax-administration-law-38-2019.pdf" },
+    { "title": "Decree 94/2023/ND-CP: VAT 8% from 1 Jan 2024 to 30 Jun 2024", "edition": "Signed PDF, read 2026-12-22", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/01/94-cp.signed.pdf", "file": "VN/decree-94-2023.pdf" },
+    { "title": "Decree 72/2024/ND-CP: VAT 8% from 1 Jul 2024 to 31 Dec 2024", "edition": "Signed PDF, read 2026-12-22", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2024/7/72-cp.signed.pdf", "file": "VN/decree-72-2024.pdf" },
+    { "title": "Decree 180/2024/ND-CP: VAT 8% from 1 Jan 2025 to 30 Jun 2025", "edition": "Signed PDF, read 2026-12-22", "url": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/01/180nd.signed.pdf", "file": "VN/decree-180-2024.pdf" }
+  ]
+}

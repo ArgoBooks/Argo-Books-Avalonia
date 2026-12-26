@@ -2492,12 +2492,13 @@ public class ChartLoaderService
     }
 
     /// <summary>
-    /// Loads tax collected vs tax paid chart with two series over time.
+    /// Loads tax collected vs tax paid chart over time, with the tax collected as one series per agency when <paramref name="byAgency"/> is set.
     /// </summary>
     public (ObservableCollection<ISeries> Series, DateTime[] Dates) LoadTaxCollectedVsPaidChart(
         CompanyData? companyData,
         DateTime? startDate = null,
-        DateTime? endDate = null)
+        DateTime? endDate = null,
+        bool byAgency = false)
     {
         var series = new ObservableCollection<ISeries>();
         var dates = Array.Empty<DateTime>();
@@ -2506,7 +2507,7 @@ public class ChartLoaderService
         var dataService = new ReportChartDataService(companyData, filters);
 
         // Monthly buckets, so each row converts at its own date inside the data service.
-        var seriesData = dataService.GetTaxCollectedVsPaid(CurrencyService.GetDisplayAmount);
+        var seriesData = dataService.GetTaxCollectedVsPaid(CurrencyService.GetDisplayAmount, byAgency);
 
         if (seriesData.Count == 0)
         {
@@ -2521,7 +2522,8 @@ public class ChartLoaderService
             return (series, dates);
         }
 
-        var taxCollected = seriesData.FirstOrDefault(s => s.Name == "Tax Collected");
+        var collectedSeries = seriesData.Where(s => s.Name != "Tax Paid").ToList();
+        var taxCollected = collectedSeries.FirstOrDefault();
         var taxPaid = seriesData.FirstOrDefault(s => s.Name == "Tax Paid");
 
         if (taxCollected == null || taxCollected.DataPoints.Count == 0)
@@ -2544,7 +2546,12 @@ public class ChartLoaderService
 
         if (dates.Length > 0)
         {
-            series.Add(CreateDateTimeSeries(dates, collectedValues, "Tax Collected", ChartColors.Revenue, convertFromUSD: false));
+            for (var i = 0; i < collectedSeries.Count; i++)
+            {
+                // Without the split the one collected series keeps the revenue colour; agencies take the palette.
+                var color = collectedSeries.Count == 1 && collectedSeries[i].Name == "Tax Collected" ? ChartColors.Revenue : SKColor.Parse(GetColorHexForIndex(i));
+                series.Add(CreateDateTimeSeries(dates, collectedSeries[i].DataPoints.Select(p => p.Value).ToArray(), collectedSeries[i].Name, color, convertFromUSD: false));
+            }
             if (paidValues.Length > 0)
             {
                 series.Add(CreateDateTimeSeries(dates, paidValues, "Tax Paid", ChartColors.Expense, convertFromUSD: false));
@@ -2557,8 +2564,10 @@ public class ChartLoaderService
             ChartType = ChartType.Comparison,
             Labels = labels,
             Values = collectedValues,
-            SeriesName = "Tax Collected",
-            AdditionalSeries = paidValues.Length > 0 ? [("Tax Paid", paidValues)] : []
+            SeriesName = taxCollected.Name,
+            AdditionalSeries = collectedSeries.Skip(1).Select(c => (c.Name, c.DataPoints.Select(p => p.Value).ToArray()))
+                .Concat(paidValues.Length > 0 ? [("Tax Paid", paidValues)] : [])
+                .ToList()
         };
 
         return (series, dates);

@@ -37,7 +37,7 @@
         </Style>
         <Style Selector="Border.filter-count TextBlock">
             <Setter Property="Foreground" Value="White" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />

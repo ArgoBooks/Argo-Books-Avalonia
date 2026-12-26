@@ -1,0 +1,132 @@
+{
+  "agencies": [
+    {
+      "id": "us-nc",
+      "name": "North Carolina Department of Revenue",
+      "region": "NC",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 20
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "endOfMonth",
+          "months": 1
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-nc-state",
+      "name": "North Carolina general state sales tax",
+      "agencyId": "us-nc",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 4.75
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-nc-groceries",
+      "name": "North Carolina local sales tax on qualifying food",
+      "agencyId": "us-nc",
+      "rates": [
+        {
+          "from": "2024-01-01",
+          "percent": 2
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "nc",
+      "name": "North Carolina {rate}",
+      "treatment": "Standard",
+      "region": "NC",
+      "parts": [
+        {
+          "partId": "us-nc-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "nc-groceries",
+      "name": "North Carolina food {rate}",
+      "treatment": "Reduced",
+      "region": "NC",
+      "parts": [
+        {
+          "partId": "us-nc-groceries"
+        }
+      ],
+      "productKind": "groceries"
+    },
+    {
+      "id": "nc-medicine",
+      "name": "North Carolina exempt medicine",
+      "treatment": "Exempt",
+      "region": "NC",
+      "productKind": "medicine"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-nc",
+      "region": "NC",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "calendarYear",
+      "text": "North Carolina asks remote sellers to register once gross sales sourced to North Carolina pass US$100,000.00 in the current or previous calendar year."
+    }
+  ],
+  "sources": [
+    {
+      "title": "NCDOR: Sales and Use Tax Rates",
+      "edition": "Current rates effective July 1, 2026; read 2026-12-21",
+      "url": "https://www.ncdor.gov/taxes-forms/sales-and-use-tax/sales-and-use-tax-rates",
+      "file": "US/NC/NC-rates.html"
+    },
+    {
+      "title": "NCDOR: Sales and Use Tax Frequently Asked Questions",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.ncdor.gov/taxes-forms/sales-and-use-tax/sales-and-use-tax-frequently-asked-questions",
+      "file": "US/NC/NC-faq.html"
+    },
+    {
+      "title": "NCDOR: Frequently Asked Questions, Remote Sales",
+      "edition": "Read 2026-12-21",
+      "url": "https://www.ncdor.gov/taxes-forms/sales-and-use-tax/other-sales-and-use-tax-resources/remote-sales/frequently-asked-questions-remote-sales",
+      "file": "US/NC/NC-remote-sales-faq.html"
+    },
+    {
+      "title": "NCDOR: Food, Non-Qualifying Food, and Prepaid Meal Plans (2.00% local rate on qualifying food; state, transit and other local rates do not apply)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.ncdor.gov/taxes-forms/sales-and-use-tax/food-non-qualifying-food-and-prepaid-meal-plans",
+      "file": "US/NC/NC-food.html"
+    },
+    {
+      "title": "NCDOR: Instructions for Form E-500, Sales and Use Tax Return (exempt prescription drugs; 2% food rate line)",
+      "edition": "Read 2026-12-25",
+      "url": "https://www.ncdor.gov/taxes-forms/sales-and-use-tax/sales-and-use-tax-forms-and-certificates/tax-return-forms-schedules/instructions-form-e-500-sales-and-use-tax-return",
+      "file": "US/NC/NC-instructions-form-E-500.html"
+    }
+  ]
+}

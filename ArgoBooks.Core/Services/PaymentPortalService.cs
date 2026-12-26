@@ -15,7 +15,7 @@ namespace ArgoBooks.Core.Services;
 /// Service for communicating with the payment portal API on argorobots.com.
 /// Handles publishing invoices, syncing payments, and checking portal status.
 /// </summary>
-public class PaymentPortalService : IDisposable
+public class PaymentPortalService : IInvoicePortal, IDisposable
 {
     private static readonly JsonSerializerOptions SerializeOptions = new()
     {
@@ -106,13 +106,13 @@ public class PaymentPortalService : IDisposable
     /// The invoice's figures as the portal shows them to the customer. An invoice saved by an older
     /// build can store a negative subtotal, tax or total, which the invoice itself prints as zero.
     /// </summary>
-    public static PortalPublishRequest BuildPublishRequest(Invoice invoice, CompanyData companyData, Models.Entities.Customer customer) => new()
+    public static PortalPublishRequest BuildPublishRequest(Invoice invoice, CompanyData companyData, Models.Entities.Customer customer, string? recipientEmail = null) => new()
     {
         InvoiceId = invoice.Id,
         InvoiceNumber = invoice.InvoiceNumber,
         CustomerId = invoice.CustomerId,
         CustomerName = customer.Name,
-        CustomerEmail = customer.Email,
+        CustomerEmail = recipientEmail ?? customer.Email,
         CompanyName = companyData.Settings.Company.Name,
         IssueDate = invoice.IssueDate,
         DueDate = invoice.DueDate,
@@ -126,7 +126,7 @@ public class PaymentPortalService : IDisposable
         Currency = invoice.OriginalCurrency,
         Notes = invoice.Notes,
         Status = PortalStatusOf(invoice),
-        SendEmail = !string.IsNullOrWhiteSpace(customer.Email),
+        SendEmail = !string.IsNullOrWhiteSpace(recipientEmail ?? customer.Email),
         // Per-invoice override wins over the template's setting.
         // Per-invoice setting (default on).
         PassProcessingFee = invoice.PassProcessingFee ?? true,
@@ -149,6 +149,9 @@ public class PaymentPortalService : IDisposable
             ? "cancelled"
             : (invoice.Status == InvoiceStatus.Overdue ? InvoiceStatus.Sent : invoice.Status).ToString().ToLowerInvariant();
 
+    /// <summary>Whether this company is registered with the portal, which publishing needs.</summary>
+    public bool IsConfigured => PortalSettings.IsConfigured;
+
     /// <summary>
     /// Publishes an invoice to the payment portal so customers can view and pay it online.
     /// </summary>
@@ -157,7 +160,10 @@ public class PaymentPortalService : IDisposable
         CompanyData companyData,
         InvoiceTemplate? template = null,
         string currencySymbol = "$",
-        CancellationToken cancellationToken = default)
+        string? recipientEmail = null,
+        CancellationToken cancellationToken = default,
+        string? emailKey = null,
+        bool emailRepeatOnly = false)
     {
         if (!PortalSettings.IsConfigured)
         {
@@ -182,11 +188,14 @@ public class PaymentPortalService : IDisposable
 
         try
         {
-            var publishRequest = BuildPublishRequest(invoice, companyData, customer);
+            var publishRequest = BuildPublishRequest(invoice, companyData, customer, recipientEmail);
+            publishRequest.EmailKey = emailKey;
+            publishRequest.EmailRepeatOnly = emailRepeatOnly;
 
             // Render the invoice HTML so the portal displays the exact desktop template
             if (template != null)
             {
+                await InvoiceParticulars.WarmHomeCurrencyRateAsync(invoice, companyData);
                 var renderer = new InvoiceHtmlRenderer();
                 publishRequest.CustomInvoiceHtml = renderer.RenderInvoice(
                     invoice, template, companyData, currencySymbol);

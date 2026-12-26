@@ -36,6 +36,7 @@ public partial class SettingsModalViewModel : ViewModelBase
     // Store original values for reverting on cancel
     private string _originalTheme;
     private string _originalAccentColor;
+    private int _originalZoom;
     private string _originalLanguage = "English";
     private string _originalDateFormat = Core.Data.DateFormats.Default;
     private TimeZoneItem _originalTimeZone = TimeZones.Utc;
@@ -143,6 +144,10 @@ public partial class SettingsModalViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _isDeletingTelemetry;
+
+    /// <summary>Set once the usage data is deleted, so the tab shows it happened; cleared when settings open again.</summary>
+    [ObservableProperty]
+    private bool _telemetryDeleted;
 
     [ObservableProperty]
     private int _maxPieSlices = 6;
@@ -254,6 +259,14 @@ public partial class SettingsModalViewModel : ViewModelBase
     private string _selectedAccentColor;
 
     public ObservableCollection<string> Themes { get; } = new(ThemeModeExtensions.GetAllDisplayNames());
+
+    [ObservableProperty]
+    private int _selectedZoom;
+
+    public IReadOnlyList<int> ZoomLevels => ZoomService.Levels;
+
+    // The zoom shows as soon as it is picked, like the theme, and Close puts the old one back.
+    partial void OnSelectedZoomChanged(int value) => ZoomService.Instance.SetZoom(value);
     #endregion
 
     #region Security Settings
@@ -1409,6 +1422,8 @@ public partial class SettingsModalViewModel : ViewModelBase
         CompanyEmail = App.CompanyManager?.CompanyData?.Settings.Company.Email;
 
         LoadStripeIntegrationState();
+        LoadShopifyState();
+        LoadSteamIntegrationState();
         LoadArgoApiState();
 
         // Fetch fresh provider status from the server in the background
@@ -1760,6 +1775,390 @@ public partial class SettingsModalViewModel : ViewModelBase
 
     private void RefreshStripeLastSynced(StripeIntegrationSettings stripe)
         => StripeLastSyncedDisplay = stripe.LastSyncTime is { } t ? "Last synced {0}".TranslateFormat(t.ToString("MMM d, yyyy h:mm tt")) : null;
+
+    #endregion
+
+    #region Shopify
+
+    [ObservableProperty]
+    private bool _shopifyConnected;
+
+    [ObservableProperty]
+    private string? _shopifyShopName;
+
+    [ObservableProperty]
+    private string? _shopifyLastSyncText;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConnectShopify))]
+    private string _shopifyCodeInput = string.Empty;
+
+    [ObservableProperty]
+    private string? _shopifyError;
+
+    [ObservableProperty]
+    private string? _shopifyEndedText;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConnectShopify))]
+    private bool _isConnectingShopify;
+
+    [ObservableProperty]
+    private bool _isSyncingShopify;
+
+    [ObservableProperty]
+    private string _shopifySyncStatus = string.Empty;
+
+    public bool CanConnectShopify
+        => !IsConnectingShopify && ShopifyApiClient.NormalizeCode(ShopifyCodeInput).Length == ShopifyApiClient.CodeLength;
+
+    /// <summary>Claims the typed code for this company and stores the connection; on a paid plan the adoption takes up the plan's Premium key.</summary>
+    public async Task<bool> TryConnectShopifyAsync(ShopifyApiClient client, CompanyData data, ShopifyLicenseAdoption? adoption = null)
+    {
+        IsConnectingShopify = true;
+        ShopifyError = null;
+        ShopifyPairResult result;
+        var shopify = data.Settings.Integrations.Shopify;
+        try
+        {
+            // Shopify and the API name the company with one id, so the server sees the same books behind both.
+            var api = data.Settings.Integrations.ArgoApi;
+            var uid = api.CompanyUid ?? shopify.CompanyUid ?? data.Settings.MobileSync.CompanyUid ?? Guid.NewGuid().ToString("N");
+            api.CompanyUid = uid;
+            shopify.CompanyUid = uid;
+
+            result = await client.ClaimCodeAsync(
+                ShopifyCodeInput, uid, data.Settings.Company.Name,
+                LicenseAuthHelper.GetDeviceId() ?? string.Empty, LicenseAuthHelper.GetLicenseKey());
+        }
+        catch (Exception ex) when (ex is ShopifyApiException or HttpRequestException or TaskCanceledException)
+        {
+            ShopifyError = ErrorText.For(ex);
+            return false;
+        }
+        finally
+        {
+            IsConnectingShopify = false;
+        }
+
+        shopify.Connected = true;
+        shopify.ConnectionToken = result.ConnectionToken;
+        shopify.ShopDomain = result.ShopDomain;
+        shopify.ShopName = result.ShopName;
+        shopify.ShopCurrency = result.Currency;
+        shopify.ShopTimezone = result.Timezone;
+        shopify.ImportFrom = result.ImportFrom;
+        shopify.Plan = result.Plan;
+        shopify.EndedReason = null;
+        data.MarkAsModified();
+
+        ShopifyCodeInput = string.Empty;
+        ShowShopifyState(shopify);
+
+        if (adoption != null)
+        {
+            try
+            {
+                await adoption.AdoptAsync(result.LicenseKey, result.Plan);
+            }
+            catch (Exception ex)
+            {
+                App.ErrorLogger?.LogError(ex, ErrorCategory.License, "Adopting the Shopify plan's licence failed");
+            }
+        }
+
+        return true;
+    }
+
+    [RelayCommand]
+    private async Task ConnectShopify()
+    {
+        if (!CanConnectShopify) return;
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null || App.SharedHttpClient == null) return;
+
+        if (!await TryConnectShopifyAsync(new ShopifyApiClient(App.SharedHttpClient), data, ShopifyLicenseAdoption.ForApp()))
+            return;
+
+        await SaveIntegrationChangeAsync();
+        await SyncShopifyCommand.ExecuteAsync(null);
+    }
+
+    /// <summary>Brings in what the store has waiting, through the sync flow the Revenue page shares.</summary>
+    [RelayCommand]
+    private async Task SyncShopify()
+    {
+        if (IsSyncingShopify) return;
+        var data = App.CompanyManager?.CompanyData;
+        var shopify = data?.Settings.Integrations.Shopify;
+        if (data == null || shopify is not { Connected: true } || App.SharedHttpClient == null) return;
+
+        IsSyncingShopify = true;
+        ShopifyError = null;
+        try
+        {
+            await IntegrationImportFlow.RunShopifyAsync(data, App.SharedHttpClient, new IntegrationImportFlow.Host
+            {
+                SetStatus = v => ShopifySyncStatus = v,
+                SetBusy = busy => IsSyncingShopify = busy,
+                // A message box, not a notification: this modal sits over where notifications appear.
+                Inform = App.ShowInfoDialogAsync,
+                AfterChange = () => ShowShopifyState(shopify)
+            });
+        }
+        finally
+        {
+            IsSyncingShopify = false;
+            ShopifySyncStatus = string.Empty;
+            ShowShopifyState(shopify);
+        }
+    }
+
+    /// <summary>Ends the connection and forgets its token, keeping imported records and payouts.</summary>
+    public async Task DisconnectShopifyAsync(ShopifySyncService service, CompanyData data)
+    {
+        await service.DisconnectAsync(data);
+        data.MarkAsModified();
+        ShopifyError = null;
+        ShowShopifyState(data.Settings.Integrations.Shopify);
+    }
+
+    [RelayCommand]
+    private async Task DisconnectShopify()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null || App.SharedHttpClient == null) return;
+
+        await DisconnectShopifyAsync(new ShopifySyncService(new ShopifyApiClient(App.SharedHttpClient)), data);
+        await SaveIntegrationChangeAsync();
+    }
+
+    /// <summary>Asks the server whether the connection still stands, and ends it here when the answer says it is over; true when it ended.</summary>
+    public async Task<bool> RefreshShopifyAsync(ShopifyApiClient client, CompanyData data)
+    {
+        var shopify = data.Settings.Integrations.Shopify;
+        if (!shopify.Connected || string.IsNullOrWhiteSpace(shopify.ConnectionToken))
+            return false;
+
+        var token = shopify.ConnectionToken;
+        try
+        {
+            await client.CountsAsync(token);
+            return false;
+        }
+        catch (Exception ex) when (ex is ShopifyApiException or HttpRequestException or TaskCanceledException)
+        {
+            // A disconnect or a new pairing made while the answer was on its way is not undone by it.
+            if (shopify.ConnectionToken != token || ShopifyConnectionEnd.TryEnd(data, ex) == null)
+                return false;
+
+            ShowShopifyState(shopify);
+            return true;
+        }
+    }
+
+    private async Task RefreshShopifyInBackgroundAsync()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null || App.SharedHttpClient == null) return;
+
+        if (await RefreshShopifyAsync(new ShopifyApiClient(App.SharedHttpClient), data) && App.CompanyManager?.CompanyData == data)
+            await SaveIntegrationChangeAsync();
+    }
+
+    [RelayCommand]
+    private void OpenShopifyAppStore() => UrlHelper.SafeOpenUrl(WebsiteUrls.ShopifyAppStore);
+
+    [RelayCommand]
+    private void OpenShopifyGuide() => UrlHelper.SafeOpenUrl(WebsiteUrls.ShopifyGuide);
+
+    /// <summary>Shows the company's Shopify connection, or why it ended.</summary>
+    public void ShowShopifyState(ShopifyIntegrationSettings? shopify)
+    {
+        ShopifyConnected = shopify?.Connected ?? false;
+        ShopifyShopName = string.IsNullOrWhiteSpace(shopify?.ShopName) ? shopify?.ShopDomain : shopify.ShopName;
+        ShopifyLastSyncText = shopify?.LastSyncTime is { } t ? "Last synced {0}".TranslateFormat(t.ToString("MMM d, yyyy h:mm tt")) : null;
+        ShopifyEndedText = ShopifyConnected ? null : ShopifyConnectionEnd.TextFor(shopify?.EndedReason);
+    }
+
+    /// <summary>Loads the Shopify tab from company settings and checks the connection in the background. Call from the settings-load path.</summary>
+    private void LoadShopifyState()
+    {
+        var shopify = App.CompanyManager?.CompanyData?.Settings.Integrations.Shopify;
+        ShopifyCodeInput = string.Empty;
+        ShopifyError = null;
+        ShowShopifyState(shopify);
+
+        if (shopify?.Connected == true)
+            _ = RefreshShopifyInBackgroundAsync();
+    }
+
+    #endregion
+
+    #region Steam data integration
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConnectSteamIntegration))]
+    private string _steamKeyInput = string.Empty;
+
+    [ObservableProperty]
+    private bool _steamIntegrationConnected;
+
+    [ObservableProperty]
+    private string? _steamIntegrationAccountLabel;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConnectSteamIntegration))]
+    private bool _isValidatingSteam;
+
+    [ObservableProperty]
+    private string? _steamIntegrationError;
+
+    [ObservableProperty]
+    private bool _isSyncingSteam;
+
+    [ObservableProperty]
+    private string _steamSyncStatus = string.Empty;
+
+    [ObservableProperty]
+    private string? _steamLastSyncedDisplay;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SteamImportFromDate))]
+    private DateTime? _steamImportFrom = FirstOfThisYear();
+
+    /// <summary>SteamImportFrom as the app's date field reads and writes it.</summary>
+    public DateTimeOffset? SteamImportFromDate
+    {
+        get => SteamImportFrom is { } date ? new DateTimeOffset(date) : null;
+        set => SteamImportFrom = value?.Date;
+    }
+
+    public bool CanConnectSteamIntegration
+        => !IsValidatingSteam && !string.IsNullOrWhiteSpace(SteamKeyInput);
+
+    private static DateTime FirstOfThisYear() => new(DateTime.Today.Year, 1, 1);
+
+    /// <summary>Testable core: validates the pasted key and, on success, stores it with the first day to import.</summary>
+    public async Task<bool> TryConnectSteamAsync(SteamApiClient client, SteamIntegrationSettings target)
+    {
+        IsValidatingSteam = true;
+        SteamIntegrationError = null;
+        var key = SteamKeyInput.Trim();
+        try
+        {
+            var result = await client.ValidateKeyAsync(key);
+            if (!result.Ok)
+            {
+                SteamIntegrationError = result.UnexpectedStatus is { } status
+                    ? SteamApiClient.UnexpectedStatusMessage.TranslateFormat(status)
+                    : result.ErrorMessage?.Translate();
+                return false;
+            }
+
+            target.ApiKey = key;
+            target.Connected = true;
+            target.AccountLabel = result.AccountLabel;
+            target.ImportFrom = SteamImportFrom ?? FirstOfThisYear();
+            SteamPendingCheck.Resume();
+
+            SteamIntegrationConnected = true;
+            SteamIntegrationAccountLabel = result.AccountLabel;
+            SteamKeyInput = string.Empty; // Only the saved settings keep the raw key.
+            return true;
+        }
+        finally
+        {
+            IsValidatingSteam = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ConnectSteamIntegrationAsync()
+    {
+        if (!CanConnectSteamIntegration) return;
+        var steam = App.CompanyManager?.CompanyData?.Settings.Integrations.Steam;
+        if (steam == null || App.SharedHttpClient == null) return;
+
+        var client = new SteamApiClient(App.SharedHttpClient);
+        if (await TryConnectSteamAsync(client, steam))
+            await SaveIntegrationChangeAsync();
+    }
+
+    /// <summary>Testable core: forgets the key and sync progress but leaves every imported record in the books.</summary>
+    public void DisconnectSteam(CompanyData data)
+    {
+        var steam = data.Settings.Integrations.Steam;
+        steam.ApiKey = null;
+        steam.Connected = false;
+        steam.AccountLabel = null;
+        steam.Highwatermark = null;
+        steam.LastSyncTime = null;
+
+        SteamIntegrationConnected = false;
+        SteamIntegrationAccountLabel = null;
+        SteamIntegrationError = null;
+        SteamLastSyncedDisplay = null;
+    }
+
+    [RelayCommand]
+    private async Task DisconnectSteamIntegration()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null) return;
+
+        DisconnectSteam(data);
+        await SaveIntegrationChangeAsync();
+    }
+
+    [RelayCommand]
+    private void OpenSteamGuide()
+    {
+        UrlHelper.SafeOpenUrl(WebsiteUrls.SteamGuide);
+    }
+
+    /// <summary>Loads Steam integration display state from company settings. Call from the settings-load path.</summary>
+    private void LoadSteamIntegrationState()
+    {
+        var steam = App.CompanyManager?.CompanyData?.Settings.Integrations.Steam;
+        SteamIntegrationConnected = steam?.Connected ?? false;
+        SteamIntegrationAccountLabel = steam?.AccountLabel;
+        SteamKeyInput = string.Empty;
+        SteamIntegrationError = null;
+        SteamImportFrom = steam?.ImportFrom ?? FirstOfThisYear();
+        if (steam != null)
+            RefreshSteamLastSynced(steam);
+    }
+
+    [RelayCommand]
+    private async Task SyncSteamIntegrationAsync()
+    {
+        if (IsSyncingSteam) return;
+        var data = App.CompanyManager?.CompanyData;
+        var steam = data?.Settings.Integrations.Steam;
+        if (data == null || steam == null || !steam.Connected || App.SharedHttpClient == null) return;
+
+        IsSyncingSteam = true;
+        try
+        {
+            await IntegrationImportFlow.RunSteamAsync(data, App.SharedHttpClient, new IntegrationImportFlow.Host
+            {
+                SetStatus = v => SteamSyncStatus = v,
+                SetBusy = busy => IsSyncingSteam = busy,
+                // A message box, not a notification: this modal sits over where notifications appear.
+                Inform = App.ShowInfoDialogAsync,
+                AfterChange = () => RefreshSteamLastSynced(steam)
+            });
+        }
+        finally
+        {
+            IsSyncingSteam = false;
+            SteamSyncStatus = string.Empty;
+        }
+    }
+
+    private void RefreshSteamLastSynced(SteamIntegrationSettings steam)
+        => SteamLastSyncedDisplay = steam.LastSyncTime is { } t ? "Last synced {0}".TranslateFormat(t.ToString("MMM d, yyyy h:mm tt")) : null;
 
     #endregion
 
@@ -2716,6 +3115,14 @@ public partial class SettingsModalViewModel : ViewModelBase
         false;
 #endif
 
+    /// <summary>Shown only in debug builds until the Steam sync has been tried against a real Steamworks account.</summary>
+    public bool IsSteamTabVisible =>
+#if DEBUG
+        true;
+#else
+        false;
+#endif
+
     /// <summary>
     /// Cancellation source for the background loop polling the sync server for the phone to
     /// claim the pairing token. Cancelled as soon as the pairing screen stops being visible (tab
@@ -2781,10 +3188,99 @@ public partial class SettingsModalViewModel : ViewModelBase
         PairedDevices.Clear();
 
         var data = App.CompanyManager?.CompanyData;
+        LoadHeldPhoneItems();
         if (data == null) return;
 
         foreach (var device in data.PairedDevices)
             PairedDevices.Add(device);
+    }
+
+    /// <summary>Items from the phone that couldn't be added to the books, waiting to be tried again or discarded.</summary>
+    public ObservableCollection<HeldPhoneItemRow> HeldPhoneItems { get; } = [];
+
+    /// <summary>Whether this copy of the company is older than the one the phone last synced with, so it takes nothing from the phone.</summary>
+    [ObservableProperty]
+    private bool _isOlderPhoneCopy;
+
+    /// <summary>Which copy receives phone items instead of this one, or null when they come here.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPhoneReceiverElsewhere))]
+    private string? _phoneReceiverElsewhere;
+
+    public bool HasPhoneReceiverElsewhere => !string.IsNullOrEmpty(PhoneReceiverElsewhere);
+
+    /// <summary>Why the phone's copy of the books couldn't be updated, or null when it was.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPhoneUploadProblem))]
+    private string? _phoneUploadProblem;
+
+    public bool HasPhoneUploadProblem => !string.IsNullOrEmpty(PhoneUploadProblem);
+
+    /// <summary>True while held phone items are being tried again.</summary>
+    [ObservableProperty]
+    private bool _isRetryingHeldPhoneItems;
+
+
+    /// <summary>Shows the open company's held phone items and whether it is an older copy.</summary>
+    public void LoadHeldPhoneItems()
+    {
+        HeldPhoneItems.Clear();
+        IsOlderPhoneCopy = App.IsOlderPhoneCopy;
+        PhoneReceiverElsewhere = App.PhoneReceiverElsewhere;
+        PhoneUploadProblem = App.PhoneUploadProblem;
+
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null) return;
+
+        foreach (var held in data.PhoneSync.Held.OrderBy(h => h.FirstSeenAt))
+            HeldPhoneItems.Add(new HeldPhoneItemRow(held));
+    }
+
+    [RelayCommand]
+    private async Task RetryHeldPhoneItemsAsync()
+    {
+        IsRetryingHeldPhoneItems = true;
+        try
+        {
+            await App.AutoMobileSyncAsync(retryHeld: true);
+        }
+        finally
+        {
+            IsRetryingHeldPhoneItems = false;
+            LoadHeldPhoneItems();
+        }
+    }
+
+    [RelayCommand]
+    private async Task DiscardHeldPhoneItemAsync(HeldPhoneItemRow? row)
+    {
+        if (row == null) return;
+
+        var dialog = App.ConfirmationDialog;
+        if (dialog != null)
+        {
+            var result = await dialog.ShowAsync(new ConfirmationDialogOptions
+            {
+                Title = "Discard Phone Item".Translate(),
+                Message = "This item from your phone won't be added to your books, and your phone will show it as discarded.".Translate(),
+                PrimaryButtonText = "Discard".Translate(),
+                CancelButtonText = "Cancel".Translate(),
+                IsPrimaryDestructive = true
+            });
+
+            if (result != ConfirmationResult.Primary) return;
+        }
+
+        await App.DiscardHeldPhoneItemAsync(row.Item);
+        LoadHeldPhoneItems();
+    }
+
+    /// <summary>Makes this copy the one that receives phone items, after the older-copy or other-copy notice.</summary>
+    [RelayCommand]
+    private async Task ReceivePhoneItemsHereAsync()
+    {
+        await App.ReceivePhoneItemsOnThisCopyAsync();
+        LoadHeldPhoneItems();
     }
 
     /// <summary>
@@ -2848,7 +3344,8 @@ public partial class SettingsModalViewModel : ViewModelBase
                 ? "My Company"
                 : companyData.Settings.Company.Name;
 
-            var pairing = await syncService.CreatePairingAsync(mobileSync.CompanyUid, companyLabel, pairingCts.Token);
+            var receiver = await App.PhonePairingReceiverAsync(companyData, pairingCts.Token);
+            var pairing = await syncService.CreatePairingAsync(mobileSync.CompanyUid, companyLabel, pairingCts.Token, receiver);
             if (pairing == null || string.IsNullOrEmpty(pairing.Token))
             {
                 // Server responded but without a token (unexpected) - log it so the failure isn't invisible.
@@ -2965,6 +3462,14 @@ public partial class SettingsModalViewModel : ViewModelBase
 
                 // The first snapshot goes up at once, because the phone shows "Waiting for your desktop to sync" until one exists.
                 await App.AutoMobileSyncAsync();
+
+                // The phone is sent only what is saved, so unsaved changes hold back its first look at the books.
+                if (App.CompanyManager?.CompanyData?.ChangesMade == true)
+                {
+                    App.AddNotification(
+                        "Save to finish connecting your phone".Translate(),
+                        "Your phone shows your books once the company is saved.".Translate());
+                }
                 return;
             }
         }
@@ -3051,30 +3556,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         var syncService = App.SyncService;
         if (string.IsNullOrEmpty(companyUid) || syncService == null) return;
 
-        // Revoking the last phone makes the server delete what it is holding for this company, including receipts the phone sent that have not been brought in yet.
-        if (PairedDevices.Count <= 1)
-        {
-            await App.AutoMobileSyncAsync();
-
-            var waiting = 0;
-            try
-            {
-                waiting = (await syncService.PullQueueAsync(companyUid, CancellationToken.None)).Count;
-            }
-            catch
-            {
-                // Unreachable, in which case the revoke below does not go through either.
-            }
-
-            if (waiting > 0)
-            {
-                await App.ShowWarningDialogAsync(
-                    "Revoke Device".Translate(),
-                    "Receipts from this phone are still waiting to be saved. Save your company, then revoke the phone. Revoking it now would delete them.".Translate());
-                return;
-            }
-        }
-
+        // What the phone already sent stays queued after the revoke and is still brought in by the sync.
         try
         {
             await syncService.RevokeDeviceAsync(companyUid, device.ServerDeviceId, CancellationToken.None);
@@ -3100,6 +3582,7 @@ public partial class SettingsModalViewModel : ViewModelBase
     public bool HasUnsavedChanges =>
         SelectedTheme != _originalTheme ||
         SelectedAccentColor != _originalAccentColor ||
+        SelectedZoom != _originalZoom ||
         SelectedLanguage != _originalLanguage ||
         SelectedDateFormat != _originalDateFormat ||
         SelectedTimeZone.Id != _originalTimeZone.Id ||
@@ -3140,6 +3623,11 @@ public partial class SettingsModalViewModel : ViewModelBase
         _selectedAccentColor = ThemeService.Instance.CurrentAccentColor;
         _originalTheme = _selectedTheme;
         _originalAccentColor = _selectedAccentColor;
+        _selectedZoom = ZoomService.Instance.CurrentZoom;
+        _originalZoom = _selectedZoom;
+
+        // Ctrl with plus or minus changes the zoom while Settings is open too, and the list has to show it.
+        ZoomService.Instance.ZoomChanged += (_, _) => SelectedZoom = ZoomService.Instance.CurrentZoom;
     }
 
     #region Commands
@@ -3194,6 +3682,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         // Sync with current ThemeService values
         SelectedTheme = ThemeService.Instance.CurrentThemeName;
         SelectedAccentColor = ThemeService.Instance.CurrentAccentColor;
+        SelectedZoom = ZoomService.Instance.CurrentZoom;
 
         // Load language, date format and currency from company settings
         var settings = App.CompanyManager?.CompanyData?.Settings;
@@ -3246,11 +3735,13 @@ public partial class SettingsModalViewModel : ViewModelBase
         // Load mobile sync state (paired devices)
         LoadMobileSync();
 
+        TelemetryDeleted = false;
         _ = RefreshTelemetryStatsAsync();
 
         // Store original values for potential revert
         _originalTheme = SelectedTheme;
         _originalAccentColor = SelectedAccentColor;
+        _originalZoom = SelectedZoom;
         _originalLanguage = SelectedLanguage;
         _originalDateFormat = SelectedDateFormat;
         _originalTimeZone = SelectedTimeZone;
@@ -3337,6 +3828,10 @@ public partial class SettingsModalViewModel : ViewModelBase
         {
             SelectedAccentColor = _originalAccentColor;
             ApplyAccentColor(_originalAccentColor);
+        }
+        if (SelectedZoom != _originalZoom)
+        {
+            SelectedZoom = _originalZoom;
         }
         if (SelectedLanguage != _originalLanguage)
         {
@@ -3443,6 +3938,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         // Update original values to current (so close doesn't revert)
         _originalTheme = SelectedTheme;
         _originalAccentColor = SelectedAccentColor;
+        _originalZoom = SelectedZoom;
         _originalLanguage = SelectedLanguage;
         _originalDateFormat = SelectedDateFormat;
         _originalTimeZone = SelectedTimeZone;
@@ -3838,8 +4334,8 @@ public partial class SettingsModalViewModel : ViewModelBase
         {
             var result = await dialog.ShowAsync(new ConfirmationDialogOptions
             {
-                Title = "Delete Telemetry Data".Translate(),
-                Message = "Are you sure you want to delete all collected telemetry data? This action cannot be undone.".Translate(),
+                Title = "Delete usage data".Translate(),
+                Message = "Delete the usage data saved on this computer? This cannot be undone.".Translate(),
                 PrimaryButtonText = "Delete".Translate(),
                 SecondaryButtonText = null,
                 CancelButtonText = "Cancel".Translate()
@@ -3855,6 +4351,7 @@ public partial class SettingsModalViewModel : ViewModelBase
             await App.TelemetryManager.ClearAllDataAsync();
             TelemetryEventCount = 0;
             TelemetryPendingCount = 0;
+            TelemetryDeleted = true;
         }
         catch (Exception ex)
         {
@@ -4337,4 +4834,16 @@ public class BackupFileRow(string takenAt, string detail, string path)
     public string TakenAt { get; } = takenAt;
     public string Detail { get; } = detail;
     public string Path { get; } = path;
+}
+
+/// <summary>One phone item the desktop couldn't add to the books, as the Mobile app tab lists it.</summary>
+public class HeldPhoneItemRow(Core.Models.Tracking.HeldPhoneItem item)
+{
+    public Core.Models.Tracking.HeldPhoneItem Item { get; } = item;
+
+    public string Title => string.IsNullOrWhiteSpace(Item.Message)
+        ? "This item from your phone couldn't be added.".Translate()
+        : Item.Message.Translate();
+
+    public string Detail => "Received {0}".TranslateFormat(Item.FirstSeenAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture));
 }

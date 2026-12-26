@@ -35,7 +35,7 @@ public partial class MileagePayBackViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(CanRecord))]
     private string? _paymentDateError;
 
-    /// <summary>Whether the company is outside Canada and the US, so the rate is the one it types.</summary>
+    /// <summary>Whether the company's tax authority publishes no rate, so the rate is the one it types.</summary>
     [ObservableProperty]
     private bool _showRate;
 
@@ -69,7 +69,7 @@ public partial class MileagePayBackViewModel : ViewModelBase
         var country = Data?.Settings.Company.Country;
 
         _loading = true;
-        ShowRate = !CraFormat.IsCanada(country) && !CraFormat.IsUnitedStates(country);
+        ShowRate = !CraFormat.IsCanada(country) && !CraFormat.IsUnitedStates(country) && MileageRates.CountryRates(country) == null;
         Rate = Data?.Settings.MileageRate;
         SelectedPerson = null;
         PaymentDate = new DateTimeOffset(DateTime.Today);

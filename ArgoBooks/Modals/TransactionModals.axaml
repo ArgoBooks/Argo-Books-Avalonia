@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:ArgoBooks.ViewModels"
              xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:modals="using:ArgoBooks.Modals"
              xmlns:behaviors="using:ArgoBooks.Behaviors"
              xmlns:local="using:ArgoBooks.Converters"
              xmlns:icons="using:ArgoBooks"
@@ -327,20 +328,39 @@
                                 </Button>
                             </StackPanel>
 
-                            <!-- Tax, Shipping, Discount, Fee Row -->
-                            <Grid ColumnDefinitions="*,16,*,16,*,16,*">
-                                <!-- Tax -->
-                                <StackPanel Grid.Column="0" Spacing="6">
-                                    <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"><Run Text="{loc:Loc 'Tax'}" /><Run Text="{Binding TaxCurrencyLabel}" /></TextBlock>
-                                    <TextBox Text="{Binding ModalTaxAmount, Mode=TwoWay, Converter={x:Static local:NullableDecimalConverter.Instance}}"
-                                             Classes="form-input"
-                                             HorizontalAlignment="Stretch"
-                                             behaviors:NumericInputBehavior.IsDecimalOnly="True"
-                                             MaxLength="13" />
-                                </StackPanel>
+                            <!-- Tax: the code is filled in from the customer or supplier, product and category, and the amount stays editable. -->
+                            <StackPanel Spacing="8">
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" Text="{loc:Loc 'Tax code'}" />
+                                        <controls:TaxCodePicker DataContext="{Binding TaxPicker}"
+                                                                AddCodeCommand="{Binding $parent[UserControl].((vm:ITransactionModalsViewModel)DataContext).AddTaxCodeCommand}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"><Run Text="{loc:Loc 'Tax'}" /><Run Text="{Binding TaxCurrencyLabel}" /></TextBlock>
+                                        <TextBox Text="{Binding ModalTaxAmount, Mode=TwoWay, Converter={x:Static local:NullableDecimalConverter.Instance}}"
+                                                 Classes="form-input"
+                                                 HorizontalAlignment="Stretch"
+                                                 behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                 MaxLength="13" />
+                                    </StackPanel>
+                                </Grid>
+                                <CheckBox IsChecked="{Binding ModalPricesIncludeTax}" Content="{loc:Loc 'Prices include tax'}" />
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="8,6"
+                                        IsVisible="{Binding TaxCodeWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <Grid ColumnDefinitions="Auto,6,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                  Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding TaxCodeWarning}" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
 
+                            <!-- Shipping, Discount, Fee Row -->
+                            <Grid ColumnDefinitions="*,16,*,16,*">
                                 <!-- Shipping -->
-                                <StackPanel Grid.Column="2" Spacing="6">
+                                <StackPanel Grid.Column="0" Spacing="6">
                                     <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
                                                Text="{loc:Loc 'Shipping'}" />
                                     <TextBox Text="{Binding ModalShipping, Mode=TwoWay, Converter={x:Static local:NullableDecimalConverter.Instance}}"
@@ -351,7 +371,7 @@
                                 </StackPanel>
 
                                 <!-- Discount -->
-                                <StackPanel Grid.Column="4" Spacing="6">
+                                <StackPanel Grid.Column="2" Spacing="6">
                                     <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
                                                Text="{loc:Loc 'Discount'}" />
                                     <TextBox Text="{Binding ModalDiscount, Mode=TwoWay, Converter={x:Static local:NullableDecimalConverter.Instance}}"
@@ -362,7 +382,7 @@
                                 </StackPanel>
 
                                 <!-- Fee (added to the total) -->
-                                <StackPanel Grid.Column="6" Spacing="6">
+                                <StackPanel Grid.Column="4" Spacing="6">
                                     <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
                                                Text="{loc:Loc 'Fee'}" />
                                     <TextBox Text="{Binding ModalFee, Mode=TwoWay, Converter={x:Static local:NullableDecimalConverter.Instance}}"
@@ -575,6 +595,16 @@
                                         <TextBlock Grid.Column="0" Text="{loc:Loc 'Tax'}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <TextBlock Grid.Column="1" Text="{Binding TaxAmountFormatted}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
                                     </Grid>
+                                    <ItemsControl ItemsSource="{Binding TaxPartLines}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:TaxPartLine">
+                                                <Grid ColumnDefinitions="*,Auto" Margin="12,0,0,0">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Amount}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Grid.Column="0" Text="{loc:Loc 'Shipping'}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <TextBlock Grid.Column="1" Text="{Binding ShippingAmountFormatted}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
@@ -903,6 +933,9 @@
                 </Border>
             </controls:ModalOverlay.ModalContent>
         </controls:ModalOverlay>
+
+        <!-- The add-a-code form, opened from the tax code picker; at the root so it covers the whole window. -->
+        <modals:TaxCodeFormModal DataContext="{Binding TaxPicker}" />
     </Panel>
 
 </UserControl>

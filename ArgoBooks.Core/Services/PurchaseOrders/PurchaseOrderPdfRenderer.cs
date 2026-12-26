@@ -2,6 +2,7 @@ using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Inventory;
+using ArgoBooks.Core.Services.SalesTax;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -14,9 +15,9 @@ namespace ArgoBooks.Core.Services.PurchaseOrders;
 /// </summary>
 public static class PurchaseOrderPdfRenderer
 {
-    public static byte[] Render(PurchaseOrder order, CompanyData companyData)
+    public static byte[] Render(PurchaseOrder order, CompanyData companyData, SalesTaxRulesService? rules = null)
     {
-        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPdfSetup.Apply();
 
         var supplier = companyData.GetSupplier(order.SupplierId);
         var company = companyData.Settings.Company;
@@ -46,6 +47,9 @@ public static class PurchaseOrderPdfRenderer
                                 .Where(s => !string.IsNullOrWhiteSpace(s)));
                             if (!string.IsNullOrWhiteSpace(cityLine))
                                 left.Item().Text(cityLine);
+                            // A supplier selling free of tax to a registered business needs its number on the order.
+                            foreach (var number in SalesTaxRegistrations.NumberLines(companyData, rules))
+                                left.Item().Text(number);
                             if (!string.IsNullOrWhiteSpace(company.Email))
                                 left.Item().Text(company.Email);
                             if (!string.IsNullOrWhiteSpace(company.Phone))

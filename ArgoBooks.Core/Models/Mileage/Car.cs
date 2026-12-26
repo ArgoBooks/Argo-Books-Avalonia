@@ -23,6 +23,11 @@ public class Car : IRecord
     [JsonPropertyName("ownerName")]
     public string OwnerName { get; set; } = string.Empty;
 
+    /// <summary>What the car runs on, which only New Zealand's rates depend on. Null reads as petrol.</summary>
+    [JsonPropertyName("fuel")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CarFuel? Fuel { get; set; }
+
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
@@ -37,4 +42,13 @@ public enum CarKind
 {
     Business,
     Personal
+}
+
+/// <summary>What a car runs on, for the countries whose mileage rate depends on it.</summary>
+public enum CarFuel
+{
+    Petrol,
+    Diesel,
+    Hybrid,
+    Electric
 }

@@ -40,4 +40,9 @@ public class Revenue : Transaction
     /// </summary>
     [JsonPropertyName("isKeptDeposit")]
     public bool IsKeptDeposit { get; set; }
+
+    /// <summary>The Shopify order gid a Shopify sync made this sale from, since order names such as #1001 repeat across stores.</summary>
+    [JsonPropertyName("shopifyOrderId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ShopifyOrderId { get; set; }
 }

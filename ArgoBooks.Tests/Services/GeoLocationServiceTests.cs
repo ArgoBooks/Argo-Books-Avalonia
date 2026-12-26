@@ -8,6 +8,7 @@ public class GeoLocationServiceTests
     [Theory]
     [InlineData("IT", "Italy")]
     [InlineData("jm", "Jamaica")]
+    [InlineData("PR", "Puerto Rico")]
     [InlineData("CA", "Canada")]
     [InlineData(null, "Unknown")]
     [InlineData("", "Unknown")]

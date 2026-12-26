@@ -1,9 +1,11 @@
 {
   "editionId": "2026-01",
+  "revision": 2,
   "effectiveFrom": "2026-01-01T00:00:00",
   "effectiveTo": "2026-06-30T00:00:00",
   "_source": "CRA T4127 Payroll Deductions Formulas, 122nd edition effective January 1 2026 (T4127(E) Rev. 26 (26/05)), Chapter 8 Tables 8.1 to 8.8, read from canada.ca. Built from the verified 123rd-edition file by applying only the three jurisdictions that differ between the halves of 2026, then re-checked cell by cell against Table 8.1.",
   "_verification": "Every bracket, rate and constant was compared against Table 8.1 of the 122nd edition and matched. CPP, CPP2, EI, QPP and QPIP are annual and identical in both editions (Tables 8.3 to 8.8). Quebec is unchanged mid-year: its block is TP-1015.F-V (2026-01), the January edition already.",
+  "_selfEmployed": "Self-employed figures, read by the dashboard's set-aside card and not by payroll: the QPIP self-employed premium rate 0.764% for 2026 (Quebec Finance bulletin 2025-8, Update on Quebec's Economic and Financial Situation, which sets 0.430% employee, 0.602% employer and 0.764% self-employed; Revenu Quebec's Self-Employed Persons: Tax Tables and Contributions page shows $458 on $60,000 and a $787 maximum on $103,000, both 0.764%). The health services fund contribution of an individual with self-employment income: 1% of it above $18,500 to at most $150, then 1% above $64,355 to at most $1,000. Revenu Quebec does not print the thresholds on a page; they reproduce every row of the contributions table on that same Revenu Quebec page (for example $15 on $20,000, $206 on $70,000, $593 on $108,680 and $1,000 from $181,440).",
   "_provinces_note": "BC, NL and PE are the only jurisdictions that differ from the July edition. All three changed retroactively to January 1, so the JULY edition carries prorated figures to catch up over the second half and this one carries the originals, which are what was actually withheld from January to June.",
   "federal": {
     "brackets": [
@@ -84,9 +86,27 @@
     "qpip": {
       "rateEmployee": 0.0043,
       "rateEmployer": 0.00602,
+      "rateSelfEmployed": 0.00764,
       "maxInsurableEarnings": 103000,
       "maxPremiumEmployee": 442.9,
       "maxPremiumEmployer": 620.06
+    },
+    "healthServicesFund": {
+      "rate": 0.01,
+      "threshold": 18500,
+      "firstMaximum": 150,
+      "secondThreshold": 64355,
+      "maximum": 1000,
+      "_employerSource": "Revenu Quebec TP-1015.G-V (2026-01), section 6.1: 1.65% (1.25% primary and manufacturing) up to $1,000,000 of total payroll, 1.2662% + 0.3838% (0.8074% + 0.4426%) per million of total payroll up to $7,800,000, 4.26% from $7,800,000.",
+      "smallPayrollLimit": 1000000,
+      "payrollThreshold": 7800000,
+      "lowestRate": 0.0165,
+      "highestRate": 0.0426,
+      "baseRate": 0.012662,
+      "ratePerMillion": 0.003838,
+      "lowestRatePrimaryManufacturing": 0.0125,
+      "baseRatePrimaryManufacturing": 0.008074,
+      "ratePerMillionPrimaryManufacturing": 0.004426
     },
     "brackets": [
       {

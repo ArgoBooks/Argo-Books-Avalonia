@@ -1,9 +1,12 @@
 using System.Collections.ObjectModel;
 using ArgoBooks.Controls.ColumnWidths;
+using ArgoBooks.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Services;
 using ArgoBooks.Helpers;
+using ArgoBooks.Localization;
 using ArgoBooks.Utilities;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -66,9 +69,43 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     #endregion
 
+    #region Payroll plan
+
+    /// <summary>Employees stay listed without the payroll plan, but adding or changing them needs it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPayrollUpgradePrompt))]
+    private bool _hasPayroll;
+
+    public bool ShowPayrollUpgradePrompt => !HasPayroll;
+
+    /// <summary>Raised when something needs the payroll plan, so the shell can open the upgrade window.</summary>
+    public event EventHandler? UpgradeRequested;
+
+    /// <summary>True for the Canadian payroll plan in a company outside Canada, which needs its own message rather than the general one.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PayrollUpgradeTitle))]
+    private bool _planCoversCanadaOnly;
+
+    public string PayrollUpgradeTitle => PlanCoversCanadaOnly
+        ? "Your plan covers Canadian payroll. US payroll needs Premium with payroll.".Translate()
+        : "Payroll is part of Premium with payroll".Translate();
+
+    [RelayCommand]
+    private void Upgrade() => UpgradeRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OnPlanStatusChanged(object? sender, PlanStatusChangedEventArgs e)
+    {
+        PlanCoversCanadaOnly = e.CanadianPayrollOnly;
+        HasPayroll = e.HasPayrollFeatures;
+    }
+
+    #endregion
+
     public EmployeesPageViewModel()
     {
         Load();
+
+        App.PlanStatusChanged += OnPlanStatusChanged;
 
         // The modal lives on the shell rather than on this page, so a save has to tell the list to refresh. Without this a newly added employee only appears after navigating away and back.
         if (App.PayrollModalsViewModel is { } modals)
@@ -77,16 +114,27 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
             modals.FiltersApplied += OnFiltersApplied;
             modals.FiltersCleared += OnFiltersCleared;
         }
+
+        if (App.UsEmployeeModalViewModel is { } us)
+        {
+            us.EmployeeSaved += OnEmployeeSaved;
+        }
     }
 
     public override void Cleanup()
     {
         base.Cleanup();
+        App.PlanStatusChanged -= OnPlanStatusChanged;
         if (App.PayrollModalsViewModel is { } modals)
         {
             modals.EmployeeSaved -= OnEmployeeSaved;
             modals.FiltersApplied -= OnFiltersApplied;
             modals.FiltersCleared -= OnFiltersCleared;
+        }
+
+        if (App.UsEmployeeModalViewModel is { } us)
+        {
+            us.EmployeeSaved -= OnEmployeeSaved;
         }
     }
 
@@ -157,24 +205,87 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     #endregion
 
+    #region Country text
+
+    /// <summary>A US company has no Record of Employment, which is a Canadian form.</summary>
+    [ObservableProperty]
+    private bool _isUnitedStates;
+
+    [ObservableProperty]
+    private string _provinceLabel = "Province".Translate();
+
+    [ObservableProperty]
+    private string _emptyMessage = CanadianEmptyMessage;
+
+    private static string CanadianEmptyMessage =>
+        "Add the people you pay, then run payroll to work out their deductions. Payroll is Canada only: it uses CRA rates for every province and territory.".Translate();
+
+    private static string UsEmptyMessage =>
+        "Add the people you pay in any US state, then run payroll to work out their federal, state and local taxes.".Translate();
+
+    private void RefreshCountryText()
+    {
+        IsUnitedStates = PayrollCountry.IsUnitedStates();
+        ProvinceLabel = IsUnitedStates ? "State".Translate() : "Province".Translate();
+        EmptyMessage = IsUnitedStates ? UsEmptyMessage : CanadianEmptyMessage;
+    }
+
+    protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
+    {
+        RefreshCountryText();
+        OnPropertyChanged(nameof(PayrollUpgradeTitle));
+        base.OnLanguageChanged(sender, e);
+    }
+
+    #endregion
+
     #region Commands
 
     [RelayCommand]
-    private void AddEmployee() => App.PayrollModalsViewModel?.OpenAddEmployeeModal();
+    private void AddEmployee()
+    {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        if (PayrollCountry.IsUnitedStates())
+        {
+            App.UsEmployeeModalViewModel?.OpenAdd();
+            return;
+        }
+
+        App.PayrollModalsViewModel?.OpenAddEmployeeModal();
+    }
 
     [RelayCommand]
     private void EditEmployee(EmployeeDisplayItem? item)
     {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         if (item == null)
         {
             return;
         }
 
         Employee? employee = _all.FirstOrDefault(e => e.Id == item.Id);
-        if (employee != null)
+        if (employee == null)
         {
-            App.PayrollModalsViewModel?.OpenEditEmployeeModal(employee);
+            return;
         }
+
+        if (PayrollCountry.IsUnitedStates())
+        {
+            App.UsEmployeeModalViewModel?.OpenEdit(employee);
+            return;
+        }
+
+        App.PayrollModalsViewModel?.OpenEditEmployeeModal(employee);
     }
 
     /// <summary>
@@ -188,7 +299,13 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private async Task RecordOfEmploymentAsync(EmployeeDisplayItem? item)
     {
-        if (item == null || App.CompanyManager?.CompanyData is not { } data)
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        if (item == null || App.CompanyManager?.CompanyData is not { } data || PayrollCountry.IsUnitedStates(data))
         {
             return;
         }
@@ -211,6 +328,12 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private void ArchiveEmployee(EmployeeDisplayItem? item)
     {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         if (item == null)
         {
             return;
@@ -253,6 +376,11 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     public void Load()
     {
         _all.Clear();
+        RefreshCountryText();
+        if (IsUnitedStates)
+        {
+            UsPayrollRateUpdateService.CheckForUpdateOnce();
+        }
 
         List<Employee>? employees = App.CompanyManager?.CompanyData?.Employees;
         if (employees != null)
@@ -279,6 +407,9 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
         AnnualPayroll = CurrencyService.Format(annual);
     }
+
+    private string RegionName(string code) =>
+        (Regions.NameFor(IsUnitedStates ? "United States" : "Canada", code) ?? code).Translate();
 
     private void Filter()
     {
@@ -324,7 +455,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
                 new Dictionary<string, Func<Employee, object?>>
                 {
                     ["Employee"] = e => e.Name,
-                    ["Province"] = e => e.Province,
+                    ["Province"] = e => RegionName(e.Province),
                     ["PayType"] = e => e.PayType,
                     ["PayRate"] = e => e.PayRate,
                     ["Frequency"] = e => e.PayFrequency,
@@ -335,7 +466,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
         foreach (Employee e in Paginate(ordered, "employee", "employees"))
         {
-            Employees.Add(EmployeeDisplayItem.From(e));
+            Employees.Add(EmployeeDisplayItem.From(e, RegionName(e.Province)));
         }
     }
 }
@@ -381,12 +512,12 @@ public partial class EmployeeDisplayItem : ObservableObject
     [ObservableProperty]
     private string _archiveTooltip = "Archive";
 
-    public static EmployeeDisplayItem From(Employee e) => new()
+    public static EmployeeDisplayItem From(Employee e, string region) => new()
     {
         Id = e.Id,
         Name = e.Name,
         EmployeeNumber = e.EmployeeNumber,
-        Province = e.Province,
+        Province = region,
         PayType = e.PayType == Core.Models.Payroll.PayType.Salary ? "Salary" : "Hourly",
         PayRate = e.PayType == Core.Models.Payroll.PayType.Salary
             ? $"{CurrencyService.Format(e.PayRate)} / year"

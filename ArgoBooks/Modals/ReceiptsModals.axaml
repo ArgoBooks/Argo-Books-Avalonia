@@ -369,7 +369,7 @@
                                             <TextBlock x:Name="ScanPreviewZoomText"
                                                        Text="100%"
                                                        VerticalAlignment="Center"
-                                                       FontSize="11"
+                                                       FontSize="12"
                                                        Width="38"
                                                        TextAlignment="Center"
                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -641,7 +641,7 @@
                                                                         Padding="8,6"
                                                                         Margin="0,4,0,0">
                                                                     <Grid ColumnDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Center">
-                                                                        <TextBlock Grid.Column="0" FontSize="11" Foreground="{DynamicResource WarningTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"><Run Text="{loc:Loc 'Suggested'}" /><Run Text=":" /></TextBlock>
+                                                                        <TextBlock Grid.Column="0" FontSize="12" Foreground="{DynamicResource WarningTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"><Run Text="{loc:Loc 'Suggested'}" /><Run Text=":" /></TextBlock>
                                                                         <TextBox Grid.Column="1"
                                                                                  Text="{Binding SuggestedProductName, Mode=TwoWay}"
                                                                                  Classes="suggestion-input"
@@ -665,7 +665,7 @@
                                                                                 VerticalContentAlignment="Center"
                                                                                 VerticalAlignment="Center"
                                                                                 Margin="6,0,0,0"
-                                                                                FontSize="11" />
+                                                                                FontSize="12" />
                                                                         <Button Grid.Column="3"
                                                                                 Command="{Binding $parent[ItemsControl].((vm:ReceiptsModalsViewModel)DataContext).DismissProductSuggestionCommand}"
                                                                                 CommandParameter="{Binding}"
@@ -866,7 +866,7 @@
                                                         Padding="8,6"
                                                         Margin="0,4,0,0">
                                                     <Grid ColumnDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Center">
-                                                        <TextBlock Grid.Column="0" FontSize="11" Foreground="{DynamicResource WarningTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"><Run Text="{loc:Loc 'Suggested'}" /><Run Text=":" /></TextBlock>
+                                                        <TextBlock Grid.Column="0" FontSize="12" Foreground="{DynamicResource WarningTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"><Run Text="{loc:Loc 'Suggested'}" /><Run Text=":" /></TextBlock>
                                                         <TextBox Grid.Column="1"
                                                                  Text="{Binding SuggestedSupplierName, Mode=TwoWay}"
                                                                  Classes="suggestion-input"
@@ -889,7 +889,7 @@
                                                                 VerticalContentAlignment="Center"
                                                                 VerticalAlignment="Center"
                                                                 Margin="6,0,0,0"
-                                                                FontSize="11" />
+                                                                FontSize="12" />
                                                         <Button Grid.Column="3"
                                                                 Command="{Binding DismissSupplierSuggestionCommand}"
                                                                 Background="Transparent"
@@ -1128,7 +1128,7 @@
                                                         <!-- Filename -->
                                                         <TextBlock Grid.Row="1"
                                                                    Text="{Binding FileName}"
-                                                                   FontSize="11"
+                                                                   FontSize="12"
                                                                    Foreground="{DynamicResource TextSecondaryBrush}"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    HorizontalAlignment="Center"
@@ -1283,7 +1283,7 @@
                                                                    FontSize="12"
                                                                    Foreground="{DynamicResource SuccessDarkBrush}" />
                                                         <TextBlock Text="{Binding ConfidenceText}"
-                                                                   FontSize="11"
+                                                                   FontSize="12"
                                                                    Foreground="{DynamicResource TextTertiaryBrush}" />
                                                     </StackPanel>
 
@@ -1409,7 +1409,7 @@
                                                                    FontSize="12"
                                                                    Foreground="{DynamicResource SuccessDarkBrush}" />
                                                         <TextBlock Text="{Binding ConfidenceText}"
-                                                                   FontSize="11"
+                                                                   FontSize="12"
                                                                    Foreground="{DynamicResource TextTertiaryBrush}" />
                                                     </StackPanel>
 
@@ -1612,7 +1612,7 @@
                                         <TextBlock x:Name="BulkPreviewZoomText"
                                                    Text="100%"
                                                    VerticalAlignment="Center"
-                                                   FontSize="11"
+                                                   FontSize="12"
                                                    Width="38"
                                                    TextAlignment="Center"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -1902,7 +1902,7 @@
                                                                         Padding="8,6"
                                                                         Margin="0,4,0,0">
                                                                     <Grid ColumnDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Center">
-                                                                        <TextBlock Grid.Column="0" FontSize="11" Foreground="{DynamicResource WarningTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"><Run Text="{loc:Loc 'Suggested'}" /><Run Text=":" /></TextBlock>
+                                                                        <TextBlock Grid.Column="0" FontSize="12" Foreground="{DynamicResource WarningTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"><Run Text="{loc:Loc 'Suggested'}" /><Run Text=":" /></TextBlock>
                                                                         <TextBox Grid.Column="1"
                                                                                  Text="{Binding SuggestedProductName, Mode=TwoWay}"
                                                                                  Classes="suggestion-input"
@@ -1926,7 +1926,7 @@
                                                                                 VerticalContentAlignment="Center"
                                                                                 VerticalAlignment="Center"
                                                                                 Margin="6,0,0,0"
-                                                                                FontSize="11" />
+                                                                                FontSize="12" />
                                                                         <Button Grid.Column="3"
                                                                                 Command="{Binding $parent[ItemsControl].((vm:ReceiptsModalsViewModel)DataContext).DismissProductSuggestionCommand}"
                                                                                 CommandParameter="{Binding}"
@@ -2124,7 +2124,7 @@
                                                     Padding="8,6"
                                                     Margin="0,4,0,0">
                                                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Center">
-                                                    <TextBlock Grid.Column="0" FontSize="11" Foreground="{DynamicResource WarningTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"><Run Text="{loc:Loc 'Suggested'}" /><Run Text=":" /></TextBlock>
+                                                    <TextBlock Grid.Column="0" FontSize="12" Foreground="{DynamicResource WarningTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"><Run Text="{loc:Loc 'Suggested'}" /><Run Text=":" /></TextBlock>
                                                     <TextBox Grid.Column="1"
                                                              Text="{Binding SuggestedSupplierName, Mode=TwoWay}"
                                                              Classes="suggestion-input"
@@ -2147,7 +2147,7 @@
                                                             VerticalContentAlignment="Center"
                                                             VerticalAlignment="Center"
                                                             Margin="6,0,0,0"
-                                                            FontSize="11" />
+                                                            FontSize="12" />
                                                     <Button Grid.Column="3"
                                                             Command="{Binding DismissSupplierSuggestionCommand}"
                                                             Background="Transparent"
@@ -2259,7 +2259,7 @@
                                                         </Border.BorderBrush>
                                                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="2">
                                                             <TextBlock Text="{Binding SummaryText}"
-                                                                       FontSize="11"
+                                                                       FontSize="12"
                                                                        Foreground="{DynamicResource TextSecondaryBrush}"
                                                                        TextAlignment="Center"
                                                                        TextWrapping="Wrap"

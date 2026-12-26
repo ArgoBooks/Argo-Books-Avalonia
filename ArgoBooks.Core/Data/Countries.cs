@@ -165,6 +165,7 @@ public static class Countries
         new("PH", "Philippines", "+63", "XXX XXX XXXX"),
         new("PL", "Poland", "+48", "XXX XXX XXX"),
         new("PT", "Portugal", "+351", "XXX XXX XXX"),
+        new("PR", "Puerto Rico", "+1", "(XXX) XXX-XXXX"),
         new("QA", "Qatar", "+974", "XXXX XXXX"),
         new("RO", "Romania", "+40", "XXX XXX XXX"),
         new("RU", "Russia", "+7", "XXX XXX-XX-XX"),

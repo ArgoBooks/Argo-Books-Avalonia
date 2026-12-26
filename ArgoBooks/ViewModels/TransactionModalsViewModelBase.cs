@@ -5,10 +5,13 @@ using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Inventory;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.InvoiceTemplates;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -208,6 +211,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     {
         OnPropertyChanged(nameof(AssetClassHint));
         RefreshModalDateError();
+        // A rate can change on a date, so the codes are listed and the tax worked out again for the new one.
+        TaxPicker.Refresh();
+        UpdateTotals();
     }
 
     /// <summary>The red label under the date when it falls in a filed sales tax period, or null.</summary>
@@ -302,6 +308,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     {
         CustomerTagWarning = IsRevenue ? RedTagWarning.For(App.CompanyManager?.CompanyData, value?.Id) : null;
         OnCounterpartyChanged(value);
+        ChooseTaxCode();
     }
 
     /// <summary>
@@ -435,7 +442,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         string Id, DateTimeOffset? Date, string? CounterpartyId, string NewCounterpartyName, string? CategoryId, decimal TaxAmount, decimal Shipping,
         decimal Discount, decimal Fee, string PaymentMethod, string Notes, string Attachments,
         Helpers.EquatableArray<LineState> LineItems, bool IsAsset, string AssetType, decimal? AssetUsefulLife, string? AssetClass,
-        bool AssetUsesRate, bool Paid, bool BillPaid, DateTime? BillDueDate, DateTime? BillPaidDate);
+        bool AssetUsesRate, bool Paid, bool BillPaid, DateTime? BillDueDate, DateTime? BillPaidDate, string? TaxCodeId, bool PricesIncludeTax);
     // ReSharper restore NotAccessedPositionalProperty.Local
 
     // The form as it opened filled in from a record, for change detection. Null on a blank form.
@@ -454,7 +461,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             li.SelectedLocation?.Id))),
         ModalIsAsset, ModalAssetType?.Label ?? string.Empty, ModalAssetUsefulLife, ModalAssetType?.CcaClass,
         // A bill's dates are saved as whole days, so only the day counts.
-        ModalAssetUsesRate, ModalPaid, ModalBillPaid, ModalBillDueDate?.Date, ModalBillPaidDate?.Date);
+        ModalAssetUsesRate, ModalPaid, ModalBillPaid, ModalBillDueDate?.Date, ModalBillPaidDate?.Date, ModalTaxCodeId, ModalPricesIncludeTax);
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -498,7 +505,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     public decimal DiscountAmount => ModalDiscount;
     public decimal ShippingAmount => ModalShipping;
     public decimal FeeAmount => ModalFee;
-    public decimal Total => Subtotal + TaxAmount + ShippingAmount + FeeAmount - DiscountAmount;
+    public decimal Total => Subtotal + (ModalPricesIncludeTax ? 0m : TaxAmount) + ShippingAmount + FeeAmount - DiscountAmount;
 
     /// <summary>Money coming in is shown in green, which is the wrong colour for a total below zero.</summary>
     public bool IsTotalNegative => Total < 0;
@@ -544,7 +551,12 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     partial void OnModalQuantityChanged(decimal value) => UpdateTotals();
     partial void OnModalUnitPriceChanged(decimal value) => UpdateTotals();
-    partial void OnModalTaxAmountChanged(decimal value) => UpdateTotals();
+    partial void OnModalTaxAmountChanged(decimal value)
+    {
+        if (_settingTax) return;
+        NoteTypedTax(value);
+        UpdateTotals();
+    }
     partial void OnModalShippingChanged(decimal value) => UpdateTotals();
     partial void OnModalDiscountChanged(decimal value) => UpdateTotals();
     partial void OnModalFeeChanged(decimal value) => UpdateTotals();
@@ -564,6 +576,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             RefreshLocationOptions(changedLine);
             RefreshPickedCategoryName(changedLine);
         }
+
+        if (e.PropertyName is nameof(TransactionLineItemBase.SelectedProduct) or nameof(TransactionLineItemBase.SelectedCategory))
+            ChooseTaxCode();
 
         UpdateTotals();
     }
@@ -585,6 +600,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     protected void UpdateTotals()
     {
+        RefreshCodedTax();
         OnPropertyChanged(nameof(Subtotal));
         OnPropertyChanged(nameof(TaxAmount));
         OnPropertyChanged(nameof(DiscountAmount));
@@ -631,6 +647,255 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                 FormatAmount(storedTotal));
         }
     }
+
+    #endregion
+
+    #region Tax codes
+
+    private readonly SalesTaxRulesService? _taxRules;
+
+    // Nothing is chosen or worked out while the form fills from a record or is cleared, so a saved record keeps its amounts.
+    private bool _taxPaused;
+
+    // Set while the form writes the tax box itself, so the change is not taken as a typed tax.
+    private bool _settingTax;
+
+    // A typed tax, which the parts are scaled to until the code or the prices-include-tax box changes.
+    private decimal? _taxOverride;
+
+    // What a saved record was opened with: its parts, tax and rate, and the figures they were worked out from.
+    private List<RecordedTaxPart>? _savedTaxParts;
+    private decimal _savedTax;
+    private decimal _savedTaxRate;
+    private string? _savedTaxInputs;
+
+    private SupplyPlace? _supplyPlace;
+
+    protected SalesTaxRulesService TaxRules => _taxRules ?? SalesTaxRulesService.Shared;
+
+    /// <summary>The searchable list of codes beside the tax amount: purchase codes on an expense, sales codes on revenue.</summary>
+    public TaxCodePickerViewModel TaxPicker { get; }
+
+    /// <summary>The code the tax is worked out with, or null for a tax entered by hand.</summary>
+    [ObservableProperty]
+    private string? _modalTaxCodeId;
+
+    /// <summary>True when the line prices already hold the tax, so it is worked out from inside them and not added to the total.</summary>
+    [ObservableProperty]
+    private bool _modalPricesIncludeTax;
+
+    /// <summary>Shown when the record's code no longer exists, so its saved tax is kept.</summary>
+    [ObservableProperty]
+    private string? _taxCodeWarning;
+
+    private DateTime TaxDate => (ModalDate ?? DateTimeOffset.Now).Date;
+
+    /// <summary>The tax per part, each rounded once for the record.</summary>
+    public IReadOnlyList<RecordedTaxPart> TaxParts => CodedTax()?.Parts ?? [];
+
+    /// <summary>Each part with its amount, listed under the tax when the code has more than one.</summary>
+    public IReadOnlyList<TaxPartLine> TaxPartLines =>
+        TaxParts.Count > 1 ? TaxParts.Select(p => new TaxPartLine(InvoiceHtmlRenderer.PartLabel(p.Name, p.Percent), FormatAmount(p.Amount))).ToList() : [];
+
+    partial void OnModalTaxCodeIdChanged(string? value)
+    {
+        _taxOverride = null;
+        TaxPicker.ShowCommon(value);
+        UpdateTotals();
+    }
+
+    partial void OnModalPricesIncludeTaxChanged(bool value)
+    {
+        _taxOverride = null;
+        UpdateTotals();
+    }
+
+    /// <summary>Gives the record a code picked by hand, whose parts are worked out afresh from the amount before tax.</summary>
+    public void SelectTaxCode(string codeId)
+    {
+        _supplyPlace = TaxCodePickerViewModel.PlaceOfPickedCode(ChoiceForRecord(), codeId, Catalog()?.Resolve(codeId, TaxDate));
+        ModalTaxCodeId = codeId;
+    }
+
+    private void OnTaxCodeRemoved(string codeId)
+    {
+        if (ModalTaxCodeId != codeId) return;
+        ModalTaxCodeId = null;
+        ChooseTaxCode();
+    }
+
+    /// <summary>Opens the add-a-code form, giving the record the new code.</summary>
+    [RelayCommand]
+    private void AddTaxCode() => TaxPicker.OpenAddForm(code => SelectTaxCode(code.Id));
+
+    private TaxCodeCatalog? Catalog() =>
+        App.CompanyManager?.CompanyData is { } data ? new TaxCodeCatalog(data, TaxRules) : null;
+
+    /// <summary>The code the record starts with, from the customer or supplier and the first line's product and category.</summary>
+    private TaxChoice? ChoiceForRecord()
+    {
+        if (App.CompanyManager?.CompanyData is not { } data) return null;
+        var line = LineItems.FirstOrDefault(l => l.SelectedProduct != null || l.SelectedCategory != null);
+        var product = line?.SelectedProduct?.Id is { Length: > 0 } productId ? data.GetProduct(productId) : null;
+        var counterpartyId = string.IsNullOrEmpty(SelectedCounterparty?.Id) ? null : SelectedCounterparty!.Id;
+        var isService = product?.ItemType == "Service";
+        var chooser = new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules);
+        return IsRevenue
+            ? chooser.ForSale(new SaleContext(TaxDate, counterpartyId, product?.Id, isService, IsEditMode ? null : NewSaleBeforeTax(data)))
+            : chooser.ForPurchase(new PurchaseContext(TaxDate, counterpartyId, product?.Id, line?.SelectedCategory?.Id ?? product?.CategoryId, isService));
+    }
+
+    /// <summary>The new sale's amount before tax in the company's currency, which a distance-sales threshold counts as it counts the saved sales.</summary>
+    private decimal NewSaleBeforeTax(CompanyData data)
+    {
+        var beforeTax = ModalPricesIncludeTax ? TaxBase - TaxAmount : TaxBase;
+        return DisplayCurrency.FromNative(beforeTax, FormCurrencyCode, data.Settings.Localization.Currency, TaxDate) ?? beforeTax;
+    }
+
+    /// <summary>Chooses the code again after the customer, supplier, product or category changes; a typed tax stays while the code does.</summary>
+    private void ChooseTaxCode()
+    {
+        if (_taxPaused || ChoiceForRecord() is not { } choice) return;
+        _supplyPlace = choice.Place;
+        ModalTaxCodeId = choice.CodeId;
+    }
+
+    /// <summary>Starts a new record's tax: nothing saved, prices holding the tax where the country prices that way, and the code its sale or purchase starts with.</summary>
+    protected void StartNewTax()
+    {
+        _taxPaused = false;
+        ClearSavedTax();
+        _supplyPlace = null;
+        ModalPricesIncludeTax = App.CompanyManager?.CompanyData is { } data
+                                && new TaxCodeChooser(data, new TaxCodeCatalog(data, TaxRules), TaxRules).PricesIncludeTaxByDefault();
+        TaxPicker.Refresh();
+        ChooseTaxCode();
+        UpdateTotals();
+    }
+
+    /// <summary>Keeps a saved record's code, parts and tax until something they were worked out from changes, so opening and saving it changes no amount.</summary>
+    private void LoadSavedTax(Transaction transaction)
+    {
+        ModalPricesIncludeTax = transaction.PricesIncludeTax;
+        ModalTaxCodeId = string.IsNullOrEmpty(transaction.TaxCodeId) ? null : transaction.TaxCodeId;
+        _supplyPlace = transaction.SupplyPlace is { } place ? new SupplyPlace { Country = place.Country, Region = place.Region } : null;
+        _taxOverride = null;
+        _savedTaxParts = transaction.TaxParts.Select(p => p.Clone()).ToList();
+        _savedTax = transaction.TaxAmount;
+        _savedTaxRate = transaction.TaxRate;
+        _savedTaxInputs = TaxInputs();
+        TaxPicker.Refresh();
+        TaxPicker.ShowCommon(ModalTaxCodeId);
+    }
+
+    /// <summary>Makes the record a new one whose tax is worked out from its code, or stays at <paramref name="typed"/> as if typed.</summary>
+    protected void StartFromTax(decimal? typed)
+    {
+        ClearSavedTax();
+        if (typed is { } tax) NoteTypedTax(tax);
+        UpdateTotals();
+    }
+
+    /// <summary>What the code gives on the form's date, worked out afresh rather than taken as saved, or null when there is no code to work it out.</summary>
+    private decimal? TaxTheCodeGives() =>
+        ModalTaxCodeId is { } codeId && Catalog()?.Resolve(codeId, TaxDate) is { } code
+            ? TaxPartMath.Tax(TaxPartMath.Compute(code, TaxedBase(code), ModalPricesIncludeTax))
+            : null;
+
+    // The amount the tax is worked out on, as on an invoice with one line.
+    private decimal TaxBase => Subtotal + ShippingAmount + FeeAmount - DiscountAmount;
+
+    private decimal TaxedBase(ResolvedTaxCode code) =>
+        TaxPartMath.Taxed(code, TaxBase, LineItems.Count > 0
+            ? LineItems.Select(li => (li.Quantity ?? 0m, li.UnitPrice ?? 0m)).ToList()
+            : [(ModalQuantity, ModalUnitPrice)]);
+
+    private void ClearSavedTax()
+    {
+        _savedTaxParts = null;
+        _savedTaxInputs = null;
+        _taxOverride = null;
+    }
+
+    private string TaxInputs() =>
+        string.Join(";", new[] { Subtotal, ShippingAmount, FeeAmount, DiscountAmount }.Select(v => v.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Append(ModalPricesIncludeTax ? "in" : "on")
+            .Append(TaxDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))
+            .Append(ModalTaxCodeId ?? string.Empty));
+
+    /// <summary>The parts and tax: as saved while nothing they came from has changed or while the code can't be worked out, otherwise from the code, then scaled to any typed tax.</summary>
+    private (List<RecordedTaxPart> Parts, decimal Tax)? CodedTax(bool applyOverride = true)
+    {
+        var code = ModalTaxCodeId is { } codeId ? Catalog()?.Resolve(codeId, TaxDate) : null;
+        if (code == null && _savedTaxParts is not { Count: > 0 }) return null;
+
+        List<RecordedTaxPart> parts;
+        decimal tax;
+        if (_savedTaxParts != null && (code == null || TaxInputs() == _savedTaxInputs))
+        {
+            parts = _savedTaxParts.Select(p => p.Clone()).ToList();
+            tax = _savedTax;
+        }
+        else
+        {
+            parts = TaxPartMath.Compute(code!, TaxedBase(code!), ModalPricesIncludeTax);
+            tax = TaxPartMath.Tax(parts);
+        }
+
+        if (applyOverride && _taxOverride is { } typed)
+        {
+            parts = TaxPartMath.ScaleChargedTo(parts, typed);
+            tax = TaxPartMath.Tax(parts);
+        }
+
+        return (parts, tax);
+    }
+
+    /// <summary>Takes a tax typed into the box as the record's tax, unless it is the one the code already gives.</summary>
+    private void NoteTypedTax(decimal value)
+    {
+        if (_taxPaused || CodedTax(applyOverride: false) is not { } worked) return;
+        // A code with no part that charges tax has nothing to carry a typed tax, so the box goes back to what the code gives.
+        _taxOverride = value == worked.Tax || worked.Parts.All(p => p.ReverseCharge) ? null : value;
+    }
+
+    /// <summary>Fills the tax box from the code, so the tax always matches its parts.</summary>
+    private void RefreshCodedTax()
+    {
+        if (_taxPaused) return;
+        TaxCodeWarning = ModalTaxCodeId != null && Catalog()?.Resolve(ModalTaxCodeId, TaxDate) == null && _savedTaxParts is { Count: > 0 }
+            ? "This record's tax code is no longer available, so its saved tax is kept. Choose a code to work the tax out again.".Translate()
+            : null;
+        if (CodedTax() is { } coded && ModalTaxAmount != coded.Tax)
+        {
+            _settingTax = true;
+            try { ModalTaxAmount = coded.Tax; }
+            finally { _settingTax = false; }
+        }
+
+        OnPropertyChanged(nameof(TaxParts));
+        OnPropertyChanged(nameof(TaxPartLines));
+    }
+
+    private bool TaxIsAsSaved => _savedTaxParts != null && _taxOverride == null && TaxInputs() == _savedTaxInputs && ModalTaxAmount == _savedTax;
+
+    /// <summary>The rate stored for the places that read one figure: as saved while the tax is, otherwise the tax over the amount before it, to three places.</summary>
+    protected decimal TaxRateToSave()
+    {
+        if (TaxIsAsSaved) return _savedTaxRate;
+        var beforeTax = ModalPricesIncludeTax ? TaxBase - TaxAmount : TaxBase;
+        return beforeTax > 0 ? Math.Round(TaxAmount / beforeTax * 100m, 3, MidpointRounding.AwayFromZero) : 0m;
+    }
+
+
+    /// <summary>The parts to save, each a copy the record owns.</summary>
+    protected List<RecordedTaxPart> TaxPartsToSave() => [.. TaxParts.Select(p => p.Clone())];
+
+    /// <summary>Where the record is taxed, for a record with a code or one opened with its own place.</summary>
+    protected SupplyPlace? SupplyPlaceToSave() =>
+        (ModalTaxCodeId != null || _savedTaxParts != null) && _supplyPlace is { } place
+            ? new SupplyPlace { Country = place.Country, Region = place.Region }
+            : null;
 
     #endregion
 
@@ -723,8 +988,16 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     #region Constructor
 
-    protected TransactionModalsViewModelBase()
+    protected TransactionModalsViewModelBase() : this(null)
     {
+    }
+
+    protected TransactionModalsViewModelBase(SalesTaxRulesService? rules)
+    {
+        _taxRules = rules;
+        TaxPicker = new TaxCodePickerViewModel(() => TaxRules, () => TaxDate) { ForPurchases = !IsRevenue };
+        TaxPicker.CodeChosen += SelectTaxCode;
+        TaxPicker.CodeRemoved += OnTaxCodeRemoved;
         LoadCounterpartyOptions();
         LoadCategoryOptions();
         LoadProductOptions();
@@ -830,7 +1103,10 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ModalTitle = $"Duplicate {TransactionTypeName} {original.Id}";
         SaveButtonText = $"Add {TransactionTypeName}";
         var billTermDays = ModalBillDueDate is { } due && ModalDate is { } date ? Math.Max(0, (due.Date - date.Date).Days) : 0;
+        // A copy follows its code on its own date, unless the tax was typed over what the code gave.
+        decimal? typedTax = TaxTheCodeGives() == ModalTaxAmount ? null : ModalTaxAmount;
         ModalDate = DateTimeOffset.Now;
+        StartFromTax(typedTax);
         RefreshModalDateError();
         // A copy of a bill is a new bill, still to pay and due as long after its date as the original was.
         if (IsEditingBill)
@@ -870,6 +1146,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     protected void PopulateFormFromTransaction(Transaction transaction)
     {
+        _taxPaused = true;
         IsEditingBill = false;
         ModalBillPaid = true;
         ModalBillDueDate = null;
@@ -963,6 +1240,10 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         }
 
         ClearValidationErrors();
+
+        LoadSavedTax(transaction);
+        _taxPaused = false;
+        UpdateTotals();
 
         // Check if stored total matches recomputed total (catches AI receipt scan mismatches)
         ValidateTotalMismatch(transaction.Total);
@@ -1602,6 +1883,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     protected void ResetForm()
     {
+        _taxPaused = true;
         ModalId = string.Empty;
         ModalIdError = null;
         EditingTransactionId = string.Empty;
@@ -1643,6 +1925,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         SaveRate = 1m;
         BillForPurchaseOrder = null;
         ClearValidationErrors();
+        StartNewTax();
     }
 
     /// <summary>
@@ -1818,6 +2101,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         {
             item.PropertyChanged -= OnLineItemPropertyChanged;
             LineItems.Remove(item);
+            ChooseTaxCode();
             UpdateTotals();
         }
     }
@@ -1889,7 +2173,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
         foreach (var pending in Attachments.Where(a => a.Id == null && a.FilePath != null).ToList())
         {
-            var receipt = CreateReceipt(companyData, pending.FilePath!, transaction.Id, transactionType, counterpartyName);
+            var receipt = CreateReceipt(companyData, pending.FilePath!, pending.Content, transaction.Id, transactionType, counterpartyName);
             if (receipt == null) continue;
             companyData.Receipts.Add(receipt);
             added.Add(receipt);
@@ -1924,25 +2208,21 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         }
     }
 
-    /// <summary>Reads a picked file into a receipt record. Null when the file cannot be read.</summary>
+    /// <summary>Makes a receipt record from a picked file, or from what was read of it when it was picked. Null when the file cannot be read.</summary>
     protected Receipt? CreateReceipt(
-        CompanyData companyData, string filePath, string transactionId, string transactionType, string supplier)
+        CompanyData companyData, string filePath, byte[]? content, string transactionId, string transactionType, string supplier)
     {
-        var fileInfo = new FileInfo(filePath);
         var fileType = Core.Services.MimeTypes.For(filePath);
 
         // A receipt is only worth keeping with its file in it.
-        string fileData;
+        byte[] bytes;
         try
         {
-            if (!fileInfo.Exists)
-                throw new FileNotFoundException("The file could not be found.".Translate(), filePath);
-            fileData = Convert.ToBase64String(SharedFileReader.ReadAllBytes(filePath));
+            bytes = content ?? ReadReceiptFile(filePath);
         }
         catch (Exception ex)
         {
-            UserFileFailure.Report(App.ErrorLogger, ex, "Failed to read receipt file", ErrorCategory.FileSystem, "ReceiptFileUnreadable");
-            App.AddNotification("Warning".Translate(), "Could not attach receipt file: {0}".TranslateFormat(ErrorText.For(ex)), NotificationType.Warning);
+            ReportUnreadableReceipt(ex);
             return null;
         }
 
@@ -1951,10 +2231,10 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             Id = new IdGenerator(companyData).NextReceiptId(),
             TransactionId = transactionId,
             TransactionType = transactionType,
-            FileName = fileInfo.Name,
+            FileName = Path.GetFileName(filePath),
             FileType = fileType,
-            FileSize = fileInfo.Length,
-            FileData = fileData,
+            FileSize = bytes.Length,
+            FileData = Convert.ToBase64String(bytes),
             OriginalFilePath = filePath,
             Amount = Total,
             Date = ModalDate?.DateTime ?? DateTime.Now,
@@ -1962,6 +2242,35 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             Source = "Manual",
             CreatedAt = DateTime.UtcNow
         };
+    }
+
+    /// <summary>Lists a picked file, read now so it still goes on the record if it is moved or deleted before the form is saved. False when it cannot be read.</summary>
+    protected async Task<bool> AddPickedFileAsync(string path)
+    {
+        byte[] content;
+        try
+        {
+            content = await Task.Run(() => ReadReceiptFile(path));
+        }
+        catch (Exception ex)
+        {
+            ReportUnreadableReceipt(ex);
+            return false;
+        }
+
+        Attachments.Add(new TransactionAttachment(null, Path.GetFileName(path), path, content));
+        return true;
+    }
+
+    private static byte[] ReadReceiptFile(string path) =>
+        File.Exists(path)
+            ? SharedFileReader.ReadAllBytes(path)
+            : throw new FileNotFoundException("The file could not be found.".Translate(), path);
+
+    private static void ReportUnreadableReceipt(Exception ex)
+    {
+        UserFileFailure.Report(App.ErrorLogger, ex, "Failed to read receipt file", ErrorCategory.FileSystem, "ReceiptFileUnreadable");
+        App.AddNotification("Warning".Translate(), "Could not attach receipt file: {0}".TranslateFormat(ErrorText.For(ex)), NotificationType.Warning);
     }
 
     [RelayCommand]
@@ -1987,8 +2296,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         {
             // A TIFF that cannot be read is attached as it is, as any other file the picker allows would be.
             var path = await FilePickerTypes.ReadableReceiptPathAsync(file.Path.LocalPath) ?? file.Path.LocalPath;
-            Attachments.Add(new TransactionAttachment(null, Path.GetFileName(path), path));
-            attached.Add(path);
+            if (await AddPickedFileAsync(path))
+                attached.Add(path);
         }
 
         if (attached.Count > 0)
@@ -2584,6 +2893,9 @@ public abstract partial class TransactionLineItemBase : ObservableObject
     }
 }
 
+/// <summary>One tax part of a record, named with its rate, and its amount.</summary>
+public sealed record TaxPartLine(string Label, string Amount);
+
 /// <summary>
 /// Generic option class for counterparty (Supplier or Customer) selection.
 /// </summary>
@@ -2598,11 +2910,14 @@ public class CounterpartyOption : NamedOption
 /// A document on the form: one already filed, which carries its receipt Id, or one just picked,
 /// which carries the path it will be read from when the transaction is saved.
 /// </summary>
-public partial class TransactionAttachment(string? id, string fileName, string? filePath) : ObservableObject
+public partial class TransactionAttachment(string? id, string fileName, string? filePath, byte[]? content = null) : ObservableObject
 {
     public string? Id { get; set; } = id;
     public string FileName { get; } = fileName;
     public string? FilePath { get; } = filePath;
+
+    /// <summary>The file as it was when picked, for one not yet saved as a receipt.</summary>
+    public byte[]? Content { get; } = content;
 }
 
 public class ProductOption

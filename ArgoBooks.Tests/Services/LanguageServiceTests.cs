@@ -55,6 +55,37 @@ public class LanguageServiceTests
         Assert.NotNull(result);
     }
 
+    [Fact]
+    public void Translate_English_ReturnsCallersOwnSpelling()
+    {
+        Assert.Equal("Continue →", LanguageService.Instance.Translate("Continue →"));
+        Assert.Equal("INVOICE #", LanguageService.Instance.Translate("INVOICE #"));
+    }
+
+    [Theory]
+    [InlineData("Exporter", "Export", "Export...", "fr", "Exporter...")]
+    [InlineData("Exporter...", "Export...", "Export", "fr", "Exporter")]
+    [InlineData("Facture #", "Invoice #", "INVOICE #", "fr", "FACTURE #")]
+    [InlineData("Continuer", "Continue", "Continue →", "fr", "Continuer →")]
+    [InlineData("Annuler l’importation", "Cancel import", "Cancel Import?", "fr", "Annuler l’importation?")]
+    [InlineData("Aucune catégorie", "No category", "(No category)", "fr", "(Aucune catégorie)")]
+    [InlineData("Approuvé", "Approved", "approved", "fr", "approuvé")]
+    [InlineData("Genehmigt", "Approved", "approved", "de", "Genehmigt")]
+    [InlineData("Taux", "Rate", "Rate %", "fr", "Taux %")]
+    public void MatchVariant_KeepsTheCallersMarksAndCapitals(string translation, string english, string text, string iso, string expected)
+    {
+        Assert.Equal(expected, LanguageService.MatchVariant(translation, english, text, iso));
+    }
+
+    [Fact]
+    public void MatchVariant_DifferentWordsSharingACutKey_StaysInEnglish()
+    {
+        var english = "This year's tax is less than the total of uncollected tips, so it is left off for now.";
+        var text = "This year's tax is less than the total of uncollected tips, so the quarter is corrected.";
+
+        Assert.Equal(text, LanguageService.MatchVariant("Une autre phrase.", english, text, "fr"));
+    }
+
     #endregion
 
     #region CurrentLanguage Tests

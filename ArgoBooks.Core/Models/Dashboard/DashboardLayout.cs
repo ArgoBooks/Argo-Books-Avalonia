@@ -4,7 +4,8 @@ public class DashboardLayout
 {
     public List<DashboardRow> Rows { get; set; } = [];
 
-    public static DashboardLayout CreateDefault()
+    /// <param name="setAsideForTaxes">True for a sole proprietorship the set-aside card is offered to, whose first row shows it in place of Active Rentals.</param>
+    public static DashboardLayout CreateDefault(bool setAsideForTaxes = false)
     {
         return new DashboardLayout
         {
@@ -14,7 +15,7 @@ public class DashboardLayout
                     new DashboardWidgetEntry(WidgetType.StatCardRevenue, WidgetSize.Tiny),
                     new DashboardWidgetEntry(WidgetType.StatCardExpenses, WidgetSize.Tiny),
                     new DashboardWidgetEntry(WidgetType.StatCardOutstandingInvoices, WidgetSize.Tiny),
-                    new DashboardWidgetEntry(WidgetType.StatCardActiveRentals, WidgetSize.Tiny)),
+                    new DashboardWidgetEntry(setAsideForTaxes ? WidgetType.StatCardSetAsideForTaxes : WidgetType.StatCardActiveRentals, WidgetSize.Tiny)),
                 new DashboardRow(
                     new DashboardWidgetEntry(WidgetType.SetupChecklist, WidgetSize.Large)),
                 new DashboardRow(

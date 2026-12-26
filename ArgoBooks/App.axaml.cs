@@ -17,6 +17,7 @@ using ArgoBooks.Core.Models.Rentals;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Integrations;
 using ArgoBooks.Core.Services.Layout;
 using ArgoBooks.Core.Services.Sync;
 using ArgoBooks.Helpers;
@@ -85,6 +86,12 @@ public partial class App : Application
     /// the capture queue from the phone-pairing backend.
     /// </summary>
     public static SyncService? SyncService { get; private set; }
+
+    /// <summary>Creates and emails the invoices the phone asks for; the default holds them until a desktop that can do it.</summary>
+    public static IPhoneInvoiceHandler PhoneInvoiceHandler { get; set; } = new HeldPhoneInvoiceHandler();
+
+    /// <summary>Builds the snapshot the phone reads; while it is null, nothing is uploaded.</summary>
+    public static IPhoneSnapshotSource? PhoneSnapshotSource { get; set; } = new AppPhoneSnapshotSource();
 
     /// <summary>
     /// Client for the portal refund + email-verification + email-change endpoints.
@@ -235,6 +242,10 @@ public partial class App : Application
     public static MileagePageViewModel? MileagePageViewModel => _mileagePageViewModel;
     public static SalesTaxModalsViewModel? SalesTaxModalsViewModel => _appShellViewModel?.SalesTaxModalsViewModel;
     public static PayrollModalsViewModel? PayrollModalsViewModel => _appShellViewModel?.PayrollModalsViewModel;
+    public static UsEmployeeModalViewModel? UsEmployeeModalViewModel => _appShellViewModel?.UsEmployeeModalViewModel;
+    public static UsPayrollSetupModalViewModel? UsPayrollSetupModalViewModel => _appShellViewModel?.UsPayrollSetupModalViewModel;
+    public static UsRemittanceModalViewModel? UsRemittanceModalViewModel => _appShellViewModel?.UsRemittanceModalViewModel;
+    public static UsYearEndModalViewModel? UsYearEndModalViewModel => _appShellViewModel?.UsYearEndModalViewModel;
 
     public static PayRunModalsViewModel? PayRunModalsViewModel => _appShellViewModel?.PayRunModalsViewModel;
 
@@ -339,6 +350,12 @@ public partial class App : Application
         _appShellViewModel?.AddNotification(title, message, type, onClick);
     }
 
+    /// <summary>Applies a plan change to every screen, as a licence adopted outside the upgrade modal needs.</summary>
+    public static void SetPlanStatus(bool hasPremium) => _appShellViewModel?.SetPlanStatus(hasPremium);
+
+    /// <summary>Applies a plan tier to every screen.</summary>
+    public static void SetPlanStatus(PlanTier tier) => _appShellViewModel?.SetPlanStatus(tier);
+
     /// <summary>Navigates to the Invoices page and selects its Recurring tab (tab index 3).</summary>
     public static void OpenRecurringInvoicesTab()
     {
@@ -385,6 +402,50 @@ public partial class App : Application
         var command = _revenuePageViewModel == null ? null : import(_revenuePageViewModel);
         if (command?.CanExecute(null) == true)
             await command.ExecuteAsync(null);
+    }
+
+    private static readonly CancellationTokenSource AppLinkListening = new();
+
+    /// <summary>Registers the argobooks:// scheme and starts listening for links a second launch forwards.</summary>
+    private void StartAppLinks()
+    {
+        AppLinkRegistration.EnsureRegistered();
+        AppLinkForwarder.Listen(HandleAppLink, AppLinkListening.Token);
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            desktop.Exit += (_, _) => AppLinkListening.Cancel();
+    }
+
+    /// <summary>Brings the window forward and acts on a link; the Shopify link opens Revenue and runs the same check the page runs on load.</summary>
+    private static void HandleAppLink(AppLink link) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = HandleAppLinkAsync(link));
+
+    private static async Task HandleAppLinkAsync(AppLink link)
+    {
+        try
+        {
+            if (DesktopMainWindow is { } window)
+            {
+                if (window.WindowState == WindowState.Minimized)
+                    window.WindowState = WindowState.Normal;
+                window.Show();
+                window.Activate();
+            }
+
+            if (link.Target != "shopify" || NavigationService == null)
+                return;
+
+            var alreadyThere = NavigationService.CurrentPageName == PageNames.Revenue;
+            if (!await NavigationService.NavigateToAsync(PageNames.Revenue))
+                return;
+
+            // Navigating to the page it is already on does not trigger its on-load check.
+            if (alreadyThere && _revenuePageViewModel != null)
+                await _revenuePageViewModel.CheckShopifyPendingNowAsync();
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger?.LogWarning($"Failed to handle an argobooks link: {ex.Message}", "AppLink");
+        }
     }
 
     /// <summary>Shows an error notice with an OK button.</summary>
@@ -504,17 +565,6 @@ public partial class App : Application
             state => Avalonia.Threading.Dispatcher.UIThread.Post(() => { _ = AutoSyncPortalPaymentsAsync(); }),
             null, interval, interval);
         _portalSyncTimerMinutes = minutes;
-    }
-
-    private static Timer? _mobileSyncTimer;
-
-    /// <summary>Syncs with the paired phone every 15 minutes; a run with no paired company open returns at once, so the timer is never stopped.</summary>
-    internal static void StartMobileSyncTimer()
-    {
-        var interval = TimeSpan.FromMinutes(15);
-        _mobileSyncTimer ??= new Timer(
-            state => Avalonia.Threading.Dispatcher.UIThread.Post(() => { _ = AutoMobileSyncAsync(); }),
-            null, interval, interval);
     }
 
     private static void StopPortalSyncTimer()
@@ -740,192 +790,6 @@ public partial class App : Application
         }
     }
 
-    private static int _isMobileSyncing;
-
-    /// <summary>
-    /// Auto-syncs with the paired mobile app: uploads a fresh company snapshot so the phone
-    /// has current data, then pulls any receipts/expenses the phone captured while offline
-    /// and ingests them into the local company. Safe to call from multiple places, concurrent
-    /// calls are deduplicated.
-    /// </summary>
-    internal static async Task AutoMobileSyncAsync()
-    {
-        if (Interlocked.CompareExchange(ref _isMobileSyncing, 1, 0) != 0) return;
-        try
-        {
-            var syncService = SyncService;
-            var companyData = CompanyManager?.CompanyData;
-            if (syncService == null || companyData == null || !companyData.Settings.MobileSync.IsConfigured)
-                return;
-
-            var mobileSync = companyData.Settings.MobileSync;
-            var companyUid = mobileSync.CompanyUid!;
-            var syncKey = mobileSync.SyncKeyBase64!;
-            var ct = CancellationToken.None;
-
-            // Opening another company replaces CompanyData. Captures applied to the one that was
-            // closed are never saved, so they must stay in the queue for its next sync.
-            bool CompanyChanged() => !ReferenceEquals(CompanyManager?.CompanyData, companyData);
-
-            // UPLOAD: push a fresh snapshot so the phone always has current data to browse offline.
-            try
-            {
-                var snap = SnapshotBuilder.Build(companyData);
-                var bytes = SnapshotBuilder.Serialize(snap);
-                var cipher = await Task.Run(() => SyncCrypto.Encrypt(bytes, syncKey), ct);
-                await syncService.UploadSnapshotAsync(companyUid, cipher, ct);
-            }
-            catch (Exception ex)
-            {
-                ErrorLogger?.LogError(ex, ErrorCategory.Api, "Failed to upload mobile-sync snapshot");
-            }
-
-            if (CompanyChanged()) return;
-
-            // PULL + INGEST: drain the phone's capture queue into local Expenses/Revenue/Receipts.
-            var items = await syncService.PullQueueAsync(companyUid, ct);
-            if (CompanyChanged()) return;
-
-            // Every item takes a slow key stretch to decrypt, so the batch is read off the UI thread.
-            var decoded = await Task.Run(() => items.Select(item =>
-            {
-                try
-                {
-                    var plain = SyncCrypto.Decrypt(item.Ciphertext, syncKey);
-                    return (item.Id, Tx: System.Text.Json.JsonSerializer.Deserialize<CapturedTransaction>(plain), Error: (Exception?)null);
-                }
-                catch (Exception ex)
-                {
-                    return (item.Id, Tx: (CapturedTransaction?)null, Error: ex);
-                }
-            }).ToList(), ct);
-            if (CompanyChanged()) return;
-
-            var malformedIds = new List<int>();
-            var ingestedIds = new List<int>();
-            var duplicateIds = new List<int>();
-            var tripCount = 0;
-            foreach (var item in decoded)
-            {
-                try
-                {
-                    if (item.Error != null)
-                        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(item.Error);
-                    var newId = CaptureIngestService.Ingest(companyData, item.Tx!);
-                    if (newId == null)
-                    {
-                        // Already ingested in a prior cycle: nothing new to add, but see below for
-                        // when it is safe to ack.
-                        duplicateIds.Add(item.Id);
-                    }
-                    else
-                    {
-                        ingestedIds.Add(item.Id);
-                        if (item.Tx!.Trip != null)
-                        {
-                            tripCount++;
-                            _ = TelemetryManager?.TrackFeatureAsync(FeatureName.TripAdded, "phone");
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // A permanently-malformed item (bad ciphertext, unparsable JSON, invalid transaction) must still be acked so it stops being re-delivered forever.
-                    ErrorLogger?.LogError(ex, ErrorCategory.Parsing, "MobileSync: failed to ingest queue item");
-                    malformedIds.Add(item.Id);
-                }
-            }
-
-            // Persist before acknowledging, because an acknowledged item is deleted on the server, so data not yet saved here would be gone.
-            var saved = false;
-            if (ingestedIds.Count > 0 && CompanyManager != null)
-            {
-                if (!CompanyManager.HasUnsavedChanges)
-                {
-                    try
-                    {
-                        saved = await CompanyManager.SavePaymentSyncAsync(companyData);
-                    }
-                    catch (Exception ex)
-                    {
-                        ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Failed to persist mobile-sync captures");
-                    }
-                }
-
-                // Left in memory, the captures go out with the user's next save, so the file must read
-                // as changed: that is what makes quitting ask, and what the duplicate check below reads.
-                if (!saved)
-                    companyData.MarkAsModified();
-            }
-
-            // A duplicate is only known to be a duplicate from its ScanUid in memory, which may come from an earlier cycle whose save was skipped.
-            var toAck = new List<int>(malformedIds);
-            if (saved || !companyData.ChangesMade)
-            {
-                toAck.AddRange(duplicateIds);
-            }
-            if (saved)
-            {
-                toAck.AddRange(ingestedIds);
-            }
-
-            if (toAck.Count > 0)
-            {
-                await syncService.AckQueueAsync(companyUid, toAck, ct);
-            }
-
-            mobileSync.LastSyncTime = DateTime.UtcNow;
-
-            var ingestedCount = ingestedIds.Count;
-            var receiptCount = ingestedCount - tripCount;
-            if (ingestedCount > 0 && !CompanyChanged())
-            {
-                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                {
-                    if (!saved)
-                        CompanyManager?.MarkChangedWithoutUndo();
-
-                    _receiptsPageViewModel?.RefreshReceiptsCommand.Execute(null);
-                    _expensesPageViewModel?.RefreshExpensesCommand.Execute(null);
-                    _revenuePageViewModel?.RefreshRevenueCommand.Execute(null);
-                    _mileagePageViewModel?.LoadTrips();
-
-                    if (mobileSync.NotifyOnCapture)
-                    {
-                        if (receiptCount > 0)
-                        {
-                            AddNotification(
-                                "Receipts from your phone".Translate(),
-                                receiptCount == 1
-                                    ? "1 receipt added from your phone".Translate()
-                                    : "{0} receipts added from your phone".TranslateFormat(receiptCount),
-                                NotificationType.Success);
-                        }
-
-                        if (tripCount > 0)
-                        {
-                            AddNotification(
-                                "Trips from your phone".Translate(),
-                                tripCount == 1
-                                    ? "1 trip added from your phone".Translate()
-                                    : "{0} trips added from your phone".TranslateFormat(tripCount),
-                                NotificationType.Success);
-                        }
-                    }
-                });
-            }
-        }
-        catch (Exception ex)
-        {
-            // Mobile-sync failures are non-critical; log and continue.
-            ErrorLogger?.LogError(ex, ErrorCategory.Api, "Mobile sync failed");
-        }
-        finally
-        {
-            Interlocked.Exchange(ref _isMobileSyncing, 0);
-        }
-    }
-
     /// <summary>
     /// Checks for low stock items, out of stock items, overdue invoices, and overdue rentals,
     /// and sends notifications if enabled. Only sends once per day to avoid duplicates.
@@ -1107,9 +971,47 @@ public partial class App : Application
     /// <summary>
     /// Raises the PlanStatusChanged event.
     /// </summary>
-    public static void RaisePlanStatusChanged(bool hasPremium, bool hasTrialFeatures)
+    public static void RaisePlanStatusChanged(bool hasPremium, bool hasTrialFeatures, bool hasPayrollFeatures, bool canadianPayrollOnly = false)
     {
-        PlanStatusChanged?.Invoke(null, new PlanStatusChangedEventArgs(hasPremium, hasTrialFeatures));
+        PlanStatusChanged?.Invoke(null, new PlanStatusChangedEventArgs(hasPremium, hasTrialFeatures, hasPayrollFeatures, canadianPayrollOnly));
+    }
+
+    /// <summary>Whether the plan, or a running trial, unlocks payroll for the open company.</summary>
+    public static bool HasPayrollFeatures => PayrollAccess.Allows(
+        _appShellViewModel?.SidebarViewModel.Plan ?? PlanTier.Free,
+        IsPremiumTrialActive,
+        PayrollAccess.CountryFor(CompanyManager?.CompanyData));
+
+    /// <summary>Whether the plan is Canadian payroll and the open company is outside Canada.</summary>
+    public static bool PayrollCoversCanadaOnly => PayrollAccess.CoversCanadaOnly(
+        _appShellViewModel?.SidebarViewModel.Plan ?? PlanTier.Free,
+        IsPremiumTrialActive,
+        PayrollAccess.CountryFor(CompanyManager?.CompanyData));
+
+    /// <summary>Checks the stored licence online and applies the plan the website now has for it.</summary>
+    public static async Task RefreshPlanAsync()
+    {
+        try
+        {
+            if (LicenseService is not { } licenseService || !licenseService.LoadLicense())
+                return;
+
+            await ApplyValidatedPlanAsync(licenseService, await licenseService.ValidateLicenseOnlineAsync());
+        }
+        catch (Exception ex)
+        {
+            ErrorLogger?.LogError(ex, ErrorCategory.License, "Plan refresh failed");
+        }
+    }
+
+    /// <summary>Stores and applies the plan from a passed licence check when it differs from the stored one.</summary>
+    private static async Task ApplyValidatedPlanAsync(LicenseService licenseService, LicenseValidationResult result)
+    {
+        if (LicensePlanSync.PlanToStore(licenseService.GetStoredPlan(), result) is not { } plan)
+            return;
+
+        await licenseService.SaveLicenseAsync(true, licenseService.GetLicenseKey(), plan);
+        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => SetPlanStatus(PlanTiers.FromServer(plan)));
     }
 
     /// <summary>Whether this computer's Premium trial is running, from the end date last read from the website.</summary>
@@ -1169,6 +1071,21 @@ public partial class App : Application
             upgrade.OpenedFrom = source;
             upgrade.OpenCommand.Execute(null);
         }
+    }
+
+    /// <summary>
+    /// Opens the upgrade window with a line saying payroll needs the payroll plan.
+    /// </summary>
+    public static void OpenPayrollUpgrade()
+    {
+        if (_appShellViewModel?.UpgradeModalViewModel is { } upgrade)
+        {
+            upgrade.Notice = PayrollCoversCanadaOnly
+                ? "Your plan covers Canadian payroll. US payroll needs Premium with payroll.".Translate()
+                : "Payroll is part of Premium with payroll.".Translate();
+        }
+
+        OpenUpgradeModal("payroll");
     }
 
     #endregion
@@ -1483,6 +1400,24 @@ public partial class App : Application
     /// </summary>
     public static ConfirmationDialogViewModel? ConfirmationDialog { get; private set; }
 
+    /// <summary>The Shopify preview, shown over any page or modal before a sync imports anything.</summary>
+    public static ShopifyImportPreviewViewModel? ShopifyImportPreview { get; private set; }
+
+    /// <summary>Sends the books summary to the connected store's Overview after the books change.</summary>
+    public static ShopifySummarySync? ShopifySummary { get; private set; }
+
+    /// <summary>Restarts the wait before the books summary goes to Shopify, on the UI thread where the company is read.</summary>
+    public static void ScheduleShopifySummary()
+    {
+        if (ShopifySummary is not { } summary)
+            return;
+
+        if (Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+            summary.Schedule();
+        else
+            Avalonia.Threading.Dispatcher.UIThread.Post(summary.Schedule);
+    }
+
     /// <summary>The one recurring schedule editor, shared by the Expenses and Revenue tabs.</summary>
     public static RecurringScheduleEditorViewModel? RecurringScheduleEditor =>
         _appShellViewModel?.RecurringScheduleEditorViewModel;
@@ -1573,6 +1508,7 @@ public partial class App : Application
         {
             _startupArgs = desktop.Args ?? [];
             WireMacFileActivation();
+            StartAppLinks();
             _ = InstallMacApplicationMenuAsync(desktop);
 
             // Initialize error logging first so it's available for all services
@@ -1595,6 +1531,7 @@ public partial class App : Application
                 SettingsService.LoadGlobalSettings();
                 ThemeService.Instance.SetGlobalSettingsService(SettingsService);
                 ThemeService.Instance.Initialize();
+                ZoomService.Instance.Initialize(SettingsService);
             }
             catch (Exception ex)
             {
@@ -1683,6 +1620,14 @@ public partial class App : Application
                 () => CompanyManager?.CompanyData,
                 errorLogger);
             InvoiceUsageService = new UsageLimitService(UsageLimit.InvoiceSends, LicenseService, ErrorLogger);
+            PhoneInvoiceHandler = new PhoneInvoiceHandler(
+                () => new InvoiceSendService(
+                    PaymentPortalService,
+                    InvoiceUsageService,
+                    TelemetryManager,
+                    PaymentProviderService.UpdateFromPaymentMethods,
+                    () => _appShellViewModel?.SidebarViewModel.HasPremium == true),
+                telemetry: TelemetryManager);
 
             // Initialize mobile-sync service (shares the same long-lived HttpClient)
             SyncService = new SyncService(httpClient);
@@ -1705,6 +1650,8 @@ public partial class App : Application
 
             _mainWindowViewModel = new MainWindowViewModel(SettingsService);
             ConfirmationDialog = new ConfirmationDialogViewModel();
+            ShopifyImportPreview = new ShopifyImportPreviewViewModel();
+            ShopifySummary = new ShopifySummarySync(new ShopifyApiClient(httpClient), () => CompanyManager?.CompanyData, errorLogger);
             UnsavedChangesDialog = new UnsavedChangesDialogViewModel();
             ReceiptViewerModal = new ReceiptViewerModalViewModel();
             PendingConversionService = new PendingConversionService(errorLogger)
@@ -1886,6 +1833,7 @@ public partial class App : Application
 
             // Share ConfirmationDialogViewModel with MainWindow for confirmation dialogs
             _mainWindowViewModel.ConfirmationDialogViewModel = ConfirmationDialog;
+            _mainWindowViewModel.ShopifyImportPreviewViewModel = ShopifyImportPreview;
 
             // Share UnsavedChangesDialogViewModel with MainWindow for unsaved changes dialogs
             _mainWindowViewModel.UnsavedChangesDialogViewModel = UnsavedChangesDialog;
@@ -2067,6 +2015,10 @@ public partial class App : Application
             // after an update restart
             await TryOpenStartupCompanyAsync();
 
+            // A link that started the app is handled once the shell is up.
+            if (_startupArgs.Select(AppLink.Parse).FirstOrDefault(l => l != null) is { } startupLink)
+                HandleAppLink(startupLink);
+
             // Initialize services that depend on settings.
             if (SettingsService != null)
             {
@@ -2163,6 +2115,7 @@ public partial class App : Application
 
             // Initialize language service for localization
             LanguageService.Instance.Initialize();
+            ArgoBooks.Core.Services.InvoiceTemplates.InvoiceHtmlRenderer.DefaultTranslations = LanguageServiceTranslationProvider.Instance;
 
             // Apply global language setting
             if (SettingsService != null)
@@ -2211,7 +2164,7 @@ public partial class App : Application
                 var hasPremium = await licenseLoad;
                 if (hasPremium)
                 {
-                    _appShellViewModel.SetPlanStatus(hasPremium);
+                    _appShellViewModel.SetPlanStatus(LicenseService.LoadPlanTier());
 
                     // Validate license online in the background
                     _ = ValidateLicenseOnStartupAsync();
@@ -2376,7 +2329,7 @@ public partial class App : Application
         settings.PremiumTrialEndShown = true;
         await settingsService.SaveGlobalSettingsAsync();
 
-        shell.UpgradeModalViewModel.Notice = "Your Premium trial has ended. Insights, payroll, fingerprint and face sign-in, and the API are part of Premium.".Translate();
+        shell.UpgradeModalViewModel.Notice = "Your Premium trial has ended. Insights, fingerprint and face sign-in, and the API are part of Premium, and payroll is part of Premium with payroll.".Translate();
         OpenUpgradeModal("trial-ended");
     }
 
@@ -2396,7 +2349,7 @@ public partial class App : Application
             switch (result.Status)
             {
                 case LicenseValidationStatus.Valid:
-                    // License is valid, nothing to do
+                    await ApplyValidatedPlanAsync(LicenseService, result);
                     return;
 
                 case LicenseValidationStatus.NetworkError:
@@ -2676,6 +2629,13 @@ public partial class App : Application
 
         activatable.Activated += (_, e) =>
         {
+            if (e is ProtocolActivatedEventArgs protocol)
+            {
+                if (AppLink.Parse(protocol.Uri.ToString()) is { } macLink)
+                    HandleAppLink(macLink);
+                return;
+            }
+
             if (e is not FileActivatedEventArgs fileArgs)
                 return;
 
@@ -3316,7 +3276,10 @@ public partial class App : Application
             settings?.Company.Email,
             CompanyManager.CompanyData!.Settings.Localization.Currency,
             contextMessage,
-            CompanyManager.CompanyData.Settings.OpeningBalance);
+            CompanyManager.CompanyData.Settings.OpeningBalance,
+            CompanyManager.CompanyData.Settings.Company.SalesTaxRegistrations,
+            CompanyManager.CompanyData.SalesTaxFilings.SelectMany(f => f.RegistrationIds),
+            FinancialYear.Stored(CompanyManager.CompanyData.Settings.Company));
     }
 
     /// <summary>
@@ -3435,6 +3398,12 @@ public partial class App : Application
                         : "This .xls file could not be read. Try re-saving it as .xlsx and importing that instead.".Translate());
                 return;
             }
+        }
+        // Some programs write workbooks that Excel opens but ClosedXML refuses, such as one whose cell formats name a font that is not in the file.
+        else if (!isCsv && await Task.Run(() => SpreadsheetFiles.RewriteIfUnopenable(filePath)) is { } rewritten)
+        {
+            filePath = rewritten;
+            convertedFiles.Add(rewritten);
         }
 
         // A workbook laid out the way Argo Books exports one needs no AI to read it, so it imports straight away and doesn't count as an AI import.
@@ -4212,7 +4181,7 @@ public partial class App : Application
             Description = "Argo Books compares the statement to what you have already recorded, so you can see what is missing or recorded twice.".Translate(),
             Points =
             [
-                "Download a statement from your bank's website, covering the period you want to check.".Translate(),
+                "Get the statement for the period you want to check from your bank's website.".Translate(),
                 "CSV or Excel reads best. A PDF statement works too.".Translate(),
                 "Nothing is created or changed until you decide what to do with each line.".Translate()
             ],
@@ -4644,6 +4613,7 @@ public partial class App : Application
             data.Employees,
             data.Assets,
             data.OwnerMoney,
+            data.TaxCodes,
             data.PendingConversions
         };
         return System.Text.Json.JsonSerializer.Serialize(snapshot);
@@ -4712,7 +4682,7 @@ public partial class App : Application
                 return false;
             }
 
-            RestoreCompanyDataFromSnapshot(companyData, target);
+            RestoreCompanyDataFromSnapshot(companyData, target, current);
             CompanyManager?.MarkAsChanged();
             _bankMatchingPageViewModel?.Reload();
             Avalonia.Threading.Dispatcher.UIThread.Post(
@@ -4780,10 +4750,27 @@ public partial class App : Application
                || AnyNew("OwnerMoney", data.OwnerMoney.Select(r => r.Id));
     }
 
+    /// <summary>The ids of the tax codes a snapshot holds, or null when there is no snapshot or it holds none.</summary>
+    private static HashSet<string>? TaxCodeIdsIn(string? snapshotJson)
+    {
+        if (snapshotJson == null)
+            return null;
+
+        using var doc = System.Text.Json.JsonDocument.Parse(snapshotJson);
+        if (!doc.RootElement.TryGetProperty("TaxCodes", out var codes) || codes.ValueKind != System.Text.Json.JsonValueKind.Array)
+            return null;
+
+        return codes.EnumerateArray()
+            .Select(c => c.TryGetProperty("id", out var id) ? id.GetString() : null)
+            .OfType<string>()
+            .ToHashSet();
+    }
+
     /// <summary>
-    /// Restores company data collections from a JSON snapshot.
+    /// Restores company data collections from a JSON snapshot. Given the snapshot the company is
+    /// being taken from, only the tax codes that differ between the two change.
     /// </summary>
-    internal static void RestoreCompanyDataFromSnapshot(CompanyData data, string snapshotJson)
+    internal static void RestoreCompanyDataFromSnapshot(CompanyData data, string snapshotJson, string? currentJson = null)
     {
         var options = new System.Text.Json.JsonSerializerOptions
         {
@@ -4834,6 +4821,15 @@ public partial class App : Application
         RestoreList(data.Employees, "Employees");
         RestoreList(data.Assets, "Assets");
         RestoreList(data.OwnerMoney, "OwnerMoney");
+        // Codes are made and deleted without undo steps, so only the codes the import itself made or took away change.
+        if (root.TryGetProperty("TaxCodes", out _))
+        {
+            var codes = Read<Core.Models.SalesTax.TaxCode>("TaxCodes");
+            var wanted = codes.Select(c => c.Id).ToHashSet();
+            var had = TaxCodeIdsIn(currentJson) ?? data.TaxCodes.Select(c => c.Id).ToHashSet();
+            data.TaxCodes.RemoveAll(c => had.Contains(c.Id) && !wanted.Contains(c.Id));
+            data.TaxCodes.AddRange(codes.Where(c => !had.Contains(c.Id) && data.TaxCodes.All(live => live.Id != c.Id)).ToList());
+        }
         // An entry the restore leaves as it was stays the same object too: a stock undo reads the
         // rate the queue converted its entry at off the entry it holds (StockChange.OldPendingCost).
         var liveEntries = data.PendingConversions
@@ -5922,7 +5918,13 @@ public partial class App : Application
         // Payroll Section
         navigationService.RegisterPage("Employees", _ =>
         {
-            _employeesPageViewModel ??= new EmployeesPageViewModel();
+            if (_employeesPageViewModel == null)
+            {
+                _employeesPageViewModel = new EmployeesPageViewModel();
+                _employeesPageViewModel.UpgradeRequested += (_, _) => OpenPayrollUpgrade();
+            }
+            _employeesPageViewModel.HasPayroll = HasPayrollFeatures;
+            _employeesPageViewModel.PlanCoversCanadaOnly = PayrollCoversCanadaOnly;
             _employeesPageViewModel.Load();
             return new EmployeesPage { DataContext = _employeesPageViewModel };
         });
@@ -5932,9 +5934,10 @@ public partial class App : Application
             if (_payRunsPageViewModel == null)
             {
                 _payRunsPageViewModel = new PayRunsPageViewModel();
-                _payRunsPageViewModel.UpgradeRequested += (_, _) => _appShellViewModel!.UpgradeModalViewModel.OpenCommand.Execute(null);
+                _payRunsPageViewModel.UpgradeRequested += (_, _) => OpenPayrollUpgrade();
             }
-            _payRunsPageViewModel.HasPremium = _appShellViewModel!.SidebarViewModel.HasTrialFeatures;
+            _payRunsPageViewModel.HasPayroll = HasPayrollFeatures;
+            _payRunsPageViewModel.PlanCoversCanadaOnly = PayrollCoversCanadaOnly;
             _payRunsPageViewModel.Load();
             return new PayRunsPage { DataContext = _payRunsPageViewModel };
         });
@@ -6038,10 +6041,16 @@ public partial class App : Application
 /// <summary>
 /// Event arguments for plan status changes.
 /// </summary>
-public class PlanStatusChangedEventArgs(bool hasPremium, bool hasTrialFeatures) : EventArgs
+public class PlanStatusChangedEventArgs(bool hasPremium, bool hasTrialFeatures, bool hasPayrollFeatures, bool canadianPayrollOnly = false) : EventArgs
 {
+    /// <summary>A Canadian payroll plan in a company whose country it doesn't cover.</summary>
+    public bool CanadianPayrollOnly { get; } = canadianPayrollOnly;
+
     public bool HasPremium { get; } = hasPremium;
 
     /// <summary>Premium or a running trial: what Insights, payroll, biometric sign-in and the API check. Limits check HasPremium.</summary>
     public bool HasTrialFeatures { get; } = hasTrialFeatures;
+
+    /// <summary>A payroll plan that covers the open company's country, or a running trial.</summary>
+    public bool HasPayrollFeatures { get; } = hasPayrollFeatures;
 }

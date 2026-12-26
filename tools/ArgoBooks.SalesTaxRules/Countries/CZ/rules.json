@@ -1,0 +1,90 @@
+{
+  "formatVersion": 1,
+  "country": "CZ",
+  "name": "Czechia",
+  "memberOf": "EU",
+  "revision": 5,
+  "currency": "CZK",
+  "checkedOn": "2026-12-25",
+  "reviewBy": "2027-01-01",
+  "pricesIncludeTax": true,
+  "agencies": [
+    {
+      "id": "cz-fs",
+      "homeCurrencyTax": { "rateDay": "taxPoint" },
+      "name": "Czech Financial Administration (Finanční správa)",
+      "currency": "CZK",
+      "frequencies": [ "Monthly", "Quarterly" ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        { "frequency": "Monthly", "rule": "daysAfterEnd", "days": 25 },
+        { "frequency": "Quarterly", "rule": "daysAfterEnd", "days": 25 }
+      ],
+      "filingMethods": [ "regular" ]
+    }
+  ],
+  "parts": [
+    { "id": "cz-vat", "name": "VAT", "agencyId": "cz-fs", "rates": [ { "from": "2024-01-01", "percent": 21 } ], "aliases": [ "DPH", "Daň z přidané hodnoty" ] },
+    { "id": "cz-vat-reduced", "name": "VAT (reduced)", "agencyId": "cz-fs", "rates": [ { "from": "2024-01-01", "percent": 12 } ], "aliases": [ "DPH" ] }
+  ],
+  "codes": [
+    { "id": "standard", "name": "VAT {rate}", "treatment": "Standard", "parts": [ { "partId": "cz-vat" } ], "productKind": "standard", "isDefault": true },
+    { "id": "reduced", "name": "VAT {rate} (reduced)", "treatment": "Reduced", "parts": [ { "partId": "cz-vat-reduced" } ] },
+    { "id": "reduced-food", "name": "VAT {rate} (food)", "treatment": "Reduced", "parts": [ { "partId": "cz-vat-reduced" } ], "productKind": "groceries" },
+    { "id": "reduced-restaurant", "name": "VAT {rate} (restaurant meals)", "treatment": "Reduced", "parts": [ { "partId": "cz-vat-reduced" } ], "productKind": "restaurantMeals" },
+    { "id": "reduced-medicine", "name": "VAT {rate} (medicine)", "treatment": "Reduced", "parts": [ { "partId": "cz-vat-reduced" } ], "productKind": "medicine" },
+    { "id": "reduced-medical-devices", "name": "VAT {rate} (medical devices)", "treatment": "Reduced", "parts": [ { "partId": "cz-vat-reduced" } ], "productKind": "medicalDevices" },
+    { "id": "reduced-passenger-transport", "name": "VAT {rate} (passenger transport)", "treatment": "Reduced", "parts": [ { "partId": "cz-vat-reduced" } ], "productKind": "passengerTransport" },
+    { "id": "reduced-accommodation", "name": "VAT {rate} (accommodation)", "treatment": "Reduced", "parts": [ { "partId": "cz-vat-reduced" } ], "productKind": "accommodation" },
+    { "id": "reduced-newspapers", "name": "VAT {rate} (newspapers and periodicals)", "treatment": "Reduced", "parts": [ { "partId": "cz-vat-reduced" } ], "productKind": "newspapers" },
+    { "id": "books", "name": "Books (exempt, input VAT claimable)", "treatment": "ZeroRated", "productKind": "books", "forPurchases": false, "invoiceNote": "Osvobozeno od daně s nárokem na odpočet (§ 71i zákona o DPH)" },
+    { "id": "exempt-financial", "name": "Exempt, financial services (no input VAT claim)", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false, "invoiceNote": "Osvobozeno od daně (§ 54 zákona o DPH)" },
+    { "id": "exempt-insurance", "name": "Exempt, insurance (no input VAT claim)", "treatment": "Exempt", "productKind": "insurance", "forPurchases": false, "invoiceNote": "Osvobozeno od daně (§ 55 zákona o DPH)" },
+    { "id": "exempt-education", "name": "Exempt, education (no input VAT claim)", "treatment": "Exempt", "productKind": "education", "forPurchases": false, "invoiceNote": "Osvobozeno od daně (§ 57 zákona o DPH)" },
+    { "id": "exempt-healthcare", "name": "Exempt, health services (no input VAT claim)", "treatment": "Exempt", "productKind": "healthcare", "forPurchases": false, "invoiceNote": "Osvobozeno od daně (§ 58 zákona o DPH)" },
+    { "id": "exempt-rent", "name": "Exempt, letting of property (no input VAT claim)", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false, "invoiceNote": "Osvobozeno od daně (§ 56a zákona o DPH)" },
+    { "id": "exempt-land", "name": "Exempt, supply of land (no input VAT claim)", "treatment": "Exempt", "productKind": "land", "forPurchases": false, "invoiceNote": "Osvobozeno od daně (§ 55a zákona o DPH)" },
+    { "id": "export", "name": "Export or EU supply (exempt, input VAT claimable)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Osvobozeno od daně s nárokem na odpočet (§ 63 zákona o DPH)" },
+    { "id": "reverse-charge-purchase", "name": "Reverse charge VAT {rate}", "treatment": "ReverseCharge", "parts": [ { "partId": "cz-vat" } ], "forSales": false },
+    { "id": "reverse-charge-sale", "name": "Reverse charge (customer pays the VAT)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "daň odvede zákazník" },
+    { "id": "meals-reduced", "name": "VAT {rate} (meals and refreshments, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cz-vat-reduced", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
+    { "id": "entertainment", "name": "VAT {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cz-vat", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
+    { "id": "gifts", "name": "VAT {rate} (gifts, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "cz-vat", "claimableShare": 0 } ], "purchaseKind": "gifts", "forSales": false },
+    { "id": "none", "name": "No VAT", "treatment": "OutOfScope" }
+  ],
+  "placeOfSupply": {
+    "goods": "customer",
+    "services": "business",
+    "exportCode": "export",
+    "businessServicesAbroadCode": "reverse-charge-sale",
+    "importedServicesCode": "reverse-charge-purchase",
+    "exceptions": [
+      { "productKind": "accommodation", "place": "business" },
+      { "productKind": "land", "place": "business" },
+      { "productKind": "residentialRent", "place": "business" },
+      { "productKind": "digitalServices", "place": "customer" }
+    ]
+  },
+  "foreignSellers": {
+    "goodsToConsumers": "owed",
+    "servicesToConsumers": "digitalOnly",
+    "servicesToBusinesses": "reverseCharge"
+  },
+  "filingMethods": [
+    { "id": "regular", "name": "Regular method", "kind": "Regular", "isDefault": true, "cashBasisAllowed": false }
+  ],
+  "thresholds": [
+    { "agencyId": "cz-fs", "amount": 2000000, "currency": "CZK", "basis": "calendarYear", "text": "A seller based in Czechia becomes a VAT payer from January 1 of the year after its sales in Czechia pass CZK 2,000,000." },
+    { "agencyId": "cz-fs", "amount": 2536500, "currency": "CZK", "basis": "calendarYear", "text": "A seller based in Czechia becomes a VAT payer from the day after its sales in Czechia pass CZK 2,536,500 in the current calendar year." },
+    { "agencyId": "cz-fs", "amount": 0, "currency": "CZK", "basis": "calendarYear", "text": "A seller based outside Czechia registers for VAT from its first taxable sale with its place of supply in Czechia, with no minimum." }
+  ],
+  "sources": [
+    { "title": "Zákon č. 235/2004 Sb., o dani z přidané hodnoty (VAT Act), sections 6 (CZK 2,000,000 and 2,536,500 limits), 6c, 7 to 10i, 29, 47, 51 to 71i, 72, 92a to 92e, 99, 99a, 101, 108, Annexes 2 and 3", "edition": "Current version 01.01.2026 to 31.12.2026 (verze 69)", "url": "https://www.zakonyprolidi.cz/cs/2004-235/zneni-20260101", "file": "CZ/zpl-235-2004-20260101.txt" },
+    { "title": "Zákon č. 235/2004 Sb., VAT Act, announced version (restaurant drinks, no cap on passenger car input VAT)", "edition": "Future version 01.01.2027 (verze 70), zákon č. 180/2026 Sb.", "url": "https://www.zakonyprolidi.cz/cs/2004-235/zneni-20270101", "file": "CZ/zpl-235-2004-20270101.txt" },
+    { "title": "Zákon č. 349/2023 Sb., consolidation of public budgets, Čl. LX (reduced rate 12%, books exempt with credit)", "edition": "Effective 01.01.2024", "url": "https://www.zakonyprolidi.cz/cs/2023-349", "file": "CZ/zpl-349-2023-sb.txt" },
+    { "title": "Zákon č. 461/2024 Sb. (turnover limit CZK 2,000,000)", "edition": "Effective 01.01.2025", "url": "https://www.zakonyprolidi.cz/cs/2024-461", "file": "CZ/zpl-461-2024-sb.txt" },
+    { "title": "Zákon č. 280/2009 Sb., daňový řád, sections 33, 135, 136", "edition": "Version 01.01.2026", "url": "https://www.zakonyprolidi.cz/cs/2009-280/zneni-20260101", "file": "CZ/zpl-280-2009-danovy-rad.txt" },
+    { "title": "Zákon č. 586/1992 Sb., o daních z příjmů, section 25(1) t)", "edition": "Version 01.08.2026 to 31.12.2026 (verze 157)", "url": "https://www.zakonyprolidi.cz/cs/1992-586", "file": "CZ/zpl-586-1992-zdp.txt" },
+    { "title": "Zákon č. 526/1990 Sb., o cenách, section 13(3)", "edition": "Version 13.05.2026 (verze 26)", "url": "https://www.zakonyprolidi.cz/cs/1990-526", "file": "CZ/zpl-526-1990-ceny.txt" }
+  ]
+}

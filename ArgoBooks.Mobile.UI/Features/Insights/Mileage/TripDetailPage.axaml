@@ -1,0 +1,57 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              xmlns:local="using:ArgoBooks.Mobile.UI.Features.Insights"
+              x:Class="ArgoBooks.Mobile.UI.Features.Insights.TripDetailPage"
+              x:DataType="local:TripDetailViewModel" RefreshCommand="{Binding RefreshCommand}"
+              Title="Trip">
+  <StackPanel Margin="16,4,16,0" Spacing="12">
+    <m:Banner Text="{Binding NoticeText}" Kind="{Binding NoticeKind}" Icon="{Binding NoticeIcon}" ActionText="{Binding NoticeAction}"
+              Command="{Binding NoticeActionCommand}" IsVisible="{Binding NoticeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <m:EmptyState Icon="{x:Static m:Icons.Schedule}" Title="Your books are on their way"
+                  Message="Keep Argo Books open on your computer for a moment." Margin="0,64,0,0" IsVisible="{Binding IsWaiting}" />
+    <m:EmptyState Icon="{x:Static m:Icons.DirectionsCar}" Title="This trip isn't in your books"
+                  Message="It may have been removed on your computer." Margin="0,64,0,0" IsVisible="{Binding ShowMissing}" />
+
+    <StackPanel Spacing="12" IsVisible="{Binding Found}">
+      <StackPanel Spacing="4" Margin="0,4,0,12">
+        <m:IconTile Icon="{x:Static m:Icons.DirectionsCar}" Tint="4" Size="56" IconSize="28" HorizontalAlignment="Left" Margin="0,0,0,8" />
+        <TextBlock Classes="title2" Text="{Binding Title}" TextWrapping="Wrap" />
+        <TextBlock Classes="callout secondary" Text="{Binding Subtitle}" TextWrapping="Wrap"
+                   IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <TextBlock Classes="display tnum" Text="{Binding DistanceText}" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <m:StatusPill Text="{Binding PillText}" Kind="{Binding PillKind}" Icon="{Binding PillIcon}" IsBusy="{Binding PillBusy}" VerticalAlignment="Center"
+                        IsVisible="{Binding PillText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </WrapPanel>
+      </StackPanel>
+
+      <m:Banner Text="{Binding ResultText}" Kind="Warning" Icon="{x:Static m:Icons.InfoOutline}"
+                IsVisible="{Binding ResultText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <m:ListCard>
+        <ItemsControl ItemsSource="{Binding Facts}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:Fact">
+              <StackPanel>
+                <Border Classes="hairline" Margin="16,0,0,0" IsVisible="{Binding HasDivider}" />
+                <StackPanel Spacing="2" Margin="16,12">
+                  <TextBlock Classes="caption secondary" Text="{Binding Label}" />
+                  <TextBlock Classes="body" Text="{Binding Value}" TextWrapping="Wrap" />
+                </StackPanel>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </m:ListCard>
+
+      <Button Theme="{StaticResource TonalButton}" Content="Edit trip" HorizontalAlignment="Stretch" Command="{Binding EditCommand}"
+              m:ButtonAssist.Icon="{x:Static m:Icons.Edit}" IsVisible="{Binding CanEdit}" Margin="0,4,0,0" />
+
+      <DockPanel Margin="4,8,4,0">
+        <PathIcon DockPanel.Dock="Left" Data="{x:Static m:Icons.Lock}" Width="16" Height="16" Margin="0,0,6,0" Foreground="{DynamicResource TextTertiaryBrush}" VerticalAlignment="Top" />
+        <TextBlock Classes="caption tertiary" Text="{Binding ClosingNote}" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </DockPanel>
+    </StackPanel>
+  </StackPanel>
+</m:DetailPage>

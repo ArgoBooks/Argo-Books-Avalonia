@@ -64,6 +64,9 @@ public class Rl1Slip
     public decimal EmployerQpp2 { get; set; }
 
     public decimal EmployerQpip { get; set; }
+
+    /// <summary>The employer's health services fund contribution on the pay run in Argo Books, for the summary.</summary>
+    public decimal EmployerHsf { get; set; }
 }
 
 /// <summary>A whole year's RL-1 filing: every Quebec slip plus what the summary needs.</summary>
@@ -98,13 +101,15 @@ public class Rl1Return
 
     public decimal TotalQuebecIncomeTax => Slips.Sum(s => s.QuebecIncomeTax);
 
+    public decimal TotalHealthServicesFund => Slips.Sum(s => s.EmployerHsf);
+
     /// <summary>
     /// What the RL-1 Summary reconciles: everything the employer should already have remitted
-    /// to Revenu Quebec over the year. The health services fund contribution is NOT included,
-    /// because this app does not calculate it.
+    /// to Revenu Quebec over the year, including the health services fund contribution on the
+    /// pay runs in Argo Books.
     /// </summary>
     public decimal TotalRemittable =>
-        TotalQpp + TotalEmployerQpp + TotalQpip + TotalEmployerQpip + TotalQuebecIncomeTax;
+        TotalQpp + TotalEmployerQpp + TotalQpip + TotalEmployerQpip + TotalQuebecIncomeTax + TotalHealthServicesFund;
 }
 
 public enum Rl1SlipCode

@@ -1,0 +1,28 @@
+{
+  "state": "TN",
+  "name": "Tennessee",
+  "hasIncomeTax": false,
+  "implemented": true,
+  "usesFederalW4": false,
+  "carriedForward": false,
+  "withholdingAgency": { "id": "state:TN", "name": "Tennessee Department of Revenue" },
+  "unemploymentAgency": { "id": "sui:TN", "name": "Tennessee Department of Labor and Workforce Development" },
+  "newHire": { "url": "https://tnnewhire.com/", "days": 20 },
+  "deposits": [],
+  "unemployment": {
+    "wageBase": 7000,
+    "newEmployerRate": 0.027,
+    "employeeRate": 0,
+    "employeeWageBase": 0,
+    "due": { "rule": "lastDayOfMonthAfterQuarter" }
+  },
+  "programs": [],
+  "reciprocity": [],
+  "residentCredit": false,
+  "sources": [
+    { "title": "Tennessee Department of Labor and Workforce Development, Employer e-Services FAQ for UI Tax (taxable wage base $7,000)", "edition": "2025", "url": "https://jobs4tnui.tn.gov/employer/_/" },
+    { "title": "U.S. Department of Labor, Significant Provisions of State Unemployment Insurance Laws (TN new employer rate 2.70%)", "edition": "Effective July 2026", "url": "https://oui.doleta.gov/unemploy/statelaws.asp" },
+    { "title": "Tennessee Department of Labor and Workforce Development, New Hire Reporting (20 days)", "edition": "2026", "url": "https://www.tn.gov/workforce/employers/staffing-redirect/hiring-regulations/new-hire-reporting.html" },
+    { "title": "HHS Office of Child Support Enforcement, State New Hire Reporting Contacts (Tennessee site tnnewhire.com)", "edition": "Updated 2025-03-22", "url": "https://acf.gov/ocse/contact-information/state-new-hire-reporting-contacts-and-program-requirements" }
+  ]
+}

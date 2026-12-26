@@ -267,7 +267,7 @@
                                                                                            Foreground="{DynamicResource TextPrimaryBrush}"
                                                                                            TextTrimming="CharacterEllipsis" />
                                                                                 <TextBlock Text="{Binding EntityTypeText}"
-                                                                                           FontSize="11"
+                                                                                           FontSize="12"
                                                                                            Foreground="{DynamicResource TextTertiaryBrush}"
                                                                                            IsVisible="{Binding EntityTypeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                                                                 <!-- Field-level changes for edit events -->

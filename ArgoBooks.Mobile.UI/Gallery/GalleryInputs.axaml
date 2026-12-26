@@ -1,0 +1,30 @@
+<m:DetailPage xmlns="https://github.com/avaloniaui"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:m="https://argorobots.com/mobile"
+              x:Class="ArgoBooks.Mobile.UI.Gallery.GalleryInputs"
+              Title="Fields">
+  <m:DetailPage.Footer>
+    <Button Theme="{StaticResource PrimaryButton}" Content="Save expense" HorizontalAlignment="Stretch" />
+  </m:DetailPage.Footer>
+  <StackPanel Margin="16,4,16,0" Spacing="16">
+    <TextBox Classes="search" PlaceholderText="Search transactions" />
+    <m:FormField Label="Supplier">
+      <TextBox PlaceholderText="Who did you pay?" />
+    </m:FormField>
+    <m:FormField Label="Description" HelperText="Shown on the receipt in your books">
+      <TextBox Text="Printer paper and toner" />
+    </m:FormField>
+    <m:FormField Label="Amount" Message="Add an amount to save">
+      <TextBox Classes="invalid" PlaceholderText="0.00" />
+    </m:FormField>
+    <m:FormField Label="Date">
+      <m:PickerField Text="Mon, Dec 21" Icon="{x:Static m:Icons.Calendar}" />
+    </m:FormField>
+    <m:FormField Label="Category">
+      <m:PickerField Placeholder="Choose a category" Icon="{x:Static m:Icons.Sell}" />
+    </m:FormField>
+    <m:FormField Label="Paid from" Message="Pick the account the money came from">
+      <m:PickerField Placeholder="Choose an account" IsInvalid="True" />
+    </m:FormField>
+  </StackPanel>
+</m:DetailPage>

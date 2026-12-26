@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Charts;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Core.Models;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Drawing.Geometries;
 using LiveChartsCore.SkiaSharpView.SKCharts;
@@ -4101,7 +4102,7 @@ public class ReportRenderer : IDisposable
     }
 
     private (DateTime Start, DateTime End) SummaryDateRange() =>
-        _config.Filters.GetDateRange(_companyData?.GetEarliestDate());
+        _config.Filters.GetDateRange(_companyData?.GetEarliestDate(), FinancialYear.For(_companyData));
 
     private (DateTime Start, DateTime End) SummaryComparisonRange(DateTime start, DateTime end) =>
         ComparisonPeriod.For(DateRangePresetExtensions.ParseDateRange(_config.Filters.DatePresetName), start, end);

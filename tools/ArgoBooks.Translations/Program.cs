@@ -16,6 +16,7 @@ using ArgoBooks.Translations;
 //   --source <path>     Source directory to scan (default: ../ArgoBooks)
 //   --retry-same        Clear translations matching the English source (excluding allowlist)
 //                       so Azure re-translates them on the next run
+//   --overrides-only    Apply overrides/<iso>.json and remove stale keys without calling Azure
 //   --yes               Skip confirmation prompt
 
 Console.WriteLine("=== Argo Books Translation Generator ===\n");
@@ -23,10 +24,12 @@ Console.WriteLine("=== Argo Books Translation Generator ===\n");
 // Parse command line arguments (args is provided by top-level statements)
 var retrySame = args.Contains("--retry-same");
 var skipConfirmation = args.Contains("--yes") || args.Contains("-y");
+var overridesOnly = args.Contains("--overrides-only");
 var specificLanguages = new List<string>();
 var outputDir = "./languages";
 var sourceDir = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", "ArgoBooks"));
 var allowlistPath = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "translation-allowlist.json"));
+var overridesDir = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "overrides"));
 
 for (int i = 0; i < args.Length; i++)
 {
@@ -68,7 +71,7 @@ if (!Directory.Exists(sourceDir))
 Directory.CreateDirectory(outputDir);
 
 // Create generator
-var generator = new TranslationGenerator(azureKey ?? "", azureRegion);
+var generator = new TranslationGenerator(azureKey ?? "", azureRegion) { SkipAzure = overridesOnly };
 generator.Progress += (_, e) => Console.WriteLine($"  {e.Message}");
 
 // Load allowlist of source strings that legitimately stay unchanged in the target.
@@ -102,6 +105,26 @@ if (File.Exists(allowlistPath))
     {
         Console.WriteLine($"Warning: failed to read allowlist at {allowlistPath}: {ex.Message}\n");
     }
+}
+
+// Load the translations written for each label's place on screen, which win over Azure's.
+if (Directory.Exists(overridesDir))
+{
+    foreach (var file in Directory.GetFiles(overridesDir, "*.json"))
+    {
+        var iso = Path.GetFileNameWithoutExtension(file);
+        try
+        {
+            var entries = JsonSerializer.Deserialize<Dictionary<string, string>>(await File.ReadAllTextAsync(file));
+            if (entries != null)
+                generator.Overrides[iso] = new Dictionary<string, string>(entries, StringComparer.Ordinal);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Warning: failed to read overrides at {file}: {ex.Message}\n");
+        }
+    }
+    Console.WriteLine($"Loaded overrides: {generator.Overrides.Count} language(s), {generator.Overrides.Values.Sum(o => o.Count)} entries.\n");
 }
 
 // Step 1: Collect strings
@@ -239,6 +262,7 @@ Console.WriteLine($"\nStep 2: Checking existing translations...");
 var totalNewStrings = 0;
 var totalExistingStrings = 0;
 var totalStaleStrings = 0;
+var totalOverrideChanges = 0;
 var totalCharsToTranslate = 0L;
 
 foreach (var (isoCode, displayName) in resolvedLanguages)
@@ -247,6 +271,7 @@ foreach (var (isoCode, displayName) in resolvedLanguages)
 
     var existingFile = Path.Combine(outputDir, $"{isoCode}.json");
     var existingKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    var savedTranslations = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     if (File.Exists(existingFile))
     {
@@ -259,12 +284,28 @@ foreach (var (isoCode, displayName) in resolvedLanguages)
                 foreach (var kvp in existing)
                 {
                     if (!string.IsNullOrEmpty(kvp.Value))
+                    {
                         existingKeys.Add(kvp.Key);
+                        savedTranslations[kvp.Key] = kvp.Value;
+                    }
                 }
             }
         }
         catch { /* ignore parse errors */ }
     }
+
+    // A label with an override needs no Azure call, and counts as a change when the file holds something else.
+    generator.Overrides.TryGetValue(isoCode, out var overridesForLang);
+    var overrideChanges = 0;
+    foreach (var (key, english) in strings)
+    {
+        if (overridesForLang == null || !overridesForLang.TryGetValue(english, out var overrideText) || string.IsNullOrEmpty(overrideText))
+            continue;
+        if (!savedTranslations.TryGetValue(key, out var saved) || saved != overrideText)
+            overrideChanges++;
+        existingKeys.Add(key);
+    }
+    totalOverrideChanges += overrideChanges;
 
     var newCount = strings.Keys.Count(k => !existingKeys.Contains(k));
     var existingCount = strings.Keys.Count(k => existingKeys.Contains(k));
@@ -279,6 +320,8 @@ foreach (var (isoCode, displayName) in resolvedLanguages)
     if (existingKeys.Count > 0)
     {
         var parts = new List<string> { $"{newCount} new", $"{existingCount} existing" };
+        if (overrideChanges > 0)
+            parts.Add($"{overrideChanges} from overrides");
         if (staleCount > 0)
             parts.Add($"{staleCount} stale");
         Console.WriteLine($"  {displayName} ({isoCode}): {string.Join(", ", parts)}");
@@ -289,8 +332,15 @@ foreach (var (isoCode, displayName) in resolvedLanguages)
 
 var nonEnglishCount = resolvedLanguages.Count(l => l.isoCode != "en");
 
-// If nothing new to translate and no stale keys to remove, skip entirely
-if (totalNewStrings == 0 && totalStaleStrings == 0)
+if (overridesOnly && totalNewStrings > 0)
+{
+    Console.WriteLine($"\n--overrides-only: {totalNewStrings} new string(s) stay untranslated until a run with Azure.");
+    totalNewStrings = 0;
+    totalCharsToTranslate = 0;
+}
+
+// If nothing new to translate, no override to apply and no stale keys to remove, skip entirely
+if (totalNewStrings == 0 && totalStaleStrings == 0 && totalOverrideChanges == 0)
 {
     Console.WriteLine($"\nAll {totalExistingStrings} translations are up to date. Nothing to do.");
     return 0;
@@ -306,6 +356,8 @@ if (totalNewStrings > 0)
     Console.WriteLine($"Characters to translate:  {totalCharsToTranslate:N0}");
     Console.WriteLine($"Estimated cost:           {FormatCost(estimatedCostUsd, usdToCad)}");
 }
+if (totalOverrideChanges > 0)
+    Console.WriteLine($"Overrides to apply:       {totalOverrideChanges} across {nonEnglishCount} language(s)");
 if (totalStaleStrings > 0)
     Console.WriteLine($"Stale keys to remove:     {totalStaleStrings} across {nonEnglishCount} language(s)");
 Console.WriteLine();
@@ -352,6 +404,8 @@ try
     Console.WriteLine($"\nDone! Translations saved to: {outputDir}");
     if (generator.LanguagesTranslated > 0)
         Console.WriteLine($"Translated {generator.LanguagesTranslated} languages.");
+    if (generator.OverridesApplied > 0)
+        Console.WriteLine($"Applied {generator.OverridesApplied} override(s) across all languages.");
     if (generator.StaleKeysRemoved > 0)
         Console.WriteLine($"Removed {generator.StaleKeysRemoved} stale key(s) across all languages.");
 

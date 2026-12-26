@@ -9,9 +9,45 @@ namespace ArgoBooks.Core.Services.Mileage;
 /// <summary>Reads the cars, trips and odometer readings of a company and works out how much of the driving was for business.</summary>
 public static class MileageLog
 {
-    /// <summary>Miles in the United States and kilometres everywhere else.</summary>
+    private const decimal KilometresPerMile = 1.609344m;
+
+    /// <summary>The unit the company's trips are logged in.</summary>
     public static DistanceUnit UnitFor(CompanyData data) =>
-        CraFormat.IsUnitedStates(data.Settings.Company.Country) ? DistanceUnit.Miles : DistanceUnit.Kilometres;
+        data.Settings.MileageUnit ?? UsualUnit(data.Settings.Company.Country);
+
+    /// <summary>Miles in the United States and the United Kingdom, whose road distances and mileage rates are in miles, and kilometres everywhere else.</summary>
+    public static DistanceUnit UsualUnit(string? country) =>
+        Countries.Find(country)?.Code is "US" or "GB" ? DistanceUnit.Miles : DistanceUnit.Kilometres;
+
+    public static decimal Convert(decimal distance, DistanceUnit from, DistanceUnit to) =>
+        from == to ? distance
+        : to == DistanceUnit.Miles ? distance / KilometresPerMile
+        : distance * KilometresPerMile;
+
+    /// <summary>Whether the company has logged any driving, which is what ties its distances to a unit.</summary>
+    public static bool HasDriving(CompanyData data) => data.Trips.Count > 0 || data.MileageYears.Count > 0;
+
+    /// <summary>Keeps kilometres for a United Kingdom company that logged trips before its log moved to miles, so its distances keep their meaning.</summary>
+    public static void KeepKilometresFromBefore(CompanyData data)
+    {
+        var settings = data.Settings;
+        if (settings.MileageUnit != null || !HasDriving(data) || UsualUnit(settings.Company.Country) != DistanceUnit.Miles
+            || CraFormat.IsUnitedStates(settings.Company.Country))
+            return;
+        if (Version.TryParse(settings.AppVersion, out var saved) && saved >= MilesInTheUnitedKingdom)
+            return;
+        settings.MileageUnit = DistanceUnit.Kilometres;
+    }
+
+    /// <summary>The first version that logs United Kingdom trips in miles.</summary>
+    public static readonly Version MilesInTheUnitedKingdom = new(2, 0, 28);
+
+    /// <summary>Keeps the unit the trips were logged in when a company with trips moves to a country that uses the other unit.</summary>
+    public static void KeepUnitAcrossCountryChange(CompanyData data, string? oldCountry, string? newCountry)
+    {
+        if (data.Settings.MileageUnit == null && HasDriving(data) && UsualUnit(oldCountry) != UsualUnit(newCountry))
+            data.Settings.MileageUnit = UsualUnit(oldCountry);
+    }
 
     public static string UnitText(DistanceUnit unit, decimal distance) =>
         unit == DistanceUnit.Kilometres ? "km" : distance == 1m ? "mile" : "miles";

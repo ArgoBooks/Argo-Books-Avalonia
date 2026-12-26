@@ -1,0 +1,43 @@
+using ArgoBooks.Core.Services;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services;
+
+public class LicensePlanSyncTests
+{
+    private static LicenseValidationResult Answer(LicenseValidationStatus status, string? plan = null) =>
+        new() { Status = status, Plan = plan };
+
+    [Fact]
+    public void NewPlanFromServer_IsStored()
+    {
+        Assert.Equal("premium_payroll", LicensePlanSync.PlanToStore("premium", Answer(LicenseValidationStatus.Valid, "premium_payroll")));
+        Assert.Equal("premium", LicensePlanSync.PlanToStore(null, Answer(LicenseValidationStatus.Valid, "premium")));
+    }
+
+    [Fact]
+    public void SamePlan_NothingToStore()
+    {
+        Assert.Null(LicensePlanSync.PlanToStore("premium_payroll", Answer(LicenseValidationStatus.Valid, "premium_payroll")));
+    }
+
+    [Fact]
+    public void NoPlanInAnswer_KeepsStored()
+    {
+        Assert.Null(LicensePlanSync.PlanToStore("premium_payroll_ca", Answer(LicenseValidationStatus.Valid)));
+        Assert.Null(LicensePlanSync.PlanToStore("premium_payroll_ca", Answer(LicenseValidationStatus.Valid, "")));
+    }
+
+    [Fact]
+    public void NetworkError_KeepsStored()
+    {
+        Assert.Null(LicensePlanSync.PlanToStore("premium", Answer(LicenseValidationStatus.NetworkError, "premium_payroll")));
+        Assert.Null(LicensePlanSync.PlanToStore("premium", Answer(LicenseValidationStatus.RateLimited, "premium_payroll")));
+    }
+
+    [Fact]
+    public void ExpiredAnswer_StoresNothing()
+    {
+        Assert.Null(LicensePlanSync.PlanToStore("premium", Answer(LicenseValidationStatus.ExpiredSubscription, "premium_payroll")));
+    }
+}

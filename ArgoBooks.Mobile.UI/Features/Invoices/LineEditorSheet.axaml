@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="https://argorobots.com/mobile"
+             xmlns:local="using:ArgoBooks.Mobile.UI.Features.Invoices"
+             x:Class="ArgoBooks.Mobile.UI.Features.Invoices.LineEditorSheet"
+             x:DataType="local:LineEditorViewModel">
+  <StackPanel Spacing="12">
+    <m:FormField Label="Description" IsRequired="True" Message="{Binding DescriptionMessage}">
+      <TextBox Text="{Binding Description}" PlaceholderText="What you did or sold" MaxLength="500" />
+    </m:FormField>
+    <StackPanel Spacing="6">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="body-strong" Text="{x:Static local:LineEditorViewModel.QuantityLabel}" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+          <Button Theme="{StaticResource IconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.Remove}" Command="{Binding DecreaseCommand}"
+                  IsEnabled="{Binding CanDecrease}" ToolTip.Tip="One less" />
+          <TextBox Classes="tnum" Text="{Binding QuantityInput}" Width="88" HorizontalContentAlignment="Center" VerticalAlignment="Center"
+                   TextInputOptions.ContentType="Number" MaxLength="12"
+                   Classes.invalid="{Binding QuantityMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Button Theme="{StaticResource IconButton}" m:ButtonAssist.Icon="{x:Static m:Icons.Add}" Command="{Binding IncreaseCommand}" ToolTip.Tip="One more" />
+        </StackPanel>
+      </Grid>
+      <TextBlock Classes="caption critical" Text="{Binding QuantityMessage}" TextWrapping="Wrap" HorizontalAlignment="Right"
+                 IsVisible="{Binding QuantityMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </StackPanel>
+    <m:AmountPad Value="{Binding UnitPrice, Mode=TwoWay}" Caption="Price each" DecimalPlaces="{Binding Currency.DecimalPlaces}"
+                 CurrencySymbol="{Binding Currency.Symbol}" />
+    <TextBlock Classes="caption tertiary" Text="{Binding PriceHint}" HorizontalAlignment="Center" IsVisible="{Binding HasPriceHint}" />
+    <TextBlock Classes="callout secondary tnum" Text="{Binding LineTotalText}" HorizontalAlignment="Center" />
+    <Button Theme="{StaticResource PrimaryButton}" Content="{Binding SaveText}" HorizontalAlignment="Stretch" Command="{Binding SaveCommand}" Margin="0,4,0,0" />
+    <Button Theme="{StaticResource TextButton}" Content="Remove item" HorizontalAlignment="Center" Command="{Binding RemoveCommand}" IsVisible="{Binding !IsNew}" />
+  </StackPanel>
+</UserControl>

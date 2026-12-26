@@ -1,0 +1,16 @@
+{
+  "response": {
+    "results": [
+      {"partnerid": "10500", "date": "2026/12/01", "line_item_type": "Package", "packageid": 2000, "primary_appid": 1000, "package_sale_type": "Steam", "platform": "Windows", "country_code": "CA", "gross_units_sold": 10, "gross_units_returned": -1, "gross_sales_usd": "150.0000", "gross_returns_usd": "-15.0000", "net_tax_usd": "13.5000", "net_units_sold": 9, "net_sales_usd": "121.5000", "additional_revenue_share_tier": 0},
+      {"partnerid": "10500", "date": "2026/12/01", "line_item_type": "Package", "packageid": 2000, "primary_appid": 1000, "package_sale_type": "Steam", "platform": "Windows", "country_code": "US", "gross_units_sold": 5, "gross_units_returned": -1, "gross_sales_usd": "100.0000", "gross_returns_usd": "-20.0000", "net_tax_usd": "0.0000", "net_units_sold": 4, "net_sales_usd": "80.0000", "additional_revenue_share_tier": 0},
+      {"partnerid": "10500", "date": "2026/12/01", "line_item_type": "Package", "packageid": 2001, "primary_appid": 1000, "package_sale_type": "Steam", "platform": "Windows", "country_code": "DE", "gross_units_sold": 2, "gross_units_returned": 0, "gross_sales_usd": "59.5000", "gross_returns_usd": "0.0000", "net_tax_usd": "9.5000", "net_units_sold": 2, "net_sales_usd": "50.0000", "additional_revenue_share_tier": 0},
+      {"partnerid": "10500", "date": "2026/12/01", "line_item_type": "MicroTxn", "appid": 1000, "game_item_id": 1, "primary_appid": 1000, "country_code": "US", "gross_units_sold": 4, "gross_units_returned": 0, "gross_sales_usd": "8.0000", "gross_returns_usd": "0.0000", "net_tax_usd": "0.8000", "net_units_sold": 4, "net_sales_usd": "7.2000", "additional_revenue_share_tier": 0},
+      {"partnerid": "10500", "date": "2026/12/01", "line_item_type": "Package", "packageid": 2000, "primary_appid": 1000, "package_sale_type": "Retail", "country_code": "AE", "gross_units_activated": 3, "key_request_id": 7100}
+    ],
+    "max_id": "900",
+    "package_info": [{"packageid": 2000, "package_name": "Maple Quest"}, {"packageid": 2001, "package_name": "Maple Quest Deluxe Edition"}],
+    "app_info": [{"appid": 1000, "app_name": "Maple Quest"}],
+    "game_item_info": [{"appid": 1000, "game_item_id": 1, "game_item_description": "Golden Maple Leaf"}],
+    "partner_info": [{"partnerid": "10500", "partner_name": "Slow Pine Games"}]
+  }
+}

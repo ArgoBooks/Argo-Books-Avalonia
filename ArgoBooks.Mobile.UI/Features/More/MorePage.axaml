@@ -1,0 +1,88 @@
+<m:TabPage xmlns="https://github.com/avaloniaui"
+           xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+           xmlns:m="https://argorobots.com/mobile"
+           xmlns:more="using:ArgoBooks.Mobile.UI.Features.More"
+           x:Class="ArgoBooks.Mobile.UI.Features.More.MorePage"
+           x:DataType="more:MoreViewModel"
+           Title="More"
+           RefreshCommand="{Binding RefreshCommand}">
+  <m:TabPage.Styles>
+    <Style Selector="TextBlock.group">
+      <Setter Property="Margin" Value="4,24,4,8" />
+    </Style>
+  </m:TabPage.Styles>
+  <m:TabPage.HeaderTrailing>
+    <m:SyncChip Status="{Binding Status}" Command="{Binding OpenCommand}" CommandParameter="{x:Static more:MoreRoutes.Activity}"
+                Margin="0,0,8,0" IsVisible="{Binding HasBooks}" />
+  </m:TabPage.HeaderTrailing>
+
+  <StackPanel Margin="16,0,16,0">
+    <m:Banner Text="{Binding Notice.Text}" Icon="{Binding Notice.Icon}" Kind="{Binding Notice.Tone}" ActionText="{Binding Notice.ActionText}"
+              Command="{Binding NoticeActionCommand}" Margin="0,0,0,12"
+              IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <Button Theme="{StaticResource CardButton}" Command="{Binding OpenCommand}" CommandParameter="{x:Static more:MoreRoutes.Companies}"
+            IsVisible="{Binding HasBooks}">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+        <m:Avatar DisplayName="{Binding CompanyName}" Size="48" CornerRadius="14" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+          <TextBlock Classes="title3" Text="{Binding CompanyName}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="caption secondary" Text="{Binding FreshnessText}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+          <m:StatusPill Text="{Binding PlanText}" Kind="{Binding PlanKind}" VerticalAlignment="Center"
+                        IsVisible="{Binding PlanText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <PathIcon Data="{x:Static m:Icons.ChevronRight}" Width="20" Height="20" Margin="0,0,-4,0" VerticalAlignment="Center"
+                    Foreground="{DynamicResource TextTertiaryBrush}" />
+        </StackPanel>
+      </Grid>
+    </Button>
+
+    <m:EmptyState Icon="{x:Static m:Icons.Link}" Title="No company on this phone"
+                  Message="Pair this phone with Argo Books on your computer to see your books here."
+                  ActionText="Pair with your computer" Command="{Binding PairCommand}" Margin="0,32,0,8"
+                  IsVisible="{Binding !HasBooks}" />
+    <Button Theme="{StaticResource TextButton}" Content="{Binding ExploreText}" Command="{Binding ExploreCommand}"
+            HorizontalAlignment="Center" IsVisible="{Binding ShowExplore}" />
+
+    <TextBlock Classes="group caption semibold secondary" Text="Your records" IsVisible="{Binding HasBooks}" />
+    <m:ListCard IsVisible="{Binding HasBooks}">
+      <ItemsControl ItemsSource="{Binding Records}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="more:MoreRecordRow">
+            <StackPanel>
+              <Border Classes="row-divider" IsVisible="{Binding ShowDivider}" />
+              <m:ListRow Title="{Binding Title}" Subtitle="{Binding Subtitle}" Icon="{Binding Icon}" IconTint="{Binding Tint}" ShowChevron="True"
+                         Command="{Binding $parent[ItemsControl].((more:MoreViewModel)DataContext).OpenRecordCommand}" CommandParameter="{Binding}">
+                <m:ListRow.TrailingContent>
+                  <TextBlock Classes="callout secondary tnum" Text="{Binding Count}" />
+                </m:ListRow.TrailingContent>
+              </m:ListRow>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </m:ListCard>
+
+    <TextBlock Classes="group caption semibold secondary" Text="This phone" />
+    <m:ListCard>
+      <StackPanel>
+        <m:ListRow Title="Sync and activity" Subtitle="{Binding ActivitySubtitle}" Icon="{x:Static m:Icons.Sync}" ShowChevron="True"
+                   PillText="{Binding ActivityPillText}" PillKind="{Binding ActivityPillKind}"
+                   Command="{Binding OpenCommand}" CommandParameter="{x:Static more:MoreRoutes.Activity}" />
+        <Border Classes="row-divider" />
+        <m:ListRow Title="Settings" Subtitle="App lock, theme, hide amounts" Icon="{x:Static m:Icons.Settings}" ShowChevron="True"
+                   Command="{Binding OpenCommand}" CommandParameter="{x:Static m:Routes.Settings}" />
+        <Border Classes="row-divider" />
+        <m:ListRow Title="Help" Subtitle="Guides and answers on our website" Icon="{x:Static m:Icons.HelpOutline}"
+                   Command="{Binding OpenHelpCommand}">
+          <m:ListRow.TrailingContent>
+            <PathIcon Data="{x:Static m:Icons.OpenInNew}" Width="20" Height="20" Margin="0,0,-4,0" Foreground="{DynamicResource TextTertiaryBrush}" />
+          </m:ListRow.TrailingContent>
+        </m:ListRow>
+      </StackPanel>
+    </m:ListCard>
+
+    <TextBlock Classes="caption tertiary" Text="{Binding VersionText}" HorizontalAlignment="Center" Margin="0,24,0,0" />
+  </StackPanel>
+</m:TabPage>

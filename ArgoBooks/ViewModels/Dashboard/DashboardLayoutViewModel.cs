@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Models.Dashboard;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.TaxSetAside;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -34,6 +35,7 @@ public partial class DashboardLayoutViewModel : ObservableObject
         _companyManager = companyManager;
         Catalog.WidgetAddRequested -= OnWidgetAddRequested;
         Catalog.WidgetAddRequested += OnWidgetAddRequested;
+        Catalog.IsOffered = type => type != WidgetType.StatCardSetAsideForTaxes || OffersSetAsideForTaxes;
 
         var settings = App.SettingsService?.GlobalSettings;
         var companyPath = companyManager.CurrentFilePath;
@@ -50,12 +52,15 @@ public partial class DashboardLayoutViewModel : ObservableObject
         DashboardLayout? layout = null;
         if (!companyManager.IsSampleCompany && !string.IsNullOrEmpty(companyPath))
             settings?.Ui.CompanyDashboardLayouts.TryGetValue(companyPath, out layout);
-        layout ??= DashboardLayout.CreateDefault();
+        layout ??= DashboardLayout.CreateDefault(OffersSetAsideForTaxes);
 
         _savedLayout = layout.Clone();
         LoadFromLayout(layout);
         _loadedCompanyPath = companyPath;
     }
+
+    private bool OffersSetAsideForTaxes =>
+        _companyManager?.CompanyData?.Settings.Company is { } company && SetAsideForTaxes.IsOffered(company);
 
     private void LoadFromLayout(DashboardLayout layout)
     {
@@ -197,7 +202,7 @@ public partial class DashboardLayoutViewModel : ObservableObject
     private async Task ResetToDefault()
     {
         var wasEditMode = IsEditMode;
-        var layout = DashboardLayout.CreateDefault();
+        var layout = DashboardLayout.CreateDefault(OffersSetAsideForTaxes);
 
         // Against the saved layout, not the half-edited one, and not when it was already the default.
         if (!DashboardCustomization.SameShape(_savedLayout ?? GetCurrentLayout(), layout))

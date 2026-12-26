@@ -1,0 +1,106 @@
+# Manifest: local group
+
+Downloaded 2026-12-17. Paths relative to `C:\Users\evand\Desktop\Tax sources\US payroll sources`.
+
+| Path | What it is | Tax year | Source URL | Size (bytes) | Downloaded |
+|---|---|---|---|---|---|
+| local/AL/AL-Birmingham-tax-license-division.html | Birmingham Tax and License Division page | 2026 | https://www.birminghamal.gov/government/city-departments/finance/tax-license-division | 61172 | 2026-12-17 |
+| local/AL/AL-DOR-2026-withholding-tax-tables-booklet-whbooklet_0126.pdf | AL DOR withholding booklet; says local occupational taxes are run by each city/county | 2026 | https://www.revenue.alabama.gov/wp-content/uploads/2026/01/whbooklet_0126.pdf | 694535 | 2026-12-17 |
+| local/AL/AL-DOR-self-administered-localities-contacts.html | AL DOR contacts for self-administered localities | 2026 | https://www.revenue.alabama.gov/sales-use/contact-information-for-self-administered-localities/ | 476719 | 2026-12-17 |
+| local/CO/CO-Aurora-OPT-page.html | Aurora OPT page (repealed 1/1/2025) | 2026 | https://www.auroragov.org/business_services/taxes/occupational_privilege_tax | 202417 | 2026-12-17 |
+| local/CO/CO-Denver-TaxGuide-Topic47-licenses-fees.pdf | Denver tax guide topic 47, OPT | undated | https://www.denvergov.org/content/dam/denvergov/Portals/571/documents/TaxGuide/TaxGuideTopic47_LicensesFeesAndRegistration.pdf | 211204 | 2026-12-17 |
+| local/CO/CO-Denver-business-tax-FAQ.html | Denver business tax FAQ | 2026 | https://denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Department-of-Finance/Our-Divisions/Treasury/Business-Tax-Information/Business-Tax-FAQ | 235417 | 2026-12-17 |
+| local/CO/CO-Denver-business-tax-information.html | Denver business taxes page (OPT amounts) | 2026 | https://denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Department-of-Finance/Our-Divisions/Treasury/Business-Tax-Information | 182558 | 2026-12-17 |
+| local/CO/CO-Glendale-OPT.html | Glendale OPT page | 2026 | https://glendale.co.us/355/Occupational-Privilege-Tax | 101162 | 2026-12-17 |
+| local/CO/CO-GreenwoodVillage-FAQs.html | Greenwood Village FAQs | 2026 | https://greenwoodvillage.com/1423/FAQs | 101786 | 2026-12-17 |
+| local/CO/CO-GreenwoodVillage-OPT.html | Greenwood Village OPT page | 2026 | https://www.greenwoodvillage.com/1220/Occupational-Privilege-Tax-OPT | 94615 | 2026-12-17 |
+| local/CO/CO-Sheridan-OPT.html | Sheridan OPT page | 2026 | https://ci.sheridan.co.us/288 | 100233 | 2026-12-17 |
+| local/IN/IN-DN01-county-rates-2026-Oct-R47.pdf | Departmental Notice #1, county rates effective Oct 1 2026 (R47) | 2026 | https://www.in.gov/dor/files/dn01.pdf?lv=true | 195702 | 2026-12-17 |
+| local/IN/IN-DN01-county-rates-2027.pdf | Departmental Notice #1, county rates effective Jan 1 2027 (R48) | 2027 | https://www.in.gov/dor/files/dn01.pdf | 194650 | 2026-12-17 |
+| local/IN/IN-income-tax-rates-page.html | Indiana DOR income tax rates page | 2026 | https://www.in.gov/dor/resources/tax-rates-and-reports/rates-fees-and-penalties/ | 222914 | 2026-12-17 |
+| local/KY/KY-KACo-2026-county-occupational-tax-databrief.pdf | KACo 2026 county occupational tax rates table (county association, not a state body) | 2026 | https://kaco.org/media/7051/2026-databrief-occupationaltaxes.pdf | 359702 | 2026-12-17 |
+| local/KY/KY-SOS-OL-D-instructions.pdf | Form OL-D instructions | current | https://web.sos.ky.gov/Forms/OccupationalTax/OL-D%20Instructions.pdf | 549407 | 2026-12-17 |
+| local/KY/KY-SOS-all-occupational-tax-districts.xls | Secretary of State Excel list of all occupational license tax districts (page's download button, via form POST) | 2026 | https://web.sos.ky.gov/occupationaltax/ | 108937 | 2026-12-17 |
+| local/KY/KY-SOS-occupational-tax-page.html | SOS occupational tax page | 2026 | https://web.sos.ky.gov/occupationaltax/ | 50718 | 2026-12-17 |
+| local/MD/MD-2026-state-local-withholding.pdf | 2026 MD state and local withholding memo (county rates) | 2026 | https://www.marylandcomptroller.gov/content/dam/mdcomp/md/state-payroll/memos/2026/2026-maryland-state-and-local-withholding-information.pdf | 478623 | 2026-12-17 |
+| local/MD/MD-Employer-Withholding-Guide-2026.pdf | 2026 Employer Withholding Guide incl. local rates | 2026 | https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/withholding-guide.pdf | 1430746 | 2026-12-17 |
+| local/MD/MD-Payroll-changes-effective-Jan-2026.pdf | Payroll changes effective Jan 1 2026 | 2026 | https://www.marylandcomptroller.gov/content/dam/mdcomp/md/state-payroll/memos/2026/payroll-changes-effective-january-1-2026.pdf | 275869 | 2026-12-17 |
+| local/MD/MD-Tax-alert-2025-session-local-rate-changes.pdf | Tax alert on 2025 session state and local rate changes | 2026 | https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/legal-publications/alerts/tax-alert-changes-to-standard-and-itemized-deductions-and-to-state-and-local-income-tax-rates-from-the-2025-legislative-session.pdf | 192291 | 2026-12-17 |
+| local/MD/MD-Withholding-Tax-Facts-2026.pdf | Withholding Tax Facts Jan-Dec 2026 | 2026 | https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/legal-publications/facts/withholding-tax-facts-2026.pdf | 404528 | 2026-12-17 |
+| local/MI/MI-Detroit-employer-withholding-instructions.html | Detroit employer withholding instructions page (city site) | undated | https://detroitmi.gov/document/employer-withholding-instructions | 142507 | 2026-12-17 |
+| local/MI/MI-GrandRapids-other-cities-with-income-tax.html | Grand Rapids city page listing Michigan income-tax cities with resident/non-resident rates (city site, not Treasury) | 2026 | https://www.grandrapidsmi.gov/departments/fiscal-services/income-tax/other-michigan-cities-with-income-tax/ | 260415 | 2026-12-17 |
+| local/MO/MO-KC-bizcare-foreign-entity-remote-worker-guide.html | Kansas City remote worker/foreign entity guide | 2026 | https://bizcare.kcmo.gov/foreign-entity-guide | 91837 | 2026-12-17 |
+| local/MO/MO-StLouis-earnings-tax-documents.html | St. Louis earnings tax forms page | 2026 | https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/documents/index.cfm | 44981 | 2026-12-17 |
+| local/MO/MO-StLouis-employer-withholding-payroll-tax-info.html | St. Louis employer withholding and payroll expense tax page | 2026 | https://stlouis-mo.gov/government/departments/collector/earnings-tax/payroll-tax-info.cfm | 48206 | 2026-12-17 |
+| local/OH/CCA-2026-withholding-form.pdf | CCA 2026 withholding form with member rates | 2026 | https://www.ccaohio.gov/sites/default/files/2025-12/2026%20Withholding%20Form.pdf | 277902 | 2026-12-17 |
+| local/OH/CCA-dfdict-2026.pdf | CCA 2026 file dictionary | 2026 | https://ccaohioprod.prod.acquia-sites.com/sites/default/files/2026-11/dfdict2026.pdf | 79117 | 2026-12-17 |
+| local/OH/CCA-member-municipalities.html | CCA member municipalities page | 2026 | https://ccaohio.gov/member-municipalities | 58443 | 2026-12-17 |
+| local/OH/CCA-tax-rates.html | CCA tax rates page (2026 and earlier years) | 2026 | https://www.ccaohio.gov/tax-rates | 82877 | 2026-12-17 |
+| local/OH/OH-Employer-SD-withholding-guidelines-2026.pdf | Ohio employer school district withholding filing guidelines | 2026 | https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025-2026%20NYP%20Updates/2026_OH_Employer_School_District_Withholding_Tax_Filing_Guidelines.pdf | 246267 | 2026-12-17 |
+| local/OH/OH-Finder-JEDD-JEDZ-rates.csv | The Finder JEDD/JEDZ income tax rate table | current | https://api.thefinder.tax.ohio.gov/finder/api/v1/tax-rates/downloads (via https://thefinder.tax.ohio.gov/api/file-downloads/content?target=JEDTaxRates.csv) | 9690 | 2026-12-17 |
+| local/OH/OH-Finder-Muni-FIPS.txt | The Finder municipal FIPS codes | current | https://api.thefinder.tax.ohio.gov/finder/api/v1/tax-rates/downloads (via https://thefinder.tax.ohio.gov/api/file-downloads/content?target=OHMuniFIPSCodes.txt) | 18612 | 2026-12-17 |
+| local/OH/OH-Finder-MuniRateTable.csv | The Finder municipal income tax rate table (dated rows, runs past 2026) | 2026+ | https://api.thefinder.tax.ohio.gov/finder/api/v1/tax-rates/downloads (via https://thefinder.tax.ohio.gov/api/file-downloads/content?target=Muni/OHMuniRateTable.csv) | 46049 | 2026-12-17 |
+| local/OH/OH-Finder-SDRateTable.csv | The Finder school district income tax rate table | 2026+ | https://api.thefinder.tax.ohio.gov/finder/api/v1/tax-rates/downloads (via https://thefinder.tax.ohio.gov/api/file-downloads/content?target=SD/OHSDRateTable.csv) | 58775 | 2026-12-17 |
+| local/OH/OH-SD100ES-instructions-2026.pdf | SD 100ES instructions | 2026 | https://dam.assets.ohio.gov/image/upload/v1735926149/tax.ohio.gov/forms/school_district_income/2026/sd100es-instructions-fi.pdf | 198692 | 2026-12-17 |
+| local/OH/OH-SDIT-list.pdf | School district income tax list (linked from The Finder) | current | https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/tax_analysis/tax_data_series/school_district_data/sdit_list.pdf | 191798 | 2026-12-17 |
+| local/OH/OH-School-Districts-2026.pdf | School districts with income tax, 2026 (employer withholding) | 2026 | https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025-2026%20NYP%20Updates/School_Districts_2026.pdf | 540993 | 2026-12-17 |
+| local/OH/RITA-tax-rates-2026.json | RITA member rates, credit factors and codes (JSON from the site's own table feed) | 2026 | https://ritaohio.com/TaxRatesTable/Home/GetTaxRatesByYear?TaxYear=2026&FilterString=ALL | 91452 | 2026-12-17 |
+| local/OH/RITA-tax-rates-2027.json | RITA member rates, credit factors and codes (JSON from the site's own table feed) | 2027 | https://ritaohio.com/TaxRatesTable/Home/GetTaxRatesByYear?TaxYear=2027&FilterString=ALL | 90817 | 2026-12-17 |
+| local/OH/RITA-tax-rates-table.html | RITA tax rates table page (shell only, data is in the JSON) | 2026 | https://ritaohio.com/TaxRatesTable | 53005 | 2026-12-17 |
+| local/OR/Metro-SHS-taxes-FAQ.html | Metro SHS taxes FAQ | 2026 | https://www.oregonmetro.gov/what-metro-does/housing-and-homelessness/supportive-housing-services/pay-my-shs-taxes/shs-taxes-faq | 90518 | 2026-12-17 |
+| local/OR/Multnomah-PFA-FAQ.pdf | Preschool for All tax FAQ | undated | https://multco.us/file/preschool_for_all_faq/download | 250953 | 2026-12-17 |
+| local/OR/Multnomah-PFA-letter-to-employers.docx | Letter to employers about PFA tax | undated | https://multco.us/file/letter_to_employer_about_pfa_tax/download | 14627 | 2026-12-17 |
+| local/OR/OR-DOR-110-033-transit-tax-letter.pdf | DOR statewide transit tax letter | current | https://www.oregon.gov/dor/Documents/110-033%20CL2.pdf | 143845 | 2026-12-17 |
+| local/OR/OR-DOR-2026-combined-payroll-tax-report-211-155.pdf | 2026 Combined Payroll Tax Report (TriMet/LTD/transit rates) | 2026 | https://www.oregon.gov/dor/forms/FormsPubs/combined-payroll_211-155-2_2026.pdf | 1657621 | 2026-12-17 |
+| local/OR/OR-DOR-211-503-guide-TriMet-LTD-payroll-taxes.pdf | Guide to TriMet and Lane Transit payroll taxes (rev 11-18-25) | 2026 | https://www.oregon.gov/dor/forms/formspubs/transit-payroll-taxes_211-503.pdf | 99486 | 2026-12-17 |
+| local/OR/OR-DOR-OR-TM-instructions-2026-TriMet-self-employment.pdf | Form OR-TM instructions, TriMet self-employment tax | 2026 | https://www.oregon.gov/dor/forms/FormsPubs/form-or-tm-instructions_555-001-1_2026.pdf | 141376 | 2026-12-17 |
+| local/OR/OR-DOR-TriMet-transit-payroll-tax-page.html | DOR TriMet transit payroll tax page | 2026 | https://www.oregon.gov/dor/programs/businesses/pages/trimet-transit.aspx | 102127 | 2026-12-17 |
+| local/OR/OR-DOR-payroll-updates-page.html | DOR payroll formulas, tables and deductions page | 2026 | https://www.oregon.gov/DOR/programs/businesses/Pages/payroll-updates.aspx | 84515 | 2026-12-17 |
+| local/OR/OR-DOR-statewide-transit-tax.html | DOR statewide transit tax page (0.1%, Measure 120 failed) | 2026 | https://www.oregon.gov/DOR/programs/businesses/Pages/Statewide-Transit-Tax.aspx | 86731 | 2026-12-17 |
+| local/OR/OR-Employment-Dept-payroll-taxes.html | Employment Dept payroll taxes page | 2026 | https://www.oregon.gov/employ/Businesses/Tax/Pages/Payroll-Taxes.aspx | 78532 | 2026-12-17 |
+| local/OR/Portland-file-withholding.html | Portland Revenue: file withholding | 2026 | https://www.portland.gov/revenue/file-withholding | 64316 | 2026-12-17 |
+| local/OR/Portland-form-WIT-V-payment-voucher.pdf | Form WIT-V payment voucher | 2026 | https://www.portland.gov/revenue/documents/form-wit-v-metro-shs-mc-pfa-withholding-tax-payment-voucher-printable/download | 226369 | 2026-12-17 |
+| local/OR/Portland-form-WPFA-QR-quarterly-return.pdf | Form WPFA-QR PFA quarterly return | 2026 | https://www.portland.gov/revenue/documents/form-wpfa-qr-mc-pfa-withholding-quarterly-return-printable/download | 245755 | 2026-12-17 |
+| local/OR/Portland-form-WSHS-QR-quarterly-return.pdf | Form WSHS-QR SHS quarterly return | 2026 | https://www.portland.gov/revenue/documents/form-wshs-qr-metro-shs-withholding-quarterly-return-printable/download | 246286 | 2026-12-17 |
+| local/OR/Portland-pay-withholding.html | Portland Revenue: pay withholding | 2026 | https://www.portland.gov/revenue/pay-witholding | 62165 | 2026-12-17 |
+| local/OR/Portland-withholding-pages-personal-tax.html | Portland Revenue: personal tax (SHS/PFA rates and thresholds) | 2026 | https://www.portland.gov/revenue/personal-tax | 103467 | 2026-12-17 |
+| local/OR/Portland-withholding-taxes.html | Portland Revenue: withholding overview | 2026 | https://www.portland.gov/revenue/withholding | 72308 | 2026-12-17 |
+| local/OR/TriMet-payroll-self-employment-tax-info.html | TriMet payroll and self-employment tax info | 2026 | https://trimet.org/taxinfo/ | 30542 | 2026-12-17 |
+| local/PA/PA-PSD-EIT-page.html | DCED PSD codes and EIT rates page | 2026 | https://dced.pa.gov/local-government/local-income-tax-information/psd-codes-and-eit-rates/ | 157317 | 2026-12-17 |
+| local/PA/PA-PSD-codes-and-EIT-rates.pdf | DCED PSD codes list (county, school district, municipality; labelled xls but is a PDF; confirm it carries rates and its date) | current | https://dced.pa.gov/download/psd-codes-xls/?wpdmdl=59377 | 1296153 | 2026-12-17 |
+| local/PA/PA-employer-quarterly-return.pdf | Employer quarterly return, local EIT withholding | current | https://dced.pa.gov/download/employer-quarterly-return-local-income-tax-pdf/?wpdmdl=57772 | 231337 | 2026-12-17 |
+| local/PA/PA-employer-registration.pdf | Employer registration, local EIT withholding | current | https://dced.pa.gov/download/employer-registration-local-earned-income-tax-withholding-pdf/?wpdmdl=57774 | 200021 | 2026-12-17 |
+| local/PA/PA-residency-certification-form.pdf | Residency certification form | current | https://dced.pa.gov/download/residency-certification-form-local-earned-income-tax-withholding-pdf/?wpdmdl=57773 | 201598 | 2026-12-17 |
+| local/WV/WV-Huntington-CSF-remittance-form-2015.pdf | Huntington city service fee remittance form (2015) | 2015 | https://www.cityofhuntington.com/assets/pdf/City_Service_Fee_Remittance_Form_9.30.15.pdf | 203837 | 2026-12-17 |
+| local/WV/WV-Morgantown-MSF-letter-new-business.pdf | Morgantown service fee letter | undated | https://www.morgantownwv.gov/DocumentCenter/View/5347/MSF-Letter-for-New-Business | 51655 | 2026-12-17 |
+| local/WV/WV-Morgantown-ordinance-745-service-fee.pdf | Morgantown ordinance, article 745 | undated | https://www.morgantownwv.gov/DocumentCenter/View/539/Ordinance-745-PDF | 134252 | 2026-12-17 |
+| local/WV/WV-Parkersburg-city-fees.html | Parkersburg city fees page | 2026 | https://www.parkersburgwv.gov/departments/finance/fees.php | 131928 | 2026-12-17 |
+| local/WV/WV-Wheeling-CSF-FAQ.pdf | Wheeling city service fee FAQ | undated | https://www.wheelingwv.gov/media/Finance/City%20Service%20Fee/City%20Service%20Fee%20-%20Frequently%20Asked%20Questions.pdf | 284713 | 2026-12-17 |
+| local/WV/WV-Wheeling-CSF-ordinance-2019.pdf | Wheeling city service fee ordinance | 2019 | https://www.wheelingwv.gov/media/City%20Clerk/Agenda%20Links/2019/August%206%202019/City%20Service%20Fee-%20Final.pdf | 172611 | 2026-12-17 |
+| local/WV/WV-Wheeling-CSF-regulations.pdf | Wheeling city service fee regulations | undated | https://www.wheelingwv.gov/media/Finance/City%20Service%20Fee/City%20Service%20Fee%20-%20Regulations.pdf | 300082 | 2026-12-17 |
+
+## Added via Chrome
+
+| Path | What | Tax year | Source URL | Size | Downloaded |
+|---|---|---|---|---|---|
+| local/PA/PA-DCED-EIT-LST-register-realtime.csv | DCED EIT/PIT/LST Real-Time Tax Register, all 63 pages exported as CSV (column headers are generic Textbox names; rows run Reporting Year, County, Municipality ID, Municipality, School District ID, School District, municipal nonresident EIT, its date, municipal resident EIT, date, school EIT, date, school PIT, total resident, LIE, LST amounts and dates, collector info, then PSD code, collection district, last updated). Real-Time register, shows current 2026 rates; the 2027 Official Register opens Dec 15 2026 but was not fetched | 2026 | https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx (EIT/PIT/LST Tax Registers Real-Time, CSV export) | 1176979 | 2026-12-17 via Chrome |
+| local/MI/MI-Treasury-cities-imposing-income-tax.html | Treasury list of the 24 Michigan cities with income tax (names only, no rates; Treasury administers Detroit and, from 2027, Flint) | 2026 | https://www.michigan.gov/taxes/citytax/what-cities-impose-an-income-tax | 380883 | 2026-12-17 via Chrome |
+| local/MI/MI-Detroit-5469-WithholdingGuide-2026.pdf | 2026 Form 5469 City of Detroit Income Tax Withholding Guide | 2026 | https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/City-Withholding/TY2026/5469_ty2026.pdf | 427731 | 2026-12-17 via Chrome |
+| local/MO/MO-KC-tax-forms-page.html | Kansas City MO tax forms page: 1% earnings tax, employer forms RD-110, RD-113, RD-130M, RD-130QM | 2026 | https://www.kcmo.gov/city-hall/departments/finance/tax-home/tax-forms | 178804 | 2026-12-17 via Chrome |
+| local/DE/DE-Wilmington-EIT-Regulations.pdf | City of Wilmington Earned Income Tax Regulations | undated | https://www.wilmingtonde.gov/home/showpublisheddocument/462/638206223264700000 | 345615 | 2026-12-17 via Chrome |
+| local/DE/DE-Wilmington-annual-reconciliation-W2-requirements.pdf | Wilmington annual reconciliation and W-2 filing requirements | undated | https://www.wilmingtonde.gov/home/showpublisheddocument/450/637475081576300000 | 137662 | 2026-12-17 via Chrome |
+
+## Not found or not yet published
+
+- PA: EIT and LST rates OBTAINED via Chrome as CSV (see Added via Chrome); the PSD codes PDF has codes only, no rates. Original note: no current spreadsheet with EIT rates found on DCED, only the PSD codes PDF (check it carries rates). Act 32 higher-of rule not found as a separate DCED document.
+- OH: The Finder per-municipality and per-school-district address files not downloaded (thousands of files). SD 101 form not found. CCA 2027 rates not published.
+- KY: SOS Excel list of all occupational tax districts (already saved) is the official government list; KACo is an association list, not a state body. Original note: no state-published rate table beyond the SOS Excel district list and the KACo county brief. KLC city rate list page failed to download. School district rates not found.
+- MI: Detroit 5469 2026 and Treasury city list OBTAINED via Chrome; Treasury publishes no rates for the other cities (they run their own taxes). Original note: michigan.gov (Treasury city list, Form 5469 Detroit 2026 guide) returns 403 to curl so not saved; only Grand Rapids' city page of all cities and Detroit's instructions saved.
+- MO: KC tax forms page OBTAINED via Chrome (1% earnings tax, employer forms); the KC nonresident guide page was not found. Original note: kcmo.gov main pages (earnings tax, nonresident guide, forms) return 403 to curl; only the bizcare.kcmo.gov guide saved. St. Louis saved.
+- OR: Metro SHS employer PDFs on oregonmetro.gov returned 404; LTD-specific 2026 form instructions not found (LTD is in DOR guide 211-503).
+- CO: Greenwood Village, Glendale, Sheridan have web pages only; Aurora OPT repealed 1/1/2025.
+- AL: no official statewide list of local occupational tax jurisdictions and rates (DOR says each city/county administers); only Birmingham's division page saved. Bessemer, Gadsden, Macon County not found.
+- DE: Wilmington regulations and reconciliation requirements OBTAINED via Chrome. The wage tax rate itself is inside the regulations. Original note: Wilmington earned income tax regulations on wilmingtonde.gov return 403/404 to curl; nothing saved.
+- WV: Charleston still NOT obtained: charlestonwv.gov times out in Chrome as well (ERR_CONNECTION_TIMED_OUT). Original note: Charleston (charlestonwv.gov) connection times out, nothing saved; Huntington current ordinance ($5/week per search), Fairmont, Weirton, Madison not found.
+- IA: school district surtax is on the state return, not withheld; not downloaded. NYC/Yonkers, Newark NJ, San Francisco skipped as instructed.
+- 2027 editions: only IN DN1 (Jan 2027) and RITA 2027 rates exist; everything else not yet published.

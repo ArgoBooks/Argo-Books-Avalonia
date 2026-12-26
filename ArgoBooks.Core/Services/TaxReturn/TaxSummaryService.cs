@@ -1,6 +1,7 @@
 using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
@@ -9,6 +10,7 @@ using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.TaxReturn;
 using ArgoBooks.Core.Services.Mileage;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services.TaxReturn;
 
@@ -19,7 +21,7 @@ public static class TaxSummaryService
     private const decimal SimplifiedRate = 5m;
     private const decimal SimplifiedMaxSquareFeet = 300m;
 
-    private static readonly string[] T2125Income = ["8000", "8299"];
+    private static readonly string[] T2125Income = ["8000", "8230", "8299"];
     private static readonly string[] T2125CostOfGoods = ["8300", "8320", "8340", "8360", "8450", "8500", "8518", "8519"];
     private static readonly string[] ScheduleCIncome = ["C1", "C2", "C3", "C4", "C5", "C6", "C7"];
     private static readonly string[] ScheduleCCostOfGoods = ["C35", "C36", "C37", "C38", "C39", "C41", "C42"];
@@ -27,23 +29,71 @@ public static class TaxSummaryService
     /// <summary>Lines shown even at zero that aren't totals: the forms' home lines, and Schedule C's other income, which the books never fill.</summary>
     private static readonly string[] AlwaysShown = ["9945", "C6", "C30"];
 
-    /// <summary>The form for the company's country, or null outside Canada and the United States.</summary>
-    public static TaxForm? FormFor(CompanyData data)
+    /// <summary>The form for the company's country and business type, or null outside Canada and the United States or where the business files another return.</summary>
+    public static TaxForm? FormFor(CompanyData data) =>
+        FormFor(data.Settings.Company.Country, data.Settings.Company.BusinessType);
+
+    /// <summary>A type that isn't set, or isn't one of the country's, gets the form, so an empty field never hides the summary.</summary>
+    public static TaxForm? FormFor(string? country, string? businessType)
     {
-        var country = data.Settings.Company.Country;
+        if (OtherReturnFor(country, businessType) != null)
+            return null;
         return CraFormat.IsCanada(country) ? TaxForm.T2125
             : CraFormat.IsUnitedStates(country) ? TaxForm.ScheduleC
             : null;
     }
 
-    /// <summary>The years up to this one with sales or expenses, newest first.</summary>
-    public static List<int> Years(CompanyData data) =>
-        data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date))
-            .Where(d => d.Year >= 1900 && d.Year <= DateTime.Today.Year)
-            .Select(d => d.Year)
+    public static OtherTaxReturn? OtherReturnFor(CompanyData data) =>
+        OtherReturnFor(data.Settings.Company.Country, data.Settings.Company.BusinessType);
+
+    /// <summary>The return the business files instead of the T2125 or Schedule C, or null when one of those is its form.</summary>
+    public static OtherTaxReturn? OtherReturnFor(string? country, string? businessType)
+    {
+        bool Is(string type) => BusinessTypes.Is(businessType, type);
+
+        if (CraFormat.IsCanada(country))
+        {
+            return Is(CompanyInfo.Corporation) ? OtherTaxReturn.CanadianCorporation
+                : Is(CompanyInfo.CoOperative) ? OtherTaxReturn.CanadianCoOperative
+                : Is(CompanyInfo.NonProfit) ? OtherTaxReturn.CanadianNonProfit
+                : null;
+        }
+
+        if (CraFormat.IsUnitedStates(country))
+        {
+            return Is(CompanyInfo.Partnership) ? OtherTaxReturn.UsPartnership
+                : Is(CompanyInfo.SCorporation) ? OtherTaxReturn.UsSCorporation
+                : Is(CompanyInfo.CCorporation) ? OtherTaxReturn.UsCCorporation
+                : Is(CompanyInfo.NonProfit) ? OtherTaxReturn.UsNonProfit
+                : null;
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether the country has a tax return summary, whether or not this business type files the form it covers.</summary>
+    public static bool HasSummary(CompanyData data) =>
+        CraFormat.IsCanada(data.Settings.Company.Country) || CraFormat.IsUnitedStates(data.Settings.Company.Country);
+
+    /// <summary>The tax years up to this one with sales or expenses, newest first, each named by the year its financial year ends in.</summary>
+    public static List<int> Years(CompanyData data)
+    {
+        var start = FinancialYear.For(data);
+        var current = CurrentYear(data);
+        return data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date))
+            .Where(d => d.Year >= 1900)
+            .Select(start.EndYearOf)
+            .Where(y => y <= current)
             .Distinct()
             .OrderDescending()
             .ToList();
+    }
+
+    /// <summary>The tax year today falls in.</summary>
+    public static int CurrentYear(CompanyData data) => FinancialYear.For(data).EndYearOf(DateTime.Today);
+
+    /// <summary>The first and last day of a tax year: the calendar year, or the financial year ending in it when the company's starts on another day.</summary>
+    public static (DateTime Start, DateTime End) Period(CompanyData data, int year) => FinancialYear.For(data).Ending(year);
 
     /// <summary>The business-use shares stored for the year, else a copy of the latest earlier year's, else a vehicle used only for business and no home. A new year's vehicle share comes from the latest earlier mileage log unless a stored year is newer than that log.</summary>
     public static TaxSummaryYear InputsFor(CompanyData data, int year)
@@ -73,16 +123,26 @@ public static class TaxSummaryService
 
     /// <summary>The line the user chose for the category on this form, else the guess from its name.</summary>
     public static string? LineFor(CompanyData data, TaxForm form, string categoryId, string categoryName) =>
-        StoredLine(data, form, categoryId) ?? TaxLineGuess.For(form, categoryName);
+        StoredLine(data, form, categoryId) ?? GuessedLine(data, form, categoryId, categoryName);
+
+    // Card tips paid out are wages paid to employees, whatever the category is renamed to.
+    private static string? GuessedLine(CompanyData data, TaxForm form, string categoryId, string categoryName) =>
+        !string.IsNullOrEmpty(data.Settings.TipsCategoryId) && categoryId == data.Settings.TipsCategoryId
+            ? form == TaxForm.T2125 ? "9060" : "C26"
+            : TaxLineGuess.For(form, categoryName);
 
     private static string? StoredLine(CompanyData data, TaxForm form, string categoryId) =>
         data.TaxCategoryLines.FirstOrDefault(l => l.Form == form && l.CategoryId == categoryId && !string.IsNullOrEmpty(l.Line))?.Line;
 
-    public static TaxSummary Build(CompanyData data, TaxForm form, int year)
+    public static TaxSummary Build(CompanyData data, TaxForm form, int year, SalesTaxRulesService? rules = null)
     {
         var currency = form == TaxForm.T2125 ? "CAD" : "USD";
         var inputs = InputsFor(data, year);
-        var service = new AccountingReportDataService(data, new ReportFilters { StartDate = new DateTime(year, 1, 1), EndDate = new DateTime(year, 12, 31) });
+        var (start, end) = Period(data, year);
+        var service = new AccountingReportDataService(data, new ReportFilters { StartDate = start, EndDate = end })
+        {
+            SalesTaxRules = rules
+        };
         var figures = service.IncomeStatementFiguresIn(currency);
         var mileage = MileageLog.For(data, year);
         if (figures.NeedsRates)
@@ -95,18 +155,18 @@ public static class TaxSummaryService
     /// <summary>Every date whose exchange rate the year's summary converts at, up to today, for the window to fetch.</summary>
     public static IReadOnlyList<DateTime> RateDates(CompanyData data, int year)
     {
-        var start = new DateTime(year, 1, 1);
-        var end = new DateTime(year, 12, 31);
+        var (start, end) = Period(data, year);
+        bool InYear(DateTime date) => date.Date >= start && date.Date <= end;
         var dates = DisplayCurrency.RangeDates(data, start, end).ToList();
         dates.Add(start.AddDays(-1));
-        foreach (var asset in data.Assets.Where(a => AssetDepreciation.Between(a, start, end) != 0 || a.DisposedDate?.Year == year))
+        foreach (var asset in data.Assets.Where(a => AssetDepreciation.Between(a, start, end) != 0 || a.DisposedDate is { } gone && InYear(gone)))
         {
             dates.Add(asset.PurchaseDate);
             if (asset.DisposedDate is { } gone)
                 dates.Add(gone);
         }
-        dates.AddRange(PayrollBooks.RecordedRuns(data).Where(r => r.PayDate.Year == year).Select(r => r.PayDate));
-        dates.AddRange(data.Payments.Where(p => p.IsBadDebt && p.Date.Year == year).Select(p => p.Date));
+        dates.AddRange(PayrollBooks.RecordedRuns(data).Where(r => InYear(r.PayDate)).Select(r => r.PayDate));
+        dates.AddRange(data.Payments.Where(p => p.IsBadDebt && InYear(p.Date)).Select(p => p.Date));
 
         var today = DateTime.Today;
         return dates.Select(d => d.Date).Where(d => d <= today).Distinct().Order().ToList();
@@ -148,9 +208,9 @@ public static class TaxSummaryService
 
         private bool IsT2125 => form == TaxForm.T2125;
 
-        private DateTime YearStart => new(year, 1, 1);
+        private DateTime YearStart => Period(data, year).Start;
 
-        private DateTime YearEnd => new(year, 12, 31);
+        private DateTime YearEnd => Period(data, year).End;
 
         /// <summary>The day closing inventory is valued at: the year's end, or today while the year is still running.</summary>
         private DateTime ClosingDate => YearEnd < DateTime.Today ? YearEnd : DateTime.Today;
@@ -167,6 +227,8 @@ public static class TaxSummaryService
             : $"{Percent(inputs.VehiclePercent)} business use";
 
         private string Money(decimal amount) => CurrencyInfo.FormatAmount(amount, currency);
+
+        private string Methods() => figures.SalesTaxKeptMethods is { Count: > 0 } names ? string.Join(" and ", names) : "simplified scheme";
 
         private static string Percent(decimal percent) => Number(percent) + "%";
 
@@ -208,7 +270,7 @@ public static class TaxSummaryService
                 {
                     var name = c.Id == "" ? "Uncategorized" : data.GetCategory(c.Id)?.Name ?? c.Id;
                     var stored = StoredLine(data, form, c.Id);
-                    var line = stored ?? TaxLineGuess.For(form, name);
+                    var line = stored ?? GuessedLine(data, form, c.Id, name);
                     return new TaxCategoryRow(c.Id, name, c.Amount, line, stored == null && line != null);
                 })
                 .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
@@ -408,7 +470,14 @@ public static class TaxSummaryService
             }
 
             AddOrWait(opening, openValue);
-            AddOrWait(purchases, bought);
+            // Named beside the line's categories, so its breakdown adds up to the line.
+            if (bought is { } stock)
+            {
+                if (stock != 0)
+                    At(purchases).Add("Stock bought, from inventory records", stock);
+            }
+            else
+                At(purchases).Pending = true;
             if (closeValue is { } closed)
                 Set(closing, closed, false);
             else
@@ -505,7 +574,7 @@ public static class TaxSummaryService
                 _notes.Add($"Line 9936 leaves out {string.Join(", ", withoutCca)} because they don't follow a CCA class. Choose their CCA classes on the Assets page.");
 
             var report = IsT2125 ? "in the CCA schedule" : "on Form 4797";
-            foreach (var asset in data.Assets.Where(a => a.DisposedDate?.Year == year))
+            foreach (var asset in data.Assets.Where(a => a.DisposedDate is { } gone && gone.Date >= YearStart && gone.Date <= YearEnd))
             {
                 _notes.Add(asset.DisposalKind == AssetDisposalKind.Sold
                     ? $"The gain or loss on selling {asset.Name} in {year} isn't included: report the sale {report}."
@@ -537,14 +606,22 @@ public static class TaxSummaryService
             var sales = Round(figures.Sales);
             var refunds = Round(figures.Refunds);
             var netSales = sales - refunds;
-            Set("8000", netSales, false).Detail =
+            // CRA's T4002 puts the tax collected less the remittance in adjusted gross sales (amount 3F) and only the 1% credit on line 8230.
+            var credit = Round(figures.SalesTaxKeptCredit);
+            var keptOnSales = Round(figures.SalesTaxKept) - credit;
+            var adjusted = Set("8000", netSales + keptOnSales, false);
+            adjusted.Detail =
                 $"Sales {Money(sales)} (3A), less returns and refunds {Money(refunds)} (3B). Neither amount includes GST/HST, so the GST/HST part of line 3B is {Money(0m)}.";
-            Set("8299", netSales, false);
+            if (keptOnSales != 0m)
+                adjusted.Detail += $" Plus {Money(keptOnSales)} of sales tax collected but not remitted under the {Methods()} (3F).";
+            if (credit != 0m)
+                Set("8230", credit, false).Detail = $"The credit under the {Methods()} on your sales tax returns";
+            Set("8299", netSales + keptOnSales + credit, false);
 
-            var gross = netSales;
+            var gross = netSales + keptOnSales + credit;
             if (costShown)
             {
-                gross = netSales - cost;
+                gross -= cost;
                 Set("8519", gross, costPending);
             }
 
@@ -578,9 +655,13 @@ public static class TaxSummaryService
             var costOfGoods = costShown ? cost : 0m;
             var pending = costShown && costPending;
             var gross = sales - refunds - costOfGoods;
+            var kept = Round(figures.SalesTaxKept);
             Set("C4", costOfGoods, pending);
             Set("C5", gross, pending);
-            Set("C6", 0m, false);
+            var other = Set("C6", kept, false);
+            if (kept != 0m)
+                other.Detail = "Sales tax kept under a simplified scheme";
+            gross += kept;
             Set("C7", gross, pending);
 
             var (expenses, expensesPending) = Expenses();

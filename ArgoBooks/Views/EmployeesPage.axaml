@@ -44,6 +44,7 @@
                              FilterCommand="{Binding OpenFilterModalCommand}"
                              FilterCount="{Binding ActiveFilterCount}"
                              ClearFiltersCommand="{Binding ClearTableFiltersCommand}"
+                             ShowAddButton="{Binding HasPayroll}"
                              AddCommand="{Binding AddEmployeeCommand}"
                              AddButtonText="{loc:Loc 'Add employee'}"
                              AddButtonTooltip="{loc:Loc 'Add employee'}"
@@ -58,7 +59,31 @@
                              ToggleColumnMenuCommand="{Binding ToggleColumnMenuCommand}"
                              EmptyIcon="{x:Static icons:Icons.Customers}"
                              EmptyTitle="{loc:Loc 'No employees yet'}"
-                             EmptyMessage="{loc:Loc 'Add the people you pay, then run payroll to work out their deductions. Payroll is Canada only: it uses CRA rates for every province and territory.'}">
+                             EmptyMessage="{Binding EmptyMessage}">
+
+                <table:ArgoTable.InfoBannerContent>
+                    <Border Background="{DynamicResource SurfaceAltBrush}"
+                            Padding="24,14"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            IsVisible="{Binding ShowPayrollUpgradePrompt}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding PayrollUpgradeTitle}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'Work out CPP, EI and tax, produce pay stubs, and record the wages in your books.'}"
+                                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !IsUnitedStates}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'Work out federal, state and local taxes, produce pay stubs, and record the wages in your books.'}"
+                                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IsUnitedStates}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="primary-button" VerticalAlignment="Center"
+                                    Content="{loc:Loc Upgrade}"
+                                    Command="{Binding UpgradeCommand}" />
+                        </Grid>
+                    </Border>
+                </table:ArgoTable.InfoBannerContent>
 
                 <table:ArgoTable.HeaderContent>
                     <StackPanel Orientation="Horizontal">
@@ -68,7 +93,7 @@
                                                SortColumn="{Binding SortColumn}" SortDirection="{Binding SortDirection}"
                                                SortCommand="{Binding SortByCommand}" ColumnWidths="{Binding ColumnWidths}" />
 
-                        <table:ArgoTableHeader Header="{loc:Loc Province}" ColumnName="Province" SortProperty="Province"
+                        <table:ArgoTableHeader Header="{Binding ProvinceLabel}" ColumnName="Province" SortProperty="Province"
                                                ColumnWidth="{Binding ColumnWidths.ProvinceColumnWidth}"
                                                IsColumnVisible="{Binding ShowProvinceColumn}"
                                                SortColumn="{Binding SortColumn}" SortDirection="{Binding SortDirection}"
@@ -152,6 +177,7 @@
                                                          being paid, so it belongs on the row rather than at year end. -->
                                                     <Button Classes="icon-button"
                                                             ToolTip.Tip="{loc:Loc 'Record of Employment'}"
+                                                            IsVisible="{Binding !$parent[ItemsControl].((vm:EmployeesPageViewModel)DataContext).IsUnitedStates}"
                                                             Command="{Binding $parent[ItemsControl].((vm:EmployeesPageViewModel)DataContext).RecordOfEmploymentCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Reports}" Width="16" Height="16" />
@@ -185,7 +211,7 @@
         <controls:ColumnVisibilityMenu.ColumnsContent>
             <StackPanel Spacing="4">
                 <CheckBox IsChecked="{Binding ShowEmployeeColumn}" Content="{loc:Loc Employee}" Classes="column-toggle" />
-                <CheckBox IsChecked="{Binding ShowProvinceColumn}" Content="{loc:Loc Province}" Classes="column-toggle" />
+                <CheckBox IsChecked="{Binding ShowProvinceColumn}" Content="{Binding ProvinceLabel}" Classes="column-toggle" />
                 <CheckBox IsChecked="{Binding ShowPayTypeColumn}" Content="{loc:Loc 'Pay type'}" Classes="column-toggle" />
                 <CheckBox IsChecked="{Binding ShowPayRateColumn}" Content="{loc:Loc 'Pay rate'}" Classes="column-toggle" />
                 <CheckBox IsChecked="{Binding ShowFrequencyColumn}" Content="{loc:Loc Frequency}" Classes="column-toggle" />

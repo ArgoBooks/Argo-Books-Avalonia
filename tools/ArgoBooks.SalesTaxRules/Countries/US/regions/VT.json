@@ -1,0 +1,233 @@
+{
+  "agencies": [
+    {
+      "id": "us-vt",
+      "name": "Vermont Department of Taxes",
+      "region": "VT",
+      "currency": "USD",
+      "frequencies": [
+        "Monthly",
+        "Quarterly",
+        "Yearly"
+      ],
+      "defaultFrequency": "Monthly",
+      "due": [
+        {
+          "frequency": "Monthly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        },
+        {
+          "frequency": "Quarterly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        },
+        {
+          "frequency": "Yearly",
+          "rule": "dayOfMonth",
+          "months": 1,
+          "day": 25
+        }
+      ],
+      "filingMethods": [
+        "regular"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "us-vt-state",
+      "name": "Vermont sales and use tax",
+      "agencyId": "us-vt",
+      "rates": [
+        {
+          "from": "2020-01-01",
+          "percent": 6
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-vt-meals",
+      "name": "Vermont meals tax",
+      "agencyId": "us-vt",
+      "rates": [
+        {
+          "from": "1997-10-01",
+          "percent": 9
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-vt-alcohol",
+      "name": "Vermont alcoholic beverage tax",
+      "agencyId": "us-vt",
+      "rates": [
+        {
+          "from": "1989-06-01",
+          "percent": 10
+        }
+      ],
+      "claimableShare": 0
+    },
+    {
+      "id": "us-vt-rooms",
+      "name": "Vermont rooms tax",
+      "agencyId": "us-vt",
+      "rates": [
+        {
+          "from": "1997-10-01",
+          "percent": 9
+        }
+      ],
+      "claimableShare": 0
+    }
+  ],
+  "codes": [
+    {
+      "id": "vt",
+      "name": "Vermont {rate}",
+      "treatment": "Standard",
+      "region": "VT",
+      "parts": [
+        {
+          "partId": "us-vt-state"
+        }
+      ],
+      "isDefault": true
+    },
+    {
+      "id": "vt-restaurant-meals",
+      "name": "Vermont meals {rate}",
+      "treatment": "Standard",
+      "region": "VT",
+      "parts": [
+        {
+          "partId": "us-vt-meals"
+        }
+      ],
+      "productKind": "restaurantMeals"
+    },
+    {
+      "id": "vt-alcohol",
+      "name": "Vermont alcoholic beverages served {rate}",
+      "treatment": "Standard",
+      "region": "VT",
+      "parts": [
+        {
+          "partId": "us-vt-alcohol"
+        }
+      ],
+      "productKind": "alcohol"
+    },
+    {
+      "id": "vt-accommodation",
+      "name": "Vermont rooms {rate}",
+      "treatment": "Standard",
+      "region": "VT",
+      "parts": [
+        {
+          "partId": "us-vt-rooms"
+        }
+      ],
+      "productKind": "accommodation"
+    },
+    {
+      "id": "vt-groceries",
+      "name": "Vermont exempt groceries",
+      "treatment": "Exempt",
+      "region": "VT",
+      "productKind": "groceries"
+    },
+    {
+      "id": "vt-medicine",
+      "name": "Vermont exempt medicine",
+      "treatment": "Exempt",
+      "region": "VT",
+      "productKind": "medicine"
+    },
+    {
+      "id": "vt-clothing",
+      "name": "Vermont exempt clothing",
+      "treatment": "Exempt",
+      "region": "VT",
+      "productKind": "clothing"
+    },
+    {
+      "id": "vt-childrens-clothing",
+      "name": "Vermont exempt children's clothing",
+      "treatment": "Exempt",
+      "region": "VT",
+      "productKind": "childrensClothing"
+    }
+  ],
+  "thresholds": [
+    {
+      "agencyId": "us-vt",
+      "region": "VT",
+      "amount": 100000,
+      "currency": "USD",
+      "basis": "previous12Months",
+      "text": "Vermont asks remote sellers to register once sales into Vermont reach US$100,000.00 or 200 transactions in any preceding twelve months."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Vermont Department of Taxes: Sales and Use Tax",
+      "edition": "Read 2026-12-22",
+      "url": "https://tax.vermont.gov/business/sales-and-use-tax",
+      "file": "US/VT/vt-rates.html"
+    },
+    {
+      "title": "32 V.S.A. 9241 Imposition of tax (meals and rooms 9%, alcoholic beverages 10%)",
+      "edition": "Read 2026-12-25",
+      "url": "https://legislature.vermont.gov/statutes/section/32/225/09241",
+      "file": "US/VT/VT-32VSA-9241.html"
+    },
+    {
+      "title": "32 V.S.A. 9741 Sales not covered (2 drugs, 13 food, 45 clothing)",
+      "edition": "Read 2026-12-25",
+      "url": "https://legislature.vermont.gov/statutes/section/32/233/09741",
+      "file": "US/VT/VT-32VSA-9741.html"
+    },
+    {
+      "title": "Vermont Department of Taxes: Meals and Rooms Tax",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.vermont.gov/business/meals-and-rooms-tax",
+      "file": "US/VT/vt-meals-and-rooms-tax.html"
+    },
+    {
+      "title": "Vermont Department of Taxes: 9% Vermont Meals & Rooms Tax Schedule (effective since October 1, 1997)",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/9%25mrtaxchart.pdf",
+      "file": "US/VT/VT-9pct-mr-tax-chart.pdf"
+    },
+    {
+      "title": "Vermont Department of Taxes: 10% Vermont Alcoholic Beverage Tax Schedule (effective June 1, 1989)",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/10%25alcohol.pdf",
+      "file": "US/VT/VT-10pct-alcohol-tax-chart.pdf"
+    },
+    {
+      "title": "Vermont Department of Taxes: Alcoholic Beverage Tax",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.vermont.gov/business-and-corp/alcoholic-bev-tax",
+      "file": "US/VT/vt-alcoholic-bev-tax.html"
+    },
+    {
+      "title": "GB-1337 Vermont Tax Guide for Restaurants and Food Service Businesses",
+      "edition": "July 2026",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1337.pdf",
+      "file": "US/VT/VT-GB-1337.pdf"
+    },
+    {
+      "title": "FS-1021 Vermont Rooms Taxes for Business",
+      "edition": "Read 2026-12-25",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/FS-1021.pdf",
+      "file": "US/VT/VT-FS-1021.pdf"
+    }
+  ]
+}

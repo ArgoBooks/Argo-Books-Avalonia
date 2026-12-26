@@ -6,6 +6,7 @@ using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -88,6 +89,34 @@ public class AccountingReportDataServiceTests
         var totalRevenue = result.Rows.Find(r => r.Label == "Total Revenue");
         Assert.NotNull(totalRevenue);
         Assert.Contains("100", totalRevenue.Values[0]);
+    }
+
+    [Fact]
+    public void IncomeStatementShowsKeptLine()
+    {
+        var rules = SalesTaxTestRules.Service("CA");
+        var (data, _) = SalesTaxSchemesTests.QuickMethodCompany(rules, "USD");
+
+        AccountingTableData Statement(DateTime start, DateTime end) =>
+            new AccountingReportDataService(data, new ReportFilters { StartDate = start, EndDate = end }) { SalesTaxRules = rules }
+                .GetReportData(AccountingReportType.IncomeStatement);
+
+        var q1 = Statement(new DateTime(2027, 1, 1), new DateTime(2027, 3, 31));
+        Assert.Equal("$418.60", q1.Rows.Single(r => r.Label == "Sales tax kept under Quick Method").Values[0]);
+        Assert.Contains("10,418.60", q1.Rows.Single(r => r.RowType == AccountingRowType.GrandTotalRow).Values[0]);
+
+        var q2 = Statement(new DateTime(2027, 4, 1), new DateTime(2027, 6, 30));
+        Assert.Equal("$0.00", q2.Rows.Single(r => r.Label == "Sales tax kept under Quick Method").Values[0]);
+    }
+
+    [Fact]
+    public void NetProfitIncludesKept()
+    {
+        var rules = SalesTaxTestRules.Service("CA");
+        var (data, _) = SalesTaxSchemesTests.QuickMethodCompany(rules, "USD");
+
+        Assert.Equal(10418.60m, ProfitCalculator.CalculateNetProfitUSD(data, new DateTime(2027, 1, 1), new DateTime(2027, 3, 31), rules));
+        Assert.Equal(0m, ProfitCalculator.CalculateNetProfitUSD(data, new DateTime(2027, 4, 1), new DateTime(2027, 6, 30), rules));
     }
 
     #endregion
@@ -847,7 +876,7 @@ public class AccountingReportDataServiceTests
         EndDate = new DateTime(2026, 12, 31)
     };
 
-    private static CompanyData PayrollData(string province, decimal qpip = 0m)
+    private static CompanyData PayrollData(string province, decimal qpip = 0m, decimal hsf = 0m)
     {
         var data = new CompanyData();
 
@@ -869,6 +898,7 @@ public class AccountingReportDataServiceTests
                     EiEmployer = 42m,
                     QpipEmployee = qpip,
                     QpipEmployer = qpip,
+                    HsfEmployer = hsf,
                     FederalTax = 200m,
                     ProvincialTax = 90m,
                 },
@@ -904,18 +934,15 @@ public class AccountingReportDataServiceTests
     public void PayrollRemittance_ForAQuebecEmployee_SplitsTheTwoAgenciesApart()
     {
         // Revenu Quebec collects Quebec income tax, QPP and QPIP; CRA collects federal income tax and EI.
-        var result = new AccountingReportDataService(PayrollData("QC", qpip: 9m), PayrollFilters())
+        var result = new AccountingReportDataService(PayrollData("QC", qpip: 9m, hsf: 33m), PayrollFilters())
             .GetReportData(AccountingReportType.PayrollRemittance);
 
         // CRA: federal tax 200 + EI 30 + employer EI 42. No Quebec tax, and no QPP.
         Assert.Equal(272m, AmountOf(result, "Total to remit to CRA"));
 
-        // Revenu Quebec: Quebec tax 90 + QPP 100 + employer QPP 100 + QPIP 9 + employer QPIP 9.
-        Assert.Equal(308m, AmountOf(result, "Total to remit to Revenu Quebec"));
-
-        // The health services fund is a real employer contribution this app does not calculate,
-        // so a total that looked complete would be trusted.
-        Assert.Contains(result.Rows, r => r.Label.Contains("health services fund"));
+        // Revenu Quebec: Quebec tax 90 + QPP 100 + employer QPP 100 + QPIP 9 + employer QPIP 9 + health services fund 33.
+        Assert.Equal(341m, AmountOf(result, "Total to remit to Revenu Quebec"));
+        Assert.Equal(33m, AmountOf(result, "Health services fund"));
     }
 
     #endregion

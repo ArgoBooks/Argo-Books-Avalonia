@@ -55,6 +55,11 @@ public interface ITransactionModalsViewModel
     ICommand OpenCreateCategoryCommand { get; }
 
     decimal ModalTaxAmount { get; set; }
+    TaxCodePickerViewModel TaxPicker { get; }
+    bool ModalPricesIncludeTax { get; set; }
+    string? TaxCodeWarning { get; }
+    IReadOnlyList<TaxPartLine> TaxPartLines { get; }
+    IRelayCommand AddTaxCodeCommand { get; }
     decimal ModalShipping { get; set; }
     decimal ModalDiscount { get; set; }
     decimal ModalFee { get; set; }

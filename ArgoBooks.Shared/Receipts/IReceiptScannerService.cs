@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ArgoBooks.Core.Services;
 
 /// <summary>
@@ -31,9 +33,12 @@ public class ReceiptScanResult
     public decimal? Subtotal { get; set; }
 
     /// <summary>
-    /// Extracted tax amount.
+    /// Extracted tax amount, the sum of <see cref="TaxLines"/> when the receipt printed them.
     /// </summary>
     public decimal? TaxAmount { get; set; }
+
+    /// <summary>Each tax line as printed, so the record can keep each tax as its own part.</summary>
+    public List<ScannedTaxLine> TaxLines { get; set; } = [];
 
     /// <summary>
     /// Extracted total amount.
@@ -75,6 +80,36 @@ public class ReceiptScanResult
     /// </summary>
     public string? PaymentMethod { get; set; }
 
+    /// <summary>How sure the read is of the supplier, 0 to 1, or null when the reply gave no separate figure.</summary>
+    public double? SupplierConfidence { get; set; }
+
+    /// <summary>How sure the read is of the date, 0 to 1, or null when the reply gave no separate figure.</summary>
+    public double? DateConfidence { get; set; }
+
+    /// <summary>How sure the read is of the total, 0 to 1, or null when the reply gave no separate figure.</summary>
+    public double? TotalConfidence { get; set; }
+
+    /// <summary>How sure the read is of the tax lines, 0 to 1, or null when the reply gave no separate figure.</summary>
+    public double? TaxConfidence { get; set; }
+
+    /// <summary>The receipt, invoice or transaction number as printed, or null.</summary>
+    public string? ReceiptNumber { get; set; }
+
+    /// <summary>The last four digits of the card that paid, or null.</summary>
+    public string? CardLast4 { get; set; }
+
+    /// <summary>The supplier's tax registration number as printed, such as a GST/HST or VAT number, or null.</summary>
+    public string? SupplierTaxNumber { get; set; }
+
+    /// <summary>Problems with the picture itself: "blurry", "cut_off", "faint", "glare" or "several_receipts".</summary>
+    public List<string> ImageProblems { get; set; } = [];
+
+    /// <summary>Degrees the picture must turn clockwise to read upright (0, 90, 180 or 270), or null.</summary>
+    public int? Orientation { get; set; }
+
+    /// <summary>True when the reply carried the extra details above, so a missing number means the receipt has none.</summary>
+    public bool HasExtras { get; set; }
+
     /// <summary>
     /// Creates a failed result with an error message.
     /// </summary>
@@ -99,6 +134,12 @@ public class ReceiptScanResult
         ErrorCode = errorCode
     };
 }
+
+/// <summary>One tax line printed on a receipt, with its rate as a percentage (5 means 5%) when the receipt prints one.</summary>
+public record ScannedTaxLine(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("amount")] decimal Amount,
+    [property: JsonPropertyName("percent")] decimal? Percent);
 
 /// <summary>
 /// A line item extracted from a scanned receipt.
