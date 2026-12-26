@@ -54,9 +54,9 @@ public class PkRulesTests
     }
 
     // Retailers outside Tier-1 pay 5% (bill up to Rs 20,000) or 7.5% (above) through the electricity supplier, s.3(9) p.29; the supplier collects it, so no sales code carries it.
-    [Fact(DisplayName = "Electricity-bill retailer tax (s.3(9)) and Third and Eighth Schedule rates are not sale codes: only 18% and further tax parts exist")]
+    [Fact(DisplayName = "Electricity-bill retailer tax (s.3(9)) and Third and Eighth Schedule rates are not sale codes: only 18% and further tax parts exist besides the tax on services")]
     public void NoElectricityBillOrScheduleRates() =>
-        Assert.Equal(new[] { "pk-further-tax", "pk-sales-tax" }, Rules.Parts.Select(p => p.Id).OrderBy(i => i).ToArray());
+        Assert.Equal(new[] { "pk-further-tax", "pk-sales-tax" }, Rules.Parts.Where(p => !p.Id.EndsWith("-services")).Select(p => p.Id).OrderBy(i => i).ToArray());
 
     [Theory(DisplayName = "Zero-rated and exempt codes carry no tax (s.4 p.34, s.13)")]
     [InlineData("zero", TaxTreatment.ZeroRated)]
@@ -80,11 +80,51 @@ public class PkRulesTests
         Assert.Equal(TaxTreatment.PartlyClaimable, code.Treatment);
     }
 
-    [Fact(DisplayName = "Both parts are owed to the FBR and a purchase's standard tax is fully claimable (s.8)")]
+    [Fact(DisplayName = "Sales tax and further tax are owed to the FBR and a purchase's standard tax is fully claimable (s.8)")]
     public void AgencyAndClaim()
     {
-        Assert.All(Rules.Parts, p => Assert.Equal("pk-fbr", p.AgencyId));
+        Assert.Equal("pk-fbr", Rules.Part("pk-sales-tax")!.AgencyId);
+        Assert.Equal("pk-fbr", Rules.Part("pk-further-tax")!.AgencyId);
         Assert.Equal(1m, Rules.Part("pk-sales-tax")!.ClaimableShare);
+    }
+
+    [Theory(DisplayName = "Provincial sales tax on services: Punjab 16%, Sindh, Khyber Pakhtunkhwa and Balochistan 15%, Islamabad 15% through the FBR")]
+    [InlineData("services-pb", "PB", "pk-pra", "160.00")]
+    [InlineData("services-sd", "SD", "pk-srb", "150.00")]
+    [InlineData("services-kp", "KP", "pk-kpra", "150.00")]
+    [InlineData("services-ba", "BA", "pk-bra", "150.00")]
+    [InlineData("services-is", "IS", "pk-fbr", "150.00")]
+    public void ProvincialServicesTax(string codeId, string region, string agencyId, string tax)
+    {
+        TaxCodeRule code = Rules.Code(codeId)!;
+
+        Assert.Equal(region, code.Region);
+        Assert.Equal(TaxCodeRule.Services, code.Supply);
+        Assert.True(code.IsDefault);
+        Assert.Equal(agencyId, Rules.Part(Assert.Single(code.Parts).PartId)!.AgencyId);
+        Assert.Equal(decimal.Parse(tax, System.Globalization.CultureInfo.InvariantCulture), Tax(codeId, 1000.00m, SaleDate));
+    }
+
+    [Fact(DisplayName = "Sindh sales tax on services was 13% from 1 July 2016 and is 15% from 1 July 2024")]
+    public void SindhRateHistory()
+    {
+        TaxPartRule part = Rules.Part("pk-sd-services")!;
+
+        Assert.Equal(13m, part.PercentOn(new DateTime(2024, 6, 30)));
+        Assert.Equal(15m, part.PercentOn(new DateTime(2024, 7, 1)));
+    }
+
+    [Theory(DisplayName = "Each provincial revenue authority files monthly by the 15th for its own province")]
+    [InlineData("pk-pra", "PB")]
+    [InlineData("pk-srb", "SD")]
+    [InlineData("pk-kpra", "KP")]
+    [InlineData("pk-bra", "BA")]
+    public void ProvincialAgencies(string agencyId, string region)
+    {
+        TaxAgencyRule agency = Rules.Agency(agencyId)!;
+
+        Assert.Equal(region, agency.Region);
+        Assert.Equal(new DateTime(2027, 2, 15), SalesTaxDueDates.For(Rules, agencyId, new DateTime(2027, 1, 31), SalesTaxFrequency.Monthly));
     }
 
     [Fact(DisplayName = "No reverse charge and no cash basis: the Act has neither (ss.3, 26)")]
