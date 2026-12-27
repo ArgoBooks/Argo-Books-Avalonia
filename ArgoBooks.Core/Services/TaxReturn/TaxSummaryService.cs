@@ -14,42 +14,47 @@ using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services.TaxReturn;
 
-/// <summary>Puts a tax year's Income Statement figures on the lines of the T2125 or Schedule C.</summary>
+/// <summary>Puts a tax year's Income Statement figures on the lines of the company's tax form.</summary>
 public static class TaxSummaryService
 {
     private const decimal MealsShare = 0.5m;
     private const decimal SimplifiedRate = 5m;
     private const decimal SimplifiedMaxSquareFeet = 300m;
 
-    private static readonly string[] T2125Income = ["8000", "8230", "8299"];
-    private static readonly string[] T2125CostOfGoods = ["8300", "8320", "8340", "8360", "8450", "8500", "8518", "8519"];
-    private static readonly string[] ScheduleCIncome = ["C1", "C2", "C3", "C4", "C5", "C6", "C7"];
-    private static readonly string[] ScheduleCCostOfGoods = ["C35", "C36", "C37", "C38", "C39", "C41", "C42"];
+    /// <summary>The turnover from which a UK sole trader fills in the full self-employment pages rather than the short ones.</summary>
+    public const decimal UkShortPagesLimit = 90_000m;
 
-    /// <summary>Lines shown even at zero that aren't totals: the forms' home lines, and Schedule C's other income, which the books never fill.</summary>
-    private static readonly string[] AlwaysShown = ["9945", "C6", "C30"];
-
-    /// <summary>The form for the company's country and business type, or null outside Canada and the United States or where the business files another return.</summary>
+    /// <summary>The form for the company's country and business type, or null where the summary has no form or the business files another return.</summary>
     public static TaxForm? FormFor(CompanyData data) =>
         FormFor(data.Settings.Company.Country, data.Settings.Company.BusinessType);
 
-    /// <summary>A type that isn't set, or isn't one of the country's, gets the form, so an empty field never hides the summary.</summary>
+    /// <summary>A type that isn't set, or isn't one of the country's, gets the form, so an empty field never hides the summary. A UK business gets the short pages, which a year's turnover may change to the full ones.</summary>
     public static TaxForm? FormFor(string? country, string? businessType)
     {
         if (OtherReturnFor(country, businessType) != null)
             return null;
-        return CraFormat.IsCanada(country) ? TaxForm.T2125
-            : CraFormat.IsUnitedStates(country) ? TaxForm.ScheduleC
-            : null;
+        return CountryForm(country);
     }
+
+    private static TaxForm? CountryForm(string? country) =>
+        CraFormat.IsCanada(country) ? TaxForm.T2125
+        : CraFormat.IsUnitedStates(country) ? TaxForm.ScheduleC
+        : Countries.Find(country)?.Code switch
+        {
+            "GB" => TaxForm.SA103S,
+            "AU" => TaxForm.BpiSchedule,
+            _ => null
+        };
 
     public static OtherTaxReturn? OtherReturnFor(CompanyData data) =>
         OtherReturnFor(data.Settings.Company.Country, data.Settings.Company.BusinessType);
 
-    /// <summary>The return the business files instead of the T2125 or Schedule C, or null when one of those is its form.</summary>
+    /// <summary>The return the business files instead of the form the summary covers, or null when that form is its own.</summary>
     public static OtherTaxReturn? OtherReturnFor(string? country, string? businessType)
     {
         bool Is(string type) => BusinessTypes.Is(businessType, type);
+        // A company saved as a corporation before its country listed limited companies apart is a limited company.
+        bool IsCompany() => Is(CompanyInfo.LimitedCompany) || Is(CompanyInfo.Corporation);
 
         if (CraFormat.IsCanada(country))
         {
@@ -68,17 +73,34 @@ public static class TaxSummaryService
                 : null;
         }
 
-        return null;
+        return Countries.Find(country)?.Code switch
+        {
+            "GB" => Is(CompanyInfo.Partnership) || Is(CompanyInfo.Llp) ? OtherTaxReturn.UkPartnership
+                : IsCompany() ? OtherTaxReturn.UkLimitedCompany
+                : Is(CompanyInfo.Charity) || Is(CompanyInfo.NonProfit) ? OtherTaxReturn.UkCharity
+                : null,
+            "AU" => Is(CompanyInfo.Partnership) ? OtherTaxReturn.AuPartnership
+                : IsCompany() ? OtherTaxReturn.AuCompany
+                : Is(CompanyInfo.Trust) ? OtherTaxReturn.AuTrust
+                : Is(CompanyInfo.NonProfit) || Is(CompanyInfo.Charity) ? OtherTaxReturn.AuNonProfit
+                : null,
+            _ => null
+        };
     }
 
     /// <summary>Whether the country has a tax return summary, whether or not this business type files the form it covers.</summary>
-    public static bool HasSummary(CompanyData data) =>
-        CraFormat.IsCanada(data.Settings.Company.Country) || CraFormat.IsUnitedStates(data.Settings.Company.Country);
+    public static bool HasSummary(CompanyData data) => CountryForm(data.Settings.Company.Country) != null;
 
-    /// <summary>The tax years up to this one with sales or expenses, newest first, each named by the year its financial year ends in.</summary>
+    /// <summary>The day the summary's year starts: the country's tax year where returns follow it, else the company's financial year.</summary>
+    private static YearStart TaxYearStart(CompanyData data) =>
+        CountryForm(data.Settings.Company.Country) is { } form && TaxFormProfile.For(form).TaxYear is { } start
+            ? start
+            : FinancialYear.For(data);
+
+    /// <summary>The tax years up to this one with sales or expenses, newest first, each named by the year it ends in.</summary>
     public static List<int> Years(CompanyData data)
     {
-        var start = FinancialYear.For(data);
+        var start = TaxYearStart(data);
         var current = CurrentYear(data);
         return data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date))
             .Where(d => d.Year >= 1900)
@@ -90,10 +112,10 @@ public static class TaxSummaryService
     }
 
     /// <summary>The tax year today falls in.</summary>
-    public static int CurrentYear(CompanyData data) => FinancialYear.For(data).EndYearOf(DateTime.Today);
+    public static int CurrentYear(CompanyData data) => TaxYearStart(data).EndYearOf(DateTime.Today);
 
-    /// <summary>The first and last day of a tax year: the calendar year, or the financial year ending in it when the company's starts on another day.</summary>
-    public static (DateTime Start, DateTime End) Period(CompanyData data, int year) => FinancialYear.For(data).Ending(year);
+    /// <summary>The first and last day of a tax year: the country's tax year ending in it where returns follow one, else the calendar year or the company's financial year ending in it.</summary>
+    public static (DateTime Start, DateTime End) Period(CompanyData data, int year) => TaxYearStart(data).Ending(year);
 
     /// <summary>The business-use shares stored for the year, else a copy of the latest earlier year's, else a vehicle used only for business and no home. A new year's vehicle share comes from the latest earlier mileage log unless a stored year is newer than that log.</summary>
     public static TaxSummaryYear InputsFor(CompanyData data, int year)
@@ -128,15 +150,31 @@ public static class TaxSummaryService
     // Card tips paid out are wages paid to employees, whatever the category is renamed to.
     private static string? GuessedLine(CompanyData data, TaxForm form, string categoryId, string categoryName) =>
         !string.IsNullOrEmpty(data.Settings.TipsCategoryId) && categoryId == data.Settings.TipsCategoryId
-            ? form == TaxForm.T2125 ? "9060" : "C26"
+            ? TaxFormProfile.For(form).WagesLine
             : TaxLineGuess.For(form, categoryName);
 
-    private static string? StoredLine(CompanyData data, TaxForm form, string categoryId) =>
-        data.TaxCategoryLines.FirstOrDefault(l => l.Form == form && l.CategoryId == categoryId && !string.IsNullOrEmpty(l.Line))?.Line;
+    private static string? StoredLine(CompanyData data, TaxForm form, string categoryId)
+    {
+        var stored = TaxFormProfile.For(form).ChoiceForm;
+        return data.TaxCategoryLines.FirstOrDefault(l => l.Form == stored && l.CategoryId == categoryId && !string.IsNullOrEmpty(l.Line))?.Line;
+    }
+
+    /// <summary>The year's summary on the company's form, or null when it has none. A UK business whose turnover reaches £90,000 gets the full pages.</summary>
+    public static TaxSummary? Build(CompanyData data, int year, SalesTaxRulesService? rules = null)
+    {
+        if (FormFor(data) is not { } form)
+            return null;
+
+        var summary = Build(data, form, year, rules);
+        return form == TaxForm.SA103S && summary is { NeedsRates: false, Turnover: >= UkShortPagesLimit }
+            ? Build(data, TaxForm.SA103F, year, rules)
+            : summary;
+    }
 
     public static TaxSummary Build(CompanyData data, TaxForm form, int year, SalesTaxRulesService? rules = null)
     {
-        var currency = form == TaxForm.T2125 ? "CAD" : "USD";
+        var profile = TaxFormProfile.For(form);
+        var currency = profile.Currency;
         var inputs = InputsFor(data, year);
         var (start, end) = Period(data, year);
         var service = new AccountingReportDataService(data, new ReportFilters { StartDate = start, EndDate = end })
@@ -144,12 +182,12 @@ public static class TaxSummaryService
             SalesTaxRules = rules
         };
         var figures = service.IncomeStatementFiguresIn(currency);
-        var mileage = MileageLog.For(data, year);
+        var mileage = MileageLog.For(data, profile.MileageYear(year));
         if (figures.NeedsRates)
             return new TaxSummary(form, year, currency, true, [], [], [], [], inputs, false, false, 0m) { Mileage = mileage };
 
         var waiting = figures.ConversionsPending ? service.CountWaitingForRates(currency) : 0;
-        return new Builder(data, form, year, currency, inputs, figures, waiting, mileage).Build();
+        return new Builder(data, profile, year, inputs, figures, waiting, mileage).Build();
     }
 
     /// <summary>Every date whose exchange rate the year's summary converts at, up to today, for the window to fetch.</summary>
@@ -191,8 +229,10 @@ public static class TaxSummaryService
         }
     }
 
-    private sealed class Builder(CompanyData data, TaxForm form, int year, string currency, TaxSummaryYear inputs, IncomeStatementFigures figures, int waiting, MileageSummary mileage)
+    private sealed class Builder(CompanyData data, TaxFormProfile profile, int year, TaxSummaryYear inputs, IncomeStatementFigures figures, int waiting, MileageSummary mileage)
     {
+        private readonly TaxForm form = profile.Form;
+        private readonly string currency = profile.Currency;
         private readonly Dictionary<string, LineWork> _lines = [];
         private readonly HashSet<string> _hidden = [];
         private readonly List<string> _notes = [];
@@ -203,10 +243,9 @@ public static class TaxSummaryService
         private bool _anyCostOfGoodsCategory;
         private bool _showsVehicle;
         private bool _showsHome;
-        private bool _chartNote;
         private readonly HashSet<string> _paidBackNames = [];
 
-        private bool IsT2125 => form == TaxForm.T2125;
+        private string YearName => profile.YearName(year);
 
         private DateTime YearStart => Period(data, year).Start;
 
@@ -219,7 +258,7 @@ public static class TaxSummaryService
 
         private decimal VehicleShare => VehiclePercent / 100m;
 
-        private bool UsesStandardRate => !IsT2125 && inputs.UseStandardMileageRate;
+        private bool UsesStandardRate => profile.MileageRate != MileageRateSource.None && inputs.UseStandardMileageRate;
 
         /// <summary>What a vehicle line at the business share says: the distances from the mileage log when it gives the share, else the typed share.</summary>
         private string ShareDetail => mileage is { LogPercent: { } percent, TotalDistance: { } total }
@@ -249,16 +288,35 @@ public static class TaxSummaryService
             else if (waiting > 1)
                 _problems.Add($"{waiting} sales, expenses and refunds are still waiting for their exchange rates, so they aren't counted yet.");
 
+            AddYearNotes();
             PlaceCategories();
             AddMileage();
             AddFixedSources();
             var (costShown, cost, costPending) = AddCostOfGoods();
             AddAssets();
             NoteLeftOutCategories();
-            var net = IsT2125 ? T2125Totals(costShown, cost, costPending) : ScheduleCTotals(costShown, cost, costPending);
+            var net = profile switch
+            {
+                { SelfEmployment: { } pages } => UkTotals(pages),
+                { Form: TaxForm.T2125 } => T2125Totals(costShown, cost, costPending),
+                { Form: TaxForm.BpiSchedule } => BpiTotals(costShown, cost, costPending),
+                _ => ScheduleCTotals(costShown, cost, costPending)
+            };
 
             return new TaxSummary(form, year, currency, false, Sections(costShown), _rows, _notes, _problems, inputs,
-                _showsVehicle, _showsHome || !IsT2125, net) { Mileage = mileage };
+                _showsVehicle, _showsHome || profile.Home == HomeClaim.SquareFeet, net) { Mileage = mileage, Turnover = Turnover };
+        }
+
+        private decimal Turnover => Round(figures.Sales) - Round(figures.Refunds) + Round(figures.SalesTaxKept);
+
+        /// <summary>Notes about the form as a whole: the accounting basis it asks about, and a tax year that isn't the company's financial year.</summary>
+        private void AddYearNotes()
+        {
+            if (profile.BasisNote is { } basis)
+                _notes.Add(basis);
+            if (profile is { TaxYear: { } taxYear, OtherYearNote: { } other } && FinancialYear.For(data) != taxYear)
+                _notes.Add(string.Format(CultureInfo.InvariantCulture, other,
+                    YearStart.ToString("d MMMM yyyy", CultureInfo.InvariantCulture), YearEnd.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)));
         }
 
         private void PlaceCategories()
@@ -300,8 +358,8 @@ public static class TaxSummaryService
                     _showsVehicle = true;
                     continue;
                 }
-                // The standard mileage rate stands in for the car's running costs and lease.
-                if (!isMileagePaidBack && UsesStandardRate && code is "C9" or "C20aL")
+                // The rate per mile or kilometre stands in for the vehicle's running costs and lease.
+                if (!isMileagePaidBack && UsesStandardRate && profile.ReplacedByMileageRate.Contains(code))
                 {
                     _showsVehicle = true;
                     continue;
@@ -337,6 +395,8 @@ public static class TaxSummaryService
                     work.Detail = ShareDetail;
                     work.Amount = Round(work.Amount * VehicleShare);
                 }
+                else if (line.Kind == TaxLineKind.Home && profile.Home == HomeClaim.ShareInsideLine)
+                    work.Amount = Round(work.Amount * inputs.HomePercent / 100m);
             }
 
             foreach (var (code, row) in mileagePaidBack)
@@ -354,33 +414,37 @@ public static class TaxSummaryService
         private void FoldInsideLines()
         {
             var parking = false;
+            var limited = false;
             foreach (var line in TaxLines.For(form).Where(l => l.Parent != null))
             {
                 if (!_lines.Remove(line.Code, out var child))
                     continue;
 
-                if (line.Code == "9281I" || line.Code == "9281L")
-                    _chartNote |= child.Amount != 0m || child.Sources.Count > 0;
-                if (line.Code == "9281P" || line.Code == "C9P")
+                if (profile.VehicleLimits is { } limits && limits.Lines.Contains(line.Code))
+                    limited |= child.Amount != 0m || child.Sources.Count > 0;
+                if (profile.Parking?.Line == line.Code)
                     parking = child.Sources.Any(s => !_paidBackNames.Contains(s.Name));
-                if (line.Code == "C20aL")
-                    child.Detail = $"Vehicle lease at {Percent(VehiclePercent)} business use";
+                var shared = profile.SharedInsideLines.Contains(line.Code);
+                if (shared)
+                    child.Detail = $"{line.Name} at {Percent(line.Kind == TaxLineKind.Home ? inputs.HomePercent : VehiclePercent)} business use";
+                if (line.Kind == TaxLineKind.Home && profile.HomeFlatRateNote is { } flatRate)
+                    _notes.Add(flatRate);
 
                 var parent = At(line.Parent!);
                 parent.Amount += child.Amount;
                 parent.Pending |= child.Pending;
                 parent.Sources.AddRange(child.Sources);
-                if (line.Code == "C20aL")
+                if (shared)
                     parent.Detail = child.Detail;
                 else
                     parent.Detail ??= child.Detail;
             }
 
-            if (parking && _lines.GetValueOrDefault(IsT2125 ? "9281" : "C9") is { Detail: not null } vehicle)
-                vehicle.Detail += IsT2125 ? ", plus business parking at its full amount" : ", plus parking and tolls at their full amount";
+            if (parking && profile is { Parking: { } park, VehicleLine: { } code } && _lines.GetValueOrDefault(code) is { Detail: not null } vehicle)
+                vehicle.Detail += park.Detail;
 
-            if (_chartNote && IsT2125)
-                _notes.Add("Interest and leasing on a passenger vehicle have monthly limits (Charts B and C of the T2125). Check them before you file.");
+            if (limited && profile.VehicleLimits is { } note)
+                _notes.Add(note.Note);
         }
 
         private void AddMileage()
@@ -388,16 +452,18 @@ public static class TaxSummaryService
             if (mileage.TripCount > 0)
                 _showsVehicle = true;
             if (mileage.MissingReadings)
-                _notes.Add($"Add the odometer readings for {year} on the Mileage page to work out business use from your trips.");
+                _notes.Add($"Add the odometer readings for {mileage.Year} on the Mileage page to work out business use from your trips.");
             if (mileage.TripsExceedReadings)
             {
                 var units = mileage.Unit == DistanceUnit.Miles ? "miles" : "km";
-                _problems.Add($"Your mileage log for {year} has more business {units} than the odometer readings show. Check the readings on the Mileage page.");
+                _problems.Add($"Your mileage log for {mileage.Year} has more business {units} than the odometer readings show. Check the readings on the Mileage page.");
             }
             if (mileage.BusinessCarCount >= 2)
                 _notes.Add("Business use combines all your business cars.");
-            if (UsesStandardRate)
+            if (UsesStandardRate && profile.MileageRate == MileageRateSource.Irs)
                 AddStandardRate();
+            else if (UsesStandardRate)
+                AddPublishedRate();
         }
 
         /// <summary>Makes line 9 each trip's miles at the IRS rate for its date, rounded to the cent, plus parking and tolls.</summary>
@@ -409,36 +475,115 @@ public static class TaxSummaryService
                 .ToList();
             var rated = groups.Where(g => g.Key != null).Select(g => (Rate: g.Key!.Value, Trips: g.ToList())).ToList();
 
-            var work = At("C9");
+            var work = At(profile.VehicleLine!);
             if (rated.Count > 0)
             {
                 var total = rated.Sum(g => g.Trips.Sum(t => Round(t.Distance * g.Rate)));
                 var parking = work.Sources.Any(s => !_paidBackNames.Contains(s.Name));
                 work.Amount += total;
-                work.Sources.Insert(0, new TaxSummarySource("Standard mileage rate", total));
-                work.Detail = string.Join(" and ", rated.Select(g =>
-                    $"{MileageLog.FormatDistance(g.Trips.Sum(t => t.Distance), mileage.Unit)} at {(g.Rate * 100m).ToString("0.#", CultureInfo.InvariantCulture)}¢"));
+                work.Sources.Insert(0, new TaxSummarySource(profile.MileageRateLabel, total));
+                work.Detail = string.Join(" and ", rated.Select(g => RateText(g.Rate, g.Trips.Sum(t => t.Distance), mileage.Unit)));
                 if (parking)
-                    work.Detail += ", plus parking and tolls";
+                    work.Detail += profile.MileageRateExtras;
             }
 
-            _notes.Add("The standard mileage rate replaces your actual car costs, lease payments and the car's depreciation.");
-            _notes.Add("You can use the standard mileage rate for a vehicle only if you used it in the first year you drove that vehicle for business.");
-            if (mileage.TripCount == 0)
-                _problems.Add($"Log your business trips for {year} on the Mileage page to use the standard mileage rate.");
-            else if (groups.Any(g => g.Key == null))
-                _problems.Add($"The IRS mileage rate for {year} isn't in Argo Books yet. Turn off the standard mileage rate or update Argo Books.");
+            NoteMileageRate(mileage.TripCount == 0, groups.Any(g => g.Key == null));
+        }
+
+        /// <summary>Makes the vehicle line each business trip of the tax year at the tax authority's published rate, whose first tier counts each car's distance on its own.</summary>
+        private void AddPublishedRate()
+        {
+            var rates = MileageRates.CountryRates(profile.Country);
+            var logged = MileageLog.UnitFor(data);
+            var unit = rates?.DistanceUnit ?? logged;
+            var cars = data.Cars.Where(c => c.Kind == CarKind.Business).ToDictionary(c => c.Id);
+            var trips = data.Trips
+                .Where(t => cars.ContainsKey(t.CarId) && t.Date.Date >= YearStart && t.Date.Date <= YearEnd)
+                .OrderBy(t => t.Date).ThenBy(t => t.CreatedAt)
+                .ToList();
+            if (trips.Count > 0)
+                _showsVehicle = true;
+
+            var driven = new Dictionary<string, decimal>();
+            var atRate = new List<(decimal Rate, decimal Distance)>();
+            var total = 0m;
+            var missing = false;
+
+            void Count(decimal rate, decimal distance)
+            {
+                if (distance == 0m)
+                    return;
+                var at = atRate.FindIndex(r => r.Rate == rate);
+                if (at < 0)
+                    atRate.Add((rate, distance));
+                else
+                    atRate[at] = (rate, atRate[at].Distance + distance);
+            }
+
+            foreach (var trip in trips)
+            {
+                if (rates?.RateOn(trip.Date, cars[trip.CarId].Fuel) is not { } rate)
+                {
+                    missing = true;
+                    continue;
+                }
+
+                var distance = MileageLog.Convert(trip.Distance, logged, unit);
+                var before = driven.GetValueOrDefault(trip.CarId);
+                driven[trip.CarId] = before + distance;
+                total += Round(rate.Amount(before, distance));
+                if (rate.Rate is { } flat)
+                    Count(flat, distance);
+                else
+                {
+                    var first = Math.Clamp((rate.TierLimit ?? 0m) - before, 0m, distance);
+                    Count(rate.FirstTier ?? 0m, first);
+                    Count(rate.AfterTier ?? 0m, distance - first);
+                }
+            }
+
+            var work = At(profile.VehicleLine!);
+            var claimed = atRate.Where(r => r.Rate != 0m).ToList();
+            if (claimed.Count > 0)
+            {
+                var extras = work.Sources.Any(s => !_paidBackNames.Contains(s.Name));
+                work.Amount += total;
+                work.Sources.Insert(0, new TaxSummarySource(profile.MileageRateLabel, total));
+                work.Detail = string.Join(" and ", claimed.Select(r => RateText(r.Rate, r.Distance, unit)));
+                if (extras)
+                    work.Detail += profile.MileageRateExtras;
+            }
+
+            var beyond = atRate.Where(r => r.Rate == 0m).Sum(r => r.Distance);
+            if (beyond > 0m)
+                _notes.Add($"{MileageLog.FormatDistance(MileageLog.RoundDistance(beyond), unit)} of business driving went past the limit for the year, so it isn't claimed.");
+
+            NoteMileageRate(trips.Count == 0, missing);
+        }
+
+        private string RateText(decimal rate, decimal distance, DistanceUnit unit) =>
+            $"{MileageLog.FormatDistance(MileageLog.RoundDistance(distance), unit)} at {(rate * 100m).ToString("0.#", CultureInfo.InvariantCulture)}{profile.MileageRateUnit}";
+
+        private void NoteMileageRate(bool noTrips, bool missingRate)
+        {
+            _notes.AddRange(profile.MileageRateNotes);
+            if (noTrips)
+                _problems.Add($"Log your business trips for {YearName} on the Mileage page to use the {profile.MileageRateName}.");
+            else if (missingRate)
+                _problems.Add(string.Format(CultureInfo.InvariantCulture, profile.MileageRateMissing, YearName));
         }
 
         private void AddFixedSources()
         {
-            AddFixed(IsT2125 ? "9060" : "C26", "Pay runs", figures.Wages, figures.PayrollPending);
-            AddFixed(IsT2125 ? "9060" : "C23", "Employer contributions", figures.EmployerContributions, figures.PayrollPending);
-            AddFixed(IsT2125 ? "8590" : "C27b", "Written-off invoices", figures.BadDebts, figures.BadDebtsPending);
+            AddFixed(profile.WagesLine, "Pay runs", figures.Wages, figures.PayrollPending);
+            AddFixed(profile.EmployerContributionsLine, "Employer contributions", figures.EmployerContributions, figures.PayrollPending);
+            AddFixed(profile.BadDebtsLine, "Written-off invoices", figures.BadDebts, figures.BadDebtsPending);
         }
 
         private void AddFixed(string code, string name, decimal amount, bool pending)
         {
+            // The lines inside others are already folded into their parents by now, as with the short UK pages' irrecoverable debts.
+            code = TaxLines.Find(form, code)?.Parent ?? code;
             var rounded = Round(amount);
             if (rounded != 0)
                 At(code).Add(name, rounded);
@@ -450,10 +595,22 @@ public static class TaxSummaryService
         private (bool Shown, decimal Total, bool Pending) AddCostOfGoods()
         {
             var books = Round(figures.CostOfGoods);
+            if (profile.Stock is not { } stockLines)
+            {
+                if (profile.CostOfGoodsLine is { } line)
+                {
+                    if (books != 0)
+                        At(line).Add("Cost of stock sold, from inventory records", books);
+                    if (figures.CostPending)
+                        At(line).Pending = true;
+                }
+                return (false, 0m, false);
+            }
+
             if (books == 0 && !figures.CostPending && !_anyCostOfGoodsCategory)
                 return (false, 0m, false);
 
-            var (opening, purchases, closing, total) = IsT2125 ? ("8300", "8320", "8500", "8518") : ("C35", "C36", "C41", "C42");
+            var (opening, purchases, closing, total) = stockLines;
             var cost = books + _costOfGoodsCategories;
             Set(total, cost, figures.CostPending);
 
@@ -515,6 +672,21 @@ public static class TaxSummaryService
 
         private void AddAssets()
         {
+            if (profile.Assets == AssetClaim.CapitalAllowances)
+                AddCapitalAllowances();
+            else
+                AddDepreciation();
+
+            foreach (var asset in data.Assets.Where(a => a.DisposedDate is { } gone && gone.Date >= YearStart && gone.Date <= YearEnd))
+            {
+                _notes.Add(asset.DisposalKind == AssetDisposalKind.Sold
+                    ? $"The gain or loss on selling {asset.Name} in {YearName} isn't included: report the sale {profile.DisposalReport}."
+                    : $"The loss on scrapping {asset.Name} in {YearName} isn't included: report it {profile.DisposalReport}.");
+            }
+        }
+
+        private void AddDepreciation()
+        {
             decimal others = 0m, vehicles = 0m;
             bool counted = false, pending = false, anyVehicle = false;
             var sources = new List<TaxSummarySource>();
@@ -525,7 +697,7 @@ public static class TaxSummaryService
                 var booked = AssetDepreciation.Between(asset, YearStart, YearEnd);
                 if (booked == 0)
                     continue;
-                if (IsT2125 && !asset.FollowsCca)
+                if (profile.Assets == AssetClaim.Cca && !asset.FollowsCca)
                 {
                     withoutCca.Add(asset.Name);
                     continue;
@@ -557,29 +729,86 @@ public static class TaxSummaryService
 
             if (counted)
             {
-                var work = Set(IsT2125 ? "9936" : "C13", others + Round(vehicles * VehicleShare), pending);
+                var work = Set(profile.AssetLine, others + Round(vehicles * VehicleShare), pending);
                 work.Sources.AddRange(sources);
                 if (anyVehicle)
                 {
                     work.Detail = $"Vehicles at {Percent(VehiclePercent)} business use";
                     _showsVehicle = true;
                 }
-                if (!IsT2125)
-                    _notes.Add("Line 13 is the depreciation in your books. Form 4562 works out the amount the IRS allows.");
+                if (profile.AssetNote is { } note)
+                    _notes.Add(note);
             }
 
             if (withoutCca.Count == 1)
                 _notes.Add($"Line 9936 leaves out {withoutCca[0]} because it doesn't follow a CCA class. Choose its CCA class on the Assets page.");
             else if (withoutCca.Count > 1)
                 _notes.Add($"Line 9936 leaves out {string.Join(", ", withoutCca)} because they don't follow a CCA class. Choose their CCA classes on the Assets page.");
+        }
 
-            var report = IsT2125 ? "in the CCA schedule" : "on Form 4797";
-            foreach (var asset in data.Assets.Where(a => a.DisposedDate is { } gone && gone.Date >= YearStart && gone.Date <= YearEnd))
+        /// <summary>Claims the Annual Investment Allowance at full cost on the equipment bought in the year, in place of the books' depreciation, and names the assets left for the owner to work out.</summary>
+        private void AddCapitalAllowances()
+        {
+            var total = 0m;
+            var pending = false;
+            var depreciated = false;
+            var sources = new List<TaxSummarySource>();
+            List<string> cars = [], property = [], earlier = [];
+
+            foreach (var asset in data.Assets)
             {
-                _notes.Add(asset.DisposalKind == AssetDisposalKind.Sold
-                    ? $"The gain or loss on selling {asset.Name} in {year} isn't included: report the sale {report}."
-                    : $"The loss on scrapping {asset.Name} in {year} isn't included: report it {report}.");
+                var bought = asset.PurchaseDate.Date >= YearStart && asset.PurchaseDate.Date <= YearEnd;
+                var booked = AssetDepreciation.Between(asset, YearStart, YearEnd) != 0;
+                if (!bought && !booked)
+                    continue;
+                depreciated |= booked;
+
+                if (asset.Type == AssetType.Vehicle)
+                {
+                    _showsVehicle = true;
+                    // The mileage rate already covers the vehicle's capital allowances.
+                    if (!UsesStandardRate)
+                        cars.Add(asset.Name);
+                    continue;
+                }
+                if (asset.Type is AssetType.Land or AssetType.Building)
+                {
+                    property.Add(asset.Name);
+                    continue;
+                }
+                if (!bought)
+                {
+                    earlier.Add(asset.Name);
+                    continue;
+                }
+
+                if (DisplayCurrency.FromNative(asset.Cost, asset.Currency, currency, asset.PurchaseDate.Date) is not { } converted)
+                {
+                    pending = true;
+                    continue;
+                }
+
+                var amount = Round(converted);
+                sources.Add(new TaxSummarySource(asset.Name, amount));
+                total += amount;
             }
+
+            if (sources.Count > 0 || pending)
+            {
+                var work = Set(profile.AssetLine, total, pending);
+                work.Sources.AddRange(sources);
+                work.Detail = "The full cost of equipment bought this tax year";
+                _notes.Add("If you also use any of this equipment privately, reduce its Annual Investment Allowance by the private share.");
+            }
+
+            if (depreciated)
+                _notes.Add("The depreciation in your books isn't an allowable expense, so it's left out. Capital allowances take its place.");
+            if (cars.Count > 0)
+                _notes.Add($"Capital allowances on {string.Join(", ", cars)} aren't included: a car gets a writing-down allowance rather than the Annual Investment Allowance, so work it out at its business share before you file. A van can take the Annual Investment Allowance instead.");
+            if (property.Count > 0)
+                _notes.Add($"{string.Join(", ", property)} {(property.Count == 1 ? "isn't" : "aren't")} in the capital allowances: land and buildings don't get the Annual Investment Allowance.");
+            if (earlier.Count > 0)
+                _notes.Add($"{string.Join(", ", earlier)}, bought before this tax year, {(earlier.Count == 1 ? "isn't" : "aren't")} in the capital allowances, since the Annual Investment Allowance is claimed in the year of purchase. If it wasn't claimed in full then, add the writing-down allowance on what's left.");
         }
 
         private void NoteLeftOutCategories()
@@ -683,18 +912,95 @@ public static class TaxSummaryService
             return tentative - home.Amount;
         }
 
+        /// <summary>The sales less refunds, with any sales tax kept under a flat rate scheme added, and a detail that says so.</summary>
+        private (decimal Amount, string? Detail) Takings(string tax)
+        {
+            var sales = Round(figures.Sales);
+            var refunds = Round(figures.Refunds);
+            var kept = Round(figures.SalesTaxKept);
+            if (refunds == 0m && kept == 0m)
+                return (sales, null);
+
+            var detail = $"Sales {Money(sales)}, less refunds {Money(refunds)}.";
+            if (kept != 0m)
+                detail += $" Plus {Money(kept)} of {tax} collected but not paid over under the {Methods()}.";
+            return (sales - refunds + kept, detail);
+        }
+
+        /// <summary>The UK pages: turnover less allowable expenses is the net profit or loss, and the capital allowances come off that for the profit for tax purposes.</summary>
+        private decimal UkTotals(SelfEmploymentTotals pages)
+        {
+            var (turnover, detail) = Takings("VAT");
+            Set(pages.Turnover, turnover, false).Detail = detail;
+
+            var (expenses, pending) = Expenses();
+            Set(pages.Expenses, expenses, pending);
+            var net = turnover - expenses;
+            SetSigned(pages.Profit, pages.Loss, net, pending);
+
+            var allowances = _lines.GetValueOrDefault(profile.AssetLine);
+            var claimed = allowances?.Amount ?? 0m;
+            var claimedPending = allowances?.Pending ?? false;
+            if (pages.Allowances is { } allowancesTotal)
+            {
+                if (allowances != null)
+                    Set(allowancesTotal, claimed, claimedPending);
+                else
+                    _hidden.Add(allowancesTotal);
+            }
+
+            var taxable = net - claimed;
+            SetSigned(pages.TaxProfit, pages.TaxLoss, taxable, pending || claimedPending);
+            return taxable;
+        }
+
+        /// <summary>Shows a result on the profit box when it is zero or more, else as a positive amount on the loss box.</summary>
+        private void SetSigned(string profit, string loss, decimal amount, bool pending)
+        {
+            if (amount >= 0m)
+            {
+                Set(profit, amount, pending);
+                _hidden.Add(loss);
+            }
+            else
+            {
+                Set(loss, -amount, pending);
+                _hidden.Add(profit);
+            }
+        }
+
+        /// <summary>Australia's item P8: the total expenses start from the cost of sales, and the net income is the total business income less them.</summary>
+        private decimal BpiTotals(bool costShown, decimal cost, bool costPending)
+        {
+            var (income, detail) = Takings("GST");
+            Set("AIJ", income, false).Detail = detail;
+            Set("AIT", income, false);
+
+            var costOfSales = costShown ? cost : 0m;
+            var (expenses, expensesPending) = Expenses();
+            var pending = (costShown && costPending) || expensesPending;
+            Set("AT", costOfSales + expenses, pending);
+            var net = income - costOfSales - expenses;
+            Set("AC", net, pending);
+            return net;
+        }
+
         private List<TaxSummarySection> Sections(bool costShown)
         {
             var catalogue = TaxLines.For(form);
-            var income = IsT2125 ? T2125Income : ScheduleCIncome;
-            var costOfGoods = IsT2125 ? T2125CostOfGoods : ScheduleCCostOfGoods;
+            var income = profile.Income;
+            var costOfGoods = profile.CostOfGoods;
+            var later = profile.LaterSections.SelectMany(s => s.Lines).ToHashSet();
 
             var sections = new List<TaxSummarySection> { Section("Income", catalogue.Where(l => income.Contains(l.Code))) };
             if (costShown)
-                sections.Add(Section("Cost of goods sold", catalogue.Where(l => costOfGoods.Contains(l.Code))));
+                sections.Add(Section(profile.CostOfGoodsTitle, catalogue.Where(l => costOfGoods.Contains(l.Code))));
             // T2125's 3A and 3B are given in line 8000's detail rather than as lines of their own.
-            sections.Add(Section("Expenses", catalogue.Where(l => l.Parent == null && !income.Contains(l.Code) && !costOfGoods.Contains(l.Code) && l.Kind != TaxLineKind.Income)));
-            return sections;
+            sections.Add(Section("Expenses", catalogue.Where(l => l.Parent == null && !income.Contains(l.Code) && !costOfGoods.Contains(l.Code)
+                                                                && !later.Contains(l.Code) && l.Kind != TaxLineKind.Income)));
+            foreach (var (title, lines) in profile.LaterSections)
+                sections.Add(Section(title, catalogue.Where(l => lines.Contains(l.Code))));
+            return sections.Where(s => s.Lines.Count > 0).ToList();
         }
 
         private TaxSummarySection Section(string title, IEnumerable<TaxLine> lines) =>
@@ -705,7 +1011,7 @@ public static class TaxSummaryService
             if (line.Parent != null || _hidden.Contains(line.Code))
                 return false;
             var work = _lines.GetValueOrDefault(line.Code);
-            return line.Kind == TaxLineKind.Total || AlwaysShown.Contains(line.Code) || work is { Pending: true } || work is { Amount: not 0m };
+            return line.Kind == TaxLineKind.Total || profile.AlwaysShown.Contains(line.Code) || work is { Pending: true } || work is { Amount: not 0m };
         }
 
         private TaxSummaryLine ToSummaryLine(TaxLine line)

@@ -2,19 +2,26 @@ using ArgoBooks.Core.Enums;
 
 namespace ArgoBooks.Core.Services.TaxReturn;
 
-/// <summary>What a form line holds, which decides how its amount is worked out.</summary>
-public enum TaxLineKind { Income, Total, CostOfGoods, Purchases, Expense, Meals, Vehicle, Home, Other, Fixed }
+/// <summary>What a form line holds, which decides how its amount is worked out. An allowance comes off the profit after the expenses are totalled.</summary>
+public enum TaxLineKind { Income, Total, CostOfGoods, Purchases, Expense, Meals, Vehicle, Home, Other, Fixed, Allowance }
 
 /// <summary>One line of a tax form. Pickable lines are the ones an expense category can be put on.</summary>
 public sealed record TaxLine(string Code, string Number, string Name, TaxLineKind Kind, bool Pickable, string? Parent = null);
 
-/// <summary>The lines of the T2125 and Schedule C, in the order the forms print them.</summary>
+/// <summary>The lines of each form, in the order the forms print them.</summary>
 public static class TaxLines
 {
     /// <summary>The stored choice for a category the user keeps off the return.</summary>
     public const string LeftOut = "none";
 
-    public static IReadOnlyList<TaxLine> For(TaxForm form) => form == TaxForm.T2125 ? T2125 : ScheduleC;
+    public static IReadOnlyList<TaxLine> For(TaxForm form) => form switch
+    {
+        TaxForm.T2125 => T2125,
+        TaxForm.SA103S => SA103S,
+        TaxForm.SA103F => SA103F,
+        TaxForm.BpiSchedule => Bpi,
+        _ => ScheduleC
+    };
 
     public static TaxLine? Find(TaxForm form, string code) =>
         For(form).FirstOrDefault(l => l.Code == code);
@@ -32,6 +39,13 @@ public static class TaxLines
 
     private static TaxLine ScInside(string number, string code, string name, TaxLineKind kind) =>
         new("C" + number + code, number, name, kind, true, "C" + number);
+
+    // The UK's short and full pages share codes, named after the full pages' boxes, so a category's choice carries from one to the other.
+    private static TaxLine Box(string code, string number, string name, TaxLineKind kind, bool pickable = false) =>
+        new(code, number, name, kind, pickable);
+
+    private static TaxLine InBox(string code, string number, string name, TaxLineKind kind, string parent) =>
+        new(code, number, name, kind, true, parent);
 
     private static readonly TaxLine[] T2125 =
     [
@@ -124,5 +138,88 @@ public static class TaxLines
         Sc("39", "Other costs", TaxLineKind.CostOfGoods, true),
         Sc("41", "Inventory at end of year", TaxLineKind.Total),
         Sc("42", "Cost of goods sold", TaxLineKind.Total)
+    ];
+
+    private static readonly TaxLine[] SA103S =
+    [
+        Box("S9", "9", "Your turnover: the takings, fees, sales or money earned by your business", TaxLineKind.Income),
+        Box("U17", "11", "Costs of goods bought for resale or goods used", TaxLineKind.Expense, true),
+        Box("U20", "12", "Car, van and travel expenses, after private use proportion", TaxLineKind.Expense, true),
+        InBox("U20V", "12", "Car and van costs", TaxLineKind.Vehicle, "U20"),
+        Box("U19", "13", "Wages, salaries and other staff costs", TaxLineKind.Expense, true),
+        Box("U21", "14", "Rent, rates, power and insurance costs", TaxLineKind.Expense, true),
+        InBox("U21H", "14", "Home costs", TaxLineKind.Home, "U21"),
+        Box("U22", "15", "Repairs and maintenance of property and equipment", TaxLineKind.Expense, true),
+        Box("U28", "16", "Accountancy, legal and other professional fees", TaxLineKind.Expense, true),
+        Box("S17", "17", "Interest and bank and credit card financial charges", TaxLineKind.Expense),
+        InBox("U25", "17", "Interest on bank and other loans", TaxLineKind.Expense, "S17"),
+        InBox("U25V", "17", "Vehicle loan interest", TaxLineKind.Vehicle, "S17"),
+        InBox("U26", "17", "Bank, credit card and other financial charges", TaxLineKind.Expense, "S17"),
+        Box("U23", "18", "Phone, fax, stationery and other office costs", TaxLineKind.Expense, true),
+        Box("U30", "19", "Other allowable business expenses", TaxLineKind.Other, true),
+        InBox("U18", "19", "Construction industry: payments to subcontractors", TaxLineKind.Expense, "U30"),
+        InBox("U24", "19", "Advertising costs", TaxLineKind.Expense, "U30"),
+        InBox("U27", "19", "Irrecoverable debts written off", TaxLineKind.Expense, "U30"),
+        Box("S20", "20", "Total allowable expenses", TaxLineKind.Total),
+        Box("S21", "21", "Net profit", TaxLineKind.Total),
+        Box("S22", "22", "Net loss", TaxLineKind.Total),
+        Box("S23", "23", "Annual Investment Allowance", TaxLineKind.Allowance),
+        Box("S28", "28", "Net business profit for tax purposes", TaxLineKind.Total),
+        Box("S32", "32", "Net business loss for tax purposes", TaxLineKind.Total)
+    ];
+
+    private static readonly TaxLine[] SA103F =
+    [
+        Box("F15", "15", "Your turnover: the takings, fees, sales or money earned by your business", TaxLineKind.Income),
+        Box("U17", "17", "Cost of goods bought for resale or goods used", TaxLineKind.Expense, true),
+        Box("U18", "18", "Construction industry: payments to subcontractors", TaxLineKind.Expense, true),
+        Box("U19", "19", "Wages, salaries and other staff costs", TaxLineKind.Expense, true),
+        Box("U20", "20", "Car, van and travel expenses", TaxLineKind.Expense, true),
+        InBox("U20V", "20", "Car and van costs", TaxLineKind.Vehicle, "U20"),
+        Box("U21", "21", "Rent, rates, power and insurance costs", TaxLineKind.Expense, true),
+        InBox("U21H", "21", "Home costs", TaxLineKind.Home, "U21"),
+        Box("U22", "22", "Repairs and maintenance of property and equipment", TaxLineKind.Expense, true),
+        Box("U23", "23", "Phone, fax, stationery and other office costs", TaxLineKind.Expense, true),
+        Box("U24", "24", "Advertising and business entertainment costs", TaxLineKind.Expense, true),
+        Box("U25", "25", "Interest on bank and other loans", TaxLineKind.Expense, true),
+        InBox("U25V", "25", "Vehicle loan interest", TaxLineKind.Vehicle, "U25"),
+        Box("U26", "26", "Bank, credit card and other financial charges", TaxLineKind.Expense, true),
+        Box("U27", "27", "Irrecoverable debts written off", TaxLineKind.Expense, true),
+        Box("U28", "28", "Accountancy, legal and other professional fees", TaxLineKind.Expense, true),
+        Box("U30", "30", "Other business expenses", TaxLineKind.Other, true),
+        Box("F31", "31", "Total expenses", TaxLineKind.Total),
+        Box("F47", "47", "Net profit", TaxLineKind.Total),
+        Box("F48", "48", "Net loss", TaxLineKind.Total),
+        Box("F49", "49", "Annual Investment Allowance", TaxLineKind.Allowance),
+        Box("F57", "57", "Total capital allowances", TaxLineKind.Total),
+        Box("F64", "64", "Net business profit for tax purposes", TaxLineKind.Total),
+        Box("F65", "65", "Net business loss for tax purposes", TaxLineKind.Total)
+    ];
+
+    // Australian codes are "A" and the schedule's label letter; the stock labels K and M, which the schedule uses twice, and the income label J get codes of their own.
+    private static readonly TaxLine[] Bpi =
+    [
+        Box("AIJ", "J", "Other business income", TaxLineKind.Income),
+        Box("AIT", "", "Total business income", TaxLineKind.Total),
+        Box("ASK", "K", "Opening stock", TaxLineKind.Purchases),
+        Box("AL", "L", "Purchases and other costs", TaxLineKind.Purchases, true),
+        Box("ASM", "M", "Closing stock", TaxLineKind.Total),
+        Box("ACS", "", "Cost of sales", TaxLineKind.Total),
+        Box("AF", "F", "Contractor, sub-contractor and commission expenses", TaxLineKind.Expense, true),
+        Box("AG", "G", "Superannuation expenses", TaxLineKind.Expense, true),
+        Box("AI", "I", "Bad debts", TaxLineKind.Expense, true),
+        Box("AJ", "J", "Lease expenses", TaxLineKind.Expense, true),
+        InBox("AJV", "J", "Vehicle lease", TaxLineKind.Vehicle, "AJ"),
+        Box("AK", "K", "Rent expenses", TaxLineKind.Expense, true),
+        Box("AQ", "Q", "Interest expenses within Australia", TaxLineKind.Expense, true),
+        InBox("AQV", "Q", "Vehicle loan interest", TaxLineKind.Vehicle, "AQ"),
+        Box("AR", "R", "Interest expenses overseas", TaxLineKind.Expense, true),
+        Box("AM", "M", "Depreciation expenses", TaxLineKind.Fixed),
+        Box("AN", "N", "Motor vehicle expenses", TaxLineKind.Vehicle, true),
+        Box("AO", "O", "Repairs and maintenance", TaxLineKind.Expense, true),
+        Box("AP", "P", "All other expenses", TaxLineKind.Other, true),
+        InBox("APH", "P", "Home costs", TaxLineKind.Home, "AP"),
+        Box("AT", "T", "Total expenses", TaxLineKind.Total),
+        Box("AC", "C", "Net income or loss from business this year", TaxLineKind.Total)
     ];
 }

@@ -16,7 +16,7 @@ public sealed record TaxSummarySection(string Title, IReadOnlyList<TaxSummaryLin
 /// <summary>An expense category with spending in the year and the line it goes on, null when it has none.</summary>
 public sealed record TaxCategoryRow(string CategoryId, string Name, decimal Amount, string? Line, bool Guessed);
 
-/// <summary>A tax year's income and expenses on the lines of the T2125 or Schedule C, in the form's currency.</summary>
+/// <summary>A tax year's income and expenses on the lines of its form, in the form's currency.</summary>
 public sealed record TaxSummary(
     TaxForm Form, int Year, string Currency, bool NeedsRates,
     IReadOnlyList<TaxSummarySection> Sections, IReadOnlyList<TaxCategoryRow> Categories,
@@ -34,5 +34,13 @@ public sealed record TaxSummary(
     /// <summary>The business use the vehicle lines and vehicle assets take.</summary>
     public decimal VehiclePercent => LogPercent ?? Inputs.VehiclePercent;
 
-    public bool UsesStandardRate => Form == TaxForm.ScheduleC && Inputs.UseStandardMileageRate;
+    public TaxFormProfile Profile => TaxFormProfile.For(Form);
+
+    public bool UsesStandardRate => Profile.MileageRate != MileageRateSource.None && Inputs.UseStandardMileageRate;
+
+    /// <summary>The tax year as the return names it, such as "2025" or "2025-26".</summary>
+    public string YearName => Profile.YearName(Year);
+
+    /// <summary>Sales less refunds, plus sales tax kept under a flat rate scheme, which decides between the UK's short and full pages.</summary>
+    public decimal Turnover { get; init; }
 }

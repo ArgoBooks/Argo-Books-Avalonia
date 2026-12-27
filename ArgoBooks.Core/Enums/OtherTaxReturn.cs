@@ -1,6 +1,6 @@
 namespace ArgoBooks.Core.Enums;
 
-/// <summary>The income tax return a Canadian or US business files when it isn't reported on the T2125 or Schedule C.</summary>
+/// <summary>The income tax return a business files when it isn't reported on the form the tax return summary covers.</summary>
 public enum OtherTaxReturn
 {
     /// <summary>A Canadian corporation's T2.</summary>
@@ -22,5 +22,26 @@ public enum OtherTaxReturn
     UsCCorporation,
 
     /// <summary>A US non-profit's Form 990.</summary>
-    UsNonProfit
+    UsNonProfit,
+
+    /// <summary>A UK partnership's or LLP's Partnership Tax Return (SA800), with each partner's share on their own SA104.</summary>
+    UkPartnership,
+
+    /// <summary>A UK limited company's Company Tax Return (CT600).</summary>
+    UkLimitedCompany,
+
+    /// <summary>A UK charity's Company Tax Return (CT600), or a Trust and Estate Tax Return (SA900) for a charitable trust.</summary>
+    UkCharity,
+
+    /// <summary>An Australian partnership's partnership tax return.</summary>
+    AuPartnership,
+
+    /// <summary>An Australian company's company tax return.</summary>
+    AuCompany,
+
+    /// <summary>An Australian trust's trust tax return.</summary>
+    AuTrust,
+
+    /// <summary>An Australian non-profit's company tax return, when its income is taxable.</summary>
+    AuNonProfit
 }
