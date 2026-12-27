@@ -62,17 +62,19 @@ public partial class SurveyOptionItem : ObservableObject
     public string Key { get; }
     public string Label { get; }
     public bool Freeform { get; }
+    public string? Placeholder { get; }
 
     [ObservableProperty]
     private bool _isSelected;
 
     public event Action<SurveyOptionItem>? SelectionRequested;
 
-    public SurveyOptionItem(string key, string label, bool freeform)
+    public SurveyOptionItem(string key, string label, bool freeform, string? placeholder = null)
     {
         Key = key;
         Label = label;
         Freeform = freeform;
+        Placeholder = placeholder;
     }
 
     partial void OnIsSelectedChanged(bool value)
@@ -97,13 +99,27 @@ public partial class SurveyQuestion : ObservableObject
     [ObservableProperty]
     private string _otherText = string.Empty;
 
+    // The selected option's own hint for the text box, in English, or null to use the question's usual one.
+    private string? _selectedPlaceholder;
+
+    private readonly Func<string>? _defaultPlaceholder;
+
     /// <summary>The options shown as radio choices.</summary>
     public ObservableCollection<SurveyOptionItem> Options { get; } = new();
 
     /// <summary>Raised when the answer changes, so whoever owns the question can recheck it.</summary>
     public event Action? Changed;
 
-    public SurveyQuestion(IReadOnlyList<SurveyOption> options) => SetOptions(options);
+    public SurveyQuestion(IReadOnlyList<SurveyOption> options, Func<string>? defaultPlaceholder = null)
+    {
+        _defaultPlaceholder = defaultPlaceholder;
+        SetOptions(options);
+    }
+
+    /// <summary>The translated hint shown in the text box for the selected freeform option.</summary>
+    public string FreeformPlaceholder => string.IsNullOrWhiteSpace(_selectedPlaceholder)
+        ? _defaultPlaceholder?.Invoke() ?? string.Empty
+        : _selectedPlaceholder.Translate();
 
     /// <summary>A choice is picked, and a freeform one has its text.</summary>
     public bool IsAnswered =>
@@ -128,7 +144,7 @@ public partial class SurveyQuestion : ObservableObject
         SurveyOptionItem? toReselect = null;
         foreach (var o in options)
         {
-            var item = new SurveyOptionItem(o.Key, o.Label, o.Freeform);
+            var item = new SurveyOptionItem(o.Key, o.Label, o.Freeform, o.Placeholder);
             item.SelectionRequested += OnOptionSelectionRequested;
             Options.Add(item);
             if (o.Key == previousKey)
@@ -146,6 +162,7 @@ public partial class SurveyQuestion : ObservableObject
             // The previously selected key is gone (or nothing was selected).
             SelectedKey = null;
             IsFreeformSelected = false;
+            _selectedPlaceholder = null;
         }
     }
 
@@ -160,6 +177,9 @@ public partial class SurveyQuestion : ObservableObject
 
         SelectedKey = selected.Key;
         IsFreeformSelected = selected.Freeform;
+        _selectedPlaceholder = selected.Placeholder;
+        // Raised on every pick so the hint is translated into the language in use when the box appears.
+        OnPropertyChanged(nameof(FreeformPlaceholder));
     }
 
     public void Reset()
@@ -168,6 +188,7 @@ public partial class SurveyQuestion : ObservableObject
             item.IsSelected = false;
         SelectedKey = null;
         IsFreeformSelected = false;
+        _selectedPlaceholder = null;
         OtherText = string.Empty;
     }
 }
@@ -191,10 +212,10 @@ public partial class SourceSurveyOverlayViewModel : ObservableObject
     private bool _askGoal = true;
 
     /// <summary>"Where did you hear about Argo Books?"</summary>
-    public SurveyQuestion Source { get; } = new(SourceSurveyOptionsService.DefaultOptions);
+    public SurveyQuestion Source { get; } = new(SourceSurveyOptionsService.DefaultOptions, () => "Tell us where you heard about us".Translate());
 
     /// <summary>"What do you mainly want to use it for?"</summary>
-    public SurveyQuestion Goal { get; } = new(SourceSurveyOptionsService.DefaultGoals);
+    public SurveyQuestion Goal { get; } = new(SourceSurveyOptionsService.DefaultGoals, () => "Tell us what you want to do".Translate());
 
     public SourceSurveyOverlayViewModel()
     {

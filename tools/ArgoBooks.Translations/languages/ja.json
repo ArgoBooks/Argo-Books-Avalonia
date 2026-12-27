@@ -5358,6 +5358,7 @@
   "str_whethertheyortheirfamilycouldaccessdentalcoverageo": "本人やその家族が12月31日に歯科保険に加入できるかどうか。すべてのT4で必須です。",
   "str_whichbillsyouoweandhowoverdue": "支払うべき請求書とその延滞状況",
   "str_whichform": "どの形式か",
+  "str_whichoneandwhatdidyouaskit": "どのAIで、何を質問しましたか？",
   "str_whocrashouldcontact": "CRAに連絡すべき相手",
   "str_whoisbeingpaid": "誰が報酬を受け取っているのか",
   "str_wholeyear": "通年",

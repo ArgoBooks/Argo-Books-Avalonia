@@ -66,8 +66,9 @@
                         <!-- Freeform input shown when a freeform option is selected -->
                         <TextBox IsVisible="{Binding Source.IsFreeformSelected}"
                                  Text="{Binding Source.OtherText, Mode=TwoWay}"
-                                 PlaceholderText="{loc:Loc 'Tell us where you heard about us'}"
-                                 MaxLength="200" />
+                                 PlaceholderText="{Binding Source.FreeformPlaceholder}"
+                                 TextWrapping="Wrap"
+                                 MaxLength="300" />
                     </StackPanel>
 
                     <!-- What they came to do. Longer choices, so two across and free to wrap. -->
@@ -91,7 +92,7 @@
 
                         <TextBox IsVisible="{Binding Goal.IsFreeformSelected}"
                                  Text="{Binding Goal.OtherText, Mode=TwoWay}"
-                                 PlaceholderText="{loc:Loc 'Tell us what you want to do'}"
+                                 PlaceholderText="{Binding Goal.FreeformPlaceholder}"
                                  MaxLength="200" />
                     </StackPanel>
 
