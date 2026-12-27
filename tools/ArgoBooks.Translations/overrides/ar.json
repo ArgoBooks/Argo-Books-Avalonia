@@ -3877,5 +3877,15 @@
   "Until you upgrade, sign in with your password.": "إلى أن تقوم بالترقية، سجّل الدخول بكلمة المرور.",
   "{0}, {1} and {2}": "{0}، {1} و{2}",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "هل تواجه صعوبة؟ أرسل إلينا ملفات التصدير من QuickBooks عبر البريد الإلكتروني وسننقل دفاترك نيابةً عنك مجانًا.",
-  "Email us": "راسلنا"
+  "Email us": "راسلنا",
+  "Engine size": "سعة المحرك",
+  "Fiscal horsepower (CV)": "القوة الضريبية (CV)",
+  "Up to 1,200cc": "حتى 1,200 سم³",
+  "1,201 to 1,500cc": "من 1,201 إلى 1,500 سم³",
+  "1,501cc and over": "1,501 سم³ فأكثر",
+  "3 CV or less": "3 CV أو أقل",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV أو أكثر",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "تُدفع السيارات الكهربائية بسعر فئة 1,201 إلى 1,500 سم³. وتُحتسب السيارة الهجينة حسب سعة محركها.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "تظهر في الخانة P.6 من شهادة التسجيل. تُدفع للسيارات الكهربائية 20% أكثر."
 }

@@ -3868,5 +3868,15 @@
   "Saved the slip. Upload it through CRA's Internet File Transfer. Send it on its own: CRA rejects a return that mixes amended and original slips.": "Is-slip ġie ssejvjat. Tellgħu permezz tal-Internet File Transfer tas-CRA. Ibagħtu waħdu: is-CRA tirrifjuta denunzja li tħallat slips emendati u oriġinali.",
   "Saved {0} slips. Upload them through CRA's Internet File Transfer. Send them on their own: CRA rejects a return that mixes amended and original slips.": "{0} slips ġew issejvjati. Tellagħhom permezz tal-Internet File Transfer tas-CRA. Ibagħathom waħedhom: is-CRA tirrifjuta denunzja li tħallat slips emendati u oriġinali.",
   "Saved the RL-1 slip and the summary.": "Is-slip RL-1 u s-sommarju ġew issejvjati.",
-  "Saved {0} RL-1 slips and the summary.": "{0} slips RL-1 u s-sommarju ġew issejvjati."
+  "Saved {0} RL-1 slips and the summary.": "{0} slips RL-1 u s-sommarju ġew issejvjati.",
+  "Engine size": "Daqs tal-magna",
+  "Fiscal horsepower (CV)": "Żiemel fiskali (CV)",
+  "Up to 1,200cc": "Sa 1,200cc",
+  "1,201 to 1,500cc": "Minn 1,201 sa 1,500cc",
+  "1,501cc and over": "1,501cc u aktar",
+  "3 CV or less": "3 CV jew inqas",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV jew aktar",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Il-karozzi elettriċi jitħallsu bir-rata ta' 1,201 sa 1,500cc. Ibrida timxi skont id-daqs tal-magna tagħha.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Jidher fil-kaxxa P.6 taċ-ċertifikat tar-reġistrazzjoni. Il-karozzi elettriċi jitħallsu 20% aktar."
 }

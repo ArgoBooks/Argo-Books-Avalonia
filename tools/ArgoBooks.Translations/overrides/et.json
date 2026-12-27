@@ -3878,5 +3878,15 @@
   "Your API keys start working again when you upgrade.": "Teie API võtmed hakkavad uuesti tööle, kui uuendate paketti.",
   "Until you upgrade, sign in with your password.": "Kuni paketi uuendamiseni logige sisse parooliga.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Jäite hätta? Saatke meile oma QuickBooksi ekspordid e-postiga ja me tõstame teie raamatupidamise teie eest tasuta üle.",
-  "Email us": "Kirjutage meile"
+  "Email us": "Kirjutage meile",
+  "Engine size": "Mootori maht",
+  "Fiscal horsepower (CV)": "Maksustatav võimsus (CV)",
+  "Up to 1,200cc": "Kuni 1200 cm³",
+  "1,201 to 1,500cc": "1201 kuni 1500 cm³",
+  "1,501cc and over": "1501 cm³ ja rohkem",
+  "3 CV or less": "3 CV või vähem",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV või rohkem",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Elektriautodele makstakse 1201 kuni 1500 cm³ määra järgi. Hübriidi puhul loeb tema mootori maht.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Märgitud registreerimistunnistuse lahtris P.6. Elektriautodele makstakse 20% rohkem."
 }

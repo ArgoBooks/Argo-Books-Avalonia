@@ -3878,5 +3878,15 @@
   "Your API keys start working again when you upgrade.": "Vos clés API fonctionnent de nouveau dès votre mise à niveau.",
   "Until you upgrade, sign in with your password.": "D’ici votre mise à niveau, connectez-vous avec votre mot de passe.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Vous êtes bloqué ? Envoyez-nous vos exports QuickBooks par courriel et nous transférerons votre comptabilité pour vous, gratuitement.",
-  "Email us": "Écrivez-nous"
+  "Email us": "Écrivez-nous",
+  "Engine size": "Cylindrée",
+  "Fiscal horsepower (CV)": "Puissance fiscale (CV)",
+  "Up to 1,200cc": "Jusqu’à 1 200 cm³",
+  "1,201 to 1,500cc": "De 1 201 à 1 500 cm³",
+  "1,501cc and over": "1 501 cm³ et plus",
+  "3 CV or less": "3 CV et moins",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV et plus",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Les voitures électriques sont payées au taux de 1 201 à 1 500 cm³. Une hybride suit sa cylindrée.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Indiquée en case P.6 du certificat d’immatriculation. Les voitures électriques sont payées 20 % de plus."
 }

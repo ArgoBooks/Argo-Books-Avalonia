@@ -3875,5 +3875,15 @@
   "Your API keys start working again when you upgrade.": "Τα κλειδιά API σας θα λειτουργήσουν ξανά μόλις κάνετε αναβάθμιση.",
   "Until you upgrade, sign in with your password.": "Μέχρι να κάνετε αναβάθμιση, συνδέεστε με τον κωδικό πρόσβασής σας.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Κολλήσατε; Στείλτε μας με email τις εξαγωγές σας από το QuickBooks και θα μεταφέρουμε δωρεάν τα βιβλία σας για εσάς.",
-  "Email us": "Στείλτε μας email"
+  "Email us": "Στείλτε μας email",
+  "Engine size": "Κυβισμός κινητήρα",
+  "Fiscal horsepower (CV)": "Φορολογικοί ίπποι (CV)",
+  "Up to 1,200cc": "Έως 1.200 cc",
+  "1,201 to 1,500cc": "1.201 έως 1.500 cc",
+  "1,501cc and over": "1.501 cc και άνω",
+  "3 CV or less": "3 CV ή λιγότερο",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV ή περισσότερο",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Τα ηλεκτρικά αυτοκίνητα πληρώνονται με τον συντελεστή για 1.201 έως 1.500 cc. Ένα υβριδικό ακολουθεί τον κυβισμό του κινητήρα του.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Αναγράφεται στο πεδίο P.6 της άδειας κυκλοφορίας. Τα ηλεκτρικά αυτοκίνητα πληρώνονται 20% περισσότερο."
 }

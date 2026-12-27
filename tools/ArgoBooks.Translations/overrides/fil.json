@@ -3877,5 +3877,15 @@
   "Your API keys start working again when you upgrade.": "Gagana ulit ang mga API key mo kapag nag-upgrade ka.",
   "Until you upgrade, sign in with your password.": "Hangga't hindi ka pa nag-a-upgrade, mag-sign in gamit ang password mo.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Na-stuck ka? I-email sa amin ang mga export mo mula sa QuickBooks at kami na ang maglilipat ng mga libro mo, nang libre.",
-  "Email us": "I-email kami"
+  "Email us": "I-email kami",
+  "Engine size": "Laki ng makina",
+  "Fiscal horsepower (CV)": "Fiscal horsepower (CV)",
+  "Up to 1,200cc": "Hanggang 1,200cc",
+  "1,201 to 1,500cc": "1,201 hanggang 1,500cc",
+  "1,501cc and over": "1,501cc pataas",
+  "3 CV or less": "3 CV o mas mababa",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV o higit pa",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Ang mga de-kuryenteng sasakyan ay binabayaran sa rate ng 1,201 hanggang 1,500cc. Ang hybrid ay batay sa laki ng makina nito.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Nakasaad sa kahon P.6 ng sertipiko ng rehistro. Ang mga de-kuryenteng sasakyan ay binabayaran nang 20% higit pa."
 }

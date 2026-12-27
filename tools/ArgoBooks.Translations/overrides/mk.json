@@ -3877,5 +3877,15 @@
   "Your API keys start working again when you upgrade.": "Вашите API клучеви повторно ќе работат кога ќе надградите.",
   "Until you upgrade, sign in with your password.": "Додека не надградите, најавувајте се со лозинката.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Заглавивте? Испратете ни ги по е-пошта извозите од QuickBooks и бесплатно ќе ги префрлиме вашите книги наместо вас.",
-  "Email us": "Пишете ни"
+  "Email us": "Пишете ни",
+  "Engine size": "Зафатнина на моторот",
+  "Fiscal horsepower (CV)": "Даночна моќност (CV)",
+  "Up to 1,200cc": "До 1.200 cm³",
+  "1,201 to 1,500cc": "Од 1.201 до 1.500 cm³",
+  "1,501cc and over": "1.501 cm³ и повеќе",
+  "3 CV or less": "3 CV или помалку",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV или повеќе",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Електричните автомобили се плаќаат по стапката за 1.201 до 1.500 cm³. Хибридот се води според зафатнината на моторот.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Наведено во полето P.6 од сообраќајната дозвола. Електричните автомобили добиваат 20% повеќе."
 }

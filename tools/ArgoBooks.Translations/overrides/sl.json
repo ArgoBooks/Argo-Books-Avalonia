@@ -3876,5 +3876,15 @@
   "Your API keys start working again when you upgrade.": "Vaši API ključi bodo spet delovali, ko nadgradite paket.",
   "Until you upgrade, sign in with your password.": "Dokler ne nadgradite paketa, se prijavite z geslom.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Ste se zataknili? Pošljite nam izvoze iz QuickBooks po e-pošti in vaše knjige bomo brezplačno prenesli namesto vas.",
-  "Email us": "Pišite nam"
+  "Email us": "Pišite nam",
+  "Engine size": "Prostornina motorja",
+  "Fiscal horsepower (CV)": "Davčna moč (CV)",
+  "Up to 1,200cc": "Do 1.200 cm³",
+  "1,201 to 1,500cc": "Od 1.201 do 1.500 cm³",
+  "1,501cc and over": "1.501 cm³ in več",
+  "3 CV or less": "3 CV ali manj",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV ali več",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Električni avtomobili se plačajo po stopnji za 1.201 do 1.500 cm³. Hibrid se ravna po prostornini svojega motorja.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Navedeno v polju P.6 prometnega dovoljenja. Električni avtomobili dobijo 20 % več."
 }

@@ -4457,5 +4457,15 @@
   "Your API keys start working again when you upgrade.": "API anahtarlarınız yükselttiğinizde yeniden çalışır.",
   "Until you upgrade, sign in with your password.": "Yükseltene kadar şifrenizle giriş yapın.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Takıldınız mı? QuickBooks dışa aktarımlarınızı bize e-postayla gönderin, defterlerinizi sizin için ücretsiz olarak taşıyalım.",
-  "Email us": "Bize e-posta gönderin"
+  "Email us": "Bize e-posta gönderin",
+  "Engine size": "Motor hacmi",
+  "Fiscal horsepower (CV)": "Vergi beygir gücü (CV)",
+  "Up to 1,200cc": "1.200 cc'ye kadar",
+  "1,201 to 1,500cc": "1.201 ile 1.500 cc arası",
+  "1,501cc and over": "1.501 cc ve üzeri",
+  "3 CV or less": "3 CV veya daha az",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV veya daha fazla",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Elektrikli araçlara 1.201 ile 1.500 cc arası oran ödenir. Hibrit araç kendi motor hacmine göre değerlendirilir.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Tescil belgesinin P.6 kutusunda yer alır. Elektrikli araçlara %20 daha fazla ödenir."
 }

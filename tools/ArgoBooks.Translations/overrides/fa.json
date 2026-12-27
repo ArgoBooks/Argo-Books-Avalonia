@@ -3875,5 +3875,15 @@
   "Your API keys start working again when you upgrade.": "با ارتقا، کلیدهای API شما دوباره کار می‌کنند.",
   "Until you upgrade, sign in with your password.": "تا زمان ارتقا، با رمز عبور خود وارد شوید.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "به مشکل خوردید؟ فایل‌های خروجی QuickBooks خود را برای ما ایمیل کنید تا دفاتر شما را رایگان منتقل کنیم.",
-  "Email us": "به ما ایمیل بزنید"
+  "Email us": "به ما ایمیل بزنید",
+  "Engine size": "حجم موتور",
+  "Fiscal horsepower (CV)": "توان مالیاتی (CV)",
+  "Up to 1,200cc": "تا 1,200 سی‌سی",
+  "1,201 to 1,500cc": "1,201 تا 1,500 سی‌سی",
+  "1,501cc and over": "1,501 سی‌سی و بیشتر",
+  "3 CV or less": "3 CV یا کمتر",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV یا بیشتر",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "به خودروهای برقی با نرخ 1,201 تا 1,500 سی‌سی پرداخت می‌شود. خودروی هیبریدی بر اساس حجم موتورش حساب می‌شود.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "در خانه P.6 گواهی ثبت درج شده است. به خودروهای برقی 20٪ بیشتر پرداخت می‌شود."
 }

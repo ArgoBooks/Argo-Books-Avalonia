@@ -4448,5 +4448,15 @@
   "Your API keys start working again when you upgrade.": "คีย์ API ของคุณจะกลับมาใช้งานได้เมื่อคุณอัปเกรด",
   "Until you upgrade, sign in with your password.": "ลงชื่อเข้าใช้ด้วยรหัสผ่านจนกว่าคุณจะอัปเกรด",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "ติดขัดใช่ไหม ส่งไฟล์ที่ส่งออกจาก QuickBooks มาทางอีเมล แล้วเราจะย้ายบัญชีให้คุณฟรี",
-  "Email us": "ส่งอีเมลถึงเรา"
+  "Email us": "ส่งอีเมลถึงเรา",
+  "Engine size": "ขนาดเครื่องยนต์",
+  "Fiscal horsepower (CV)": "แรงม้าทางภาษี (CV)",
+  "Up to 1,200cc": "ไม่เกิน 1,200 ซีซี",
+  "1,201 to 1,500cc": "1,201 ถึง 1,500 ซีซี",
+  "1,501cc and over": "1,501 ซีซีขึ้นไป",
+  "3 CV or less": "3 CV หรือน้อยกว่า",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV ขึ้นไป",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "รถยนต์ไฟฟ้าได้รับอัตราของ 1,201 ถึง 1,500 ซีซี รถไฮบริดใช้ตามขนาดเครื่องยนต์ของตน",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "ระบุไว้ในช่อง P.6 ของใบรับรองการจดทะเบียน รถยนต์ไฟฟ้าได้รับเพิ่ม 20%"
 }

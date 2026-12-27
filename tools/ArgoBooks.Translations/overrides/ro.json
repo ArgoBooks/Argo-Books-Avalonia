@@ -3877,5 +3877,15 @@
   "Your API keys start working again when you upgrade.": "Cheile tale API funcționează din nou după ce faci upgrade.",
   "Until you upgrade, sign in with your password.": "Până faci upgrade, conectează-te cu parola.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Te-ai blocat? Trimite-ne pe e-mail exporturile din QuickBooks și îți mutăm noi contabilitatea, gratuit.",
-  "Email us": "Scrie-ne"
+  "Email us": "Scrie-ne",
+  "Engine size": "Capacitate cilindrică",
+  "Fiscal horsepower (CV)": "Putere fiscală (CV)",
+  "Up to 1,200cc": "Până la 1.200 cm³",
+  "1,201 to 1,500cc": "De la 1.201 la 1.500 cm³",
+  "1,501cc and over": "1.501 cm³ și peste",
+  "3 CV or less": "3 CV sau mai puțin",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV sau mai mult",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Mașinile electrice sunt plătite la tariful pentru 1.201–1.500 cm³. Un hibrid se încadrează după capacitatea motorului.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Se găsește în rubrica P.6 a certificatului de înmatriculare. Mașinile electrice primesc cu 20% mai mult."
 }

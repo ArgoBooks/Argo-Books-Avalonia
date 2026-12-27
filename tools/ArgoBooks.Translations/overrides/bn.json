@@ -3876,5 +3876,15 @@
   "Your API keys start working again when you upgrade.": "আপগ্রেড করলে আপনার API কীগুলি আবার কাজ করবে।",
   "Until you upgrade, sign in with your password.": "আপগ্রেড না করা পর্যন্ত পাসওয়ার্ড দিয়ে সাইন ইন করুন।",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "আটকে গেছেন? আপনার QuickBooks এক্সপোর্টগুলো আমাদের ইমেল করুন, আমরা বিনামূল্যে আপনার হিসাবের খাতা স্থানান্তর করে দেব।",
-  "Email us": "আমাদের ইমেল করুন"
+  "Email us": "আমাদের ইমেল করুন",
+  "Engine size": "ইঞ্জিনের আকার",
+  "Fiscal horsepower (CV)": "কর অশ্বশক্তি (CV)",
+  "Up to 1,200cc": "1,200cc পর্যন্ত",
+  "1,201 to 1,500cc": "1,201 থেকে 1,500cc",
+  "1,501cc and over": "1,501cc ও তার বেশি",
+  "3 CV or less": "3 CV বা কম",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV বা বেশি",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "বৈদ্যুতিক গাড়িকে 1,201 থেকে 1,500cc হারে অর্থ দেওয়া হয়। হাইব্রিড গাড়ি তার ইঞ্জিনের আকার অনুযায়ী ধরা হয়।",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "নিবন্ধন সনদের P.6 ঘরে দেখানো থাকে। বৈদ্যুতিক গাড়িকে 20% বেশি দেওয়া হয়।"
 }

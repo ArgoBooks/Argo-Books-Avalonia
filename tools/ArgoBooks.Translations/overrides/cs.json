@@ -3875,5 +3875,15 @@
   "Your API keys start working again when you upgrade.": "Vaše API klíče začnou znovu fungovat po přechodu na Premium.",
   "Until you upgrade, sign in with your password.": "Dokud nepřejdete na Premium, přihlašujte se heslem.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Nedaří se? Pošlete nám e-mailem exporty z QuickBooks a vaše účetnictví za vás zdarma převedeme.",
-  "Email us": "Napište nám"
+  "Email us": "Napište nám",
+  "Engine size": "Objem motoru",
+  "Fiscal horsepower (CV)": "Fiskální výkon (CV)",
+  "Up to 1,200cc": "Do 1 200 cm³",
+  "1,201 to 1,500cc": "1 201 až 1 500 cm³",
+  "1,501cc and over": "1 501 cm³ a více",
+  "3 CV or less": "3 CV nebo méně",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV nebo více",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Elektromobily se proplácejí sazbou pro 1 201 až 1 500 cm³. Hybrid se řídí objemem svého motoru.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Uvedeno v poli P.6 osvědčení o registraci. Elektromobilům se platí o 20 % více."
 }

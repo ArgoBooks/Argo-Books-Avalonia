@@ -3879,5 +3879,15 @@
   "Your API keys start working again when you upgrade.": "Ваши ключи API снова заработают после улучшения тарифа.",
   "Until you upgrade, sign in with your password.": "До улучшения тарифа входите с помощью пароля.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Не получается? Пришлите нам экспорт из QuickBooks по электронной почте, и мы бесплатно перенесём ваш учёт за вас.",
-  "Email us": "Напишите нам"
+  "Email us": "Напишите нам",
+  "Engine size": "Объём двигателя",
+  "Fiscal horsepower (CV)": "Налоговая мощность (CV)",
+  "Up to 1,200cc": "До 1 200 см³",
+  "1,201 to 1,500cc": "От 1 201 до 1 500 см³",
+  "1,501cc and over": "1 501 см³ и больше",
+  "3 CV or less": "3 CV или меньше",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV или больше",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Электромобилям платят по ставке для 1 201–1 500 см³. Гибрид считается по объёму своего двигателя.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Указано в поле P.6 свидетельства о регистрации. Электромобилям платят на 20% больше."
 }

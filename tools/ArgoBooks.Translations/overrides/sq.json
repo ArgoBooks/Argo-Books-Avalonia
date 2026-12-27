@@ -3878,5 +3878,15 @@
   "Your API keys start working again when you upgrade.": "Çelësat tuaj API do të funksionojnë përsëri kur të përmirësoni planin.",
   "Until you upgrade, sign in with your password.": "Derisa të përmirësoni planin, hyni me fjalëkalimin tuaj.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Keni ngecur? Na dërgoni me email eksportet tuaja nga QuickBooks dhe ne do t'jua transferojmë librat falas.",
-  "Email us": "Na shkruani"
+  "Email us": "Na shkruani",
+  "Engine size": "Madhësia e motorit",
+  "Fiscal horsepower (CV)": "Fuqia fiskale (CV)",
+  "Up to 1,200cc": "Deri në 1.200 cm³",
+  "1,201 to 1,500cc": "Nga 1.201 deri në 1.500 cm³",
+  "1,501cc and over": "1.501 cm³ e lart",
+  "3 CV or less": "3 CV ose më pak",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV ose më shumë",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Makinat elektrike paguhen me tarifën për 1.201 deri në 1.500 cm³. Një hibrid ndjek madhësinë e motorit të vet.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Shënohet në kutinë P.6 të certifikatës së regjistrimit. Makinat elektrike paguhen 20% më shumë."
 }
