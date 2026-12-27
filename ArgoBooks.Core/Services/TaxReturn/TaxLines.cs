@@ -2,8 +2,8 @@ using ArgoBooks.Core.Enums;
 
 namespace ArgoBooks.Core.Services.TaxReturn;
 
-/// <summary>What a form line holds, which decides how its amount is worked out. An allowance comes off the profit after the expenses are totalled.</summary>
-public enum TaxLineKind { Income, Total, CostOfGoods, Purchases, Expense, Meals, Vehicle, Home, Other, Fixed, Allowance }
+/// <summary>What a form line holds, which decides how its amount is worked out. An allowance comes off the profit after the expenses are totalled, an adjustment is added back to the profit per accounts, and a balance is a figure from the Balance Sheet.</summary>
+public enum TaxLineKind { Income, Total, CostOfGoods, Purchases, Expense, Meals, Vehicle, Home, Other, Fixed, Allowance, Adjustment, Balance }
 
 /// <summary>One line of a tax form. Pickable lines are the ones an expense category can be put on.</summary>
 public sealed record TaxLine(string Code, string Number, string Name, TaxLineKind Kind, bool Pickable, string? Parent = null);
@@ -20,6 +20,8 @@ public static class TaxLines
         TaxForm.SA103S => SA103S,
         TaxForm.SA103F => SA103F,
         TaxForm.BpiSchedule => Bpi,
+        TaxForm.IR3B => Ir3b,
+        TaxForm.Form11 => Form11,
         _ => ScheduleC
     };
 
@@ -221,5 +223,83 @@ public static class TaxLines
         InBox("APH", "P", "Home costs", TaxLineKind.Home, "AP"),
         Box("AT", "T", "Total expenses", TaxLineKind.Total),
         Box("AC", "C", "Net income or loss from business this year", TaxLineKind.Total)
+    ];
+
+    // The schedule prints no name for boxes 5, 6 and 27, only the sums that fill them.
+    private static readonly TaxLine[] Ir3b =
+    [
+        Box("N1", "1", "Sales", TaxLineKind.Income),
+        Box("N2", "2", "Opening stock", TaxLineKind.Purchases),
+        Box("N3", "3", "Purchases", TaxLineKind.Purchases, true),
+        Box("N4", "4", "Closing stock", TaxLineKind.Purchases),
+        Box("N5", "5", "Cost of sales", TaxLineKind.Total),
+        Box("N6", "6", "Sales less cost of sales", TaxLineKind.Total),
+        Box("N7", "7", "Other income", TaxLineKind.Income),
+        Box("N8", "8", "Total gross income", TaxLineKind.Total),
+        Box("N9", "9", "Accident compensation levies paid to ACC", TaxLineKind.Expense, true),
+        Box("N10", "10", "Advertising", TaxLineKind.Expense, true),
+        Box("N11", "11", "Bad debts", TaxLineKind.Expense, true),
+        Box("N12", "12", "Communication", TaxLineKind.Expense, true),
+        Box("N13", "13", "Depreciation", TaxLineKind.Fixed),
+        Box("N14", "14", "Entertainment", TaxLineKind.Meals, true),
+        Box("N15", "15", "Home office", TaxLineKind.Home, true),
+        Box("N16", "16", "Insurance", TaxLineKind.Expense, true),
+        Box("N17", "17", "Interest", TaxLineKind.Expense, true),
+        Box("N18", "18", "Legal and accounting", TaxLineKind.Expense, true),
+        Box("N19", "19", "Motor vehicle", TaxLineKind.Vehicle, true),
+        Box("N20", "20", "Power", TaxLineKind.Expense, true),
+        Box("N21", "21", "Rent and rates", TaxLineKind.Expense, true),
+        Box("N22", "22", "Repairs and maintenance", TaxLineKind.Expense, true),
+        Box("N23", "23", "Salary and wages", TaxLineKind.Expense, true),
+        Box("N24", "24", "Travel and accommodation", TaxLineKind.Expense, true),
+        Box("N25", "25", "Other expenses", TaxLineKind.Other, true),
+        Box("N26", "26", "Total expenses", TaxLineKind.Total),
+        Box("N27", "27", "Total gross income less total expenses", TaxLineKind.Total),
+        Box("N29", "29", "Net income", TaxLineKind.Total)
+    ];
+
+    // Irish codes are "I" and the 2025 Form 11 line number, which changes from year to year.
+    private static readonly TaxLine[] Form11 =
+    [
+        Box("I128", "128", "Sales / Receipts / Turnover", TaxLineKind.Income),
+        Box("I129", "129", "Receipts from Government Agencies (GMS, etc.)", TaxLineKind.Income),
+        Box("I130", "130", "Other Trading Income including tax exempt income", TaxLineKind.Income),
+        Box("I131", "131", "Purchases", TaxLineKind.Purchases, true),
+        Box("I132", "132", "Gross Trading Profits", TaxLineKind.Total),
+        Box("I133", "133", "Salaries / Wages", TaxLineKind.Expense, true),
+        Box("I134", "134", "Additional Staff Costs", TaxLineKind.Expense, true),
+        Box("I135", "135", "Sub-Contractors for the purposes of Relevant Contracts Tax (RCT)", TaxLineKind.Expense, true),
+        Box("I136", "136", "Other Sub-Contractors", TaxLineKind.Expense, true),
+        Box("I137", "137", "Consultancy, Professional fees", TaxLineKind.Expense, true),
+        Box("I138", "138", "Motor, Travel and Subsistence", TaxLineKind.Expense, true),
+        InBox("I138V", "138", "Motor expenses", TaxLineKind.Vehicle, "I138"),
+        Box("I139", "139", "Repairs / Renewals", TaxLineKind.Expense, true),
+        Box("I140", "140", "Rental Expenses", TaxLineKind.Expense, true),
+        Box("I141", "141", "Depreciation, Goodwill / Capital write-off", TaxLineKind.Fixed),
+        Box("I142", "142(a)", "Provisions including bad debts", TaxLineKind.Expense, true),
+        Box("I143", "143", "Other Expenses", TaxLineKind.Other, true),
+        InBox("I143E", "143", "Entertainment", TaxLineKind.Expense, "I143"),
+        InBox("I143H", "143", "Home costs", TaxLineKind.Home, "I143"),
+        Box("I157", "157", "Net Trade Profit per Accounts", TaxLineKind.Total),
+        Box("I158", "158", "Net Trade Loss per Accounts", TaxLineKind.Total),
+        Box("I160", "160", "Motor Expenses", TaxLineKind.Adjustment),
+        Box("I161", "161", "Donations (Political and Charitable) / Entertainment", TaxLineKind.Adjustment),
+        Box("I162", "162", "Light, Heat and Phone", TaxLineKind.Adjustment),
+        Box("I167", "167", "Other Addbacks", TaxLineKind.Adjustment),
+        Box("I108A", "108(a)", "Amount of adjusted net profit for accounting period", TaxLineKind.Total),
+        Box("I108B", "108(b)", "Amount of adjusted net loss for accounting period", TaxLineKind.Total),
+        Box("I114", "114", "Machinery and Plant", TaxLineKind.Allowance),
+        Box("I145", "145", "Cash / Capital introduced", TaxLineKind.Balance),
+        Box("I146", "146", "Drawings (Net of Tax and Pension contributions)", TaxLineKind.Balance),
+        Box("I147A", "147(a)", "Closing Capital Balance", TaxLineKind.Total),
+        Box("I147B", "147(b)", "Closing Capital Balance, if negative", TaxLineKind.Total),
+        Box("I148", "148", "Stock, Work in progress, Finished goods", TaxLineKind.Balance),
+        Box("I149", "149", "Debtors and Prepayments", TaxLineKind.Balance),
+        Box("I150", "150", "Cash / Bank (Debit)", TaxLineKind.Balance),
+        Box("I151", "151", "Bank / Loans / Overdraft (Credit)", TaxLineKind.Balance),
+        Box("I154", "154", "Creditors and Accruals", TaxLineKind.Balance),
+        Box("I155", "155", "Tax Creditors", TaxLineKind.Balance),
+        Box("I156A", "156(a)", "Net Assets", TaxLineKind.Total),
+        Box("I156B", "156(b)", "Net Assets, if negative", TaxLineKind.Total)
     ];
 }

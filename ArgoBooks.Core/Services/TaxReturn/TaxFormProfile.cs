@@ -4,11 +4,11 @@ using ArgoBooks.Core.Models;
 
 namespace ArgoBooks.Core.Services.TaxReturn;
 
-/// <summary>How the home is claimed: a share of its costs on a line of its own that can't create a loss, a flat rate per square foot, or a share of its costs inside another line.</summary>
-public enum HomeClaim { ShareCappedAtProfit, SquareFeet, ShareInsideLine }
+/// <summary>How the home is claimed: a share of its costs on a line of its own that can't create a loss, a flat rate per square foot, a share of its costs on the line it goes on, or its full costs with the private share added back.</summary>
+public enum HomeClaim { ShareCappedAtProfit, SquareFeet, Share, AddedBack }
 
-/// <summary>How assets are claimed: capital cost allowance from the books, the books' depreciation, or capital allowances in place of depreciation.</summary>
-public enum AssetClaim { Cca, BooksDepreciation, CapitalAllowances }
+/// <summary>How assets are claimed: capital cost allowance from the books, the books' depreciation, capital allowances in place of depreciation, or the books' depreciation added back and wear and tear claimed instead.</summary>
+public enum AssetClaim { Cca, BooksDepreciation, CapitalAllowances, WearAndTear }
 
 /// <summary>Where a form's rate per mile or kilometre comes from: none, the IRS rate, or the rates the country's tax authority publishes.</summary>
 public enum MileageRateSource { None, Irs, Published }
@@ -43,12 +43,17 @@ public sealed record TaxFormProfile
 
     public required IReadOnlyList<string> Income { get; init; }
 
+    public string IncomeTitle { get; init; } = "Income";
+
     public IReadOnlyList<string> CostOfGoods { get; init; } = [];
 
     public string CostOfGoodsTitle { get; init; } = "Cost of goods sold";
 
-    /// <summary>Opening stock, purchases, closing stock and the cost of goods total, for a form that shows them apart.</summary>
-    public (string Opening, string Purchases, string Closing, string Total)? Stock { get; init; }
+    /// <summary>Whether the cost of goods section shows even in a year without any, as Form 11's gross trading profit does.</summary>
+    public bool CostOfGoodsAlways { get; init; }
+
+    /// <summary>Opening stock, purchases, closing stock and the cost of goods total, for a form that shows them apart. A form without stock lines leaves them null and keeps only the purchases.</summary>
+    public (string? Opening, string Purchases, string? Closing, string? Total)? Stock { get; init; }
 
     /// <summary>The one line the cost of stock sold goes on, for a form without a stock section.</summary>
     public string? CostOfGoodsLine { get; init; }
@@ -64,6 +69,9 @@ public sealed record TaxFormProfile
     public required string EmployerContributionsLine { get; init; }
 
     public required string BadDebtsLine { get; init; }
+
+    /// <summary>The note shown when the meals line, which counts at half, has an amount.</summary>
+    public string? MealsNote { get; init; }
 
     /// <summary>The vehicle line a rate per mile or kilometre goes on.</summary>
     public string? VehicleLine { get; init; }
@@ -99,7 +107,16 @@ public sealed record TaxFormProfile
     /// <summary>The problem shown when the year's rate isn't known, with {0} for the year.</summary>
     public string MileageRateMissing { get; init; } = string.Empty;
 
+    /// <summary>The line the private share of the vehicle costs is added back on, for a form whose accounts keep them in full.</summary>
+    public string? VehicleAddBack { get; init; }
+
     public required HomeClaim Home { get; init; }
+
+    /// <summary>The line the private share of the home costs is added back on, when the home is <see cref="HomeClaim.AddedBack"/>.</summary>
+    public string? HomeAddBack { get; init; }
+
+    /// <summary>Lines kept in full in the accounts and added back in full on another line, with that line's detail, as entertainment is on Form 11.</summary>
+    public IReadOnlyList<(string Line, string AddBack, string Detail)> AddedBack { get; init; } = [];
 
     /// <summary>The note shown when the home is claimed as a share of its costs and a flat rate is the other way to claim it.</summary>
     public string? HomeFlatRateNote { get; init; }
@@ -108,6 +125,9 @@ public sealed record TaxFormProfile
 
     /// <summary>The line the year's depreciation or capital allowance goes on.</summary>
     public required string AssetLine { get; init; }
+
+    /// <summary>The accounts line the books' depreciation goes on, and the line it is added back on, when capital allowances replace it.</summary>
+    public (string Line, string AddBack)? BooksDepreciation { get; init; }
 
     /// <summary>A note shown whenever the asset line has an amount.</summary>
     public string? AssetNote { get; init; }
@@ -124,6 +144,12 @@ public sealed record TaxFormProfile
     /// <summary>The note shown when the company's financial year isn't the tax year, with {0} and {1} for the tax year's first and last days.</summary>
     public string? OtherYearNote { get; init; }
 
+    /// <summary>A note shown every year with {0} and {1} for the first and last days the figures cover.</summary>
+    public string? PeriodNote { get; init; }
+
+    /// <summary>Whether the form asks for Balance Sheet figures on the year's last day.</summary>
+    public bool BalanceSheet { get; init; }
+
     /// <summary>The tax year as returns name it: the year it ends in, or "2025-26" for a year that spans two.</summary>
     public string YearName(int year) => TaxYear is { IsJanuary: false }
         ? $"{(year - 1).ToString(CultureInfo.InvariantCulture)}-{(year % 100).ToString("00", CultureInfo.InvariantCulture)}"
@@ -138,6 +164,8 @@ public sealed record TaxFormProfile
         TaxForm.SA103S => SA103S,
         TaxForm.SA103F => SA103F,
         TaxForm.BpiSchedule => Bpi,
+        TaxForm.IR3B => Ir3b,
+        TaxForm.Form11 => Form11,
         _ => ScheduleC
     };
 
@@ -261,7 +289,7 @@ public sealed record TaxFormProfile
             "The rate used is the one for cars and goods vehicles. Motorcycles have a lower rate of 24p a mile."
         ],
         MileageRateMissing = "HMRC's mileage rate for {0} isn't in Argo Books yet. Turn off the simplified expenses mileage rate or update Argo Books.",
-        Home = HomeClaim.ShareInsideLine,
+        Home = HomeClaim.Share,
         HomeFlatRateNote = "Instead of a share of your home costs, HMRC's simplified expenses let you claim a flat £10, £18 or £26 a month, depending on how many hours you work at home.",
         Assets = AssetClaim.CapitalAllowances,
         AssetLine = string.Empty,
@@ -298,7 +326,7 @@ public sealed record TaxFormProfile
             "The cents per kilometre method is for cars only, and counts at most 5,000 business km for each car. Write S in the type box at label N."
         ],
         MileageRateMissing = "The ATO's cents per kilometre rate for {0} isn't in Argo Books yet. Turn off the cents per kilometre method or update Argo Books.",
-        Home = HomeClaim.ShareInsideLine,
+        Home = HomeClaim.Share,
         HomeFlatRateNote = "Instead of a share of your running costs, the ATO's fixed rate method lets you claim a set amount for each hour you work from home.",
         Assets = AssetClaim.BooksDepreciation,
         AssetLine = "AM",
@@ -306,5 +334,82 @@ public sealed record TaxFormProfile
         DisposalReport = "as a balancing adjustment",
         BasisNote = "Amounts exclude GST, as the schedule asks when you're registered for GST.",
         OtherYearNote = "These figures cover the income year from {0} to {1} rather than your financial year."
+    };
+
+    private static readonly TaxFormProfile Ir3b = new()
+    {
+        Form = TaxForm.IR3B,
+        Country = "NZ",
+        Currency = "NZD",
+        Name = "IR3B",
+        Title = "Schedule of business income",
+        FileName = "IR3B",
+        ChoiceForm = TaxForm.IR3B,
+        TaxYear = new YearStart(4, 1),
+        Income = ["N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8"],
+        IncomeTitle = "Income and cost of sales",
+        Stock = ("N2", "N3", "N4", "N5"),
+        WagesLine = "N23",
+        EmployerContributionsLine = "N23",
+        BadDebtsLine = "N11",
+        MealsNote = "Box 14 counts entertainment at 50%. Meals while you travel for business, and some other entertainment, are fully deductible: put those categories on travel and accommodation (box 24) or other expenses.",
+        VehicleLine = "N19",
+        MileageRate = MileageRateSource.Published,
+        MileageRateName = "kilometre rate",
+        MileageRateLabel = "Kilometre rate",
+        MileageRateUnit = "c",
+        ReplacedByMileageRate = ["N19"],
+        MileageRateNotes =
+        [
+            "The kilometre rate replaces your actual vehicle costs and the vehicle's depreciation.",
+            "Once you use the kilometre rate for a vehicle, you keep using it for as long as you own that vehicle."
+        ],
+        MileageRateMissing = "IRD's kilometre rate for {0} isn't in Argo Books yet. Turn off the kilometre rate or update Argo Books.",
+        Home = HomeClaim.Share,
+        HomeFlatRateNote = "Instead of a share of your home costs, IRD's square metre rate lets you claim a set amount for each square metre of an area set aside for the business, plus a share of your mortgage interest, rates and rent.",
+        Assets = AssetClaim.BooksDepreciation,
+        AssetLine = "N13",
+        AssetNote = "Box 13 is the depreciation in your books. The schedule asks for tax depreciation at IRD's rates, and an asset costing up to $1,000 can be written off in full in the year you buy it.",
+        DisposalReport = "in box 28, which changes box 29",
+        BasisNote = "Amounts exclude GST, as the schedule asks when you're registered for GST.",
+        OtherYearNote = "These figures cover the income year from {0} to {1} rather than your financial year."
+    };
+
+    private static readonly TaxFormProfile Form11 = new()
+    {
+        Form = TaxForm.Form11,
+        Country = "IE",
+        Currency = "EUR",
+        Name = "Form 11",
+        Title = "Self-employed income: extracts from accounts",
+        FileName = "Form11",
+        ChoiceForm = TaxForm.Form11,
+        Income = ["I128", "I129", "I130"],
+        CostOfGoods = ["I131", "I132"],
+        CostOfGoodsTitle = "Trading account items",
+        CostOfGoodsAlways = true,
+        Stock = (null, "I131", null, null),
+        LaterSections =
+        [
+            ("Profit or loss per accounts", ["I157", "I158"]),
+            ("Adjustments to profit or loss per accounts", ["I160", "I161", "I162", "I167"]),
+            ("Profit assessable", ["I108A", "I108B"]),
+            ("Capital allowances", ["I114"]),
+            ("Capital account and balance sheet items", ["I145", "I146", "I147A", "I147B", "I148", "I149", "I150", "I151", "I154", "I155", "I156A", "I156B"])
+        ],
+        WagesLine = "I133",
+        EmployerContributionsLine = "I133",
+        BadDebtsLine = "I142",
+        VehicleAddBack = "I160",
+        Home = HomeClaim.AddedBack,
+        HomeAddBack = "I162",
+        AddedBack = [("I143E", "I161", "Entertainment isn't deductible, so it's added back")],
+        Assets = AssetClaim.WearAndTear,
+        AssetLine = "I114",
+        BooksDepreciation = ("I141", "I167"),
+        DisposalReport = "as a balancing allowance or charge",
+        BasisNote = "The line numbers are the 2025 Form 11's, which can change from year to year. Amounts exclude VAT.",
+        PeriodNote = "Enter {0} to {1} as the accounts information period (lines 124 and 125).",
+        BalanceSheet = true
     };
 }

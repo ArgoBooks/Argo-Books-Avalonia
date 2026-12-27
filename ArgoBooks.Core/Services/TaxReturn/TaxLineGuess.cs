@@ -5,67 +5,73 @@ namespace ArgoBooks.Core.Services.TaxReturn;
 /// <summary>Guesses the form line an expense category belongs on from its name.</summary>
 public static class TaxLineGuess
 {
-    // Each rule is (all-of-any groups, T2125 line, Schedule C line, UK line, Australian line); the first rule that matches wins.
-    private sealed record Rule(string[][] Needs, string[] Without, string? T2125, string? ScheduleC, string? Uk, string? Au);
+    // Each rule is (all-of-any groups, T2125 line, Schedule C line, UK, Australian, New Zealand and Irish lines); the first rule that matches wins.
+    private sealed record Rule(string[][] Needs, string[] Without, string? T2125, string? ScheduleC, string? Uk, string? Au, string? Nz, string? Ie);
 
     /// <summary>Marks a rule that doesn't apply to a form, so the search goes on to the next rule.</summary>
     private const string Skip = "skip";
 
     private const string LeftOut = TaxLines.LeftOut;
 
-    private static Rule R(string? t2125, string? c, string? uk, string? au, params string[] any) => new([any], [], t2125, c, uk, au);
+    private static Rule R(string? t2125, string? c, string? uk, string? au, string? nz, string? ie, params string[] any) =>
+        new([any], [], t2125, c, uk, au, nz, ie);
 
     // The vehicle lines are tried after these rules and before the next table so that they win over its interest, rent and vehicle rules.
     private static readonly Rule[] FirstRules =
     [
-        new([["uncategorized"]], [], null, null, null, null),
+        new([["uncategorized"]], [], null, null, null, null, null, null),
         // Income tax and the sales tax a business collects and remits are deductible on no form.
-        new([["income tax", "estimated tax", "sales tax", "gst", "hst", "instalment", "installment"]], [], null, null, null, null),
-        R(Skip, Skip, null, null, "vat", "national insurance", "payg", "self assessment"),
-        new([["travel", "trip"], ["entertain"]], [], null, null, null, null),
-        new([["travel", "trip"], ["meal", "food"]], [], null, null, "U20", "AP"),
-        new([["equipment"]], ["rental", "lease", "repair"], null, null, null, null),
-        // Schedule C, the UK and Australia allow no deduction for entertainment, while the T2125 takes it with meals.
-        new([["entertain"]], [], "8523", null, LeftOut, LeftOut),
-        // A meal away from travel is entertaining in the UK and Australia.
-        R("8523", "C24b", LeftOut, LeftOut, "meal")
+        new([["income tax", "estimated tax", "sales tax", "gst", "hst", "instalment", "installment"]], [], null, null, null, null, null, null),
+        R(Skip, Skip, null, null, null, null, "vat", "national insurance", "payg", "self assessment", "provisional tax", "preliminary tax", "prsi"),
+        new([["travel", "trip"], ["entertain"]], [], null, null, null, null, null, null),
+        new([["travel", "trip"], ["meal", "food"]], [], null, null, "U20", "AP", "N24", "I138"),
+        new([["equipment"]], ["rental", "lease", "repair"], null, null, null, null, null, null),
+        // Entertaining staff is a staff cost in Ireland rather than entertainment.
+        R(Skip, Skip, Skip, Skip, Skip, "I134", "staff entertain", "staff party", "christmas party"),
+        // Schedule C, the UK and Australia allow no deduction for entertainment, the T2125 and New Zealand take half, and Form 11 adds it back.
+        new([["entertain"]], [], "8523", null, LeftOut, LeftOut, "N14", "I143E"),
+        // A meal away from travel is entertaining in the UK, Australia, New Zealand and Ireland.
+        R("8523", "C24b", LeftOut, LeftOut, "N14", "I143E", "meal")
     ];
 
     private static readonly Rule[] Rules =
     [
-        R("9060", "C27b", "U20", "AP", "mileage paid back"),
-        new([["interest"], ["card"]], [], Skip, Skip, "U26", "AQ"),
-        R("8710", "C16c", "U25", "AQ", "interest"),
-        R("8360", "C11", "U19", "AF", "subcontract"),
-        R("8860", "C11", "U19", "AF", "contractor", "contract service", "contract labo"),
-        new([["rental", "lease"], ["equipment", "vehicle", "machine"]], [], "8910", "C20a", "U30", "AJ"),
-        R("9281", "C9", "U20V", "AN", "vehicle", "fuel", "mileage", "toll", "parking", "auto", "automobile", "automotive"),
-        R("8521", "C8", "U24", "AP", "advertis", "marketing", "promotion"),
-        R("8690", "C15", "U21", "AP", "insurance"),
-        R("8710", "C27b", "U26", "AP", "bank", "card fee", "merchant", "payment processing"),
-        R("9180", "C23", "U21", "AP", "property tax"),
-        R(Skip, Skip, "U21", "AP", "business rates"),
-        // Taxes other than those above are left for the owner to place, since most a UK or Australian business pays aren't deductible.
-        R(Skip, Skip, null, null, "tax"),
-        R("8760", "C23", "U30", "AP", "licen", "dues", "membership", "permit", "tax"),
-        R("8860", "C17", "U28", "AP", "legal", "accounting", "professional", "consult", "bookkeep"),
-        R("8910", "C20b", "U21", "AK", "rent", "lease"),
-        R("8960", "C21", "U22", "AO", "repair", "maintenance"),
-        R("9200", "C24a", "U20", "AP", "travel"),
-        R(Skip, Skip, "U23", "AP", "phone", "telephone", "internet"),
-        R("9220", "C25", "U21", "AP", "phone", "telephone", "internet", "utilit", "electric", "hydro", "water", "heat"),
-        R(Skip, Skip, "U23", "AP", "postage"),
-        R("9275", "C27b", "U30", "AP", "shipping", "delivery", "freight", "postage", "courier"),
-        R("8810", "C27b", "U23", "AP", "software", "subscription", "hosting", "cloud"),
-        R("8810", "C18", "U23", "AP", "office"),
-        R("8320", "C36", "U17", "AL", "inventory", "purchases", "stock", "resale"),
-        R("8320", "C38", "U17", "AL", "raw material", "ingredient", "materials"),
-        R(Skip, Skip, "U23", "AP", "stationery"),
-        R("8811", "C22", "U30", "AP", "supplies", "stationery"),
-        R(Skip, Skip, "U19", "AG", "superannuation"),
-        R("9060", "C26", "U19", "AP", "wage", "salar", "payroll"),
-        R("9270", "C10", "U17", "AF", "commission"),
-        R("9270", "C27b", "U30", "AP", "training", "education", "course")
+        R("9060", "C27b", "U20", "AP", "N19", "I138", "mileage paid back"),
+        R(Skip, Skip, Skip, Skip, "N9", Skip, "acc levy", "acc levies", "accident compensation"),
+        new([["interest"], ["card"]], [], Skip, Skip, "U26", "AQ", "N17", "I143"),
+        R("8710", "C16c", "U25", "AQ", "N17", "I143", "interest"),
+        R("8360", "C11", "U19", "AF", "N25", "I136", "subcontract"),
+        R("8860", "C11", "U19", "AF", "N25", "I136", "contractor", "contract service", "contract labo"),
+        new([["rental", "lease"], ["equipment", "vehicle", "machine"]], [], "8910", "C20a", "U30", "AJ", "N25", "I140"),
+        R("9281", "C9", "U20V", "AN", "N19", "I138V", "vehicle", "fuel", "mileage", "toll", "parking", "auto", "automobile", "automotive"),
+        R("8521", "C8", "U24", "AP", "N10", "I143", "advertis", "marketing", "promotion"),
+        R("8690", "C15", "U21", "AP", "N16", "I143", "insurance"),
+        R("8710", "C27b", "U26", "AP", "N25", "I143", "bank", "card fee", "merchant", "payment processing"),
+        R("9180", "C23", "U21", "AP", "N21", "I143", "property tax"),
+        R(Skip, Skip, "U21", "AP", "N21", "I143", "business rates"),
+        // Taxes other than those above are left for the owner to place, since most a UK, Australian, New Zealand or Irish business pays aren't deductible.
+        R(Skip, Skip, null, null, null, null, "tax"),
+        R("8760", "C23", "U30", "AP", "N25", "I143", "licen", "dues", "membership", "permit", "tax"),
+        R(Skip, Skip, Skip, Skip, "N25", Skip, "consult", "professional"),
+        R("8860", "C17", "U28", "AP", "N18", "I137", "legal", "accounting", "professional", "consult", "bookkeep"),
+        R("8910", "C20b", "U21", "AK", "N21", "I140", "rent", "lease"),
+        R("8960", "C21", "U22", "AO", "N22", "I139", "repair", "maintenance"),
+        R("9200", "C24a", "U20", "AP", "N24", "I138", "travel"),
+        R(Skip, Skip, "U23", "AP", "N12", "I143", "phone", "telephone", "internet"),
+        R(Skip, Skip, Skip, Skip, "N20", Skip, "power", "electric"),
+        R("9220", "C25", "U21", "AP", "N25", "I143", "phone", "telephone", "internet", "utilit", "electric", "hydro", "water", "heat"),
+        R(Skip, Skip, "U23", "AP", "N12", "I143", "postage"),
+        R("9275", "C27b", "U30", "AP", "N25", "I143", "shipping", "delivery", "freight", "postage", "courier"),
+        R("8810", "C27b", "U23", "AP", "N25", "I143", "software", "subscription", "hosting", "cloud"),
+        R("8810", "C18", "U23", "AP", "N25", "I143", "office"),
+        R("8320", "C36", "U17", "AL", "N3", "I131", "inventory", "purchases", "stock", "resale"),
+        R("8320", "C38", "U17", "AL", "N3", "I131", "raw material", "ingredient", "materials"),
+        R(Skip, Skip, "U23", "AP", "N25", "I143", "stationery"),
+        R("8811", "C22", "U30", "AP", "N25", "I143", "supplies", "stationery"),
+        R(Skip, Skip, "U19", "AG", "N23", "I133", "superannuation", "kiwisaver", "pension"),
+        R("9060", "C26", "U19", "AP", "N23", "I133", "wage", "salar", "payroll"),
+        R("9270", "C10", "U17", "AF", "N25", "I143", "commission"),
+        R("9270", "C27b", "U30", "AP", "N25", "I134", "training", "education", "course")
     ];
 
     // These start unrelated longer words, such as "taxi" and "autodesk", so they match only as a whole word or its plural.
@@ -81,6 +87,8 @@ public static class TaxLineGuess
         TaxForm.T2125 => new("9281P", false, "9281I", "9281L"),
         TaxForm.SA103S or TaxForm.SA103F => new("U20", true, "U25V", "U20V"),
         TaxForm.BpiSchedule => new("AP", true, "AQV", "AJV"),
+        TaxForm.IR3B => new("N24", true, "N19", "N19"),
+        TaxForm.Form11 => new("I138", true, "I138V", "I138V"),
         _ => new("C9P", true, "C16b", "C20aL")
     };
 
@@ -139,6 +147,8 @@ public static class TaxLineGuess
         TaxForm.T2125 => rule.T2125,
         TaxForm.SA103S or TaxForm.SA103F => rule.Uk,
         TaxForm.BpiSchedule => rule.Au,
+        TaxForm.IR3B => rule.Nz,
+        TaxForm.Form11 => rule.Ie,
         _ => rule.ScheduleC
     };
 

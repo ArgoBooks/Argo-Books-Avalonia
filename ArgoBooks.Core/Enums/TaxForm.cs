@@ -16,5 +16,11 @@ public enum TaxForm
     SA103F,
 
     /// <summary>Item P8 of Australia's business and professional items schedule for individuals.</summary>
-    BpiSchedule
+    BpiSchedule,
+
+    /// <summary>New Zealand's schedule of business income, which goes with the IR3 return.</summary>
+    IR3B,
+
+    /// <summary>The extracts from accounts, adjustments and capital allowances of Ireland's Form 11.</summary>
+    Form11
 }

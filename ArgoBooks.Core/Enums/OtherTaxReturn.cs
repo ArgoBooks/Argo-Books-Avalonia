@@ -43,5 +43,26 @@ public enum OtherTaxReturn
     AuTrust,
 
     /// <summary>An Australian non-profit's company tax return, when its income is taxable.</summary>
-    AuNonProfit
+    AuNonProfit,
+
+    /// <summary>A New Zealand partnership's or look-through company's IR7, with each owner's share on their own return.</summary>
+    NzPartnership,
+
+    /// <summary>A New Zealand company's IR4.</summary>
+    NzCompany,
+
+    /// <summary>A New Zealand trust's IR6.</summary>
+    NzTrust,
+
+    /// <summary>A New Zealand non-profit's own return, such as a club or society's IR9, unless it is exempt.</summary>
+    NzNonProfit,
+
+    /// <summary>An Irish partnership's Form 1 (Firms), with each partner also filing a Form 11.</summary>
+    IePartnership,
+
+    /// <summary>An Irish company's CT1.</summary>
+    IeCompany,
+
+    /// <summary>An Irish charity's own return, such as a CT1 for a charity that is a company, unless it is exempt.</summary>
+    IeCharity
 }

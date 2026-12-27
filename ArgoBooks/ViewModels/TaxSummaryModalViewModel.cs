@@ -61,6 +61,8 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
         TaxForm.T2125 => "Your business income and expenses on the lines of form T2125. For sole proprietors and partners. A corporation files a T2 instead.".Translate(),
         TaxForm.SA103S or TaxForm.SA103F => "Your business income and expenses on the boxes of the Self Assessment self-employment pages. For sole traders. A partnership, LLP or limited company files another return.".Translate(),
         TaxForm.BpiSchedule => "Your business income and expenses on the labels of the business and professional items schedule (item P8). For sole traders. A partnership, company or trust lodges its own return.".Translate(),
+        TaxForm.IR3B => "Your business income and expenses on the boxes of the IR3B schedule of business income, which goes with your IR3. For sole traders. A partnership, look-through company, company or trust files another return.".Translate(),
+        TaxForm.Form11 => "Your business income and expenses on the extracts from accounts of Form 11, with the adjustments and capital allowances. For sole traders. A partnership or company files another return.".Translate(),
         _ => "Your business income and expenses on the lines of Schedule C. For sole proprietors and single-member LLCs.".Translate()
     };
 
@@ -92,6 +94,13 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
         OtherTaxReturn.AuCompany => "Companies lodge a company tax return, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
         OtherTaxReturn.AuTrust => "Trusts lodge a trust tax return, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
         OtherTaxReturn.AuNonProfit => "Non-profits lodge a company tax return only if their income is taxable, and many lodge a yearly self-review return instead. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.NzPartnership => "Partnerships and look-through companies file an IR7, and each partner or owner reports their share on their own return. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.NzCompany => "Companies report their income on an IR4, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.NzTrust => "Trusts report their income on an IR6, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.NzNonProfit => "Non-profits file their own return, such as a club or society return (IR9), unless they are exempt as a registered charity. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.IePartnership => "Partnerships file a Form 1 (Firms), and each partner also files their own Form 11. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.IeCompany => "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.IeCharity => "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
         _ => string.Empty
     };
 
@@ -164,6 +173,7 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
     {
         "GB" => "Use the simplified expenses mileage rate".Translate(),
         "AU" => "Use the cents per kilometre method".Translate(),
+        "NZ" => "Use IRD's kilometre rates".Translate(),
         _ => "Use the standard mileage rate".Translate()
     };
 
