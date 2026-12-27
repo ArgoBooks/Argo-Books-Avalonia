@@ -3,8 +3,10 @@ using System.Text.Json.Nodes;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Reports;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.ViewModels;
 using Avalonia;
@@ -86,6 +88,9 @@ internal static class Takes
                     break;
                 case "forecast":
                     await ForecastAsync(window);
+                    break;
+                case "taxablepayments":
+                    await TaxablePaymentsScreensAsync(window, options);
                     break;
                 default:
                     throw new ArgumentException($"There is no take called {options.Take}");
@@ -1097,6 +1102,115 @@ internal static class Takes
                 ["withheld"] = yearEnd.TotalDeductions,
             },
         });
+    }
+
+    /// <summary>Still pictures of Australia's taxable payments report and the supplier form behind it, filled with sample figures, for review.</summary>
+    private static async Task TaxablePaymentsScreensAsync(Window window, TakeOptions options)
+    {
+        async Task Shot(string name)
+        {
+            await Task.Delay(1500);
+            window.CaptureRenderedFrame()?.Save(Path.Combine(options.OutFolder, name + ".png"));
+        }
+
+        var data = App.CompanyManager!.CompanyData!;
+        var company = data.Settings.Company;
+        company.Name = "Harbour Builds";
+        company.Address = "5 Pitt Street";
+        company.City = "Sydney";
+        company.ProvinceState = "NSW";
+        company.PostalCode = "2000";
+        company.Country = "Australia";
+        company.Phone = "02 5550 1234";
+        company.Abn = "51824753556";
+        company.PayrollContactName = "Alex Harbour";
+        company.PayrollContactPhone = "02 5550 1234";
+        data.Settings.Localization.Currency = "AUD";
+        AppHooks.PresentAsBusiness(company.Name);
+
+        // Only the three made-up contractors below go on the report, whatever the sample company marks as one.
+        foreach (var existing in data.Suppliers)
+            existing.IsContractor = false;
+
+        var ids = new ArgoBooks.Core.Data.IdGenerator(data);
+        Supplier Add(Supplier supplier)
+        {
+            supplier.Id = ids.NextSupplierId();
+            data.Suppliers.Add(supplier);
+            return supplier;
+        }
+        void Pay(Supplier supplier, DateTime date, decimal total, string description)
+        {
+            var gst = Math.Round(total / 11m, 2);
+            data.Expenses.Add(new Expense
+            {
+                Id = ids.NextExpenseId(date), Date = date, SupplierId = supplier.Id, Description = description,
+                Amount = total - gst, TaxAmount = gst, Total = total, OriginalCurrency = "AUD",
+                PaymentMethod = PaymentMethod.BankTransfer,
+            });
+        }
+
+        // The ABNs pass the ATO's check digit test but belong to no one; the electrician has none yet.
+        var plumber = Add(new Supplier
+        {
+            Name = "Nguyen Plumbing", Email = "sam@example.com", Phone = "+61 412 345 678",
+            Address = new Address { Street = "14 Church Street", City = "Parramatta", State = "NSW", ZipCode = "2150", Country = "Australia" },
+            IsContractor = true, ContractorKind = ContractorKind.Person, TaxGivenName = "Sam Alex", TaxSurname = "Nguyen", TaxNumber = "62123456750",
+        });
+        var cleaners = Add(new Supplier
+        {
+            Name = "Sparkle Clean", Email = "accounts@example.com", Phone = "07 5550 8890",
+            Address = new Address { Street = "9 Queen Street", City = "Brisbane", State = "QLD", ZipCode = "4000", Country = "Australia" },
+            IsContractor = true, ContractorKind = ContractorKind.Business, TaxLegalName = "Sparkle Clean Pty Ltd", TaxNumber = "53004085616",
+        });
+        var electrician = Add(new Supplier
+        {
+            Name = "Bright Spark Electrical", Email = "jordan@example.com", Phone = "0423 555 019",
+            Address = new Address { Street = "3 Beach Road", City = "Bondi", State = "NSW", ZipCode = "2026", Country = "Australia" },
+            IsContractor = true, ContractorKind = ContractorKind.Person, TaxGivenName = "Jordan", TaxSurname = "Kelly",
+        });
+
+        Pay(plumber, new DateTime(2025, 8, 14), 4180.00m, "Bathroom rough-in, Coogee job");
+        Pay(plumber, new DateTime(2025, 11, 3), 2640.50m, "Hot water system, Ryde job");
+        Pay(plumber, new DateTime(2026, 2, 19), 6325.00m, "Kitchen plumbing, Manly job");
+        Pay(plumber, new DateTime(2026, 5, 28), 1870.00m, "Drainage repairs, Marrickville job");
+        Pay(plumber, new DateTime(2026, 8, 5), 1320.00m, "Gas fitting, Newtown job");
+        for (var month = new DateTime(2025, 7, 25); month <= new DateTime(2026, 6, 30); month = month.AddMonths(1))
+            Pay(cleaners, month, 880.00m, "Site cleaning");
+        Pay(electrician, new DateTime(2025, 9, 22), 3410.00m, "Switchboard upgrade, Coogee job");
+        Pay(electrician, new DateTime(2026, 3, 9), 5962.70m, "Rewiring, Manly job");
+
+        var shell = typeof(App).GetField("_appShellViewModel", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+        shell.GetType().GetMethod("SetPlanStatus", [typeof(bool)])!.Invoke(shell, [true]);
+        shell.GetType().GetMethod("ApplyFeatureVisibility")!.Invoke(shell, [data.Settings]);
+
+        App.NavigationService!.NavigateTo(PageNames.Suppliers);
+        await Task.Delay(2500);
+        var upgrade = AppHooks.Shell("UpgradeModalViewModel");
+        if (AppHooks.IsOpen(upgrade))
+            ((System.Windows.Input.ICommand)upgrade.GetType().GetProperty("CloseCommand")!.GetValue(upgrade)!).Execute(null);
+        AppHooks.HideSampleNotices(window);
+
+        var report = App.ContractorSlipsModalViewModel!;
+        report.Open();
+        await Shot("1 - Taxable payments report, top");
+        ScrollerOf(Ui.Text(window, "Worth checking before you lodge")).ScrollToEnd();
+        await Shot("2 - Taxable payments report, bottom");
+        report.CloseCommand.Execute(null);
+
+        var suppliers = App.SupplierModalsViewModel!;
+        suppliers.OpenEditModal(new SupplierDisplayItem { Id = plumber.Id });
+        await Task.Delay(800);
+        // The contractor box is far down the form, so it is scrolled to the top with the ABN field below it.
+        var box = window.GetVisualDescendants().OfType<CheckBox>()
+            .First(c => c.IsEffectivelyVisible && c.Content is string label && label.StartsWith("Contractor (", StringComparison.Ordinal));
+        var form = ScrollerOf(box);
+        form.Offset = new Vector(0, box.TranslatePoint(new Point(0, 0), (Visual)form.Content!)!.Value.Y - 12);
+        await Shot("3 - Supplier form for an Australian contractor");
+        suppliers.CloseEditModal();
+
+        static ScrollViewer ScrollerOf(Visual visual) =>
+            visual.FindAncestorOfType<ScrollViewer>() ?? throw new InvalidOperationException("It is not inside a scroll area");
     }
 
     /// <summary>Records nothing: prints the forecast the Insights page shows for the sample company, for tuning its data.</summary>
