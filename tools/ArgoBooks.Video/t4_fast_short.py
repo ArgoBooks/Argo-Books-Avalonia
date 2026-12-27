@@ -1,6 +1,6 @@
 """Make the vertical Short "Your T4s are due soon. Here's the fast way to do them": the 2026 deadline, then Year end in Argo
 Books from the account number to the slips and the CRA's file, cut from t4_video.py's `yearend` take, and how the file is
-sent. Narrated by the Azure voice, with big captions timed to each word.
+sent. Narrated by the local voice (local_voice.py), with big captions timed to each word.
 
 Usage: python t4_fast_short.py
 
@@ -23,6 +23,8 @@ import t4_quiz_short as tq
 HERE = Path(__file__).resolve().parent
 WORK = HERE / "work" / "t4_fast_short"
 OUT_FILE = HERE / "work" / "videos" / "short_t4_fast_way.mp4"
+# "local" is the free voice on this computer's GPU (local_voice.py), "azure" the Azure voice.
+VOICE = "local"
 LINES = [
     ("Every employee needs a T4 slip, the record of their pay and deductions, by March 1st. Here's the fast way.", 400),
     ("In Argo Books, open Pay runs and click Year end.", 300),
@@ -35,7 +37,6 @@ LINES = [
     ("Upload it with the CRA's Internet File Transfer, and hand out the copies. Done.", 400),
     ("Payroll is in Premium, with a 14-day free trial. Argo Books is linked below.", 0),
 ]
-SCRIPT = " ".join(text for text, _ in LINES)
 HOLD_END = 1.8
 MUSIC_FROM = 25.0
 VX, VY, VW, VH = short.VIEW
@@ -119,8 +120,7 @@ def shot_list(words, total, base):
 def main():
     WORK.mkdir(parents=True, exist_ok=True)
     voice_path = WORK / "voice.wav"
-    r.write_mono(voice_path, mv.voice_line(inv.spoken(LINES)))
-    words = short.phrase_timed_words(short.scripted_words(voice_path, SCRIPT, WORK), voice_path)
+    words = short.voiced(LINES, voice_path, WORK, VOICE)
     total = max(w["end"] for w in words) + HOLD_END
     chunks = short.balanced_chunks(words, longest_pause=0.6)
     pc.finish(shot_list(words, total, short.background()), chunks, voice_path, WORK, OUT_FILE, MUSIC_FROM,

@@ -1,8 +1,8 @@
 """Make the vertical Short "You forget one employee's T4. What can the CRA charge?": a quiz for plumbers in Canada. Three
 answers are offered, the viewer gets a moment to pick, and the right one, up to $2,600, is shown as the flat $100 for filing
 late beside the $25 a day for the employee's copy, counted up over 100 days to $2,500. Then the 2026 deadline moving to
-Monday, March 1, 2027, and the fix: Year end in Argo Books making the slip and the CRA's file. Narrated by the Azure voice,
-with big captions timed to each word.
+Monday, March 1, 2027, and the fix: Year end in Argo Books making the slip and the CRA's file. Narrated by the local
+voice (local_voice.py), with big captions timed to each word.
 
 Usage: python t4_quiz_short.py
 
@@ -27,6 +27,8 @@ HERE = Path(__file__).resolve().parent
 WORK = HERE / "work" / "t4_quiz_short"
 TAKES = HERE / "work" / "t4" / "takes"
 OUT_FILE = HERE / "work" / "videos" / "short_t4_late_quiz.mp4"
+# "local" is the free voice on this computer's GPU (local_voice.py), "azure" the Azure voice.
+VOICE = "local"
 LINES = [
     ("Plumbers in Canada, quick quiz. You have one employee, and you forget their T4.", 400),
     ("It goes out 100 days late. What can the CRA charge you?", 400),
@@ -40,7 +42,6 @@ LINES = [
     ("Payroll is in Premium, with a 14-day free trial.", 300),
     ("Argo Books is linked below.", 0),
 ]
-SCRIPT = " ".join(text for text, _ in LINES)
 HOLD_END = 1.8
 # Where the track starts, so this Short does not open on the same bars as the others.
 MUSIC_FROM = 95.0
@@ -266,8 +267,7 @@ def shot_list(words, total, base):
 def main():
     WORK.mkdir(parents=True, exist_ok=True)
     voice_path = WORK / "voice.wav"
-    r.write_mono(voice_path, mv.voice_line(inv.spoken(LINES)))
-    words = short.phrase_timed_words(short.scripted_words(voice_path, SCRIPT, WORK), voice_path)
+    words = short.voiced(LINES, voice_path, WORK, VOICE)
     total = max(w["end"] for w in words) + HOLD_END
     chunks = short.balanced_chunks(words, longest_pause=0.6)
     pc.finish(shot_list(words, total, short.background()), chunks, voice_path, WORK, OUT_FILE, MUSIC_FROM,

@@ -4,7 +4,7 @@ penalties, the slips and the CRA's XML file made in Argo Books, sending it throu
 copies, and the common mistakes. Its files go to work/t4/, and the video to work/videos/.
 
 Usage:
-    python t4_video.py voice              fetches and measures the voice
+    python t4_video.py voice              voices the script, or reads it from the cache, and measures it
     python t4_video.py frame 12 95        saves single frames to work/t4/check/
     python t4_video.py                    renders the video
 
@@ -33,6 +33,8 @@ WORK = HERE / "work" / "t4"
 TAKES = WORK / "takes"
 OUT_FILE = HERE / "work" / "videos" / "video_23_t4_slips.mp4"
 SLIP_PDF = TAKES / "slips" / "T4-2026" / "T4-2026-Maya-Torres.pdf"
+# "local" is the free voice on this computer's GPU (local_voice.py), "azure" the Azure voice.
+VOICE = "local"
 
 PARTS = {
     "hook": "Every employer in Canada has the same deadline coming. Your T4 slips for 2026 are due to the CRA, and to every employee, by Monday, March 1st, 2027. Miss it, and the penalties start at 100 dollars, and can reach 2,500 dollars for each slip an employee doesn't get on time.",
@@ -404,7 +406,7 @@ def shot_list(v):
 
 
 def main():
-    v = mac.Voice(PARTS, SECTIONS, WORK)
+    v = mac.Voice(PARTS, SECTIONS, WORK, VOICE)
     if sys.argv[1:2] == ["voice"]:
         for key, (first, last) in v.spans.items():
             print(f"{first:6.1f} {last - first:5.1f} s  {key}")

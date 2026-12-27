@@ -1,7 +1,7 @@
 """Make the vertical Short "You pay your barista $41,600. How much goes to the CRA?": the café from t4_video.py, its one
 employee's year of deductions and the owner's own CPP and EI share, added up to the $10,805.60 sent to the CRA, then the
-same figures in Argo Books' Year end, cut from the `yearend` take. Narrated by the Azure voice, with big captions timed to
-each word.
+same figures in Argo Books' Year end, cut from the `yearend` take. Narrated by the local voice (local_voice.py), with big
+captions timed to each word.
 
 Usage: python t4_cost_short.py
 
@@ -25,6 +25,8 @@ import t4_quiz_short as tq
 HERE = Path(__file__).resolve().parent
 WORK = HERE / "work" / "t4_cost_short"
 OUT_FILE = HERE / "work" / "videos" / "short_t4_barista_cost.mp4"
+# "local" is the free voice on this computer's GPU (local_voice.py), "azure" the Azure voice.
+VOICE = "local"
 LINES = [
     ("Café owners, you pay your barista 41,600 dollars a year. How much do you send the CRA?", 500),
     ("Over 10,800 dollars.", 450),
@@ -37,7 +39,6 @@ LINES = [
     ("and makes her T4 slip and the file for the CRA.", 300),
     ("Payroll is in Premium, with a 14-day free trial. Argo Books is linked below.", 0),
 ]
-SCRIPT = " ".join(text for text, _ in LINES)
 HOLD_END = 1.8
 MUSIC_FROM = 145.0
 VX, VY, VW, VH = short.VIEW
@@ -158,8 +159,7 @@ def shot_list(words, total, base):
 def main():
     WORK.mkdir(parents=True, exist_ok=True)
     voice_path = WORK / "voice.wav"
-    r.write_mono(voice_path, mv.voice_line(inv.spoken(LINES)))
-    words = short.phrase_timed_words(short.scripted_words(voice_path, SCRIPT, WORK), voice_path)
+    words = short.voiced(LINES, voice_path, WORK, VOICE)
     total = max(w["end"] for w in words) + HOLD_END
     chunks = short.balanced_chunks(words, longest_pause=0.6)
     pc.finish(shot_list(words, total, short.background()), chunks, voice_path, WORK, OUT_FILE, MUSIC_FROM,

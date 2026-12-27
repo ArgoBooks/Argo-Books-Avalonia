@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
+import local_voice
 import make_video as mv
 import roundup as r
 
@@ -223,6 +224,17 @@ def phrase_timed_words(words, path, shortest_pause=0.15):
             word["at"], word["end"] = t, t + step * length
             t += step * length
     return words
+
+
+def voiced(lines, path, work, voice="azure"):
+    """A Short's (line, pause in ms) script voiced into path, and the script's words with their times in it. The local voice
+    times its words from Whisper, so it needs neither Azure's transcript nor the phrase timing that corrects it."""
+    if voice == "local":
+        samples, words = local_voice.short_voice(lines)
+        r.write_mono(path, samples)
+        return words
+    r.write_mono(path, mv.voice_line("".join(text + (f"<break time='{pause}ms'/>" if pause else "") for text, pause in lines)))
+    return phrase_timed_words(scripted_words(path, " ".join(text for text, _ in lines), work), path)
 
 
 def said_length(text):

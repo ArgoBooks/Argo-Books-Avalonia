@@ -63,7 +63,7 @@ The cut follows Azure's transcript of the recording. Whole sentences listed in `
 
 ```
 python make_qb_exports.py work/qb/exports     writes the example reports, and prints their totals
-python quickbooks_video.py voice              fetches and measures the voice
+python quickbooks_video.py voice              voices the script, or reads it from the cache, and measures it
 python quickbooks_video.py frame 12 95        saves single frames to work/qb/check/
 python quickbooks_video.py                    renders the video
 ```
@@ -77,7 +77,7 @@ To test real exports, put them in a folder and run `dotnet bin/Release/net11.0/A
 `mac_video.py` makes "Top 5 Free Accounting Software for Mac": Wave, Zoho Books, GnuCash, Manager and Argo Books, the catch in each, and Argo Books as it looks on a Mac. Its files go to `work/mac/`, and the video to `work/videos/`.
 
 ```
-python mac_video.py voice              fetches and measures the voice
+python mac_video.py voice              voices the script, or reads it from the cache, and measures it
 python mac_video.py frame 12 95        saves single frames to work/mac/check/
 python mac_video.py                    renders the video
 ```
@@ -95,7 +95,7 @@ The pages are captured with `node capture_pages.js work/mac/pages wave_us zoho_m
 `qb_desktop_video.py` makes "Best QuickBooks Desktop Alternatives (2026)": Sage 50, AccountEdge Pro, GnuCash, Manager and Argo Books, what each costs, whether your QuickBooks data comes with you, and the catch in each. Its files go to `work/qbvideo/`, and the video to `work/videos/`.
 
 ```
-python qb_desktop_video.py voice              fetches and measures the voice
+python qb_desktop_video.py voice              voices the script, or reads it from the cache, and measures it
 python qb_desktop_video.py frame 12 95        saves single frames to work/qbvideo/check/
 python qb_desktop_video.py                    renders the video
 ```
@@ -109,7 +109,7 @@ The pages are captured with `node capture_pages.js work/qbvideo/pages accountedg
 `bookkeeping_video.py` makes "How to Do Your Own Bookkeeping": a small business's routine in seven steps, from the first receipt to the reports at the end of the month, with the bank statement checked on the Bank Matching page. Its files go to `work/books/`, and the video to `work/videos/`.
 
 ```
-python bookkeeping_video.py voice              fetches and measures the voice
+python bookkeeping_video.py voice              voices the script, or reads it from the cache, and measures it
 python bookkeeping_video.py frame 12 95        saves single frames to work/books/check/
 python bookkeeping_video.py                    renders the video
 ```
@@ -127,7 +127,7 @@ The takes are recorded from a copy of the released app, as for video 16. `receip
 `taxes_video.py` makes "How Much to Set Aside for Taxes When You're Self-Employed": the 25 to 30 percent rule, the three things it covers, a worked example added up on screen, the free self-employed tax calculator on argorobots.com, and the habit of moving a share of every payment into its own account. Its files go to `work/taxes/`, and the video to `work/videos/`.
 
 ```
-python taxes_video.py voice              fetches and measures the voice
+python taxes_video.py voice              voices the script, or reads it from the cache, and measures it
 python taxes_video.py frame 12 95        saves single frames to work/taxes/check/
 python taxes_video.py                    renders the video
 ```
@@ -139,19 +139,34 @@ The calculator is recorded with `node record_generator.js taxcalc work/taxes/tak
 `deductions_video.py` makes "Small Business Tax Deductions: What You Can Actually Write Off": what a write-off really saves, the test a cost has to pass in the US and Canada, the small costs people miss, the 2026 mileage rates on the free mileage calculator, the home office, the mistakes to avoid, and keeping the proof. Its files go to `work/deductions/`, and the video to `work/videos/`.
 
 ```
-python deductions_video.py voice              fetches and measures the voice
+python deductions_video.py voice              voices the script, or reads it from the cache, and measures it
 python deductions_video.py frame 12 95        saves single frames to work/deductions/check/
 python deductions_video.py                    renders the video
 ```
 
 The calculator is recorded with `node record_generator.js mileage work/deductions/takes`. It types 4,000 US miles either side of the IRS's July 2026 rate change, then a 30 percent tax rate to show what the claim saves. The rates on the cards are the IRS's and the CRA's for 2026, so update them, and record again, when the rates change. The app's takes are video 17's `receipt` and `reports`.
 
+## The local voice
+
+`local_voice.py` narrates for free on this computer's NVIDIA GPU instead of Azure: Chatterbox (MIT) speaking in a 50/50 blend of Kokoro's `am_puck` and `am_fenrir` voices (Apache 2.0), with exaggeration 0.5, cfg weight 0.5 and seed 7. Each sentence is voiced on its own, transcribed by faster-whisper and compared with the script, and voiced again with another seed when a word is wrong, skipped or mumbled. Whisper's timings give every script word its time, for the cards and captions. Lines are kept in `work/voice-local/`, so only a new or changed line is voiced again.
+
+It runs in its own venv, which git ignores. To build it:
+
+```
+uv venv --python 3.11 work/local-voice/venv
+uv pip install --python work/local-voice/venv/Scripts/python.exe -r local_voice_requirements.txt --extra-index-url https://download.pytorch.org/whl/cu124 --index-strategy unsafe-best-match
+```
+
+`local_voice_requirements.txt` holds the versions it was built with. Without it, install `chatterbox-tts kokoro soundfile faster-whisper`, then `torch` and `torchaudio` 2.6.0 from the cu124 index, `setuptools<81` (newer ones leave Chatterbox without its watermarker) and `python -m spacy download en_core_web_sm`. The voice reference, `voice_ref_puck_fenrir.wav`, is made with Kokoro when it is missing.
+
+A video uses it with `VOICE = "local"` at the top of its script: the T4 video and its three Shorts do. A Short passes its `LINES` to `short.voiced(LINES, voice_path, WORK, VOICE)`, and a long video passes `VOICE` to `mac.Voice`. Numbers, money and some initials are written out for the voice by `say()` (`$10,805.60` is read as "ten thousand eight hundred five dollars and sixty cents"), while the captions keep the script's own words; a word it still says wrong goes in `WORDS`. `python local_voice.py report` lists every sentence Whisper heard differently from the script, and `work/local-voice/venv/Scripts/python.exe local_voice.py try "A line"` voices a line to `work/local-voice/try_0.wav` to hear it.
+
 ## How to do T4 slips (YouTube video 23)
 
 `t4_video.py` makes "How to Do T4 Slips for a Small Business (2026 Tax Year)": what a T4 is and who needs one, the boxes that matter worked out for one employee, what the employer pays on top, the deadline and the late penalties, the slips and the CRA's XML file made in Year end, sending the file through Internet File Transfer, the employees' copies, and the common mistakes. Its files go to `work/t4/`, and the video to `work/videos/`.
 
 ```
-python t4_video.py voice              fetches and measures the voice
+python t4_video.py voice              voices the script, or reads it from the cache, and measures it
 python t4_video.py frame 12 95        saves single frames to work/t4/check/
 python t4_video.py                    renders the video
 ```
