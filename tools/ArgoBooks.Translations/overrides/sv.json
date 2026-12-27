@@ -128,7 +128,7 @@
   "A state or local government the IRS also lists as a 501(c)(3) charity": "En delstatlig eller lokal myndighet som IRS även listar som en 501(c)(3)-välgörenhetsorganisation",
   "A state or local government, such as a city, county or school district": "En delstatlig eller lokal myndighet, till exempel en stad, ett county eller ett skoldistrikt",
   "A subcategory of this category holds the card tips from your pay runs, so it cannot be deleted. Choose Move to Top Level instead.": "En underkategori till den här kategorin innehåller kortdricksen från dina lönekörningar, så den kan inte raderas. Välj Flytta till högsta nivån i stället.",
-  "A subcategory of this category holds the mileage you pay back on paycheques, so it cannot be deleted. Choose Move to Top Level instead.": "En underkategori i denna kategori håller tillbaka de mil du betalar tillbaka på lönecheckar, så den kan inte raderas. Välj Flytta till högsta nivån istället.",
+  "A subcategory of this category holds the mileage you pay back on paycheques, so it cannot be deleted. Choose Move to Top Level instead.": "En underkategori i denna kategori innehåller den milersättning du betalar tillbaka på lönecheckar, så den kan inte raderas. Välj Flytta till högsta nivån istället.",
   "A subcategory of this category is used by one or more bank rules, so it cannot be deleted. Choose Move to Top Level instead.": "En underkategori av denna kategori används av en eller flera bankregler, så den kan inte raderas. Välj istället Flytta till högsta nivån.",
   "A tax code on this document is no longer available, so its saved tax is kept. Choose a code for each line to work the tax out again.": "En skattekod i det här dokumentet är inte längre tillgänglig, så dess sparade skatt behålls. Välj en kod för varje rad för att räkna ut skatten igen.",
   "A tax-exempt nonprofit, such as a charity, foundation or club": "En skattebefriad ideell organisation, till exempel en välgörenhetsorganisation, stiftelse eller klubb",
@@ -4450,5 +4450,8 @@
   "Your API keys start working again when you upgrade.": "Dina API-nycklar fungerar igen när du uppgraderar.",
   "Until you upgrade, sign in with your password.": "Logga in med ditt lösenord tills du uppgraderar.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Kör du fast? Mejla oss dina exporter från QuickBooks så flyttar vi över din bokföring åt dig, gratis.",
-  "Email us": "Mejla oss"
+  "Email us": "Mejla oss",
+  "Someone else's, paid back per mile": "Någon annans, ersätts efter körsträcka",
+  "This category holds the mileage you pay back on paycheques.": "Den här kategorin innehåller den milersättning du betalar tillbaka på lönecheckar.",
+  "{0}'s car, paid back per mile": "{0} bil, ersätts efter körsträcka"
 }
