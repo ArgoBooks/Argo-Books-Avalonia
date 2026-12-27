@@ -3875,5 +3875,18 @@
   "Your API keys start working again when you upgrade.": "升級後，你的 API 金鑰就會恢復運作。",
   "Until you upgrade, sign in with your password.": "升級前，請使用密碼登入。",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "遇到困難？將你的 QuickBooks 匯出檔案透過電子郵件寄給我們，我們會免費幫你搬移帳簿。",
-  "Email us": "寄電子郵件給我們"
+  "Email us": "寄電子郵件給我們",
+  "Your business income and expenses on the boxes of the Self Assessment self-employment pages. For sole traders. A partnership, LLP or limited company files another return.": "您的業務收入與支出，依 Self Assessment 自僱頁面的各欄列出。適用於獨資經營者。合夥企業、LLP 或有限公司須提交其他申報表。",
+  "Your business income and expenses on the labels of the business and professional items schedule (item P8). For sole traders. A partnership, company or trust lodges its own return.": "您的業務收入與支出，依營業及專業項目附表（項目 P8）的各欄列出。適用於獨資經營者。合夥企業、公司或信託須提交各自的申報表。",
+  "Your turnover for {0} is under {1}, so this is the short version of the self-employment pages (SA103S).": "您 {0} 年度的營業額低於 {1}，因此這是自僱頁面的簡短版（SA103S）。",
+  "Your turnover for {0} is {1} or more, so this is the full version of the self-employment pages (SA103F).": "您 {0} 年度的營業額達到或超過 {1}，因此這是自僱頁面的完整版（SA103F）。",
+  "Use the simplified expenses mileage rate": "使用簡化費用的里程費率",
+  "Use the cents per kilometre method": "使用每公里分計算法",
+  "Partnerships and LLPs file a Partnership Tax Return (SA800), and each partner reports their share on the partnership pages (SA104) of their own return. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "合夥企業和 LLP 須提交合夥企業稅務申報表（SA800），每位合夥人在自己申報表的合夥企業頁面（SA104）上申報其份額。Argo Books 不會編製這些申報表，但您的會計師可以使用損益表。",
+  "Limited companies report their income on a Company Tax Return (CT600), which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "有限公司透過公司稅務申報表（CT600）申報收入，Argo Books 不會編製該申報表。您的會計師可以使用損益表。",
+  "Charities file a Company Tax Return (CT600), or a Trust and Estate Tax Return (SA900) if they are a trust, when HMRC asks for one. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "慈善機構在 HMRC 要求時提交公司稅務申報表（CT600）；如果是信託，則提交信託及遺產稅務申報表（SA900）。Argo Books 不會編製這些申報表，但您的會計師可以使用損益表。",
+  "Partnerships lodge a partnership tax return, and each partner reports their share on their own return. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "合夥企業須提交合夥企業稅務申報表，每位合夥人在自己的申報表上申報其份額。Argo Books 不會編製這些申報表，但您的會計師可以使用損益表。",
+  "Companies lodge a company tax return, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "公司須提交公司稅務申報表，Argo Books 不會編製該申報表。您的會計師可以使用損益表。",
+  "Trusts lodge a trust tax return, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "信託須提交信託稅務申報表，Argo Books 不會編製該申報表。您的會計師可以使用損益表。",
+  "Non-profits lodge a company tax return only if their income is taxable, and many lodge a yearly self-review return instead. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "非營利組織僅在其收入須課稅時才提交公司稅務申報表，許多非營利組織則改為提交年度自我審查申報表。Argo Books 不會編製這些申報表，但您的會計師可以使用損益表。"
 }

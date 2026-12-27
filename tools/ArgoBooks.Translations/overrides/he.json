@@ -3873,5 +3873,18 @@
   "Your API keys start working again when you upgrade.": "מפתחות ה-API שלך יחזרו לעבוד לאחר השדרוג.",
   "Until you upgrade, sign in with your password.": "עד לשדרוג, יש להיכנס באמצעות הסיסמה שלך.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "נתקעתם? שלחו לנו במייל את קובצי הייצוא מ-QuickBooks ונעביר עבורכם את הספרים בחינם.",
-  "Email us": "שלחו לנו מייל"
+  "Email us": "שלחו לנו מייל",
+  "Your business income and expenses on the boxes of the Self Assessment self-employment pages. For sole traders. A partnership, LLP or limited company files another return.": "ההכנסות וההוצאות של העסק שלך לפי התיבות בדפי העצמאים של דוח ה-Self Assessment. לעוסקים יחידים. שותפות, LLP או חברה בע״מ מגישה דוח אחר.",
+  "Your business income and expenses on the labels of the business and professional items schedule (item P8). For sole traders. A partnership, company or trust lodges its own return.": "ההכנסות וההוצאות של העסק שלך לפי השדות בנספח פריטי העסק והמקצוע (פריט P8). לעוסקים יחידים. שותפות, חברה או נאמנות מגישה דוח משלה.",
+  "Your turnover for {0} is under {1}, so this is the short version of the self-employment pages (SA103S).": "המחזור שלך עבור {0} נמוך מ-{1}, ולכן זו הגרסה המקוצרת של דפי העצמאים (SA103S).",
+  "Your turnover for {0} is {1} or more, so this is the full version of the self-employment pages (SA103F).": "המחזור שלך עבור {0} הוא {1} או יותר, ולכן זו הגרסה המלאה של דפי העצמאים (SA103F).",
+  "Use the simplified expenses mileage rate": "השתמש בתעריף קילומטראז' של שיטת ההוצאות המפושטת",
+  "Use the cents per kilometre method": "השתמש בשיטת סנטים לקילומטר",
+  "Partnerships and LLPs file a Partnership Tax Return (SA800), and each partner reports their share on the partnership pages (SA104) of their own return. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "שותפויות ו-LLP מגישות דוח מס שותפות (SA800), וכל שותף מדווח על חלקו בדפי השותפות (SA104) בדוח שלו. Argo Books אינו מכין אותם, אבל רואה החשבון שלך יכול להשתמש בדוח רווח והפסד.",
+  "Limited companies report their income on a Company Tax Return (CT600), which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "חברות בע״מ מדווחות על הכנסתן בדוח מס חברות (CT600), ש-Argo Books אינו מכין. רואה החשבון שלך יכול להשתמש בדוח רווח והפסד.",
+  "Charities file a Company Tax Return (CT600), or a Trust and Estate Tax Return (SA900) if they are a trust, when HMRC asks for one. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "ארגוני צדקה מגישים דוח מס חברות (CT600), או דוח מס לנאמנויות ועיזבונות (SA900) אם הם נאמנות, כשרשות המסים הבריטית (HMRC) מבקשת זאת. Argo Books אינו מכין אותם, אבל רואה החשבון שלך יכול להשתמש בדוח רווח והפסד.",
+  "Partnerships lodge a partnership tax return, and each partner reports their share on their own return. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "שותפויות מגישות דוח מס שותפות, וכל שותף מדווח על חלקו בדוח שלו. Argo Books אינו מכין אותם, אבל רואה החשבון שלך יכול להשתמש בדוח רווח והפסד.",
+  "Companies lodge a company tax return, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "חברות מגישות דוח מס חברות, ש-Argo Books אינו מכין. רואה החשבון שלך יכול להשתמש בדוח רווח והפסד.",
+  "Trusts lodge a trust tax return, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "נאמנויות מגישות דוח מס נאמנות, ש-Argo Books אינו מכין. רואה החשבון שלך יכול להשתמש בדוח רווח והפסד.",
+  "Non-profits lodge a company tax return only if their income is taxable, and many lodge a yearly self-review return instead. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "ארגונים ללא כוונת רווח מגישים דוח מס חברות רק אם הכנסתם חייבת במס, ורבים מגישים במקום זאת דוח שנתי לבדיקה עצמית. Argo Books אינו מכין אותם, אבל רואה החשבון שלך יכול להשתמש בדוח רווח והפסד."
 }

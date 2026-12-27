@@ -3874,5 +3874,18 @@
   "Your API keys start working again when you upgrade.": "업그레이드하면 API 키가 다시 작동합니다.",
   "Until you upgrade, sign in with your password.": "업그레이드하기 전까지는 비밀번호로 로그인하세요.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "막히셨나요? QuickBooks 내보내기 파일을 이메일로 보내 주시면 장부 이전을 무료로 대신해 드립니다.",
-  "Email us": "이메일 보내기"
+  "Email us": "이메일 보내기",
+  "Your business income and expenses on the boxes of the Self Assessment self-employment pages. For sole traders. A partnership, LLP or limited company files another return.": "Self Assessment 자영업 페이지의 칸별 사업 소득과 비용입니다. 개인사업자용입니다. 파트너십, LLP, 유한회사는 다른 신고서를 제출합니다.",
+  "Your business income and expenses on the labels of the business and professional items schedule (item P8). For sole traders. A partnership, company or trust lodges its own return.": "사업 및 전문 항목 명세서(항목 P8)의 레이블별 사업 소득과 비용입니다. 개인사업자용입니다. 파트너십, 회사, 신탁은 각자의 신고서를 제출합니다.",
+  "Your turnover for {0} is under {1}, so this is the short version of the self-employment pages (SA103S).": "{0} 매출액이 {1} 미만이므로 자영업 페이지의 간이 버전(SA103S)입니다.",
+  "Your turnover for {0} is {1} or more, so this is the full version of the self-employment pages (SA103F).": "{0} 매출액이 {1} 이상이므로 자영업 페이지의 전체 버전(SA103F)입니다.",
+  "Use the simplified expenses mileage rate": "간이 경비 마일리지 요율 사용",
+  "Use the cents per kilometre method": "킬로미터당 센트 방식 사용",
+  "Partnerships and LLPs file a Partnership Tax Return (SA800), and each partner reports their share on the partnership pages (SA104) of their own return. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "파트너십과 LLP는 파트너십 세금 신고서(SA800)를 제출하며, 각 파트너는 자신의 몫을 본인 신고서의 파트너십 페이지(SA104)에 신고합니다. Argo Books는 이를 작성하지 않지만 회계사가 손익계산서를 활용할 수 있습니다.",
+  "Limited companies report their income on a Company Tax Return (CT600), which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "유한회사는 법인세 신고서(CT600)로 소득을 신고하며, Argo Books는 이 신고서를 작성하지 않습니다. 회계사가 손익계산서를 활용할 수 있습니다.",
+  "Charities file a Company Tax Return (CT600), or a Trust and Estate Tax Return (SA900) if they are a trust, when HMRC asks for one. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "자선단체는 HMRC가 요청하면 법인세 신고서(CT600)를 제출하며, 신탁인 경우에는 신탁 및 유산 세금 신고서(SA900)를 제출합니다. Argo Books는 이를 작성하지 않지만 회계사가 손익계산서를 활용할 수 있습니다.",
+  "Partnerships lodge a partnership tax return, and each partner reports their share on their own return. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "파트너십은 파트너십 세금 신고서를 제출하며, 각 파트너는 자신의 몫을 본인 신고서에 신고합니다. Argo Books는 이를 작성하지 않지만 회계사가 손익계산서를 활용할 수 있습니다.",
+  "Companies lodge a company tax return, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "회사는 법인세 신고서를 제출하며, Argo Books는 이 신고서를 작성하지 않습니다. 회계사가 손익계산서를 활용할 수 있습니다.",
+  "Trusts lodge a trust tax return, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "신탁은 신탁 세금 신고서를 제출하며, Argo Books는 이 신고서를 작성하지 않습니다. 회계사가 손익계산서를 활용할 수 있습니다.",
+  "Non-profits lodge a company tax return only if their income is taxable, and many lodge a yearly self-review return instead. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "비영리단체는 소득이 과세 대상인 경우에만 법인세 신고서를 제출하며, 많은 단체는 대신 연간 자체 검토 신고서를 제출합니다. Argo Books는 이를 작성하지 않지만 회계사가 손익계산서를 활용할 수 있습니다."
 }
