@@ -455,11 +455,15 @@ public class TelemetryManager : ITelemetryManager
         }
     }
 
+    /// <summary>Raised for every feature tracked, so the app can keep its own counts from the same calls.</summary>
+    public event EventHandler<FeatureName>? FeatureTracked;
+
     /// <inheritdoc />
     public async Task TrackFeatureAsync(FeatureName featureName, string? context = null, long? durationMs = null, CancellationToken cancellationToken = default)
     {
         try
         {
+            FeatureTracked?.Invoke(this, featureName);
             var featureEvent = await CreateEventAsync<FeatureUsageEvent>(cancellationToken);
             featureEvent.FeatureName = featureName;
             featureEvent.Context = context;

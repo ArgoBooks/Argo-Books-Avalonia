@@ -1350,6 +1350,8 @@ public partial class App
             if (CompanyManager?.CurrentCompanySettings != null)
             {
                 CompanyManager.CurrentCompanySettings.Security.BiometricEnabled = args.Enabled;
+                if (args.Enabled)
+                    RecordPremiumTrialUse(PremiumTrialUse.BiometricSignInTurnedOn);
 
                 // Store or clear password for biometric unlock
                 if (CompanyManager.CurrentFilePath != null)

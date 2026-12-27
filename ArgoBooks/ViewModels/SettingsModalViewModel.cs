@@ -2480,6 +2480,7 @@ public partial class SettingsModalViewModel : ViewModelBase
                 LicenseAuthHelper.GetDeviceId() ?? string.Empty);
 
             NewArgoApiKeyLabel = string.Empty;
+            App.RecordPremiumTrialUse(PremiumTrialUse.ApiKeyCreated);
             await RefreshArgoApiKeysAsync();
 
             // Straight onto the clipboard, then shown.

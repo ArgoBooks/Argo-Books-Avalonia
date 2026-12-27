@@ -135,7 +135,17 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
         // dismisses, or the tutorial state changes.
         TutorialService.Instance.SourceSurveyVisibilityChanged += OnSourceSurveyVisibilityChanged;
         TutorialService.Instance.TutorialStateChanged += OnTutorialStateChanged;
+        App.PlanStatusChanged += OnPlanStatusChanged;
         RefreshSourceSurveyBanner();
+    }
+
+    /// <summary>Works out again which of the one-at-a-time banners shows.</summary>
+    public void RefreshBanners() => RefreshSourceSurveyBanner();
+
+    private void OnPlanStatusChanged(object? sender, PlanStatusChangedEventArgs e)
+    {
+        HasPremium = e.HasPremium;
+        RefreshBanners();
     }
 
     #region Source Survey Banner
@@ -162,7 +172,7 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
             : "Quick question: what do you mainly want to use Argo Books for?".Translate();
 
         // Never both at once, and the survey wins, so this has to follow it.
-        RefreshUpdateEmailBanner();
+        RefreshTrialCards();
     }
 
     private void OnSourceSurveyVisibilityChanged(object? sender, bool shown)
@@ -187,6 +197,130 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
 
     #endregion
 
+    #region Premium Trial Cards
+
+    [ObservableProperty]
+    private bool _showTrialWelcome;
+
+    [ObservableProperty]
+    private bool _showTrialEnding;
+
+    [ObservableProperty]
+    private string _trialWelcomeTitle = string.Empty;
+
+    [ObservableProperty]
+    private string _trialEndingTitle = string.Empty;
+
+    [ObservableProperty]
+    private string _trialEndingBody = string.Empty;
+
+    /// <summary>Whether the last-days card offers the things to try, which it does when nothing only Premium unlocks has been used.</summary>
+    [ObservableProperty]
+    private bool _trialEndingSuggests;
+
+    [ObservableProperty]
+    private bool _trialOffersPayroll;
+
+    /// <summary>Shows the card that starts the trial, or the card for its last three days, but never during the welcome and tour, in the sample company, or once closed.</summary>
+    public void RefreshTrialCards()
+    {
+        var settings = App.SettingsService?.GlobalSettings;
+        var data = _companyManager?.CompanyData;
+        var daysLeft = PremiumTrialService.DaysLeft(settings?.PremiumTrialEndsUtc, App.PremiumTrialNowUtc);
+        if (settings == null || data == null || daysLeft == 0 || !App.IsOnPremiumTrial ||
+            _companyManager?.IsSampleCompany == true || ShowSourceSurveyBanner || IsOnboardingUnfinished())
+        {
+            ShowTrialEnding = false;
+            ShowTrialWelcome = false;
+        }
+        else
+        {
+            TrialOffersPayroll = PayrollAccess.CoversCountry(PayrollAccess.CountryFor(data));
+            TrialWelcomeTitle = PremiumTrialMessages.WelcomeTitle(daysLeft);
+            TrialEndingTitle = PremiumTrialMessages.EndingTitle(daysLeft);
+            TrialEndingBody = PremiumTrialMessages.EndingBody(settings.PremiumTrialUsage);
+            TrialEndingSuggests = !PremiumTrialUsageTracker.UsedPremium(settings.PremiumTrialUsage);
+
+            ShowTrialEnding = PremiumTrialUsageTracker.IsEndingSoon(daysLeft) && !settings.PremiumTrialEndingDismissed;
+            // Waits for the first transaction, so it never lands on top of the first-run checklist in an empty company.
+            var hasUsedTheApp = data.Expenses.Count > 0 || data.Revenues.Count > 0 || data.Invoices.Count > 0;
+            ShowTrialWelcome = !ShowTrialEnding && !settings.PremiumTrialWelcomeDismissed && hasUsedTheApp;
+        }
+
+        RefreshUpdateEmailBanner();
+    }
+
+    private static bool IsOnboardingUnfinished()
+    {
+        var tutorial = TutorialService.Instance;
+        return tutorial.ShouldShowTutorialOnCurrentCompany() &&
+               !(tutorial.HasCompletedWelcomeTutorial && tutorial.HasCompletedAppTour);
+    }
+
+    partial void OnShowTrialWelcomeChanged(bool value) => TrackBannerShown(value, TrialWelcomeBanner);
+
+    partial void OnShowTrialEndingChanged(bool value) => TrackBannerShown(value, TrialEndingBanner);
+
+    private string TrialCardName => ShowTrialEnding ? TrialEndingBanner : TrialWelcomeBanner;
+
+    [RelayCommand]
+    private void TryInsights()
+    {
+        TrackBanner(FeatureName.BannerOpened, TrialCardName + ":insights");
+        App.NavigationService?.NavigateTo("Insights");
+    }
+
+    [RelayCommand]
+    private void TryReceiptScan()
+    {
+        TrackBanner(FeatureName.BannerOpened, TrialCardName + ":scan");
+        App.RunQuickAction(PageNames.Receipts, "OpenScanModal");
+    }
+
+    [RelayCommand]
+    private void TryPayroll()
+    {
+        TrackBanner(FeatureName.BannerOpened, TrialCardName + ":payroll");
+        App.NavigationService?.NavigateTo("PayRuns");
+    }
+
+    [RelayCommand]
+    private void SeeTrialPlans()
+    {
+        TrackBanner(FeatureName.BannerOpened, TrialEndingBanner);
+        CloseTrialCards(endingToo: true);
+        App.OpenUpgradeModal("trial-ending");
+    }
+
+    [RelayCommand]
+    private void DismissTrialWelcome()
+    {
+        TrackBanner(FeatureName.BannerDismissed, TrialWelcomeBanner);
+        CloseTrialCards(endingToo: false);
+    }
+
+    [RelayCommand]
+    private void DismissTrialEnding()
+    {
+        TrackBanner(FeatureName.BannerDismissed, TrialEndingBanner);
+        CloseTrialCards(endingToo: true);
+    }
+
+    // Closing the last-days card closes the welcome too, so it does not come back in its place.
+    private void CloseTrialCards(bool endingToo)
+    {
+        if (App.SettingsService is { } service)
+        {
+            service.GlobalSettings.PremiumTrialWelcomeDismissed = true;
+            if (endingToo)
+                service.GlobalSettings.PremiumTrialEndingDismissed = true;
+            _ = service.SaveGlobalSettingsAsync();
+        }
+        RefreshTrialCards();
+    }
+
+    #endregion
+
     #region Update Email Banner
 
     [ObservableProperty]
@@ -200,7 +334,7 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
     public void RefreshUpdateEmailBanner()
     {
         var settings = App.SettingsService?.GlobalSettings?.UpdateEmail;
-        if (settings == null || settings.Dismissed || settings.Submitted || ShowSourceSurveyBanner)
+        if (settings == null || settings.Dismissed || settings.Submitted || ShowSourceSurveyBanner || ShowTrialWelcome || ShowTrialEnding)
         {
             ShowUpdateEmailBanner = false;
         }
@@ -267,7 +401,7 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
     {
         var settings = App.SettingsService?.GlobalSettings;
         var data = _companyManager?.CompanyData;
-        if (settings == null || data == null || ShowSourceSurveyBanner || ShowUpdateEmailBanner)
+        if (settings == null || data == null || ShowSourceSurveyBanner || ShowTrialWelcome || ShowTrialEnding || ShowUpdateEmailBanner)
         {
             ShowReviewBanner = false;
             return;
@@ -387,6 +521,8 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
     private const string ReviewBanner = "review";
     private const string ReviewAgainBanner = "review_again";
     private const string SalesTaxBanner = "sales_tax";
+    private const string TrialWelcomeBanner = "trial_welcome";
+    private const string TrialEndingBanner = "trial_ending";
 
     // A banner counts as shown when it appears, not on every refresh that keeps it up.
     private static void TrackBannerShown(bool shown, string banner)
@@ -441,6 +577,7 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
 
         // Notify properties that depend on company manager
         RefreshSampleCompanyState();
+        RefreshBanners();
 
         _companyManager.CompanyDataChanged -= OnCompanyDataChanged;
         _companyManager.CompanyDataChanged += OnCompanyDataChanged;
@@ -482,6 +619,7 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
         // Unsubscribe from tutorial / source-survey events
         TutorialService.Instance.SourceSurveyVisibilityChanged -= OnSourceSurveyVisibilityChanged;
         TutorialService.Instance.TutorialStateChanged -= OnTutorialStateChanged;
+        App.PlanStatusChanged -= OnPlanStatusChanged;
 
         if (App.UpdateEmailModalViewModel is { } updateEmailModal)
             updateEmailModal.Subscribed -= OnUpdateEmailSubscribed;
@@ -497,6 +635,7 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
 
         // Refresh welcome subtitle for translation
         OnPropertyChanged(nameof(WelcomeSubtitle));
+        RefreshBanners();
 
         // Force ComboBox to re-render items with new translations
         // by refreshing the collection (items don't change, but triggers re-render)
@@ -522,6 +661,7 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
     private void OnCompanyDataChanged(object? sender, EventArgs e)
     {
         LoadDashboardData();
+        RefreshBanners();
     }
 
     /// <summary>

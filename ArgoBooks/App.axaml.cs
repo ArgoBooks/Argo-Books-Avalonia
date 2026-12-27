@@ -1019,6 +1019,25 @@ public partial class App : Application
     public static bool IsPremiumTrialActive =>
         PremiumTrialService.IsActive(SettingsService?.GlobalSettings.PremiumTrialEndsUtc, PremiumTrialNowUtc);
 
+    /// <summary>Whether the trial, and not a licence, is what unlocks Premium right now. False until the plan has been applied at startup.</summary>
+    public static bool IsOnPremiumTrial =>
+        _appShellViewModel?.SidebarViewModel is { HasTrialFeatures: true, HasPremium: false } && IsPremiumTrialActive;
+
+    /// <summary>Counts one use of a Premium feature toward what the trial's last days and its end describe.</summary>
+    public static void RecordPremiumTrialUse(PremiumTrialUse use)
+    {
+        if (!IsOnPremiumTrial || SettingsService is not { } settingsService)
+            return;
+
+        PremiumTrialUsageTracker.Record(settingsService.GlobalSettings.PremiumTrialUsage, use);
+        _ = settingsService.SaveGlobalSettingsAsync();
+    }
+
+    /// <summary>Goes to a page and runs one of its actions, the same way a quick action does.</summary>
+    public static void RunQuickAction(string? pageName, string actionName) =>
+        _appShellViewModel?.QuickActionsViewModel.ExecuteActionCommand.Execute(
+            new QuickActionItem(string.Empty, string.Empty, string.Empty, QuickActionType.QuickAction, pageName, actionName));
+
     private static readonly System.Diagnostics.Stopwatch _premiumTrialClockWatch = new();
 
     /// <summary>The time the trial is measured at, which keeps moving forward with the time the app has run even when the computer's clock is turned back.</summary>
@@ -1602,7 +1621,7 @@ public partial class App : Application
             var telemetryStorageService = new TelemetryStorageService(errorLogger: errorLogger);
             var appVersion = AppInfo.VersionNumber;
             var telemetryUploadService = new TelemetryUploadService(telemetryStorageService, httpClient, errorLogger, appVersion);
-            TelemetryManager = new TelemetryManager(
+            var telemetryManager = new TelemetryManager(
                 telemetryStorageService,
                 telemetryUploadService,
                 geoLocationService,
@@ -1611,6 +1630,12 @@ public partial class App : Application
             {
                 LanguageProvider = () => SettingsService?.GlobalSettings.Ui.Language is { Length: > 0 } language ? language : "English"
             };
+            telemetryManager.FeatureTracked += (_, feature) =>
+            {
+                if (PremiumTrialUsageTracker.UseFor(feature) is { } use)
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => RecordPremiumTrialUse(use));
+            };
+            TelemetryManager = telemetryManager;
 
             // Initialize payment portal service
             PaymentPortalService = new PaymentPortalService();
@@ -1704,6 +1729,9 @@ public partial class App : Application
                 // The registered page name; Reports has no PageNames constant.
                 if (e.PageName == "Reports")
                     _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ReportOpened);
+
+                if (PremiumTrialUsageTracker.UseForPage(e.PageName) is { } trialUse)
+                    RecordPremiumTrialUse(trialUse);
             };
 
             // Chart text (axis labels, titles, legends) is drawn by LiveCharts with baked-in SkiaSharp paints.
@@ -1864,8 +1892,7 @@ public partial class App : Application
                     FirstStep.Import => (null, "OpenImport"),
                     _ => ("Expenses", "OpenAddModal")
                 };
-                _appShellViewModel.QuickActionsViewModel.ExecuteActionCommand.Execute(
-                    new QuickActionItem(string.Empty, string.Empty, string.Empty, QuickActionType.QuickAction, target, action));
+                RunQuickAction(target, action);
             };
 
             // Final reset of unsaved changes before window is shown - ensures clean startup state
@@ -2302,6 +2329,7 @@ public partial class App : Application
         if (IsPremiumTrialActive)
         {
             shell.HeaderViewModel.RefreshTrial();
+            _dashboardPageViewModel?.RefreshBanners();
             SchedulePremiumTrialCheck(hasPremium: false);
             return;
         }
@@ -2329,7 +2357,8 @@ public partial class App : Application
         settings.PremiumTrialEndShown = true;
         await settingsService.SaveGlobalSettingsAsync();
 
-        shell.UpgradeModalViewModel.Notice = "Your Premium trial has ended. Insights, fingerprint and face sign-in, and the API are part of Premium, and payroll is part of Premium with payroll.".Translate();
+        var offersPayroll = PayrollAccess.CoversCountry(PayrollAccess.CountryFor(CompanyManager?.CompanyData));
+        shell.UpgradeModalViewModel.Notice = PremiumTrialMessages.EndedNotice(settings.PremiumTrialUsage, offersPayroll);
         OpenUpgradeModal("trial-ended");
     }
 

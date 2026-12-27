@@ -47,6 +47,29 @@ public class GlobalSettings
 
     /// <summary>Set once the app has said the trial is over, so it says so only once.</summary>
     public bool PremiumTrialEndShown { get; set; }
+
+    /// <summary>Set once the dashboard card that starts the trial is closed.</summary>
+    public bool PremiumTrialWelcomeDismissed { get; set; }
+
+    /// <summary>Set once the dashboard card for the trial's last days is closed.</summary>
+    public bool PremiumTrialEndingDismissed { get; set; }
+
+    /// <summary>What this computer did with Premium's features while the trial ran.</summary>
+    public PremiumTrialUsage PremiumTrialUsage { get; set; } = new();
+}
+
+/// <summary>
+/// Counts of Premium features used during the trial, which the trial's last days and its end describe back to the user.
+/// </summary>
+public class PremiumTrialUsage
+{
+    public int PayrollRuns { get; set; }
+    public int InsightsOpens { get; set; }
+    public int ApiKeysCreated { get; set; }
+    public bool BiometricSignInTurnedOn { get; set; }
+
+    /// <summary>Every scanned receipt saved. The trial keeps the free plan's monthly scan allowance, so none can go past it.</summary>
+    public int ReceiptsScanned { get; set; }
 }
 
 public class UpdateSettings

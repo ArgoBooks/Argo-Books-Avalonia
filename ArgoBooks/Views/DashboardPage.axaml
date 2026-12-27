@@ -141,6 +141,119 @@
                                      IconData="{x:Static icons:Icons.Info}"
                                      BannerBackground="{DynamicResource InfoBrush}" />
 
+                <!-- Premium trial: the card that starts it. The buttons wrap, so a narrow window or a long translation stays readable. -->
+                <Border Classes="card"
+                        Padding="16,14"
+                        Margin="0,-8,0,0"
+                        IsVisible="{Binding ShowTrialWelcome}">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Width="36" Height="36" CornerRadius="18"
+                                VerticalAlignment="Top"
+                                Margin="0,0,14,0"
+                                Background="{DynamicResource PrimaryIconBgBrush}">
+                            <PathIcon Data="{x:Static icons:Icons.Star}" Width="18" Height="18"
+                                      Foreground="{DynamicResource PrimaryBrush}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Text="{Binding TrialWelcomeTitle}"
+                                       FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{loc:Loc 'Here are a few things worth trying while you have it.'}"
+                                       FontSize="13" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <WrapPanel Margin="0,8,0,0" ItemSpacing="8" LineSpacing="8">
+                                <Button Classes="secondary-button" Command="{Binding TryInsightsCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Data="{x:Static icons:Icons.Insights}" Width="16" Height="16" />
+                                        <TextBlock Text="{loc:Loc 'See your revenue forecast'}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="secondary-button" Command="{Binding TryReceiptScanCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Data="{x:Static icons:Icons.ScanReceipt}" Width="16" Height="16" />
+                                        <TextBlock Text="{loc:Loc 'Scan a receipt'}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="secondary-button" Command="{Binding TryPayrollCommand}"
+                                        IsVisible="{Binding TrialOffersPayroll}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Data="{x:Static icons:Icons.Payments}" Width="16" Height="16" />
+                                        <TextBlock Text="{loc:Loc 'Run payroll'}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </WrapPanel>
+                        </StackPanel>
+                        <Button Grid.Column="2"
+                                Classes="icon-button-small"
+                                VerticalAlignment="Top"
+                                Command="{Binding DismissTrialWelcomeCommand}"
+                                ToolTip.Tip="{loc:Loc 'Dismiss'}">
+                            <PathIcon Data="{x:Static icons:Icons.Close}" Width="14" Height="14" />
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Premium trial: the card for its last three days. -->
+                <Border Classes="card"
+                        Padding="16,14"
+                        Margin="0,-8,0,0"
+                        IsVisible="{Binding ShowTrialEnding}">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Width="36" Height="36" CornerRadius="18"
+                                VerticalAlignment="Top"
+                                Margin="0,0,14,0"
+                                Background="{DynamicResource PrimaryIconBgBrush}">
+                            <PathIcon Data="{x:Static icons:Icons.Star}" Width="18" Height="18"
+                                      Foreground="{DynamicResource PrimaryBrush}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Text="{Binding TrialEndingTitle}"
+                                       FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding TrialEndingBody}"
+                                       FontSize="13" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <WrapPanel Margin="0,8,0,0" ItemSpacing="8" LineSpacing="8">
+                                <Button Classes="primary-button" Command="{Binding SeeTrialPlansCommand}"
+                                        Content="{loc:Loc 'See plans'}" />
+                                <Button Classes="secondary-button" Command="{Binding TryInsightsCommand}"
+                                        IsVisible="{Binding TrialEndingSuggests}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Data="{x:Static icons:Icons.Insights}" Width="16" Height="16" />
+                                        <TextBlock Text="{loc:Loc 'See your revenue forecast'}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="secondary-button" Command="{Binding TryReceiptScanCommand}"
+                                        IsVisible="{Binding TrialEndingSuggests}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Data="{x:Static icons:Icons.ScanReceipt}" Width="16" Height="16" />
+                                        <TextBlock Text="{loc:Loc 'Scan a receipt'}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="secondary-button" Command="{Binding TryPayrollCommand}">
+                                    <Button.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="TrialEndingSuggests" />
+                                            <Binding Path="TrialOffersPayroll" />
+                                        </MultiBinding>
+                                    </Button.IsVisible>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Data="{x:Static icons:Icons.Payments}" Width="16" Height="16" />
+                                        <TextBlock Text="{loc:Loc 'Run payroll'}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </WrapPanel>
+                        </StackPanel>
+                        <Button Grid.Column="2"
+                                Classes="icon-button-small"
+                                VerticalAlignment="Top"
+                                Command="{Binding DismissTrialEndingCommand}"
+                                ToolTip.Tip="{loc:Loc 'Dismiss'}">
+                            <PathIcon Data="{x:Static icons:Icons.Close}" Width="14" Height="14" />
+                        </Button>
+                    </Grid>
+                </Border>
+
                 <controls:InfoBanner ShowBanner="{Binding ShowUpdateEmailBanner}"
                                      IsVisible="{Binding ShowUpdateEmailBanner}"
                                      BannerMargin="0"
