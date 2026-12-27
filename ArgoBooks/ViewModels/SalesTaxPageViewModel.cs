@@ -463,6 +463,13 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     private void AddState() => App.OpenEditCompanyModal();
 
     [RelayCommand]
+    private void SeeForm(SalesTaxPeriodRow? row)
+    {
+        if (row != null && App.CompanyManager?.CompanyData is { } data)
+            App.SalesTaxModalsViewModel?.FormModal.Open(data, row.Registration, row.Period, row.FileTip);
+    }
+
+    [RelayCommand]
     private void FilePeriod(SalesTaxPeriodRow? row)
     {
         if (row != null)
@@ -694,6 +701,9 @@ public class SalesTaxPeriodRow
         : string.Empty;
 
     public bool CanFile => Status is "Due" or "Overdue" && !IsWaitingForRate;
+
+    /// <summary>Whether the period can be shown on the government's own return, which the app has for Canada, Australia and New Zealand.</summary>
+    public bool HasForm => !IsCompanyWide && SalesTaxFormModalViewModel.HasForm(Registration);
 
     public string FileTip => IsRefundDue ? "File and claim refund".Translate() : "File and pay".Translate();
 

@@ -294,6 +294,24 @@ public class SalesTaxFormsTests
     }
 
     [Fact]
+    public void FormPrintsAsAPdf()
+    {
+        var print = new SalesTaxFormPrint("GST/HST return · July to September 2026", "Amounts in CAD.", "Cedar Ridge IT",
+        [
+            new SalesTaxFormPrintSection("Net tax calculation",
+            [
+                new SalesTaxFormPrintLine("103", "GST/HST collected or collectible", "$1,300.00", string.Empty, false,
+                    [new SalesTaxFormPrintSource("Sales with HST 13% (ON)", "$1,300.00")]),
+                new SalesTaxFormPrintLine("105", "Total GST/HST and adjustments for the period", "$1,300.00", "= 103 + 104", true, [])
+            ])
+        ], "You owe", "$1,300.00", ["Argo Books doesn't send this return."], "Prepared from your books in Argo Books.");
+
+        byte[] pdf = SalesTaxFormPdfRenderer.Render(print);
+
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
+    }
+
+    [Fact]
     public void UkFlatRate_CountsOnlyClaimedPurchasesInBoxSeven()
     {
         UkVatReturn vat = UkVatReturn.Work(

@@ -25,8 +25,7 @@ public enum SalesTaxFormSourceKind
     WithoutCode,
     QuickMethodAmount,
     QuickMethodCredit,
-    QuickMethodRateCredit,
-    Instalments
+    QuickMethodRateCredit
 }
 
 /// <summary>One amount behind a form line; Name is the tax code it was recorded with, empty when it has none or the kind needs no name.</summary>
@@ -223,7 +222,6 @@ public static class SalesTaxForms
             decimal totalCredits = claimed + deducted;
             decimal net = totalTax - totalCredits;
             decimal balance = net - advance;
-            List<SalesTaxFormSource> advanceSources = advance != 0 ? [new SalesTaxFormSource(SalesTaxFormSourceKind.Instalments, string.Empty, advance)] : [];
 
             List<SalesTaxFormLine> netTax = qst
                 ?
@@ -247,9 +245,9 @@ public static class SalesTaxForms
                     new("109", "Net tax", net) { Formula = "105 - 108" }
                 ];
             return qst
-                ? new CanadaLines(netTax, new SalesTaxFormLine("210", "QST instalment payments", advance) { Sources = advanceSources },
+                ? new CanadaLines(netTax, new SalesTaxFormLine("210", "QST instalment payments", advance),
                     new SalesTaxFormLine("211", "QST rebates", 0m), new SalesTaxFormLine("213 A", "QST balance", balance) { Formula = "209 - 210 - 211" })
-                : new CanadaLines(netTax, new SalesTaxFormLine("110", "Instalment and other annual filer payments", advance) { Sources = advanceSources },
+                : new CanadaLines(netTax, new SalesTaxFormLine("110", "Instalment and other annual filer payments", advance),
                     new SalesTaxFormLine("111", "Rebates", 0m), new SalesTaxFormLine("113 A", "Balance", balance) { Formula = "109 - 110 - 111" });
         }
     }

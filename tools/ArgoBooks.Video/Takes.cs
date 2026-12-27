@@ -5,7 +5,11 @@ using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Reports;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
@@ -86,6 +90,9 @@ internal static class Takes
                     break;
                 case "forecast":
                     await ForecastAsync(window);
+                    break;
+                case "salestaxforms":
+                    await SalesTaxFormScreensAsync(window, options);
                     break;
                 default:
                     throw new ArgumentException($"There is no take called {options.Take}");
@@ -1110,6 +1117,132 @@ internal static class Takes
     }
 
     /// <summary>Opens the sample company from the welcome screen, then dresses it as an ordinary business.</summary>
+    /// <summary>Still pictures of "See the form" for a Canadian, a Quebec, an Australian and a New Zealand business, filled with sample figures, for review.</summary>
+    private static async Task SalesTaxFormScreensAsync(Window window, TakeOptions options)
+    {
+        async Task Shot(string name)
+        {
+            await Task.Delay(1200);
+            window.CaptureRenderedFrame()?.Save(Path.Combine(options.OutFolder, name + ".png"));
+        }
+
+        async Task ScrollFormToEnd()
+        {
+            foreach (var scroller in window.GetVisualDescendants().OfType<ScrollViewer>().Where(v => v.FindAncestorOfType<ArgoBooks.Modals.SalesTaxFormModal>() != null))
+                scroller.Offset = new Vector(0, scroller.Extent.Height);
+            await Task.Delay(300);
+        }
+
+        App.NavigationService!.NavigateTo(PageNames.SalesTax);
+        await Task.Delay(2000);
+        var upgrade = AppHooks.Shell("UpgradeModalViewModel");
+        if (AppHooks.IsOpen(upgrade))
+            ((System.Windows.Input.ICommand)upgrade.GetType().GetProperty("CloseCommand")!.GetValue(upgrade)!).Execute(null);
+
+        await Shot("0 - Sales Tax page, See the form button on each period");
+
+        var form = App.SalesTaxModalsViewModel!.FormModal;
+        var quarter = new SalesTaxPeriods.Period(new DateTime(2026, 7, 1), new DateTime(2026, 9, 30), new DateTime(2026, 10, 31));
+        var inQuarter = new DateTime(2026, 8, 12);
+
+        var (canada, cra) = FormCompany("Canada", "ON", "CAD", "CA", "ca-cra");
+        FormSale(canada, "CA:hst-on", 18450.00m, inQuarter);
+        FormSale(canada, "CA:hst-on", 6200.00m, inQuarter.AddDays(9));
+        var refunded = FormSale(canada, "CA:hst-on", 3975.50m, inQuarter.AddDays(15));
+        FormSale(canada, "CA:exempt", 1200.00m, inQuarter.AddDays(20));
+        FormPurchase(canada, "CA:hst-on", 2340.00m, inQuarter);
+        FormPurchase(canada, "CA:hst-on", 890.25m, inQuarter.AddDays(5));
+        FormPurchase(canada, "CA:hst-on", 4100.00m, inQuarter.AddDays(25));
+        canada.Payments.Add(new Payment
+        {
+            Id = "PAY-1", RevenueId = refunded.Id, InvoiceId = string.Empty, Date = inQuarter.AddDays(30), OriginalCurrency = "CAD",
+            Amount = -565.00m, AmountUSD = -565.00m, RefundTaxAmount = 65.00m, IsRefund = true
+        });
+        form.Open(canada, cra, quarter, "File and pay");
+        await Shot("1 - Canada GST-HST return");
+        await ScrollFormToEnd();
+        await Shot("2 - Canada GST-HST return, bottom");
+        form.Sections[1].Lines[0].ToggleExpandedCommand.Execute(null);
+        form.Sections[1].Lines[3].ToggleExpandedCommand.Execute(null);
+        await Task.Delay(300);
+        window.GetVisualDescendants().OfType<ScrollViewer>().Where(v => v.FindAncestorOfType<ArgoBooks.Modals.SalesTaxFormModal>() != null).ToList()
+            .ForEach(v => v.Offset = new Vector(0, 0));
+        await Shot("3 - Canada GST-HST return, lines opened");
+        form.CloseCommand.Execute(null);
+
+        var (quebec, rq) = FormCompany("Canada", "QC", "CAD", "CA", "ca-rq");
+        FormSale(quebec, "CA:gst-qst", 12000.00m, inQuarter);
+        FormSale(quebec, "CA:gst-qst", 4350.00m, inQuarter.AddDays(18));
+        FormPurchase(quebec, "CA:gst-qst", 1850.00m, inQuarter.AddDays(3));
+        FormPurchase(quebec, "CA:gst-qst", 620.00m, inQuarter.AddDays(22));
+        form.Open(quebec, rq, quarter, "File and pay");
+        await Shot("4 - Quebec GST-HST and QST return");
+        await ScrollFormToEnd();
+        await Shot("5 - Quebec GST-HST and QST return, bottom");
+        form.CloseCommand.Execute(null);
+
+        var (australia, ato) = FormCompany("Australia", "NSW", "AUD", "AU", "au-ato");
+        FormSale(australia, "AU:gst", 9800.00m, inQuarter);
+        FormSale(australia, "AU:gst", 3450.60m, inQuarter.AddDays(12));
+        FormSale(australia, "AU:gst-free", 1200.00m, inQuarter.AddDays(19));
+        FormPurchase(australia, "AU:gst", 2240.55m, inQuarter.AddDays(2));
+        FormPurchase(australia, "AU:gst", 615.80m, inQuarter.AddDays(26));
+        form.Open(australia, ato, quarter, "File and pay");
+        await Shot("6 - Australia BAS");
+        form.CloseCommand.Execute(null);
+
+        var (newZealand, ird) = FormCompany("New Zealand", null, "NZD", "NZ", "nz-ird");
+        FormSale(newZealand, "NZ:gst", 11200.00m, inQuarter);
+        FormSale(newZealand, "NZ:export", 2400.00m, inQuarter.AddDays(14));
+        FormPurchase(newZealand, "NZ:gst", 3150.40m, inQuarter.AddDays(4));
+        FormPurchase(newZealand, "NZ:entertainment-gst", 260.00m, inQuarter.AddDays(11));
+        var twoMonths = new SalesTaxPeriods.Period(new DateTime(2026, 7, 1), new DateTime(2026, 8, 31), new DateTime(2026, 9, 28));
+        form.Open(newZealand, ird, twoMonths, "File and pay");
+        await Shot("7 - New Zealand GST return");
+        await ScrollFormToEnd();
+        await Shot("8 - New Zealand GST return, bottom");
+        form.CloseCommand.Execute(null);
+    }
+
+    private static (CompanyData Data, TaxRegistration Registration) FormCompany(string country, string? province, string currency, string code, string agencyId)
+    {
+        var registration = new TaxRegistration
+        {
+            Id = Guid.NewGuid().ToString("N"), Country = code, AgencyId = agencyId, Frequency = SalesTaxFrequency.Quarterly, IsHome = true
+        };
+        var data = new CompanyData();
+        data.Settings.Company.Name = BusinessName;
+        data.Settings.Company.Country = country;
+        data.Settings.Company.ProvinceState = province;
+        data.Settings.Localization.Currency = currency;
+        data.Settings.Company.SalesTaxRegistrations.Add(registration);
+        return (data, registration);
+    }
+
+    private static Revenue FormSale(CompanyData data, string codeId, decimal amount, DateTime date)
+    {
+        var parts = TaxPartMath.Compute(new TaxCodeCatalog(data, SalesTaxRulesService.Shared).Resolve(codeId, date)!, amount, amountIncludesTax: false);
+        var tax = TaxPartMath.Tax(parts);
+        var sale = new Revenue
+        {
+            Id = "REV-" + (data.Revenues.Count + 1), Date = date, OriginalCurrency = data.Settings.Localization.Currency, Subtotal = amount,
+            Total = amount + tax, TotalUSD = amount + tax, TaxAmount = tax, TaxAmountUSD = tax, TaxCodeId = codeId, TaxParts = parts
+        };
+        data.Revenues.Add(sale);
+        return sale;
+    }
+
+    private static void FormPurchase(CompanyData data, string codeId, decimal amount, DateTime date)
+    {
+        var parts = TaxPartMath.Compute(new TaxCodeCatalog(data, SalesTaxRulesService.Shared).Resolve(codeId, date)!, amount, amountIncludesTax: false);
+        var tax = TaxPartMath.Tax(parts);
+        data.Expenses.Add(new Expense
+        {
+            Id = "EXP-" + (data.Expenses.Count + 1), Date = date, OriginalCurrency = data.Settings.Localization.Currency,
+            Total = amount + tax, TotalUSD = amount + tax, TaxAmount = tax, TaxAmountUSD = tax, TaxCodeId = codeId, TaxParts = parts
+        });
+    }
+
     private static async Task OpenSampleCompanyAsync(Window window)
     {
         var explore = Ui.CentreOf(window, Ui.Text(window, "Explore Sample Company"));
