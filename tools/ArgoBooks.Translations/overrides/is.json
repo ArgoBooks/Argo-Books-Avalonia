@@ -3889,5 +3889,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV eða meira",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Rafbílar fá greitt samkvæmt taxta fyrir 1.201 til 1.500 cm³. Tvinnbíll fer eftir vélarstærð sinni.",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Kemur fram í reit P.6 á skráningarskírteininu. Rafbílar fá 20% meira."
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Kemur fram í reit P.6 á skráningarskírteininu. Rafbílar fá 20% meira.",
+  "Up to 900 cm³": "Allt að 900 cm³",
+  "Over 900 cm³": "Yfir 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Pólland setur engan taxta fyrir rafbíla eða vetnisbíla, svo ferðir þeirra eru greiddar samkvæmt taxtanum sem þú slærð inn við endurgreiðslu. Veldu Rafmagn fyrir hvorn tveggja. Tvinnbíll fer eftir stærð bensínvélarinnar.",
+  "Rate per km for electric cars": "Gjald á km fyrir rafbíla",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Hér er enginn opinber taxti fyrir rafbíla. Sláðu inn gjald á km fyrir rafbíla til að greiða ferðir þeirra."
 }

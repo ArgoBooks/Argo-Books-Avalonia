@@ -3884,5 +3884,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV 이상",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "전기차는 1,201~1,500cc 요율로 지급됩니다. 하이브리드는 엔진 배기량에 따릅니다.",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "등록증 P.6란에 표시되어 있습니다. 전기차는 20% 더 지급됩니다."
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "등록증 P.6란에 표시되어 있습니다. 전기차는 20% 더 지급됩니다.",
+  "Up to 900 cm³": "900cm³ 이하",
+  "Over 900 cm³": "900cm³ 초과",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "폴란드는 전기차와 수소차의 요율을 정하지 않으므로, 이들 차량의 운행은 지급할 때 입력한 요율로 계산됩니다. 둘 다 전기를 선택하세요. 하이브리드는 가솔린 엔진 배기량에 따릅니다.",
+  "Rate per km for electric cars": "전기차의 km당 요율",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "이곳에는 전기차의 공식 요율이 없습니다. 운행 비용을 지급하려면 전기차의 km당 요율을 입력하세요."
 }

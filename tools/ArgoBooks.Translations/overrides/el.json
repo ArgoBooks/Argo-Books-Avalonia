@@ -3885,5 +3885,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV ή περισσότερο",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Τα ηλεκτρικά αυτοκίνητα πληρώνονται με τον συντελεστή για 1.201 έως 1.500 cc. Ένα υβριδικό ακολουθεί τον κυβισμό του κινητήρα του.",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Αναγράφεται στο πεδίο P.6 της άδειας κυκλοφορίας. Τα ηλεκτρικά αυτοκίνητα πληρώνονται 20% περισσότερο."
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Αναγράφεται στο πεδίο P.6 της άδειας κυκλοφορίας. Τα ηλεκτρικά αυτοκίνητα πληρώνονται 20% περισσότερο.",
+  "Up to 900 cm³": "Έως 900 cm³",
+  "Over 900 cm³": "Πάνω από 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Η Πολωνία δεν ορίζει συντελεστή για ηλεκτρικά ή υδρογονοκίνητα αυτοκίνητα, οπότε οι διαδρομές τους πληρώνονται με τον συντελεστή που πληκτρολογείτε κατά την εξόφληση. Επιλέξτε Ηλεκτρικό και για τα δύο. Ένα υβριδικό ακολουθεί τον κυβισμό του βενζινοκινητήρα του.",
+  "Rate per km for electric cars": "Τιμή ανά χλμ για ηλεκτρικά αυτοκίνητα",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Δεν υπάρχει επίσημος συντελεστής για ηλεκτρικά αυτοκίνητα εδώ. Πληκτρολογήστε μια τιμή ανά χλμ για ηλεκτρικά αυτοκίνητα για να πληρώσετε τις διαδρομές τους."
 }

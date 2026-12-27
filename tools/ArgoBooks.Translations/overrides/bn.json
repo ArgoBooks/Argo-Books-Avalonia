@@ -3886,5 +3886,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV বা বেশি",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "বৈদ্যুতিক গাড়িকে 1,201 থেকে 1,500cc হারে অর্থ দেওয়া হয়। হাইব্রিড গাড়ি তার ইঞ্জিনের আকার অনুযায়ী ধরা হয়।",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "নিবন্ধন সনদের P.6 ঘরে দেখানো থাকে। বৈদ্যুতিক গাড়িকে 20% বেশি দেওয়া হয়।"
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "নিবন্ধন সনদের P.6 ঘরে দেখানো থাকে। বৈদ্যুতিক গাড়িকে 20% বেশি দেওয়া হয়।",
+  "Up to 900 cm³": "900 cm³ পর্যন্ত",
+  "Over 900 cm³": "900 cm³-এর বেশি",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "পোল্যান্ড বৈদ্যুতিক বা হাইড্রোজেন গাড়ির জন্য কোনো হার নির্ধারণ করে না, তাই সেগুলোর যাত্রা ফেরত দেওয়ার সময় আপনি যে হার লেখেন তা দিয়ে হিসাব হয়। যেকোনোটির জন্য বৈদ্যুতিক বেছে নিন। হাইব্রিড গাড়ি তার পেট্রোল ইঞ্জিনের আকার অনুযায়ী ধরা হয়।",
+  "Rate per km for electric cars": "বৈদ্যুতিক গাড়ির জন্য প্রতি কিমি হার",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "এখানে বৈদ্যুতিক গাড়ির জন্য কোনো সরকারি হার নেই। সেগুলোর যাত্রার অর্থ দিতে বৈদ্যুতিক গাড়ির জন্য প্রতি কিমি একটি হার লিখুন।"
 }

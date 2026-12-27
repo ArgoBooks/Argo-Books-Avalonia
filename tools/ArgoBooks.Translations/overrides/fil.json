@@ -3887,5 +3887,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV o higit pa",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Ang mga de-kuryenteng sasakyan ay binabayaran sa rate ng 1,201 hanggang 1,500cc. Ang hybrid ay batay sa laki ng makina nito.",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Nakasaad sa kahon P.6 ng sertipiko ng rehistro. Ang mga de-kuryenteng sasakyan ay binabayaran nang 20% higit pa."
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Nakasaad sa kahon P.6 ng sertipiko ng rehistro. Ang mga de-kuryenteng sasakyan ay binabayaran nang 20% higit pa.",
+  "Up to 900 cm³": "Hanggang 900 cm³",
+  "Over 900 cm³": "Higit sa 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Walang itinakdang rate ang Poland para sa mga de-kuryente o hydrogen na sasakyan, kaya ang mga biyahe nila ay gumagamit ng rate na tina-type mo kapag nagbabayad pabalik. Piliin ang De-kuryente para sa alinman. Ang hybrid ay batay sa laki ng makinang gasolina nito.",
+  "Rate per km for electric cars": "Rate kada km para sa mga de-kuryenteng sasakyan",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Walang opisyal na rate para sa mga de-kuryenteng sasakyan dito. Mag-type ng rate kada km para sa mga de-kuryenteng sasakyan para mabayaran ang kanilang mga biyahe."
 }

@@ -3885,5 +3885,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV 及以上",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "電動車按 1,201 至 1,500cc 的費率支付。油電混合車按其引擎排氣量計算。",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "見登記證書 P.6 欄。電動車多付 20%。"
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "見登記證書 P.6 欄。電動車多付 20%。",
+  "Up to 900 cm³": "900 cm³ 及以下",
+  "Over 900 cm³": "900 cm³ 以上",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "波蘭未規定電動車或氫能車的費率，因此這些車的行程按您償還時輸入的費率計算。兩者都請選擇「電動」。油電混合車按其汽油引擎排氣量計算。",
+  "Rate per km for electric cars": "電動車每公里費率",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "這裡沒有電動車的官方費率。請輸入電動車每公里費率以支付其行程。"
 }

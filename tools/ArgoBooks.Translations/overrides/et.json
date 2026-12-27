@@ -3888,5 +3888,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV või rohkem",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Elektriautodele makstakse 1201 kuni 1500 cm³ määra järgi. Hübriidi puhul loeb tema mootori maht.",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Märgitud registreerimistunnistuse lahtris P.6. Elektriautodele makstakse 20% rohkem."
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Märgitud registreerimistunnistuse lahtris P.6. Elektriautodele makstakse 20% rohkem.",
+  "Up to 900 cm³": "Kuni 900 cm³",
+  "Over 900 cm³": "Üle 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Poola ei kehtesta elektri- ega vesinikautodele määra, seega makstakse nende sõitude eest määra järgi, mille sisestad tagasimaksmisel. Vali mõlema puhul Elekter. Hübriidi puhul loeb tema bensiinimootori maht.",
+  "Rate per km for electric cars": "Hind kilomeetri kohta elektriautodele",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Siin ei ole elektriautodele ametlikku määra. Sisesta elektriautodele hind kilomeetri kohta, et nende sõitude eest maksta."
 }

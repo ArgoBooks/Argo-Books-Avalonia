@@ -3885,5 +3885,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV eller mer",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Elbiler får satsen for 1 201 til 1 500 cm³. En hybrid går etter motorstørrelsen sin.",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Står i felt P.6 i vognkortet. Elbiler får 20 % mer."
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Står i felt P.6 i vognkortet. Elbiler får 20 % mer.",
+  "Up to 900 cm³": "Opptil 900 cm³",
+  "Over 900 cm³": "Over 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Polen fastsetter ingen sats for el- eller hydrogenbiler, så turene deres bruker satsen du skriver inn når du betaler tilbake. Velg Elektrisk for begge. En hybrid går etter størrelsen på bensinmotoren sin.",
+  "Rate per km for electric cars": "Sats per km for elbiler",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Det finnes ingen offisiell sats for elbiler her. Skriv inn en sats per km for elbiler for å betale turene deres."
 }

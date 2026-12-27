@@ -4467,5 +4467,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV veya daha fazla",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Elektrikli araçlara 1.201 ile 1.500 cc arası oran ödenir. Hibrit araç kendi motor hacmine göre değerlendirilir.",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Tescil belgesinin P.6 kutusunda yer alır. Elektrikli araçlara %20 daha fazla ödenir."
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Tescil belgesinin P.6 kutusunda yer alır. Elektrikli araçlara %20 daha fazla ödenir.",
+  "Up to 900 cm³": "900 cm³'e kadar",
+  "Over 900 cm³": "900 cm³ üzeri",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Polonya elektrikli veya hidrojenli araçlar için oran belirlemez, bu yüzden bu araçların yolculukları geri öderken yazdığınız oranla ödenir. İkisi için de Elektrikli'yi seçin. Hibrit araç benzinli motorunun hacmine göre değerlendirilir.",
+  "Rate per km for electric cars": "Elektrikli araçlar için km başına ücret",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Burada elektrikli araçlar için resmi bir oran yok. Yolculuklarını ödemek için elektrikli araçlar için km başına bir ücret yazın."
 }

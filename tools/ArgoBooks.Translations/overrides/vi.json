@@ -4458,5 +4458,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV trở lên",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Xe điện được trả theo mức của 1.201 đến 1.500cc. Xe hybrid tính theo dung tích động cơ của nó.",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Ghi ở ô P.6 của giấy chứng nhận đăng ký. Xe điện được trả thêm 20%."
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Ghi ở ô P.6 của giấy chứng nhận đăng ký. Xe điện được trả thêm 20%.",
+  "Up to 900 cm³": "Đến 900 cm³",
+  "Over 900 cm³": "Trên 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Ba Lan không quy định mức cho xe điện hoặc xe hydro, nên các chuyến đi của chúng dùng mức bạn nhập khi trả lại. Chọn Điện cho cả hai loại. Xe hybrid tính theo dung tích động cơ xăng của nó.",
+  "Rate per km for electric cars": "Đơn giá mỗi km cho xe điện",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Ở đây không có mức chính thức cho xe điện. Nhập đơn giá mỗi km cho xe điện để trả cho các chuyến đi của chúng."
 }

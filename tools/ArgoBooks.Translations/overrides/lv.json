@@ -3886,5 +3886,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV vai vairāk",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Elektroauto maksā pēc likmes 1201 līdz 1500 cm³. Hibrīdam likmi nosaka tā motora tilpums.",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Norādīts reģistrācijas apliecības P.6 ailē. Elektroauto maksā par 20 % vairāk."
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Norādīts reģistrācijas apliecības P.6 ailē. Elektroauto maksā par 20 % vairāk.",
+  "Up to 900 cm³": "Līdz 900 cm³",
+  "Over 900 cm³": "Virs 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Polija nenosaka likmi elektroauto vai ūdeņraža auto, tāpēc to braucieniem izmanto likmi, ko ievadāt, atmaksājot. Abiem izvēlieties Elektrisks. Hibrīdam likmi nosaka tā benzīna motora tilpums.",
+  "Rate per km for electric cars": "Likme par km elektroauto",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Šeit nav oficiālas likmes elektroauto. Ievadiet likmi par km elektroauto, lai apmaksātu to braucienus."
 }

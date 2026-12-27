@@ -3881,5 +3881,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV ar daugiau",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Elektromobiliams mokama pagal 1 201–1 500 cm³ tarifą. Hibridui taikomas jo variklio tūris.",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Nurodyta registracijos liudijimo laukelyje P.6. Elektromobiliams mokama 20 % daugiau."
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Nurodyta registracijos liudijimo laukelyje P.6. Elektromobiliams mokama 20 % daugiau.",
+  "Up to 900 cm³": "Iki 900 cm³",
+  "Over 900 cm³": "Daugiau nei 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Lenkija nenustato tarifo elektromobiliams ar vandeniliniams automobiliams, todėl jų kelionės apmokamos pagal tarifą, kurį įvedate atsiskaitydami. Abiem atvejais pasirinkite Elektra. Hibridui taikomas jo benzininio variklio tūris.",
+  "Rate per km for electric cars": "Tarifas už km elektromobiliams",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Čia nėra oficialaus tarifo elektromobiliams. Įveskite tarifą už km elektromobiliams, kad galėtumėte apmokėti jų keliones."
 }

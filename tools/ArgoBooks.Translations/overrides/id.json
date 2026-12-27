@@ -3887,5 +3887,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV atau lebih",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Mobil listrik dibayar dengan tarif 1.201 hingga 1.500cc. Mobil hibrida mengikuti kapasitas mesinnya.",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Tertera di kotak P.6 sertifikat registrasi. Mobil listrik dibayar 20% lebih banyak."
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Tertera di kotak P.6 sertifikat registrasi. Mobil listrik dibayar 20% lebih banyak.",
+  "Up to 900 cm³": "Hingga 900 cm³",
+  "Over 900 cm³": "Lebih dari 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Polandia tidak menetapkan tarif untuk mobil listrik atau hidrogen, jadi perjalanannya memakai tarif yang Anda ketik saat membayar penggantian. Pilih Listrik untuk keduanya. Mobil hibrida mengikuti kapasitas mesin bensinnya.",
+  "Rate per km for electric cars": "Tarif per km untuk mobil listrik",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Tidak ada tarif resmi untuk mobil listrik di sini. Ketik tarif per km untuk mobil listrik agar perjalanannya bisa dibayar."
 }

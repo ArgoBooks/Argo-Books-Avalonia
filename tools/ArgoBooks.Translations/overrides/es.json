@@ -3891,5 +3891,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV o más",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Los coches eléctricos se pagan a la tarifa de 1.201 a 1.500 cm³. Un híbrido se rige por su cilindrada.",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Figura en la casilla P.6 del certificado de matriculación. Los coches eléctricos cobran un 20 % más."
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Figura en la casilla P.6 del certificado de matriculación. Los coches eléctricos cobran un 20 % más.",
+  "Up to 900 cm³": "Hasta 900 cm³",
+  "Over 900 cm³": "Más de 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Polonia no fija ninguna tarifa para los coches eléctricos o de hidrógeno, así que sus trayectos se pagan a la tarifa que escribas al reembolsar. Elige Eléctrico para cualquiera de los dos. Un híbrido se rige por la cilindrada de su motor de gasolina.",
+  "Rate per km for electric cars": "Tarifa por km para coches eléctricos",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Aquí no hay tarifa oficial para los coches eléctricos. Escribe una tarifa por km para coches eléctricos para pagar sus trayectos."
 }

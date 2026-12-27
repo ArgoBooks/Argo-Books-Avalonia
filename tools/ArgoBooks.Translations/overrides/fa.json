@@ -3885,5 +3885,10 @@
   "{0} CV": "{0} CV",
   "7 CV or more": "7 CV یا بیشتر",
   "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "به خودروهای برقی با نرخ 1,201 تا 1,500 سی‌سی پرداخت می‌شود. خودروی هیبریدی بر اساس حجم موتورش حساب می‌شود.",
-  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "در خانه P.6 گواهی ثبت درج شده است. به خودروهای برقی 20٪ بیشتر پرداخت می‌شود."
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "در خانه P.6 گواهی ثبت درج شده است. به خودروهای برقی 20٪ بیشتر پرداخت می‌شود.",
+  "Up to 900 cm³": "تا 900 سانتی‌متر مکعب",
+  "Over 900 cm³": "بیش از 900 سانتی‌متر مکعب",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "لهستان برای خودروهای برقی یا هیدروژنی نرخی تعیین نمی‌کند، بنابراین سفرهای آن‌ها با نرخی که هنگام بازپرداخت وارد می‌کنید حساب می‌شود. برای هر دو «برقی» را انتخاب کنید. خودروی هیبریدی بر اساس حجم موتور بنزینی‌اش حساب می‌شود.",
+  "Rate per km for electric cars": "نرخ به ازای هر کیلومتر برای خودروهای برقی",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "در اینجا نرخ رسمی برای خودروهای برقی وجود ندارد. برای پرداخت سفرهای خودروهای برقی، نرخی به ازای هر کیلومتر وارد کنید."
 }
