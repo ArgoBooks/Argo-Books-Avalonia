@@ -3862,5 +3862,11 @@
   "Your API keys start working again when you upgrade.": "Iċ-ċwievet API tiegħek jerġgħu jaħdmu meta taġġorna l-pjan.",
   "Until you upgrade, sign in with your password.": "Sakemm taġġorna l-pjan, idħol bil-password tiegħek.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Weħilt? Ibgħatilna l-esportazzjonijiet tiegħek minn QuickBooks bl-email u aħna nittrasferixxu l-kotba tiegħek għalik, b'xejn.",
-  "Email us": "Ibgħatilna email"
+  "Email us": "Ibgħatilna email",
+  "Saved the slip and the summary.": "Is-slip u s-sommarju ġew issejvjati.",
+  "Saved {0} slips and the summary.": "{0} slips u s-sommarju ġew issejvjati.",
+  "Saved the slip. Upload it through CRA's Internet File Transfer. Send it on its own: CRA rejects a return that mixes amended and original slips.": "Is-slip ġie ssejvjat. Tellgħu permezz tal-Internet File Transfer tas-CRA. Ibagħtu waħdu: is-CRA tirrifjuta denunzja li tħallat slips emendati u oriġinali.",
+  "Saved {0} slips. Upload them through CRA's Internet File Transfer. Send them on their own: CRA rejects a return that mixes amended and original slips.": "{0} slips ġew issejvjati. Tellagħhom permezz tal-Internet File Transfer tas-CRA. Ibagħathom waħedhom: is-CRA tirrifjuta denunzja li tħallat slips emendati u oriġinali.",
+  "Saved the RL-1 slip and the summary.": "Is-slip RL-1 u s-sommarju ġew issejvjati.",
+  "Saved {0} RL-1 slips and the summary.": "{0} slips RL-1 u s-sommarju ġew issejvjati."
 }
