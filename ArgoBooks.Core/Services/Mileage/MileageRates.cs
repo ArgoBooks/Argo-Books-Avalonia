@@ -27,4 +27,10 @@ public static class MileageRates
 
     /// <summary>The rates the country's tax authority publishes, or null when Argo Books has none and the company types its own.</summary>
     public static CountryMileageRates? CountryRates(string? country) => Rates.Current?.CountryRates(country);
+
+    /// <summary>The rates by car size and yearly distance, as Ireland and France publish, or null when the country has none.</summary>
+    public static BandedMileageRates? BandedRates(string? country) => Rates.Current?.BandedRates(country);
+
+    /// <summary>Whether the country's tax authority publishes a rate Argo Books has, so the company doesn't type its own.</summary>
+    public static bool HasPublishedRate(string? country) => CountryRates(country) != null || BandedRates(country) != null;
 }

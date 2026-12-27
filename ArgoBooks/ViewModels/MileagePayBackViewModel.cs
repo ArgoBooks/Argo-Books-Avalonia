@@ -69,7 +69,7 @@ public partial class MileagePayBackViewModel : ViewModelBase
         var country = Data?.Settings.Company.Country;
 
         _loading = true;
-        ShowRate = !CraFormat.IsCanada(country) && !CraFormat.IsUnitedStates(country) && MileageRates.CountryRates(country) == null;
+        ShowRate = !CraFormat.IsCanada(country) && !CraFormat.IsUnitedStates(country) && !MileageRates.HasPublishedRate(country);
         Rate = Data?.Settings.MileageRate;
         SelectedPerson = null;
         PaymentDate = new DateTimeOffset(DateTime.Today);

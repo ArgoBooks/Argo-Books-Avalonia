@@ -14,6 +14,9 @@ public static class MileageRateValidator
     // Other countries' rates are in their own currencies, so the cap allows for a krone or a koruna as well as a pound.
     private const decimal MaxCountryRate = 100m;
 
+    private const decimal MaxFixedAmount = 1_000_000m;
+    private const decimal MaxElectricMultiplier = 2m;
+
     private static readonly string[] Fuels = Enum.GetNames<Models.Mileage.CarFuel>();
 
     /// <summary>Everything wrong with the file, or an empty list when it is fit to use.</summary>
@@ -69,21 +72,109 @@ public static class MileageRateValidator
         var countries = file.Countries ?? [];
         foreach (var country in countries)
             CheckCountry(country, problems);
-        foreach (var repeated in countries.GroupBy(c => c.Country).Where(g => g.Count() > 1))
+        var banded = file.BandedCountries ?? [];
+        foreach (var country in banded)
+            CheckBandedCountry(country, problems);
+        foreach (var repeated in countries.Select(c => c.Country).Concat(banded.Select(c => c.Country)).GroupBy(c => c).Where(g => g.Count() > 1))
             problems.Add($"{repeated.Key} has more than one list of rates.");
 
         return problems;
     }
 
-    private static void CheckCountry(CountryMileageRates country, List<string> problems)
+    private static void CheckCommon(PublishedMileageRates country, List<string> problems)
     {
         var code = country.Country ?? string.Empty;
         if (Countries.Find(code)?.Code != code)
             problems.Add($"\"{code}\" is not a two-letter country code.");
-        if (country.Unit is not (CountryMileageRates.Kilometres or CountryMileageRates.Miles))
+        if (country.Unit is not (PublishedMileageRates.Kilometres or PublishedMileageRates.Miles))
             problems.Add($"{code} has a unit that is neither km nor miles.");
         if (country.YearStartParts() == null)
             problems.Add($"{code} has a tax year start that is not a day of the year (MM-dd).");
+    }
+
+    private static void CheckBandedCountry(BandedMileageRates country, List<string> problems)
+    {
+        CheckCommon(country, problems);
+        var code = country.Country ?? string.Empty;
+
+        var sizes = BandedMileageRates.SizesFor(country.SizeBy ?? string.Empty);
+        if (sizes.Count == 0)
+            problems.Add($"{code} measures car size by something other than engineSize or fiscalHorsepower.");
+        if (country.Method is not (BandedMileageRates.Marginal or BandedMileageRates.YearTotal))
+            problems.Add($"{code} has a method that is neither marginal nor yearTotal.");
+
+        bool IsSize(string? size) => BandedMileageRates.ParseSize(size) is { } parsed && sizes.Contains(parsed);
+        if (!IsSize(country.DefaultSize))
+            problems.Add($"{code} has a default size that is not one of its sizes.");
+        if (country.ElectricSize != null && !IsSize(country.ElectricSize))
+            problems.Add($"{code} has an electric size that is not one of its sizes.");
+        if (country.ElectricMultiplier is { } multiplier && (multiplier <= 0 || multiplier > MaxElectricMultiplier))
+            problems.Add($"{code} has an electric multiplier that is not above 0 and at most 2.");
+
+        var periods = country.Periods ?? [];
+        if (periods.Count == 0)
+            problems.Add($"{code} has no rates.");
+
+        foreach (var period in periods)
+        {
+            var name = $"The {code} rates starting {period.From:yyyy-MM-dd}";
+            if (period.To < period.From)
+                problems.Add($"{name} end before they start.");
+
+            var entries = period.Sizes ?? [];
+            foreach (var entry in entries.Where(e => e.Size != null && !IsSize(e.Size)))
+                problems.Add($"{name} have bands for \"{entry.Size}\", which is not one of {code}'s sizes.");
+            if (entries.GroupBy(e => BandedMileageRates.ParseSize(e.Size)).Any(g => g.Count() > 1))
+                problems.Add($"{name} have more than one list of bands for a size.");
+            // A car of any size must find bands, or its trips would have no rate.
+            if (entries.All(e => e.Size != null) && sizes.Any(size => entries.All(e => BandedMileageRates.ParseSize(e.Size) != size)))
+                problems.Add($"{name} have no bands for some sizes.");
+
+            foreach (var entry in entries)
+                CheckBands(entry.Bands ?? [], country.Method, $"{name} for {entry.Size ?? "every car"}", problems);
+        }
+
+        if (Overlaps(periods.Select(p => (p.From, p.To)).ToList()))
+            problems.Add($"{code} has rates with dates that overlap.");
+    }
+
+    private static void CheckBands(List<DistanceBand> bands, string? method, string name, List<string> problems)
+    {
+        if (bands.Count == 0)
+        {
+            problems.Add($"{name} have no bands.");
+            return;
+        }
+
+        // The last band has no end, so every distance in a year falls in one band.
+        for (var i = 0; i < bands.Count; i++)
+        {
+            var band = bands[i];
+            var last = i == bands.Count - 1;
+            if (last && band.UpTo != null)
+                problems.Add($"{name} end at a distance instead of running on.");
+            if (!last && band.UpTo is not > 0)
+                problems.Add($"{name} have a band before the last whose end is missing or not above 0.");
+            if (!last && band.UpTo > MaxTierLimit)
+                problems.Add($"{name} have a band ending above 100,000.");
+            if (i > 0 && band.UpTo != null && bands[i - 1].UpTo is { } previous && band.UpTo <= previous)
+                problems.Add($"{name} have bands that do not end further on each time.");
+            if (band.Rate < 0 || band.Rate > MaxCountryRate)
+                problems.Add($"{name} have a rate that is negative or above 100.");
+            if (band.Fixed != null && method != BandedMileageRates.YearTotal)
+                problems.Add($"{name} have a fixed amount, which only the yearTotal method uses.");
+            if (band.Fixed is < 0 or > MaxFixedAmount)
+                problems.Add($"{name} have a fixed amount that is negative or above 1,000,000.");
+        }
+
+        if (bands[0].Rate <= 0)
+            problems.Add($"{name} have a first rate that is not above 0.");
+    }
+
+    private static void CheckCountry(CountryMileageRates country, List<string> problems)
+    {
+        CheckCommon(country, problems);
+        var code = country.Country ?? string.Empty;
 
         var periods = country.Periods ?? [];
         if (periods.Count == 0)

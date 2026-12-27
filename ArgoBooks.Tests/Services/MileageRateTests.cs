@@ -38,11 +38,14 @@ public class MileageRateTests : IDisposable
             { "from": "2026-07-01", "to": "2026-12-31", "rate": {{usRate}} }
           ],
           "countries": {{BuiltInCountries}},
+          "bandedCountries": {{BuiltInBanded}},
           "sources": []
         }
         """;
 
     private static readonly string BuiltInCountries = System.Text.Json.JsonSerializer.Serialize(MileageRateService.BuiltIn()!.Countries);
+
+    private static readonly string BuiltInBanded = System.Text.Json.JsonSerializer.Serialize(MileageRateService.BuiltIn()!.BandedCountries);
 
     #region The built-in file
 
@@ -379,6 +382,144 @@ public class MileageRateTests : IDisposable
     {
         var rates = Rates();
         var json = FileJson(rates.Current!.Revision + 1).Replace(BuiltInCountries, "[]");
+        Assert.NotNull(MileageRateService.ParseValid(json));
+
+        Assert.False(await Updater(rates, HttpStatusCode.OK, json).TryUpdateAsync());
+    }
+
+    #endregion
+
+    #region Banded countries
+
+    [Fact]
+    public void BuiltIn_HasIrelandAndFranceAsBandedCountries()
+    {
+        var file = MileageRateService.BuiltIn()!;
+
+        var ireland = file.BandedRates("Ireland")!;
+        Assert.Equal(CarSize.Engine1201To1500, ireland.SizeOf(null));
+        Assert.False(ireland.TierPerCar);
+        Assert.True(ireland.DependsOnFuel);
+
+        var france = file.BandedRates("FR")!;
+        Assert.Equal(CarSize.Cv5, france.SizeOf(null));
+        Assert.Equal(CarSize.Cv5, france.SizeOf(CarSize.EngineUpTo1200));
+        Assert.True(france.TierPerCar);
+
+        Assert.Null(file.CountryRates("Ireland"));
+        Assert.Null(file.BandedRates("Germany"));
+    }
+
+    [Fact]
+    public void Banded_MarginalAndYearTotalAmounts()
+    {
+        var file = MileageRateService.BuiltIn()!;
+        var day = new DateTime(2026, 6, 1);
+        var ireland = file.BandedRates("IE")!;
+        var france = file.BandedRates("FR")!;
+
+        Assert.Equal(500m * 0.4180m + 500m * 0.7264m, ireland.Amount(day, CarSize.EngineUpTo1200, null, 1000m, 1000m));
+        Assert.Equal(1000m * 0.2587m, ireland.Amount(day, CarSize.Engine1501AndOver, null, 30000m, 1000m));
+        Assert.Equal(100m * 0.4340m, ireland.Amount(day, CarSize.Engine1501AndOver, CarFuel.Electric, 0m, 100m));
+
+        Assert.Equal(3000m * 0.529m, france.Amount(day, CarSize.Cv3OrLess, null, 0m, 3000m));
+        Assert.Equal(30000m * 0.470m - (20000m * 0.394m + 1515m), france.Amount(day, CarSize.Cv7OrMore, null, 20000m, 10000m));
+        Assert.Equal(3000m * 0.636m * 1.2m, france.Amount(day, null, CarFuel.Electric, 0m, 3000m));
+        Assert.Equal(3000m * 0.636m, france.Amount(day, null, CarFuel.Hybrid, 0m, 3000m));
+        Assert.Null(france.Amount(new DateTime(2021, 12, 31), null, null, 0m, 100m));
+    }
+
+    private static MileageRateFile WithBanded(BandedMileageRates country)
+    {
+        var file = RatesOf();
+        file.BandedCountries = [country];
+        return file;
+    }
+
+    private static BandedMileageRates Banded(string method = BandedMileageRates.Marginal, params DistanceBand[] bands) => new()
+    {
+        Country = "IE", SizeBy = BandedMileageRates.EngineSize, Method = method, DefaultSize = "engine1201To1500",
+        Periods = [new BandedMileagePeriod { From = new DateTime(2026, 1, 1), To = new DateTime(2026, 12, 31), Sizes = [new SizeBands { Bands = bands.ToList() }] }]
+    };
+
+    private static DistanceBand Band(decimal? upTo, decimal rate, decimal? fixedAmount = null) => new() { UpTo = upTo, Rate = rate, Fixed = fixedAmount };
+
+    [Fact]
+    public void Validator_AcceptsGoodBands()
+    {
+        Assert.Empty(MileageRateValidator.Validate(WithBanded(Banded(bands: [Band(1500, 0.43m), Band(null, 0.79m)]))));
+        Assert.Empty(MileageRateValidator.Validate(WithBanded(Banded(BandedMileageRates.YearTotal, Band(5000, 0.6m), Band(null, 0.3m, 1000m)))));
+    }
+
+    [Fact]
+    public void Validator_RejectsBadBands()
+    {
+        Assert.Contains("The IE rates starting 2026-01-01 for every car end at a distance instead of running on.",
+            MileageRateValidator.Validate(WithBanded(Banded(bands: [Band(1500, 0.43m)]))));
+        Assert.Contains("The IE rates starting 2026-01-01 for every car have bands that do not end further on each time.",
+            MileageRateValidator.Validate(WithBanded(Banded(bands: [Band(5000, 0.43m), Band(1500, 0.5m), Band(null, 0.2m)]))));
+        Assert.Contains("The IE rates starting 2026-01-01 for every car have a fixed amount, which only the yearTotal method uses.",
+            MileageRateValidator.Validate(WithBanded(Banded(bands: [Band(1500, 0.43m), Band(null, 0.2m, 100m)]))));
+        Assert.Contains("The IE rates starting 2026-01-01 for every car have a rate that is negative or above 100.",
+            MileageRateValidator.Validate(WithBanded(Banded(bands: [Band(1500, 0.43m), Band(null, 430m)]))));
+        Assert.Contains("The IE rates starting 2026-01-01 for every car have no bands.",
+            MileageRateValidator.Validate(WithBanded(Banded())));
+
+        var unknown = Banded(bands: [Band(null, 0.4m)]);
+        unknown.DefaultSize = "cv5";
+        unknown.Periods[0].Sizes = [new SizeBands { Size = "engineUpTo1200", Bands = [Band(null, 0.4m)] }, new SizeBands { Size = "cv4", Bands = [Band(null, 0.4m)] }];
+        var problems = MileageRateValidator.Validate(WithBanded(unknown));
+        Assert.Contains("IE has a default size that is not one of its sizes.", problems);
+        Assert.Contains("The IE rates starting 2026-01-01 have bands for \"cv4\", which is not one of IE's sizes.", problems);
+        Assert.Contains("The IE rates starting 2026-01-01 have no bands for some sizes.", problems);
+
+        var odd = Banded(bands: [Band(null, 0.4m)]);
+        odd.Method = "flat";
+        odd.SizeBy = "weight";
+        problems = MileageRateValidator.Validate(WithBanded(odd));
+        Assert.Contains("IE has a method that is neither marginal nor yearTotal.", problems);
+        Assert.Contains("IE measures car size by something other than engineSize or fiscalHorsepower.", problems);
+
+        var twice = WithBanded(Banded(bands: [Band(null, 0.4m)]));
+        twice.Countries = [Country("IE", periods: Period("2026-01-01", "2026-12-31"))];
+        Assert.Contains("IE has more than one list of rates.", MileageRateValidator.Validate(twice));
+    }
+
+    private sealed class OlderRateFile
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("revision")]
+        public int Revision { get; set; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("canada")]
+        public List<CanadaMileageRate> Canada { get; set; } = [];
+
+        [System.Text.Json.Serialization.JsonPropertyName("unitedStates")]
+        public List<UsMileageRate> UnitedStates { get; set; } = [];
+
+        [System.Text.Json.Serialization.JsonPropertyName("countries")]
+        public List<CountryMileageRates> Countries { get; set; } = [];
+    }
+
+    [Fact]
+    public void AnOlderReader_IgnoresTheBandedCountries_AndStillAcceptsTheFile()
+    {
+        using var stream = typeof(MileageRateService).Assembly.GetManifestResourceStream("ArgoBooks.Core.Resources.Mileage.mileage.json")!;
+        var json = new StreamReader(stream).ReadToEnd();
+
+        var older = System.Text.Json.JsonSerializer.Deserialize<OlderRateFile>(json)!;
+        var asOlderAppSeesIt = new MileageRateFile
+            { Revision = older.Revision, Canada = older.Canada, UnitedStates = older.UnitedStates, Countries = older.Countries };
+
+        Assert.Equal(MileageRateService.BuiltIn()!.Countries.Select(c => c.Country), older.Countries.Select(c => c.Country));
+        Assert.DoesNotContain(older.Countries, c => c.Country is "IE" or "FR");
+        Assert.Empty(MileageRateValidator.Validate(asOlderAppSeesIt));
+    }
+
+    [Fact]
+    public async Task Download_ThatDropsABandedCountry_IsIgnored()
+    {
+        var rates = Rates();
+        var json = FileJson(rates.Current!.Revision + 1).Replace(BuiltInBanded, "[]");
         Assert.NotNull(MileageRateService.ParseValid(json));
 
         Assert.False(await Updater(rates, HttpStatusCode.OK, json).TryUpdateAsync());
