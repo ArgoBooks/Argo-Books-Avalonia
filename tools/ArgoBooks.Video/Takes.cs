@@ -2,6 +2,8 @@ using System.Reflection;
 using System.Text.Json.Nodes;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.BankMatching;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Services;
 using ArgoBooks.ViewModels;
@@ -78,6 +80,9 @@ internal static class Takes
                     break;
                 case "salestax":
                     await SalesTaxAsync(window, options);
+                    break;
+                case "yearend":
+                    await YearEndAsync(window, options);
                     break;
                 case "forecast":
                     await ForecastAsync(window);
@@ -905,6 +910,193 @@ internal static class Takes
         }
         rec.Mark("end");
         await rec.FinishAsync();
+    }
+
+    /// <summary>
+    /// A cafe's payroll year end: the Pay runs page with a year of pay runs for its one employee, Year end, the payroll
+    /// account number typed in, the employee's T4 figures, then the slips and the XML for CRA saved.
+    /// </summary>
+    private static async Task YearEndAsync(Window window, TakeOptions options)
+    {
+        var data = App.CompanyManager!.CompanyData!;
+        var company = data.Settings.Company;
+        company.Name = "Birchwood Coffee";
+        company.Address = "88 Maple Avenue";
+        company.City = "Guelph";
+        company.ProvinceState = "ON";
+        company.PostalCode = "N1H 3K2";
+        company.Country = "Canada";
+        company.Phone = "519 555 0142";
+        company.Email = "jordan@example.com";
+        company.PayrollAccountNumber = "";
+        company.PayrollContactName = "Jordan Lee";
+        company.PayrollContactPhone = "519 555 0142";
+        company.PayrollContactEmail = "jordan@example.com";
+        AppHooks.PresentAsBusiness(company.Name);
+
+        // The sample company's own staff and pay runs make way for one employee, so the slip is easy to follow.
+        data.PayRuns.Clear();
+        data.Employees.Clear();
+
+        // A made-up employee, with the sample social insurance number CRA's own examples use.
+        var employee = new Employee
+        {
+            Id = new ArgoBooks.Core.Data.IdGenerator(data).NextEmployeeId(),
+            Name = "Maya Torres",
+            Sin = "046454286",
+            Address = new Address { Street = "17 Elm Street", City = "Guelph", State = "ON", ZipCode = "N1E 2T5", Country = "Canada" },
+            Province = "ON",
+            PayType = PayType.Salary,
+            PayRate = 41600m,
+            PayFrequency = PayFrequency.Biweekly,
+            StartDate = new DateTime(2025, 3, 3),
+        };
+        data.Employees.Add(employee);
+
+        // Every second Friday of 2026, from January 2 to December 18: 26 pay days.
+        var payroll = new PayrollService();
+        for (var payDate = new DateTime(2026, 1, 2); payDate.Year == 2026; payDate = payDate.AddDays(14))
+        {
+            var run = payroll.CreateDraft(data, payDate, payDate.AddDays(-19), payDate.AddDays(-6))
+                      ?? throw new InvalidOperationException($"No CRA rates cover {payDate:yyyy-MM-dd}");
+            data.PayRuns.Add(run);
+            payroll.ApproveAndRecord(data, run);
+        }
+        var shell = typeof(App).GetField("_appShellViewModel", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+        shell.GetType().GetMethod("SetPlanStatus", [typeof(bool)])!.Invoke(shell, [true]);
+        shell.GetType().GetMethod("ApplyFeatureVisibility")!.Invoke(shell, [data.Settings]);
+
+        var slips = Path.Combine(options.OutFolder, "slips");
+        if (Directory.Exists(slips))
+            Directory.Delete(slips, true);
+        Directory.CreateDirectory(slips);
+        AppHooks.AnswerFilePickers(window, Path.Combine(options.OutFolder, "T4-2026.xml"), folder: slips);
+
+        App.NavigationService!.NavigateTo("PayRuns");
+        await Task.Delay(2500);
+        // The sample company's lapsed trial opens the upgrade window behind the page, where it would take the first click.
+        var upgrade = AppHooks.Shell("UpgradeModalViewModel");
+        if (AppHooks.IsOpen(upgrade))
+            ((System.Windows.Input.ICommand)upgrade.GetType().GetProperty("CloseCommand")!.GetValue(upgrade)!).Execute(null);
+        await Task.Delay(800);
+        AppHooks.HideSampleNotices(window);
+        Ui.Dump(window, "pay runs");
+
+        var rec = new Recorder(window, Path.Combine(options.OutFolder, "yearend.mkv"), new Point(1100, 300));
+        await rec.WarmUpAsync(3);
+        rec.Mark("payruns");
+        await rec.HoldAsync(1.0);
+        await rec.MoveToAsync(new Point(760, 430), 1.6);
+        await rec.HoldAsync(1.5);
+        await rec.MoveToAsync(new Point(1000, 560), 1.8);
+        await rec.HoldAsync(1.0);
+
+        var yearEnd = App.YearEndModalViewModel!;
+        await rec.MoveToAsync(Ui.CentreOf(window, Ui.Text(window, "Year end")), 1.0);
+        await rec.HoldAsync(0.2);
+        rec.Mark("click_yearend");
+        await rec.ClickAsync();
+        await rec.WaitForAsync(() => yearEnd.IsOpen && Ui.Shows(window, "Filing details"), 10, "the Year end window");
+        rec.Mark("yearend");
+        await rec.HoldAsync(1.5);
+        Ui.Dump(window, "year end");
+
+        var account = window.GetVisualDescendants().OfType<TextBox>().First(b => b.Watermark as string == "000000000RP0000" && b.IsEffectivelyVisible);
+        await rec.MoveToAsync(Ui.LeftOf(window, account, 0.2), 1.0);
+        await rec.HoldAsync(0.2);
+        rec.Mark("click_account");
+        await rec.ClickAsync();
+        await rec.HoldAsync(0.3);
+        rec.Mark("typing");
+        await rec.TypeAsync("123456789RP0001");
+        rec.Mark("typed");
+        await rec.HoldAsync(1.0);
+        var contact = window.GetVisualDescendants().OfType<TextBox>().First(b => b.Text == "Jordan Lee" && b.IsEffectivelyVisible);
+        await rec.MoveToAsync(Ui.CentreOf(window, contact) + new Point(-60, 30), 1.0);
+        rec.Mark("contact");
+        await rec.HoldAsync(2.0);
+
+        // The employee's figures sit under the filing details, so the window is scrolled down to them.
+        var name = Ui.Text(window, "Maya Torres");
+        await rec.MoveToAsync(new Point(800, 600), 0.8);
+        rec.Mark("scroll");
+        for (var i = 0; i < 80 && Ui.CentreOf(window, name).Y > 380; i++)
+        {
+            window.MouseWheel(rec.Cursor, new Vector(0, -1));
+            await rec.HoldAsync(0.06);
+        }
+        await rec.HoldAsync(0.6);
+        rec.Mark("rows");
+        Ui.Dump(window, "year end rows");
+        var row = yearEnd.Rows.First();
+        var places = new JsonObject();
+        foreach (var (mark, text) in new[] { ("look_name", row.Name), ("look_income", row.Income), ("look_cpp", row.Cpp), ("look_ei", row.Ei), ("look_tax", row.Tax) })
+        {
+            var block = window.GetVisualDescendants().OfType<TextBlock>()
+                .First(t => Ui.TextOf(t) == text && t.IsEffectivelyVisible && Math.Abs(Ui.CentreOf(window, t).Y - Ui.CentreOf(window, name).Y) < 16);
+            await rec.MoveToAsync(Ui.CentreOf(window, block) + new Point(0, 26), 0.8);
+            rec.Mark(mark);
+            await rec.HoldAsync(1.6);
+            var at = Ui.CentreOf(window, block) * Recorder.Scale;
+            places[mark] = new JsonArray(Math.Round(at.X), Math.Round(at.Y));
+        }
+        await rec.MoveToAsync(Ui.CentreOf(window, Ui.Text(window, "Total that should have been remitted")) + new Point(0, 30), 1.0);
+        rec.Mark("look_remitted");
+        await rec.HoldAsync(2.5);
+
+        // The status line under the totals is below the fold until the window is scrolled to its end.
+        async Task ScrollToEndAsync()
+        {
+            for (var i = 0; i < 12; i++)
+            {
+                window.MouseWheel(new Point(800, 600), new Vector(0, -1));
+                await rec.HoldAsync(0.04);
+            }
+        }
+
+        var download = window.GetVisualDescendants().OfType<Button>().First(b => b.Command == yearEnd.DownloadSlipsCommand && b.IsEffectivelyVisible);
+        await rec.MoveToAsync(Ui.CentreOf(window, download), 1.0);
+        await rec.HoldAsync(0.2);
+        rec.Mark("click_slips");
+        await rec.ClickAsync();
+        await rec.WaitForAsync(() => yearEnd.StatusMessage.StartsWith("Saved", StringComparison.Ordinal), 15, "the slips");
+        await rec.HoldAsync(0.3);
+        await ScrollToEndAsync();
+        rec.Mark("slips_saved");
+        await rec.HoldAsync(2.5);
+        Ui.Dump(window, "slips saved");
+
+        var export = window.GetVisualDescendants().OfType<Button>().First(b => b.Command == yearEnd.ExportXmlCommand && b.IsEffectivelyVisible);
+        await rec.MoveToAsync(Ui.CentreOf(window, export), 0.9);
+        await rec.HoldAsync(0.2);
+        rec.Mark("click_export");
+        await rec.ClickAsync();
+        await rec.WaitForAsync(() => yearEnd.StatusMessage.Contains("Internet File Transfer", StringComparison.Ordinal), 15, "the XML");
+        await rec.HoldAsync(0.3);
+        await ScrollToEndAsync();
+        rec.Mark("xml_saved");
+        Ui.Dump(window, "xml saved");
+        await rec.MoveToAsync(Ui.CentreOf(window, export) + new Point(-260, -70), 1.2);
+        await rec.HoldAsync(4.0);
+        window.CaptureRenderedFrame()?.Save(Path.Combine(options.OutFolder, "yearend.png"));
+        rec.Mark("end");
+
+        var t4 = new ArgoBooks.Core.Services.Payroll.T4Service().Build(data, 2026).Slips.Single();
+        Console.WriteLine($"T4: income {t4.EmploymentIncome}, CPP {t4.CppContributions}, CPP2 {t4.Cpp2Contributions}, EI {t4.EiPremiums}, " +
+                          $"tax {t4.IncomeTaxDeducted}, insurable {t4.InsurableEarnings}, pensionable {t4.PensionableEarnings}, " +
+                          $"employer CPP {t4.EmployerCpp}, employer CPP2 {t4.EmployerCpp2}, employer EI {t4.EmployerEi}");
+        Console.WriteLine($"Remitted {yearEnd.TotalRemitted}, withheld {yearEnd.TotalDeductions}");
+        await rec.FinishAsync(new JsonObject
+        {
+            ["places"] = places,
+            ["t4"] = new JsonObject
+            {
+                ["income"] = t4.EmploymentIncome, ["cpp"] = t4.CppContributions, ["cpp2"] = t4.Cpp2Contributions,
+                ["ei"] = t4.EiPremiums, ["tax"] = t4.IncomeTaxDeducted, ["employer_cpp"] = t4.EmployerCpp,
+                ["employer_cpp2"] = t4.EmployerCpp2, ["employer_ei"] = t4.EmployerEi, ["remitted"] = yearEnd.TotalRemitted,
+                ["withheld"] = yearEnd.TotalDeductions,
+            },
+        });
     }
 
     /// <summary>Records nothing: prints the forecast the Insights page shows for the sample company, for tuning its data.</summary>

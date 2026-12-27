@@ -146,6 +146,18 @@ python deductions_video.py                    renders the video
 
 The calculator is recorded with `node record_generator.js mileage work/deductions/takes`. It types 4,000 US miles either side of the IRS's July 2026 rate change, then a 30 percent tax rate to show what the claim saves. The rates on the cards are the IRS's and the CRA's for 2026, so update them, and record again, when the rates change. The app's takes are video 17's `receipt` and `reports`.
 
+## How to do T4 slips (YouTube video 23)
+
+`t4_video.py` makes "How to Do T4 Slips for a Small Business (2026 Tax Year)": what a T4 is and who needs one, the boxes that matter worked out for one employee, what the employer pays on top, the deadline and the late penalties, the slips and the CRA's XML file made in Year end, sending the file through Internet File Transfer, the employees' copies, and the common mistakes. Its files go to `work/t4/`, and the video to `work/videos/`.
+
+```
+python t4_video.py voice              fetches and measures the voice
+python t4_video.py frame 12 95        saves single frames to work/t4/check/
+python t4_video.py                    renders the video
+```
+
+The take is `yearend`, recorded from a copy of the released app, as for video 16, into `work/t4/takes`. It turns the sample company into a made-up café with one employee, Maya Torres, records her 26 pay runs for 2026, then opens Year end, types the payroll account number, looks along her slip's figures and the totals, and saves the slips (to `work/t4/takes/slips`) and the XML file (`T4-2026.xml`). It prints the slip's figures and keeps them in `yearend.json`, and the cards use them, so record again and update the cards when the rates change. Sources for every fact are in `t4_sources.txt`.
+
 ## The Shorts
 
 - `catches_short.py` makes "the catch in each" from the recap of the roundup, in Evan's own voice. Run `roundup.py` first.
@@ -177,6 +189,9 @@ The calculator is recorded with `node record_generator.js mileage work/deduction
 - `printable_short.py` makes "Someone buys your \$2 printable from an Etsy ad. How much do you keep?", a quiz for Etsy digital download sellers like the driver one: three answers, a bar that runs down while the viewer picks, then the \$2 drawn as a column that the listing renewal, the transaction fee, payment processing and the Offsite Ad eat down to \$1.06, the 45 cents every order pays set against a \$2, \$5 and \$10 sale, and a bundle of five files for \$8 that keeps \$5.59, then argorobots.com's free Etsy fee calculator, with the same voice. The figures are a US shop's. Record its take first with `node record_generator.js printable work/printable_short/takes`.
 - `stylist_short.py` makes "You rent a chair and made \$40,000. How much self-employment tax do you owe?", a quiz for hairstylists like the printable one: three answers, a bar that runs down while the viewer picks, then the \$5,652 shown as the two 7.65% halves that a salon's payroll shares and a stylist renting a chair pays alone, and every \$100 from a client split into \$80 to keep and \$20 for tax paid in four quarterly payments, then argorobots.com's free self-employed tax calculator, with the same voice. The figures are the calculator's 2026 federal estimate. Record its take first with `node record_generator.js stylist work/stylist_short/takes`.
 - `quilt_short.py` makes "Someone buys your \$400 quilt through an Etsy ad. How much does Etsy take?", a quiz for quilters like the printable one: three answers, a bar that runs down while the viewer picks, then the \$98.45 shown as the \$400 column the four fees eat into, the \$60 Offsite Ad fee set against every other fee together, and a \$480 price that keeps what a \$400 sale without an ad keeps, then argorobots.com's free Etsy fee calculator, with the same voice. Record its take first with `node record_generator.js quilt work/quilt_short/takes`.
+- `t4_quiz_short.py` makes "Your T4 is 100 days late. What can the CRA charge?", a quiz for plumbers like the soap one: three answers, a bar that runs down while the viewer picks, then the flat \$100 for filing late beside the \$25 a day for the employee's copy counted up to \$2,500, the deadline moving to Monday, March 1, and the `yearend` take of `t4_video.py`, with the same voice. Record that take first.
+- `t4_fast_short.py` makes "Your T4s are due soon. Here's the fast way to do them" from the `yearend` take, from the account number to the slips and the XML file, then where the file and the copies go, with the same voice.
+- `t4_cost_short.py` makes "You pay your barista \$41,600. How much goes to the CRA?": Maya's deductions and the owner's own CPP and EI share added up to \$10,805.60, then the same totals in the `yearend` take, with the same voice. The figures come from `yearend.json`.
 - `render_thumbnail.js` saves a thumbnail's HTML as a PNG: `node render_thumbnail.js thumbnail.html 1280 720`.
 
 ## Credits

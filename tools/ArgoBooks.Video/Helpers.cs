@@ -131,10 +131,10 @@ internal static class AppHooks
     public static void SetProperty(object target, string property, object value) => Set(target, property, value);
 
     /// <summary>Gives the window a file picker that answers at once, since a window with no desktop has none.</summary>
-    public static void AnswerFilePickers(Window window, string saveAs, string? open = null)
+    public static void AnswerFilePickers(Window window, string saveAs, string? open = null, string? folder = null)
     {
         var field = typeof(TopLevel).GetFields(Any).First(f => f.FieldType == typeof(IStorageProvider));
-        field.SetValue(window, AnsweringStorage.Over(window.StorageProvider, saveAs, open));
+        field.SetValue(window, AnsweringStorage.Over(window.StorageProvider, saveAs, open, folder));
     }
 
     private static void Set(object target, string property, object value) =>
@@ -195,25 +195,37 @@ internal static class LocalFile
         return (IStorageFile)Activator.CreateInstance(type, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance,
             null, [new FileInfo(path)], null)!;
     }
+
+    public static IStorageFolder WrapFolder(string path)
+    {
+        var type = AppDomain.CurrentDomain.GetAssemblies()
+            .Select(a => a.GetType("Avalonia.Platform.Storage.FileIO.BclStorageFolder"))
+            .First(t => t != null)!;
+        return (IStorageFolder)Activator.CreateInstance(type, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance,
+            null, [new DirectoryInfo(path)], null)!;
+    }
 }
 
 /// <summary>
-/// A file picker that picks by itself: saving always goes to the one path it was given, and opening picks the one file it
-/// was given. It is a proxy because Avalonia does not let outside code implement the interface directly.
+/// A file picker that picks by itself: saving always goes to the one path it was given, opening picks the one file it
+/// was given, and choosing a folder picks the one folder it was given. It is a proxy because Avalonia does not let outside
+/// code implement the interface directly.
 /// </summary>
 internal class AnsweringStorage : DispatchProxy
 {
     private IStorageProvider _inner = null!;
     private string _saveAs = "";
     private string? _open;
+    private string? _folder;
 
-    public static IStorageProvider Over(IStorageProvider inner, string saveAs, string? open = null)
+    public static IStorageProvider Over(IStorageProvider inner, string saveAs, string? open = null, string? folder = null)
     {
         var proxy = Create<IStorageProvider, AnsweringStorage>();
         var self = (AnsweringStorage)(object)proxy;
         self._inner = inner;
         self._saveAs = saveAs;
         self._open = open;
+        self._folder = folder;
         return proxy;
     }
 
@@ -221,6 +233,8 @@ internal class AnsweringStorage : DispatchProxy
     {
         if (method!.Name == nameof(IStorageProvider.OpenFilePickerAsync) && _open != null)
             return Task.FromResult<IReadOnlyList<IStorageFile>>([LocalFile.Wrap(_open)]);
+        if (method.Name == nameof(IStorageProvider.OpenFolderPickerAsync) && _folder != null)
+            return Task.FromResult<IReadOnlyList<IStorageFolder>>([LocalFile.WrapFolder(_folder)]);
         if (method.Name != nameof(IStorageProvider.SaveFilePickerAsync))
             return method.Invoke(_inner, args);
         File.WriteAllBytes(_saveAs, []);

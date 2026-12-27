@@ -1,0 +1,57 @@
+Sources for the T4 video and Shorts (t4_video.py, t4_quiz_short.py, t4_fast_short.py, t4_cost_short.py), 2026 tax year.
+All checked on canada.ca on 2026-12-26. Maya's own figures are the ones the `yearend` take printed from the app.
+
+DEADLINE
+Slips and the T4 Summary are due to the CRA on the last day of February after the year. When that falls on a Saturday,
+Sunday or public holiday, it is on time if the CRA receives it, or it is postmarked, by the next business day.
+  https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/file-information-returns-slip-summaries/when-to-file.html
+  https://www.canada.ca/en/revenue-agency/services/e-services/filing-information-returns-electronically-t4-t5-other-types-returns-overview/filing-information-returns-electronically-t4-t5-other-types-returns-what-you-should-know-before.html
+February 28, 2027 is a Sunday, so 2026 slips are due Monday, March 1, 2027. The CRA does not print that date; it follows
+from the rule above. The CRA applied the same rule last year: "the 2025 T4 filing due date is March 2, 2026" (RC4120, archived).
+  https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/rc4120/employers-guide-filing-t4-slip-summary.html
+Employees get their slips by the same day.
+  https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/file-information-returns-slip-summaries/distribute-slips.html
+
+PENALTIES
+Filing late (CRA's administrative policy for T4, T4A, T4E, T5, T5018 and NR4): 1 to 5 slips, a flat $100; 6 to 10 slips,
+$5 a day up to $500; 11 to 50 slips, $10 a day up to $1,000; 51 to 500 slips, $15 a day up to $1,500; and more above that.
+  https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/file-information-returns-slip-summaries/when-to-file.html
+Not giving an employee their slip: $25 a day for each slip, at least $100 and at most $2,500.
+  https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/file-information-returns-slip-summaries/distribute-slips.html
+  https://www.canada.ca/en/revenue-agency/news/cra-multimedia-library/businesses-video-gallery/payroll-year-end-filing-businesses.html
+One slip, 100 days late on both: $100 + (100 x $25 = $2,500) = up to $2,600.
+More than 5 slips of one type must be filed electronically; filing 6 to 50 on paper instead is a $125 penalty.
+  https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/file-information-returns-slip-summaries/how-to-file.html
+
+WHO GETS A T4, AND THE BOXES
+A T4 is needed when CPP, EI or income tax was deducted, or remuneration was more than $500 in the year. Box names: 14
+Employment income, 16 Employee's CPP contributions, 16A Employee's second CPP contributions (CPP2), 18 Employee's EI
+premiums, 22 Income tax deducted, 24 EI insurable earnings, 26 CPP/QPP pensionable earnings. T4 is the Statement of
+Remuneration Paid.
+  https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/completing-filing-information-returns/t4-information-employers/t4-slip.html
+
+RATES FOR 2026
+CPP: 5.95% each for employee and employer, on earnings from $3,500 to $74,600, at most $4,230.45 each.
+  https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/payroll-deductions-contributions/canada-pension-plan-cpp/cpp-contribution-rates-maximums-exemptions.html
+CPP2: 4% each, on earnings from $74,600 to $85,000, at most $416 each.
+  https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/calculating-deductions/making-deductions/second-additional-cpp-contribution-rates-maximums.html
+EI (outside Quebec): 1.63% on up to $68,900, at most $1,123.07 for the employee; the employer pays 1.4 times, at most $1,572.30.
+  https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/payroll-deductions-contributions/employment-insurance-ei/ei-premium-rates-maximums.html
+
+SENDING THE XML FILE
+Internet File Transfer: log in to My Business Account (or Represent a Client) and choose File a return, or use a Web Access
+Code. The CRA checks files under 2 MB on the spot and shows a Confirmation of Receipt with a submission number. The
+Submission Filing Report is only on that screen, so save or print it before leaving.
+  https://www.canada.ca/en/revenue-agency/services/e-services/filing-information-returns-electronically-t4-t5-other-types-returns-overview/ift-referenceguide.html
+RP is the payroll program account; RT is GST/HST.
+  https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/business-registration/business-number-program-account/need-program-accounts.html
+
+EMPLOYEES' COPIES
+Paper: two copies, in person or by mail. Email needs the employee's consent first, in writing or electronically. Keep a copy
+of the slips and summary with your records.
+  https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/file-information-returns-slip-summaries/distribute-slips.html
+  https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/rc4120/employers-guide-filing-t4-slip-summary.html
+
+MAYA'S FIGURES (from the app, 26 biweekly pays of $1,600 in Ontario)
+Income $41,600.00; CPP $2,266.94; CPP2 $0; EI $678.08; income tax $4,644.38; employer CPP $2,266.94; employer EI $949.26;
+employer share $3,216.20; total sent to the CRA $10,805.60.
