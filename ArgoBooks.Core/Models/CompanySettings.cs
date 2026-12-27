@@ -335,6 +335,10 @@ public class CompanyInfo
     [JsonPropertyName("ein")]
     public string? Ein { get; set; }
 
+    /// <summary>The Australian business number, digits only, typed in the taxable payments window; when empty, the GST registration's number is used.</summary>
+    [JsonPropertyName("abn")]
+    public string? Abn { get; set; }
+
     /// <summary>
     /// How often CRA expects the deductions, which it assigns and tells the employer rather than
     /// anything derivable from the pay runs here.

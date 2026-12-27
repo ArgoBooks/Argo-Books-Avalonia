@@ -12,7 +12,8 @@ public enum TaxNumberIssue
     BadSin,
     PartialBusinessNumber,
     BadBusinessNumber,
-    NotNineDigits
+    NotNineDigits,
+    BadAbn
 }
 
 /// <summary>Cleans, checks and formats the tax numbers and names a contractor slip carries.</summary>
@@ -78,6 +79,38 @@ public static partial class ContractorDetails
         var last = number.Length >= 4 ? number[^4..] : number;
         return kind == ContractorKind.Person ? $"***-**-{last}" : $"**-***{last}";
     }
+
+    /// <summary>Keeps only the digits of an Australian business number.</summary>
+    public static string NormalizeAbn(string? value) =>
+        string.IsNullOrEmpty(value) ? string.Empty : new string(value.Where(char.IsAsciiDigit).ToArray());
+
+    /// <summary>Finds the problem with a stored Australian business number, or <see cref="TaxNumberIssue.None"/>.</summary>
+    public static TaxNumberIssue CheckAbn(string? number)
+    {
+        if (string.IsNullOrEmpty(number)) return TaxNumberIssue.Missing;
+        return IsAbn(number) ? TaxNumberIssue.None : TaxNumberIssue.BadAbn;
+    }
+
+    /// <summary>Whether eleven digits pass the ATO's check: take one from the first digit, weight each digit, and the sum divides by 89.</summary>
+    public static bool IsAbn(string number)
+    {
+        if (number.Length != 11 || !number.All(char.IsAsciiDigit)) return false;
+
+        int[] weights = [10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19];
+        var sum = 0;
+        for (var i = 0; i < 11; i++)
+        {
+            var digit = number[i] - '0' - (i == 0 ? 1 : 0);
+            sum += digit * weights[i];
+        }
+        return sum % 89 == 0;
+    }
+
+    /// <summary>Groups an ABN the way the ATO writes it, such as 51 824 753 556.</summary>
+    public static string FormatAbn(string number) =>
+        number.Length == 11 && number.All(char.IsAsciiDigit)
+            ? $"{number[..2]} {number[2..5]} {number[5..8]} {number[8..]}"
+            : number;
 
     /// <summary>The name a business or corporation is filed under.</summary>
     public static string LegalName(Supplier s) =>

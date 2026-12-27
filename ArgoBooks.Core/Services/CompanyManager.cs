@@ -2548,6 +2548,7 @@ public class CompanyManager : IDisposable
         company.SalesTaxRegistrations = saved.Company.SalesTaxRegistrations;
         company.UsPayroll = saved.Company.UsPayroll;
         company.Ein = saved.Company.Ein;
+        company.Abn = saved.Company.Abn;
         company.PayrollAccountNumber = saved.Company.PayrollAccountNumber;
         company.PayrollContactName = saved.Company.PayrollContactName;
         company.PayrollContactPhone = saved.Company.PayrollContactPhone;
