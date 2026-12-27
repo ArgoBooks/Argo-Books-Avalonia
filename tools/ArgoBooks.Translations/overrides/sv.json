@@ -4443,5 +4443,7 @@
   "Everything you entered stays in your books.": "Allt du har lagt in finns kvar i din bokföring.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "Allt du har lagt in finns kvar i din bokföring, även dina lönekörningar och lönebesked.",
   "Your API keys start working again when you upgrade.": "Dina API-nycklar fungerar igen när du uppgraderar.",
-  "Until you upgrade, sign in with your password.": "Logga in med ditt lösenord tills du uppgraderar."
+  "Until you upgrade, sign in with your password.": "Logga in med ditt lösenord tills du uppgraderar.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Kör du fast? Mejla oss dina exporter från QuickBooks så flyttar vi över din bokföring åt dig, gratis.",
+  "Email us": "Mejla oss"
 }

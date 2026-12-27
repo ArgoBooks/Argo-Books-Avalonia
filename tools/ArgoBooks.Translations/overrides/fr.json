@@ -3871,5 +3871,7 @@
   "Everything you entered stays in your books.": "Tout ce que vous avez saisi reste dans vos comptes.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "Tout ce que vous avez saisi reste dans vos comptes, y compris vos cycles de paie et vos talons de paie.",
   "Your API keys start working again when you upgrade.": "Vos clés API fonctionnent de nouveau dès votre mise à niveau.",
-  "Until you upgrade, sign in with your password.": "D’ici votre mise à niveau, connectez-vous avec votre mot de passe."
+  "Until you upgrade, sign in with your password.": "D’ici votre mise à niveau, connectez-vous avec votre mot de passe.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Vous êtes bloqué ? Envoyez-nous vos exports QuickBooks par courriel et nous transférerons votre comptabilité pour vous, gratuitement.",
+  "Email us": "Écrivez-nous"
 }

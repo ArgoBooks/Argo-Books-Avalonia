@@ -3869,5 +3869,7 @@
   "Everything you entered stays in your books.": "Wszystkie wprowadzone dane zostają w Twojej księgowości.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "Wszystkie wprowadzone dane zostają w Twojej księgowości, w tym listy płac i paski wypłat.",
   "Your API keys start working again when you upgrade.": "Twoje klucze API znów zaczną działać po przejściu na wyższy plan.",
-  "Until you upgrade, sign in with your password.": "Do czasu przejścia na wyższy plan loguj się hasłem."
+  "Until you upgrade, sign in with your password.": "Do czasu przejścia na wyższy plan loguj się hasłem.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Coś nie działa? Wyślij nam e-mailem eksporty z QuickBooks, a bezpłatnie przeniesiemy za ciebie całą księgowość.",
+  "Email us": "Napisz do nas"
 }

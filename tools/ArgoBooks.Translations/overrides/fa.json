@@ -3868,5 +3868,7 @@
   "Everything you entered stays in your books.": "هر چه وارد کرده‌اید در دفاترتان می‌ماند.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "هر چه وارد کرده‌اید، از جمله نوبت‌های حقوق و فیش‌های حقوقی، در دفاترتان می‌ماند.",
   "Your API keys start working again when you upgrade.": "با ارتقا، کلیدهای API شما دوباره کار می‌کنند.",
-  "Until you upgrade, sign in with your password.": "تا زمان ارتقا، با رمز عبور خود وارد شوید."
+  "Until you upgrade, sign in with your password.": "تا زمان ارتقا، با رمز عبور خود وارد شوید.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "به مشکل خوردید؟ فایل‌های خروجی QuickBooks خود را برای ما ایمیل کنید تا دفاتر شما را رایگان منتقل کنیم.",
+  "Email us": "به ما ایمیل بزنید"
 }

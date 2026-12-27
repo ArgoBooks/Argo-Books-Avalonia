@@ -3426,7 +3426,8 @@ public partial class App : Application
                 _mainWindowViewModel?.HideLoading();
                 _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportFailed, "xls-convert");
                 UserFileFailure.Report(ErrorLogger, ex, "Failed to convert a .xls or .ods file for import", ErrorCategory.Import, "ImportFileUnreadable");
-                await ShowErrorDialogAsync(
+                await ShowImportFailureAsync(
+                    DialogIcon.Error,
                     "Import Failed".Translate(),
                     isOds
                         ? "This .ods file could not be read. Try re-saving it as .xlsx and importing that instead.".Translate()
@@ -3961,7 +3962,8 @@ public partial class App : Application
             RollBackUnfinishedImport(companyData, rollbackSnapshot);
             _ = TelemetryManager?.TrackFeatureAsync(FeatureName.ImportFailed, "exception");
             ErrorLogger?.LogError(ex, ErrorCategory.Import, "Failed to perform AI import");
-            await ShowErrorDialogAsync(
+            await ShowImportFailureAsync(
+                DialogIcon.Error,
                 "Import Failed".Translate(),
                 "Failed to import data:\n\n{0}".TranslateFormat(ErrorText.For(ex)));
         }
@@ -4079,6 +4081,33 @@ public partial class App : Application
     /// A copy per file would prune away the one from before the job started.
     /// </summary>
     private static bool _importBatchBackedUp;
+
+    /// <summary>Set while the QuickBooks window's files are being imported, so a failure can offer to move the books over by email.</summary>
+    private static bool _quickBooksImportRunning;
+
+    /// <summary>Shows a notice for an import that did not work, and during a QuickBooks import adds the offer to move the books over.</summary>
+    private static async Task ShowImportFailureAsync(DialogIcon icon, string title, string message)
+    {
+        if (!_quickBooksImportRunning || ConfirmationDialog is not { } dialog)
+        {
+            await ShowNoticeAsync(icon, title, message);
+            return;
+        }
+
+        var result = await dialog.ShowAsync(new ConfirmationDialogOptions
+        {
+            Icon = icon,
+            Title = title,
+            Message = message + "\n\n" + QuickBooksImportModalViewModel.HelpOffer,
+            PrimaryButtonText = "OK".Translate(),
+            SecondaryButtonText = "Email us".Translate(),
+            CancelButtonText = null,
+            CloseOnBackdropClick = false
+        });
+
+        if (result == ConfirmationResult.Secondary)
+            QuickBooksImportModalViewModel.EmailForHelp();
+    }
 
     /// <summary>
     /// A copy taken before a change the user may want to reverse, if they asked for one. Awaited

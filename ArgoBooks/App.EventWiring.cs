@@ -1830,6 +1830,7 @@ public partial class App
             // they are analysed and reviewed separately rather than merged beforehand.
             await BackUpBeforeRiskyChangeAsync();
             _importBatchBackedUp = true;
+            _quickBooksImportRunning = true;
             var flattened = Path.Combine(Path.GetTempPath(), "ArgoBooks-quickbooks-" + Guid.NewGuid().ToString("N"));
             try
             {
@@ -1842,6 +1843,7 @@ public partial class App
             finally
             {
                 _importBatchBackedUp = false;
+                _quickBooksImportRunning = false;
                 quickBooks.DiscardUnpacked();
                 if (Directory.Exists(flattened))
                     Directory.Delete(flattened, recursive: true);

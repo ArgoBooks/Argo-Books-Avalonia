@@ -4450,5 +4450,7 @@
   "Everything you entered stays in your books.": "Girdiğiniz her şey defterlerinizde kalır.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "Bordro dönemleriniz ve maaş bordrolarınız dahil, girdiğiniz her şey defterlerinizde kalır.",
   "Your API keys start working again when you upgrade.": "API anahtarlarınız yükselttiğinizde yeniden çalışır.",
-  "Until you upgrade, sign in with your password.": "Yükseltene kadar şifrenizle giriş yapın."
+  "Until you upgrade, sign in with your password.": "Yükseltene kadar şifrenizle giriş yapın.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Takıldınız mı? QuickBooks dışa aktarımlarınızı bize e-postayla gönderin, defterlerinizi sizin için ücretsiz olarak taşıyalım.",
+  "Email us": "Bize e-posta gönderin"
 }

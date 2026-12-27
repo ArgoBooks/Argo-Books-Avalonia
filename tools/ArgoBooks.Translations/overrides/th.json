@@ -4441,5 +4441,7 @@
   "Everything you entered stays in your books.": "ทุกอย่างที่คุณป้อนไว้จะยังอยู่ในบัญชี",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "ทุกอย่างที่คุณป้อนไว้จะยังอยู่ในบัญชี รวมถึงรอบจ่ายเงินเดือนและสลิปเงินเดือน",
   "Your API keys start working again when you upgrade.": "คีย์ API ของคุณจะกลับมาใช้งานได้เมื่อคุณอัปเกรด",
-  "Until you upgrade, sign in with your password.": "ลงชื่อเข้าใช้ด้วยรหัสผ่านจนกว่าคุณจะอัปเกรด"
+  "Until you upgrade, sign in with your password.": "ลงชื่อเข้าใช้ด้วยรหัสผ่านจนกว่าคุณจะอัปเกรด",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "ติดขัดใช่ไหม ส่งไฟล์ที่ส่งออกจาก QuickBooks มาทางอีเมล แล้วเราจะย้ายบัญชีให้คุณฟรี",
+  "Email us": "ส่งอีเมลถึงเรา"
 }

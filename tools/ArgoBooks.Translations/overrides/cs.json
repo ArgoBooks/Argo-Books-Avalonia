@@ -3868,5 +3868,7 @@
   "Everything you entered stays in your books.": "Vše, co jste zadali, zůstane ve vašem účetnictví.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "Vše, co jste zadali, zůstane ve vašem účetnictví, včetně výplat a výplatních pásek.",
   "Your API keys start working again when you upgrade.": "Vaše API klíče začnou znovu fungovat po přechodu na Premium.",
-  "Until you upgrade, sign in with your password.": "Dokud nepřejdete na Premium, přihlašujte se heslem."
+  "Until you upgrade, sign in with your password.": "Dokud nepřejdete na Premium, přihlašujte se heslem.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Nedaří se? Pošlete nám e-mailem exporty z QuickBooks a vaše účetnictví za vás zdarma převedeme.",
+  "Email us": "Napište nám"
 }

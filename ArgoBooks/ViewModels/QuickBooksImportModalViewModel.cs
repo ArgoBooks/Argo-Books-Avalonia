@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.IO.Compression;
+using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -258,6 +259,16 @@ public partial class QuickBooksImportModalViewModel : ViewModelBase
 
     [RelayCommand]
     private void Continue() => ImportRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>The offer under the drop zone, repeated beside a QuickBooks import that fails.</summary>
+    public static string HelpOffer => "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.".Translate();
+
+    /// <summary>Opens a new email to Argo Books, so someone stuck partway off QuickBooks can send their exports in.</summary>
+    public static void EmailForHelp() =>
+        UrlHelper.SafeOpenUrl("mailto:contact@argorobots.com?subject=" + Uri.EscapeDataString("QuickBooks import"));
+
+    [RelayCommand]
+    private void EmailUs() => EmailForHelp();
 
     #region Events
 

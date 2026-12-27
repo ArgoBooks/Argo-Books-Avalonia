@@ -3868,5 +3868,7 @@
   "Everything you entered stays in your books.": "你輸入的所有內容都會保留在帳目中。",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "你輸入的所有內容都會保留在帳目中，包括發薪批次和薪資單。",
   "Your API keys start working again when you upgrade.": "升級後，你的 API 金鑰就會恢復運作。",
-  "Until you upgrade, sign in with your password.": "升級前，請使用密碼登入。"
+  "Until you upgrade, sign in with your password.": "升級前，請使用密碼登入。",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "遇到困難？將你的 QuickBooks 匯出檔案透過電子郵件寄給我們，我們會免費幫你搬移帳簿。",
+  "Email us": "寄電子郵件給我們"
 }

@@ -3870,5 +3870,7 @@
   "Everything you entered stays in your books.": "入力した内容はすべて帳簿に残ります。",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "給与支払いや給与明細を含め、入力した内容はすべて帳簿に残ります。",
   "Your API keys start working again when you upgrade.": "アップグレードすると、APIキーが再び使えるようになります。",
-  "Until you upgrade, sign in with your password.": "アップグレードするまでは、パスワードでログインしてください。"
+  "Until you upgrade, sign in with your password.": "アップグレードするまでは、パスワードでログインしてください。",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "うまくいきませんか？QuickBooksのエクスポートファイルをメールでお送りいただければ、帳簿の移行を無料で代行します。",
+  "Email us": "メールを送る"
 }

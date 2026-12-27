@@ -3872,5 +3872,7 @@
   "Everything you entered stays in your books.": "Allt sem þú skráðir verður áfram í bókhaldinu.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "Allt sem þú skráðir verður áfram í bókhaldinu, þar á meðal launakeyrslur og launaseðlar.",
   "Your API keys start working again when you upgrade.": "API-lyklarnir þínir virka aftur þegar þú uppfærir áskriftina.",
-  "Until you upgrade, sign in with your password.": "Skráðu þig inn með lykilorði þar til þú uppfærir áskriftina."
+  "Until you upgrade, sign in with your password.": "Skráðu þig inn með lykilorði þar til þú uppfærir áskriftina.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Situr þú fastur? Sendu okkur QuickBooks-útflutningana þína í tölvupósti og við flytjum bókhaldið yfir fyrir þig, ókeypis.",
+  "Email us": "Sendu okkur póst"
 }

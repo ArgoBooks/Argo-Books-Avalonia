@@ -3874,5 +3874,7 @@
   "Everything you entered stays in your books.": "Minden, amit beírt, megmarad a könyvelésében.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "Minden, amit beírt, megmarad a könyvelésében, a bérfuttatásokkal és a bérjegyzékekkel együtt.",
   "Your API keys start working again when you upgrade.": "Az API-kulcsai a csomagváltás után újra működnek.",
-  "Until you upgrade, sign in with your password.": "A csomagváltásig jelszóval jelentkezzen be."
+  "Until you upgrade, sign in with your password.": "A csomagváltásig jelszóval jelentkezzen be.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Elakadt? Küldje el nekünk e-mailben a QuickBooks-exportjait, és ingyen átköltöztetjük a könyvelését.",
+  "Email us": "Írjon nekünk"
 }

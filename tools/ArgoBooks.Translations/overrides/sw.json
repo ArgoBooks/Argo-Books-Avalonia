@@ -4452,5 +4452,7 @@
   "Everything you entered stays in your books.": "Kila ulichoweka kinabaki kwenye hesabu zako.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "Kila ulichoweka kinabaki kwenye hesabu zako, ikiwemo malipo yako ya mishahara na hati za mshahara.",
   "Your API keys start working again when you upgrade.": "Funguo zako za API zitafanya kazi tena ukiboresha.",
-  "Until you upgrade, sign in with your password.": "Hadi utakapoboresha, ingia kwa nenosiri lako."
+  "Until you upgrade, sign in with your password.": "Hadi utakapoboresha, ingia kwa nenosiri lako.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Umekwama? Tutumie kwa barua pepe faili zako za QuickBooks, nasi tutahamisha vitabu vyako bure.",
+  "Email us": "Tutumie barua pepe"
 }

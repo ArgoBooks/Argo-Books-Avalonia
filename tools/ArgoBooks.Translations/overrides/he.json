@@ -3866,5 +3866,7 @@
   "Everything you entered stays in your books.": "כל מה שהזנת נשאר בהנהלת החשבונות שלך.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "כל מה שהזנת נשאר בהנהלת החשבונות שלך, כולל הרצות השכר ותלושי השכר.",
   "Your API keys start working again when you upgrade.": "מפתחות ה-API שלך יחזרו לעבוד לאחר השדרוג.",
-  "Until you upgrade, sign in with your password.": "עד לשדרוג, יש להיכנס באמצעות הסיסמה שלך."
+  "Until you upgrade, sign in with your password.": "עד לשדרוג, יש להיכנס באמצעות הסיסמה שלך.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "נתקעתם? שלחו לנו במייל את קובצי הייצוא מ-QuickBooks ונעביר עבורכם את הספרים בחינם.",
+  "Email us": "שלחו לנו מייל"
 }

@@ -4445,5 +4445,7 @@
   "Everything you entered stays in your books.": "Усе, що ви ввели, залишається в обліку.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "Усе, що ви ввели, залишається в обліку, зокрема виплати зарплати та розрахункові відомості.",
   "Your API keys start working again when you upgrade.": "Ваші ключі API знову запрацюють, коли ви покращите план.",
-  "Until you upgrade, sign in with your password.": "Доки не покращите план, входьте за допомогою пароля."
+  "Until you upgrade, sign in with your password.": "Доки не покращите план, входьте за допомогою пароля.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Не виходить? Надішліть нам експорт із QuickBooks електронною поштою, і ми безкоштовно перенесемо ваш облік замість вас.",
+  "Email us": "Напишіть нам"
 }

@@ -4,6 +4,7 @@ using ArgoBooks.Core.Services;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using ArgoBooks.Shared.Telemetry;
+using ArgoBooks.ViewModels;
 
 namespace ArgoBooks;
 
@@ -64,7 +65,7 @@ public partial class App
         // Nothing importable: show the vetted message for the resolved reason code (never raw AI text).
         if (rescue.Outcome == ImportRescueOutcome.Rejected)
         {
-            await ShowInfoDialogAsync("Import".Translate(), ImportRescueMessages.ForReason(rescue.ReasonCode));
+            await ShowImportFailureAsync(DialogIcon.Info, "Import".Translate(), ImportRescueMessages.ForReason(rescue.ReasonCode));
             return;
         }
 

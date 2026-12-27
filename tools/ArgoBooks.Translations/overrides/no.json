@@ -3868,5 +3868,7 @@
   "Everything you entered stays in your books.": "Alt du har registrert, blir værende i regnskapet.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "Alt du har registrert, blir værende i regnskapet, også lønnskjøringer og lønnsslipper.",
   "Your API keys start working again when you upgrade.": "API-nøklene dine virker igjen når du oppgraderer.",
-  "Until you upgrade, sign in with your password.": "Logg inn med passordet ditt til du oppgraderer."
+  "Until you upgrade, sign in with your password.": "Logg inn med passordet ditt til du oppgraderer.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Står du fast? Send oss eksportene dine fra QuickBooks på e-post, så flytter vi regnskapet ditt over for deg, gratis.",
+  "Email us": "Send oss e-post"
 }

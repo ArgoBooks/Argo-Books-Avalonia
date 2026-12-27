@@ -3868,5 +3868,7 @@
   "Everything you entered stays in your books.": "Ό,τι έχετε καταχωρίσει μένει στα βιβλία σας.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "Ό,τι έχετε καταχωρίσει μένει στα βιβλία σας, μαζί με τις μισθοδοσίες και τις αποδείξεις μισθοδοσίας.",
   "Your API keys start working again when you upgrade.": "Τα κλειδιά API σας θα λειτουργήσουν ξανά μόλις κάνετε αναβάθμιση.",
-  "Until you upgrade, sign in with your password.": "Μέχρι να κάνετε αναβάθμιση, συνδέεστε με τον κωδικό πρόσβασής σας."
+  "Until you upgrade, sign in with your password.": "Μέχρι να κάνετε αναβάθμιση, συνδέεστε με τον κωδικό πρόσβασής σας.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Κολλήσατε; Στείλτε μας με email τις εξαγωγές σας από το QuickBooks και θα μεταφέρουμε δωρεάν τα βιβλία σας για εσάς.",
+  "Email us": "Στείλτε μας email"
 }

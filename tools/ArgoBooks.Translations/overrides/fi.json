@@ -3873,5 +3873,7 @@
   "Everything you entered stays in your books.": "Kaikki syöttämäsi tiedot pysyvät kirjanpidossasi.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "Kaikki syöttämäsi tiedot pysyvät kirjanpidossasi, myös palkka-ajot ja palkkalaskelmat.",
   "Your API keys start working again when you upgrade.": "API-avaimesi toimivat taas, kun päivität tilauksesi.",
-  "Until you upgrade, sign in with your password.": "Kirjaudu salasanalla, kunnes päivität tilauksesi."
+  "Until you upgrade, sign in with your password.": "Kirjaudu salasanalla, kunnes päivität tilauksesi.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Jumissa? Lähetä QuickBooks-viennit meille sähköpostilla, niin siirrämme kirjanpitosi puolestasi maksutta.",
+  "Email us": "Lähetä meille sähköpostia"
 }

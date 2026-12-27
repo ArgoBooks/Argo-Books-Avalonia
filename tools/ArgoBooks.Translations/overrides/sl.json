@@ -3869,5 +3869,7 @@
   "Everything you entered stays in your books.": "Vse, kar ste vnesli, ostane v vašem knjigovodstvu.",
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "Vse, kar ste vnesli, ostane v vašem knjigovodstvu, vključno z obračuni plač in plačilnimi listi.",
   "Your API keys start working again when you upgrade.": "Vaši API ključi bodo spet delovali, ko nadgradite paket.",
-  "Until you upgrade, sign in with your password.": "Dokler ne nadgradite paketa, se prijavite z geslom."
+  "Until you upgrade, sign in with your password.": "Dokler ne nadgradite paketa, se prijavite z geslom.",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Ste se zataknili? Pošljite nam izvoze iz QuickBooks po e-pošti in vaše knjige bomo brezplačno prenesli namesto vas.",
+  "Email us": "Pišite nam"
 }

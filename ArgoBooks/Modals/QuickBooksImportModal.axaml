@@ -223,10 +223,19 @@
                                 </StackPanel>
                             </Border>
 
-                            <TextBlock Text="{Binding Notice}"
-                                       IsVisible="{Binding HasNotice}"
-                                       FontSize="13" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource WarningBrush}" />
+                            <!-- The offer sits right under the notice, so someone told a file can't be read sees a way forward at once. -->
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{Binding Notice}"
+                                           IsVisible="{Binding HasNotice}"
+                                           FontSize="13" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource WarningBrush}" />
+                                <Button Classes="link-button"
+                                        HorizontalAlignment="Left"
+                                        Command="{Binding EmailUsCommand}">
+                                    <TextBlock Text="{loc:Loc 'Stuck? Email us your QuickBooks exports and we\'ll move your books over for you, free.'}"
+                                               FontSize="12" TextWrapping="Wrap" />
+                                </Button>
+                            </StackPanel>
 
                             <!-- Chosen files -->
                             <StackPanel Spacing="8" IsVisible="{Binding HasFiles}">

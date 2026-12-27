@@ -3870,5 +3870,7 @@
   "Everything you entered stays in your books, including your pay runs and pay stubs.": "كل ما أدخلته يبقى في دفاترك، بما في ذلك مسيرات الرواتب وقسائم الرواتب.",
   "Your API keys start working again when you upgrade.": "ستعمل مفاتيح API مجددًا عند الترقية.",
   "Until you upgrade, sign in with your password.": "إلى أن تقوم بالترقية، سجّل الدخول بكلمة المرور.",
-  "{0}, {1} and {2}": "{0}، {1} و{2}"
+  "{0}, {1} and {2}": "{0}، {1} و{2}",
+  "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "هل تواجه صعوبة؟ أرسل إلينا ملفات التصدير من QuickBooks عبر البريد الإلكتروني وسننقل دفاترك نيابةً عنك مجانًا.",
+  "Email us": "راسلنا"
 }
