@@ -252,6 +252,28 @@ public class TaxSummaryNzIeTests : IDisposable
     }
 
     [Fact]
+    public async Task NzKilometreRates_PriceEachTripAtItsCarsFuel()
+    {
+        var data = Kiwi();
+        Sell(data, new DateTime(2025, 6, 15), 40000m);
+        Drive(data, new DateTime(2025, 5, 1), 2000m);
+        MileageLog.EnsureMainCar(data).Fuel = CarFuel.Petrol;
+        data.Cars.Add(new Car { Id = "CAR-EV", Name = "Leaf", Kind = CarKind.Business, Fuel = CarFuel.Electric });
+        data.Trips.Add(new Trip
+        {
+            Id = "TRIP-EV", CarId = "CAR-EV", Date = new DateTime(2025, 6, 1),
+            WhereTo = "Client", Purpose = "Site visit", Distance = 3000m
+        });
+        data.TaxSummaryYears.Add(new TaxSummaryYear { Year = NzYear, VehiclePercent = 100m, UseStandardMileageRate = true });
+        await UseRatesAsync(data, NzYear);
+
+        var line = Line(TaxSummaryService.Build(data, NzYear)!, "N19")!;
+
+        Assert.Equal(2000m * 1.20m + 3000m * 1.22m, line.Amount);
+        Assert.Equal("2,000 km at $1.20 and 3,000 km at $1.22", line.Detail);
+    }
+
+    [Fact]
     public void TaxYears_RunFromAprilFirstInNewZealandAndFollowTheAccountsInIreland()
     {
         var nz = Kiwi();
