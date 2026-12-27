@@ -263,7 +263,7 @@ public static class MileagePayback
             else if (banded?.Amount(trip.Date, car?.Size, car?.Fuel, paidSoFar, d) is { } bandedAmount)
                 amount = bandedAmount;
             else
-                // A date the authority's table doesn't reach falls back to the rate the company typed, in the unit its trips are logged in.
+                // A trip the authority's table doesn't price, on a date it doesn't reach or in a car it sets no rate for, takes the rate the company typed, in the unit its trips are logged in.
                 amount = data.Settings.MileageRate is { } typed ? trip.Distance * typed : null;
 
             if (amount == null)

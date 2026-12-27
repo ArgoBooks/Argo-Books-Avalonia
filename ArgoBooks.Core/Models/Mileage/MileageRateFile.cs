@@ -201,7 +201,7 @@ public class TieredMileageRate
 }
 
 /// <summary>
-/// A country whose rate depends on the car's size and on how far it has been driven in the year: Ireland's civil service rates by engine size, and France's barème kilométrique by fiscal horsepower.
+/// A country whose rate depends on the car's size and on how far it has been driven in the year: Ireland's civil service rates and Poland's maximum rates by engine size, and France's barème kilométrique by fiscal horsepower.
 /// </summary>
 public class BandedMileageRates : PublishedMileageRates
 {
@@ -222,6 +222,10 @@ public class BandedMileageRates : PublishedMileageRates
     [JsonPropertyName("method")]
     public string Method { get; set; } = Marginal;
 
+    /// <summary>The sizes a car can have here, smallest first, as the <see cref="CarSize"/> names.</summary>
+    [JsonPropertyName("carSizes")]
+    public List<string> CarSizes { get; set; } = [];
+
     /// <summary>The size a car with none set is paid as.</summary>
     [JsonPropertyName("defaultSize")]
     public string DefaultSize { get; set; } = string.Empty;
@@ -236,20 +240,29 @@ public class BandedMileageRates : PublishedMileageRates
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public decimal? ElectricMultiplier { get; set; }
 
+    /// <summary>Whether the country sets no rate for electric cars, as Poland's sorts cars only by engine size, so their trips take the rate the company types.</summary>
+    [JsonPropertyName("noElectricRate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NoElectricRate { get; set; }
+
     [JsonPropertyName("periods")]
     public List<BandedMileagePeriod> Periods { get; set; } = [];
 
-    public override bool DependsOnFuel => ElectricSize != null || ElectricMultiplier != null;
+    public override bool DependsOnFuel => ElectricSize != null || ElectricMultiplier != null || NoElectricRate;
 
-    /// <summary>The sizes a car can have here, smallest first.</summary>
-    public IReadOnlyList<CarSize> Sizes => SizesFor(SizeBy);
+    [JsonIgnore]
+    public IReadOnlyList<CarSize> Sizes =>
+        (CarSizes ?? []).Select(ParseSize).OfType<CarSize>().Where(s => SizeGroup(s) == SizeBy).Distinct().ToList();
 
-    public static IReadOnlyList<CarSize> SizesFor(string sizeBy) => sizeBy switch
+    /// <summary>What the size measures: <see cref="EngineSize"/> or <see cref="FiscalHorsepower"/>.</summary>
+    public static string SizeGroup(CarSize size) => size switch
     {
-        EngineSize => [CarSize.EngineUpTo1200, CarSize.Engine1201To1500, CarSize.Engine1501AndOver],
-        FiscalHorsepower => [CarSize.Cv3OrLess, CarSize.Cv4, CarSize.Cv5, CarSize.Cv6, CarSize.Cv7OrMore],
-        _ => []
+        CarSize.Cv3OrLess or CarSize.Cv4 or CarSize.Cv5 or CarSize.Cv6 or CarSize.Cv7OrMore => FiscalHorsepower,
+        _ => EngineSize
     };
+
+    /// <summary>Whether a trip on that day in a car with that fuel is left to the company's own rate because the country sets none for it.</summary>
+    public bool HasNoRateFor(DateTime date, CarFuel? fuel) => NoElectricRate && fuel == CarFuel.Electric && PeriodOn(date) != null;
 
     public static CarSize? ParseSize(string? size) =>
         Enum.TryParse<CarSize>(size, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed) ? parsed : null;
@@ -261,11 +274,13 @@ public class BandedMileageRates : PublishedMileageRates
         (Periods ?? []).FirstOrDefault(p => date.Date >= p.From.Date && date.Date <= p.To.Date);
 
     /// <summary>
-    /// What a trip of <paramref name="distance"/> on that day is paid when <paramref name="before"/> was already driven that tax year, or null when no period covers the day.
+    /// What a trip of <paramref name="distance"/> on that day is paid when <paramref name="before"/> was already driven that tax year, or null when the country sets no rate for it.
     /// </summary>
     public decimal? Amount(DateTime date, CarSize? size, CarFuel? fuel, decimal before, decimal distance)
     {
         var electric = fuel == CarFuel.Electric;
+        if (electric && NoElectricRate)
+            return null;
         var wanted = electric && ParseSize(ElectricSize) is { } electricSize ? electricSize : SizeOf(size);
         if (PeriodOn(date)?.BandsFor(wanted) is not { Count: > 0 } bands)
             return null;

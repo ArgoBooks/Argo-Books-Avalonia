@@ -411,6 +411,24 @@ public class MileageRateTests : IDisposable
     }
 
     [Fact]
+    public void BuiltIn_PolandHasTwoEngineSizes_AndNoRateForElectricCars()
+    {
+        var poland = MileageRateService.BuiltIn()!.BandedRates("Poland")!;
+        var day = new DateTime(2026, 6, 1);
+
+        Assert.Equal([CarSize.EngineUpTo900, CarSize.EngineOver900], poland.Sizes);
+        Assert.Equal(CarSize.EngineOver900, poland.SizeOf(null));
+        Assert.Equal(CarSize.EngineOver900, poland.SizeOf(CarSize.EngineUpTo1200));
+        Assert.True(poland.DependsOnFuel);
+        Assert.Equal(89m, poland.Amount(day, CarSize.EngineUpTo900, null, 0m, 100m));
+        Assert.Equal(1150m, poland.Amount(day, null, CarFuel.Hybrid, 40000m, 1000m));
+        Assert.Null(poland.Amount(day, null, CarFuel.Electric, 0m, 100m));
+        Assert.True(poland.HasNoRateFor(day, CarFuel.Electric));
+        Assert.False(poland.HasNoRateFor(day, CarFuel.Petrol));
+        Assert.False(poland.HasNoRateFor(new DateTime(2023, 1, 16), CarFuel.Electric));
+    }
+
+    [Fact]
     public void Banded_MarginalAndYearTotalAmounts()
     {
         var file = MileageRateService.BuiltIn()!;
@@ -438,7 +456,8 @@ public class MileageRateTests : IDisposable
 
     private static BandedMileageRates Banded(string method = BandedMileageRates.Marginal, params DistanceBand[] bands) => new()
     {
-        Country = "IE", SizeBy = BandedMileageRates.EngineSize, Method = method, DefaultSize = "engine1201To1500",
+        Country = "IE", SizeBy = BandedMileageRates.EngineSize, CarSizes = ["engineUpTo1200", "engine1201To1500", "engine1501AndOver"],
+        Method = method, DefaultSize = "engine1201To1500",
         Periods = [new BandedMileagePeriod { From = new DateTime(2026, 1, 1), To = new DateTime(2026, 12, 31), Sizes = [new SizeBands { Bands = bands.ToList() }] }]
     };
 
@@ -472,6 +491,19 @@ public class MileageRateTests : IDisposable
         Assert.Contains("IE has a default size that is not one of its sizes.", problems);
         Assert.Contains("The IE rates starting 2026-01-01 have bands for \"cv4\", which is not one of IE's sizes.", problems);
         Assert.Contains("The IE rates starting 2026-01-01 have no bands for some sizes.", problems);
+
+        var listed = Banded(bands: [Band(null, 0.4m)]);
+        listed.CarSizes = ["engineUpTo1200", "cv4", "engineUpTo1200"];
+        problems = MileageRateValidator.Validate(WithBanded(listed));
+        Assert.Contains("IE lists \"cv4\", which is not a size measured by engineSize.", problems);
+        Assert.Contains("IE lists a car size more than once.", problems);
+        listed.CarSizes = [];
+        Assert.Contains("IE lists no car sizes.", MileageRateValidator.Validate(WithBanded(listed)));
+
+        var both = Banded(bands: [Band(null, 0.4m)]);
+        both.NoElectricRate = true;
+        both.ElectricMultiplier = 1.2m;
+        Assert.Contains("IE sets no rate for electric cars and a rule for paying them.", MileageRateValidator.Validate(WithBanded(both)));
 
         var odd = Banded(bands: [Band(null, 0.4m)]);
         odd.Method = "flat";

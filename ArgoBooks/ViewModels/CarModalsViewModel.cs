@@ -301,9 +301,13 @@ public partial class CarModalsViewModel : ViewModelBase
         ShowSize = SizeOptions.Count > 0;
         var byEngine = banded?.SizeBy == BandedMileageRates.EngineSize;
         SizeLabel = byEngine ? "Engine size".Translate() : "Fiscal horsepower (CV)".Translate();
-        SizeHint = !ShowSize ? string.Empty
-            : byEngine ? "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.".Translate()
-            : "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.".Translate();
+        SizeHint = !ShowSize ? string.Empty : banded?.Country switch
+        {
+            "IE" => "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.".Translate(),
+            "FR" => "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.".Translate(),
+            "PL" => "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.".Translate(),
+            _ => string.Empty
+        };
 
         ClearErrors();
     }
@@ -325,7 +329,9 @@ public partial class CarModalsViewModel : ViewModelBase
         CarSize.Cv4 => "{0} CV".TranslateFormat(4),
         CarSize.Cv5 => "{0} CV".TranslateFormat(5),
         CarSize.Cv6 => "{0} CV".TranslateFormat(6),
-        _ => "7 CV or more".Translate()
+        CarSize.Cv7OrMore => "7 CV or more".Translate(),
+        CarSize.EngineUpTo900 => "Up to 900 cm³".Translate(),
+        _ => "Over 900 cm³".Translate()
     };
 
     // With no one on payroll the only choice is picked already, so the list needn't be opened.

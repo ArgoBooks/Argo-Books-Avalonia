@@ -531,4 +531,37 @@ public class MileagePaybackTests
 
         Assert.Equal(50.00m, MileagePayback.Owed(data, Today).Single().Amount);
     }
+
+    [Fact]
+    public void Poland_PaysOneRatePerEngineSize_WithNoYearlyLimit()
+    {
+        var data = Company("Poland", "");
+        var small = PersonalCar(data, null, "Pat");
+        small.Size = CarSize.EngineUpTo900;
+        var usual = PersonalCar(data, null, "Sam");
+        Drive(data, small, "2026-06-01", 100m);
+        Drive(data, usual, "2026-06-01", 30000m);
+        Drive(data, usual, "2026-07-01", 100m);
+
+        var owed = MileagePayback.Owed(data, Today);
+
+        Assert.Equal(89.00m, owed.Single(p => p.Name == "Pat").Amount);
+        Assert.Equal([34500.00m, 115.00m], owed.Single(p => p.Name == "Sam").Trips.Select(t => t.Amount));
+    }
+
+    [Fact]
+    public void Poland_LeavesElectricCarsToTheTypedRate()
+    {
+        var data = Company("Poland", "");
+        var electric = PersonalCar(data, null, "Pat");
+        electric.Fuel = CarFuel.Electric;
+        var trip = Drive(data, electric, "2026-06-01", 100m);
+
+        Assert.Equal([trip], MileagePayback.Owed(data, Today).Single().Unpriced);
+
+        data.Settings.MileageRate = 0.5m;
+        var person = MileagePayback.Owed(data, Today).Single();
+        Assert.Empty(person.Unpriced);
+        Assert.Equal(50.00m, person.Amount);
+    }
 }

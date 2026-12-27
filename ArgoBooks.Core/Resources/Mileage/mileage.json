@@ -1,5 +1,5 @@
 {
-  "revision": 6,
+  "revision": 7,
   "reviewedOn": "2026-12-27",
   "canada": [
     { "from": "2025-01-01", "to": "2025-12-31", "firstTier": 0.72, "afterTier": 0.66, "tierLimit": 5000, "territoryExtra": 0.04 },
@@ -119,20 +119,26 @@
     ] }
   ],
   "bandedCountries": [
-    { "country": "IE", "unit": "km", "sizeBy": "engineSize", "method": "marginal", "defaultSize": "engine1201To1500", "electricSize": "engine1201To1500", "periods": [
+    { "country": "IE", "unit": "km", "sizeBy": "engineSize", "carSizes": ["engineUpTo1200", "engine1201To1500", "engine1501AndOver"], "method": "marginal", "defaultSize": "engine1201To1500", "electricSize": "engine1201To1500", "periods": [
       { "from": "2022-09-01", "to": "2027-12-31", "sizes": [
         { "size": "engineUpTo1200", "bands": [ { "upTo": 1500, "rate": 0.4180 }, { "upTo": 5500, "rate": 0.7264 }, { "upTo": 25000, "rate": 0.3178 }, { "rate": 0.2056 } ] },
         { "size": "engine1201To1500", "bands": [ { "upTo": 1500, "rate": 0.4340 }, { "upTo": 5500, "rate": 0.7918 }, { "upTo": 25000, "rate": 0.3179 }, { "rate": 0.2385 } ] },
         { "size": "engine1501AndOver", "bands": [ { "upTo": 1500, "rate": 0.5182 }, { "upTo": 5500, "rate": 0.9063 }, { "upTo": 25000, "rate": 0.3922 }, { "rate": 0.2587 } ] }
       ] }
     ] },
-    { "country": "FR", "unit": "km", "tierPerCar": true, "sizeBy": "fiscalHorsepower", "method": "yearTotal", "defaultSize": "cv5", "electricMultiplier": 1.2, "periods": [
+    { "country": "FR", "unit": "km", "tierPerCar": true, "sizeBy": "fiscalHorsepower", "carSizes": ["cv3OrLess", "cv4", "cv5", "cv6", "cv7OrMore"], "method": "yearTotal", "defaultSize": "cv5", "electricMultiplier": 1.2, "periods": [
       { "from": "2022-01-01", "to": "2027-12-31", "sizes": [
         { "size": "cv3OrLess", "bands": [ { "upTo": 5000, "rate": 0.529 }, { "upTo": 20000, "rate": 0.316, "fixed": 1065 }, { "rate": 0.370 } ] },
         { "size": "cv4", "bands": [ { "upTo": 5000, "rate": 0.606 }, { "upTo": 20000, "rate": 0.340, "fixed": 1330 }, { "rate": 0.407 } ] },
         { "size": "cv5", "bands": [ { "upTo": 5000, "rate": 0.636 }, { "upTo": 20000, "rate": 0.357, "fixed": 1395 }, { "rate": 0.427 } ] },
         { "size": "cv6", "bands": [ { "upTo": 5000, "rate": 0.665 }, { "upTo": 20000, "rate": 0.374, "fixed": 1457 }, { "rate": 0.447 } ] },
         { "size": "cv7OrMore", "bands": [ { "upTo": 5000, "rate": 0.697 }, { "upTo": 20000, "rate": 0.394, "fixed": 1515 }, { "rate": 0.470 } ] }
+      ] }
+    ] },
+    { "country": "PL", "unit": "km", "sizeBy": "engineSize", "carSizes": ["engineUpTo900", "engineOver900"], "method": "marginal", "defaultSize": "engineOver900", "noElectricRate": true, "periods": [
+      { "from": "2023-01-17", "to": "2027-12-31", "sizes": [
+        { "size": "engineUpTo900", "bands": [ { "rate": 0.89 } ] },
+        { "size": "engineOver900", "bands": [ { "rate": 1.15 } ] }
       ] }
     ] }
   ],
@@ -165,6 +171,7 @@
     "Thailand, Revenue Department ruling กค 0702/1831 (2 March 2018), compensation for using a vehicle and travel per diem, section 42(1) limit at the government's maximum rate: https://rd.go.th/26858.html; Revenue Department ruling on fuel reimbursement for employees' own cars (evidence rules): https://www.rd.go.th/publish/52525.0.html",
     "Puerto Rico, Hacienda, Reglamento Núm. 9311 (2021), art. 1033.07(a)(3)(G)-2: https://hacienda.pr.gov/sites/default/files/publicaciones/2021/10/9311.pdf; Hacienda, Determinación Administrativa 15-01: https://hacienda.pr.gov/node/2479",
     "Ireland, DPER Circular 16/2022, Revised Motor Travel Rates, civil service rates by engine size and business km in the calendar year from 1 September 2022, electric cars at the 1,201 to 1,500cc rate: https://assets.gov.ie/static/documents/circular-16-2022-motor-travel-rates.pdf; Revenue, Civil service rates: https://www.revenue.ie/en/employing-people/employee-expenses/travel-and-subsistence/civil-service-rates.aspx; Revenue Tax and Duty Manual Part 05-01-06: https://www.revenue.ie/en/tax-professionals/tdm/income-tax-capital-gains-tax-corporation-tax/part-05/05-01-06.pdf",
-    "France, BOFiP BOI-BAREME-000001-20230720, barème kilométrique for cars set by the arrêté du 27 mars 2023, per vehicle and calendar year, plus 20% for fully electric cars: https://bofip.impots.gouv.fr/bofip/2185-PGP.html/identifiant=BOI-BAREME-000001-20230720; Service-Public A14686, the 2026 scales for 2025 income unchanged: https://www.service-public.gouv.fr/particuliers/actualites/A14686; BOFiP BOI-RSA-CHAMP-20-50-10-20, employer allowances tax free up to the scale: https://bofip.impots.gouv.fr/bofip/5616-PGP.html/identifiant=BOI-RSA-CHAMP-20-50-10-20-20200626"
+    "France, BOFiP BOI-BAREME-000001-20230720, barème kilométrique for cars set by the arrêté du 27 mars 2023, per vehicle and calendar year, plus 20% for fully electric cars: https://bofip.impots.gouv.fr/bofip/2185-PGP.html/identifiant=BOI-BAREME-000001-20230720; Service-Public A14686, the 2026 scales for 2025 income unchanged: https://www.service-public.gouv.fr/particuliers/actualites/A14686; BOFiP BOI-RSA-CHAMP-20-50-10-20, employer allowances tax free up to the scale: https://bofip.impots.gouv.fr/bofip/5616-PGP.html/identifiant=BOI-RSA-CHAMP-20-50-10-20-20200626",
+    "Poland, Rozporządzenie Ministra Infrastruktury z dnia 22 grudnia 2022 r., Dz.U. 2023 poz. 5, the maximum rates for an employee's own car from 17 January 2023, 0.89 zł a km up to 900 cm³ and 1.15 zł over, with no rate for electric or hydrogen cars: https://api.sejm.gov.pl/eli/acts/DU/2023/5/text.html; Ministry of Infrastructure reply to interpellation 6485 (16 January 2025), electric and hybrid cars outside the regulation: https://api.sejm.gov.pl/sejm/term10/interpellations/attachment/ATTDD4JYQ/i06485-o1.pdf"
   ]
 }

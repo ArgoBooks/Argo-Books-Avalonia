@@ -97,9 +97,16 @@ public static class MileageRateValidator
         CheckCommon(country, problems);
         var code = country.Country ?? string.Empty;
 
-        var sizes = BandedMileageRates.SizesFor(country.SizeBy ?? string.Empty);
-        if (sizes.Count == 0)
+        if (country.SizeBy is not (BandedMileageRates.EngineSize or BandedMileageRates.FiscalHorsepower))
             problems.Add($"{code} measures car size by something other than engineSize or fiscalHorsepower.");
+        var carSizes = country.CarSizes ?? [];
+        if (carSizes.Count == 0)
+            problems.Add($"{code} lists no car sizes.");
+        foreach (var size in carSizes.Where(s => BandedMileageRates.ParseSize(s) is not { } parsed || BandedMileageRates.SizeGroup(parsed) != country.SizeBy))
+            problems.Add($"{code} lists \"{size}\", which is not a size measured by {country.SizeBy}.");
+        if (carSizes.GroupBy(s => BandedMileageRates.ParseSize(s)).Any(g => g.Count() > 1))
+            problems.Add($"{code} lists a car size more than once.");
+        var sizes = country.Sizes;
         if (country.Method is not (BandedMileageRates.Marginal or BandedMileageRates.YearTotal))
             problems.Add($"{code} has a method that is neither marginal nor yearTotal.");
 
@@ -110,6 +117,8 @@ public static class MileageRateValidator
             problems.Add($"{code} has an electric size that is not one of its sizes.");
         if (country.ElectricMultiplier is { } multiplier && (multiplier <= 0 || multiplier > MaxElectricMultiplier))
             problems.Add($"{code} has an electric multiplier that is not above 0 and at most 2.");
+        if (country.NoElectricRate && (country.ElectricSize != null || country.ElectricMultiplier != null))
+            problems.Add($"{code} sets no rate for electric cars and a rule for paying them.");
 
         var periods = country.Periods ?? [];
         if (periods.Count == 0)

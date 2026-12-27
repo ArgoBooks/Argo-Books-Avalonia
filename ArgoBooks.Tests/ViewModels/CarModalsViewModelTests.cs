@@ -295,4 +295,18 @@ public class CarModalsViewModelTests : ModalViewModelTestBase
         modals.OpenEditCar(car, 2026);
         Assert.Equal(nameof(CarSize.Cv7OrMore), modals.FormSize?.Id);
     }
+
+    [Fact]
+    public void Size_InPoland_OffersTwoEngineSizes_WithOver900Picked()
+    {
+        Company.Settings.Company.Country = "Poland";
+        var modals = new CarModalsViewModel();
+        modals.OpenAddCar(2026);
+
+        Assert.True(modals.ShowSize);
+        Assert.True(modals.ShowFuel);
+        Assert.Equal([nameof(CarSize.EngineUpTo900), nameof(CarSize.EngineOver900)], modals.SizeOptions.Select(o => o.Id));
+        Assert.Equal(nameof(CarSize.EngineOver900), modals.FormSize?.Id);
+        Assert.Contains("hydrogen", modals.SizeHint);
+    }
 }
