@@ -1,0 +1,264 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.IndiaTaxSummaryModal"
+             x:DataType="vm:IndiaSampleViewModel">
+
+    <Design.DataContext>
+        <vm:IndiaSampleViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Button.tax-line">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.tax-line:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="TextBlock.total">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <!-- The pending style comes after the plain one, because the later of two matching styles decides the colour. -->
+        <Style Selector="TextBlock.amount">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.amount.pending">
+            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+        </Style>
+        <Style Selector="TextBlock.column-head">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsIncomeTaxOpen}" ClosingCommand="{Binding CloseIncomeTaxCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="820" MaxHeight="760">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Tax return summary'}" CloseCommand="{Binding CloseIncomeTaxCommand}">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{loc:Loc 'For the owner','s income tax return, from your books.'}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{Binding IncomeTaxForm}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'Line numbers follow the 2025-26 form. The 2026-27 forms come out around April 2027, and Argo Books updates the lines then.'}"
+                                           FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </controls:ModalHeader>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="16">
+
+                                <StackPanel Spacing="10">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <StackPanel Grid.Column="0" Spacing="6" MinWidth="200">
+                                            <TextBlock Text="{loc:Loc 'Tax year'}" FontSize="14"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <ComboBox ItemsSource="{Binding IncomeTaxYears}"
+                                                      SelectedItem="{Binding IncomeTaxYear, Mode=TwoWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <TabControl Grid.Column="1" Classes="page-tabs"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                    Margin="0" Padding="0"
+                                                    SelectedIndex="{Binding IncomeTaxTab}">
+                                            <TabItem Header="{loc:Loc 'Summary'}" />
+                                            <TabItem Header="{loc:Loc 'Categories'}" />
+                                            <TabItem Header="{loc:Loc 'Advance tax'}" />
+                                        </TabControl>
+                                    </Grid>
+                                    <CheckBox IsChecked="{Binding UsesPresumptiveScheme, Mode=TwoWay}"
+                                              Content="{loc:Loc 'Use the presumptive scheme'}" />
+                                    <TextBlock Text="{loc:Loc 'If you stop using it, you can','t use it again for the next 5 years, and the return needs full accounts.'}"
+                                               FontSize="12" TextWrapping="Wrap" Margin="28,-6,0,0"
+                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                               IsVisible="{Binding UsesBooksForIncomeTax}" />
+                                </StackPanel>
+
+                                <!-- Summary -->
+                                <StackPanel Spacing="16" IsVisible="{Binding IsIncomeTaxSummaryTab}">
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16"
+                                            IsVisible="{Binding UsesBooksForIncomeTax}">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{loc:Loc 'Before you can download'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource WarningBrush}" />
+                                            <ItemsControl ItemsSource="{Binding IncomeTaxProblems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <TextBlock Text="{Binding}" FontSize="14" TextWrapping="Wrap" Margin="0,2"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <ItemsControl ItemsSource="{Binding IncomeTaxSections}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="20" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:IndiaIncomeTaxSection">
+                                                <StackPanel Spacing="2">
+                                                    <!-- The amount headings sit on the title's line, over the columns they head. -->
+                                                    <Grid ColumnDefinitions="*,140,140" Margin="0,0,8,4">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding SoFarHeading}" Classes="column-head" VerticalAlignment="Bottom"
+                                                                   IsVisible="{Binding HasHeadings}" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding FullYearHeading}" Classes="column-head" VerticalAlignment="Bottom"
+                                                                   IsVisible="{Binding HasHeadings}" />
+                                                        <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8"
+                                                                    HorizontalAlignment="Right" IsVisible="{Binding ShowsRegime}">
+                                                            <TextBlock Text="{loc:Loc 'Tax regime'}" FontSize="13" VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <ComboBox ItemsSource="{Binding $parent[UserControl].((vm:IndiaSampleViewModel)DataContext).TaxRegimes}"
+                                                                      SelectedItem="{Binding $parent[UserControl].((vm:IndiaSampleViewModel)DataContext).TaxRegime, Mode=TwoWay}"
+                                                                      Classes="form-combobox" Width="170" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <ItemsControl ItemsSource="{Binding Lines}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:IndiaIncomeTaxLine">
+                                                                <Button Classes="tax-line" Padding="8,6"
+                                                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                                        IsHitTestVisible="False" Focusable="False">
+                                                                    <Grid ColumnDefinitions="72,*,140,140">
+                                                                        <TextBlock Grid.Column="0" Text="{Binding Number}" FontSize="14"
+                                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                        <StackPanel Grid.Column="1" Spacing="2" Margin="0,0,16,0">
+                                                                            <TextBlock Text="{Binding Name}" FontSize="14" TextWrapping="Wrap"
+                                                                                       Classes.total="{Binding IsTotal}"
+                                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                            <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap"
+                                                                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                                       IsVisible="{Binding HasDetail}" />
+                                                                        </StackPanel>
+                                                                        <TextBlock Grid.Column="2" Text="{Binding SoFar}" FontSize="14" HorizontalAlignment="Right"
+                                                                                   Classes="amount" Classes.total="{Binding IsTotal}" Classes.pending="{Binding IsPending}" />
+                                                                        <TextBlock Grid.Column="3" Text="{Binding FullYear}" FontSize="14" HorizontalAlignment="Right"
+                                                                                   Classes="amount" Classes.total="{Binding IsTotal}" Classes.pending="{Binding IsPending}" />
+                                                                    </Grid>
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <!-- Advance tax -->
+                                <StackPanel Spacing="12" IsVisible="{Binding IsIncomeTaxAdvanceTab}">
+                                    <TextBlock Text="{Binding AdvanceTaxIntro}" FontSize="14" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                                        <StackPanel>
+                                            <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <table:ArgoTableHeader Header="{loc:Loc Due}" ColumnName="Due" ColumnWidth="160" IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc 'Pay by then'}" ColumnName="PayBy" ColumnWidth="230" IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc Paid}" ColumnName="Paid" ColumnWidth="170" IsSortable="False" IsResizable="False" />
+                                                    <table:ArgoTableHeader Header="{loc:Loc 'Still to pay'}" ColumnName="Still" ColumnWidth="208" IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ItemsControl ItemsSource="{Binding AdvanceTaxRows}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:IndiaAdvanceTaxRow">
+                                                        <StackPanel Orientation="Horizontal" MinHeight="48">
+                                                            <table:ArgoTableCell Text="{Binding Due}" ColumnWidth="160" />
+                                                            <table:ArgoTableCell Text="{Binding PayByThen}" ColumnWidth="230" />
+                                                            <table:ArgoTableCell Text="{Binding Paid}" ColumnWidth="170" />
+                                                            <table:ArgoTableCell Text="{Binding StillToPay}" ColumnWidth="208" ShowSeparator="False" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{loc:Loc 'Tax others took from your sales'}" FontSize="14"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Text="{loc:Loc 'TDS and TCS on your sales count towards the tax. Your AIS on the e-filing portal lists them.'}"
+                                                       FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        </StackPanel>
+                                        <TextBox Grid.Column="1" Text="{Binding TaxOthersTook, Mode=OneWay}" Classes="form-input" Width="160"
+                                                 HorizontalContentAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+
+                                    <!-- The challan's BSR code and serial number are what the return uses to find the payment. -->
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                            CornerRadius="8" Padding="16,14">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{loc:Loc 'Record a payment'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <Grid ColumnDefinitions="220,12,*,12,*,12,*,12,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Paid on'}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <DatePicker Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc Amount}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBox Classes="form-input" MaxLength="14" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="4" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'BSR code'}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBox Classes="form-input" MaxLength="7" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="6" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Challan no.'}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBox Classes="form-input" MaxLength="5" />
+                                                </StackPanel>
+                                                <Button Grid.Column="8" Classes="primary-button" VerticalAlignment="Bottom" Content="{loc:Loc Record}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{loc:Loc 'Pay with challan 280 on the e-filing portal under e-Pay Tax, choosing Advance Tax.'}"
+                                                   FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Paying late adds 1% a month on what','s short.'}"
+                                                   FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center"
+                                           FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                           Text="{Binding IncomeTaxFooter}" />
+                                <Button Grid.Column="1" Classes="primary-button"
+                                        Content="{loc:Loc 'Download PDF'}"
+                                        IsEnabled="{Binding UsesPresumptiveScheme}" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>
