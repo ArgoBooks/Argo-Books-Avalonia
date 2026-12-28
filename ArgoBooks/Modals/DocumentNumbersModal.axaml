@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="640"
+             x:Class="ArgoBooks.Modals.DocumentNumbersModal"
+             x:DataType="vm:IndiaSampleViewModel">
+
+    <Design.DataContext>
+        <vm:IndiaSampleViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBox.form-input.error">
+            <Setter Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsDocumentNumbersOpen}" ClosingCommand="{Binding CloseDocumentNumbersCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="560" MaxHeight="760">
+                    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'Document numbers'}"
+                                              CloseCommand="{Binding CloseDocumentNumbersCommand}" />
+
+                        <TextBlock Grid.Row="1" Margin="24,0,24,16" FontSize="14" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="{loc:Loc 'Each kind of document has its own series. Numbers start again at 1 every April.'}" />
+
+                        <Border Grid.Row="2" Background="{DynamicResource SurfaceAltBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1"
+                                Padding="24,0,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <table:ArgoTableHeader Header="{loc:Loc Document}" ColumnName="Document" ColumnWidth="164"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc Pattern}" ColumnName="Pattern" ColumnWidth="190"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc 'Next number'}" ColumnName="Next" ColumnWidth="158"
+                                                       IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                            </StackPanel>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl Classes="table-rows" ItemsSource="{Binding DocumentSeries}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:IndiaDocumentSeries">
+                                        <Border Padding="24,0,0,0" MinHeight="56"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                            <StackPanel Orientation="Horizontal">
+                                                <table:ArgoTableCell Text="{Binding Document}" ColumnWidth="164" />
+                                                <table:ArgoTableCell ColumnWidth="190">
+                                                    <table:ArgoTableCell.CellContent>
+                                                        <TextBox Classes="form-input" Text="{Binding Pattern, Mode=OneWay}" Width="174"
+                                                                 HorizontalAlignment="Left" Margin="0,8" MaxLength="30"
+                                                                 Classes.error="{Binding HasError}" />
+                                                    </table:ArgoTableCell.CellContent>
+                                                </table:ArgoTableCell>
+                                                <table:ArgoTableCell ColumnWidth="158" ShowSeparator="False">
+                                                    <table:ArgoTableCell.CellContent>
+                                                        <TextBlock Text="{Binding NextNumber}" FontSize="14" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    </table:ArgoTableCell.CellContent>
+                                                </table:ArgoTableCell>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <StackPanel Grid.Row="4" Margin="24,16,24,16" Spacing="8">
+                            <ItemsControl ItemsSource="{Binding DocumentSeries}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:IndiaDocumentSeries">
+                                        <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" FontSize="12" TextWrapping="Wrap"
+                                                   Margin="0,0,0,4" Foreground="{DynamicResource ErrorBrush}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <CheckBox IsChecked="{Binding RestartEachApril, Mode=TwoWay}" Content="{loc:Loc 'Start again at 1 each April'}" />
+                            <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                                       Text="{loc:Loc 'GST allows up to 16 characters: letters, digits, / and -.'}" />
+                        </StackPanel>
+
+                        <Border Classes="modal-footer" Grid.Row="5">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}"
+                                        Command="{Binding CloseDocumentNumbersCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc Save}"
+                                        IsEnabled="{Binding CanSaveDocumentNumbers}"
+                                        Command="{Binding CloseDocumentNumbersCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

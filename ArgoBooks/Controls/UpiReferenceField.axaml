@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="512" d:DesignHeight="100"
+             x:Class="ArgoBooks.Controls.UpiReferenceField"
+             x:DataType="vm:IndiaSampleViewModel">
+
+    <Design.DataContext>
+        <vm:IndiaSampleViewModel />
+    </Design.DataContext>
+
+    <!-- Shown in the payment window when the method is UPI, in place of the general reference number -->
+    <StackPanel Spacing="6">
+        <TextBlock Text="{loc:Loc 'UPI reference'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+        <TextBox Text="{Binding UpiReference, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc '12 digits'}" MaxLength="12" />
+        <TextBlock Text="{loc:Loc 'The 12-digit UTR in the payment message from your bank.'}" FontSize="12" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextTertiaryBrush}" />
+    </StackPanel>
+</UserControl>

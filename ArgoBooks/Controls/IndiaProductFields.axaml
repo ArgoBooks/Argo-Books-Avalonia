@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="502" d:DesignHeight="400"
+             x:Class="ArgoBooks.Controls.IndiaProductFields"
+             x:DataType="vm:IndiaSampleViewModel">
+
+    <Design.DataContext>
+        <vm:IndiaSampleViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- Takes the place of the product window's Tax type row for an India company -->
+    <StackPanel Spacing="16">
+        <UniformGrid Rows="1" ColumnSpacing="16">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="field-label" Text="{loc:Loc 'GST rate'}" />
+                <ComboBox ItemsSource="{Binding GstRates}" SelectedItem="{Binding ProductGstRate}"
+                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+            </StackPanel>
+            <StackPanel Spacing="6">
+                <TextBlock Classes="field-label" Text="{loc:Loc Cess}" />
+                <ComboBox ItemsSource="{Binding CessKinds}" SelectedItem="{Binding ProductCess}"
+                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+            </StackPanel>
+        </UniformGrid>
+
+        <StackPanel Spacing="6">
+            <TextBlock Classes="field-label" Text="{Binding ProductHsnLabel}" />
+            <controls:SearchableDropdown ItemsSource="{Binding HsnCodes}"
+                                         SelectedItem="{Binding ProductHsn}"
+                                         DisplayMemberPath="Code"
+                                         SearchMemberPath="Description"
+                                         Placeholder="{loc:Loc 'Type a code or a word, such as chair'}"
+                                         ShowAddNew="False" />
+            <TextBlock Text="{Binding ProductHsnDescription}" FontSize="13" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Classes="help" Text="{x:Static vm:IndiaSampleViewModel.HsnDigitsHelp}" />
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding ShowGstUnit}">
+            <TextBlock Classes="field-label" Text="{loc:Loc 'GST unit'}" />
+            <ComboBox ItemsSource="{Binding GstUnits}" SelectedItem="{Binding ProductGstUnit}"
+                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+            <TextBlock Classes="help" Text="{loc:Loc 'The unit your GST returns count this item in.'}" />
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding SellsTcsGoods}">
+            <TextBlock Classes="field-label" Text="{loc:Loc TCS}" />
+            <ComboBox ItemsSource="{Binding TcsKinds}" SelectedItem="{Binding ProductTcs}"
+                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>
