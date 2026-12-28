@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="502" d:DesignHeight="200"
+             x:Class="ArgoBooks.Controls.IndiaCustomerFields"
+             x:DataType="vm:IndiaSampleViewModel">
+
+    <Design.DataContext>
+        <vm:IndiaSampleViewModel />
+    </Design.DataContext>
+
+    <!-- Takes the place of the customer window's tax number row for an India company -->
+    <StackPanel Spacing="16">
+        <StackPanel Spacing="6">
+            <TextBlock Text="{loc:Loc 'GST status'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <ComboBox ItemsSource="{Binding CustomerGstStatuses}" SelectedItem="{Binding CustomerGstStatus}"
+                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+            <TextBlock Text="{loc:Loc 'Decides how GST shows on their invoices and where the sale goes in your returns.'}"
+                       FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding ShowCustomerGstin}">
+            <TextBlock Text="{loc:Loc GSTIN}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBox Classes="form-input" Text="{Binding CustomerGstin, Mode=TwoWay}" MaxLength="15" />
+            <StackPanel Orientation="Horizontal" Spacing="6"
+                        IsVisible="{Binding CustomerGstinCheck, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="13" Height="13" Foreground="{DynamicResource SuccessBrush}" />
+                <TextBlock Text="{Binding CustomerGstinCheck}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

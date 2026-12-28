@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="502" d:DesignHeight="600"
+             x:Class="ArgoBooks.Controls.IndiaSupplierFields"
+             x:DataType="vm:IndiaSampleViewModel">
+
+    <Design.DataContext>
+        <vm:IndiaSampleViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+        </Style>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- Takes the place of the contractor section, which Canada, the United States and Australia use -->
+    <StackPanel Spacing="16">
+        <TextBlock Classes="section" Text="{loc:Loc GST}" />
+
+        <Grid ColumnDefinitions="*,16,*">
+            <StackPanel Grid.Column="0" Spacing="6">
+                <TextBlock Classes="field-label" Text="{loc:Loc 'GST status'}" />
+                <ComboBox ItemsSource="{Binding SupplierGstStatuses}" SelectedItem="{Binding SupplierGstStatus}"
+                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowSupplierGstin}">
+                <TextBlock Classes="field-label" Text="{loc:Loc GSTIN}" />
+                <TextBox Classes="form-input" Text="{Binding SupplierGstin, Mode=TwoWay}" MaxLength="15" />
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Spacing="8">
+            <CheckBox IsChecked="{Binding SupplierReverseCharge, Mode=TwoWay}">
+                <TextBlock Text="{loc:Loc 'You pay the GST on what they supply (reverse charge)'}" TextWrapping="Wrap" />
+            </CheckBox>
+            <StackPanel Spacing="6" Margin="28,0,0,0" IsVisible="{Binding SupplierReverseCharge}">
+                <TextBlock Classes="field-label" Text="{loc:Loc 'What they supply'}" />
+                <ComboBox ItemsSource="{Binding ReverseChargeKinds}" SelectedItem="{Binding ReverseChargeKind}"
+                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+                <TextBlock Classes="help"
+                           Text="{loc:Loc 'For these, the law makes you pay the GST instead of the supplier. Argo Books adds it to your return and gives you the credit back.'}" />
+            </StackPanel>
+        </StackPanel>
+
+        <TextBlock Classes="section" Text="{loc:Loc TDS}" />
+
+        <StackPanel Spacing="6">
+            <TextBlock Classes="field-label" Text="{loc:Loc PAN}" />
+            <TextBox Classes="form-input" Text="{Binding SupplierPan, Mode=TwoWay}" MaxLength="10">
+                <TextBox.InnerRightContent>
+                    <Border Classes="tag-chip" Margin="0,0,8,0"
+                            IsVisible="{Binding SupplierPanHolder, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding SupplierPanHolder}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </Border>
+                </TextBox.InnerRightContent>
+            </TextBox>
+        </StackPanel>
+
+        <TextBlock Classes="help" FontSize="13" IsVisible="{Binding !ShowTdsChoice}"
+                   Text="{loc:Loc 'You don\'t need to deduct TDS on supplier payments this year.'}" />
+
+        <StackPanel Spacing="16" IsVisible="{Binding ShowTdsChoice}">
+            <CheckBox IsChecked="{Binding DeductTds, Mode=TwoWay}" Content="{loc:Loc 'Deduct TDS when you pay them'}" />
+
+            <StackPanel Spacing="16" IsVisible="{Binding ShowTdsDetails}">
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="field-label" Text="{loc:Loc 'You pay them for'}" />
+                    <ComboBox ItemsSource="{Binding TdsPaymentKinds}" SelectedItem="{Binding TdsPaymentKind}"
+                              Classes="form-combobox" HorizontalAlignment="Stretch" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="field-label" Text="{loc:Loc Rate}" />
+                    <TextBlock Text="{Binding TdsRateText}" FontSize="14" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                </StackPanel>
+
+                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8"
+                        IsVisible="{Binding SupplierPan, Converter={x:Static StringConverters.IsNullOrEmpty}}">
+                    <Grid ColumnDefinitions="Auto,8,*">
+                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="14" Height="14"
+                                  VerticalAlignment="Top" Margin="0,1,0,0" Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                        <TextBlock Grid.Column="2" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource WarningNoticeTextBrush}"
+                                   Text="{loc:Loc 'Without a PAN, TDS is 20%.'}" />
+                    </Grid>
+                </Border>
+
+                <CheckBox IsChecked="{Binding HasLowerRateCertificate, Mode=TwoWay}"
+                          Content="{loc:Loc 'They gave you a certificate for a lower rate'}" />
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>
