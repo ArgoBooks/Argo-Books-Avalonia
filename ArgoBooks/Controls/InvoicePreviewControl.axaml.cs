@@ -1464,7 +1464,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
     }
 
     // The paper on screen is scaled by the zoom transform and sits on a grey backdrop, and Chromium leaves background colours out of anything it prints, so a print-only stylesheet undoes all three before the PDF is taken.
-    private const string PrintStyleScript = """
+    internal const string PrintStyleScript = """
 (function(){
     var id = '__argoPrintStyle';
     if (document.getElementById(id)) return;

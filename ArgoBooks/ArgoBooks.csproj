@@ -18,6 +18,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="ArgoBooks.Tests" />
+        <InternalsVisibleTo Include="ArgoBooks.IndiaScreens" />
     </ItemGroup>
 
     <ItemGroup>

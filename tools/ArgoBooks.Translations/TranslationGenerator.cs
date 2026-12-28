@@ -490,6 +490,12 @@ public partial class TranslationGenerator
         "SampleReceipts.cs",
         "SampleSpreadsheet.cs",
         "TaxLineGuess.cs",
+        "IndiaSampleViewModel.cs",
+        "IndiaSampleViewModel.Setup.cs",
+        "IndiaSampleViewModel.Invoices.cs",
+        "IndiaSampleViewModel.GstReturns.cs",
+        "IndiaSampleViewModel.PayrollRuns.cs",
+        "IndiaSampleViewModel.PayrollFilingsAndTax.cs",
     };
 
     /// <summary>The short runs of capitals that really are shown to people.</summary>
