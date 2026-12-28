@@ -698,8 +698,11 @@ public static class TaxSummaryService
             {
                 if (closing != null)
                     _hidden.Add(closing);
-                _notes.Add("Opening inventory, purchases and closing inventory couldn't be worked out separately for this year, so only the total cost of goods sold is shown. "
-                           + "Check them against your stock records before you file.");
+                _notes.Add(total != null
+                    ? "Opening inventory, purchases and closing inventory couldn't be worked out separately for this year, so only the total cost of goods sold is shown. "
+                      + "Check them against your stock records before you file."
+                    : "The gross profit on line 132 takes off the cost of goods sold in your books, but the stock you bought this year couldn't be worked out from your inventory records. "
+                      + "Add it to line 131 from your stock records before you file.");
                 return (true, cost, figures.CostPending);
             }
 
@@ -1206,11 +1209,12 @@ public static class TaxSummaryService
             var netAssets = Round(balance.NetAssets);
             SetSigned("I147A", "I147B", netAssets, pending);
             Set("I148", Round(balance.Inventory), pending);
-            Set("I149", Round(balance.AccountsReceivable), pending);
+            // A VAT refund due is owed to the business, so it sits with the debtors rather than as a negative tax creditor.
+            Set("I149", Round(balance.AccountsReceivable + Math.Max(-balance.TaxOwed, 0m)), pending);
             Set("I150", Round(Math.Max(balance.Cash, 0m)), pending);
             Set("I151", Round(balance.Loans + Math.Max(-balance.Cash, 0m)), pending);
             Set("I154", Round(balance.OtherOwed), pending);
-            Set("I155", Round(balance.TaxOwed), pending);
+            Set("I155", Round(Math.Max(balance.TaxOwed, 0m)), pending);
             SetSigned("I156A", "I156B", netAssets, pending);
             _notes.Add($"Lines 145 to 156 come from your Balance Sheet on {ClosingDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}. "
                        + "Line 155 holds the VAT and payroll taxes you owe, and lines 147 and 156 your total equity. Check them against the Balance Sheet before you file.");

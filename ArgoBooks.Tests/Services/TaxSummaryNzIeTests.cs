@@ -7,6 +7,7 @@ using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Models.TaxReturn;
 using ArgoBooks.Core.Models.Transactions;
@@ -481,8 +482,8 @@ public class TaxSummaryNzIeTests : IDisposable
     [InlineData("Rent", "N21", "I140")]
     [InlineData("Repairs", "N22", "I139")]
     [InlineData("Wages", "N23", "I133")]
-    [InlineData("KiwiSaver", "N23", "I133")]
-    [InlineData("Pension Contributions", "N23", "I133")]
+    [InlineData("KiwiSaver", "N23", null)]
+    [InlineData("Superannuation", "N23", "I133")]
     [InlineData("Subcontractors", "N25", "I136")]
     [InlineData("Travel", "N24", "I138")]
     [InlineData("Travel & Meals", "N24", "I138")]
@@ -513,6 +514,92 @@ public class TaxSummaryNzIeTests : IDisposable
     {
         Assert.Equal(nz, TaxLineGuess.For(TaxForm.IR3B, name));
         Assert.Equal(ie, TaxLineGuess.For(TaxForm.Form11, name));
+    }
+
+    [Theory]
+    [InlineData(TaxForm.SA103S)]
+    [InlineData(TaxForm.SA103F)]
+    [InlineData(TaxForm.BpiSchedule)]
+    [InlineData(TaxForm.IR3B)]
+    [InlineData(TaxForm.Form11)]
+    public void Pension_GetsNoGuess_SinceItMayBeTheOwnersOwn(TaxForm form)
+    {
+        Assert.Null(TaxLineGuess.For(form, "Pension"));
+        Assert.Null(TaxLineGuess.For(form, "Pension Contributions"));
+    }
+
+    [Fact]
+    public void Superannuation_StillGuessesStaffCostsInTheUkAndAustralia_AndKiwiSaverOnlyInNewZealand()
+    {
+        Assert.Equal("U19", TaxLineGuess.For(TaxForm.SA103S, "Superannuation"));
+        Assert.Equal("U19", TaxLineGuess.For(TaxForm.SA103F, "Superannuation"));
+        Assert.Equal("AG", TaxLineGuess.For(TaxForm.BpiSchedule, "Superannuation"));
+        Assert.Equal("N23", TaxLineGuess.For(TaxForm.IR3B, "KiwiSaver"));
+        Assert.Null(TaxLineGuess.For(TaxForm.SA103S, "KiwiSaver"));
+        Assert.Null(TaxLineGuess.For(TaxForm.BpiSchedule, "KiwiSaver"));
+        Assert.Null(TaxLineGuess.For(TaxForm.Form11, "KiwiSaver"));
+    }
+
+    [Theory]
+    [InlineData("Legal & Professional Fees", "N18")]
+    [InlineData("Professional Accounting Fees", "N18")]
+    [InlineData("Professional Bookkeeping", "N18")]
+    [InlineData("Professional Services", "N25")]
+    [InlineData("Consulting", "N25")]
+    [InlineData("Power Tools", null)]
+    [InlineData("Power", "N20")]
+    public void NzOnlyRules_LeaveLegalAccountingAndToolsToTheirOwnBoxes(string name, string? nz)
+    {
+        Assert.Equal(nz, TaxLineGuess.For(TaxForm.IR3B, name));
+    }
+
+    [Fact]
+    public async Task IeVatRefundDue_GoesWithTheDebtorsRatherThanAsANegativeTaxCreditor()
+    {
+        var data = Irish();
+        var day = new DateTime(2025, 6, 15);
+        data.OwnerMoney.Add(new OwnerMoneyEntry { Id = "OWN-1", Date = new DateTime(2025, 2, 1), Currency = "EUR", Amount = 30000m, Direction = OwnerMoneyDirection.In });
+        data.Categories.Add(new Category { Id = "CAT-Supplies", Name = "Office Supplies", Type = CategoryType.Expense });
+        data.Products.Add(new Product { Id = "P-Supplies", Name = "Office Supplies", CategoryId = "CAT-Supplies" });
+        data.Expenses.Add(new Expense
+        {
+            Id = "E1", Date = day, OriginalCurrency = "EUR",
+            Amount = 20000m, TaxAmount = 4000m, TaxAmountUSD = 4000m, Total = 24000m, TotalUSD = 24000m,
+            LineItems = [new LineItem { ProductId = "P-Supplies", Description = "Office Supplies", Quantity = 1, UnitPrice = 20000m }]
+        });
+        await UseRatesAsync(data, IeYear);
+
+        var summary = TaxSummaryService.Build(data, IeYear)!;
+
+        Assert.Null(Line(summary, "I155"));
+        Assert.Equal(4000m, Amount(summary, "I149"));
+        Assert.Equal(6000m, Amount(summary, "I150"));
+        Assert.Equal(10000m, Amount(summary, "I147A"));
+        Assert.Equal(10000m, Amount(summary, "I156A"));
+    }
+
+    [Fact]
+    public async Task IeStockThatCantBeSplit_SaysLine132IsAfterTheBooksCostAndLine131NeedsFillingIn()
+    {
+        var data = Irish();
+        data.Revenues.Add(new Revenue
+        {
+            Id = "R1", Date = new DateTime(2025, 6, 15), OriginalCurrency = "EUR", Subtotal = 5000m, Total = 5000m, TotalUSD = 5000m,
+            LineItems = [new LineItem { Description = "Sale", Quantity = 1, UnitPrice = 5000m, CostOfGoodsUSD = 200m }]
+        });
+        // 100 units at 10 at the start of the year and none at the end, more than the 200 of stock sold.
+        data.Inventory.Add(new InventoryItem { Id = "INV-1", ProductId = "P-W", InStock = 0m, UnitCost = 10m });
+        data.StockAdjustments.Add(new StockAdjustment
+        {
+            Id = "ADJ-1", InventoryItemId = "INV-1", AdjustmentType = AdjustmentType.Remove, Quantity = 100m, Timestamp = new DateTime(IeYear, 6, 1)
+        });
+        await UseRatesAsync(data, IeYear);
+
+        var summary = TaxSummaryService.Build(data, IeYear)!;
+
+        Assert.Equal(4800m, Amount(summary, "I132"));
+        Assert.DoesNotContain(summary.Notes, n => n.Contains("only the total cost of goods sold is shown"));
+        Assert.Contains(summary.Notes, n => n.Contains("line 132") && n.Contains("cost of goods sold") && n.Contains("line 131"));
     }
 
     [Fact]
