@@ -1,0 +1,21 @@
+# ArgoBooks.IndiaPayrollRates
+
+Builds the Indian payroll rate edition for one tax year (1 April to 31 March) from the source files under `Editions/{fileId}/`, where `fileId` is the tax year, such as `2026-27`.
+
+- `edition.json` holds `editionId` (`IN-2026-27`), `revision`, `effectiveFrom` and `effectiveTo`.
+- `income-tax.json`, `provident-fund.json` and `esi.json` hold the central figures.
+- `states/{ST}.json` holds one state's Professional Tax and Labour Welfare Fund figures, named by the state's two-letter code such as `MH`. A file is a list of dated versions, or a single object when nothing changes during the year.
+- Files are read strictly: an unknown field stops the tool.
+
+Run from anywhere inside the repository:
+
+```
+dotnet run --project tools/ArgoBooks.IndiaPayrollRates -- build {fileId} [--website <folder>]
+dotnet run --project tools/ArgoBooks.IndiaPayrollRates -- check {fileId}
+```
+
+`build` validates, then writes `ArgoBooks.Core/Resources/Payroll/India/{fileId}.json.gz`, which is built into the app, and with `--website` the same file there. It refuses to replace a website file that has different figures at the same or a higher revision, so raise `revision` when figures change. The website folder is `C:\laragon\www\argo-books-website\resources\downloads\payroll\india`, which the app downloads from.
+
+`check` prints the revision, the states the edition holds and the validation result. It always exits 0, so read the output.
+
+A test compares the built-in edition with what its source folder builds, so run `build` after changing any source file.

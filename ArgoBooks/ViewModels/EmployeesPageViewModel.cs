@@ -3,6 +3,7 @@ using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.India.Rates;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Services;
 using ArgoBooks.Helpers;
@@ -207,9 +208,18 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     #region Country text
 
-    /// <summary>A US company has no Record of Employment, which is a Canadian form.</summary>
+    /// <summary>Which country's payroll the page shows. Only a Canadian company has the Record of Employment, which is a Canadian form.</summary>
     [ObservableProperty]
-    private bool _isUnitedStates;
+    [NotifyPropertyChangedFor(nameof(IsUnitedStates))]
+    [NotifyPropertyChangedFor(nameof(IsIndia))]
+    [NotifyPropertyChangedFor(nameof(IsCanada))]
+    private PayrollRegion _region;
+
+    public bool IsUnitedStates => Region == PayrollRegion.UnitedStates;
+
+    public bool IsIndia => Region == PayrollRegion.India;
+
+    public bool IsCanada => Region == PayrollRegion.Canada;
 
     [ObservableProperty]
     private string _provinceLabel = "Province".Translate();
@@ -223,11 +233,19 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     private static string UsEmptyMessage =>
         "Add the people you pay in any US state, then run payroll to work out their federal, state and local taxes.".Translate();
 
+    private static string IndiaEmptyMessage =>
+        "Add the people you pay in any Indian state, then run payroll to work out their PF, ESI, Professional Tax and income tax.".Translate();
+
     private void RefreshCountryText()
     {
-        IsUnitedStates = PayrollCountry.IsUnitedStates();
-        ProvinceLabel = IsUnitedStates ? "State".Translate() : "Province".Translate();
-        EmptyMessage = IsUnitedStates ? UsEmptyMessage : CanadianEmptyMessage;
+        Region = PayrollCountry.For();
+        ProvinceLabel = IsCanada ? "Province".Translate() : "State".Translate();
+        EmptyMessage = Region switch
+        {
+            PayrollRegion.UnitedStates => UsEmptyMessage,
+            PayrollRegion.India => IndiaEmptyMessage,
+            _ => CanadianEmptyMessage,
+        };
     }
 
     protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
@@ -250,13 +268,18 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
             return;
         }
 
-        if (PayrollCountry.IsUnitedStates())
+        switch (PayrollCountry.For())
         {
-            App.UsEmployeeModalViewModel?.OpenAdd();
-            return;
+            case PayrollRegion.UnitedStates:
+                App.UsEmployeeModalViewModel?.OpenAdd();
+                return;
+            case PayrollRegion.India:
+                IndiaPayrollWindows.OpenAddEmployee();
+                return;
+            default:
+                App.PayrollModalsViewModel?.OpenAddEmployeeModal();
+                return;
         }
-
-        App.PayrollModalsViewModel?.OpenAddEmployeeModal();
     }
 
     [RelayCommand]
@@ -279,13 +302,18 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
             return;
         }
 
-        if (PayrollCountry.IsUnitedStates())
+        switch (PayrollCountry.For())
         {
-            App.UsEmployeeModalViewModel?.OpenEdit(employee);
-            return;
+            case PayrollRegion.UnitedStates:
+                App.UsEmployeeModalViewModel?.OpenEdit(employee);
+                return;
+            case PayrollRegion.India:
+                IndiaPayrollWindows.OpenEditEmployee(employee);
+                return;
+            default:
+                App.PayrollModalsViewModel?.OpenEditEmployeeModal(employee);
+                return;
         }
-
-        App.PayrollModalsViewModel?.OpenEditEmployeeModal(employee);
     }
 
     /// <summary>
@@ -305,7 +333,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
             return;
         }
 
-        if (item == null || App.CompanyManager?.CompanyData is not { } data || PayrollCountry.IsUnitedStates(data))
+        if (item == null || App.CompanyManager?.CompanyData is not { } data || PayrollCountry.For(data) != PayrollRegion.Canada)
         {
             return;
         }
@@ -381,6 +409,10 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         {
             UsPayrollRateUpdateService.CheckForUpdateOnce();
         }
+        else if (IsIndia)
+        {
+            IndiaPayrollRateUpdateService.CheckForUpdateOnce();
+        }
 
         List<Employee>? employees = App.CompanyManager?.CompanyData?.Employees;
         if (employees != null)
@@ -409,7 +441,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     }
 
     private string RegionName(string code) =>
-        (Regions.NameFor(IsUnitedStates ? "United States" : "Canada", code) ?? code).Translate();
+        (Regions.NameFor(Region switch { PayrollRegion.UnitedStates => "United States", PayrollRegion.India => "India", _ => "Canada" }, code) ?? code).Translate();
 
     private void Filter()
     {
