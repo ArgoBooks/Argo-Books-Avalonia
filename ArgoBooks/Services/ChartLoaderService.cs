@@ -1,4 +1,3 @@
-#pragma warning disable CS0618 // LabelVisual is obsolete, DrawnLabelVisual is not API-compatible
 using System.Collections.ObjectModel;
 using ArgoBooks.Controls;
 using ArgoBooks.Core;
@@ -13,7 +12,6 @@ using LiveChartsCore.Defaults;
 using LiveChartsCore.Drawing;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
-using LiveChartsCore.SkiaSharpView.VisualElements;
 using SkiaSharp;
 
 namespace ArgoBooks.Services;
@@ -88,15 +86,15 @@ public class ChartLoaderService
     /// Creates a chart title visual element with consistent styling.
     /// </summary>
     /// <param name="text">The title text.</param>
-    /// <returns>A configured LabelVisual for use as a chart title.</returns>
-    public static LabelVisual CreateChartTitle(string text) =>
+    /// <returns>A configured title visual for use as a chart title.</returns>
+    public static ChartTitleVisual CreateChartTitle(string text) =>
         CreateChartTitle(text, new Padding(15, 12));
 
     /// <summary>
     /// Creates a chart title with a custom padding. Pass a smaller vertical padding
     /// to let the title sit higher and give the plot area more room.
     /// </summary>
-    public static LabelVisual CreateChartTitle(string text, Padding padding)
+    public static ChartTitleVisual CreateChartTitle(string text, Padding padding)
     {
         var isDarkTheme = ThemeService.Instance.IsDarkTheme;
         var textColor = isDarkTheme ? SKColor.Parse(AppColors.TextDark) : SKColor.Parse(AppColors.TextLight);
@@ -104,7 +102,7 @@ public class ChartLoaderService
         // A title may already be translated or carry a value, so text after a colon is left alone and only the label before it is translated.
         var translatedText = TranslateChartTitle(text);
 
-        return new LabelVisual
+        return new ChartTitleVisual
         {
             Text = translatedText,
             TextSize = 16,
@@ -128,8 +126,8 @@ public class ChartLoaderService
             var label = text[..colonIndex].Trim();
             var value = text[(colonIndex + 1)..].Trim();
 
-            // Only translate the label part if the value looks like a number/currency
-            if (value.Length > 0 && (char.IsDigit(value[0]) || value[0] == '$' || value[0] == '-' || value[0] == '+'))
+            // Any currency symbol can come before the amount, so a digit anywhere marks it as one.
+            if (value.Any(char.IsDigit))
             {
                 var translatedLabel = LanguageService.Instance.Translate(label);
                 return $"{translatedLabel}: {value}";

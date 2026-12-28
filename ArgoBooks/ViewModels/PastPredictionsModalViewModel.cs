@@ -1,4 +1,3 @@
-#pragma warning disable CS0618 // LabelVisual is obsolete. DrawnLabelVisual is not API-compatible
 using System.Collections.ObjectModel;
 using ArgoBooks.Core;
 using ArgoBooks.Core.Models.Insights;
@@ -11,7 +10,6 @@ using LiveChartsCore.Defaults;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Avalonia;
 using LiveChartsCore.SkiaSharpView.Painting;
-using LiveChartsCore.SkiaSharpView.VisualElements;
 using SkiaSharp;
 
 namespace ArgoBooks.ViewModels;
@@ -153,7 +151,7 @@ public partial class PastPredictionsModalViewModel : ViewModelBase
     /// <summary>
     /// Gets the chart title visual using the shared ChartLoaderService styling.
     /// </summary>
-    public LabelVisual AccuracyChartTitle => ChartLoaderService.CreateChartTitle("Accuracy Over Time");
+    public ChartTitleVisual AccuracyChartTitle => ChartLoaderService.CreateChartTitle("Accuracy Over Time");
 
     [ObservableProperty]
     private ObservableCollection<ISeries> _accuracyChartSeries = [];
