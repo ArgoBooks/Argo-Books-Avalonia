@@ -1,4 +1,6 @@
 using ArgoBooks.Modals;
+using ArgoBooks.ViewModels;
+using ArgoBooks.Views;
 
 namespace ArgoBooks.IndiaScreens;
 
@@ -7,10 +9,240 @@ internal sealed class GstReturnsGroup : IScreenGroup
 {
     public void Register(ScreenList screens)
     {
+        screens.Add("S14-gst-returns", "GST Returns page, the Returns tab", context =>
+        {
+            ShowReturnsPage(context);
+        });
+
+        screens.Add("S15-gstr1-tables", "GSTR-1, the tables", context =>
+        {
+            ShowReturnsPage(context);
+            OpenGstr1(context);
+        });
+
+        screens.Add("S15-gstr1-4a-open", "GSTR-1, table 4A opened to its invoices", context =>
+        {
+            ShowReturnsPage(context);
+            OpenGstr1(context);
+            Gstr1Line(context, "4A").IsExpanded = true;
+        });
+
+        screens.Add("S15-gstr1-7-open", "GSTR-1, table 7 opened by place of supply and rate", context =>
+        {
+            ShowReturnsPage(context);
+            OpenGstr1(context);
+            Gstr1Line(context, "7").IsExpanded = true;
+        });
+
+        screens.Add("S15-gstr1-tables-end", "GSTR-1, the notes, the tax and how to file", async context =>
+        {
+            ShowReturnsPage(context);
+            var modal = OpenGstr1(context);
+            await context.WaitAsync(800);
+            context.ScrollToEnd(modal);
+        });
+
+        screens.Add("S16-gstr1-hsn-b2b", "GSTR-1, the HSN summary for sales to businesses", context =>
+        {
+            ShowReturnsPage(context);
+            OpenGstr1(context);
+            context.Sample.Gstr1Tab = 1;
+        });
+
+        screens.Add("S16-gstr1-hsn-b2c", "GSTR-1, the HSN summary for sales to consumers", context =>
+        {
+            ShowReturnsPage(context);
+            OpenGstr1(context);
+            context.Sample.Gstr1Tab = 1;
+            context.Sample.HsnShowsBusinesses = false;
+        });
+
+        screens.Add("S16-gstr1-documents", "GSTR-1, the documents issued", context =>
+        {
+            ShowReturnsPage(context);
+            OpenGstr1(context);
+            context.Sample.Gstr1Tab = 2;
+        });
+
+        screens.Add("S17-gstr1a-changes", "Changes after filing GSTR-1, to enter in GSTR-1A", context =>
+        {
+            ShowReturnsPage(context);
+            context.AddModals(new Gstr1ChangesModal { DataContext = context.Sample });
+            context.Sample.IsGstr1ChangesOpen = true;
+        });
+
+        screens.Add("S18-import-gstr2b", "Import GSTR-2B, a file chosen", context =>
+        {
+            ShowReturnsPage(context);
+            context.AddModals(new ImportGstr2bModal { DataContext = context.Sample });
+            context.Sample.IsImportGstr2bOpen = true;
+        });
+
+        screens.Add("S19-purchase-matching", "Purchase matching, the partly matched document", context =>
+        {
+            context.Sample.GstReturnsTab = 1;
+            ShowReturnsPage(context);
+        });
+
+        screens.Add("S19-purchase-matching-matched", "Purchase matching, the matched documents", context =>
+        {
+            context.Sample.GstReturnsTab = 1;
+            context.Sample.MatchTab = 0;
+            ShowReturnsPage(context);
+        });
+
+        screens.Add("S19-purchase-matching-missing-books", "Purchase matching, documents missing in the books", context =>
+        {
+            context.Sample.GstReturnsTab = 1;
+            context.Sample.MatchTab = 2;
+            ShowReturnsPage(context);
+        });
+
+        screens.Add("S19-purchase-matching-missing-gstr2b", "Purchase matching, a purchase missing in GSTR-2B", context =>
+        {
+            context.Sample.GstReturnsTab = 1;
+            context.Sample.MatchTab = 3;
+            ShowReturnsPage(context);
+        });
+
+        screens.Add("S20-gstr3b", "GSTR-3B, tables 3.1 to 4", context =>
+        {
+            ShowReturnsPage(context);
+            OpenGstr3b(context);
+        });
+
+        screens.Add("S20-gstr3b-31d-open", "GSTR-3B, 3.1(d) opened to the two self-invoices", context =>
+        {
+            ShowReturnsPage(context);
+            OpenGstr3b(context);
+            context.Sample.Gstr3bCards.OfType<GstFormCard>().First(c => c.Number == "3.1").Lines.First(l => l.Number == "(d)").IsExpanded = true;
+        });
+
+        screens.Add("S20-gstr3b-credit", "GSTR-3B, credit on purchases and exempt purchases", async context =>
+        {
+            ShowReturnsPage(context);
+            OpenGstr3b(context);
+            await context.WaitAsync(800);
+            context.ScrollTo("Credit on purchases");
+        });
+
+        screens.Add("S20-gstr3b-4a5-open", "GSTR-3B, 4A(5) opened to the GSTR-2B documents it claims", async context =>
+        {
+            ShowReturnsPage(context);
+            OpenGstr3b(context);
+            context.Sample.Gstr3bCards.OfType<GstFormCard>().First(c => c.Number == "4").Lines.First(l => l.Number == "A(5)").IsExpanded = true;
+            await context.WaitAsync(800);
+            context.ScrollTo("Credit on purchases");
+        });
+
+        screens.Add("S20-gstr3b-payment", "GSTR-3B, paying the tax and how to file", async context =>
+        {
+            ShowReturnsPage(context);
+            var modal = OpenGstr3b(context);
+            await context.WaitAsync(800);
+            context.ScrollToEnd(modal);
+        });
+
+        screens.Add("S21-composition-page", "GST Returns page for a composition dealer", context =>
+        {
+            UseCompositionShop(context);
+            ShowReturnsPage(context);
+        });
+
+        screens.Add("S21-cmp08", "CMP-08, the quarterly payment", context =>
+        {
+            UseCompositionShop(context);
+            ShowReturnsPage(context);
+            context.AddModals(new CompositionReturnModal { DataContext = context.Sample });
+            context.Sample.IsCompositionOpen = true;
+        });
+
+        screens.Add("S21-gstr4", "GSTR-4, the annual return", context =>
+        {
+            UseCompositionShop(context);
+            ShowReturnsPage(context);
+            context.AddModals(new CompositionReturnModal { DataContext = context.Sample });
+            context.Sample.CompositionTab = 1;
+            context.Sample.IsCompositionOpen = true;
+        });
+
+        screens.Add("S21-gstr4-end", "GSTR-4, the quarters, sales by rate and TDS", async context =>
+        {
+            UseCompositionShop(context);
+            ShowReturnsPage(context);
+            var modal = context.AddModals(new CompositionReturnModal { DataContext = context.Sample });
+            context.Sample.CompositionTab = 1;
+            context.Sample.IsCompositionOpen = true;
+            await context.WaitAsync(800);
+            context.ScrollToEnd(modal);
+        });
+
+        screens.Add("S22-gstr9", "GSTR-9 for 2025-26, sales and credit", context =>
+        {
+            ShowReturnsPage(context);
+            OpenGstr9(context);
+        });
+
+        screens.Add("S22-gstr9-end", "GSTR-9 for 2025-26, tax paid and how to file", async context =>
+        {
+            ShowReturnsPage(context);
+            var modal = OpenGstr9(context);
+            await context.WaitAsync(800);
+            context.ScrollToEnd(modal);
+        });
+
         screens.Add("S23-due-dates", "Due dates, the next 60 days", context =>
         {
+            ShowReturnsPage(context);
             context.AddModals(new DueDatesModal { DataContext = context.Sample });
             context.Sample.IsDueDatesOpen = true;
+        });
+
+        screens.Add("S24-nil-sms", "A nil GSTR-3B filed by SMS", context =>
+        {
+            ShowReturnsPage(context);
+            context.AddModals(new NilReturnSmsModal { DataContext = context.Sample });
+            context.Sample.IsNilSmsOpen = true;
+        });
+    }
+
+    private static void ShowReturnsPage(ScreenContext context) =>
+        context.ShowPage(new GstReturnsPage { DataContext = context.Sample }, "SalesTax");
+
+    private static Gstr1Modal OpenGstr1(ScreenContext context)
+    {
+        var modal = context.AddModals(new Gstr1Modal { DataContext = context.Sample });
+        context.Sample.IsGstr1Open = true;
+        return modal;
+    }
+
+    private static GstFormLine Gstr1Line(ScreenContext context, string table) =>
+        context.Sample.Gstr1Tables.First(l => l.Number == table);
+
+    private static Gstr3bModal OpenGstr3b(ScreenContext context)
+    {
+        var modal = context.AddModals(new Gstr3bModal { DataContext = context.Sample });
+        context.Sample.IsGstr3bOpen = true;
+        return modal;
+    }
+
+    private static Gstr9Modal OpenGstr9(ScreenContext context)
+    {
+        var modal = context.AddModals(new Gstr9Modal { DataContext = context.Sample });
+        context.Sample.IsGstr9Open = true;
+        return modal;
+    }
+
+    /// <summary>Shows Sai Kirana Stores, the design's composition dealer, in the sidebar for this screen only.</summary>
+    private static void UseCompositionShop(ScreenContext context)
+    {
+        context.Sample.UseCompositionShop();
+        App.MainWindowViewModel!.CurrentCompanyName = IndiaSampleViewModel.CompositionShop;
+        context.Shell.SetCompanyInfo(IndiaSampleViewModel.CompositionShop, null, null);
+        context.OnDone(() =>
+        {
+            App.MainWindowViewModel!.CurrentCompanyName = IndiaSampleViewModel.CompanyName;
+            context.Shell.SetCompanyInfo(IndiaSampleViewModel.CompanyName, null, null);
         });
     }
 }
