@@ -31,8 +31,10 @@ public partial class InvoiceHtmlRenderer(
     private readonly Func<HomeCurrencyRate, CentralBankRate?> _bankRate = centralBankRate ?? InvoiceParticulars.CachedBankRate;
 
     // All money amounts on an invoice are formatted with InvariantCulture so a non-US machine locale can't render a hybrid like "$1.234,56" on a customer-facing document.
-    private static string Money(decimal amount, int decimals) =>
-        amount.ToString($"N{decimals}", System.Globalization.CultureInfo.InvariantCulture);
+    private static string Money(decimal amount, int decimals, string? currency) =>
+        MoneyFormat.IsRupees(currency)
+            ? MoneyFormat.Number(amount, "INR", decimals)
+            : amount.ToString($"N{decimals}", System.Globalization.CultureInfo.InvariantCulture);
 
     private static int DecimalsFor(Invoice invoice) =>
         Models.Common.CurrencyInfo.GetByCode(
@@ -150,21 +152,46 @@ public partial class InvoiceHtmlRenderer(
         string currencySymbol = "$",
         bool editable = false,
         DocumentLabels? labels = null,
-        IReadOnlyList<LineItem>? taxLines = null)
+        IReadOnlyList<LineItem>? taxLines = null,
+        IndiaInvoiceDetails? india = null)
     {
         var customer = companyData.GetCustomer(invoice.CustomerId);
         var companySettings = companyData.Settings;
         taxLines ??= invoice.LineItems;
 
         var html = InvoiceHtmlTemplates.GetTemplate(template.BaseTemplate);
+        var wording = WordingFor(invoice, companyData, taxLines, customer);
 
-        // Build the data context for template rendering
-        var context = BuildContext(invoice, template, customer, companySettings, currencySymbol, lockAspectRatio: true, companyData.Payments, editable, labels,
-            taxLines, WordingFor(invoice, companyData, taxLines, customer), companyData);
+        if (india == null)
+        {
+            var context = BuildContext(invoice, template, customer, companySettings, currencySymbol, lockAspectRatio: true, companyData.Payments, editable, labels,
+                taxLines, wording, companyData);
+            return ProcessTemplate(html, context);
+        }
 
-        html = ProcessTemplate(html, context);
+        // Three copies print the whole document once for each label, one after another in the same file.
+        var copies = IndiaInvoiceHtml.CopyLabels(india, template).Select(copyLabel =>
+        {
+            var context = BuildContext(invoice, template, customer, companySettings, currencySymbol, lockAspectRatio: true, companyData.Payments, editable, labels,
+                taxLines, wording, companyData);
+            IndiaInvoiceHtml.AddTo(context, invoice, template, customer, companySettings.Company, india, editable, copyLabel, context["LogoSrc"] as string ?? "");
+            return ProcessTemplate(html, context);
+        }).ToList();
+        return JoinCopies(copies);
+    }
 
-        return html;
+    private static string JoinCopies(IReadOnlyList<string> copies)
+    {
+        if (copies.Count == 1)
+            return copies[0];
+        var bodies = copies.Skip(1).Select(copy =>
+        {
+            var start = copy.IndexOf('>', copy.IndexOf("<body", StringComparison.OrdinalIgnoreCase)) + 1;
+            var end = copy.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
+            return "<div style=\"break-before: page; page-break-before: always;\"></div>" + copy[start..end];
+        });
+        var first = copies[0];
+        return first.Insert(first.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase), string.Concat(bodies));
     }
 
     /// <summary>
@@ -314,7 +341,7 @@ public partial class InvoiceHtmlRenderer(
             var unit = UnitLabel(item.Unit);
             var qty = Quantity(item.Quantity) + (unit.Length > 0 ? $" {unit}" : string.Empty);
             var rate = extras.ShowLineRates && extras.LineRates[index].Length > 0 ? $" ({extras.LineRateHeader.TrimEnd('%', ' ')} {extras.LineRates[index]})" : string.Empty;
-            sb.AppendLine($"  {qty} x {currencySymbol}{Money(item.UnitPrice, decimals)} = {currencySymbol}{Money(item.Subtotal, decimals)}{rate}");
+            sb.AppendLine($"  {qty} x {currencySymbol}{Money(item.UnitPrice, decimals, invoice.OriginalCurrency)} = {currencySymbol}{Money(item.Subtotal, decimals, invoice.OriginalCurrency)}{rate}");
         }
 
         sb.AppendLine(new string('-', 50));
@@ -327,7 +354,7 @@ public partial class InvoiceHtmlRenderer(
             if (extras.Summary.Count == 0)
             {
                 foreach (var part in printedParts)
-                    sb.AppendLine($"{PartLabel(part)}: {currencySymbol}{Money(NonNegative(part.Amount), decimals)}");
+                    sb.AppendLine($"{PartLabel(part)}: {currencySymbol}{Money(NonNegative(part.Amount), decimals, invoice.OriginalCurrency)}");
             }
         }
         foreach (var (label, net, tax) in extras.Summary)
@@ -341,14 +368,14 @@ public partial class InvoiceHtmlRenderer(
             sb.AppendLine(new string('-', 50));
 
         // Totals
-        sb.AppendLine($"Subtotal: {currencySymbol}{Money(NonNegative(invoice.Subtotal), decimals)}");
+        sb.AppendLine($"Subtotal: {currencySymbol}{Money(NonNegative(invoice.Subtotal), decimals, invoice.OriginalCurrency)}");
         if (coded)
         {
             // Tax the prices already hold is listed above the totals, since adding it here would not sum to the total.
             if (!included)
             {
                 foreach (var part in printedParts)
-                    sb.AppendLine($"{PartLabel(part)}: {currencySymbol}{Money(NonNegative(part.Amount), decimals)}");
+                    sb.AppendLine($"{PartLabel(part)}: {currencySymbol}{Money(NonNegative(part.Amount), decimals, invoice.OriginalCurrency)}");
             }
         }
         else if (invoice.TaxRate > 0)
@@ -356,28 +383,28 @@ public partial class InvoiceHtmlRenderer(
             var taxLabel = TaxSystems.InvoiceLabel(TaxSystems.For(companySettings.Company.Country));
             // A fixed tax stores a dollar amount in TaxRate, so only a percent tax gets a "(x%)" suffix.
             var taxRateSuffix = invoice.TaxIsFixed ? "" : $" ({invoice.TaxRate}%)";
-            sb.AppendLine($"{taxLabel}{taxRateSuffix}: {currencySymbol}{Money(NonNegative(invoice.TaxAmount), decimals)}");
+            sb.AppendLine($"{taxLabel}{taxRateSuffix}: {currencySymbol}{Money(NonNegative(invoice.TaxAmount), decimals, invoice.OriginalCurrency)}");
         }
         // Shipping is part of the stored Total, so the breakdown must list it or it won't sum to TOTAL.
         if (invoice.ShippingAmount > 0)
-            sb.AppendLine($"Shipping: {currencySymbol}{Money(invoice.ShippingAmount, decimals)}");
+            sb.AppendLine($"Shipping: {currencySymbol}{Money(invoice.ShippingAmount, decimals, invoice.OriginalCurrency)}");
         if (invoice.SecurityDeposit > 0)
-            sb.AppendLine($"Security Deposit: {currencySymbol}{Money(invoice.SecurityDeposit, decimals)}");
+            sb.AppendLine($"Security Deposit: {currencySymbol}{Money(invoice.SecurityDeposit, decimals, invoice.OriginalCurrency)}");
         if (invoice.CustomFeeAmount > 0)
-            sb.AppendLine($"{BuildFeeLabel(invoice)}: {currencySymbol}{Money(CalculateCustomFee(invoice), decimals)}");
+            sb.AppendLine($"{BuildFeeLabel(invoice)}: {currencySymbol}{Money(CalculateCustomFee(invoice), decimals, invoice.OriginalCurrency)}");
         if (invoice.DiscountAmount > 0)
         {
             var discountLabel = invoice.DiscountIsPercent ? $"Discount ({invoice.DiscountAmount}%)" : "Discount";
-            sb.AppendLine($"{discountLabel}: -{currencySymbol}{Money(CalculateDiscount(invoice), decimals)}");
+            sb.AppendLine($"{discountLabel}: -{currencySymbol}{Money(CalculateDiscount(invoice), decimals, invoice.OriginalCurrency)}");
         }
-        sb.AppendLine($"TOTAL: {currencySymbol}{Money(NonNegative(invoice.Total), decimals)}");
+        sb.AppendLine($"TOTAL: {currencySymbol}{Money(NonNegative(invoice.Total), decimals, invoice.OriginalCurrency)}");
 
         if (invoice.AmountPaid > 0)
-            sb.AppendLine($"Amount Paid: -{currencySymbol}{Money(invoice.AmountPaid, decimals)}");
+            sb.AppendLine($"Amount Paid: -{currencySymbol}{Money(invoice.AmountPaid, decimals, invoice.OriginalCurrency)}");
         if (invoice.AmountCredited > 0)
-            sb.AppendLine($"Credit: -{currencySymbol}{Money(invoice.AmountCredited, decimals)}");
+            sb.AppendLine($"Credit: -{currencySymbol}{Money(invoice.AmountCredited, decimals, invoice.OriginalCurrency)}");
         if (invoice.AmountPaid > 0 || invoice.AmountCredited > 0)
-            sb.AppendLine($"Balance Due: {currencySymbol}{Money(invoice.Balance, decimals)}");
+            sb.AppendLine($"Balance Due: {currencySymbol}{Money(invoice.Balance, decimals, invoice.OriginalCurrency)}");
 
         sb.AppendLine();
 
@@ -452,7 +479,7 @@ public partial class InvoiceHtmlRenderer(
         string? homeTax = null, homeRate = null;
         if (!editable && coded && InvoiceParticulars.SummaryAddsUp(codes))
         {
-            string Amount(decimal value) => $"{currencySymbol}{Money(NonNegative(value), decimals)}";
+            string Amount(decimal value) => $"{currencySymbol}{Money(NonNegative(value), decimals, invoice.OriginalCurrency)}";
             var rows = printedParts.Where(p => p.Percent != 0)
                 .Select(p => new TaxSummaryRow(PartLabel(p), p.Taxable, p.Amount))
                 .Concat(InvoiceParticulars.UntaxedRows(invoice, id => catalog.Resolve(id, taxPoint), _t))
@@ -468,7 +495,7 @@ public partial class InvoiceHtmlRenderer(
         {
             var places = CurrencyInfo.GetByCode(need.To).DecimalPlaces;
             var converted = InvoiceParticulars.Convert(tax, rate, need.To);
-            homeTax = $"{string.Format(_t.Translate("{0} in {1}"), systemLabel, need.To)}: {CurrencyInfo.GetSymbol(need.To)}{Money(converted, places)} {need.To}";
+            homeTax = $"{string.Format(_t.Translate("{0} in {1}"), systemLabel, need.To)}: {CurrencyInfo.GetSymbol(need.To)}{Money(converted, places, need.To)} {need.To}";
             var source = bank == null
                 ? string.Format(_t.Translate("Exchange rate on {0}"), InvoiceDate(need.Date))
                 : string.Format(_t.Translate("{0} rate on {1}"), bank.Bank, InvoiceDate(bank.PublishedOn)) + (bank.Table == null ? string.Empty : $" ({bank.Table})");
@@ -578,7 +605,7 @@ public partial class InvoiceHtmlRenderer(
             ? chargedParts.Select(p => new Dictionary<string, object?>
             {
                 ["PartLabel"] = PartLabel(p),
-                ["PartAmount"] = $"{currencySymbol}{Money(NonNegative(p.Amount), decimals)}",
+                ["PartAmount"] = $"{currencySymbol}{Money(NonNegative(p.Amount), decimals, invoice.OriginalCurrency)}",
                 ["PartKey"] = TaxPartMath.KeyOf(p)
             }).ToList()
             : [];
@@ -586,7 +613,7 @@ public partial class InvoiceHtmlRenderer(
             ? chargedParts.Select(p => new Dictionary<string, object?>
             {
                 ["PartLabel"] = PartLabel(p),
-                ["PartAmount"] = $"{currencySymbol}{Money(NonNegative(p.Amount), decimals)}"
+                ["PartAmount"] = $"{currencySymbol}{Money(NonNegative(p.Amount), decimals, invoice.OriginalCurrency)}"
             }).ToList()
             : [];
         var extras = data == null
@@ -612,6 +639,10 @@ public partial class InvoiceHtmlRenderer(
             ["DueDateLabel"] = labels.DueDateLabel,
             ["DueLabelShort"] = labels.DueLabelShort,
             ["DueLabelShortUpper"] = labels.DueLabelShortUpper,
+
+            // An Indian document swaps in its own header, details, lines and totals, on wider paper.
+            ["IsIndia"] = false,
+            ["PaperWidth"] = "600",
 
             // Template styling
             ["FontFamily"] = template.FontFamily,
@@ -674,13 +705,13 @@ public partial class InvoiceHtmlRenderer(
             ["LineRateHeader"] = extras.LineRateHeader,
 
             // Financial
-            ["Subtotal"] = $"{currencySymbol}{Money(NonNegative(invoice.Subtotal), decimals)}",
+            ["Subtotal"] = $"{currencySymbol}{Money(NonNegative(invoice.Subtotal), decimals, invoice.OriginalCurrency)}",
             ["TaxRate"] = Raw(invoice.TaxRate),
             ["TaxLabel"] = taxLabel,
             // The "(13%)" suffix on the tax label only makes sense in percent mode, and a coded document names each part's rate instead.
             ["TaxRateLabel"] = invoice.TaxIsFixed || coded ? "" : $" ({Raw(invoice.TaxRate)}%)",
             ["TaxPartRows"] = taxPartRows,
-            ["TaxAmount"] = $"{currencySymbol}{Money(NonNegative(invoice.TaxAmount), decimals)}",
+            ["TaxAmount"] = $"{currencySymbol}{Money(NonNegative(invoice.TaxAmount), decimals, invoice.OriginalCurrency)}",
             // The tax row is always shown in the editor so it can be edited, even if the template
             // normally hides the breakdown.
             ["ShowTaxRow"] = editable || (template.ShowTaxBreakdown && (!coded || (chargedParts.Count == 0 && invoice.TaxAmount != 0))),
@@ -691,16 +722,16 @@ public partial class InvoiceHtmlRenderer(
             ["PricesIncludeTaxNote"] = PricesIncludeTaxNote,
             ["IncludedTaxRows"] = includedTaxRows,
             ["ShowSecurityDeposit"] = invoice.SecurityDeposit > 0,
-            ["SecurityDeposit"] = $"{currencySymbol}{Money(invoice.SecurityDeposit, decimals)}",
+            ["SecurityDeposit"] = $"{currencySymbol}{Money(invoice.SecurityDeposit, decimals, invoice.OriginalCurrency)}",
             ["ShowShipping"] = invoice.ShippingAmount > 0 || editable,
-            ["ShippingAmount"] = $"{currencySymbol}{Money(invoice.ShippingAmount, decimals)}",
+            ["ShippingAmount"] = $"{currencySymbol}{Money(invoice.ShippingAmount, decimals, invoice.OriginalCurrency)}",
             // The custom fee carries a user-defined label, so only surface it once one is actually set
             // (it stays editable on the paper when present); tax/shipping/discount are always editable.
             ["ShowCustomFee"] = invoice.CustomFeeAmount > 0,
             ["CustomFeeLabel"] = BuildFeeLabel(invoice),
-            ["CustomFeeAmount"] = $"{currencySymbol}{Money(CalculateCustomFee(invoice), decimals)}",
+            ["CustomFeeAmount"] = $"{currencySymbol}{Money(CalculateCustomFee(invoice), decimals, invoice.OriginalCurrency)}",
             ["ShowDiscount"] = invoice.DiscountAmount > 0 || editable,
-            ["DiscountAmount"] = $"-{currencySymbol}{Money(CalculateDiscount(invoice), decimals)}",
+            ["DiscountAmount"] = $"-{currencySymbol}{Money(CalculateDiscount(invoice), decimals, invoice.OriginalCurrency)}",
             // Raw values + modes for the on-paper totals editors (the editing script builds the
             // input + %/fixed swap from these; the customer view just shows the computed amounts above).
             ["Editable"] = editable,
@@ -712,25 +743,25 @@ public partial class InvoiceHtmlRenderer(
             ["FeeModeRaw"] = invoice.CustomFeeIsPercent ? "percent" : "fixed",
             ["DiscountRaw"] = Raw(invoice.DiscountAmount),
             ["DiscountModeRaw"] = invoice.DiscountIsPercent ? "percent" : "fixed",
-            ["Total"] = $"{currencySymbol}{Money(NonNegative(invoice.Total), decimals)}{CurrencyCodeSuffix(invoice)}",
+            ["Total"] = $"{currencySymbol}{Money(NonNegative(invoice.Total), decimals, invoice.OriginalCurrency)}{CurrencyCodeSuffix(invoice)}",
             // Already gross: portal payments are stored at the amount the customer was actually charged, fee included (see PaymentPortalService). Adding the fee again here double-counts it.
-            ["AmountPaid"] = invoice.AmountPaid > 0 ? $"{currencySymbol}{Money(invoice.AmountPaid, decimals)}" : null,
+            ["AmountPaid"] = invoice.AmountPaid > 0 ? $"{currencySymbol}{Money(invoice.AmountPaid, decimals, invoice.OriginalCurrency)}" : null,
             // What credit notes for returned goods took off what is owed.
-            ["AmountCredited"] = invoice.AmountCredited > 0 ? $"{currencySymbol}{Money(invoice.AmountCredited, decimals)}" : null,
-            ["Balance"] = $"{currencySymbol}{Money(NonNegative(invoice.Balance), decimals)}{CurrencyCodeSuffix(invoice)}",
+            ["AmountCredited"] = invoice.AmountCredited > 0 ? $"{currencySymbol}{Money(invoice.AmountCredited, decimals, invoice.OriginalCurrency)}" : null,
+            ["Balance"] = $"{currencySymbol}{Money(NonNegative(invoice.Balance), decimals, invoice.OriginalCurrency)}{CurrencyCodeSuffix(invoice)}",
 
             // Every fee touching this invoice: already charged, plus the estimate on what is still owed.
             ["ShowProcessingFee"] = showProcessingFeeRow,
             ["ProcessingFeeLabel"] = BuildProcessingFeeLabel(companySettings),
             ["ProcessingFeeAmount"] = showProcessingFeeRow
-                ? $"{currencySymbol}{Money(displayProcessingFee, decimals)}"
+                ? $"{currencySymbol}{Money(displayProcessingFee, decimals, invoice.OriginalCurrency)}"
                 : "",
             // One headline figure at the foot of the document, never both. An invoice asks
             // for money, so it shows what is left to pay; a quote asks for none, so it shows
             // what the work comes to.
             ["ShowAmountToPay"] = !labels.HidePaymentDetails,
             ["ShowTotal"] = labels.HidePaymentDetails,
-            ["AmountToPay"] = $"{currencySymbol}{Money(NonNegative(invoice.Balance) + estimatedProcessingFee, decimals)}{CurrencyCodeSuffix(invoice)}",
+            ["AmountToPay"] = $"{currencySymbol}{Money(NonNegative(invoice.Balance) + estimatedProcessingFee, decimals, invoice.OriginalCurrency)}{CurrencyCodeSuffix(invoice)}",
 
             // The footer is where the customer message lives: the invoice's Notes, falling back to the
             // template's default footer text when the user hasn't set notes. Editable on the paper.
@@ -748,9 +779,9 @@ public partial class InvoiceHtmlRenderer(
                 ["ItemDescription"] = null, // Can be extended for product descriptions
                 ["Quantity"] = Quantity(item.Quantity),
                 ["QuantityUnit"] = UnitLabel(item.Unit),
-                ["UnitPrice"] = $"{currencySymbol}{Money(item.UnitPrice, decimals)}",
+                ["UnitPrice"] = $"{currencySymbol}{Money(item.UnitPrice, decimals, invoice.OriginalCurrency)}",
                 // LineItem.Subtotal, which is quantity x price LESS the discount and is what the invoice Subtotal is summed from.
-                ["Amount"] = $"{currencySymbol}{Money(item.Subtotal, decimals)}",
+                ["Amount"] = $"{currencySymbol}{Money(item.Subtotal, decimals, invoice.OriginalCurrency)}",
                 // Carried onto the paper so the browser's live recompute can subtract it too; it has
                 // no editor of its own, and without it an edit anywhere restated the line at full price.
                 ["LineDiscountRaw"] = Raw(item.Discount),
@@ -870,7 +901,8 @@ public partial class InvoiceHtmlRenderer(
     // Fields whose values already contain safe HTML (e.g. <br> from FormatAddress)
     private static readonly HashSet<string> RawHtmlFields = new(StringComparer.Ordinal)
     {
-        "CustomerAddress", "CompanyAddress", "TaxDetailsHtml"
+        "CustomerAddress", "CompanyAddress", "TaxDetailsHtml",
+        "IndiaHeaderHtml", "IndiaInfoHtml", "IndiaLinesHtml", "IndiaTotalsHtml"
     };
 
     private static string ProcessVariables(string template, Dictionary<string, object?> context)

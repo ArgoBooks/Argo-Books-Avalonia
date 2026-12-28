@@ -14,7 +14,8 @@ namespace ArgoBooks.ViewModels;
 /// <summary>One code in the tax code picker, with the treatment beside its name.</summary>
 public sealed record TaxCodeOption(string Id, string Name, string Treatment)
 {
-    public string Display => Treatment.Length == 0 ? Name : $"{Name} · {Treatment}";
+    // A name that already says its treatment, such as "(reverse charge)", is not followed by it a second time.
+    public string Display => Treatment.Length == 0 || Name.Contains(Treatment, StringComparison.OrdinalIgnoreCase) ? Name : $"{Name} · {Treatment}";
 
     public override string ToString() => Display;
 }

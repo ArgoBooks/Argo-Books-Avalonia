@@ -315,6 +315,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 code = SelectedCurrencyCode,
                 // So the live recompute prints the currency's own decimals (none, for yen).
                 decimals = InvoiceCurrencyInfo.DecimalPlaces,
+                locale = MoneyFormat.IsRupees(SelectedCurrencyCode) ? "en-IN" : "en-US",
                 deposit = SecurityDeposit,
                 portal,
                 passFee = OptPassProcessingFee,

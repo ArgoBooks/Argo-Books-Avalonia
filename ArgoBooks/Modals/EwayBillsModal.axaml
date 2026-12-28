@@ -1,0 +1,152 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:local="using:ArgoBooks.Converters"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="1140" d:DesignHeight="700"
+             x:Class="ArgoBooks.Modals.EwayBillsModal"
+             x:DataType="vm:IndiaSampleViewModel">
+
+    <Design.DataContext>
+        <vm:IndiaSampleViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBox.cell-input">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsEwayBillsOpen}" ClosingCommand="{Binding CloseEwayBillsCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="1110" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'E-way bills'}"
+                                              CloseCommand="{Binding CloseEwayBillsCommand}" />
+
+                        <StackPanel Grid.Row="1" Margin="24,16,24,16" Spacing="12">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="{loc:Loc Month}" FontSize="14" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox Classes="form-combobox" Width="190"
+                                          ItemsSource="{Binding EwayBillMonths}"
+                                          SelectedItem="{Binding EwayBillMonth, Mode=TwoWay}" />
+                            </StackPanel>
+                            <TextBlock FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       Text="{loc:Loc 'Goods worth over ₹50,000 need an e-way bill before they leave. Tick the ones you need and download one file for the e-way bill portal.'}" />
+                        </StackPanel>
+
+                        <Border Grid.Row="2" Background="{DynamicResource SurfaceAltBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1"
+                                Padding="24,0,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="36">
+                                    <CheckBox VerticalAlignment="Center" IsChecked="False" />
+                                </Border>
+                                <table:ArgoTableHeader Header="{loc:Loc Invoice}" ColumnName="Invoice" ColumnWidth="128"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc Date}" ColumnName="Date" ColumnWidth="110"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc Customer}" ColumnName="Customer" ColumnWidth="160"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc 'Goods value'}" ColumnName="GoodsValue" ColumnWidth="104"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc To}" ColumnName="To" ColumnWidth="104"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc Km}" ColumnName="Km" ColumnWidth="52"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc Vehicle}" ColumnName="Vehicle" ColumnWidth="120"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc 'E-way bill'}" ColumnName="EwayBill" ColumnWidth="130"
+                                                       IsSortable="False" IsResizable="False" />
+                                <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" ColumnWidth="124"
+                                                       IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                            </StackPanel>
+                        </Border>
+
+                        <ItemsControl Grid.Row="3" Classes="table-rows" ItemsSource="{Binding EwayBills}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:IndiaEwayBillRow">
+                                    <Border Padding="24,0,0,0" MinHeight="56"
+                                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="36">
+                                                <CheckBox VerticalAlignment="Center" IsChecked="{Binding IsSelected}" />
+                                            </Border>
+                                            <table:ArgoTableCell Text="{Binding Invoice}" ColumnWidth="128" />
+                                            <table:ArgoTableCell Text="{Binding DateText}" ColumnWidth="110" />
+                                            <table:ArgoTableCell ColumnWidth="160">
+                                                <table:ArgoTableCell.CellContent>
+                                                    <TextBlock Text="{Binding Customer}" FontSize="14" TextWrapping="Wrap" Margin="0,8"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                </table:ArgoTableCell.CellContent>
+                                            </table:ArgoTableCell>
+                                            <table:ArgoTableCell Text="{Binding GoodsValue}" ColumnWidth="104" />
+                                            <table:ArgoTableCell Text="{Binding To}" ColumnWidth="104" />
+                                            <table:ArgoTableCell Text="{Binding Km}" ColumnWidth="52" />
+                                            <table:ArgoTableCell ColumnWidth="120">
+                                                <table:ArgoTableCell.CellContent>
+                                                    <Panel>
+                                                        <TextBlock Text="{Binding Vehicle}" FontSize="14" IsVisible="{Binding !NeedsOne}"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBox Text="{Binding Vehicle}" Classes="form-input cell-input" IsVisible="{Binding NeedsOne}"
+                                                                 PlaceholderText="{loc:Loc 'Optional'}" />
+                                                    </Panel>
+                                                </table:ArgoTableCell.CellContent>
+                                            </table:ArgoTableCell>
+                                            <table:ArgoTableCell ColumnWidth="130">
+                                                <table:ArgoTableCell.CellContent>
+                                                    <Panel>
+                                                        <TextBlock Text="{Binding EwayBill}" FontSize="14" IsVisible="{Binding !NeedsOne}"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBox Text="{Binding EwayBill}" Classes="form-input cell-input" IsVisible="{Binding NeedsOne}" />
+                                                    </Panel>
+                                                </table:ArgoTableCell.CellContent>
+                                            </table:ArgoTableCell>
+                                            <table:ArgoTableCell ColumnWidth="124" ShowSeparator="False">
+                                                <table:ArgoTableCell.CellContent>
+                                                    <Border HorizontalAlignment="Left" Padding="8,4" CornerRadius="4"
+                                                            Background="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneBackground}}">
+                                                        <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="Medium"
+                                                                   Foreground="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
+                                                    </Border>
+                                                </table:ArgoTableCell.CellContent>
+                                            </table:ArgoTableCell>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <StackPanel Grid.Row="4" Margin="24,20,24,20" Spacing="6">
+                            <TextBlock Text="{loc:Loc 'How to make them'}" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{loc:Loc '1. Download the file below.'}" FontSize="13"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Text="{loc:Loc '2. On ewaybillgst.gov.in, sign in and open e-Waybill › Bulk Generation, then upload it.'}" FontSize="13"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Text="{loc:Loc '3. Type each e-way bill number back here so it prints on the invoice.'}" FontSize="13"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+
+                        <Border Classes="modal-footer" Grid.Row="5">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Close}"
+                                        Command="{Binding CloseEwayBillsCommand}" />
+                                <Button Classes="primary-button" Content="{Binding EwayBillsDownloadText}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

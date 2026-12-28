@@ -542,7 +542,9 @@ window.__totalsConfig = __TOTALS_CONFIG__;
         var dec = (typeof cfg.decimals === 'number') ? cfg.decimals : 2;
 
         function num(el) { return el ? (parseFloat((el.textContent || '').replace(/[^0-9.\-]/g, '')) || 0) : 0; }
-        function money(a) { return sym + a.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+        // Rupees are grouped in lakhs and crores, which only the en-IN locale writes.
+        var locale = cfg.locale || 'en-US';
+        function money(a) { return sym + a.toLocaleString(locale, { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
         function due(a) { return money(a) + (code ? ' ' + code : ''); }
         function setOut(name, text) {
             document.querySelectorAll('[data-out=""' + name + '""]').forEach(function(o) { o.textContent = text; });
