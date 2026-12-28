@@ -85,5 +85,4 @@ Documents run after the screens, with the sample company still open, so `App.Com
 - Status pills take their colour from an `IndiaTone` (Neutral, Info, Warning, Danger, Good) through `StatusConverters.IndiaToneBackground` and `IndiaToneForeground`. Don't colour by the status text.
 - The company is set up as the design's shop before the first screen: India, Maharashtra, rupees, dates as DD/MM/YYYY, and a monthly GST registration with GSTIN 27AKXPD4821M1Z6. The app's own pages show ₹ with lakh grouping, and the sidebar's Sales Tax item reads "GST Returns" on every screen.
 - The app's own pages still hold the Canadian sample's customers, products and transactions, converted to rupees, so their figures are not the design's. Figures that must match section 3 come from `context.Sample`.
-- Chart titles on the app's own pages draw ₹ as a wrong character. This is a LiveCharts bug, so keep a chart title with a rupee amount out of a screen where it would show.
 - The translation tool skips the six `IndiaSampleViewModel` files, because they are sample data. Anything said only there is not collected for translation.

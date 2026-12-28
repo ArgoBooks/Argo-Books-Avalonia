@@ -625,7 +625,7 @@ public partial class IndiaSampleViewModel
             ["9B"] =
             [
                 new GstFormSource($"{CreditNote} · {ShortDate(new DateTime(2026, 12, 18))} · Kothari Developers LLP",
-                    "27AAKFK3302L1Z9 · against {0} · {1} · 18%".TranslateFormat(CreditedInvoice, PlaceOfSupply("27")),
+                    "27AAKFK3302L1Z9 · against {0} · {1} · 18%".TranslateFormat(CreditedInvoice, StateLabel("27")),
                     "", Amount(-18_000m), "", Amount(-1_620m), Amount(-1_620m)),
             ],
         };
@@ -658,7 +658,7 @@ public partial class IndiaSampleViewModel
         };
     }
 
-    private static string PlaceOfSupply(string stateCode) => $"{stateCode}-{GstStates.ByCode(stateCode)!.Name}";
+    private static string StateLabel(string stateCode) => $"{stateCode}-{GstStates.ByCode(stateCode)!.Name}";
 
     /// <summary>A sales invoice at 18%: CGST and SGST within Maharashtra, IGST to another state.</summary>
     private static GstFormSource Invoice(string number, string customer, string gstin, DateTime date, decimal taxable, string stateCode)
@@ -667,7 +667,7 @@ public partial class IndiaSampleViewModel
         var interState = stateCode != State.Code;
         var detail = string.Join(" · ", new[]
         {
-            gstin, PlaceOfSupply(stateCode), "18%", "invoice value {0}".TranslateFormat(Amount(taxable + tax)),
+            gstin, StateLabel(stateCode), "18%", "invoice value {0}".TranslateFormat(Amount(taxable + tax)),
         }.Where(part => part.Length > 0));
         return new GstFormSource($"{number} · {ShortDate(date)} · {customer}", detail, "", Amount(taxable),
             interState ? Amount(tax) : "", interState ? "" : Amount(tax / 2), interState ? "" : Amount(tax / 2));
@@ -678,7 +678,7 @@ public partial class IndiaSampleViewModel
     {
         var tax = taxable * rate / 100;
         var interState = stateCode != State.Code;
-        return new GstFormSource($"{PlaceOfSupply(stateCode)} · {rate.ToString("0.##", CultureInfo.InvariantCulture)}%", "", "", Amount(taxable),
+        return new GstFormSource($"{StateLabel(stateCode)} · {rate.ToString("0.##", CultureInfo.InvariantCulture)}%", "", "", Amount(taxable),
             interState ? Amount(tax) : "", interState ? "" : Amount(tax / 2), interState ? "" : Amount(tax / 2));
     }
 
@@ -831,9 +831,9 @@ public partial class IndiaSampleViewModel
             H1 = tax[0], H2 = tax[1],
             Lines =
             [
-                new GstFormLine { Label = PlaceOfSupply("29"), A1 = Amount(1_20_000m), A2 = Amount(21_600m) },
-                new GstFormLine { Label = PlaceOfSupply("30"), A1 = Amount(20_000m), A2 = Amount(3_600m) },
-                new GstFormLine { Label = PlaceOfSupply("24"), A1 = Amount(12_000m), A2 = Amount(2_160m) },
+                new GstFormLine { Label = StateLabel("29"), A1 = Amount(1_20_000m), A2 = Amount(21_600m) },
+                new GstFormLine { Label = StateLabel("30"), A1 = Amount(20_000m), A2 = Amount(3_600m) },
+                new GstFormLine { Label = StateLabel("24"), A1 = Amount(12_000m), A2 = Amount(2_160m) },
             ],
         });
 
