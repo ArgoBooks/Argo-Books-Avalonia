@@ -3971,5 +3971,13 @@
   "Non-profits file their own return, such as a club or society return (IR9), unless they are exempt as a registered charity. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "非营利组织须提交自己的申报表，例如俱乐部或社团申报表（IR9），除非其作为注册慈善机构获得豁免。Argo Books 不编制这些申报表，但您的会计师可以使用损益表。",
   "Partnerships file a Form 1 (Firms), and each partner also files their own Form 11. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "合伙企业须提交 Form 1 (Firms)，每位合伙人还须提交自己的 Form 11。Argo Books 不编制这些申报表，但您的会计师可以使用损益表。",
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "公司通过 CT1 申报收入，Argo Books 不编制该申报表。您的会计师可以使用损益表。",
-  "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "除非获得豁免，慈善机构须提交自己的申报表，例如属于公司的须提交 CT1。Argo Books 不编制这些申报表，但您的会计师可以使用损益表。"
+  "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "除非获得豁免，慈善机构须提交自己的申报表，例如属于公司的须提交 CT1。Argo Books 不编制这些申报表，但您的会计师可以使用损益表。",
+  "Add the people you pay in any Indian state, then run payroll to work out their PF, ESI, Professional Tax and income tax.": "Add the people you pay in any Indian state, then run payroll to work out their PF, ESI, Professional Tax and income tax.",
+  "Run payroll to work out PF, ESI, Professional Tax and income tax, produce payslips and record the wages.": "Run payroll to work out PF, ESI, Professional Tax and income tax, produce payslips and record the wages.",
+  "Owed to government": "Owed to government",
+  "The PF, ESI and TDS files and the yearly statements": "The PF, ESI and TDS files and the yearly statements",
+  "Work out PF, ESI, Professional Tax and income tax, produce payslips, and record the wages in your books.": "Work out PF, ESI, Professional Tax and income tax, produce payslips, and record the wages in your books.",
+  "PF, ESI, Professional Tax and TDS worked out for you": "PF, ESI, Professional Tax and TDS worked out for you",
+  "Run payroll yourself, right in your books, with PF, ESI, Professional Tax and TDS worked out every month. One price, no per-employee fees.": "Run payroll yourself, right in your books, with PF, ESI, Professional Tax and TDS worked out every month. One price, no per-employee fees.",
+  "Run Canadian, US or Indian payroll yourself, right in your books. One price, no per-employee fees.": "Run Canadian, US or Indian payroll yourself, right in your books. One price, no per-employee fees."
 }
