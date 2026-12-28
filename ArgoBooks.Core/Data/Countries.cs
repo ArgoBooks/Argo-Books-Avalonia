@@ -36,7 +36,7 @@ public static class Countries
         new("AG", "Antigua and Barbuda", "+1", "XXX-XXXX"),
         new("AR", "Argentina", "+54", "XX XXXX-XXXX"),
         new("AM", "Armenia", "+374", "XX XXX XXX"),
-        new("AU", "Australia", "+61", "XXXX XXX XXX"),
+        new("AU", "Australia", "+61", "XXX XXX XXX"),
         new("AT", "Austria", "+43", "XXX XXXXXXX"),
         new("AZ", "Azerbaijan", "+994", "XX XXX XX XX"),
         new("BS", "Bahamas", "+1", "XXX-XXXX"),
@@ -147,7 +147,7 @@ public static class Countries
         new("NA", "Namibia", "+264", "XX XXX XXXX"),
         new("NR", "Nauru", "+674", "XXX XXXX"),
         new("NP", "Nepal", "+977", "XX XXX XXXX"),
-        new("NL", "Netherlands", "+31", "XX XXXXXXXX"),
+        new("NL", "Netherlands", "+31", "X XXXXXXXX"),
         new("NZ", "New Zealand", "+64", "XX XXX XXXX"),
         new("NI", "Nicaragua", "+505", "XXXX XXXX"),
         new("NE", "Niger", "+227", "XX XX XX XX"),
@@ -213,7 +213,7 @@ public static class Countries
         new("UG", "Uganda", "+256", "XXX XXXXXX"),
         new("UA", "Ukraine", "+380", "XX XXX XX XX"),
         new("AE", "United Arab Emirates", "+971", "XX XXX XXXX"),
-        new("GB", "United Kingdom", "+44", "XXXX XXX XXXX", "United Kingdom of Great Britain and Northern Ireland"),
+        new("GB", "United Kingdom", "+44", "XXXX XXXXXX", "United Kingdom of Great Britain and Northern Ireland"),
         new("US", "United States", "+1", "(XXX) XXX-XXXX", "United States of America"),
         new("UY", "Uruguay", "+598", "X XXX XXXX"),
         new("UZ", "Uzbekistan", "+998", "XX XXX XX XX"),
@@ -656,6 +656,10 @@ public static class Countries
         // No match found
         return null;
     }
+
+    /// <summary>A number's digits without the leading 0 written for calls inside the country, which isn't dialled after the country code.</summary>
+    public static string WithoutTrunkZero(string phoneFormat, string digits) =>
+        digits.Length > phoneFormat.Count(c => c == 'X') && digits.StartsWith('0') ? digits[1..] : digits;
 
     /// <summary>
     /// The country for a name, alias, or 2- or 3-letter ISO code, or null if not recognised.

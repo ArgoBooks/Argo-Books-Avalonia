@@ -525,6 +525,10 @@ public partial class EditCompanyModalViewModel : ViewModelBase
                     ?? matchingCodes[0];
 
                 var remaining = phone[matchedDialCode.DialCode.Length..].Trim();
+                var remainingDigits = new string(remaining.Where(char.IsDigit).ToArray());
+                var national = Countries.WithoutTrunkZero(matchedDialCode.PhoneFormat, remainingDigits);
+                if (national != remainingDigits)
+                    remaining = national;
                 _originalSelectedPhoneCountry = matchedDialCode;
                 _originalPhoneNumber = remaining;
                 SelectedPhoneCountry = matchedDialCode;
