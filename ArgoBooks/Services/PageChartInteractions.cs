@@ -1,4 +1,3 @@
-#pragma warning disable CS0618 // LabelVisual is obsolete, DrawnLabelVisual is not API-compatible
 using ArgoBooks.Controls;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Services;
@@ -11,7 +10,6 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using LiveChartsCore.SkiaSharpView.Avalonia;
-using LiveChartsCore.SkiaSharpView.VisualElements;
 using OfficeOpenXml.Drawing.Chart;
 
 namespace ArgoBooks.Services;
@@ -144,11 +142,11 @@ public sealed class PageChartInteractions
     /// </summary>
     public static string? GetChartTitle(Control? control)
     {
-        if (control is CartesianChart { Title: LabelVisual cartesianLabel } &&
+        if (control is CartesianChart { Title: ChartTitleVisual cartesianLabel } &&
             !string.IsNullOrWhiteSpace(cartesianLabel.Text))
             return cartesianLabel.Text;
 
-        if (control is PieChart { Title: LabelVisual pieLabel } &&
+        if (control is PieChart { Title: ChartTitleVisual pieLabel } &&
             !string.IsNullOrWhiteSpace(pieLabel.Text))
             return pieLabel.Text;
 

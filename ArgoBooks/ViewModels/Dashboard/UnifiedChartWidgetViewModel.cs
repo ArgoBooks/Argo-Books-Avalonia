@@ -1,4 +1,3 @@
-#pragma warning disable CS0618 // LabelVisual is obsolete
 using System.Collections.ObjectModel;
 using ArgoBooks.Core;
 using ArgoBooks.Core.Data;
@@ -13,7 +12,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
-using LiveChartsCore.SkiaSharpView.VisualElements;
 using SkiaSharp;
 
 namespace ArgoBooks.ViewModels.Dashboard;
@@ -53,7 +51,7 @@ public partial class UnifiedChartWidgetViewModel : WidgetViewModelBase
     [NotifyPropertyChangedFor(nameof(ChartTitleVisual))]
     private string _chartTitle = "";
 
-    public LabelVisual ChartTitleVisual => ChartLoaderService.CreateChartTitle(ChartTitle);
+    public ChartTitleVisual ChartTitleVisual => ChartLoaderService.CreateChartTitle(ChartTitle);
 
     [ObservableProperty]
     private string _emptyStateMessage = "No data available";
