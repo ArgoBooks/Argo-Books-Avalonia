@@ -105,6 +105,10 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private bool _showContractorSlips;
 
+    /// <summary>Australian companies report contractor payments to the ATO once a year instead, from the same window.</summary>
+    [ObservableProperty]
+    private bool _showTaxablePayments;
+
     #endregion
 
     #region Suppliers Collection
@@ -211,6 +215,7 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
         var companyData = App.CompanyManager?.CompanyData;
         var country = companyData?.Settings.Company.Country;
         ShowContractorSlips = CraFormat.IsCanada(country) || CraFormat.IsUnitedStates(country);
+        ShowTaxablePayments = CraFormat.IsAustralia(country);
 
         if (companyData?.Suppliers == null)
             return;

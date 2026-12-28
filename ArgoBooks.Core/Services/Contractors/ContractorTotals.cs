@@ -84,9 +84,8 @@ public static class ContractorTotals
             data.ContractorSlipAmounts.Add(new ContractorSlipAmount { SupplierId = supplierId, TaxYear = taxYear, Amount = value });
     }
 
-    // The amount is null while a foreign payment has no exchange rate for its day.
-    private static IEnumerable<(Expense Expense, decimal? Amount)> Payments(
-        CompanyData data, bool unitedStates, HashSet<string> contractorIds, Func<Expense, bool> inScope)
+    /// <summary>The paid expenses to the given contractors that are in scope, leaving out pay runs.</summary>
+    public static IEnumerable<Expense> PaidTo(CompanyData data, HashSet<string> contractorIds, Func<Expense, bool> inScope)
     {
         var payroll = PayrollBooks.ExpenseIds(data);
 
@@ -94,6 +93,16 @@ public static class ContractorTotals
         {
             if (e.SupplierId == null || !contractorIds.Contains(e.SupplierId)) continue;
             if (!e.IsPaid || !inScope(e) || payroll.Contains(e.Id)) continue;
+            yield return e;
+        }
+    }
+
+    // The amount is null while a foreign payment has no exchange rate for its day.
+    private static IEnumerable<(Expense Expense, decimal? Amount)> Payments(
+        CompanyData data, bool unitedStates, HashSet<string> contractorIds, Func<Expense, bool> inScope)
+    {
+        foreach (var e in PaidTo(data, contractorIds, inScope))
+        {
             if (unitedStates && UsExcludedMethods.Contains(e.PaymentMethod)) continue;
 
             if (unitedStates)

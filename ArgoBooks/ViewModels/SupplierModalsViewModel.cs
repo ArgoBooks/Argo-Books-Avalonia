@@ -127,7 +127,8 @@ public partial class SupplierModalsViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPersonContractor), nameof(IsBusinessContractor), nameof(IsCorporationContractor),
-        nameof(TaxNumberLabel), nameof(TaxNumberHint), nameof(ShowTaxNumberHint), nameof(ShowCorporationNote), nameof(TaxNumberError), nameof(HasTaxNumberError))]
+        nameof(TaxNumberLabel), nameof(TaxNumberHint), nameof(ShowTaxNumberHint), nameof(ShowCorporationNote), nameof(TaxNumberError), nameof(HasTaxNumberError),
+        nameof(ShowCorporationChoice))]
     private ContractorKind _modalContractorKind = ContractorKind.Person;
 
     [ObservableProperty]
@@ -146,9 +147,10 @@ public partial class SupplierModalsViewModel : ViewModelBase
     // Read each time the form opens, since the company's country can change between opens.
     private bool _isCanadaCompany;
     private bool _isUnitedStatesCompany;
+    private bool _isAustraliaCompany;
 
-    /// <summary>Whether the company is in Canada or the United States, the two countries that have contractor slips.</summary>
-    public bool ShowContractorSection => _isCanadaCompany || _isUnitedStatesCompany;
+    /// <summary>Whether the company is in Canada or the United States, which have contractor slips, or Australia, which has the taxable payments annual report.</summary>
+    public bool ShowContractorSection => _isCanadaCompany || _isUnitedStatesCompany || _isAustraliaCompany;
 
     /// <summary>Whether the name and number fields show, which is only while the box is ticked.</summary>
     public bool ShowContractorFields => ModalIsContractor;
@@ -174,11 +176,16 @@ public partial class SupplierModalsViewModel : ViewModelBase
         set { if (value) ModalContractorKind = ContractorKind.Corporation; }
     }
 
-    public string ContractorLabel => _isUnitedStatesCompany
-        ? "Contractor (gets a 1099-NEC)".Translate()
-        : "Contractor (gets a T4A slip)".Translate();
+    /// <summary>The Australian report treats a company like any other business, so the corporation choice shows there only for a supplier already saved with it.</summary>
+    public bool ShowCorporationChoice => !_isAustraliaCompany || IsCorporationContractor;
 
-    public string TaxNumberLabel => (_isUnitedStatesCompany, IsPersonContractor) switch
+    public string ContractorLabel => _isAustraliaCompany
+        ? "Contractor (goes on the taxable payments annual report)".Translate()
+        : _isUnitedStatesCompany
+            ? "Contractor (gets a 1099-NEC)".Translate()
+            : "Contractor (gets a T4A slip)".Translate();
+
+    public string TaxNumberLabel => _isAustraliaCompany ? "ABN".Translate() : (_isUnitedStatesCompany, IsPersonContractor) switch
     {
         (false, true) => "SIN".Translate(),
         (false, false) => "Business number".Translate(),
@@ -186,18 +193,22 @@ public partial class SupplierModalsViewModel : ViewModelBase
         _ => "EIN".Translate()
     };
 
-    public string TaxNumberHint => !_isUnitedStatesCompany && !IsPersonContractor
-        ? "All 15 characters, such as 123456789RT0001".Translate()
-        : string.Empty;
+    public string TaxNumberHint => _isAustraliaCompany
+        ? "11 digits, such as 51 824 753 556".Translate()
+        : !_isUnitedStatesCompany && !IsPersonContractor
+            ? "All 15 characters, such as 123456789RT0001".Translate()
+            : string.Empty;
 
     public bool ShowTaxNumberHint => TaxNumberHint.Length > 0;
 
     public bool ShowCorporationNote => _isUnitedStatesCompany && ModalContractorKind == ContractorKind.Corporation;
 
     /// <summary>The problem with the number as typed, shown under the box and never blocking the save.</summary>
-    public string TaxNumberError => ContractorDetails.Check(
-        ContractorDetails.Normalize(ModalTaxNumber, ModalContractorKind, _isUnitedStatesCompany), ModalContractorKind, _isUnitedStatesCompany) switch
+    public string TaxNumberError => (_isAustraliaCompany
+        ? ContractorDetails.CheckAbn(NormalizedTaxNumber)
+        : ContractorDetails.Check(NormalizedTaxNumber, ModalContractorKind, _isUnitedStatesCompany)) switch
     {
+        TaxNumberIssue.BadAbn => "This isn't a valid ABN. Check the 11 digits.".Translate(),
         TaxNumberIssue.BadSin => "This isn't a valid SIN. Check the 9 digits.".Translate(),
         TaxNumberIssue.PartialBusinessNumber => "Enter all 15 characters, such as 123456789RT0001, not just the first 9 digits.".Translate(),
         TaxNumberIssue.BadBusinessNumber => "A business number looks like 123456789RT0001.".Translate(),
@@ -207,12 +218,19 @@ public partial class SupplierModalsViewModel : ViewModelBase
 
     public bool HasTaxNumberError => TaxNumberError.Length > 0;
 
+    /// <summary>The tax number as it is stored: digits only for an ABN, the country's own rules otherwise.</summary>
+    private string NormalizedTaxNumber => _isAustraliaCompany
+        ? ContractorDetails.NormalizeAbn(ModalTaxNumber)
+        : ContractorDetails.Normalize(ModalTaxNumber, ModalContractorKind, _isUnitedStatesCompany);
+
     private void RefreshContractorCountry()
     {
         var country = App.CompanyManager?.CompanyData?.Settings.Company.Country;
         _isCanadaCompany = CraFormat.IsCanada(country);
         _isUnitedStatesCompany = CraFormat.IsUnitedStates(country);
+        _isAustraliaCompany = CraFormat.IsAustralia(country);
         OnPropertyChanged(nameof(ShowContractorSection));
+        OnPropertyChanged(nameof(ShowCorporationChoice));
         OnPropertyChanged(nameof(IsUnitedStatesCompany));
         OnPropertyChanged(nameof(ContractorLabel));
         OnPropertyChanged(nameof(TaxNumberLabel));
@@ -316,7 +334,7 @@ public partial class SupplierModalsViewModel : ViewModelBase
         ModalId.Trim(), ModalSupplierName, ModalEmail, ModalPhone, ModalWebsite,
         ModalStreetAddress, ModalCity, ModalStateProvince, ModalPostalCode, ModalCountry, ModalNotes,
         ModalIsContractor, ModalContractorKind, ModalTaxGivenName.Trim(), ModalTaxSurname.Trim(), ModalTaxLegalName.Trim(),
-        ContractorDetails.Normalize(ModalTaxNumber, ModalContractorKind, _isUnitedStatesCompany),
+        NormalizedTaxNumber,
         _pendingAvatarSourcePath != null || _pendingFaviconBytes != null || _shouldRemoveAvatarOnSave);
 
     /// <summary>
@@ -576,7 +594,7 @@ public partial class SupplierModalsViewModel : ViewModelBase
             TaxGivenName = ModalTaxGivenName.Trim(),
             TaxSurname = ModalTaxSurname.Trim(),
             TaxLegalName = ModalTaxLegalName.Trim(),
-            TaxNumber = ContractorDetails.Normalize(ModalTaxNumber, ModalContractorKind, _isUnitedStatesCompany),
+            TaxNumber = NormalizedTaxNumber,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -776,7 +794,7 @@ public partial class SupplierModalsViewModel : ViewModelBase
         var newGivenName = ModalTaxGivenName.Trim();
         var newSurname = ModalTaxSurname.Trim();
         var newLegalName = ModalTaxLegalName.Trim();
-        var newTaxNumber = ContractorDetails.Normalize(ModalTaxNumber, ModalContractorKind, _isUnitedStatesCompany);
+        var newTaxNumber = NormalizedTaxNumber;
 
         // Check if anything actually changed
         var hasIdChange = oldId != newId;
