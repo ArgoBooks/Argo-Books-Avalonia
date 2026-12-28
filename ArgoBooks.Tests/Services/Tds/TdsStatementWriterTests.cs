@@ -21,7 +21,7 @@ internal static class TdsSampleCompany
         Email = "deshmukhhome@gmail.com",
         Phone = "+91 98220 41876",
         Type = TdsDeductorType.IndividualOrHuf,
-        Gstin = "27AKXPD4821M1Z6",
+        Gstin = "27AKXPD4821M1ZM",
     };
 
     public static readonly TdsResponsiblePerson Owner = new()
@@ -172,7 +172,7 @@ public class TdsStatementWriterTests
             [28] = "deshmukhhome@gmail.com", [29] = "91", [30] = "9822041876", [32] = "Q",
             [33] = "ANIL DESHMUKH", [34] = "PROPRIETOR", [35] = "SHOP 4, PRABHAT ROAD", [36] = "ERANDWANE", [39] = "PUNE",
             [40] = "19", [41] = "411004", [43] = "INDIA", [44] = "91", [45] = "9822041876",
-            [47] = "1080.00", [52] = "N", [59] = "AKXPD4821M", [69] = "27AKXPD4821M1Z6",
+            [47] = "1080.00", [52] = "N", [59] = "AKXPD4821M", [69] = "27AKXPD4821M1ZM",
         });
         AssertRecord(lines[2], 30, Challan(3, 1, 1, "450.00", "00287", "06112026"));
         AssertRecord(lines[3], 45, Ganesh(4, 1, 1, "18102026", "45000.00", "450.00", "18102026"));
