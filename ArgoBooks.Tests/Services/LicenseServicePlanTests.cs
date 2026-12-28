@@ -56,6 +56,23 @@ public class LicenseServicePlanTests
     }
 
     [Fact]
+    public async Task SaveAndLoad_KeepsTheAppSumoFlag()
+    {
+        await _licenseService.SaveLicenseAsync(true, "KEY", "premium_payroll_ca", isAppSumo: true);
+        Assert.True(_licenseService.IsAppSumoLicense());
+
+        await _licenseService.SaveLicenseAsync(true, "KEY", "premium_payroll_ca");
+        Assert.False(_licenseService.IsAppSumoLicense());
+    }
+
+    [Fact]
+    public void ValidateAnswer_CarriesTheAppSumoFlag()
+    {
+        Assert.True(LicenseService.ReadValidateResponse("{\"success\":true,\"status\":\"valid\",\"appsumo\":true}").IsAppSumo);
+        Assert.False(LicenseService.ReadValidateResponse("{\"success\":true,\"status\":\"valid\"}").IsAppSumo);
+    }
+
+    [Fact]
     public void ValidateAnswer_WithoutPlan_HasNullPlan()
     {
         var result = LicenseService.ReadValidateResponse("{\"success\":true,\"status\":\"valid\"}");

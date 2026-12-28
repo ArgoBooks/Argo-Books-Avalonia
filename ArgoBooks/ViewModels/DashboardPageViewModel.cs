@@ -419,7 +419,8 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
             settings.Tutorial.FirstLaunchDate,
             data.Expenses.Count + data.Revenues.Count + data.Invoices.Count,
             _companyManager?.IsSampleCompany == true,
-            DateTime.UtcNow);
+            DateTime.UtcNow,
+            App.LicenseService?.IsAppSumoLicense() == true);
     }
 
     partial void OnShowReviewBannerChanged(bool value) => TrackBannerShown(value, ReviewBannerName);
@@ -432,7 +433,9 @@ public partial class DashboardPageViewModel : ChartPageViewModelBase, ICleanupVi
     private void OpenReviewPage()
     {
         TrackBanner(FeatureName.BannerOpened, ReviewBannerName);
-        UrlHelper.SafeOpenUrl($"{ApiConfig.BaseUrl}/review/?source=app-review");
+        // Only buyers can review on AppSumo, so the review page sends AppSumo buyers there instead of G2.
+        var from = App.LicenseService?.IsAppSumoLicense() == true ? "&from=appsumo" : "";
+        UrlHelper.SafeOpenUrl($"{ApiConfig.BaseUrl}/review/?source=app-review{from}");
         CloseReviewBanner(s => s.Opened = true);
     }
 

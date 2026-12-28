@@ -1005,14 +1005,19 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Stores and applies the plan from a passed licence check when it differs from the stored one.</summary>
+    /// <summary>Stores the plan and AppSumo flag from a passed licence check when either differs from what is stored, and applies a new plan.</summary>
     private static async Task ApplyValidatedPlanAsync(LicenseService licenseService, LicenseValidationResult result)
     {
-        if (LicensePlanSync.PlanToStore(licenseService.GetStoredPlan(), result) is not { } plan)
+        var storedPlan = licenseService.GetStoredPlan();
+        var storedAppSumo = licenseService.IsAppSumoLicense();
+        var plan = LicensePlanSync.PlanToStore(storedPlan, result);
+        var appSumo = LicensePlanSync.AppSumoToStore(storedAppSumo, result);
+        if (plan == null && appSumo == null)
             return;
 
-        await licenseService.SaveLicenseAsync(true, licenseService.GetLicenseKey(), plan);
-        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => SetPlanStatus(PlanTiers.FromServer(plan)));
+        await licenseService.SaveLicenseAsync(true, licenseService.GetLicenseKey(), plan ?? storedPlan, appSumo ?? storedAppSumo);
+        if (plan != null)
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => SetPlanStatus(PlanTiers.FromServer(plan)));
     }
 
     /// <summary>Whether this computer's Premium trial is running, from the end date last read from the website.</summary>

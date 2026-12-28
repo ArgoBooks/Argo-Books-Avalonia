@@ -41,6 +41,7 @@ public class LicenseService
         public string? LicenseKey { get; init; }
         public DateTime ActivationDate { get; init; }
         public string? Plan { get; init; }
+        public bool IsAppSumo { get; init; }
     }
 
     /// <summary>
@@ -85,7 +86,8 @@ public class LicenseService
     /// <param name="hasPremium">Whether user has Premium plan.</param>
     /// <param name="licenseKey">The license key that was verified.</param>
     /// <param name="plan">The plan string the server returned, stored as given.</param>
-    public async Task SaveLicenseAsync(bool hasPremium, string? licenseKey, string? plan = null)
+    /// <param name="isAppSumo">Whether the website says the key was bought on AppSumo.</param>
+    public async Task SaveLicenseAsync(bool hasPremium, string? licenseKey, string? plan = null, bool isAppSumo = false)
     {
         var settings = _settingsService.GetSettings();
         if (settings == null)
@@ -96,7 +98,8 @@ public class LicenseService
             HasPremium = hasPremium,
             LicenseKey = licenseKey,
             ActivationDate = DateTime.UtcNow,
-            Plan = plan
+            Plan = plan,
+            IsAppSumo = isAppSumo
         };
 
         var json = JsonSerializer.Serialize(licenseData);
@@ -177,6 +180,22 @@ public class LicenseService
         {
             _errorLogger?.LogError(ex, ErrorCategory.License, "Failed to retrieve stored plan");
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Whether the stored license is a Premium key bought on AppSumo, as the website last said.
+    /// </summary>
+    public bool IsAppSumoLicense()
+    {
+        try
+        {
+            return ReadLicense() is { HasPremium: true, IsAppSumo: true };
+        }
+        catch (Exception ex)
+        {
+            _errorLogger?.LogError(ex, ErrorCategory.License, "Failed to read whether the license is from AppSumo");
+            return false;
         }
     }
 
@@ -349,7 +368,8 @@ public class LicenseService
             {
                 Status = LicenseValidationStatus.Valid,
                 Message = result.Message,
-                Plan = result.Plan
+                Plan = result.Plan,
+                IsAppSumo = result.AppSumo
             };
         }
 
@@ -403,6 +423,9 @@ public class LicenseService
 
         [JsonPropertyName("plan")]
         public string? Plan { get; init; }
+
+        [JsonPropertyName("appsumo")]
+        public bool AppSumo { get; init; }
     }
 }
 
@@ -427,4 +450,7 @@ public class LicenseValidationResult
     public LicenseValidationStatus Status { get; init; }
     public string? Message { get; init; }
     public string? Plan { get; init; }
+
+    /// <summary>Whether the website says the key was bought on AppSumo.</summary>
+    public bool IsAppSumo { get; init; }
 }

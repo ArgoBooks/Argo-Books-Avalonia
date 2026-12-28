@@ -67,15 +67,16 @@ public static class SurveyPrompts
 
     /// <summary>
     /// Whether to ask a regular user for a review, once more a month after the first "Not now" and never after that.
+    /// Someone who bought on AppSumo is asked as soon as their records show they use the app, since they have already chosen to pay for it.
     /// </summary>
     public static bool ShouldAskForReview(
-        ReviewPromptSettings prompt, DateTime? firstLaunchUtc, int records, bool isSampleCompany, DateTime nowUtc) =>
+        ReviewPromptSettings prompt, DateTime? firstLaunchUtc, int records, bool isSampleCompany, DateTime nowUtc,
+        bool boughtOnAppSumo = false) =>
         !prompt.Opened
         && !prompt.DismissedAgain
         && !isSampleCompany
         && records >= ReviewAfterRecords
-        && firstLaunchUtc is { } first
-        && nowUtc - first >= ReviewAfter
+        && (boughtOnAppSumo || firstLaunchUtc is { } first && nowUtc - first >= ReviewAfter)
         && (!prompt.Dismissed || prompt.DismissedUtc is { } declined && nowUtc - declined >= ReviewAgainAfter);
 
     /// <summary>Records a "Not now": the first starts the month's wait, the second ends the asking.</summary>

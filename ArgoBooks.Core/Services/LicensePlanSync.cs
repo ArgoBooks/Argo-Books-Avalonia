@@ -1,7 +1,7 @@
 namespace ArgoBooks.Core.Services;
 
 /// <summary>
-/// Decides when a licence check's answer carries a plan that should replace the stored one.
+/// Decides when a licence check's answer carries a plan, or an AppSumo flag, that should replace the stored one.
 /// </summary>
 public static class LicensePlanSync
 {
@@ -13,4 +13,8 @@ public static class LicensePlanSync
 
         return result.Plan == storedPlan ? null : result.Plan;
     }
+
+    /// <summary>Whether the key is from AppSumo, when the check passed and says otherwise than what is stored; otherwise null.</summary>
+    public static bool? AppSumoToStore(bool storedAppSumo, LicenseValidationResult result) =>
+        result.Status == LicenseValidationStatus.Valid && result.IsAppSumo != storedAppSumo ? result.IsAppSumo : null;
 }

@@ -40,4 +40,17 @@ public class LicensePlanSyncTests
     {
         Assert.Null(LicensePlanSync.PlanToStore("premium", Answer(LicenseValidationStatus.ExpiredSubscription, "premium_payroll")));
     }
+
+    [Fact]
+    public void AppSumoFlag_IsStoredOnlyWhenAPassedCheckChangesIt()
+    {
+        var appSumo = new LicenseValidationResult { Status = LicenseValidationStatus.Valid, IsAppSumo = true };
+        var other = new LicenseValidationResult { Status = LicenseValidationStatus.Valid, IsAppSumo = false };
+
+        Assert.True(LicensePlanSync.AppSumoToStore(false, appSumo));
+        Assert.False(LicensePlanSync.AppSumoToStore(true, other));
+        Assert.Null(LicensePlanSync.AppSumoToStore(true, appSumo));
+        Assert.Null(LicensePlanSync.AppSumoToStore(false, other));
+        Assert.Null(LicensePlanSync.AppSumoToStore(true, Answer(LicenseValidationStatus.NetworkError)));
+    }
 }
