@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="320"
+             x:Class="ArgoBooks.Controls.ReverseChargeCard"
+             x:DataType="vm:IndiaSampleViewModel">
+
+    <Design.DataContext>
+        <vm:IndiaSampleViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.row-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.row-value">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- What an expense owes under reverse charge, shown when the supplier is one whose GST the business pays itself. -->
+    <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1" CornerRadius="8" Padding="16,14">
+        <StackPanel Spacing="10">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{loc:Loc 'GST UNDER REVERSE CHARGE'}" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                <TextBlock Text="{Binding ReverseChargeIntro}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" MaxWidth="560" HorizontalAlignment="Left">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc 'What they supply'}" Classes="row-label" Margin="0,0,24,0" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ReverseChargeSupply}" Classes="row-value" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc 'Taxable value'}" Classes="row-label" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding RentTaxableText}" Classes="row-value" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc 'CGST 9%'}" Classes="row-label" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding RentCgstText}" Classes="row-value" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc 'SGST 9%'}" Classes="row-label" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding RentSgstText}" Classes="row-value" />
+            </Grid>
+
+            <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                       Text="{loc:Loc 'You pay this in cash with December\'s GSTR-3B, and claim it back as credit in the same return.'}" />
+
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding ReverseChargeDocuments}" FontSize="13" VerticalAlignment="Center"
+                               TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <Button Classes="secondary-button" Content="{loc:Loc 'View self-invoice'}" />
+                        <Button Classes="secondary-button" Content="{loc:Loc 'View payment voucher'}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>

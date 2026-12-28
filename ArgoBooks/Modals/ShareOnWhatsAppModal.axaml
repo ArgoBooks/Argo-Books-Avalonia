@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="700"
+             x:Class="ArgoBooks.Modals.ShareOnWhatsAppModal"
+             x:DataType="vm:IndiaSampleViewModel">
+
+    <Design.DataContext>
+        <vm:IndiaSampleViewModel />
+    </Design.DataContext>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsWhatsAppOpen}" ClosingCommand="{Binding CloseWhatsAppCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="480">
+                    <Grid RowDefinitions="Auto,Auto,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'Share on WhatsApp'}"
+                                              CloseCommand="{Binding CloseWhatsAppCommand}" />
+
+                        <StackPanel Grid.Row="1" Margin="24,20,24,20" Spacing="16">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{loc:Loc 'Mobile number'}" FontSize="13" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBox Text="{Binding WhatsAppNumber}" Classes="form-input" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{loc:Loc 'Message'}" FontSize="13" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBox Text="{Binding WhatsAppMessage}" Classes="form-input" Height="196"
+                                         AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                                         ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                            </StackPanel>
+
+                            <Grid ColumnDefinitions="Auto,8,*">
+                                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14"
+                                          Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                                <TextBlock Grid.Column="2" FontSize="13" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           Text="{loc:Loc 'WhatsApp can\'t attach the PDF for you. Argo Books saves it to your Downloads folder so you can drag it into the chat.'}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}"
+                                        Command="{Binding CloseWhatsAppCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Save PDF and open WhatsApp'}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

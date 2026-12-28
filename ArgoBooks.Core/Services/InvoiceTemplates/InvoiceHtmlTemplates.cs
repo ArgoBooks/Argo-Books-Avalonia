@@ -24,8 +24,8 @@ public static class InvoiceHtmlTemplates
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f3f4f6;">
         <tr>
             <td align="center" style="padding: 40px 20px;">
-                <table role="presentation" cellpadding="0" cellspacing="0" width="600" style="background-color: {{BackgroundColor}}; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-                    <!-- Header -->
+                <table role="presentation" cellpadding="0" cellspacing="0" width="{{PaperWidth}}" style="background-color: {{BackgroundColor}}; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                    {{^IsIndia}}<!-- Header -->
                     <tr>
                         <td style="background-color: {{PrimaryColor}}; padding: 30px 40px; border-radius: 8px 8px 0 0;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -42,9 +42,9 @@ public static class InvoiceHtmlTemplates
                                 </tr>
                             </table>
                         </td>
-                    </tr>
+                    </tr>{{/IsIndia}}{{#IsIndia}}{{IndiaHeaderHtml}}{{/IsIndia}}
 
-                    <!-- Invoice Info -->
+                    {{^IsIndia}}<!-- Invoice Info -->
                     <tr>
                         <td style="padding: 30px 40px 20px 40px;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -95,9 +95,9 @@ public static class InvoiceHtmlTemplates
                                 </tr>
                             </table>
                         </td>
-                    </tr>
+                    </tr>{{/IsIndia}}{{#IsIndia}}{{IndiaInfoHtml}}{{/IsIndia}}
 
-                    <!-- Line Items -->
+                    {{^IsIndia}}<!-- Line Items -->
                     <tr>
                         <td style="padding: 0 40px;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse;">
@@ -122,7 +122,7 @@ public static class InvoiceHtmlTemplates
                                 {{/LineItems}}
                             </table>
                         </td>
-                    </tr>
+                    </tr>{{/IsIndia}}{{#IsIndia}}{{IndiaLinesHtml}}{{/IsIndia}}
 
                     {{#ShowTaxNotes}}<!-- Tax Notes -->
                     <tr>
@@ -134,7 +134,7 @@ public static class InvoiceHtmlTemplates
                         </td>
                     </tr>
 
-                    {{/ShowTaxNotes}}<!-- Totals -->
+                    {{/ShowTaxNotes}}{{^IsIndia}}<!-- Totals -->
                     <tr>
                         <td style="padding: 20px 40px;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="280" style="margin-left: auto;">
@@ -213,7 +213,7 @@ public static class InvoiceHtmlTemplates
                                 {{/ShowAmountToPay}}
                             </table>
                         </td>
-                    </tr>
+                    </tr>{{/IsIndia}}{{#IsIndia}}{{IndiaTotalsHtml}}{{/IsIndia}}
 
                     {{#ShowPaymentInstructions}}
                     {{#PaymentInstructions}}

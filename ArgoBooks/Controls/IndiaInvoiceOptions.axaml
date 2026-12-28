@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="288" d:DesignHeight="600"
+             x:Class="ArgoBooks.Controls.IndiaInvoiceOptions"
+             x:DataType="vm:IndiaSampleViewModel">
+
+    <Design.DataContext>
+        <vm:IndiaSampleViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.sidebar-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- The editor sidebar's sections for an Indian GST invoice, between CURRENCY and TAX CODE FOR ALL LINES. -->
+    <StackPanel Spacing="16">
+
+        <StackPanel>
+            <TextBlock Text="{loc:Loc 'DOCUMENT'}" Classes="sidebar-label" />
+            <ComboBox ItemsSource="{Binding DocumentKinds}" SelectedItem="{Binding DocumentKind}"
+                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+            <StackPanel>
+                <TextBlock Text="{loc:Loc 'PLACE OF SUPPLY'}" Classes="sidebar-label" />
+                <ComboBox ItemsSource="{Binding PlacesOfSupply}" SelectedItem="{Binding PlaceOfSupply}"
+                          Classes="form-combobox" HorizontalAlignment="Stretch" MaxDropDownHeight="320" />
+            </StackPanel>
+            <TextBlock Text="{Binding PlaceOfSupplyNote}" FontSize="12" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextSecondaryBrush}" />
+            <Grid ColumnDefinitions="*,4,Auto">
+                <CheckBox Grid.Column="0" IsChecked="{Binding CustomerPaysGst}" VerticalAlignment="Center">
+                    <TextBlock Text="{loc:Loc 'Customer pays the GST (reverse charge)'}" TextWrapping="Wrap" />
+                </CheckBox>
+                <Button Grid.Column="2" Classes="icon-button" Padding="4" VerticalAlignment="Center"
+                        ToolTip.Tip="{loc:Loc 'Only for services where the law makes the customer pay, such as goods transport for a business.'}">
+                    <PathIcon Data="{x:Static icons:Icons.Info}" Width="14" Height="14" />
+                </Button>
+            </Grid>
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+            <TextBlock Text="{loc:Loc 'TRANSPORT'}" Classes="sidebar-label" Margin="0" />
+
+            <TextBlock Text="{Binding TransportNote}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !NeedsEwayBill}"
+                       Foreground="{DynamicResource TextSecondaryBrush}" />
+
+            <StackPanel Spacing="10" IsVisible="{Binding NeedsEwayBill}">
+                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="8,6">
+                    <Grid ColumnDefinitions="Auto,6,*">
+                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                                  Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                        <TextBlock Grid.Column="2" Text="{loc:Loc 'This invoice needs an e-way bill'}" FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                    </Grid>
+                </Border>
+                <Grid ColumnDefinitions="*,10,96">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="{loc:Loc 'Vehicle number'}" Classes="field-label" />
+                        <TextBox Text="{Binding VehicleNumber}" Classes="form-input" PlaceholderText="MH12AB1234" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="4">
+                        <TextBlock Text="{loc:Loc 'Distance (km)'}" Classes="field-label" />
+                        <TextBox Text="{Binding DistanceKm}" Classes="form-input" HorizontalContentAlignment="Right" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{loc:Loc 'Transporter (optional)'}" Classes="field-label" />
+                    <TextBox Text="{Binding Transporter}" Classes="form-input" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{loc:Loc 'Transport document number'}" Classes="field-label" />
+                    <TextBox Text="{Binding TransportDocument}" Classes="form-input" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,10,104">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Text="{loc:Loc 'E-way bill number'}" Classes="field-label" />
+                        <TextBox Text="{Binding EwayBillNumber}" Classes="form-input" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="4">
+                        <TextBlock Text="{loc:Loc 'Valid until'}" Classes="field-label" />
+                        <TextBox Text="{Binding EwayValidUntil}" Classes="form-input" IsReadOnly="True" Focusable="False"
+                                 Background="{DynamicResource SurfaceAltBrush}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="{loc:Loc 'Make the e-way bill on the e-way bill portal before the goods leave, or make several at once from Invoices › E-way bills.'}" />
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>
