@@ -3970,5 +3970,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "Įmonės savo pajamas deklaruoja CT1 deklaracijoje, kurios Argo Books neparengia. Jūsų buhalteris gali naudoti pelno ataskaitą.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Labdaros organizacijos, kurios nėra atleistos nuo mokesčio, teikia savo deklaraciją, pavyzdžiui, CT1, jei jos yra įmonės. Argo Books jų neparengia, bet jūsų buhalteris gali naudoti pelno ataskaitą.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} per mėnesį, nuskaitoma jūsų valiuta pagal Stripe kursą, pridedant taikomą pardavimo mokestį",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} per metus, nuskaitoma jūsų valiuta pagal Stripe kursą, pridedant taikomą pardavimo mokestį"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} per metus, nuskaitoma jūsų valiuta pagal Stripe kursą, pridedant taikomą pardavimo mokestį",
+  "GST included": "Įskaitant GST"
 }

@@ -3974,5 +3974,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "شرکت‌ها درآمد خود را در CT1 گزارش می‌کنند که Argo Books آن را تهیه نمی‌کند. حسابدار شما می‌تواند از صورت سود و زیان استفاده کند.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "مؤسسات خیریه، مگر اینکه معاف باشند، اظهارنامه خود را ارائه می‌کنند، مانند CT1 در صورتی که شرکت باشند. Argo Books این‌ها را تهیه نمی‌کند، اما حسابدار شما می‌تواند از صورت سود و زیان استفاده کند.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "ماهانه {0}، به واحد پول شما با نرخ Stripe دریافت می‌شود، به‌علاوهٔ مالیات فروش در صورت وجود",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "سالانه {0}، به واحد پول شما با نرخ Stripe دریافت می‌شود، به‌علاوهٔ مالیات فروش در صورت وجود"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "سالانه {0}، به واحد پول شما با نرخ Stripe دریافت می‌شود، به‌علاوهٔ مالیات فروش در صورت وجود",
+  "GST included": "شامل GST"
 }

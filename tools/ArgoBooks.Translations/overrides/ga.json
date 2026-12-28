@@ -3976,5 +3976,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "Tuairiscíonn cuideachtaí a n-ioncam ar CT1, rud nach n-ullmhaíonn Argo Books. Is féidir le do chuntasóir an Ráiteas Ioncaim a úsáid.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Comhdaíonn carthanais a dtuairisceán féin, mar CT1 más cuideachta iad, mura bhfuil siad díolmhaithe. Ní ullmhaíonn Argo Books iad seo, ach is féidir le do chuntasóir an Ráiteas Ioncaim a úsáid.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} sa mhí, á ghearradh i d'airgeadra féin de réir ráta Stripe, móide aon cháin díolacháin",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} sa bhliain, á ghearradh i d'airgeadra féin de réir ráta Stripe, móide aon cháin díolacháin"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} sa bhliain, á ghearradh i d'airgeadra féin de réir ráta Stripe, móide aon cháin díolacháin",
+  "GST included": "GST san áireamh"
 }

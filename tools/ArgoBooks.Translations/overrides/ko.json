@@ -3973,5 +3973,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "회사는 CT1으로 소득을 신고하며, Argo Books는 이 신고서를 작성하지 않습니다. 회계사가 손익계산서를 활용할 수 있습니다.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "자선단체는 면제되지 않는 한 자체 신고서를 제출하며, 회사인 경우 CT1 등을 제출합니다. Argo Books는 이를 작성하지 않지만 회계사가 손익계산서를 활용할 수 있습니다.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "월 {0}, Stripe 환율로 사용하시는 통화로 청구되며 판매세가 있으면 추가됩니다",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "연 {0}, Stripe 환율로 사용하시는 통화로 청구되며 판매세가 있으면 추가됩니다"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "연 {0}, Stripe 환율로 사용하시는 통화로 청구되며 판매세가 있으면 추가됩니다",
+  "GST included": "GST 포함"
 }

@@ -4552,5 +4552,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "Bolag redovisar sin inkomst i en CT1, som Argo Books inte tar fram. Din revisor kan använda resultaträkningen.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Välgörenhetsorganisationer lämnar en egen deklaration, till exempel en CT1 om de är ett bolag, såvida de inte är undantagna. Argo Books tar inte fram dem, men din revisor kan använda resultaträkningen.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} i månaden, debiteras i din valuta till Stripes kurs, plus eventuell moms",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} om året, debiteras i din valuta till Stripes kurs, plus eventuell moms"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} om året, debiteras i din valuta till Stripes kurs, plus eventuell moms",
+  "GST included": "Inkl. GST"
 }

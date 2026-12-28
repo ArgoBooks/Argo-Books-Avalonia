@@ -3978,5 +3978,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "A társaságok a CT1-bevallásban vallják be a jövedelmüket, amelyet az Argo Books nem készít el. A könyvelőd használhatja az eredménykimutatást.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "A jótékonysági szervezetek saját bevallást nyújtanak be, például CT1-bevallást, ha társaságként működnek, kivéve, ha mentesek. Az Argo Books ezeket nem készíti el, de a könyvelőd használhatja az eredménykimutatást.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "Havi {0}, az Ön pénznemében, a Stripe árfolyamán számlázva, plusz az esetleges forgalmi adó",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "Évi {0}, az Ön pénznemében, a Stripe árfolyamán számlázva, plusz az esetleges forgalmi adó"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "Évi {0}, az Ön pénznemében, a Stripe árfolyamán számlázva, plusz az esetleges forgalmi adó",
+  "GST included": "A GST-t tartalmazza"
 }

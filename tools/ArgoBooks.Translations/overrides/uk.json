@@ -4551,5 +4551,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "Компанії звітують про дохід у декларації CT1, яку Argo Books не готує. Ваш бухгалтер може скористатися звітом про прибутки та збитки.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Благодійні організації, які не мають звільнення, подають власну декларацію, наприклад CT1, якщо вони є компанією. Argo Books їх не готує, але ваш бухгалтер може скористатися звітом про прибутки та збитки.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} на місяць, списується у вашій валюті за курсом Stripe, плюс податок з продажу, якщо він є",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} на рік, списується у вашій валюті за курсом Stripe, плюс податок з продажу, якщо він є"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} на рік, списується у вашій валюті за курсом Stripe, плюс податок з продажу, якщо він є",
+  "GST included": "Включно з GST"
 }

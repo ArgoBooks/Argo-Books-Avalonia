@@ -120,12 +120,12 @@ public partial class UpgradeModalViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isApproximatePrice;
 
-    // The Canadian price that is charged, said under an approximate price so the estimate is not taken for the charge.
+    // The line under a paid price: the Canadian price that is charged under an estimate, or that tax is already included.
     [ObservableProperty]
-    private string _premiumApproxNote = "";
+    private string _premiumPriceNote = "";
 
     [ObservableProperty]
-    private string _payrollApproxNote = "";
+    private string _payrollPriceNote = "";
 
     // One-line plan pitches above the price, matching the website cards. These
     // live here rather than the plans API because the website hardcodes them too.
@@ -374,13 +374,13 @@ public partial class UpgradeModalViewModel : ViewModelBase
     /// </summary>
     private void RefreshCycleDisplay()
     {
-        (PremiumAmountDisplay, PremiumBilledText) = CycleText(_prices.PremiumMonthlyPrice, _prices.PremiumYearlyPrice);
-        (PayrollAmountDisplay, PayrollBilledText) = CycleText(_prices.PayrollMonthlyPrice, _prices.PayrollYearlyPrice);
-        PremiumApproxNote = ApproxNote(_cadMonthlyPrice, _cadYearlyPrice);
-        PayrollApproxNote = ApproxNote(_cadPayrollMonthlyPrice, _cadPayrollYearlyPrice);
+        (PremiumAmountDisplay, PremiumBilledText) = CycleText(_prices.PremiumMonthlyPrice, _prices.PremiumYearlyPrice, _prices.PremiumYearlyPerMonth);
+        (PayrollAmountDisplay, PayrollBilledText) = CycleText(_prices.PayrollMonthlyPrice, _prices.PayrollYearlyPrice, _prices.PayrollYearlyPerMonth);
+        PremiumPriceNote = PriceNote(_cadMonthlyPrice, _cadYearlyPrice);
+        PayrollPriceNote = PriceNote(_cadPayrollMonthlyPrice, _cadPayrollYearlyPrice);
     }
 
-    private (string Amount, string Billed) CycleText(double monthly, double yearly)
+    private (string Amount, string Billed) CycleText(double monthly, double yearly, double serverPerMonth)
     {
         if (monthly <= 0 || yearly <= 0)
             return (string.Empty, string.Empty);
@@ -388,8 +388,11 @@ public partial class UpgradeModalViewModel : ViewModelBase
         var invariant = System.Globalization.CultureInfo.InvariantCulture;
         if (IsYearlyBilling)
         {
+            // The server's own per-month figure is used when it sends one, so the app shows the same number as the website.
+            var perMonthAmount = serverPerMonth > 0 ? serverPerMonth : yearly / 12.0;
+
             // An estimate is shown in whole units, since cents would claim a precision the conversion does not have.
-            var perMonth = (yearly / 12.0).ToString(_prices.Exact ? "#,0.00" : "#,0", invariant);
+            var perMonth = perMonthAmount.ToString(_prices.Exact ? "#,0.00" : "#,0", invariant);
 
             // The headline figure is the per-month equivalent so it compares with the monthly plan, but what is charged today has to be stated as well.
             return (perMonth, "Billed annually at {0}".TranslateFormat(Money(yearly) + " " + _prices.Currency));
@@ -398,8 +401,11 @@ public partial class UpgradeModalViewModel : ViewModelBase
         return (monthly.ToString("#,0", invariant), "Billed monthly".Translate());
     }
 
-    private string ApproxNote(double cadMonthly, double cadYearly)
+    private string PriceNote(double cadMonthly, double cadYearly)
     {
+        if (_prices.TaxIncluded)
+            return "GST included".Translate();
+
         if (_prices.Exact || cadMonthly <= 0 || cadYearly <= 0)
             return string.Empty;
 
@@ -994,6 +1000,16 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
         [JsonPropertyName("yearly_savings")]
         public double YearlySavings { get; init; }
+
+        [JsonPropertyName("premium_yearly_per_month")]
+        public double PremiumYearlyPerMonth { get; init; }
+
+        [JsonPropertyName("premium_payroll_yearly_per_month")]
+        public double PayrollYearlyPerMonth { get; init; }
+
+        // True for India, where the rupee price already includes GST.
+        [JsonPropertyName("tax_included")]
+        public bool TaxIncluded { get; init; }
 
         public bool IsComplete => !string.IsNullOrEmpty(Currency) && !string.IsNullOrEmpty(Symbol)
             && PremiumMonthlyPrice > 0 && PremiumYearlyPrice > 0 && PayrollMonthlyPrice > 0 && PayrollYearlyPrice > 0;

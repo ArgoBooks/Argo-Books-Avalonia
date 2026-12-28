@@ -55,11 +55,15 @@
             "currency": "INR",
             "symbol": "₹",
             "exact": true,
+            "tax_included": true,
             "premium_monthly_price": 399,
             "premium_yearly_price": 3999,
             "premium_payroll_monthly_price": 799,
             "premium_payroll_yearly_price": 7999,
-            "yearly_savings": 1589
+            "yearly_savings": 1589,
+            "premium_yearly_per_month": 333.25,
+            "premium_payroll_yearly_per_month": 666.58,
+            "cad": {"premium_monthly_price": 15, "premium_yearly_price": 150, "premium_payroll_monthly_price": 30, "premium_payroll_yearly_price": 300, "yearly_savings": 60}
         }
     }
 }

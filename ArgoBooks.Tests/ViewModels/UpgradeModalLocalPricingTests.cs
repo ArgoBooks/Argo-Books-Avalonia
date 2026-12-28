@@ -29,12 +29,12 @@ public class UpgradeModalLocalPricingTests
         Assert.Equal("$15/month", vm.PremiumStrikeText);
         Assert.Equal("Billed monthly", vm.PremiumBilledText);
         Assert.Equal("Save up to $60", vm.YearlySavingsDisplay);
-        Assert.Equal("", vm.PremiumApproxNote);
+        Assert.Equal("", vm.PremiumPriceNote);
 
         vm.IsYearlyBilling = true;
         Assert.Equal("12.50", vm.PremiumAmountDisplay);
         Assert.Equal("Billed annually at $150 CAD", vm.PremiumBilledText);
-        Assert.Equal("", vm.PayrollApproxNote);
+        Assert.Equal("", vm.PayrollPriceNote);
     }
 
     [Fact]
@@ -51,13 +51,39 @@ public class UpgradeModalLocalPricingTests
         Assert.Equal("₹399/month", vm.PremiumStrikeText);
         Assert.Equal("₹799/month", vm.PayrollStrikeText);
         Assert.Equal("Save up to ₹1,589", vm.YearlySavingsDisplay);
-        Assert.Equal("", vm.PremiumApproxNote);
 
         vm.IsYearlyBilling = true;
         Assert.Equal("333.25", vm.PremiumAmountDisplay);
         Assert.Equal("Billed annually at ₹3,999 INR", vm.PremiumBilledText);
         Assert.Equal("666.58", vm.PayrollAmountDisplay);
         Assert.Equal("Billed annually at ₹7,999 INR", vm.PayrollBilledText);
+    }
+
+    [Fact]
+    public void Rupees_SayGstIsIncluded_InBothCycles()
+    {
+        var vm = Loaded("plans-inr.json");
+
+        Assert.Equal("GST included", vm.PremiumPriceNote);
+        Assert.Equal("GST included", vm.PayrollPriceNote);
+
+        vm.IsYearlyBilling = true;
+        Assert.Equal("GST included", vm.PremiumPriceNote);
+        Assert.Equal("GST included", vm.PayrollPriceNote);
+    }
+
+    /// <summary>The website rounds an estimate of ¥1,000 or more to three figures, so the app shows its per-month figure rather than dividing the yearly price itself.</summary>
+    [Fact]
+    public void AnnualPerMonthFigure_IsTheServers()
+    {
+        var vm = Loaded("plans-jpy.json");
+
+        Assert.Equal("1,690", vm.PremiumAmountDisplay);
+
+        vm.IsYearlyBilling = true;
+        Assert.Equal("1,410", vm.PremiumAmountDisplay);
+        Assert.Equal("2,820", vm.PayrollAmountDisplay);
+        Assert.Equal("Billed annually at ≈ ¥16,900 JPY", vm.PremiumBilledText);
     }
 
     [Fact]
@@ -73,14 +99,14 @@ public class UpgradeModalLocalPricingTests
         Assert.Equal("≈ $11/month", vm.PremiumStrikeText);
         Assert.Equal("Billed monthly", vm.PremiumBilledText);
         Assert.Equal("Save up to ≈ $45", vm.YearlySavingsDisplay);
-        Assert.Equal("CA$15 a month, charged in your currency at Stripe's rate, plus any sales tax", vm.PremiumApproxNote);
-        Assert.Equal("CA$30 a month, charged in your currency at Stripe's rate, plus any sales tax", vm.PayrollApproxNote);
+        Assert.Equal("CA$15 a month, charged in your currency at Stripe's rate, plus any sales tax", vm.PremiumPriceNote);
+        Assert.Equal("CA$30 a month, charged in your currency at Stripe's rate, plus any sales tax", vm.PayrollPriceNote);
 
         vm.IsYearlyBilling = true;
         Assert.Equal("9", vm.PremiumAmountDisplay);
         Assert.Equal("Billed annually at ≈ $113 USD", vm.PremiumBilledText);
-        Assert.Equal("CA$150 a year, charged in your currency at Stripe's rate, plus any sales tax", vm.PremiumApproxNote);
-        Assert.Equal("CA$300 a year, charged in your currency at Stripe's rate, plus any sales tax", vm.PayrollApproxNote);
+        Assert.Equal("CA$150 a year, charged in your currency at Stripe's rate, plus any sales tax", vm.PremiumPriceNote);
+        Assert.Equal("CA$300 a year, charged in your currency at Stripe's rate, plus any sales tax", vm.PayrollPriceNote);
     }
 
     [Fact]

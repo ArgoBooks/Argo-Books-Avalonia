@@ -4558,5 +4558,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "Kampuni huripoti mapato kwenye CT1, ambayo Argo Books haiiandai. Mhasibu wako anaweza kutumia Taarifa ya Mapato.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Mashirika ya hisani huwasilisha ritani yao yenyewe, kama vile CT1 ikiwa ni kampuni, isipokuwa kama yamesamehewa. Argo Books haiandai hizi, lakini mhasibu wako anaweza kutumia Taarifa ya Mapato.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} kwa mwezi, hutozwa kwa sarafu yako kwa kiwango cha Stripe, pamoja na kodi yoyote ya mauzo",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} kwa mwaka, hutozwa kwa sarafu yako kwa kiwango cha Stripe, pamoja na kodi yoyote ya mauzo"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} kwa mwaka, hutozwa kwa sarafu yako kwa kiwango cha Stripe, pamoja na kodi yoyote ya mauzo",
+  "GST included": "GST imejumuishwa"
 }

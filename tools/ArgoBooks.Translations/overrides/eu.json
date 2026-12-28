@@ -3970,5 +3970,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "Sozietateek CT1 batean aitortzen dituzte diru-sarrerak, eta Argo Books-ek ez du hori prestatzen. Zure kontulariak emaitzen kontua erabil dezake.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Ongintzako erakundeek beren aitorpena aurkezten dute, hala nola CT1 bat sozietateak badira, salbu eta salbuetsita badaude. Argo Books-ek ez ditu horiek prestatzen, baina zure kontulariak emaitzen kontua erabil dezake.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} hilean, zure monetan kobratuta Striperen truke-tasan, gehi dagokion salmenta-zerga",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} urtean, zure monetan kobratuta Striperen truke-tasan, gehi dagokion salmenta-zerga"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} urtean, zure monetan kobratuta Striperen truke-tasan, gehi dagokion salmenta-zerga",
+  "GST included": "GST barne"
 }

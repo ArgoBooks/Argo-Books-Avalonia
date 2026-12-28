@@ -3978,5 +3978,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "Fyrirtæki gefa upp tekjur sínar á CT1-framtali, sem Argo Books útbýr ekki. Endurskoðandinn þinn getur notað rekstrarreikninginn.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Góðgerðarfélög skila eigin framtali, svo sem CT1 ef þau eru fyrirtæki, nema þau séu undanþegin. Argo Books útbýr þau ekki, en endurskoðandinn þinn getur notað rekstrarreikninginn.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} á mánuði, innheimt í þínum gjaldmiðli á gengi Stripe, auk söluskatts ef við á",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} á ári, innheimt í þínum gjaldmiðli á gengi Stripe, auk söluskatts ef við á"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} á ári, innheimt í þínum gjaldmiðli á gengi Stripe, auk söluskatts ef við á",
+  "GST included": "GST innifalið"
 }

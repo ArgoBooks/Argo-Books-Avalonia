@@ -4547,5 +4547,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "บริษัทรายงานรายได้ในแบบ CT1 ซึ่ง Argo Books ไม่ได้จัดทำ นักบัญชีของคุณสามารถใช้งบกำไรขาดทุนได้",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "องค์กรการกุศลยื่นแบบแสดงรายการภาษีของตนเอง เช่น แบบ CT1 หากเป็นบริษัท เว้นแต่จะได้รับยกเว้น Argo Books ไม่ได้จัดทำแบบเหล่านี้ แต่นักบัญชีของคุณสามารถใช้งบกำไรขาดทุนได้",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} ต่อเดือน เรียกเก็บเป็นสกุลเงินของคุณตามอัตราของ Stripe บวกภาษีขายที่เกี่ยวข้อง",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} ต่อปี เรียกเก็บเป็นสกุลเงินของคุณตามอัตราของ Stripe บวกภาษีขายที่เกี่ยวข้อง"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} ต่อปี เรียกเก็บเป็นสกุลเงินของคุณตามอัตราของ Stripe บวกภาษีขายที่เกี่ยวข้อง",
+  "GST included": "รวม GST แล้ว"
 }

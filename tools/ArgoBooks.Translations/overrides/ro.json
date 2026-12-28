@@ -3976,5 +3976,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "Companiile își declară venitul într-o declarație CT1, pe care Argo Books nu o pregătește. Contabilul tău poate folosi contul de profit și pierdere.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Organizațiile caritabile depun propria declarație, de exemplu o declarație CT1 dacă sunt o companie, cu excepția cazului în care sunt scutite. Argo Books nu le pregătește, dar contabilul tău poate folosi contul de profit și pierdere.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} pe lună, încasat în moneda dvs. la cursul Stripe, plus eventuala taxă pe vânzări",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} pe an, încasat în moneda dvs. la cursul Stripe, plus eventuala taxă pe vânzări"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} pe an, încasat în moneda dvs. la cursul Stripe, plus eventuala taxă pe vânzări",
+  "GST included": "GST inclus"
 }

@@ -3975,5 +3975,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "Bedrijven geven hun inkomen aan op een CT1, die Argo Books niet opstelt. Je accountant kan de winst-en-verliesrekening gebruiken.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Goede doelen dienen een eigen aangifte in, zoals een CT1 als ze een bedrijf zijn, tenzij ze zijn vrijgesteld. Argo Books stelt deze niet op, maar je accountant kan de winst-en-verliesrekening gebruiken.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} per maand, afgerekend in je eigen valuta tegen de koers van Stripe, plus eventuele omzetbelasting",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} per jaar, afgerekend in je eigen valuta tegen de koers van Stripe, plus eventuele omzetbelasting"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} per jaar, afgerekend in je eigen valuta tegen de koers van Stripe, plus eventuele omzetbelasting",
+  "GST included": "Inclusief GST"
 }

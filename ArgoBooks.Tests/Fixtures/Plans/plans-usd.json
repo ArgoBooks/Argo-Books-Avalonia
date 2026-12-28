@@ -55,11 +55,15 @@
             "currency": "USD",
             "symbol": "$",
             "exact": false,
+            "tax_included": false,
             "premium_monthly_price": 11,
             "premium_yearly_price": 113,
             "premium_payroll_monthly_price": 23,
             "premium_payroll_yearly_price": 226,
-            "yearly_savings": 45
+            "yearly_savings": 45,
+            "premium_yearly_per_month": 9,
+            "premium_payroll_yearly_per_month": 19,
+            "cad": {"premium_monthly_price": 15, "premium_yearly_price": 150, "premium_payroll_monthly_price": 30, "premium_payroll_yearly_price": 300, "yearly_savings": 60}
         }
     }
 }

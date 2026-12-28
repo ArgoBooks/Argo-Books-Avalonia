@@ -153,10 +153,10 @@
                                                        Opacity="0"
                                                        IsHitTestVisible="False" />
                                             <TextBlock Classes="price-billed" Text="{loc:Loc 'Free forever'}" />
-                                            <!-- Invisible copy of the paid cards' Canadian price line, for the same reason. -->
+                                            <!-- Invisible copy of the paid cards' note line, for the same reason. -->
                                             <TextBlock Classes="price-note"
-                                                       Text="{Binding PremiumApproxNote}"
-                                                       IsVisible="{Binding IsApproximatePrice}"
+                                                       Text="{Binding PremiumPriceNote}"
+                                                       IsVisible="{Binding PremiumPriceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                                        Opacity="0"
                                                        IsHitTestVisible="False" />
                                         </StackPanel>
@@ -251,8 +251,8 @@
                                             </StackPanel>
                                             <TextBlock Classes="price-billed" Text="{Binding PremiumBilledText}" />
                                             <TextBlock Classes="price-note"
-                                                       Text="{Binding PremiumApproxNote}"
-                                                       IsVisible="{Binding IsApproximatePrice}" />
+                                                       Text="{Binding PremiumPriceNote}"
+                                                       IsVisible="{Binding PremiumPriceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         </StackPanel>
 
                                         <!-- CTA -->
@@ -349,8 +349,8 @@
                                             </StackPanel>
                                             <TextBlock Classes="price-billed" Text="{Binding PayrollBilledText}" />
                                             <TextBlock Classes="price-note"
-                                                       Text="{Binding PayrollApproxNote}"
-                                                       IsVisible="{Binding IsApproximatePrice}" />
+                                                       Text="{Binding PayrollPriceNote}"
+                                                       IsVisible="{Binding PayrollPriceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         </StackPanel>
 
                                         <!-- CTA -->

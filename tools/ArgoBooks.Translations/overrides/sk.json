@@ -3976,5 +3976,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "Obchodné spoločnosti vykazujú svoje príjmy v priznaní CT1, ktoré Argo Books nepripravuje. Váš účtovník môže použiť výkaz ziskov a strát.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Charitatívne organizácie podávajú vlastné priznanie, napríklad CT1, ak ide o obchodnú spoločnosť, pokiaľ nie sú oslobodené. Argo Books ich nepripravuje, ale váš účtovník môže použiť výkaz ziskov a strát.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} mesačne, účtované vo vašej mene podľa kurzu Stripe, plus prípadná daň z predaja",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} ročne, účtované vo vašej mene podľa kurzu Stripe, plus prípadná daň z predaja"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} ročne, účtované vo vašej mene podľa kurzu Stripe, plus prípadná daň z predaja",
+  "GST included": "Vrátane GST"
 }

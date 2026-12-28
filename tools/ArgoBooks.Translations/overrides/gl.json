@@ -3978,5 +3978,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "As sociedades declaran os seus ingresos nunha CT1, que Argo Books non prepara. O teu contable pode usar o estado de resultados.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "As organizacións benéficas presentan a súa propia declaración, como unha CT1 se son unha sociedade, salvo que estean exentas. Argo Books non as prepara, pero o teu contable pode usar o estado de resultados.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} ao mes, cobrados na túa moeda ao tipo de cambio de Stripe, máis os impostos sobre vendas aplicables",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} ao ano, cobrados na túa moeda ao tipo de cambio de Stripe, máis os impostos sobre vendas aplicables"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} ao ano, cobrados na túa moeda ao tipo de cambio de Stripe, máis os impostos sobre vendas aplicables",
+  "GST included": "GST incluído"
 }

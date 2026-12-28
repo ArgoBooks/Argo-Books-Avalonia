@@ -3974,5 +3974,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "公司透過 CT1 申報收入，Argo Books 不會編製該申報表。您的會計師可以使用損益表。",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "除非獲得豁免，慈善機構須提交自己的申報表，例如屬於公司的須提交 CT1。Argo Books 不會編製這些申報表，但您的會計師可以使用損益表。",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "每月 {0}，依 Stripe 的匯率以您的貨幣收取，另加適用的銷售稅",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "每年 {0}，依 Stripe 的匯率以您的貨幣收取，另加適用的銷售稅"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "每年 {0}，依 Stripe 的匯率以您的貨幣收取，另加適用的銷售稅",
+  "GST included": "含 GST"
 }

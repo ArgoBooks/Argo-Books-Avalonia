@@ -3972,5 +3972,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "Društva prijavljuju prihod u prijavi CT1, koju Argo Books ne priprema. Vaš računovođa može upotrijebiti račun dobiti i gubitka.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Dobrotvorne organizacije podnose vlastitu prijavu, primjerice prijavu CT1 ako su društvo, osim ako su oslobođene poreza. Argo Books ih ne priprema, ali vaš računovođa može upotrijebiti račun dobiti i gubitka.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} mjesečno, naplaćuje se u vašoj valuti po tečaju Stripea, uz eventualni porez na promet",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} godišnje, naplaćuje se u vašoj valuti po tečaju Stripea, uz eventualni porez na promet"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} godišnje, naplaćuje se u vašoj valuti po tečaju Stripea, uz eventualni porez na promet",
+  "GST included": "GST uključen"
 }

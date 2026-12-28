@@ -3977,5 +3977,6 @@
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "Äriühingud deklareerivad oma tulu CT1 deklaratsioonil, mida Argo Books ei koosta. Sinu raamatupidaja saab kasutada kasumiaruannet.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Maksust vabastamata heategevusorganisatsioonid esitavad oma deklaratsiooni, näiteks CT1, kui nad on äriühing. Argo Books neid ei koosta, kuid sinu raamatupidaja saab kasutada kasumiaruannet.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} kuus, võetakse teie valuutas Stripe'i kursiga, lisandub võimalik käibemaks",
-  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} aastas, võetakse teie valuutas Stripe'i kursiga, lisandub võimalik käibemaks"
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} aastas, võetakse teie valuutas Stripe'i kursiga, lisandub võimalik käibemaks",
+  "GST included": "GST sisaldub"
 }
