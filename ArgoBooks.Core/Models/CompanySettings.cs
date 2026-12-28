@@ -393,6 +393,10 @@ public class NotificationSettings
     [JsonPropertyName("unsavedChangesReminderMinutes")]
     public int UnsavedChangesReminderMinutes { get; set; } = 5;
 
+    /// <summary>Whether the Due dates window's returns and payments come as notifications from 3 days before each date.</summary>
+    [JsonPropertyName("dueDateReminders")]
+    public bool DueDateReminders { get; set; } = true;
+
     /// <summary>
     /// The date when startup notifications were last checked/sent.
     /// Used to avoid sending duplicate notifications on each app open.

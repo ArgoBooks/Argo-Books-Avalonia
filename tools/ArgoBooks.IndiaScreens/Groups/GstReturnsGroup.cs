@@ -194,8 +194,9 @@ internal sealed class GstReturnsGroup : IScreenGroup
         screens.Add("S23-due-dates", "Due dates, the next 60 days", context =>
         {
             ShowReturnsPage(context);
-            context.AddModals(new DueDatesModal { DataContext = context.Sample });
-            context.Sample.IsDueDatesOpen = true;
+            var dueDates = new DueDatesModalViewModel(SampleDueDates.Service(), () => IndiaSampleViewModel.Today);
+            context.AddModals(new DueDatesModal { DataContext = dueDates });
+            dueDates.Open();
         });
 
         screens.Add("S24-nil-sms", "A nil GSTR-3B filed by SMS", context =>
