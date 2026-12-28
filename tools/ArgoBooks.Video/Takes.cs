@@ -94,6 +94,7 @@ internal static class Takes
                     break;
                 case "taxablepayments":
                     await TaxablePaymentsScreensAsync(window, options);
+                    break;
                 case "salestaxforms":
                     await SalesTaxFormScreensAsync(window, options);
                     break;
