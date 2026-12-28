@@ -81,12 +81,12 @@ public class DueDatesServiceTests
     }
 
     [Fact]
-    public void S23_Next30Days_EndsWithTheTdsDepositOn7February()
+    public void S23_Next30Days_EndsWithJanuarysGstr1On11February()
     {
         var rows = S23DueDates.Service().Between(new CompanyData(), Today, Today.AddDays(30));
 
-        Assert.Equal(new DateTime(2027, 2, 7), rows[^1].Date);
-        Assert.Equal(9, rows.Count);
+        Assert.Equal(new DateTime(2027, 2, 11), rows[^1].Date);
+        Assert.Equal(10, rows.Count);
     }
 
     [Fact]

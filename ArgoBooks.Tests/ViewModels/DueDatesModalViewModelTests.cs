@@ -86,7 +86,8 @@ public class DueDatesModalViewModelTests : ModalViewModelTestBase
 
         window.SpanIndex = 0;
 
-        Assert.Equal("Sun 7 Feb", window.DueDates[^1].DateText);
+        Assert.Equal("Thu 11 Feb", window.DueDates[^1].DateText);
+        Assert.Equal(10, window.DueDates.Count);
     }
 
     [Fact]

@@ -97,8 +97,10 @@ public partial class DueDatesModalViewModel : ViewModelBase
     {
         _loading = true;
         RemindBeforeDueDates = App.CompanyManager?.CompanyData?.Settings.Notifications.DueDateReminders ?? true;
-        var span = SpanIndex;
-        Spans = SpansFor(_today());
+        var span = SpanIndex >= 0 ? SpanIndex : 1;
+        var spans = SpansFor(_today());
+        if (!spans.SequenceEqual(Spans))
+            Spans = spans;
         SpanIndex = span;
         KindIndex = kind is { } only ? (int)only + 1 : 0;
         _loading = false;
