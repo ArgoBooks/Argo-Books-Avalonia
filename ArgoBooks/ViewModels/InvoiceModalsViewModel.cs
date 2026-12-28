@@ -11,6 +11,7 @@ using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Models.Portal;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.InvoiceTemplates;
 using ArgoBooks.Core.Services.SalesTax;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -124,7 +125,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 var companyData = App.CompanyManager?.CompanyData;
                 id = !string.IsNullOrEmpty(_editingInvoiceId) ? _editingInvoiceId
                     : companyData == null ? string.Empty
-                    : new IdGenerator(companyData).PeekNextInvoice().Id;
+                    : new IdGenerator(companyData).PeekNextInvoice(ModalIssueDate?.DateTime).Id;
             }
 
             if (string.IsNullOrWhiteSpace(id))
@@ -185,7 +186,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     /// published and emailed it, and it updates an invoice it holds rather than adding a second, so a
     /// resend to the same customer keeps this number. Cleared when the form resets.
     /// </summary>
-    private (string Id, string Number, string CustomerId)? _unansweredSend;
+    private (string Id, string Number, string CustomerId, SeriesNumber? Series)? _unansweredSend;
 
     // Recurring schedule fields, driven by the "Repeat this invoice" toggle in the create form.
     [ObservableProperty]
@@ -288,7 +289,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 var existing = companyData.GetInvoice(_editingInvoiceId);
                 if (existing != null) return existing.InvoiceNumber;
             }
-            return new IdGenerator(companyData).PeekNextInvoice().Number;
+            return new IdGenerator(companyData).PeekNextInvoice(ModalIssueDate?.DateTime).Number;
         }
     }
 
@@ -1243,6 +1244,13 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             if (item == null) return;
 
+            if (App.CompanyManager?.CompanyData?.Invoices.FirstOrDefault(i => i.Id == item.Id) is { } numbered
+                && DocumentNumbering.CancelsInsteadOfDeleting(numbered))
+            {
+                await OpenCancelConfirmAsync(numbered);
+                return;
+            }
+
             // A payment stays in the books as money received, so the invoice it pays has to stay too.
             if (await BlockIfInUseAsync(
                     usages => "This invoice cannot be deleted because it is referenced by one or more: {0}.".TranslateFormat(usages),
@@ -1271,6 +1279,93 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             App.ErrorLogger?.LogError(ex, ErrorCategory.UI, "Invoice.OpenDeleteConfirm");
         }
+    }
+
+    // An Indian business's invoice keeps its number as cancelled, because GST numbers have to run without gaps.
+    private async Task OpenCancelConfirmAsync(Invoice invoice)
+    {
+        var companyData = App.CompanyManager?.CompanyData;
+        if (companyData == null || invoice.Status == InvoiceStatus.Cancelled) return;
+
+        if (companyData.Payments.Any(p => p.InvoiceId == invoice.Id))
+        {
+            await App.ShowWarningDialogAsync("Cannot Cancel".Translate(),
+                "This invoice has payments recorded, so it can't be cancelled. Delete its payments first.".Translate());
+            return;
+        }
+
+        if (App.ConfirmationDialog is not { } dialog) return;
+        var result = await dialog.ShowAsync(new ConfirmationDialogOptions
+        {
+            Title = "Cancel Invoice".Translate(),
+            Message = "Cancel invoice {0}?\n\nIts number stays in your records marked cancelled, because GST invoice numbers have to run without gaps.".TranslateFormat(invoice.InvoiceNumber),
+            PrimaryButtonText = "Cancel invoice".Translate(),
+            CancelButtonText = "Keep it".Translate(),
+            IsPrimaryDestructive = true
+        });
+        if (result != ConfirmationResult.Primary) return;
+
+        CancelInvoice(invoice);
+
+        if (App.CompanyManager != null)
+        {
+            App.SuppressNextSavedFeedback();
+            try { await App.CompanyManager.SaveCompanyAsync(); }
+            catch (Exception ex) { App.ReportInvoiceSaveFailure(ex); }
+        }
+    }
+
+    /// <summary>
+    /// Cancels an invoice that keeps its number: it stays in the list as cancelled, while the revenue
+    /// it booked and its rental links go as they would on a delete. Records the undo that puts them back.
+    /// </summary>
+    internal void CancelInvoice(Invoice invoice)
+    {
+        var companyData = App.CompanyManager?.CompanyData;
+        if (companyData == null) return;
+
+        var linkedRentals = companyData.Rentals.Where(r => r.InvoiceIds.Contains(invoice.Id)).ToList();
+        var linkedRevenues = companyData.Revenues.Where(r => r.InvoiceId == invoice.Id).ToList();
+        var published = invoice.History.Any(h => h.Action == "Published to Portal");
+
+        List<PendingConversionKey> queueKeys = [];
+        List<PendingConversion> queued = [];
+        Action restoreStatus = () => { };
+
+        void Apply()
+        {
+            InvoiceSendService.UnlinkInvoiceFromRentals(invoice, companyData);
+            RemoveAutoCreatedRevenue(invoice, companyData);
+            queueKeys = [.. linkedRevenues.Where(r => !companyData.Revenues.Contains(r)).Select(UsdConversion.KeyOf)];
+            queued = UsdConversion.Snapshot(companyData, queueKeys);
+            UsdConversion.Restore(companyData, queueKeys, []);
+            restoreStatus = DocumentNumbering.Cancel(invoice);
+            companyData.MarkAsModified();
+            InvoiceSaved?.Invoke(this, EventArgs.Empty);
+            if (published)
+                App.PortalBalanceSyncService?.Queue(invoice.Id);
+        }
+
+        Apply();
+        App.UndoRedoManager.RecordAction(new DelegateAction(
+            $"Cancel invoice '{invoice.Id}'",
+            () =>
+            {
+                restoreStatus();
+                foreach (var revenue in linkedRevenues)
+                {
+                    companyData.Revenues.RestoreRecord(revenue);
+                    revenue.InvoiceId = invoice.Id;
+                }
+                foreach (var rental in linkedRentals.Where(r => !r.InvoiceIds.Contains(invoice.Id)))
+                    rental.InvoiceIds.Add(invoice.Id);
+                UsdConversion.Restore(companyData, queueKeys, queued);
+                companyData.MarkAsModified();
+                InvoiceSaved?.Invoke(this, EventArgs.Empty);
+                if (published)
+                    App.PortalBalanceSyncService?.Queue(invoice.Id);
+            },
+            Apply));
     }
 
     /// <summary>
@@ -1965,16 +2060,18 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         else
         {
             string invoiceId, invoiceNumber;
+            SeriesNumber? series;
             if (_unansweredSend is { } unanswered && unanswered.CustomerId == SelectedCustomer!.Id)
             {
-                (invoiceId, invoiceNumber, _) = unanswered;
+                (invoiceId, invoiceNumber, _, series) = unanswered;
             }
             else
             {
                 // Generate new invoice ID using IdGenerator
                 var idGenerator = new IdGenerator(companyData);
-                invoiceId = idGenerator.NextInvoiceId();
+                invoiceId = idGenerator.NextInvoiceId(issueDate: ModalIssueDate?.DateTime ?? DateTime.Now);
                 invoiceNumber = idGenerator.NextInvoiceNumber();
+                series = idGenerator.LastInvoiceSeries;
                 tookInvoiceNumber = true;
             }
 
@@ -1982,6 +2079,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             {
                 Id = invoiceId,
                 InvoiceNumber = invoiceNumber,
+                Series = series,
                 CustomerId = SelectedCustomer!.Id!,
                 IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now,
                 DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1),
@@ -2046,9 +2144,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             if (!isContinuingDraft)
             {
                 if (mayHavePublished)
-                    _unansweredSend = (invoice.Id, invoice.InvoiceNumber, invoice.CustomerId);
+                    _unansweredSend = (invoice.Id, invoice.InvoiceNumber, invoice.CustomerId, invoice.Series);
                 else if (tookInvoiceNumber)
-                    new IdGenerator(companyData).ReleaseInvoiceNumber(invoice.Id);
+                    new IdGenerator(companyData).ReleaseInvoiceNumber(invoice);
             }
 
             await ShowSendErrorAsync(message);
@@ -2169,7 +2267,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             return unanswered.Number;
 
         var idGenerator = new IdGenerator(companyData);
-        return idGenerator.PeekNextInvoice().Number;
+        return idGenerator.PeekNextInvoice(ModalIssueDate?.DateTime).Number;
     }
 
     private Task ShowSendErrorAsync(string message)
@@ -2467,8 +2565,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             invoice = new Invoice
             {
-                Id = idGenerator.NextInvoiceId(),
+                Id = idGenerator.NextInvoiceId(issueDate: ModalIssueDate?.DateTime ?? DateTime.Now),
                 InvoiceNumber = idGenerator.NextInvoiceNumber(),
+                Series = idGenerator.LastInvoiceSeries,
                 CustomerId = SelectedCustomer?.Id ?? string.Empty,
                 IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now,
                 DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1),

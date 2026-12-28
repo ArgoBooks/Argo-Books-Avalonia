@@ -171,6 +171,11 @@ public class CompanySettings
     [JsonPropertyName("mileageUnit")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DistanceUnit? MileageUnit { get; set; }
+
+    /// <summary>An Indian business's document number series. Null until the business numbers its first document or changes a pattern.</summary>
+    [JsonPropertyName("documentSeries")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DocumentSeriesSettings? DocumentSeries { get; set; }
 }
 
 /// <summary>

@@ -154,8 +154,9 @@ public static class RecurringInvoiceService
         SalesTaxRulesService? rules = null)
     {
         var invoice = JsonClone.Of(schedule.Template!);
-        invoice.Id = idGenerator.NextInvoiceId();
+        invoice.Id = idGenerator.NextInvoiceId(issueDate: occurrenceDate);
         invoice.InvoiceNumber = idGenerator.NextInvoiceNumber();
+        invoice.Series = idGenerator.LastInvoiceSeries;
         invoice.IssueDate = occurrenceDate;
         invoice.DueDate = occurrenceDate.AddDays(PaymentTermsDays(schedule.PaymentTerms));
         invoice.Status = InvoiceStatus.Draft;
