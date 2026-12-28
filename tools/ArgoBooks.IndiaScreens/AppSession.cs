@@ -2,8 +2,11 @@ using System.Reflection;
 using System.Text.Json.Nodes;
 using ArgoBooks.Controls;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.SalesTax;
+using ArgoBooks.Localization;
 using ArgoBooks.Modals;
 using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
@@ -60,14 +63,48 @@ internal sealed class AppSession
         session.Shell = (AppShellViewModel)typeof(App).GetField("_appShellViewModel", Any)!.GetValue(null)!;
         session._sidebar = session.Shell.SidebarViewModel;
         App.MainWindowViewModel!.SampleBannerDismissed = true;
-        App.MainWindowViewModel.CurrentCompanyName = IndiaSampleViewModel.CompanyName;
-        session.Shell.SetCompanyInfo(IndiaSampleViewModel.CompanyName, null, null);
         session.Shell.UpgradeModalViewModel.IsOpen = false;
+        await session.MakeIndianAsync();
 
         session._modalLayer = window.GetVisualDescendants().OfType<SalesTaxModals>().First().Parent as Panel
                               ?? throw new InvalidOperationException("The app's window layer was not found.");
         App.NavigationService!.RegisterPage(ScreenPage, () => session._page!);
         return session;
+    }
+
+    /// <summary>Makes the sample company the design's shop in Pune, so the app's own pages behind every screen show rupees and GST.</summary>
+    private async Task MakeIndianAsync()
+    {
+        var data = App.CompanyManager!.CompanyData!;
+        var company = data.Settings.Company;
+        company.Name = IndiaSampleViewModel.CompanyName;
+        company.BusinessType = CompanyInfo.SoleProprietorship;
+        company.Industry = "Retail";
+        company.Country = "India";
+        company.ProvinceState = IndiaSampleViewModel.State.IsoCode;
+        company.City = IndiaSampleViewModel.City;
+        company.Address = IndiaSampleViewModel.AddressLines[0];
+        company.Email = "deshmukhhome@gmail.com";
+        company.Phone = "+91 98220 41876";
+        company.SalesTaxRegistrations = RegistrationSuggestions.For(company.Country, company.ProvinceState, SalesTaxRulesService.Shared);
+        foreach (var registration in company.SalesTaxRegistrations)
+        {
+            registration.Number = IndiaSampleViewModel.Gstin;
+            registration.Frequency = SalesTaxFrequency.Monthly;
+            registration.YearStartMonth = 4;
+        }
+
+        data.Settings.Localization.Currency = "INR";
+        data.Settings.Localization.DateFormat = "DD/MM/YYYY";
+        await CurrencyService.WarmCompanyRatesAsync(data);
+        CurrencyService.NotifyCurrencyChanged();
+
+        App.MainWindowViewModel!.CurrentCompanyName = IndiaSampleViewModel.CompanyName;
+        Shell.SetCompanyInfo(IndiaSampleViewModel.CompanyName, null, null);
+        Shell.ApplyFeatureVisibility(data.Settings);
+        // Renamed once for the whole run, as the design names it for an Indian company with a GST registration.
+        if (SidebarItem("SalesTax") is { } salesTax)
+            salesTax.Text = "GST Returns".Translate();
     }
 
     public void UseTheme(bool dark) => ThemeService.Instance.SetTheme(dark ? ThemeMode.Dark : ThemeMode.Light);
