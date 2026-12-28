@@ -159,6 +159,7 @@ public class SalesTaxFormsTests
         SalesTaxForm form = Form(data, rq);
 
         Assert.Equal(SalesTaxFormKind.QuebecGstHstQst, form.Kind);
+        Assert.False(form.QstOnly);
         Assert.Equal(["GST/HST", "QST"], form.Sections.Select(s => s.Title));
         Assert.Equal(10000m, Line(form, "101"));
         Assert.Equal(500.00m, Line(form, "103"));
@@ -419,6 +420,27 @@ public class SalesTaxFormsTests
         Assert.Equal(SalesTaxReturns.For(data, ird, Q1, rules: Rules).Owed, form.Result);
     }
 
+    // Each 10.05 sale records 1.51 of GST, four of them 6.04, but 3/23 of their 46.24 total is 6.03; ten 10.01 sales record 15.00 against 15.01.
+    [Theory]
+    [InlineData(10.05, 4, "9")]
+    [InlineData(10.01, 10, "13")]
+    public void NewZealand_TheRoundingDifferenceShowsAsASourceOfItsAdjustment(decimal amount, int count, string box)
+    {
+        TaxRegistration ird = Registration("NZ", "nz-ird", "regular", string.Empty);
+        CompanyData data = Company("New Zealand", null, "NZD", ird);
+        for (int i = 0; i < count; i++)
+        {
+            Sale(data, Rules, "NZ:gst", amount, InQ1, "NZD");
+        }
+
+        SalesTaxForm form = Form(data, ird);
+        SalesTaxFormLine adjustment = form.Sections.SelectMany(s => s.Lines).Single(l => l.Number == box);
+
+        Assert.Equal(0.01m, adjustment.Amount);
+        Assert.Equal([new SalesTaxFormSource(SalesTaxFormSourceKind.Rounding, string.Empty, 0.01m)], adjustment.Sources);
+        Assert.Equal(SalesTaxReturns.For(data, ird, Q1, rules: Rules).Owed, form.Result);
+    }
+
     [Fact]
     public void Quebec_ABusinessOutsideQuebecFilesOnlyTheQst()
     {
@@ -430,11 +452,16 @@ public class SalesTaxFormsTests
 
         SalesTaxForm form = Form(data, rq);
 
+        Assert.True(form.QstOnly);
         Assert.Equal(["QST"], form.Sections.Select(s => s.Title));
         Assert.DoesNotContain(form.Sections.SelectMany(s => s.Lines), l => l.Number == "101");
         Assert.Equal(997.50m, Line(form, "203"));
         Assert.Equal(997.50m, form.Result);
         Assert.Equal(SalesTaxReturns.For(data, rq, Q1, rules: Rules).Owed, form.Result);
+
+        var modal = new SalesTaxFormModalViewModel(Rules);
+        modal.Open(data, rq, Q1, null);
+        Assert.StartsWith("QST return ·", modal.Title);
     }
 
     [Fact]

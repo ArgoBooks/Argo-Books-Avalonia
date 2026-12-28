@@ -67,7 +67,7 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
             return;
 
         _form = form;
-        Title = $"{ReturnName(form.Kind)} · {PeriodText(period)}";
+        Title = $"{ReturnName(form)} · {PeriodText(period)}";
         Subtitle = "Amounts in {0}, from your books as they are now.".TranslateFormat(form.Currency);
 
         Sections.Clear();
@@ -163,9 +163,10 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
         return name.Trim() + ".pdf";
     }
 
-    private static string ReturnName(SalesTaxFormKind kind) => kind switch
+    private static string ReturnName(SalesTaxForm form) => form.Kind switch
     {
         SalesTaxFormKind.CanadaGstHst => "GST/HST return".Translate(),
+        SalesTaxFormKind.QuebecGstHstQst when form.QstOnly => "QST return".Translate(),
         SalesTaxFormKind.QuebecGstHstQst => "GST/HST and QST return".Translate(),
         SalesTaxFormKind.AustraliaBas => "Business activity statement".Translate(),
         _ => "GST return".Translate()
@@ -206,6 +207,7 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
             SalesTaxFormSourceKind.WithoutCode => "Tax without a tax code".Translate(),
             SalesTaxFormSourceKind.QuickMethodAmount => "Quick Method rate on your sales".Translate(),
             SalesTaxFormSourceKind.QuickMethodCredit => "Quick Method 1% credit".Translate(),
+            SalesTaxFormSourceKind.Rounding => "Rounding difference".Translate(),
             _ => "Quick Method credit on sales with GST only".Translate()
         };
     }
@@ -230,7 +232,7 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
                 yield return "PAYG amounts on the same statement aren't covered here.".Translate();
                 break;
             case SalesTaxFormKind.NewZealandGst:
-                yield return "Boxes 9 and 13 hold tax on imported services, the part of entertainment you can't claim, and unpaid invoices written off. Add any other adjustments yourself.".Translate();
+                yield return "Boxes 9 and 13 hold tax on imported services, the part of entertainment you can't claim, and unpaid invoices written off. They also hold any rounding difference, so box 15 matches the Sales Tax page. When refunds or supplier credits are larger than the period's sales or purchases, their GST goes in these boxes too, because no box can show less than zero. Add any other adjustments yourself.".Translate();
                 break;
         }
     }

@@ -25,7 +25,8 @@ public enum SalesTaxFormSourceKind
     WithoutCode,
     QuickMethodAmount,
     QuickMethodCredit,
-    QuickMethodRateCredit
+    QuickMethodRateCredit,
+    Rounding
 }
 
 /// <summary>One amount behind a form line; Name is the tax code it was recorded with, empty when it has none or the kind needs no name.</summary>
@@ -55,6 +56,9 @@ public sealed record SalesTaxFormSection(string Title, IReadOnlyList<SalesTaxFor
 public sealed record SalesTaxForm(SalesTaxFormKind Kind, string Currency, IReadOnlyList<SalesTaxFormSection> Sections, decimal Result, bool Pending)
 {
     public bool QuickMethod { get; init; }
+
+    /// <summary>True on a Revenu Québec return for a business based outside Quebec, which files only its QST there.</summary>
+    public bool QstOnly { get; init; }
 }
 
 /// <summary>Lays a registration's period out on the government's sales tax return, for the countries whose return the app knows.</summary>
@@ -125,7 +129,8 @@ public static class SalesTaxForms
         decimal advance = books.Returns.Advance;
         List<SalesTaxFormSection> sections;
         decimal result;
-        if (quebec && !FilesGstWith(data, reg, file))
+        bool qstOnly = quebec && !FilesGstWith(data, reg, file);
+        if (qstOnly)
         {
             CanadaLines qstLines = Pool(QstPool, takesLoose: true).Lines("20", reverseOnAdjustment: true, advance);
             sections = [new SalesTaxFormSection("QST", [..qstLines.NetTax, qstLines.Instalments, qstLines.Rebates, qstLines.Balance])];
@@ -169,7 +174,7 @@ public static class SalesTaxForms
         }
 
         SalesTaxFormKind kind = quebec ? SalesTaxFormKind.QuebecGstHstQst : SalesTaxFormKind.CanadaGstHst;
-        return new SalesTaxForm(kind, books.Currency, sections, result, pending) { QuickMethod = schemes != null };
+        return new SalesTaxForm(kind, books.Currency, sections, result, pending) { QuickMethod = schemes != null, QstOnly = qstOnly };
     }
 
     /// <summary>True when the business owes its GST/HST to the registration's agency, which for Revenu Québec is only when the business is based in Quebec.</summary>
@@ -369,6 +374,7 @@ public static class SalesTaxForms
         decimal box13 = Cents(reverseClaimed + badDebt) + salesCredit;
         // GST worked out as 3/23 of each total rounds apart from the tax recorded on each sale and purchase, so the difference goes on an adjustment and box 15 matches the Sales Tax page.
         decimal rest = books.Books.Owed - (box8 + box9 - box12 - box13);
+        SalesTaxFormSource[] rounding = rest != 0 ? [new SalesTaxFormSource(SalesTaxFormSourceKind.Rounding, string.Empty, Math.Abs(rest))] : [];
         if (rest > 0)
         {
             box9 += rest;
@@ -397,7 +403,8 @@ public static class SalesTaxForms
                     [
                         ..ByCode(books.Taxes.Where(t => t.ReverseCharge != 0), t => t.ReverseCharge, SalesTaxFormSourceKind.ReverseCharge),
                         ..ByCode(claimedPurchases, a => a.Code, a => a.Tax - a.Claimed, SalesTaxFormSourceKind.NotClaimable),
-                        ..(bought < 0 ? ByCode(claimedPurchases, a => a.Code, a => -Charged(a) * 3m / 23m, SalesTaxFormSourceKind.Purchases) : [])
+                        ..(bought < 0 ? ByCode(claimedPurchases, a => a.Code, a => -Charged(a) * 3m / 23m, SalesTaxFormSourceKind.Purchases) : []),
+                        ..(rest > 0 ? rounding : [])
                     ]
                 },
                 new("10", "Add Box 8 and Box 9. This is your total GST collected on sales and income", box10) { Formula = "8 + 9" }
@@ -413,7 +420,8 @@ public static class SalesTaxForms
                     [
                         ..ByCode(books.Taxes.Where(t => t.ReverseClaimed != 0), t => t.ReverseClaimed, SalesTaxFormSourceKind.ReverseChargeClaimed),
                         ..(badDebt != 0 ? [new SalesTaxFormSource(SalesTaxFormSourceKind.BadDebts, string.Empty, Cents(badDebt))] : Array.Empty<SalesTaxFormSource>()),
-                        ..(standard < 0 ? BySales(books.Amounts, a => -Gross(a) * 3m / 23m, Standard) : [])
+                        ..(standard < 0 ? BySales(books.Amounts, a => -Gross(a) * 3m / 23m, Standard) : []),
+                        ..(rest < 0 ? rounding : [])
                     ]
                 },
                 new("14", "Add Box 12 and Box 13. This is your total GST credit for purchases and expenses", box14) { Formula = "12 + 13" }
