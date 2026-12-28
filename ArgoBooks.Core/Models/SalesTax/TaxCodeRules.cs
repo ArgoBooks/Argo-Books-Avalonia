@@ -145,6 +145,11 @@ public class TaxCodeRule
     [JsonPropertyName("noTaxMention")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool NoTaxMention { get; set; }
+
+    /// <summary>The kind of document a sale with only this code is issued on, such as billOfSupply, from the agency's documentTitles; null for the agency's invoice title.</summary>
+    [JsonPropertyName("documentKind")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DocumentKind { get; set; }
 }
 
 /// <summary>A part in a code, with the code's own claimable share when it differs from the part's.</summary>

@@ -298,6 +298,56 @@ public class SalesTaxRulesValidatorTests
     }
 
     [Fact]
+    public void FieldsAVersionTwoAppIgnores_NeedFormatVersionThree()
+    {
+        SalesTaxRules rules = SalesTaxTestRules.Copy("IN");
+        rules.FormatVersion = 2;
+
+        string problem = Assert.Single(SalesTaxRulesValidator.Validate(rules));
+
+        Assert.Contains("documentTitles", problem, StringComparison.Ordinal);
+        Assert.Contains("returns", problem, StringComparison.Ordinal);
+        Assert.Contains("ewayBill", problem, StringComparison.Ordinal);
+        Assert.Contains("format version 3", problem, StringComparison.Ordinal);
+    }
+
+    public static TheoryData<string, Action<SalesTaxRules>, string> BrokenIndiaRules() => new()
+    {
+        { "document kind without a title", r => r.Code("exempt")!.DocumentKind = "receiptVoucher", "receiptVoucher" },
+        { "document titles without an invoice title", r => r.Agencies[0].InvoiceTitle = null, "no invoice title" },
+        { "return kind unknown", r => r.Agencies[0].Returns![0].Kind = "form", "form" },
+        { "return due day 32", r => r.Agencies[0].Returns![0].Due.Day = 32, "32" },
+        { "return for a method the agency lacks", r => r.Agencies[0].Returns![0].FilingMethods = ["flat"], "flat" },
+        { "return month of period 13", r => r.Agencies[0].Returns!.First(x => x.Id == "iff").MonthsOfPeriod = [13], "outside 1 to 12" },
+        { "fixed sum on a return", r => r.Agencies[0].Returns!.First(x => x.Id == "iff").FixedSumPercent = 35, "fixed sum" },
+        { "same id, other name", r => r.Agencies[0].Returns![1].Name = "GSTR-1Q", "more than once" },
+        { "frequency limit for a frequency not offered", r => r.Agencies[0].FrequencyLimits![0].Frequency = SalesTaxFrequency.Yearly, "Yearly" },
+        { "undertaking for a missing code", r => r.Agencies[0].ExportUndertaking!.CodeId = "lut", "lut" },
+        { "turnover limit for an option without a rate", r => r.FilingMethods.Single(m => m.Id == "composition").TurnoverLimits![0].Options = ["farmer"], "turnover limit" },
+        { "e-way bill state twice", r => r.EwayBill!.WithinState.Add(new EwayBillStateLimit { Region = "MH", Limit = 1 }), "listed twice" },
+        { "e-way bill limit 0", r => r.EwayBill!.Limit = 0, "e-way bill" },
+    };
+
+    [Theory]
+    [MemberData(nameof(BrokenIndiaRules))]
+    public void BrokenIndiaRules_AreNamed(string _, Action<SalesTaxRules> breakIt, string named)
+    {
+        SalesTaxRules rules = SalesTaxTestRules.Copy("IN");
+        breakIt(rules);
+
+        Assert.Contains(SalesTaxRulesValidator.Validate(rules), p => p.Contains(named, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void EveryCountryFile_UsingVersionThreeFields_IsAtVersionThree()
+    {
+        foreach (SalesTaxRules rules in SalesTaxTestRules.Every().All())
+        {
+            Assert.True(rules.FormatVersion >= 3 || SalesTaxRulesValidator.VersionThreeFields(rules).Count == 0, rules.Country);
+        }
+    }
+
+    [Fact]
     public void EveryCountryFile_UsingVersionTwoFields_IsAtVersionTwo()
     {
         foreach (SalesTaxRules rules in SalesTaxTestRules.Every().All())
