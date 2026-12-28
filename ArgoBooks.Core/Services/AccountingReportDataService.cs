@@ -811,6 +811,23 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             income.KeptByMethod.Where(m => m.Value != 0).Select(m => m.Key).Order().ToList());
     }
 
+    /// <summary>The Balance Sheet's figures on the report's end date in <paramref name="currency"/>, or null while a rate for a day up to then is missing.</summary>
+    public BalanceSheetFigures? BalanceSheetFiguresIn(string currency)
+    {
+        if (companyData == null)
+            return null;
+
+        var end = EndDateForValuation;
+        if (DisplayCurrency.Resolve(currency, DisplayCurrency.ReportDates(companyData, end).Where(d => d.Date <= end)) != currency)
+            return null;
+
+        var b = new AccountingReportDataService(companyData, filters) { _displayCode = currency, SalesTaxRules = SalesTaxRules }.BalancesAtEnd();
+        return new BalanceSheetFigures(
+            b.Cash, b.AccountsReceivable, b.InventoryValue, b.NetFixedAssets,
+            b.SalesTaxPayable + b.UnregisteredSalesTax + b.PayrollOwing, b.AccountsPayable + b.SecurityDeposits, b.Loans,
+            b.CashPending || b.AssetsPending || b.SalesTaxPaidPending || b.UnregisteredTaxPending || b.PayrollPending || b.LoansPending);
+    }
+
     /// <summary>How many sales, expenses and refunds in the range can't be valued in <paramref name="currency"/> yet: their own conversion is waiting, or they are dated after today and need a rate from USD.</summary>
     public int CountWaitingForRates(string currency)
     {

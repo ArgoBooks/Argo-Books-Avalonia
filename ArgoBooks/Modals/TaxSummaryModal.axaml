@@ -49,19 +49,15 @@
                         <!-- Header -->
                         <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Tax return summary'}" CloseCommand="{Binding CloseCommand}">
                             <StackPanel Spacing="4">
-                                <Panel>
-                                    <TextBlock Text="{loc:Loc 'Your business income and expenses on the lines of form T2125. For sole proprietors and partners. A corporation files a T2 instead.'}"
-                                               FontSize="14" TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                               IsVisible="{Binding ShowsT2125Intro}" />
-                                    <TextBlock Text="{loc:Loc 'Your business income and expenses on the lines of Schedule C. For sole proprietors and single-member LLCs.'}"
-                                               FontSize="14" TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                               IsVisible="{Binding ShowsScheduleCIntro}" />
-                                </Panel>
+                                <TextBlock Text="{Binding IntroText}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding HasForm}" />
                                 <TextBlock Text="{Binding FormNote}" FontSize="14" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            IsVisible="{Binding HasFormNote}" />
+                                <TextBlock Text="{Binding PagesText}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding HasPagesText}" />
                                 <TextBlock Text="{Binding CurrencyText}" FontSize="14" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextSecondaryBrush}"
                                            IsVisible="{Binding HasForm}" />
@@ -83,7 +79,7 @@
                                         <TextBlock Text="{loc:Loc 'Tax year'}" FontSize="14"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <ComboBox ItemsSource="{Binding AvailableYears}"
-                                                  SelectedItem="{Binding SelectedYear, Mode=TwoWay}"
+                                                  SelectedItem="{Binding SelectedYearChoice, Mode=TwoWay}"
                                                   Classes="form-combobox" HorizontalAlignment="Stretch" />
                                     </StackPanel>
                                     <TabControl Grid.Column="1" Classes="page-tabs"
@@ -268,7 +264,7 @@
                                                                VerticalAlignment="Center"
                                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                                 </Grid>
-                                                <CheckBox Content="{loc:Loc 'Use the standard mileage rate'}"
+                                                <CheckBox Content="{Binding StandardRateText}"
                                                           IsVisible="{Binding ShowsStandardRate}"
                                                           IsChecked="{Binding UseStandardMileageRate, Mode=TwoWay}" />
                                             </StackPanel>
