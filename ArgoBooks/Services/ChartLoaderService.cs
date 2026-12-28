@@ -126,8 +126,8 @@ public class ChartLoaderService
             var label = text[..colonIndex].Trim();
             var value = text[(colonIndex + 1)..].Trim();
 
-            // Only translate the label part if the value looks like a number/currency
-            if (value.Length > 0 && (char.IsDigit(value[0]) || value[0] == '$' || value[0] == '-' || value[0] == '+'))
+            // Any currency symbol can come before the amount, so a digit anywhere marks it as one.
+            if (value.Any(char.IsDigit))
             {
                 var translatedLabel = LanguageService.Instance.Translate(label);
                 return $"{translatedLabel}: {value}";
