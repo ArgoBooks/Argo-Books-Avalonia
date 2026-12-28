@@ -54,8 +54,11 @@ internal sealed class AppSession
         window.MouseMove(at);
         window.MouseDown(at, MouseButton.Left);
         window.MouseUp(at, MouseButton.Left);
-        for (var i = 0; i < 600 && App.NavigationService?.CurrentPageName != PageNames.Dashboard; i++)
+        // Renders running side by side slow the open down, so this waits for the company itself and not just the page.
+        for (var i = 0; i < 1200 && (App.NavigationService?.CurrentPageName != PageNames.Dashboard || App.CompanyManager?.IsCompanyOpen != true); i++)
             await Task.Delay(100);
+        if (App.CompanyManager?.IsCompanyOpen != true)
+            throw new InvalidOperationException("The sample company did not open within two minutes.");
         for (var i = 0; i < 600 && session.Find("Opening sample company...") != null; i++)
             await Task.Delay(100);
         await Task.Delay(1500);
