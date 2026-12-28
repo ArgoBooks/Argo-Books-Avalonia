@@ -3,6 +3,7 @@ using ArgoBooks.Core.Data;
 namespace ArgoBooks.Core.Models.Invoices;
 
 /// <summary>Which Indian document is printed, which decides its title, its labels and the blocks it carries.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum IndiaDocumentKind
 {
     TaxInvoice,

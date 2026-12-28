@@ -30,6 +30,11 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonPropertyName("invoiceNumber")]
     public string InvoiceNumber { get; set; } = string.Empty;
 
+    /// <summary>Where the number sits in an Indian business's document series, or null for an invoice not numbered from one.</summary>
+    [JsonPropertyName("series")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Invoices.SeriesNumber? Series { get; set; }
+
     /// <summary>
     /// Customer ID.
     /// </summary>

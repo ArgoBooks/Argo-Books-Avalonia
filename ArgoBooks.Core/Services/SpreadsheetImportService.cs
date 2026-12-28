@@ -4009,11 +4009,13 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 continue;
 
             // Blank on both: mint a unique one so distinct rows aren't collapsed into a single record.
+            Models.Invoices.SeriesNumber? mintedSeries = null;
             if (string.IsNullOrWhiteSpace(invoiceId))
             {
                 var ids = new IdGenerator(data);
-                invoiceId = ids.NextInvoiceId(takenIds);
+                invoiceId = ids.NextInvoiceId(takenIds, issueDate == DateTime.MinValue ? null : issueDate);
                 invoiceNumber = ids.NextInvoiceNumber();
+                mintedSeries = ids.LastInvoiceSeries;
             }
 
             var existing = data.Invoices.FirstOrDefault(i => i.Id == invoiceId);
@@ -4028,6 +4030,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             invoice.Id = invoiceId;
             if (Set("Invoice #"))
                 invoice.InvoiceNumber = invoiceNumber;
+            if (mintedSeries != null)
+                invoice.Series = mintedSeries;
             if (Set("Customer ID"))
                 invoice.CustomerId = customerId;
             if (Set("Issue Date") && (existing == null || issueDate != DateTime.MinValue))

@@ -9,6 +9,7 @@ using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Portal;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.InvoiceTemplates;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -832,12 +833,18 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                 CanRefund = companyData != null
                     && ComputeCanRefund(invoice, paymentsByInvoice[invoice.Id], refundsByPayment),
                 CanWriteOff = BadDebts.CanWriteOff(invoice),
-                LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice)
+                LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice) ?? CancelledNumberTooltip(invoice),
+                CancelsInsteadOfDeleting = DocumentNumbering.CancelsInsteadOfDeleting(invoice)
             };
         }).ToList();
 
         Invoices.ReplaceAll(pagedInvoices);
     }
+
+    private static string? CancelledNumberTooltip(Invoice invoice) =>
+        DocumentNumbering.CancelsInsteadOfDeleting(invoice) && invoice.Status == InvoiceStatus.Cancelled
+            ? "A cancelled invoice keeps its number, so it stays in your records.".Translate()
+            : null;
 
     /// <summary>An invoice with the values the table filters and sorts on, before its row is built.</summary>
     private readonly record struct InvoiceRow(
@@ -1478,7 +1485,10 @@ public partial class InvoiceDisplayItem : ObservableObject
 
     public bool IsLocked => LockedTooltip != null;
 
-    public string DeleteTip => LockedTooltip ?? "Delete".Translate();
+    /// <summary>True for an invoice whose number has to stay accounted for, which the delete button cancels instead.</summary>
+    public bool CancelsInsteadOfDeleting { get; init; }
+
+    public string DeleteTip => LockedTooltip ?? (CancelsInsteadOfDeleting ? "Cancel invoice".Translate() : "Delete".Translate());
 
     [ObservableProperty]
     private string _id = string.Empty;

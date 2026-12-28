@@ -109,8 +109,9 @@ public sealed class PhoneInvoiceHandler(
         }
 
         invoice.CustomerId = customer.Id;
-        invoice.Id = ids.NextInvoiceId();
+        invoice.Id = ids.NextInvoiceId(issueDate: invoice.IssueDate);
         invoice.InvoiceNumber = ids.NextInvoiceNumber();
+        invoice.Series = ids.LastInvoiceSeries;
         invoice.Status = payload.Send ? InvoiceStatus.Pending : InvoiceStatus.Draft;
         invoice.PhoneUid = op.OpId;
 
