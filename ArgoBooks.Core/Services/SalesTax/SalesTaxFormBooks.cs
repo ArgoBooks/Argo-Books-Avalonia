@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.InvoiceTemplates;
@@ -17,9 +18,16 @@ internal enum FormRecordKind
 /// <summary>The tax one sale, refund or purchase puts on a registration's return, in its currency and always positive; Pool names the tax its parts belong to, such as Quebec's QST apart from GST.</summary>
 internal sealed record FormTax(FormRecordKind Kind, string Code, string Pool, decimal Tax, decimal Claimed, decimal ReverseCharge, decimal ReverseClaimed);
 
-/// <summary>One sale, refund or purchase before tax on the day the return counts it, with the registration's own tax on it, or for a record without tax parts all its tax, in its currency and always positive.</summary>
+/// <summary>One sale, refund or purchase before tax on the day the return counts it, with the registration's own tax on it, or for a record without tax parts all its tax, in its currency and always positive; an invoiced sale is one amount for each tax code on its lines.</summary>
 internal sealed record FormAmount(FormRecordKind Kind, string Code, string? CodeId, TaxTreatment? Treatment, decimal BeforeTax, decimal Tax, bool HasParts,
-    decimal Claimed = 0m, decimal ReverseCharge = 0m, decimal ReverseClaimed = 0m);
+    decimal Claimed = 0m, decimal ReverseCharge = 0m, decimal ReverseClaimed = 0m)
+{
+    /// <summary>True when the record is the registration's: it carries a part the registration files, has a code of the registration's country that charges nothing, or has no parts and the registration takes its tax.</summary>
+    public bool Own { get; init; }
+
+    /// <summary>For a purchase, the amount the registration's tax was charged on with that tax added, or null when its parts don't show it.</summary>
+    public decimal? Taxed { get; init; }
+}
 
 /// <summary>A registration's period record by record, as a government form needs it: the tax counted the way the Sales Tax page counts it, and the sales and purchases before tax.</summary>
 internal sealed class SalesTaxFormBooks
@@ -49,7 +57,8 @@ internal sealed class SalesTaxFormBooks
     public static SalesTaxFormBooks For(CompanyData data, TaxRegistration reg, SalesTaxPeriods.Period period, SalesTaxRulesService rules)
     {
         string currency = SalesTaxRegistrations.CurrencyOf(data, reg, rules);
-        SalesTaxPeriodBooks books = SalesTaxPeriodBooks.For(data, reg, period, currency, SalesTaxReturns.WithoutPartsTaker(data, rules), rules);
+        Func<string?, SupplyPlace?, TaxRegistration?> taker = SalesTaxReturns.WithoutPartsTaker(data, rules);
+        SalesTaxPeriodBooks books = SalesTaxPeriodBooks.For(data, reg, period, currency, taker, rules);
         var form = new SalesTaxFormBooks(currency, books) { Pending = books.RateMissing || books.Returns!.Pending };
         var catalog = new TaxCodeCatalog(data, rules);
         SalesTaxRules? file = SalesTaxRegistrations.RulesOf(reg, rules);
@@ -63,6 +72,19 @@ internal sealed class SalesTaxFormBooks
         TaxTreatment? Treatment(string? codeId, DateTime date) => catalog.Resolve(codeId, date)?.Treatment;
         // A registration abroad files only the sales made in its country, while the home one reports every sale the business makes.
         bool Counts(SupplyPlace? place) => reg.IsHome || string.Equals(place?.Country, reg.Country, StringComparison.OrdinalIgnoreCase);
+        Invoice? InvoiceOf(Revenue sale) => string.IsNullOrEmpty(sale.InvoiceId) ? null : invoices.GetValueOrDefault(sale.InvoiceId);
+
+        bool Own(string? codeId, DateTime date, bool hasParts, bool ownParts, SupplyPlace? place)
+        {
+            if (ownParts)
+            {
+                return true;
+            }
+
+            ResolvedTaxCode? code = catalog.Resolve(codeId, date);
+            bool here = code != null && string.Equals(code.Country, reg.Country, StringComparison.OrdinalIgnoreCase);
+            return hasParts ? here && code!.Parts.Count == 0 : (code == null || here) && ReferenceEquals(taker(codeId, place), reg);
+        }
 
         decimal Converted(decimal amount, string recordCurrency, bool waiting, decimal usdPerUnit, DateTime date)
         {
@@ -143,14 +165,27 @@ internal sealed class SalesTaxFormBooks
             decimal beforeTax = Converted(purchase.Total - purchase.TaxAmount, purchase.OriginalCurrency, purchase.IsPendingConversion,
                 SalesTaxReturns.UsdPerUnit(purchase), purchase.Date);
             bool hasParts = purchase.TaxParts.Count > 0;
+            List<RecordedTaxPart> charged = purchase.TaxParts.Where(p => Owes(p) && !p.ReverseCharge && p.Amount != 0).ToList();
+            decimal? taxed = null;
             if (!hasParts)
             {
-                ownTax = ownClaimed = Converted(purchase.TaxAmount, purchase.OriginalCurrency, purchase.IsPendingConversion, SalesTaxReturns.TaxUsdPerUnit(purchase),
+                ownTax = Converted(purchase.TaxAmount, purchase.OriginalCurrency, purchase.IsPendingConversion, SalesTaxReturns.TaxUsdPerUnit(purchase),
                     purchase.Date);
+                ownClaimed = Converted(PurchaseTax.Claimable(purchase, rule), purchase.OriginalCurrency, purchase.IsPendingConversion,
+                    SalesTaxReturns.TaxUsdPerUnit(purchase), purchase.Date);
+            }
+            else if (charged.Count > 0 && charged.All(ShowsTaxable))
+            {
+                taxed = Converted(charged.Sum(p => p.Taxable), purchase.OriginalCurrency, purchase.IsPendingConversion, SalesTaxReturns.UsdPerUnit(purchase),
+                    purchase.Date) + ownTax;
             }
 
             form.Amounts.Add(new FormAmount(FormRecordKind.Purchase, code, purchase.TaxCodeId, Treatment(purchase.TaxCodeId, purchase.Date), beforeTax,
-                ownTax, hasParts, ownClaimed, ownReverse, ownReverseClaimed));
+                ownTax, hasParts, ownClaimed, ownReverse, ownReverseClaimed)
+            {
+                Own = Own(purchase.TaxCodeId, purchase.Date, hasParts, purchase.TaxParts.Any(Owes), purchase.SupplyPlace),
+                Taxed = taxed
+            });
         }
 
         void AddSale(Revenue sale, DateTime date, decimal share)
@@ -161,11 +196,17 @@ internal sealed class SalesTaxFormBooks
             }
 
             decimal usdPerUnit = SalesTaxReturns.UsdPerUnit(sale);
-            decimal beforeTax = Converted((sale.Total - sale.TaxAmount) * share, sale.OriginalCurrency, sale.IsPendingConversion, usdPerUnit, date);
-            decimal ownTax = sale.TaxParts.Count > 0 ? sale.TaxParts.Where(p => Owes(p) && !p.ReverseCharge).Sum(p => p.Amount) : sale.TaxAmount;
-            decimal tax = Converted(ownTax * share, sale.OriginalCurrency, sale.IsPendingConversion, SalesTaxReturns.TaxUsdPerUnit(sale), date);
-            form.Amounts.Add(new FormAmount(FormRecordKind.Sale, CodeName(sale.TaxCodeId, date), sale.TaxCodeId, Treatment(sale.TaxCodeId, date), beforeTax,
-                tax, sale.TaxParts.Count > 0));
+            bool hasParts = sale.TaxParts.Count > 0;
+            List<RecordedTaxPart> own = sale.TaxParts.Where(p => Owes(p) && !p.ReverseCharge).ToList();
+            foreach (SalePiece piece in Pieces(sale, InvoiceOf(sale), catalog))
+            {
+                decimal beforeTax = Converted((sale.Total - sale.TaxAmount) * share * piece.Share, sale.OriginalCurrency, sale.IsPendingConversion, usdPerUnit,
+                    date);
+                decimal ownTax = hasParts ? own.Sum(p => p.Amount * piece.ShareOf(p)) : sale.TaxAmount * piece.Share;
+                decimal tax = Converted(ownTax * share, sale.OriginalCurrency, sale.IsPendingConversion, SalesTaxReturns.TaxUsdPerUnit(sale), date);
+                form.Amounts.Add(new FormAmount(FormRecordKind.Sale, CodeName(piece.CodeId, date), piece.CodeId, Treatment(piece.CodeId, date), beforeTax,
+                    tax, hasParts) { Own = Own(piece.CodeId, date, hasParts, own.Any(p => piece.ShareOf(p) != 0), sale.SupplyPlace) });
+            }
         }
 
         foreach ((Revenue sale, DateTime date, decimal share) in SalesOnBasis(data, cashBasis, invoices, period, () => form.Pending = true))
@@ -185,18 +226,82 @@ internal sealed class SalesTaxFormBooks
             Revenue? sale = revenueId is { } id ? revenues.GetValueOrDefault(id) : null;
             decimal fee = fees.GetValueOrDefault(refund);
             decimal usdPerUnit = SalesTaxReturns.UsdPerUnit(refund);
-            decimal beforeTax = Converted(RefundAggregator.SalesBeforeTax(refund, invoices, fee), refund.OriginalCurrency, refund.IsPendingConversion, usdPerUnit,
-                refund.Date);
-            decimal tax = Converted(RefundAggregator.TaxParts(refund, saleParts, invoices, fee).Where(Owes).Sum(p => p.Amount), refund.OriginalCurrency,
-                refund.IsPendingConversion, usdPerUnit, refund.Date);
-            form.Amounts.Add(new FormAmount(refund.IsBadDebt ? FormRecordKind.BadDebt : FormRecordKind.Refund, CodeName(sale?.TaxCodeId, refund.Date),
-                sale?.TaxCodeId, Treatment(sale?.TaxCodeId, refund.Date), beforeTax, tax, saleParts.Count > 0));
+            decimal beforeTax = RefundAggregator.SalesBeforeTax(refund, invoices, fee);
+            bool hasParts = saleParts.Count > 0;
+            List<RecordedTaxPart> own = RefundAggregator.TaxParts(refund, saleParts, invoices, fee).Where(Owes).ToList();
+            decimal looseTax = hasParts ? 0m : RefundAggregator.TaxPortion(refund, invoices, fee);
+            FormRecordKind kind = refund.IsBadDebt ? FormRecordKind.BadDebt : FormRecordKind.Refund;
+            List<SalePiece> pieces = sale != null ? Pieces(sale, InvoiceOf(sale), catalog) : [SalePiece.Whole(null)];
+            foreach (SalePiece piece in pieces)
+            {
+                decimal tax = hasParts ? own.Sum(p => p.Amount * piece.ShareOf(p)) : looseTax * piece.Share;
+                form.Amounts.Add(new FormAmount(kind, CodeName(piece.CodeId, refund.Date), piece.CodeId, Treatment(piece.CodeId, refund.Date),
+                    Converted(beforeTax * piece.Share, refund.OriginalCurrency, refund.IsPendingConversion, usdPerUnit, refund.Date),
+                    Converted(tax, refund.OriginalCurrency, refund.IsPendingConversion, usdPerUnit, refund.Date), hasParts)
+                {
+                    Own = Own(piece.CodeId, refund.Date, hasParts, saleParts.Any(p => Owes(p) && !p.ReverseCharge && piece.ShareOf(p) != 0), place)
+                });
+            }
         }
 
         return form;
     }
 
-    /// <summary>Each sale with the day the return counts it and the share of it counted then: the invoice's tax point, or on cash basis each payment toward it.</summary>
+    /// <summary>True when a part's tax is what its rate gives on its taxable amount, so the amount it was charged on is known; a tax typed over the rate's leaves it out of date.</summary>
+    private static bool ShowsTaxable(RecordedTaxPart part) =>
+        part.Percent != 0 && Math.Abs(TaxPartMath.Round(part.Taxable * part.Percent / 100m) - part.Amount) <= 0.01m;
+
+    /// <summary>A sale's share under one tax code: its share of the sale before tax, and of each tax part its lines charge, by agency and part; a part no line charges is shared as the sale is.</summary>
+    private sealed record SalePiece(string? CodeId, decimal Share, IReadOnlyDictionary<(string AgencyId, string PartId), decimal> PartShares)
+    {
+        public static SalePiece Whole(string? codeId) => new(codeId, 1m, new Dictionary<(string, string), decimal>());
+
+        public decimal ShareOf(RecordedTaxPart part) => PartShares.TryGetValue((part.AgencyId, part.PartId), out decimal share) ? share : Share;
+    }
+
+    /// <summary>A sale split by the tax codes on its invoice's lines, each with its lines' share of the sale and of each part they charge, so a mixed invoice counts each line under its own code; one piece under the sale's code otherwise.</summary>
+    private static List<SalePiece> Pieces(Revenue sale, Invoice? invoice, TaxCodeCatalog catalog)
+    {
+        static string? CodeOf(LineItem line) => string.IsNullOrEmpty(line.TaxCodeId) ? null : line.TaxCodeId;
+        if (sale.IsKeptDeposit || invoice == null || invoice.LineItems.Select(CodeOf).Distinct().Count() < 2)
+        {
+            return [SalePiece.Whole(sale.TaxCodeId)];
+        }
+
+        DateTime date = InvoiceParticulars.TaxPoint(invoice);
+        List<LineItem> lines = invoice.LineItems;
+        decimal subtotal = InvoiceMath.Subtotal(lines);
+        decimal discount = InvoiceMath.Discount(subtotal, invoice.DiscountAmount, invoice.DiscountIsPercent);
+        decimal extra = InvoiceMath.CustomFee(subtotal, invoice.CustomFeeAmount, invoice.CustomFeeIsPercent) + invoice.ShippingAmount - discount;
+        var groups = lines.GroupBy(CodeOf).Select(g =>
+        {
+            // The fee, shipping and discount are shared over the lines as the invoice shared them when it worked its tax out.
+            decimal amount = g.Sum(l => l.Subtotal + extra * (subtotal > 0 ? l.Subtotal / subtotal : 1m / lines.Count));
+            ResolvedTaxCode? code = catalog.Resolve(g.Key, date);
+            bool charges = code != null && code.Treatment != TaxTreatment.ReverseCharge;
+            decimal divisor = 100m + (charges && invoice.PricesIncludeTax ? code!.Percent : 0m);
+            Dictionary<(string, string), decimal> tax = charges
+                ? code!.Parts.GroupBy(p => (p.AgencyId, p.PartId)).ToDictionary(p => p.Key, p => amount * p.Sum(x => x.Percent) / divisor)
+                : new Dictionary<(string, string), decimal>();
+            return (CodeId: g.Key, BeforeTax: amount - (invoice.PricesIncludeTax ? tax.Values.Sum() : 0m), Tax: tax);
+        }).ToList();
+
+        decimal beforeTax = groups.Sum(g => g.BeforeTax);
+        if (beforeTax == 0)
+        {
+            return [SalePiece.Whole(sale.TaxCodeId)];
+        }
+
+        Dictionary<(string, string), decimal> taxTotals = groups.SelectMany(g => g.Tax)
+            .GroupBy(t => t.Key)
+            .Select(t => (t.Key, Total: t.Sum(x => x.Value)))
+            .Where(t => t.Total != 0)
+            .ToDictionary(t => t.Key, t => t.Total);
+        return groups.Select(g => new SalePiece(g.CodeId, g.BeforeTax / beforeTax,
+            taxTotals.ToDictionary(t => t.Key, t => g.Tax.GetValueOrDefault(t.Key) / t.Value))).ToList();
+    }
+
+    /// <summary>Each sale with the day the return counts it and the share of it counted then: the invoice's tax point, or on cash basis each payment's share as the Sales Tax page counts it.</summary>
     private static IEnumerable<(Revenue Sale, DateTime Date, decimal Share)> SalesOnBasis(CompanyData data, bool cashBasis,
         IReadOnlyDictionary<string, Invoice> invoices, SalesTaxPeriods.Period period, Action waiting)
     {
@@ -216,53 +321,15 @@ internal sealed class SalesTaxFormBooks
             yield break;
         }
 
-        ILookup<string, Payment> payments = data.Payments.Where(p => !p.IsRefund && p.Amount > 0 && !string.IsNullOrEmpty(p.InvoiceId)).ToLookup(p => p.InvoiceId);
-        foreach (Revenue sale in data.Revenues)
+        foreach ((Revenue sale, DateTime date, decimal fraction, bool unconverted) in SalesTaxReturns.CashBasisSales(data, invoices).Where(s => InPeriod(s.Date)))
         {
-            if (string.IsNullOrEmpty(sale.InvoiceId) || !invoices.TryGetValue(sale.InvoiceId, out Invoice? invoice) || !payments.Contains(invoice.Id))
+            if (unconverted)
             {
-                if (RevenueAggregator.IsCollected(sale) && InPeriod(sale.Date))
-                {
-                    yield return (sale, sale.Date, 1m);
-                }
-
+                waiting();
                 continue;
             }
 
-            decimal owed = invoice.Total - Math.Max(0m, invoice.SecurityDeposit);
-            if (owed <= 0)
-            {
-                continue;
-            }
-
-            // Payments go toward the invoice in date order, so together they never count more than the whole sale.
-            decimal paidBefore = 0m;
-            foreach (Payment payment in payments[invoice.Id].OrderBy(p => p.Date).ThenBy(p => p.CreatedAt).ThenBy(p => p.Id))
-            {
-                decimal? rate = SameCurrency(payment.OriginalCurrency, invoice.OriginalCurrency) ? 1m
-                    : payment.IsPendingConversion || invoice.IsPendingConversion || invoice.EffectiveTotalUSD == 0 ? null
-                    : SalesTaxReturns.UsdPerUnit(payment) * invoice.Total / invoice.EffectiveTotalUSD;
-                if (rate is not { } toInvoice)
-                {
-                    if (InPeriod(payment.Date))
-                    {
-                        waiting();
-                    }
-
-                    continue;
-                }
-
-                decimal paid = paidBefore + (payment.Amount - payment.ProcessingFee) * toInvoice;
-                decimal share = Math.Clamp(paid / owed, 0m, 1m) - Math.Clamp(paidBefore / owed, 0m, 1m);
-                paidBefore = paid;
-                if (InPeriod(payment.Date))
-                {
-                    yield return (sale, payment.Date, share);
-                }
-            }
+            yield return (sale, date, fraction);
         }
     }
-
-    private static bool SameCurrency(string a, string b) =>
-        string.Equals(string.IsNullOrEmpty(a) ? "USD" : a, string.IsNullOrEmpty(b) ? "USD" : b, StringComparison.OrdinalIgnoreCase);
 }

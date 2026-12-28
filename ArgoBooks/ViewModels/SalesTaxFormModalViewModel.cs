@@ -60,8 +60,8 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
     /// <summary>Whether the app has the government's return for a registration, which is when its periods show "See the form".</summary>
     public static bool HasForm(TaxRegistration registration) => SalesTaxForms.KindFor(registration) != null;
 
-    /// <summary>Opens the window on a period of a registration, laid out from the books as they are now.</summary>
-    public void Open(CompanyData data, TaxRegistration registration, SalesTaxPeriods.Period period, string fileButton)
+    /// <summary>Opens the window on a period of a registration, laid out from the books as they are now; <paramref name="fileButton"/> names the period's button that files it, or is null when it has none.</summary>
+    public void Open(CompanyData data, TaxRegistration registration, SalesTaxPeriods.Period period, string? fileButton)
     {
         if (SalesTaxForms.For(data, registration, period, _rules) is not { } form)
             return;
@@ -151,8 +151,10 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
             l.Sources.Select(source => new SalesTaxFormPrintSource(source.Name, source.Amount)).ToList())).ToList())).ToList(),
         ResultLabel,
         ResultAmount,
-        Notes.ToList(),
-        "Prepared from your books in Argo Books. Argo Books doesn't send this return.".Translate());
+        Notes.Where(n => n != Footer).ToList(),
+        Footer);
+
+    private static string Footer => "Prepared from your books in Argo Books. Argo Books doesn't send this return.".Translate();
 
     private static string FileName(string title)
     {
@@ -208,10 +210,12 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
         };
     }
 
-    private static IEnumerable<string> NotesFor(SalesTaxForm form, string agency, string fileButton)
+    private static IEnumerable<string> NotesFor(SalesTaxForm form, string agency, string? fileButton)
     {
-        yield return "Argo Books doesn't send this return. Copy each amount into your return on the {0} website, then click {1} on the Sales Tax page."
-            .TranslateFormat(agency, fileButton);
+        yield return fileButton != null
+            ? "Argo Books doesn't send this return. Copy each amount into your return on the {0} website, then click {1} on the Sales Tax page."
+                .TranslateFormat(agency, fileButton)
+            : Footer;
 
         if (form.Pending)
             yield return "Some amounts wait for an exchange rate, so what this period owes may change.".Translate();

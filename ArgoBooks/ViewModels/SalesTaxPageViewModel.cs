@@ -466,7 +466,7 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
     private void SeeForm(SalesTaxPeriodRow? row)
     {
         if (row != null && App.CompanyManager?.CompanyData is { } data)
-            App.SalesTaxModalsViewModel?.FormModal.Open(data, row.Registration, row.Period, row.FileTip);
+            App.SalesTaxModalsViewModel?.FormModal.Open(data, row.Registration, row.Period, row.CanFile ? row.FileTip : null);
     }
 
     [RelayCommand]

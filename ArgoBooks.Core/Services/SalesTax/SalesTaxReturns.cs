@@ -442,6 +442,28 @@ public static class SalesTaxReturns
         }
     }
 
+    /// <summary>Each sale cash basis counts, with the day and the fraction of it counted then: each payment's share of an invoice paid through payments, as the returns share its tax, or the whole of any other sale once it is paid.</summary>
+    internal static IEnumerable<(Revenue Sale, DateTime Date, decimal Fraction, bool Unconverted)> CashBasisSales(CompanyData data,
+        IReadOnlyDictionary<string, Invoice> invoices)
+    {
+        var throughPayments = new HashSet<string>();
+        foreach ((_, Revenue revenue, _, PaidShare paid) in InvoicePaidShares(data, invoices).Where(p => !p.Paid.MoneyBack))
+        {
+            throughPayments.Add(revenue.Id);
+            yield return (revenue, paid.Payment.Date, paid.Fraction, paid.Unconverted);
+        }
+
+        // Any other sale linked to an invoice with parts that was paid through payments is already counted by those payments.
+        HashSet<string> paidThrough = PaidThroughPayments(data, invoices);
+        foreach (Revenue sale in data.Revenues.Where(r => RevenueAggregator.IsCollected(r) && !throughPayments.Contains(r.Id)))
+        {
+            if (!(paidThrough.Contains(sale.InvoiceId ?? string.Empty) && invoices.TryGetValue(sale.InvoiceId!, out Invoice? invoice) && invoice.TaxParts.Count > 0))
+            {
+                yield return (sale, sale.Date, 1m, false);
+            }
+        }
+    }
+
     /// <summary>The invoices something was paid toward, whose sales cash basis counts through their payments rather than on the sale's own date.</summary>
     private static HashSet<string> PaidThroughPayments(CompanyData data, IReadOnlyDictionary<string, Invoice> invoices) =>
         data.Payments.Where(p => !p.IsRefund && p.Amount > 0 && invoices.ContainsKey(p.InvoiceId ?? string.Empty)).Select(p => p.InvoiceId).ToHashSet();
