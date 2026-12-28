@@ -100,7 +100,7 @@ public partial class IndiaSampleViewModel : ViewModelBase
 
     public static string Pan { get; } = "AKXPD4821M";
 
-    public static string Gstin { get; } = "27AKXPD4821M1Z6";
+    public static string Gstin { get; } = "27AKXPD4821M1ZM";
 
     public static string Tan { get; } = "PNED12345F";
 
@@ -134,24 +134,24 @@ public partial class IndiaSampleViewModel : ViewModelBase
 
     public static IReadOnlyList<IndiaSampleCustomer> Customers { get; } = new List<IndiaSampleCustomer>
     {
-        new("Kothari Developers LLP", "27AAKFK3302L1Z9", "27", "Registered business"),
-        new("Café Mocha Hospitality LLP", "27AAJFC8821P1ZX", "27", "Registered business", "+91 98220 45123"),
-        new("Goa Coastal Resorts Pvt Ltd", "30AACCG4410H1ZQ", "30", "Registered business"),
+        new("Kothari Developers LLP", "27AAKFK3302L1ZA", "27", "Registered business"),
+        new("Café Mocha Hospitality LLP", "27AAJFC8821P1ZT", "27", "Registered business", "+91 98220 45123"),
+        new("Goa Coastal Resorts Pvt Ltd", "30AACCG4410H1ZB", "30", "Registered business"),
         new("Ravi Menon", null, "29", "Consumer"),
         new("Walk-in customers", null, "27", "Consumer"),
     };
 
     public static IReadOnlyList<IndiaSampleSupplier> Suppliers { get; } = new List<IndiaSampleSupplier>
     {
-        new("Gujarat Furniture Works", "24AAGFG1180Q1ZK", null, "Inter-state purchases, so IGST"),
+        new("Gujarat Furniture Works", "24AAGFG1180Q1Z6", null, "Inter-state purchases, so IGST"),
         new("Mahalaxmi Timber Mart", "27ABMPM5521C1ZT", null, "Timber"),
-        new("Shree Sai Hardware", "27ACXPS9012D1ZB", null, "Hardware"),
-        new("Pune Packaging Co.", "27AAEFP7743N1Z2", null, "Packaging"),
-        new("Ahmedabad Lighting House", "24AAHFA2290R1ZD", null, "Lamps"),
+        new("Shree Sai Hardware", "27ACXPS9012D1Z6", null, "Hardware"),
+        new("Pune Packaging Co.", "27AAEFP7743N1ZM", null, "Packaging"),
+        new("Ahmedabad Lighting House", "24AAHFA2290R1Z4", null, "Lamps"),
         new("Shree Ganesh Interiors", null, "AWZPS7711K", "Carpentry contractor Ganesh Sutar, an individual; TDS applies"),
         new("Suresh Bhosale", null, "ALQPB3306H", "Landlord; shop rent ₹45,000 a month, GST under reverse charge, no TDS"),
         new("Adv. Kiran Pawar", null, null, "Legal fees ₹15,000 in December, reverse charge"),
-        new("Joshi & Associates, Chartered Accountants", "27AAFFJ6610B1ZR", "AAFFJ6610B", "Fees ₹40,000 this year, under the TDS line"),
+        new("Joshi & Associates, Chartered Accountants", "27AAFFJ6610B1ZS", "AAFFJ6610B", "Fees ₹40,000 this year, under the TDS line"),
     };
 
     #endregion

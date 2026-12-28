@@ -22,6 +22,9 @@ public static class GstStates
     /// <summary>The place of supply for a supply to India's offshore areas.</summary>
     public const string OtherTerritoryCode = "97";
 
+    /// <summary>The code that starts the GSTIN of an overseas online service provider, which registers once for all of India rather than in a state.</summary>
+    public const string CentreJurisdictionCode = "99";
+
     /// <summary>Every code GST uses for a place of supply, in code order.</summary>
     public static IReadOnlyList<GstState> All { get; } =
     [
@@ -68,16 +71,12 @@ public static class GstStates
     /// <summary>The states and union territories alone, without the export and offshore codes, for a customer's or employee's state.</summary>
     public static IReadOnlyList<GstState> States { get; } = All.Where(s => s.IsoCode != null).ToList();
 
-    // GSTINs issued before Daman and Diu merged into 26, and before Andhra Pradesh moved to 37, are still valid.
-    private static readonly Dictionary<string, string> RetiredCodes = new() { ["25"] = "26", ["28"] = "37" };
-
-    /// <summary>The state with this GST code, reading a retired code as the one that replaced it, or null.</summary>
+    /// <summary>The state with this GST code, or null.</summary>
     public static GstState? ByCode(string? code)
     {
         if (string.IsNullOrWhiteSpace(code))
             return null;
         var trimmed = code.Trim().PadLeft(2, '0');
-        trimmed = RetiredCodes.GetValueOrDefault(trimmed, trimmed);
         return All.FirstOrDefault(s => s.Code == trimmed);
     }
 
@@ -92,6 +91,10 @@ public static class GstStates
     public static GstState? ForGstin(string? gstin)
     {
         var trimmed = gstin?.Trim() ?? "";
-        return trimmed.Length >= 2 && char.IsAsciiDigit(trimmed[0]) && char.IsAsciiDigit(trimmed[1]) ? ByCode(trimmed[..2]) : null;
+        if (trimmed.Length < 2 || !char.IsAsciiDigit(trimmed[0]) || !char.IsAsciiDigit(trimmed[1]))
+            return null;
+        var state = ByCode(trimmed[..2]);
+        // No one registers in a foreign country, so 96 only ever names a place of supply.
+        return state?.Code == OtherCountryCode ? null : state;
     }
 }
