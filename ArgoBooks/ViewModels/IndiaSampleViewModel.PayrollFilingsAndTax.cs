@@ -731,10 +731,6 @@ public partial class IndiaSampleViewModel
 
     public bool IsTcsTab => TdsTab == 4;
 
-    /// <summary>The TCS tab is there only for a company that sells goods TCS applies to.</summary>
-    [ObservableProperty]
-    private bool _sellsTcsGoods;
-
     public string TdsTan => "TAN {0}".TranslateFormat(Tan);
 
     public IReadOnlyList<string> TdsQuarters { get; } = ["Apr–Jun".Translate(), "Jul–Sep".Translate(), "Oct–Dec".Translate(), "Jan–Mar".Translate()];

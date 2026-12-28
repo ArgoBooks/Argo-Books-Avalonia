@@ -93,6 +93,7 @@ public partial class IndiaSampleViewModel
     [ObservableProperty]
     private string _companyUpiId = UpiId;
 
+    /// <summary>The TCS tab and the product's TCS fields are there only for a company that sells goods TCS applies to.</summary>
     [ObservableProperty]
     private bool _sellsTcsGoods;
 
