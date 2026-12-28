@@ -513,8 +513,9 @@ public partial class IndiaSampleViewModel
 
         PayRunsThisYear = months.Length.ToString(CultureInfo.InvariantCulture);
         GrossPaidThisYear = RupeesWhole(months.Sum(m => m.Gross));
-        OwedToGovernment = RupeesWhole(DecemberPayDues.Sum(d => d.Amount));
-        OwedToGovernmentFor = "PF, ESI, TDS, PT, LWF".Translate();
+        // TDS went in on 6 January and the welfare fund on 12 January, so only PF, ESI and PT are still owed today.
+        OwedToGovernment = RupeesWhole(DecemberPayDues.Where(d => d.Office is not ("Income Tax" or "Labour Welfare Fund, Maharashtra")).Sum(d => d.Amount));
+        OwedToGovernmentFor = "PF, ESI, PT".Translate();
         var next = DecemberPayDues.Where(d => d.Due >= Today).Min(d => d.Due);
         DueNext = RupeesWhole(DecemberPayDues.Where(d => d.Due == next && d.Office is "EPFO" or "ESIC").Sum(d => d.Amount));
         DueNextFor = "PF and ESI by {0}".TranslateFormat(next.ToString("d MMM", CultureInfo.InvariantCulture));
