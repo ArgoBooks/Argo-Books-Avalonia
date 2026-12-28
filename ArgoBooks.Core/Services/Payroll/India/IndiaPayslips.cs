@@ -41,7 +41,7 @@ public static class IndiaPayslips
         return new IndiaPayslip
         {
             CompanyName = company.Name,
-            CompanyAddress = [company.Address, string.Join(", ", new[] { company.City, company.ProvinceState, company.PostalCode }.Where(p => !string.IsNullOrWhiteSpace(p)))],
+            CompanyAddress = [company.Address ?? string.Empty, string.Join(", ", new[] { company.City, company.ProvinceState, company.PostalCode }.Where(p => !string.IsNullOrWhiteSpace(p)))],
             PeriodStart = run.PeriodStart,
             PeriodEnd = run.PeriodEnd,
             PayDate = run.PayDate,
