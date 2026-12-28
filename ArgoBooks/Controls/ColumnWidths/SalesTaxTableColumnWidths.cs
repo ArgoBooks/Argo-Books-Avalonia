@@ -48,7 +48,7 @@ public partial class SalesTaxTableColumnWidths : TableColumnWidthsBase
         RegisterColumn("Net", new ColumnDef { StarValue = 1.0, MinWidth = 72, PreferredWidth = 120 }, w => NetColumnWidth = w);
         RegisterColumn("Due", new ColumnDef { StarValue = 1.0, MinWidth = 78, PreferredWidth = 110 }, w => DueColumnWidth = w);
         RegisterColumn("Status", new ColumnDef { StarValue = 1.2, MinWidth = 106, PreferredWidth = 140 }, w => StatusColumnWidth = w);
-        RegisterColumn("Actions", new ColumnDef { IsFixed = true, FixedWidth = ActionsWidth(2), MinWidth = ActionsWidth(2) }, w => ActionsColumnWidth = w);
+        RegisterColumn("Actions", new ColumnDef { IsFixed = true, FixedWidth = ActionsWidth(3), MinWidth = ActionsWidth(3) }, w => ActionsColumnWidth = w);
 
         RecalculateWidths();
     }

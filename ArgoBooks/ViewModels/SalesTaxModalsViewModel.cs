@@ -28,7 +28,11 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
     public SalesTaxModalsViewModel(SalesTaxRulesService? rules)
     {
         _rules = rules ?? SalesTaxRulesService.Shared;
+        FormModal = new SalesTaxFormModalViewModel(_rules);
     }
+
+    /// <summary>The window that shows a period on the government's own return.</summary>
+    public SalesTaxFormModalViewModel FormModal { get; }
 
     /// <summary>Raised when a return is filed or taken back, or that is undone or redone.</summary>
     public event EventHandler? FilingChanged;

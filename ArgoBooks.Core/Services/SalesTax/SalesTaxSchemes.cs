@@ -97,7 +97,37 @@ public static class SalesTaxSchemes
     }
 
     /// <summary>Every sale and refund the registration counts, worked out under its scheme in date order so each tax year's credit runs out in turn.</summary>
-    internal static List<SchemeEntry> Entries(CompanyData data, TaxRegistration reg, FilingMethodRule method, SalesTaxRulesService rules)
+    internal static List<SchemeEntry> Entries(CompanyData data, TaxRegistration reg, FilingMethodRule method, SalesTaxRulesService rules) =>
+        Worked(data, reg, method, rules)
+            .Select(s => new SchemeEntry(s.Sale.RevenueId ?? string.Empty, s.Sale.Date,
+                s.Pieces.Sum(p => p.Tax), s.Pieces.Sum(p => p.Remittance), s.Pieces.Sum(p => p.Credit), s.UsdPerUnit, s.Pending, s.Pieces.Sum(p => p.MethodCredit)))
+            .ToList();
+
+    /// <summary>The scheme's figures on the sales and refunds in a period for each pool of parts that are one tax, such as GST with HST apart from Quebec's QST, in the registration's currency.</summary>
+    internal static Dictionary<string, SchemePool> Pools(CompanyData data, TaxRegistration reg, FilingMethodRule method, SalesTaxRulesService rules,
+        SalesTaxPeriods.Period period)
+    {
+        var pools = new Dictionary<string, SchemePool>();
+        bool pending = false;
+        foreach (var sale in Worked(data, reg, method, rules).Where(s => s.Sale.Date.Date >= period.Start && s.Sale.Date.Date <= period.End))
+        {
+            pending |= sale.Pending;
+            foreach (Piece piece in sale.Pieces)
+            {
+                SchemePool before = pools.GetValueOrDefault(piece.Pool) ?? new SchemePool(piece.Pool, 0m, 0m, 0m, 0m);
+                pools[piece.Pool] = before with
+                {
+                    Base = before.Base + (piece.Row != null ? piece.Base : 0m), Remittance = before.Remittance + piece.Remittance,
+                    Credit = before.Credit + piece.Credit, MethodCredit = before.MethodCredit + piece.MethodCredit
+                };
+            }
+        }
+
+        return pending ? pools.ToDictionary(p => p.Key, p => p.Value with { Pending = true }) : pools;
+    }
+
+    private static List<(SalesTaxReturns.CountedSale Sale, List<Piece> Pieces, decimal UsdPerUnit, bool Pending)> Worked(CompanyData data, TaxRegistration reg,
+        FilingMethodRule method, SalesTaxRulesService rules)
     {
         SalesTaxRules? file = SalesTaxRegistrations.RulesOf(reg, rules);
         string currency = SalesTaxRegistrations.CurrencyOf(data, reg, rules);
@@ -134,10 +164,11 @@ public static class SalesTaxSchemes
 
         TakeCredits(all, method, reg);
 
-        return sales.Select(s => new SchemeEntry(s.Sale.RevenueId ?? string.Empty, s.Sale.Date,
-                s.Pieces.Sum(p => p.Tax), s.Pieces.Sum(p => p.Remittance), s.Pieces.Sum(p => p.Credit), s.UsdPerUnit, s.Pending, s.Pieces.Sum(p => p.MethodCredit)))
-            .ToList();
+        return sales;
     }
+
+    /// <summary>A scheme's totals for one pool in a period: the sales its rates apply to, its amount, its whole credit and the part of that credit from the method's own credit percent.</summary>
+    internal sealed record SchemePool(string Pool, decimal Base, decimal Remittance, decimal Credit, decimal MethodCredit, bool Pending = false);
 
     /// <summary>What a scheme's rate applies to on one part: the sale with that part's tax, the sale alone, or the tax.</summary>
     private static decimal BaseOf(FilingMethodRule method, RecordedTaxPart part) => method.Base switch

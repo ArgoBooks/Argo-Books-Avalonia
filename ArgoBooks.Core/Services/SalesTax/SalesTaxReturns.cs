@@ -365,6 +365,9 @@ public static class SalesTaxReturns
     {
         /// <summary>The rate the sale's invoice printed its tax in the seller's currency with, so the return adds the same figure.</summary>
         public (string To, decimal Rate)? Home { get; init; }
+
+        /// <summary>The refund or credit note this is, for a refund.</summary>
+        public Payment? Refund { get; init; }
     }
 
     /// <summary>Every sale and refund the registration's returns count, each on the day its basis counts it: invoiced, or paid on cash basis.</summary>
@@ -422,18 +425,42 @@ public static class SalesTaxReturns
             {
                 if (!saleParts.Any(IsUntaxed))
                 {
-                    yield return new CountedSale(revenueId, refund.Date, parts, refund.OriginalCurrency, refund.IsPendingConversion, UsdPerUnit(refund), IsRefund: true);
+                    yield return new CountedSale(revenueId, refund.Date, parts, refund.OriginalCurrency, refund.IsPendingConversion, UsdPerUnit(refund), IsRefund: true)
+                        { Refund = refund };
                     continue;
                 }
 
                 // The share of the untaxed sale it gave back isn't known yet, so the refund waits with all of it rather than leave the base wrong.
                 yield return new CountedSale(revenueId, refund.Date, [..parts, ..saleParts.Where(IsUntaxed)], refund.OriginalCurrency, true, 0m,
-                    IsRefund: true, Unconverted: true);
+                    IsRefund: true, Unconverted: true) { Refund = refund };
                 continue;
             }
 
             parts.AddRange(Untaxed(saleParts, share.Fraction * share.Units));
-            yield return new CountedSale(revenueId, refund.Date, parts, refund.OriginalCurrency, refund.IsPendingConversion, UsdPerUnit(refund), IsRefund: true);
+            yield return new CountedSale(revenueId, refund.Date, parts, refund.OriginalCurrency, refund.IsPendingConversion, UsdPerUnit(refund), IsRefund: true)
+                { Refund = refund };
+        }
+    }
+
+    /// <summary>Each sale cash basis counts, with the day and the fraction of it counted then: each payment's share of an invoice paid through payments, as the returns share its tax, or the whole of any other sale once it is paid.</summary>
+    internal static IEnumerable<(Revenue Sale, DateTime Date, decimal Fraction, bool Unconverted)> CashBasisSales(CompanyData data,
+        IReadOnlyDictionary<string, Invoice> invoices)
+    {
+        var throughPayments = new HashSet<string>();
+        foreach ((_, Revenue revenue, _, PaidShare paid) in InvoicePaidShares(data, invoices).Where(p => !p.Paid.MoneyBack))
+        {
+            throughPayments.Add(revenue.Id);
+            yield return (revenue, paid.Payment.Date, paid.Fraction, paid.Unconverted);
+        }
+
+        // Any other sale linked to an invoice with parts that was paid through payments is already counted by those payments.
+        HashSet<string> paidThrough = PaidThroughPayments(data, invoices);
+        foreach (Revenue sale in data.Revenues.Where(r => RevenueAggregator.IsCollected(r) && !throughPayments.Contains(r.Id)))
+        {
+            if (!(paidThrough.Contains(sale.InvoiceId ?? string.Empty) && invoices.TryGetValue(sale.InvoiceId!, out Invoice? invoice) && invoice.TaxParts.Count > 0))
+            {
+                yield return (sale, sale.Date, 1m, false);
+            }
         }
     }
 
@@ -786,15 +813,15 @@ public static class SalesTaxReturns
         return InvoiceParticulars.ConversionRate(need) is (var rate, _) ? (need.To, rate) : null;
     }
 
-    private static decimal UsdPerUnit(Transaction record) => record.Total == 0 ? 0m : record.EffectiveTotalUSD / record.Total;
+    internal static decimal UsdPerUnit(Transaction record) => record.Total == 0 ? 0m : record.EffectiveTotalUSD / record.Total;
 
-    private static decimal UsdPerUnit(Invoice invoice) => invoice.Total == 0 ? 0m : invoice.EffectiveTotalUSD / invoice.Total;
+    internal static decimal UsdPerUnit(Invoice invoice) => invoice.Total == 0 ? 0m : invoice.EffectiveTotalUSD / invoice.Total;
 
     /// <summary>The record's own US dollar tax per unit of its tax, so its parts convert to the same figure the record reports.</summary>
-    private static decimal TaxUsdPerUnit(Transaction record) =>
+    internal static decimal TaxUsdPerUnit(Transaction record) =>
         record.TaxAmount == 0 || record.IsPendingConversion ? UsdPerUnit(record) : record.EffectiveTaxAmountUSD / record.TaxAmount;
 
-    private static decimal UsdPerUnit(Payment payment) => payment.Amount == 0 ? 0m : payment.EffectiveAmountUSD / payment.Amount;
+    internal static decimal UsdPerUnit(Payment payment) => payment.Amount == 0 ? 0m : payment.EffectiveAmountUSD / payment.Amount;
 
     /// <summary>The amounts of each part a registration files, added up in its currency.</summary>
     private sealed class Tally(string currency, Func<RecordedTaxPart, bool> owes)
