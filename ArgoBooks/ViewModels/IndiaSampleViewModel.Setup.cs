@@ -1,17 +1,12 @@
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Data;
 using ArgoBooks.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks.ViewModels;
-
-/// <summary>An HSN code for goods or a SAC code for services, with the short description the official list gives it.</summary>
-public sealed record IndiaHsnCode(string Code, string Description)
-{
-    public override string ToString() => Code;
-}
 
 /// <summary>One kind of document in the Document numbers window: its pattern and the number it gives next.</summary>
 public sealed class IndiaDocumentSeries
@@ -39,7 +34,7 @@ public partial class IndiaSampleViewModel
     partial void FillSetup()
     {
         FillDocumentSeries();
-        ProductHsn = HsnCodes[0];
+        ProductHsnCode = Products[1].Hsn;
     }
 
     /// <summary>Who a PAN belongs to, from its fourth character: P is a person, C a company, F a firm or LLP.</summary>
@@ -188,20 +183,8 @@ public partial class IndiaSampleViewModel
     [ObservableProperty]
     private string _productGstRate = "18%";
 
-    public IReadOnlyList<IndiaHsnCode> HsnCodes { get; } =
-    [
-        new("9401", "Seats, whether or not convertible into beds".Translate()),
-        new("9403", "Other furniture and parts thereof".Translate()),
-        new("9405", "Luminaires and lighting fittings".Translate()),
-        new("6303", "Curtains, drapes and interior blinds".Translate()),
-        new("9987", "Maintenance, repair and installation services".Translate()),
-    ];
-
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ProductHsnDescription))]
-    private IndiaHsnCode? _productHsn;
-
-    public string ProductHsnDescription => ProductHsn?.Description ?? "";
+    private string? _productHsnCode;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ProductHsnLabel), nameof(ShowGstUnit))]
@@ -211,14 +194,10 @@ public partial class IndiaSampleViewModel
 
     public bool ShowGstUnit => !IsServiceItem;
 
-    public IReadOnlyList<string> GstUnits { get; } =
-    [
-        "NOS · Numbers".Translate(), "PCS · Pieces".Translate(), "SET · Sets".Translate(), "PRS · Pairs".Translate(),
-        "KGS · Kilograms".Translate(), "MTR · Metres".Translate(), "SQF · Square feet".Translate(), "OTH · Others".Translate(),
-    ];
+    public IReadOnlyList<GstUnitOption> GstUnits { get; } = GstUnitOptions.All();
 
     [ObservableProperty]
-    private string? _productGstUnit;
+    private GstUnitOption? _productGstUnit;
 
     public IReadOnlyList<string> CessKinds { get; } =
         ["None".Translate(), "Tobacco and tobacco products".Translate(), "Aerated drinks".Translate(), "Coal".Translate()];
@@ -237,8 +216,8 @@ public partial class IndiaSampleViewModel
     {
         IsServiceItem = product.IsService;
         ProductGstRate = $"{product.GstRate:0.##}%";
-        ProductHsn = HsnCodes.First(h => h.Code == product.Hsn);
-        ProductGstUnit = product.GstUnit == null ? null : GstUnits.First(u => u.StartsWith(product.GstUnit, StringComparison.Ordinal));
+        ProductHsnCode = product.Hsn;
+        ProductGstUnit = GstUnitOptions.For(GstUnits, product.GstUnit);
         ProductCess = CessKinds[0];
         ProductTcs = TcsKinds[0];
     }
