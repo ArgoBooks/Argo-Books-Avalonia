@@ -24,7 +24,7 @@ public static class PayrollAccess
 
     /// <summary>Whether the app runs payroll for a company in this country at all, on any plan.</summary>
     public static bool CoversCountry(string? companyCountry) =>
-        CraFormat.IsCanada(companyCountry) || CraFormat.IsUnitedStates(companyCountry);
+        CraFormat.IsCanada(companyCountry) || CraFormat.IsUnitedStates(companyCountry) || CraFormat.IsIndia(companyCountry);
 
     /// <summary>The country payroll access goes by: a company with no country that already runs Canadian payroll counts as Canadian, as payroll itself treats it.</summary>
     public static string? CountryFor(CompanyData? data) => CountryFor(data?.Settings.Company.Country, data);
@@ -35,8 +35,8 @@ public static class PayrollAccess
         if (!string.IsNullOrWhiteSpace(country) || data == null)
             return country;
 
-        bool runsCanadianPayroll = data.Employees.Any(e => e.Us == null)
-                                   || data.PayRuns.Any(r => r.Lines.Any(l => l.Us == null));
+        bool runsCanadianPayroll = data.Employees.Any(e => e.Us == null && e.India == null)
+                                   || data.PayRuns.Any(r => r.Lines.Any(l => l.Us == null && l.India == null));
         return runsCanadianPayroll ? "Canada" : country;
     }
 

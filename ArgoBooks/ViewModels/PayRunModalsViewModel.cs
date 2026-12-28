@@ -63,8 +63,16 @@ public partial class PayRunModalsViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isUnitedStates;
 
-    /// <summary>The pay run events say which country's payroll ran, so US and Canadian use can be told apart.</summary>
-    public static string TelemetryRegionFor(bool isUnitedStates) => isUnitedStates ? "US" : "CA";
+    /// <summary>The pay run events say which country's payroll ran, so Canadian, US and Indian use can be told apart.</summary>
+    public static string TelemetryRegionFor(PayrollRegion region) => region switch
+    {
+        PayrollRegion.UnitedStates => "US",
+        PayrollRegion.India => "IN",
+        _ => "CA",
+    };
+
+    // The window serves Canadian and US companies; an Indian company's pay run has its own window.
+    private PayrollRegion Region => IsUnitedStates ? PayrollRegion.UnitedStates : PayrollRegion.Canada;
 
     [ObservableProperty]
     private bool _isRunModalOpen;
@@ -239,8 +247,15 @@ public partial class PayRunModalsViewModel : ViewModelBase
 
     public void OpenRunModal()
     {
+        PayrollRegion region = PayrollCountry.For(App.CompanyManager?.CompanyData);
+        if (region == PayrollRegion.India)
+        {
+            IndiaPayrollWindows.OpenRunPayroll();
+            return;
+        }
+
         MileageRates.CheckForUpdateOnce();
-        IsUnitedStates = PayrollCountry.IsUnitedStates(App.CompanyManager?.CompanyData);
+        IsUnitedStates = region == PayrollRegion.UnitedStates;
         _draft = null;
         Step = 1;
         PayDate = DateTimeOffset.Now;
@@ -666,7 +681,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
                 ? _usPayroll.CreateDraft(data, payDate, start, end, chosen)
                 : _payroll.CreateDraft(data, payDate, start, end, chosen);
 
-            _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunDrafted, TelemetryRegionFor(IsUnitedStates));
+            _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunDrafted, TelemetryRegionFor(Region));
         }
         catch (UsPayrollNotSupportedException ex)
         {
@@ -1327,7 +1342,7 @@ public partial class PayRunModalsViewModel : ViewModelBase
             ? _usPayroll.ApproveAndRecord(data, run)
             : _payroll.ApproveAndRecord(data, run);
 
-        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunApproved, TelemetryRegionFor(IsUnitedStates));
+        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunApproved, TelemetryRegionFor(Region));
         if (run.TotalMileage > 0)
         {
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.MileagePaidBack, "payroll");

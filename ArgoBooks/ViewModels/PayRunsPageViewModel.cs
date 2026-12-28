@@ -5,6 +5,8 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.India;
+using ArgoBooks.Core.Services.Payroll.India.Rates;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
@@ -213,7 +215,16 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     #region Country text
 
     [ObservableProperty]
-    private bool _isUnitedStates;
+    [NotifyPropertyChangedFor(nameof(IsUnitedStates))]
+    [NotifyPropertyChangedFor(nameof(IsIndia))]
+    [NotifyPropertyChangedFor(nameof(IsCanada))]
+    private PayrollRegion _region;
+
+    public bool IsUnitedStates => Region == PayrollRegion.UnitedStates;
+
+    public bool IsIndia => Region == PayrollRegion.India;
+
+    public bool IsCanada => Region == PayrollRegion.Canada;
 
     [ObservableProperty]
     private string _recordRemittanceTip = "Record what you paid CRA, so it is no longer shown as owed".Translate();
@@ -239,19 +250,35 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     private static string UsEmptyMessage =>
         "Run payroll for any US state to work out federal, state and local taxes, produce pay stubs and record the wages.".Translate();
 
+    private static string IndiaEmptyMessage =>
+        "Run payroll to work out PF, ESI, Professional Tax and income tax, produce payslips and record the wages.".Translate();
+
     private void RefreshCountryText()
     {
-        IsUnitedStates = PayrollCountry.IsUnitedStates();
-        RecordRemittanceTip = IsUnitedStates
-            ? "Record what you paid each agency, so it is no longer shown as owed".Translate()
-            : "Record what you paid CRA, so it is no longer shown as owed".Translate();
-        RecordRemittanceText = IsUnitedStates ? "Record payments".Translate() : "Record remittance".Translate();
-        RemittanceYearLabel = IsUnitedStates ? "Payroll taxes this year".Translate() : "Remittance this year".Translate();
-        UnlockTitle = IsUnitedStates ? "Unlock Payroll".Translate() : "Unlock Canadian Payroll".Translate();
-        YearEndTip = IsUnitedStates
-            ? "W-2s and the quarterly and annual payroll returns".Translate()
-            : "T4 slips and the file CRA needs".Translate();
-        EmptyMessage = IsUnitedStates ? UsEmptyMessage : CanadianEmptyMessage;
+        Region = PayrollCountry.For();
+        RecordRemittanceTip = IsCanada
+            ? "Record what you paid CRA, so it is no longer shown as owed".Translate()
+            : "Record what you paid each agency, so it is no longer shown as owed".Translate();
+        RecordRemittanceText = IsCanada ? "Record remittance".Translate() : "Record payments".Translate();
+        RemittanceYearLabel = Region switch
+        {
+            PayrollRegion.UnitedStates => "Payroll taxes this year".Translate(),
+            PayrollRegion.India => "Owed to government".Translate(),
+            _ => "Remittance this year".Translate(),
+        };
+        UnlockTitle = IsCanada ? "Unlock Canadian Payroll".Translate() : "Unlock Payroll".Translate();
+        YearEndTip = Region switch
+        {
+            PayrollRegion.UnitedStates => "W-2s and the quarterly and annual payroll returns".Translate(),
+            PayrollRegion.India => "The PF, ESI and TDS files and the yearly statements".Translate(),
+            _ => "T4 slips and the file CRA needs".Translate(),
+        };
+        EmptyMessage = Region switch
+        {
+            PayrollRegion.UnitedStates => UsEmptyMessage,
+            PayrollRegion.India => IndiaEmptyMessage,
+            _ => CanadianEmptyMessage,
+        };
     }
 
     protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
@@ -283,6 +310,12 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             return;
         }
 
+        if (PayrollCountry.IsIndia(App.CompanyManager?.CompanyData))
+        {
+            IndiaPayrollWindows.OpenSetup();
+            return;
+        }
+
         App.UsPayrollSetupModalViewModel?.Open();
     }
 
@@ -299,13 +332,18 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             return;
         }
 
-        if (PayrollCountry.IsUnitedStates(App.CompanyManager?.CompanyData))
+        switch (PayrollCountry.For(App.CompanyManager?.CompanyData))
         {
-            App.UsYearEndModalViewModel?.Open();
-            return;
+            case PayrollRegion.UnitedStates:
+                App.UsYearEndModalViewModel?.Open();
+                return;
+            case PayrollRegion.India:
+                IndiaPayrollWindows.OpenFilings();
+                return;
+            default:
+                App.YearEndModalViewModel?.Open();
+                return;
         }
-
-        App.YearEndModalViewModel?.Open();
     }
 
     /// <summary>
@@ -325,10 +363,14 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         if (data == null)
             return;
 
-        if (PayrollCountry.IsUnitedStates(data))
+        switch (PayrollCountry.For(data))
         {
-            App.UsRemittanceModalViewModel?.Open();
-            return;
+            case PayrollRegion.UnitedStates:
+                App.UsRemittanceModalViewModel?.Open();
+                return;
+            case PayrollRegion.India:
+                IndiaPayrollWindows.OpenRecordPayments();
+                return;
         }
 
         var today = DateTime.Today;
@@ -385,6 +427,12 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         if (!HasPayroll)
         {
             UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        if (App.CompanyManager?.CompanyData is { } indiaData && PayrollCountry.IsIndia(indiaData))
+        {
+            IndiaPayrollWindows.OpenRunPayroll();
             return;
         }
 
@@ -451,6 +499,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         {
             string symbol = CurrencyService.CurrentSymbol;
             bool isUs = run.RateEditionId.StartsWith("US-", StringComparison.Ordinal);
+            bool isIndia = run.RateEditionId.StartsWith("IN-", StringComparison.Ordinal);
 
             // One entry per employee, each holding a closure rather than bytes. Nothing is rendered until a name is chosen, and the viewer's cache keeps a second look at the same person instant.
             var documents = run.Lines.Select(line => new ViewerDocument
@@ -465,6 +514,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                     if (isUs)
                     {
                         return UsPayStubPdfRenderer.Render(data, run, line, symbol, LanguageServiceTranslationProvider.Instance);
+                    }
+
+                    if (isIndia)
+                    {
+                        return IndiaPayslipPdfRenderer.Render(IndiaPayslips.For(data, run, line), LanguageServiceTranslationProvider.Instance);
                     }
 
                     PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
@@ -534,6 +588,10 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 if (run.RateEditionId.StartsWith("US-", StringComparison.Ordinal))
                 {
                     bytes = await Task.Run(() => UsPayStubPdfRenderer.Render(data, run, line, symbol, LanguageServiceTranslationProvider.Instance));
+                }
+                else if (run.RateEditionId.StartsWith("IN-", StringComparison.Ordinal))
+                {
+                    bytes = await Task.Run(() => IndiaPayslipPdfRenderer.Render(IndiaPayslips.For(data, run, line), LanguageServiceTranslationProvider.Instance));
                 }
                 else
                 {
@@ -610,9 +668,12 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         List<(PayRunLine Line, string? ExpenseId)> expenseIds =
             run.Lines.Select(l => (l, l.ExpenseId)).ToList();
 
-        PayRun? reversal = PayrollCountry.IsUnitedStates(data)
-            ? new UsPayrollService().Void(data, run)
-            : _payroll.Void(data, run);
+        PayRun? reversal = PayrollCountry.For(data) switch
+        {
+            PayrollRegion.UnitedStates => new UsPayrollService().Void(data, run),
+            PayrollRegion.India => new IndiaPayrollService().Void(data, run),
+            _ => _payroll.Void(data, run),
+        };
         if (reversal == null)
         {
             return;
@@ -687,6 +748,10 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         if (IsUnitedStates)
         {
             UsPayrollRateUpdateService.CheckForUpdateOnce();
+        }
+        else if (IsIndia)
+        {
+            IndiaPayrollRateUpdateService.CheckForUpdateOnce();
         }
 
         List<PayRun>? runs = App.CompanyManager?.CompanyData?.PayRuns;
@@ -765,6 +830,12 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
     private void UpdateStatistics()
     {
+        if (App.CompanyManager?.CompanyData is { } indiaData && PayrollCountry.IsIndia(indiaData))
+        {
+            UpdateIndiaStatistics(indiaData);
+            return;
+        }
+
         int year = DateTime.Today.Year;
 
         // Money totals include voided runs, because their reversals are included too and the pair cancels to zero.
@@ -822,6 +893,29 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         RemittanceScheduleHint =
             $"{remitter.DisplayName()}. {remitter.Description()} Change it under Year end if CRA "
             + "has you on a different schedule.";
+    }
+
+    /// <summary>The cards for a company in India, whose payroll year starts in April and whose dues go to several bodies at once.</summary>
+    private void UpdateIndiaStatistics(CompanyData data)
+    {
+        DateTime taxYear = IndiaTaxYear.Start(DateTime.Today);
+
+        // Money totals include voided runs, because their reversals are included too and the pair cancels to zero.
+        List<PayRun> thisYear = _all
+            .Where(r => r.Status != PayRunStatus.Draft && IndiaTaxYear.Start(r.PayDate) == taxYear)
+            .ToList();
+
+        ApprovedCount = thisYear.Count(r => r.Status == PayRunStatus.Approved
+                                            && r.VoidsPayRunId is not { Length: > 0 });
+        YearToDateGross = CurrencyService.Format(thisYear.Sum(r => r.TotalGross));
+
+        decimal owed = PayrollBooks.OwingAsOf(data, DateTime.Today).Sum(o => o.Amount);
+        YearToDateRemittance = CurrencyService.Format(owed);
+        HasRemittanceOwing = owed > 0;
+        RemittanceDueLabel = "Due next".Translate();
+        RemittanceDue = string.Empty;
+        RemittanceDueQuebec = null;
+        RemittanceScheduleHint = string.Empty;
     }
 
     /// <summary>Fills in the US due figures once the first read of the rates finishes.</summary>

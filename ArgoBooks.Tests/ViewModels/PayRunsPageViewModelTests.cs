@@ -4,6 +4,7 @@ using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Services;
 using ArgoBooks.Tests.Services.Payroll.Us;
 using ArgoBooks.ViewModels;
+using ArgoBooks.Core.Services.Payroll;
 using Xunit;
 
 namespace ArgoBooks.Tests.ViewModels;
@@ -172,10 +173,11 @@ public class PayRunsPageViewModelTests : ModalViewModelTestBase
     }
 
     [Theory]
-    [InlineData(true, "US")]
-    [InlineData(false, "CA")]
-    public void PayRunEvents_NameTheCountryOfThePayroll(bool isUnitedStates, string expected)
+    [InlineData(PayrollRegion.UnitedStates, "US")]
+    [InlineData(PayrollRegion.Canada, "CA")]
+    [InlineData(PayrollRegion.India, "IN")]
+    public void PayRunEvents_NameTheCountryOfThePayroll(PayrollRegion region, string expected)
     {
-        Assert.Equal(expected, PayRunModalsViewModel.TelemetryRegionFor(isUnitedStates));
+        Assert.Equal(expected, PayRunModalsViewModel.TelemetryRegionFor(region));
     }
 }

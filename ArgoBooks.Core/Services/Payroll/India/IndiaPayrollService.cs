@@ -1,0 +1,163 @@
+using System.Globalization;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Models.Payroll.India.Rates;
+using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.Mileage;
+using ArgoBooks.Core.Services.Payroll.India.Rates;
+
+namespace ArgoBooks.Core.Services.Payroll.India;
+
+/// <summary>Puts an Indian pay run together on the edition covering its pay date, and records or voids it like the Canadian one.</summary>
+public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, IndiaPayrollRateService? rates = null, IErrorLogger? errorLogger = null)
+{
+    private readonly IIndiaPayrollCalculator _calculator = calculator ?? new IndiaPayrollEngine();
+    private readonly PayrollService _canadian = new();
+
+    private IndiaPayrollRateService Rates => rates ?? IndiaPayrollRateService.Shared;
+
+    /// <summary>A draft on the edition covering the pay date, or null when none does, since another tax year's figures would look right and be wrong.</summary>
+    public PayRun? CreateDraft(CompanyData data, DateTime payDate, DateTime periodStart, DateTime periodEnd,
+        IEnumerable<string>? employeeIds = null)
+    {
+        IndiaPayrollRateTable? table = Rates.GetForDate(payDate);
+        if (table == null)
+            return null;
+
+        HashSet<string>? only = employeeIds == null ? null : [.. employeeIds];
+
+        var run = new PayRun
+        {
+            Id = new IdGenerator(data).NextPayRunId(),
+            PayDate = payDate,
+            PeriodStart = periodStart,
+            PeriodEnd = periodEnd,
+            RateEditionId = table.EditionId,
+            Status = PayRunStatus.Draft,
+        };
+
+        foreach (var employee in data.Employees.Where(e => !e.IsArchived && (only == null || only.Contains(e.Id))))
+        {
+            run.Lines.Add(new PayRunLine
+            {
+                EmployeeId = employee.Id,
+                EmployeeName = employee.Name,
+                Province = employee.Province,
+                PayPeriodsPerYear = employee.PayFrequency.PeriodsPerYear(),
+                BasePay = employee.GrossPerPeriod(),
+                India = new IndiaPayLine(),
+            });
+        }
+
+        Recalculate(data, run);
+        MileagePayback.FillPayRun(data, run);
+        return run;
+    }
+
+    /// <summary>Works every line out again from its inputs. Only a draft changes.</summary>
+    public void Recalculate(CompanyData data, PayRun run)
+    {
+        if (run.Status != PayRunStatus.Draft)
+            return;
+
+        IndiaPayrollRateTable table = Rates.GetForDate(run.PayDate)
+                                      ?? throw new IndiaPayrollNotSupportedException(
+                                          $"The Indian payroll tables don't cover a pay date of {run.PayDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}.");
+        try
+        {
+            Recalculate(data, run, table);
+        }
+        catch (Exception ex) when (ex is not IndiaPayrollNotSupportedException)
+        {
+            // A downloaded or cached edition the engine trips over gives way to the copy built into the app, once that copy is shown to work.
+            if (Rates.GetEmbedded(table.EditionId) is not { } embedded || ReferenceEquals(embedded, table))
+                throw;
+
+            try
+            {
+                Recalculate(data, run, embedded);
+            }
+            catch
+            {
+                // The screen shows the built-in copy's error, so the downloaded copy's, which stays in use, is logged before it is lost.
+                errorLogger?.LogError(ex, ErrorCategory.Validation, "Payroll.IndiaEditionFailedOnBothCopies");
+                throw;
+            }
+
+            Rates.FallBackToEmbedded(table);
+        }
+    }
+
+    private void Recalculate(CompanyData data, PayRun run, IndiaPayrollRateTable table)
+    {
+        foreach (var line in run.Lines)
+        {
+            var employee = data.Employees.FirstOrDefault(e => e.Id == line.EmployeeId);
+            if (employee == null)
+                continue;
+
+            var india = line.India ??= new IndiaPayLine();
+            IndiaPayResult result;
+            try
+            {
+                result = _calculator.Calculate(new IndiaPayInput(employee, line, run.PayDate, run.PeriodStart, run.PeriodEnd, table,
+                    EarlierThisTaxYear(data, employee.Id, run)));
+            }
+            catch (IndiaPayrollNotSupportedException ex)
+            {
+                // Named so the window can say whose pay it can't work out.
+                throw new IndiaPayrollNotSupportedException($"{employee.Name} ({ex.Message.TrimEnd('.')})");
+            }
+
+            line.GrossPay = result.GrossPay;
+            line.NetPay = result.NetPay;
+            india.Statutory = [.. result.Statutory];
+        }
+    }
+
+    /// <summary>The employee's lines from the other recorded runs paid in the same tax year on or before this run's pay date.</summary>
+    public static List<PayRunLine> EarlierThisTaxYear(CompanyData data, string employeeId, PayRun run)
+    {
+        DateTime from = IndiaTaxYear.Start(run.PayDate);
+        return data.PayRuns
+            .Where(r => r.Id != run.Id && r.Status != PayRunStatus.Draft
+                        && r.PayDate.Date >= from && r.PayDate.Date <= run.PayDate.Date)
+            .OrderBy(r => r.PayDate)
+            .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employeeId))
+            .ToList();
+    }
+
+    public List<Expense> ApproveAndRecord(CompanyData data, PayRun run) => _canadian.ApproveAndRecord(data, run);
+
+    public PayRun? Void(CompanyData data, PayRun run)
+    {
+        var reversal = _canadian.Void(data, run);
+        if (reversal == null)
+            return null;
+
+        // The reversal copies the lines in order, so each one takes the negated Indian part of its original.
+        for (var i = 0; i < run.Lines.Count; i++)
+        {
+            if (run.Lines[i].India is { } india)
+                reversal.Lines[i].India = Negate(india);
+        }
+
+        return reversal;
+    }
+
+    private static IndiaPayLine Negate(IndiaPayLine india) => new()
+    {
+        Statutory = india.Statutory.Select(s => new IndiaStatutoryLine
+        {
+            Code = s.Code,
+            Name = s.Name,
+            AgencyId = s.AgencyId,
+            AgencyName = s.AgencyName,
+            Employee = -s.Employee,
+            Employer = -s.Employer,
+            Wages = -s.Wages,
+        }).ToList(),
+    };
+}

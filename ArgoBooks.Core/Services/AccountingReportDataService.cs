@@ -3106,6 +3106,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     /// <summary>What each employee was paid and had withheld, from the same pay runs as the Payroll Remittance, so a voided run and its reversal cancel out.</summary>
     private AccountingTableData GetPayrollSummaryData()
     {
+        if (IsIndiaPayroll())
+            return GetIndiaPayrollSummaryData();
         if (IsUsPayroll())
             return GetUsPayrollSummaryData();
 
@@ -3316,6 +3318,149 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 Employer: g.Sum(p => p.Employer)))
             .Where(p => p.Withheld != 0m || p.Employer != 0m);
         agencies.AddRange(plans);
+
+        foreach (var a in agencies)
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = a.Name,
+                Values = [FormatCurrency(a.Withheld), FormatCurrency(a.Employer), FormatCurrency(a.Withheld + a.Employer)]
+            });
+        }
+
+        if (agencies.Count == 0)
+            data.Rows.Add(new AccountingRow { Label = "No payroll in this period", Values = ["", "", ""] });
+
+        var withheld = agencies.Sum(a => a.Withheld);
+        var employerTotal = agencies.Sum(a => a.Employer);
+        data.Rows.Add(new AccountingRow { RowType = AccountingRowType.SeparatorLine, Values = ["", "", ""] });
+        data.Rows.Add(new AccountingRow
+        {
+            Label = "Total to remit",
+            Values = [FormatCurrency(withheld), FormatCurrency(employerTotal), FormatCurrency(withheld + employerTotal)],
+            RowType = AccountingRowType.GrandTotalRow
+        });
+        data.Rows.Add(new AccountingRow { RowType = AccountingRowType.BlankRow, Values = ["", "", ""] });
+        data.Rows.Add(new AccountingRow { Label = $"Pay runs included: {runs.Count}", Values = ["", "", ""], RowType = AccountingRowType.DataRow });
+        return data;
+    }
+
+    /// <summary>A company is on Indian payroll when its country is India or any pay run line carries Indian figures.</summary>
+    private bool IsIndiaPayroll() =>
+        Payroll.CraFormat.IsIndia(companyData?.Settings.Company.Country)
+        || (companyData?.PayRuns ?? []).Any(r => r.Lines.Any(l => l.India != null));
+
+    private static decimal IndiaAmount(Models.Payroll.PayRunLine line, Func<string, bool> code, bool employer = false) =>
+        line.India?.Statutory.Where(s => code(s.Code)).Sum(s => employer ? s.Employer : s.Employee) ?? 0m;
+
+    private static bool IsIndiaPf(string code) =>
+        code is Payroll.India.IndiaStatutoryCodes.ProvidentFund or Payroll.India.IndiaStatutoryCodes.Pension
+            or Payroll.India.IndiaStatutoryCodes.Edli or Payroll.India.IndiaStatutoryCodes.PfAdmin;
+
+    private static bool IsIndiaPt(string code) => code.StartsWith(Payroll.India.IndiaStatutoryCodes.ProfessionalTaxPrefix, StringComparison.Ordinal);
+
+    private static bool IsIndiaLwf(string code) => code.StartsWith(Payroll.India.IndiaStatutoryCodes.LabourWelfareFundPrefix, StringComparison.Ordinal);
+
+    /// <summary>What each employee was paid and had taken off for PF, ESI, Professional Tax, the welfare fund and TDS, with the employer's shares below.</summary>
+    private AccountingTableData GetIndiaPayrollSummaryData()
+    {
+        var data = new AccountingTableData
+        {
+            Title = "Payroll Summary",
+            Subtitle = GetCurrencySubtitle(),
+            ColumnHeaders = ["Employee", "Gross", "PF", "ESI", "Professional Tax", "Labour Welfare Fund", "Income tax (TDS)", "Net"],
+            ColumnWidthRatios = [0.22, 0.12, 0.1, 0.1, 0.12, 0.12, 0.11, 0.11]
+        };
+
+        var runs = (companyData?.PayRuns ?? [])
+            .Where(r => r.Status != Models.Payroll.PayRunStatus.Draft && IsInDateRange(r.PayDate))
+            .OrderBy(r => r.PayDate)
+            .ToList();
+
+        var employees = runs
+            .SelectMany(r => r.Lines)
+            .GroupBy(l => l.EmployeeId)
+            .Select(g => (
+                Name: companyData!.Employees.FirstOrDefault(e => e.Id == g.Key)?.Name ?? g.Last().EmployeeName,
+                Gross: g.Sum(l => l.GrossPay),
+                Pf: g.Sum(l => IndiaAmount(l, IsIndiaPf)),
+                Esi: g.Sum(l => IndiaAmount(l, c => c == Payroll.India.IndiaStatutoryCodes.Esi)),
+                Pt: g.Sum(l => IndiaAmount(l, IsIndiaPt)),
+                Lwf: g.Sum(l => IndiaAmount(l, IsIndiaLwf)),
+                Tds: g.Sum(l => IndiaAmount(l, c => c == Payroll.India.IndiaStatutoryCodes.Tds)),
+                Net: g.Sum(l => l.NetPay),
+                PfEmployer: g.Sum(l => IndiaAmount(l, IsIndiaPf, employer: true)),
+                EsiEmployer: g.Sum(l => IndiaAmount(l, c => c == Payroll.India.IndiaStatutoryCodes.Esi, employer: true)),
+                LwfEmployer: g.Sum(l => IndiaAmount(l, IsIndiaLwf, employer: true)),
+                Employer: g.Sum(l => l.India?.EmployerShare ?? 0m)))
+            .OrderBy(e => e.Name)
+            .ToList();
+
+        string[] Cells(decimal gross, decimal pf, decimal esi, decimal pt, decimal lwf, decimal tds, decimal net) =>
+            [FormatCurrency(gross), FormatCurrency(pf), FormatCurrency(esi), FormatCurrency(pt), FormatCurrency(lwf), FormatCurrency(tds), FormatCurrency(net)];
+
+        foreach (var e in employees)
+            data.Rows.Add(new AccountingRow { Label = e.Name, Values = [.. Cells(e.Gross, e.Pf, e.Esi, e.Pt, e.Lwf, e.Tds, e.Net)] });
+
+        var blank = new string[7].Select(_ => "").ToList();
+        if (employees.Count == 0)
+            data.Rows.Add(new AccountingRow { Label = "No payroll in this period", Values = [.. blank] });
+
+        var gross = employees.Sum(e => e.Gross);
+        var employer = employees.Sum(e => e.Employer);
+
+        data.Rows.Add(new AccountingRow { RowType = AccountingRowType.SeparatorLine, Values = [.. blank] });
+        data.Rows.Add(new AccountingRow
+        {
+            Label = "Total",
+            Values = [.. Cells(gross, employees.Sum(e => e.Pf), employees.Sum(e => e.Esi), employees.Sum(e => e.Pt),
+                employees.Sum(e => e.Lwf), employees.Sum(e => e.Tds), employees.Sum(e => e.Net))],
+            RowType = AccountingRowType.TotalRow
+        });
+        data.Rows.Add(new AccountingRow
+        {
+            Label = "Employer contributions",
+            Values = ["", FormatCurrency(employees.Sum(e => e.PfEmployer)), FormatCurrency(employees.Sum(e => e.EsiEmployer)), "",
+                FormatCurrency(employees.Sum(e => e.LwfEmployer)), "", ""]
+        });
+        data.Rows.Add(new AccountingRow
+        {
+            Label = "Total payroll cost",
+            Values = [FormatCurrency(gross + employer), .. blank.Skip(1)],
+            RowType = AccountingRowType.SubtotalRow
+        });
+
+        data.Footnote = runs.Count == 1 ? "From 1 pay run." : $"From {runs.Count} pay runs.";
+        return data;
+    }
+
+    /// <summary>What each Indian body is owed, one row each, from the same pay runs as the summary.</summary>
+    private AccountingTableData GetIndiaPayrollRemittanceData()
+    {
+        var data = new AccountingTableData
+        {
+            Title = "Payroll Remittance",
+            Subtitle = GetCurrencySubtitle(),
+            ColumnHeaders = ["Agency", "Withheld", "Employer", "Total"],
+            ColumnWidthRatios = [0.46, 0.18, 0.18, 0.18]
+        };
+
+        var runs = (companyData?.PayRuns ?? [])
+            .Where(r => r.Status != Models.Payroll.PayRunStatus.Draft && IsInDateRange(r.PayDate))
+            .ToList();
+
+        var agencies = runs
+            .SelectMany(r => r.Lines)
+            .Where(l => l.India != null)
+            .SelectMany(l => l.India!.Statutory)
+            .GroupBy(s => s.AgencyId)
+            .Select(g => (
+                Name: g.First().AgencyName,
+                Withheld: g.Sum(s => s.Employee),
+                Employer: g.Sum(s => s.Employer)))
+            .Where(a => a.Withheld != 0m || a.Employer != 0m)
+            .OrderBy(a => a.Name, StringComparer.Ordinal)
+            .ToList();
 
         foreach (var a in agencies)
         {
@@ -3895,6 +4040,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     /// </summary>
     private AccountingTableData GetPayrollRemittanceData()
     {
+        if (IsIndiaPayroll())
+            return GetIndiaPayrollRemittanceData();
         if (IsUsPayroll())
             return GetUsPayrollRemittanceData();
 
