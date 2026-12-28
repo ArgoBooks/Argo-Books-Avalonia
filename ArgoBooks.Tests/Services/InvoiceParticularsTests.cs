@@ -145,6 +145,25 @@ public class InvoiceParticularsTests
         Assert.Contains(">Simplified Tax Invoice<", html);
     }
 
+    [Theory]
+    [InlineData("regular", "IN:cgst-sgst-18", "IN:cgst-sgst-18", "TAX INVOICE")]
+    [InlineData("regular", "IN:books-exempt", "IN:exempt", "BILL OF SUPPLY")]
+    [InlineData("regular", "IN:cgst-sgst-18", "IN:books-exempt", "TAX INVOICE")]
+    [InlineData("regular", "IN:export", "IN:export", "TAX INVOICE")]
+    [InlineData("composition", "IN:composition", "IN:composition", "BILL OF SUPPLY")]
+    [InlineData("composition", "IN:cgst-sgst-18", "", "BILL OF SUPPLY")]
+    public void AnIndianSeller_GetsTaxInvoiceOrBillOfSupply(string method, string first, string second, string expected)
+    {
+        var rules = SalesTaxTestRules.Service("IN");
+        var data = Company("India", "in-gst");
+        data.Settings.Company.SalesTaxRegistrations[0].FilingMethodId = method;
+        AddCustomer(data, "27BKLPS3344E1Z8", "Sai Kirana Stores", "India");
+
+        var html = Renderer(rules).RenderInvoice(Invoice(Line(first, 100m), Line(second, 50m)), InvoiceTemplateFactory.CreateProfessionalTemplate(), data);
+
+        Assert.Contains($">{expected}<", html);
+    }
+
     [Fact]
     public void AQuote_KeepsTheQuoteHeading()
     {
@@ -879,6 +898,7 @@ public class InvoiceParticularsTests
     [InlineData("SG", "Tax Invoice")]
     [InlineData("AE", "Tax Invoice")]
     [InlineData("BW", "Tax Invoice")]
+    [InlineData("IN", "Tax Invoice")]
     [InlineData("TH", "ใบกำกับภาษี / Tax Invoice")]
     [InlineData("SA", "فاتورة ضريبية / Tax Invoice")]
     public void RegisteredSellers_TakeTheLawsTitle(string cc, string title)

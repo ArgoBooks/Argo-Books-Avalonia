@@ -108,6 +108,29 @@ public class TaxAgencyRule
     [JsonPropertyName("homeCurrencyTax")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public HomeCurrencyTaxRule? HomeCurrencyTax { get; set; }
+
+    /// <summary>Headings the law gives other documents, by kind, such as billOfSupply or creditNote; a sales code's documentKind picks one for an invoice.</summary>
+    [JsonPropertyName("documentTitles")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? DocumentTitles { get; set; }
+
+    /// <summary>Every return, payment and statement the agency asks for with its own due date, such as India's GSTR-1, GSTR-3B and PMT-06; null when the due rules above cover them.</summary>
+    [JsonPropertyName("returns")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ReturnRule>? Returns { get; set; }
+
+    /// <summary>The most turnover a business may have to file at some frequencies.</summary>
+    [JsonPropertyName("frequencyLimits")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<FrequencyLimitRule>? FrequencyLimits { get; set; }
+
+    /// <summary>The undertaking a business makes each year to export without paying tax, or null when the agency has none.</summary>
+    [JsonPropertyName("exportUndertaking")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ExportUndertakingRule? ExportUndertaking { get; set; }
+
+    /// <summary>The heading for a kind of document, or null when the law names none.</summary>
+    public string? DocumentTitle(string kind) => DocumentTitles?.GetValueOrDefault(kind);
 }
 
 /// <summary>Which day's exchange rate converts an invoice's tax into the agency's currency.</summary>

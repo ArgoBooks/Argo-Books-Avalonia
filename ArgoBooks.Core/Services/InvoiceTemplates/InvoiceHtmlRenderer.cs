@@ -464,7 +464,9 @@ public partial class InvoiceHtmlRenderer(
             ? null
             : InvoiceParticulars.CustomerNumberLine(data, customer, _rules) ?? $"{NumberWord(InvoiceParticulars.CustomerCountry(data, customer))}: {customer.TaxNumber.Trim()}";
 
-        var title = labels.HeaderText == null ? InvoiceParticulars.Title(template.HeaderText, data, customer, _rules) : null;
+        var title = labels.HeaderText == null
+            ? InvoiceParticulars.Title(template.HeaderText, data, customer, _rules, invoice.LineItems.Select(l => l.TaxCodeId))
+            : null;
 
         var supplied = invoice.SupplyDate ?? invoice.IssueDate;
         var showSupply = labels.ShowsSupplyDate && (editable || supplied.Date != invoice.IssueDate.Date);

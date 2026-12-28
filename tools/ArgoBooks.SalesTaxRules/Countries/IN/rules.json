@@ -1,10 +1,10 @@
 {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "country": "IN",
   "name": "India",
-  "revision": 3,
+  "revision": 4,
   "currency": "INR",
-  "checkedOn": "2026-12-25",
+  "checkedOn": "2026-12-28",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -36,7 +36,72 @@
           "monthlyPayments": { "day": 25, "lastMonthWithReturn": true, "filingMethods": ["regular"] }
         }
       ],
-      "filingMethods": ["regular", "composition"]
+      "filingMethods": ["regular", "composition"],
+      "numberPattern": "^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$",
+      "invoiceTitle": "Tax Invoice",
+      "documentTitles": {
+        "billOfSupply": "Bill of Supply",
+        "creditNote": "Credit Note",
+        "debitNote": "Debit Note",
+        "selfInvoice": "Tax Invoice (Self-invoice, reverse charge)",
+        "paymentVoucher": "Payment Voucher"
+      },
+      "frequencyLimits": [ { "frequency": "Quarterly", "turnoverUpTo": 50000000 } ],
+      "exportUndertaking": { "name": "Letter of Undertaking (LUT)", "form": "GST RFD-11", "codeId": "export", "numberFormat": "LUT ARN: {number}" },
+      "returns": [
+        { "id": "gstr-1", "name": "GSTR-1", "filingMethods": ["regular"], "frequencies": ["Monthly"], "due": { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 11 }, "checked": true },
+        { "id": "gstr-1", "name": "GSTR-1", "filingMethods": ["regular"], "frequencies": ["Quarterly"], "due": { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 13 }, "checked": true },
+        {
+          "id": "iff",
+          "name": "IFF",
+          "filingMethods": ["regular"],
+          "frequencies": ["Quarterly"],
+          "due": { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 13 },
+          "monthsOfPeriod": [1, 2],
+          "optional": true,
+          "valueLimit": 5000000,
+          "checked": true
+        },
+        { "id": "gstr-2b", "name": "GSTR-2B", "kind": "statement", "filingMethods": ["regular"], "frequencies": ["Monthly"], "due": { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 14 }, "checked": true },
+        { "id": "gstr-2b", "name": "GSTR-2B", "kind": "statement", "filingMethods": ["regular"], "frequencies": ["Quarterly"], "due": { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 14 }, "checked": true },
+        { "id": "gstr-3b", "name": "GSTR-3B", "filingMethods": ["regular"], "frequencies": ["Monthly"], "due": { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 }, "checked": true },
+        {
+          "id": "gstr-3b",
+          "name": "GSTR-3B",
+          "filingMethods": ["regular"],
+          "frequencies": ["Quarterly"],
+          "due": {
+            "frequency": "Quarterly",
+            "rule": "dayOfMonth",
+            "months": 1,
+            "day": 22,
+            "exceptions": [
+                { "periodEndMonth": 3, "months": 1, "day": 24, "regions": ["HP", "PB", "UK", "HR", "RJ", "UP", "BR", "SK", "AR", "NL", "MN", "MZ", "TR", "ML", "AS", "WB", "JH", "OD", "JK", "LA", "CH", "DL"] },
+                { "periodEndMonth": 6, "months": 1, "day": 24, "regions": ["HP", "PB", "UK", "HR", "RJ", "UP", "BR", "SK", "AR", "NL", "MN", "MZ", "TR", "ML", "AS", "WB", "JH", "OD", "JK", "LA", "CH", "DL"] },
+                { "periodEndMonth": 9, "months": 1, "day": 24, "regions": ["HP", "PB", "UK", "HR", "RJ", "UP", "BR", "SK", "AR", "NL", "MN", "MZ", "TR", "ML", "AS", "WB", "JH", "OD", "JK", "LA", "CH", "DL"] },
+                { "periodEndMonth": 12, "months": 1, "day": 24, "regions": ["HP", "PB", "UK", "HR", "RJ", "UP", "BR", "SK", "AR", "NL", "MN", "MZ", "TR", "ML", "AS", "WB", "JH", "OD", "JK", "LA", "CH", "DL"] }
+            ]
+          },
+          "checked": true
+        },
+        {
+          "id": "pmt-06",
+          "name": "PMT-06",
+          "kind": "payment",
+          "filingMethods": ["regular"],
+          "frequencies": ["Quarterly"],
+          "due": { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 25 },
+          "monthsOfPeriod": [1, 2],
+          "fixedSumPercent": 35,
+          "fixedSumPercentAfterMonthly": 100,
+          "checked": true
+        },
+        { "id": "cmp-08", "name": "CMP-08", "filingMethods": ["composition"], "due": { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 18 }, "checked": true },
+        { "id": "gstr-4", "name": "GSTR-4", "filingMethods": ["composition"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 1 }, "from": "2020-03-31", "to": "2024-03-31", "checked": true },
+        { "id": "gstr-4", "name": "GSTR-4", "filingMethods": ["composition"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 3 }, "from": "2025-03-31", "checked": true },
+        { "id": "gstr-9", "name": "GSTR-9", "filingMethods": ["regular"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 9 }, "turnoverAbove": 20000000, "checked": false },
+        { "id": "gstr-9c", "name": "GSTR-9C", "filingMethods": ["regular"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 9 }, "turnoverAbove": 50000000, "checked": true }
+      ]
     }
   ],
   "parts": [
@@ -118,13 +183,13 @@
       "parts": [{"partId": "in-cgst-hotel"}, {"partId": "in-sgst-hotel"}],
       "productKind": "accommodation"
     },
-    { "id": "books-exempt", "name": "Exempt printed books", "treatment": "Exempt", "productKind": "books" },
-    { "id": "newspapers-exempt", "name": "Exempt newspapers and periodicals", "treatment": "Exempt", "productKind": "newspapers" },
-    { "id": "education-exempt", "name": "Exempt education by an educational institution", "treatment": "Exempt", "productKind": "education" },
-    { "id": "healthcare-exempt", "name": "Exempt health care", "treatment": "Exempt", "productKind": "healthcare" },
-    { "id": "rent-exempt", "name": "Exempt residential rent (not to a registered business)", "treatment": "Exempt", "productKind": "residentialRent" },
-    { "id": "alcohol", "name": "Outside GST (alcoholic liquor)", "treatment": "OutOfScope", "productKind": "alcohol" },
-    { "id": "exempt", "name": "Exempt", "treatment": "Exempt" },
+    { "id": "books-exempt", "name": "Exempt printed books", "treatment": "Exempt", "productKind": "books", "documentKind": "billOfSupply" },
+    { "id": "newspapers-exempt", "name": "Exempt newspapers and periodicals", "treatment": "Exempt", "productKind": "newspapers", "documentKind": "billOfSupply" },
+    { "id": "education-exempt", "name": "Exempt education by an educational institution", "treatment": "Exempt", "productKind": "education", "documentKind": "billOfSupply" },
+    { "id": "healthcare-exempt", "name": "Exempt health care", "treatment": "Exempt", "productKind": "healthcare", "documentKind": "billOfSupply" },
+    { "id": "rent-exempt", "name": "Exempt residential rent (not to a registered business)", "treatment": "Exempt", "productKind": "residentialRent", "documentKind": "billOfSupply" },
+    { "id": "alcohol", "name": "Outside GST (alcoholic liquor)", "treatment": "OutOfScope", "productKind": "alcohol", "documentKind": "billOfSupply" },
+    { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "documentKind": "billOfSupply" },
     { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "SUPPLY MEANT FOR EXPORT/SUPPLY TO SEZ UNIT OR SEZ DEVELOPER FOR AUTHORISED OPERATIONS UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX" },
     {
       "id": "composition",
@@ -132,7 +197,8 @@
       "treatment": "Standard",
       "parts": [{"partId": "in-composition"}],
       "forPurchases": false,
-      "invoiceNote": "composition taxable person, not eligible to collect tax on supplies"
+      "invoiceNote": "composition taxable person, not eligible to collect tax on supplies",
+      "documentKind": "billOfSupply"
     },
     { "id": "reverse-charge-sale", "name": "Tax paid by the buyer (reverse charge)", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "Tax is payable on reverse charge basis" },
     {
@@ -227,6 +293,11 @@
         { "option": "restaurant", "name": "Restaurant", "partId": "in-composition", "from": "2020-04-01", "percent": 5 },
         { "option": "trader", "name": "Trader and other suppliers of goods", "partId": "in-composition", "from": "2020-04-01", "percent": 1 },
         { "option": "services", "name": "Services under section 10(2A)", "partId": "in-composition", "from": "2020-04-01", "percent": 6 }
+      ],
+      "turnoverLimits": [
+        { "amount": 5000000, "options": ["services"] },
+        { "amount": 7500000, "regions": ["AR", "MN", "ML", "MZ", "NL", "SK", "TR", "UK"] },
+        { "amount": 15000000 }
       ]
     }
   ],
@@ -239,7 +310,36 @@
       "text": "Register for GST once turnover in a financial year passes ₹20,00,000, or ₹40,00,000 for sellers of goods only in most States, or ₹10,00,000 in the special category States."
     }
   ],
+  "ewayBill": {
+    "limit": 50000,
+    "kmPerDay": 200,
+    "overDimensionalKmPerDay": 20,
+    "vehicleOptionalKm": 50,
+    "checked": true,
+    "withinState": [
+      { "region": "MH", "limit": 100000, "checked": false, "source": "https://www.mahagst.gov.in/public/uploads/mvatservices/1776424470_TRADE%20CIRCULAR%2014T%202018%2020.04.2018.pdf" },
+      { "region": "BR", "limit": 100000, "checked": false },
+      { "region": "DL", "limit": 100000, "checked": false },
+      { "region": "JH", "limit": 100000, "checked": false },
+      { "region": "PB", "limit": 100000, "checked": false },
+      { "region": "RJ", "limit": 100000, "checked": false },
+      { "region": "TN", "limit": 100000, "checked": false }
+    ]
+  },
   "sources": [
+    { "title": "CGST Rules 2017, rule 59: GSTR-1 and the Invoice Furnishing Facility (IFF), 1st to 13th of the next month, up to ₹50 lakh a month", "edition": "Read 2026-12-28", "url": "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter8/rule59_v1.00.html", "file": "IN/cbic-cgst-rule-59.html" },
+    { "title": "CGST Rules 2017, rule 60(8): GSTR-2B made available the day after the GSTR-1 or IFF due date", "edition": "Read 2026-12-28", "url": "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter8/rule60_v1.00.html", "file": "IN/cbic-cgst-rule-60.html" },
+    { "title": "CGST Rules 2017, rule 62: CMP-08 by the 18th after each quarter, GSTR-4 by 30 April, 30 June from financial year 2024-25", "edition": "Read 2026-12-28", "url": "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter8/rule62_v1.00.html", "file": "IN/cbic-cgst-rule-62.html" },
+    { "title": "CGST Rules 2017, rule 80: GSTR-9 and GSTR-9C by 31 December, GSTR-9C above ₹5 crore", "edition": "Read 2026-12-28", "url": "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter9/rule80_v1.00.html", "file": "IN/cbic-cgst-rule-80.html" },
+    { "title": "CGST Rules 2017, rule 96A: Letter of Undertaking in FORM GST RFD-11", "edition": "Read 2026-12-28", "url": "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter10/rule96A_v1.00.html", "file": "IN/cbic-cgst-rule-96A.html" },
+    { "title": "CGST Rules 2017, rule 138: e-way bill above ₹50,000, valid one day for each 200 km", "edition": "Read 2026-12-28", "url": "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter16/rule138_v1.00.html", "file": "IN/cbic-cgst-rule-138.html" },
+    { "title": "Notification No. 83/2020-Central Tax: GSTR-1 by the 11th, or the 13th after a quarter", "edition": "10 November 2020, in force 1 January 2021", "url": "https://www.gstcouncil.gov.in/sites/default/files/2024-04/notfctn-83-central-tax-english-2020.pdf", "file": "IN/notification-83-2020-CT.pdf" },
+    { "title": "Notification No. 84/2020-Central Tax: quarterly returns (QRMP) up to ₹5 crore", "edition": "10 November 2020", "url": "https://www.gstcouncil.gov.in/sites/default/files/2024-04/notfctn-84-central-tax-english-2020.pdf", "file": "IN/notification-84-2020-CT.pdf" },
+    { "title": "Notification No. 85/2020-Central Tax: fixed sum method, 35% of the last quarter or 100% of its last month", "edition": "10 November 2020", "url": "https://www.gstcouncil.gov.in/sites/default/files/2024-04/notfctn-85-central-tax-english-2020.pdf", "file": "IN/notification-85-2020-CT.pdf" },
+    { "title": "CBIC Circular No. 143/13/2020-GST: the QRMP scheme, IFF and PMT-06 by the 25th", "edition": "10 November 2020", "url": "https://cbic-gst.gov.in/pdf/circular-cgst-143.pdf", "file": "IN/circular-143-13-2020-GST.pdf" },
+    { "title": "Notification No. 37/2017-Central Tax: LUT furnished for a financial year", "edition": "4 October 2017", "url": "https://www.gstcouncil.gov.in/sites/default/files/2024-04/notfctn-37-central-tax-english.pdf", "file": "IN/notification-37-2017-CT.pdf" },
+    { "title": "Notification No. 15/2025-Central Tax: GSTR-9 not required up to ₹2 crore (secondary copy only, official copy not reached)", "edition": "17 September 2025", "url": "https://taxinformation.cbic.gov.in/", "file": "IN/notification-15-2025-CT.pdf" },
+    { "title": "Maharashtra GST Department: e-way bill inside the State above ₹1 lakh, Notification 15E/2018 (secondary copy only, official site not reached)", "edition": "29 June 2018, in force 1 July 2018", "url": "https://www.mahagst.gov.in/public/uploads/mvatservices/1776424470_TRADE%20CIRCULAR%2014T%202018%2020.04.2018.pdf", "file": "IN/maharashtra-eway-bill-limit.pdf" },
     {
       "title": "Notification No. 9/2025-Central Tax (Rate): CGST rates on goods",
       "edition": "17 September 2025, in force 22 September 2025",
