@@ -449,17 +449,17 @@ public partial class IndiaSampleViewModel
                 Figures = [Figures(taxable, rate, interState, "", "Expense, {0}".TranslateFormat(ShortDate(date)), true, unmatch)],
             });
 
-        Matched("Gujarat Furniture Works", "24AAGFG1180Q1ZK", "GFW/1182", new DateTime(2026, 12, 2), 1_40_000m, 18m, true);
+        Matched("Gujarat Furniture Works", "24AAGFG1180Q1Z6", "GFW/1182", new DateTime(2026, 12, 2), 1_40_000m, 18m, true);
         Matched("Mahalaxmi Timber Mart", "27ABMPM5521C1ZT", "MTM/26-27/0611", new DateTime(2026, 12, 4), 98_000m, 18m, false);
-        Matched("Shree Sai Hardware", "27ACXPS9012D1ZB", "SSH/1461", new DateTime(2026, 12, 7), 14_000m, 18m, false);
-        Matched("Ahmedabad Lighting House", "24AAHFA2290R1ZD", "ALH/26-27/318", new DateTime(2026, 12, 8), 60_000m, 18m, true);
-        Matched("Solapur Cotton Mills", "27AAFCS4471M1Z3", "SCM/26-27/0187", new DateTime(2026, 12, 9), 72_000m, 5m, false);
-        Matched("Joshi & Associates", "27AAFFJ6610B1ZR", "JA/26-27/045", new DateTime(2026, 12, 10), 10_000m, 18m, false);
-        Matched("Pune Packaging Co.", "27AAEFP7743N1Z2", "PPC/26-27/233", new DateTime(2026, 12, 12), 9_500m, 18m, false);
+        Matched("Shree Sai Hardware", "27ACXPS9012D1Z6", "SSH/1461", new DateTime(2026, 12, 7), 14_000m, 18m, false);
+        Matched("Ahmedabad Lighting House", "24AAHFA2290R1Z4", "ALH/26-27/318", new DateTime(2026, 12, 8), 60_000m, 18m, true);
+        Matched("Solapur Cotton Mills", "27AAFCS4471M1ZV", "SCM/26-27/0187", new DateTime(2026, 12, 9), 72_000m, 5m, false);
+        Matched("Joshi & Associates", "27AAFFJ6610B1ZS", "JA/26-27/045", new DateTime(2026, 12, 10), 10_000m, 18m, false);
+        Matched("Pune Packaging Co.", "27AAEFP7743N1ZM", "PPC/26-27/233", new DateTime(2026, 12, 12), 9_500m, 18m, false);
         Matched("Mahalaxmi Timber Mart", "27ABMPM5521C1ZT", "MTM/26-27/0655", new DateTime(2026, 12, 16), 36_000m, 18m, false);
-        Matched("Gujarat Furniture Works", "24AAGFG1180Q1ZK", "GFW/1219", new DateTime(2026, 12, 19), 30_000m, 18m, true);
-        Matched("Solapur Cotton Mills", "27AAFCS4471M1Z3", "SCM/26-27/0203", new DateTime(2026, 12, 22), 50_400m, 5m, false);
-        Matched("Deccan Courier Services", "27AAHFD3390K1Z7", "DCS/4471", new DateTime(2026, 12, 31), 7_500m, 18m, false);
+        Matched("Gujarat Furniture Works", "24AAGFG1180Q1Z6", "GFW/1219", new DateTime(2026, 12, 19), 30_000m, 18m, true);
+        Matched("Solapur Cotton Mills", "27AAFCS4471M1ZV", "SCM/26-27/0203", new DateTime(2026, 12, 22), 50_400m, 5m, false);
+        Matched("Deccan Courier Services", "27AAHFD3390K1Z6", "DCS/4471", new DateTime(2026, 12, 31), 7_500m, 18m, false);
 
         _matchRowsByTab[1].Add(new GstMatchRow
         {
@@ -475,18 +475,18 @@ public partial class IndiaSampleViewModel
         var notInBooks = "Not in your books".Translate();
         _matchRowsByTab[2].Add(new GstMatchRow
         {
-            Supplier = "Shree Sai Hardware", Gstin = "27ACXPS9012D1ZB", Document = "SSH/1502", Date = ShortDate(new DateTime(2026, 12, 24)),
+            Supplier = "Shree Sai Hardware", Gstin = "27ACXPS9012D1Z6", Document = "SSH/1502", Date = ShortDate(new DateTime(2026, 12, 24)),
             Figures = [Figures(9_000m, 18m, false, "", notInBooks, false, missingActions)],
         });
         _matchRowsByTab[2].Add(new GstMatchRow
         {
-            Supplier = "Pune Packaging Co.", Gstin = "27AAEFP7743N1Z2", Document = "PPC/26-27/251", Date = ShortDate(new DateTime(2026, 12, 29)),
+            Supplier = "Pune Packaging Co.", Gstin = "27AAEFP7743N1ZM", Document = "PPC/26-27/251", Date = ShortDate(new DateTime(2026, 12, 29)),
             Figures = [Figures(5_000m, 18m, false, "", notInBooks, false, missingActions)],
         });
 
         _matchRowsByTab[3].Add(new GstMatchRow
         {
-            Supplier = "Shree Sai Hardware", Gstin = "27ACXPS9012D1ZB", Document = "SSH/1488", Date = ShortDate(new DateTime(2026, 12, 18)),
+            Supplier = "Shree Sai Hardware", Gstin = "27ACXPS9012D1Z6", Document = "SSH/1488", Date = ShortDate(new DateTime(2026, 12, 18)),
             Figures = [Figures(25_000m, 18m, false, "", "Expense, {0}".TranslateFormat(ShortDate(new DateTime(2026, 12, 18))), true, ["Ask supplier".Translate(), "Wait".Translate()])],
         });
     }
@@ -601,15 +601,15 @@ public partial class IndiaSampleViewModel
         {
             ["4A"] =
             [
-                Invoice("INV/26-27/0399", "Kothari Developers LLP", "27AAKFK3302L1Z9", new DateTime(2026, 12, 1), 68_000m, "27"),
-                Invoice("INV/26-27/0405", "Café Mocha Hospitality LLP", "27AAJFC8821P1ZX", new DateTime(2026, 12, 5), 47_600m, "27"),
-                Invoice("INV/26-27/0412", "Kothari Developers LLP", "27AAKFK3302L1Z9", new DateTime(2026, 12, 9), 60_000m, "27"),
-                Invoice("INV/26-27/0416", "Goa Coastal Resorts Pvt Ltd", "30AACCG4410H1ZQ", new DateTime(2026, 12, 11), 80_000m, "30"),
-                Invoice("INV/26-27/0425", "Kothari Developers LLP", "27AAKFK3302L1Z9", new DateTime(2026, 12, 15), 46_000m, "27"),
-                Invoice(SampleInvoice, "Café Mocha Hospitality LLP", "27AAJFC8821P1ZX", SampleInvoiceDate, 36_000m, "27"),
-                Invoice("INV/26-27/0444", "Kothari Developers LLP", "27AAKFK3302L1Z9", new DateTime(2026, 12, 23), 80_400m, "27"),
-                Invoice("INV/26-27/0449", "Goa Coastal Resorts Pvt Ltd", "30AACCG4410H1ZQ", new DateTime(2026, 12, 26), 30_000m, "30"),
-                Invoice("INV/26-27/0457", "Kothari Developers LLP", "27AAKFK3302L1Z9", new DateTime(2026, 12, 29), 38_000m, "27"),
+                Invoice("INV/26-27/0399", "Kothari Developers LLP", "27AAKFK3302L1ZA", new DateTime(2026, 12, 1), 68_000m, "27"),
+                Invoice("INV/26-27/0405", "Café Mocha Hospitality LLP", "27AAJFC8821P1ZT", new DateTime(2026, 12, 5), 47_600m, "27"),
+                Invoice("INV/26-27/0412", "Kothari Developers LLP", "27AAKFK3302L1ZA", new DateTime(2026, 12, 9), 60_000m, "27"),
+                Invoice("INV/26-27/0416", "Goa Coastal Resorts Pvt Ltd", "30AACCG4410H1ZB", new DateTime(2026, 12, 11), 80_000m, "30"),
+                Invoice("INV/26-27/0425", "Kothari Developers LLP", "27AAKFK3302L1ZA", new DateTime(2026, 12, 15), 46_000m, "27"),
+                Invoice(SampleInvoice, "Café Mocha Hospitality LLP", "27AAJFC8821P1ZT", SampleInvoiceDate, 36_000m, "27"),
+                Invoice("INV/26-27/0444", "Kothari Developers LLP", "27AAKFK3302L1ZA", new DateTime(2026, 12, 23), 80_400m, "27"),
+                Invoice("INV/26-27/0449", "Goa Coastal Resorts Pvt Ltd", "30AACCG4410H1ZB", new DateTime(2026, 12, 26), 30_000m, "30"),
+                Invoice("INV/26-27/0457", "Kothari Developers LLP", "27AAKFK3302L1ZA", new DateTime(2026, 12, 29), 38_000m, "27"),
             ],
             ["5"] =
             [
@@ -625,7 +625,7 @@ public partial class IndiaSampleViewModel
             ["9B"] =
             [
                 new GstFormSource($"{CreditNote} · {ShortDate(new DateTime(2026, 12, 18))} · Kothari Developers LLP",
-                    "27AAKFK3302L1Z9 · against {0} · {1} · 18%".TranslateFormat(CreditedInvoice, StateLabel("27")),
+                    "27AAKFK3302L1ZA · against {0} · {1} · 18%".TranslateFormat(CreditedInvoice, StateLabel("27")),
                     "", Amount(-18_000m), "", Amount(-1_620m), Amount(-1_620m)),
             ],
         };
@@ -702,7 +702,7 @@ public partial class IndiaSampleViewModel
     public IReadOnlyList<GstStep> Gstr1ChangesSteps { get; } =
     [
         new("1", "On gst.gov.in, open Returns Dashboard, choose 2026-27 and December, and under GSTR-1A choose Prepare Online.".Translate()),
-        new("2", "In 4A, add {0} for {1} as shown.".TranslateFormat("INV/26-27/0430", "27AAQCS5512K1Z3")),
+        new("2", "In 4A, add {0} for {1} as shown.".TranslateFormat("INV/26-27/0430", "27AAQCS5512K1ZW")),
         new("3", "In 7, take {0} taxable, {1} CGST and {2} SGST off Maharashtra 18%.".TranslateFormat(Rupees(16_000m), Rupees(1_440m), Rupees(1_440m))),
         new("4", "File GSTR-1A, then file GSTR-3B.".Translate()),
     ];
@@ -723,7 +723,7 @@ public partial class IndiaSampleViewModel
                 "Sharma Interiors Pvt Ltd",
                 "7 → 4A",
                 string.Join("\n", "Consumer sale".Translate(), "Maharashtra 18%", "Taxable {0}".TranslateFormat(Amount(16_000m))),
-                string.Join("\n", "27AAQCS5512K1Z3", "Taxable {0}".TranslateFormat(Amount(16_000m)), $"CGST {Amount(1_440m)}", $"SGST {Amount(1_440m)}")),
+                string.Join("\n", "27AAQCS5512K1ZW", "Taxable {0}".TranslateFormat(Amount(16_000m)), $"CGST {Amount(1_440m)}", $"SGST {Amount(1_440m)}")),
         ];
     }
 
@@ -903,7 +903,7 @@ public partial class IndiaSampleViewModel
 
     public static string CompositionShop { get; } = "Sai Kirana Stores";
 
-    public static string CompositionGstin { get; } = "27BKLPS3344E1Z8";
+    public static string CompositionGstin { get; } = "27BKLPS3344E1ZZ";
 
     public static decimal CompositionQuarterTax { get; } = 18_600m;
 
@@ -970,9 +970,9 @@ public partial class IndiaSampleViewModel
             H1 = value, H2 = cgst, H3 = sgst,
             Lines =
             [
-                new GstFormLine { Number = "4A", Label = "Nashik Wholesale Grocers", Detail = "27AAKFN2210C1ZP", A1 = Amount(26_40_000m), A2 = Amount(66_000m), A3 = Amount(66_000m) },
-                new GstFormLine { Number = "4A", Label = "Godavari Oil Mills", Detail = "27AABCG7781R1Z4", A1 = Amount(10_20_000m), A2 = Amount(25_500m), A3 = Amount(25_500m) },
-                new GstFormLine { Number = "4A", Label = "Sahyadri Dairy Products", Detail = "27AAGCS5560L1Z8", A1 = Amount(7_60_000m), A2 = Amount(19_000m), A3 = Amount(19_000m) },
+                new GstFormLine { Number = "4A", Label = "Nashik Wholesale Grocers", Detail = "27AAKFN2210C1ZT", A1 = Amount(26_40_000m), A2 = Amount(66_000m), A3 = Amount(66_000m) },
+                new GstFormLine { Number = "4A", Label = "Godavari Oil Mills", Detail = "27AABCG7781R1ZQ", A1 = Amount(10_20_000m), A2 = Amount(25_500m), A3 = Amount(25_500m) },
+                new GstFormLine { Number = "4A", Label = "Sahyadri Dairy Products", Detail = "27AAGCS5560L1ZW", A1 = Amount(7_60_000m), A2 = Amount(19_000m), A3 = Amount(19_000m) },
                 new GstFormLine { Number = "4B", Label = "Reverse charge, from registered suppliers".Translate(), A1 = zero, A2 = zero, A3 = zero },
                 new GstFormLine { Number = "4C", Label = "From unregistered suppliers".Translate(), A1 = zero, A2 = zero, A3 = zero },
                 new GstFormLine { Number = "4D", Label = "Imported services".Translate(), A1 = zero, A2 = zero, A3 = zero },
