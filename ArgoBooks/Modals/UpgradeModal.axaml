@@ -143,7 +143,7 @@
                                         <!-- Price -->
                                         <StackPanel Classes="price-block">
                                             <StackPanel Orientation="Horizontal" Spacing="3">
-                                                <TextBlock Classes="price-currency" Text="$" />
+                                                <TextBlock Classes="price-currency" Text="{Binding FreeCurrencyDisplay}" />
                                                 <TextBlock Classes="price-amount" Text="0" />
                                             </StackPanel>
                                             <!-- Invisible copy of the Premium card's struck-out line, so
@@ -153,6 +153,12 @@
                                                        Opacity="0"
                                                        IsHitTestVisible="False" />
                                             <TextBlock Classes="price-billed" Text="{loc:Loc 'Free forever'}" />
+                                            <!-- Invisible copy of the paid cards' Canadian price line, for the same reason. -->
+                                            <TextBlock Classes="price-note"
+                                                       Text="{Binding PremiumApproxNote}"
+                                                       IsVisible="{Binding IsApproximatePrice}"
+                                                       Opacity="0"
+                                                       IsHitTestVisible="False" />
                                         </StackPanel>
 
                                         <!-- CTA row. The free plan is what the user is already on, so this
@@ -226,7 +232,7 @@
                                                     <TranslateTransform X="0" />
                                                 </StackPanel.RenderTransform>
                                                 <StackPanel Orientation="Horizontal" Spacing="3">
-                                                    <TextBlock Classes="price-currency price-premium" Text="$" />
+                                                    <TextBlock Classes="price-currency price-premium" Text="{Binding PaidCurrencyDisplay}" />
                                                     <TextBlock Classes="price-amount price-premium"
                                                                Text="{Binding PremiumAmountDisplay}" />
                                                     <TextBlock Classes="price-period price-premium"
@@ -244,6 +250,9 @@
                                                            IsHitTestVisible="False" />
                                             </StackPanel>
                                             <TextBlock Classes="price-billed" Text="{Binding PremiumBilledText}" />
+                                            <TextBlock Classes="price-note"
+                                                       Text="{Binding PremiumApproxNote}"
+                                                       IsVisible="{Binding IsApproximatePrice}" />
                                         </StackPanel>
 
                                         <!-- CTA -->
@@ -323,7 +332,7 @@
                                                     <TranslateTransform X="0" />
                                                 </StackPanel.RenderTransform>
                                                 <StackPanel Orientation="Horizontal" Spacing="3">
-                                                    <TextBlock Classes="price-currency price-premium" Text="$" />
+                                                    <TextBlock Classes="price-currency price-premium" Text="{Binding PaidCurrencyDisplay}" />
                                                     <TextBlock Classes="price-amount price-premium"
                                                                Text="{Binding PayrollAmountDisplay}" />
                                                     <TextBlock Classes="price-period price-premium"
@@ -339,6 +348,9 @@
                                                            IsHitTestVisible="False" />
                                             </StackPanel>
                                             <TextBlock Classes="price-billed" Text="{Binding PayrollBilledText}" />
+                                            <TextBlock Classes="price-note"
+                                                       Text="{Binding PayrollApproxNote}"
+                                                       IsVisible="{Binding IsApproximatePrice}" />
                                         </StackPanel>
 
                                         <!-- CTA -->
@@ -728,6 +740,12 @@
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+        <Style Selector="TextBlock.price-note">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="Margin" Value="0,4,0,0" />
         </Style>
 

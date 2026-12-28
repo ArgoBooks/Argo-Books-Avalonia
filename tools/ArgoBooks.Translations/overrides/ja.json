@@ -3974,5 +3974,7 @@
   "Non-profits file their own return, such as a club or society return (IR9), unless they are exempt as a registered charity. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "非営利団体は、登録慈善団体として免除されていない限り、クラブ・協会用の申告書（IR9）などの独自の申告書を提出します。Argo Books ではこれらを作成しませんが、会計士は損益計算書を利用できます。",
   "Partnerships file a Form 1 (Firms), and each partner also files their own Form 11. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "パートナーシップは Form 1 (Firms) を提出し、各パートナーも自分の Form 11 を提出します。Argo Books ではこれらを作成しませんが、会計士は損益計算書を利用できます。",
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "会社は CT1 で所得を申告しますが、Argo Books ではこの申告書を作成しません。会計士は損益計算書を利用できます。",
-  "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "慈善団体は、免除されていない限り、独自の申告書（会社であれば CT1 など）を提出します。Argo Books ではこれらを作成しませんが、会計士は損益計算書を利用できます。"
+  "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "慈善団体は、免除されていない限り、独自の申告書（会社であれば CT1 など）を提出します。Argo Books ではこれらを作成しませんが、会計士は損益計算書を利用できます。",
+  "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "月額{0}。Stripeの為替レートでお客様の通貨で請求され、売上税がかかる場合は別途加算されます",
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "年額{0}。Stripeの為替レートでお客様の通貨で請求され、売上税がかかる場合は別途加算されます"
 }
