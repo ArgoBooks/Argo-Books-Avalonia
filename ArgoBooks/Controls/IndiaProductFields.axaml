@@ -43,14 +43,7 @@
 
         <StackPanel Spacing="6">
             <TextBlock Classes="field-label" Text="{Binding ProductHsnLabel}" />
-            <controls:SearchableDropdown ItemsSource="{Binding HsnCodes}"
-                                         SelectedItem="{Binding ProductHsn}"
-                                         DisplayMemberPath="Code"
-                                         SearchMemberPath="Description"
-                                         Placeholder="{loc:Loc 'Type a code or a word, such as chair'}"
-                                         ShowAddNew="False" />
-            <TextBlock Text="{Binding ProductHsnDescription}" FontSize="13" TextWrapping="Wrap"
-                       Foreground="{DynamicResource TextPrimaryBrush}" />
+            <controls:HsnCodePicker Code="{Binding ProductHsnCode}" IsService="{Binding IsServiceItem}" />
             <TextBlock Classes="help" Text="{x:Static vm:IndiaSampleViewModel.HsnDigitsHelp}" />
         </StackPanel>
 

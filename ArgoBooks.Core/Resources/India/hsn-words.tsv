@@ -1,0 +1,187 @@
+# Argo Books' own additions to the HSN and SAC list, one code per line: the code, a tab, a short name of at most
+# 30 characters for GSTR-1's HSN summary, a tab, then everyday search words separated by commas. Subheadings share their heading's words.
+0401	Milk and cream	milk, cream, doodh
+0402	Milk powder and condensed milk	milk powder, condensed milk
+0403	Curd, yogurt and buttermilk	curd, dahi, yogurt, buttermilk, chaas, lassi
+0405	Butter and ghee	butter, ghee
+0406	Cheese and paneer	cheese, paneer
+0407	Eggs	egg
+0409	Honey	honey
+0701	Potatoes	potato, aloo
+0702	Tomatoes	tomato
+0703	Onions and garlic	onion, garlic, shallot, leek
+0713	Pulses	dal, pulses, lentil, chana, rajma, moong, toor, urad, masoor, gram
+0801	Coconuts and cashew nuts	coconut, cashew, kaju
+0803	Bananas	banana, plantain
+0804	Mangoes, dates, figs, guavas	mango, date, fig, pineapple, avocado, guava
+0901	Coffee	coffee
+0902	Tea	tea, chai
+0904	Pepper and chillies	pepper, chilli, chili, mirchi, paprika
+0909	Fennel, coriander, cumin seed	fennel, saunf, coriander, dhania, cumin, jeera, anise
+0910	Ginger, turmeric and spices	ginger, turmeric, haldi, saffron, kesar, spices, masala
+1001	Wheat	wheat, gehun
+1006	Rice	rice, chawal, basmati, paddy
+1101	Wheat flour	atta, maida, wheat flour, flour
+1106	Flour of pulses	besan, gram flour
+1507	Soya-bean oil	soya oil, soybean oil, cooking oil
+1508	Groundnut oil	groundnut oil, peanut oil, cooking oil
+1514	Mustard oil	mustard oil, rapeseed oil, cooking oil
+1701	Sugar and jaggery	sugar, jaggery, gur
+1704	Sugar confectionery	candy, toffee, chewing gum, confectionery
+1806	Chocolate	chocolate, cocoa
+1902	Pasta and noodles	pasta, noodles, macaroni, spaghetti, vermicelli, seviyan
+1905	Bread, biscuits and cakes	bread, biscuit, cake, pastry, rusk, papad, khakhra
+2001	Pickles	pickle, achar
+2007	Jams and jellies	jam, jelly, marmalade
+2009	Fruit and vegetable juices	juice, coconut water
+2101	Coffee and tea extracts	instant coffee, coffee extract, tea extract, chicory
+2103	Sauces and seasonings	sauce, ketchup, mayonnaise, seasoning
+2105	Ice cream	ice cream, kulfi
+2106	Other food preparations	namkeen, bhujia, mithai, sweetmeats
+2201	Water and ice	water, mineral water, drinking water, soda, ice
+2202	Soft drinks	soft drink, cold drink, cola, energy drink
+3923	Plastic packing articles	plastic bag, plastic box, container, lid, cap, packaging
+4407	Sawn wood	timber, wood, lumber, plank, teak, sheesham
+4410	Particle board	particle board, chipboard, osb
+4411	Fibreboard	mdf, hdf, fibreboard, fiberboard, hardboard
+4412	Plywood	plywood, veneer, blockboard
+4418	Wooden doors, windows, joinery	door, window, door frame, wooden flooring, joinery
+4421	Other articles of wood	wooden hanger, wooden article
+4819	Cartons and paper boxes	carton, corrugated box, paper bag, packaging
+5007	Silk fabrics	silk, silk fabric, saree, sari
+5208	Cotton fabrics, light	cotton fabric, cloth, saree, sari, dhoti
+5209	Cotton fabrics, heavy	cotton fabric, cloth, denim, canvas
+5407	Synthetic filament fabrics	polyester fabric, nylon fabric, synthetic fabric, saree, sari
+5701	Knotted carpets	carpet, rug, hand knotted
+5702	Woven carpets and durries	carpet, rug, durrie, dhurrie, dari, kilim
+5703	Tufted carpets	carpet, rug, tufted
+5705	Other carpets and mats	carpet, rug, mat, doormat
+6109	T-shirts and vests	t-shirt, tshirt, vest, banian
+6203	Men's suits and trousers	trousers, pants, jeans, suit, blazer, jacket, shorts
+6204	Women's suits and dresses	dress, skirt, salwar suit, suit, trousers
+6205	Men's shirts	shirt
+6206	Women's blouses and shirts	blouse, shirt, top
+6211	Track suits and swimwear	tracksuit, swimwear, garment
+6214	Shawls, scarves and dupattas	shawl, scarf, stole, dupatta, muffler, veil
+6301	Blankets	blanket, travelling rug, kambal
+6302	Bed, table and kitchen linen	linen, bedsheet, bed sheet, pillow cover, towel, tablecloth, napkin
+630231	Cotton bed linen
+630260	Cotton terry towels
+6303	Curtains and interior blinds	curtain, drape, blind, valance, parda
+630391	Cotton curtains and blinds
+630392	Synthetic curtains and blinds
+6304	Other furnishing articles	bedspread, cushion cover, wall hanging
+6305	Sacks and bags for packing	sack, gunny bag, jute bag
+7009	Glass mirrors	mirror
+8302	Metal fittings for furniture	hinge, handle, castor, bracket, door closer, furniture fitting, hardware
+9401	Seats	chair, sofa, stool, bench, couch, recliner, settee, armchair, seat, diwan, office chair
+940131	Wooden swivel seats
+940139	Other swivel seats
+940141	Wooden sofa beds
+940149	Other sofa beds
+940152	Bamboo seats
+940153	Rattan seats
+940159	Cane seats
+940161	Upholstered wooden seats
+940169	Other wooden seats
+940171	Upholstered metal seats
+940179	Other metal seats
+940180	Other seats
+940191	Wooden parts of seats
+940199	Other parts of seats
+9402	Medical furniture	hospital bed, dentist chair, barber chair, operating table
+9403	Other furniture	table, desk, cupboard, wardrobe, almirah, shelf, bookcase, bed, cabinet, dresser, sideboard, rack, furniture, dining table
+940310	Metal office furniture
+940320	Other metal furniture
+940330	Wooden office furniture
+940340	Wooden kitchen furniture
+940350	Wooden bedroom furniture
+940360	Other wooden furniture
+940370	Plastic furniture
+940382	Bamboo furniture
+940383	Rattan furniture
+940389	Cane and other furniture
+940391	Wooden parts of furniture
+940399	Other parts of furniture
+9404	Mattresses and bedding	mattress, pillow, cushion, quilt, razai, duvet, comforter, bedding, gadda
+940410	Mattress supports
+940421	Foam and rubber mattresses
+940429	Other mattresses
+940440	Quilts and duvets
+940490	Pillows and cushions
+9405	Lamps and lighting fittings	lamp, light, chandelier, pendant lamp, lantern, led light, lighting
+940511	LED ceiling and wall lights
+940519	Other ceiling and wall lights
+940521	LED table and floor lamps
+940529	Other table and floor lamps
+940550	Non-electric lamps
+9406	Prefabricated buildings	prefab, portable cabin
+9954	Construction services	construction, building, civil work
+995461	Electrical installation	electrician, wiring
+995462	Plumbing and drain laying	plumber, plumbing
+995473	Painting	painter, painting
+995476	Joinery and carpentry	carpenter, carpentry, joinery, woodwork
+9961	Wholesale trade services	wholesale, commission agent
+9962	Retail trade services	retail
+9963	Accommodation and food	hotel, food
+996331	Restaurant services	restaurant, cafe, dhaba, takeaway, food delivery
+996332	Hotel food services	hotel restaurant, room service
+996334	Catering services	catering, caterer, wedding catering
+9964	Passenger transport services	travel, bus, passenger
+996412	Taxi services	taxi, cab
+9965	Goods transport services	transport, freight, goods transport, gta
+996511	Road transport of goods	truck, tempo, lorry, road transport, movers, shifting
+996601	Rental of road vehicles	car rental, bus hire, vehicle hire
+9967	Transport support services	loading, unloading, cargo handling
+996729	Storage and warehousing	storage, warehouse, godown
+996812	Courier services	courier, parcel
+996813	Local delivery services	delivery, local delivery
+9971	Financial services	bank charges, financial services
+9972	Real estate services	property, real estate
+997211	Rent of residential property	rent, house rent
+997212	Rent of commercial property	rent, shop rent, office rent, lease, commercial property
+9973	Leasing or rental services	rental, hire, lease
+997323	Rental of furniture	furniture rental, appliance rental
+9982	Legal and accounting services	legal, accounting
+998212	Legal services	lawyer, advocate, legal fees, legal advice
+998216	Other legal services	notary
+998221	Financial auditing	audit, auditor, chartered accountant
+998222	Accounting and bookkeeping	accountant, accounting, bookkeeping, chartered accountant
+998223	Payroll services	payroll
+9983	Professional services	consulting, professional services
+998311	Management consulting	consultant, consulting, management
+998313	IT consulting and support	it support, computer support, software support
+998314	IT design and development	software development, website, web design, app development
+998361	Advertising services	advertising, ads, marketing, promotion
+998391	Specialty design services	interior design, interior designer, design, fashion design
+998399	Other professional services	professional services
+9984	Telecom and internet services	phone, mobile, internet, broadband
+998422	Internet access	internet, broadband, wifi
+9985	Support services	support services
+998513	Contract staffing	manpower, staffing, labour supply, contract labour
+998525	Security guard services	security, guard, watchman
+998533	Cleaning services	cleaning, housekeeping
+998541	Packing and gift wrapping	packing, gift wrapping
+998596	Event management	event, exhibition, conference
+9986	Agriculture support services	agriculture, farming
+9987	Maintenance and installation	repair, installation, fitting, servicing, maintenance, amc
+998719	Machinery repair	machine repair
+998724	Furniture repair	furniture repair, polishing
+998729	Repair of other goods	repair
+998739	Installation of other goods	installation, assembly
+9988	Job work	job work
+998821	Textile job work	stitching, tailoring, embroidery
+9989	Printing and publishing	printing, publishing
+998912	Printing services	printing, printer, flex printing, visiting card
+9992	Education services	education, school
+999293	Coaching and training	coaching, tuition, training
+999294	Other education and training	training, classes, course
+9993	Health and social care	doctor, hospital, clinic, health
+999312	Medical and dental services	doctor, dentist, clinic
+9995	Membership organisations	club, association, membership
+9996	Recreation, culture and sport	entertainment, sports
+9997	Other services	miscellaneous
+999712	Dry cleaning	dry cleaning, laundry
+999721	Hairdressing and barbers	salon, barber, haircut, hairdresser
+999723	Fitness and well-being	gym, fitness, spa
+9998	Domestic services	maid, cook, domestic help

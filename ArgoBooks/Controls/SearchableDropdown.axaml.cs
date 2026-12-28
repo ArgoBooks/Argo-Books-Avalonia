@@ -124,6 +124,9 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
     public static readonly StyledProperty<bool> EnterSelectsBestMatchProperty =
         AvaloniaProperty.Register<SearchableDropdown, bool>(nameof(EnterSelectsBestMatch));
 
+    public static readonly StyledProperty<Func<string, IEnumerable>?> SearchProviderProperty =
+        AvaloniaProperty.Register<SearchableDropdown, Func<string, IEnumerable>?>(nameof(SearchProvider));
+
     public static readonly StyledProperty<bool> EnterAddsNewProperty =
         AvaloniaProperty.Register<SearchableDropdown, bool>(nameof(EnterAddsNew));
 
@@ -323,6 +326,16 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
     }
 
     /// <summary>
+    /// Finds the items for the typed text, best first, in place of filtering <see cref="ItemsSource"/>. It suits lists
+    /// too long to hold as items, such as the thousands of HSN codes.
+    /// </summary>
+    public Func<string, IEnumerable>? SearchProvider
+    {
+        get => GetValue(SearchProviderProperty);
+        set => SetValue(SearchProviderProperty, value);
+    }
+
+    /// <summary>
     /// Gets or sets whether Enter with nothing highlighted picks the top item when it clearly matches the typed
     /// text. For pure pickers only: a box that also takes new free-text names would swap them for an existing item.
     /// </summary>
@@ -372,7 +385,7 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
     /// </summary>
     public bool ShowPrioritySeparator => HasFilteredPriorityItems && HasFilteredItems;
 
-    public bool HasItems => ItemsSource?.Cast<object>().Any() == true;
+    public bool HasItems => SearchProvider != null || ItemsSource?.Cast<object>().Any() == true;
 
     /// <summary>
     /// Gets whether to show the empty create link (no items and command is set).
@@ -708,6 +721,9 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
         UpdateFilteredItems();
 
         var first = GetItemByIndex(0);
+        // A search provider lists only real matches, so its top item is the best one.
+        if (SearchProvider != null)
+            return first;
         return first != null
                && LevenshteinDistance.BestScore(text, GetDisplayText(first), GetMemberText(first, SearchMemberPath)) >= LevenshteinDistance.StrongMatchScore
             ? first
@@ -847,10 +863,18 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
         FilteredItems.Clear();
         FilteredPriorityItems.Clear();
 
+        var searchText = _showAll ? string.Empty : SearchText ?? string.Empty;
+
+        if (SearchProvider is { } provider)
+        {
+            foreach (var item in provider(searchText.Trim()))
+                FilteredItems.Add(item);
+            RaiseFilteredItemsChanged();
+            return;
+        }
+
         if (ItemsSource == null)
             return;
-
-        var searchText = _showAll ? string.Empty : SearchText ?? string.Empty;
         var prioritySet = new HashSet<object>();
 
         // Build a set of priority items for quick lookup
@@ -902,7 +926,11 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
             }
         }
 
-        // Notify property changed for computed properties
+        RaiseFilteredItemsChanged();
+    }
+
+    private void RaiseFilteredItemsChanged()
+    {
         RaisePropertyChanged(nameof(HasFilteredItems));
         RaisePropertyChanged(nameof(HasFilteredPriorityItems));
         RaisePropertyChanged(nameof(HasAnyFilteredItems));

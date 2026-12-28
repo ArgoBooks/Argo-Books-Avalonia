@@ -25,6 +25,7 @@
         <EmbeddedResource Include="Resources\SalesTax\*.json.gz" />
         <EmbeddedResource Include="Resources\Assets\*.json" />
         <EmbeddedResource Include="Resources\Mileage\*.json" />
+        <EmbeddedResource Include="Resources\India\*.tsv;Resources\India\*.tsv.gz" />
     </ItemGroup>
 
     <ItemGroup>
