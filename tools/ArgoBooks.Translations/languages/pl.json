@@ -501,11 +501,8 @@
   "str_argobookscouldntreachtheservercheckyourinternetcon": "Argo Books nie mógł połączyć się z serwerem. Sprawdź swoje połączenie internetowe, a następnie spróbuj ponownie.",
   "str_argobooksdesktop": "Aplikacja Argo Books",
   "str_argobooksdoesnthavepermissiontousethatfileorfolder": "Argo Books nie ma uprawnień do korzystania z tego pliku lub folderu. Spróbuj folderu, który jest Twoim własnością, na przykład Dokumenty.",
-<<<<<<< HEAD
   "str_argobooksdoesntlodgethisreporttypeitintoonlineserv": "Argo Books nie składa tego raportu. Wpisz go w Online services for business albo przekaż swojemu doradcy podatkowemu lub agentowi BAS.",
-=======
   "str_argobooksdoesntsendthisreturncopyeachamountintoyou": "Argo Books nie wysyła tej deklaracji. Przepisz każdą kwotę do swojej deklaracji w serwisie internetowym {0}, a potem kliknij {1} na stronie Podatek od sprzedaży.",
->>>>>>> sales-tax-forms
   "str_argobookshasntchecked{0}srulesconfirmthisamountbef": "Argo Books nie sprawdziło zasad {0}. Potwierdź tę kwotę przed złożeniem wniosku.",
   "str_argobooksisinstallingitsnewversionthisonlyhappenso": "Argo Books instaluje swoją nową wersję. To zdarza się tylko raz.",
   "str_argobooksislocked": "Argo Books jest zablokowany",
@@ -669,12 +666,8 @@
   "str_boughtwithexpense{0}": "Zakupiony za koszt {0}",
   "str_box1offorma4withoutaformarizonawithholds20theextra": "Pole 1 formularza A-4. Bez formularza Arizona potrąca 2,0%. Dodatkowa kwota trafia do dodatkowego potrącenia u źródła, a zerowy wybór w polu zwolnienia.",
   "str_boxaborcatthetopofformidw4": "Pola A, B lub C na górze formularza ID W-4.",
-<<<<<<< HEAD
   "str_boxeschanged{0}": "Zmienione pola: {0}",
-=======
   "str_boxes9and13holdtaxonimportedservicesthepartofenter": "Pola 9 i 13 obejmują podatek od importowanych usług, część kosztów reprezentacji, której nie możesz odliczyć, oraz spisane niezapłacone faktury. Obejmują też ewentualną różnicę z zaokrągleń, aby pole 15 zgadzało się ze stroną Podatek od sprzedaży. Gdy zwroty lub korekty od dostawców są większe niż sprzedaż lub zakupy w okresie, ich GST również trafia do tych pól, ponieważ żadne pole nie może pokazać kwoty poniżej zera. Inne korekty dodaj samodzielnie.",
-  "str_boxeschanged{0}": "Zmienione pudełka: {0}",
->>>>>>> sales-tax-forms
   "str_breakage": "Uszkodzenie",
   "str_bringinamonthoftransactionsatoncefromyourbank": "Przynieś miesięczne transakcje naraz z banku",
   "str_bringinfromshopify": "Przynieś z Shopify",

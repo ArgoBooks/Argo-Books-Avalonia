@@ -429,12 +429,8 @@
   "Borrowed": "Pożyczone",
   "Bottom": "Dół",
   "Bought this year": "Kupiono w tym roku",
-<<<<<<< HEAD
   "Boxes changed: {0}": "Zmienione pola: {0}",
-=======
   "Boxes 9 and 13 hold tax on imported services, the part of entertainment you can't claim, and unpaid invoices written off. They also hold any rounding difference, so box 15 matches the Sales Tax page. When refunds or supplier credits are larger than the period's sales or purchases, their GST goes in these boxes too, because no box can show less than zero. Add any other adjustments yourself.": "Pola 9 i 13 obejmują podatek od importowanych usług, część kosztów reprezentacji, której nie możesz odliczyć, oraz spisane niezapłacone faktury. Obejmują też ewentualną różnicę z zaokrągleń, aby pole 15 zgadzało się ze stroną Podatek od sprzedaży. Gdy zwroty lub korekty od dostawców są większe niż sprzedaż lub zakupy w okresie, ich GST również trafia do tych pól, ponieważ żadne pole nie może pokazać kwoty poniżej zera. Inne korekty dodaj samodzielnie.",
-  "Boxes changed: {0}": "Zmienione pudełka: {0}",
->>>>>>> sales-tax-forms
   "Breakage": "Uszkodzenie",
   "Bring to Front": "Przesuń na wierzch",
   "British Columbia": "Kolumbia Brytyjska",
@@ -3909,7 +3905,6 @@
   "Until you upgrade, sign in with your password.": "Do czasu przejścia na wyższy plan loguj się hasłem.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Coś nie działa? Wyślij nam e-mailem eksporty z QuickBooks, a bezpłatnie przeniesiemy za ciebie całą księgowość.",
   "Email us": "Napisz do nas",
-<<<<<<< HEAD
   " is not one of your customers. Pick one from the list, or clear the box.": " nie jest jednym z twoich klientów. Wybierz klienta z listy lub wyczyść pole.",
   " is not one of your products. Pick one from the list, or clear the box.": " nie jest jednym z twoich produktów. Wybierz produkt z listy lub wyczyść pole.",
   "The box for a military spouse who keeps a home in another state.": "Pole dla małżonka żołnierza, który utrzymuje dom w innym stanie.",
@@ -3958,8 +3953,7 @@
   "Download CSV": "Pobierz CSV",
   "The taxable payments annual report for the ATO": "Roczny raport płatności podlegających opodatkowaniu dla ATO",
   "Taxable Payments": "Płatności opodatkowane",
-  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: zwrócił Ci w tym roku więcej, niż mu zapłaciłeś, więc został pominięty. Popraw raport za rok, w którym mu płaciłeś."
-=======
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: zwrócił Ci w tym roku więcej, niż mu zapłaciłeś, więc został pominięty. Popraw raport za rok, w którym mu płaciłeś.",
   "Your business income and expenses on the boxes of the Self Assessment self-employment pages. For sole traders. A partnership, LLP or limited company files another return.": "Przychody i koszty twojej działalności w polach stron dla samozatrudnionych w zeznaniu Self Assessment. Dla jednoosobowych działalności gospodarczych. Spółka osobowa, LLP lub spółka z ograniczoną odpowiedzialnością składa inne zeznanie.",
   "Your business income and expenses on the labels of the business and professional items schedule (item P8). For sole traders. A partnership, company or trust lodges its own return.": "Przychody i koszty twojej działalności w polach załącznika pozycji biznesowych i zawodowych (pozycja P8). Dla jednoosobowych działalności gospodarczych. Spółka osobowa, spółka kapitałowa lub trust składa własne zeznanie.",
   "Your turnover for {0} is under {1}, so this is the short version of the self-employment pages (SA103S).": "Twój obrót za {0} jest niższy niż {1}, więc to jest skrócona wersja stron dla samozatrudnionych (SA103S).",
@@ -3983,5 +3977,4 @@
   "Partnerships file a Form 1 (Firms), and each partner also files their own Form 11. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Spółki osobowe składają Form 1 (Firms), a każdy wspólnik składa też własny Form 11. Argo Books ich nie przygotowuje, ale twój księgowy może skorzystać z rachunku zysków i strat.",
   "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.": "Spółki kapitałowe wykazują dochód w zeznaniu CT1, którego Argo Books nie przygotowuje. Twój księgowy może skorzystać z rachunku zysków i strat.",
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Organizacje charytatywne składają własne zeznanie, na przykład CT1, jeśli są spółką, chyba że są zwolnione. Argo Books ich nie przygotowuje, ale twój księgowy może skorzystać z rachunku zysków i strat."
->>>>>>> uk-au-tax-summary
 }
