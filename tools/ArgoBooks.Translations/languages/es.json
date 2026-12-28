@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} que muevan acciones",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: el ABN no parece correcto. Revisa los 11 dígitos en el formulario del proveedor.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: ya pasó el plazo para cobrar el impuesto sobre propinas anteriores ({1}), así que va en el W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: este año te reembolsó más de lo que le pagaste, así que queda fuera. Corrige el informe del año en que le pagaste.",
   "str_{0}thingstocheck": "{0} cosas por revisar",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} elementos que creaste en este teléfono aún no han llegado a tu ordenador. Esperan aquí hasta que se envíen o los descartes, y quitar el teléfono los elimina.",
   "str_{0}timesthatintheyearitwasbought": "{0} veces en ese mismo año se compró",

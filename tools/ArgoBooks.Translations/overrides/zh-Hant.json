@@ -3905,5 +3905,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books 不會提交此報告。請將其輸入 Online services for business，或交給你的稅務代理人或 BAS 代理人。",
   "Download CSV": "下載 CSV",
   "The taxable payments annual report for the ATO": "提交給 ATO 的應稅付款年度報告",
-  "Taxable Payments": "應稅付款"
+  "Taxable Payments": "應稅付款",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}：今年退給你的錢比你付給對方的多，因此未列入。請更正你付款那一年的報告。"
 }

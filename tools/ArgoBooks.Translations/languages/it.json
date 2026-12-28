@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} che muovono azioni",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: l'ABN non sembra corretto. Controlla le 11 cifre nel modulo del fornitore.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: il termine per riscuotere l'imposta sulle mance precedenti è scaduto ({1}), quindi va sul W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: quest'anno ti ha rimborsato più di quanto gli hai pagato, quindi è escluso. Correggi la dichiarazione dell'anno in cui l'hai pagato.",
   "str_{0}thingstocheck": "{0} cose da controllare",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} elementi creati su questo telefono non sono ancora arrivati al computer. Restano qui finché non vengono inviati o li scarti, e rimuovere il telefono li elimina.",
   "str_{0}timesthatintheyearitwasbought": "{0} volte nell'anno stesso fu acquistato",

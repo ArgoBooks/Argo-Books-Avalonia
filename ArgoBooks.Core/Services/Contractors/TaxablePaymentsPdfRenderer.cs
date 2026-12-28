@@ -142,9 +142,10 @@ public static class TaxablePaymentsPdfRenderer
         return ms.ToArray();
     }
 
-    private static string PayeeName(TaxablePaymentsPayee p)
+    internal static string PayeeName(TaxablePaymentsPayee p)
     {
-        if (!p.IsPerson) return p.BusinessName;
+        var business = TaxablePaymentsService.BusinessName(p);
+        if (business.Length > 0) return business;
         var given = p.GivenName.Trim();
         return string.IsNullOrWhiteSpace(p.Surname) ? given : given.Length == 0 ? p.Surname : $"{p.Surname}, {given}";
     }

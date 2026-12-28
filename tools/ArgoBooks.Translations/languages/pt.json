@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} que move ações",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: o ABN não parece correto. Confira os 11 dígitos no formulário do fornecedor.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: o prazo para recolher o imposto sobre gorjetas anteriores terminou ({1}), então ele vai para o W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: reembolsou mais a você neste ano do que você pagou a ele, por isso ficou de fora. Corrija o relatório do ano em que você o pagou.",
   "str_{0}thingstocheck": "{0} coisas para verificar",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} itens criados neste celular ainda não chegaram ao computador. Eles ficam aqui até serem enviados ou você descartá-los, e remover o celular os apaga.",
   "str_{0}timesthatintheyearitwasbought": "{0} vezes nesse ano foi comprado",

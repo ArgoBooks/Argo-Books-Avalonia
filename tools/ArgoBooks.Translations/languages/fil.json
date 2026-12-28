@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} na gumagalaw ng stock",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: mukhang mali ang ABN. Suriin ang 11 na digit sa form ng supplier.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: lumipas na ang panahon para kolektahin ang buwis sa mga naunang tip ({1}), kaya ilalagay ito sa W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: mas malaki ang ibinalik nila sa iyo ngayong taon kaysa sa ibinayad mo sa kanila, kaya hindi sila isinama. Itama ang ulat para sa taon kung kailan mo sila binayaran.",
   "str_{0}thingstocheck": "{0} bagay na titingnan",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "Ang {0} bagay na ginawa mo sa teleponong ito ay hindi pa nakakarating sa computer mo. Naghihintay ang mga ito rito hanggang maipadala o itapon mo, at mabubura ang mga ito kapag inalis ang telepono.",
   "str_{0}timesthatintheyearitwasbought": "{0} beses na sa taon na ito ay binili",

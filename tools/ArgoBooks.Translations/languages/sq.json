@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} që shesin aksione",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN nuk duket i saktë. Kontrolloni 11 shifrat në formularin e furnizuesit.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: afati për të mbledhur tatimin mbi bakshishet e mëparshme ka kaluar ({1}), ndaj ai shkon në W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: këtë vit ju ka rimbursuar më shumë se sa i keni paguar, ndaj nuk përfshihet. Korrigjoni raportin për vitin kur i keni paguar.",
   "str_{0}thingstocheck": "{0} gjëra për t'u kontrolluar",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} gjëra që bëtë në këtë telefon nuk kanë arritur ende në kompjuterin tuaj. Presin këtu derisa të dërgohen ose t'i hidhni poshtë, dhe heqja e telefonit i fshin.",
   "str_{0}timesthatintheyearitwasbought": "{0} herë më shumë në vitin që u ble",

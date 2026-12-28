@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} acțiuni de vânzare",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN-ul nu pare corect. Verifică cele 11 cifre în formularul furnizorului.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: termenul pentru încasarea taxei pe bacșișuri anterioare a trecut ({1}), așa că apare pe W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: ți-a rambursat anul acesta mai mult decât i-ai plătit, așa că nu apare. Corectează raportul pentru anul în care l-ai plătit.",
   "str_{0}thingstocheck": "{0} lucruri de verificat",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} elemente create pe acest telefon nu au ajuns încă pe computer. Așteaptă aici până sunt trimise sau până renunți la ele, iar eliminarea telefonului le șterge.",
   "str_{0}timesthatintheyearitwasbought": "{0} de ori în anul în care a fost cumpărat",

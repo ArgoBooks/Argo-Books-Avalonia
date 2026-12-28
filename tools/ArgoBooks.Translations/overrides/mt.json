@@ -3898,5 +3898,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books ma jippreżentax dan ir-rapport. Daħħlu f'Online services for business jew agħtih lill-aġent tat-taxxa jew tal-BAS tiegħek.",
   "Download CSV": "Niżżel CSV",
   "The taxable payments annual report for the ATO": "Ir-rapport annwali tal-pagamenti taxxabbli għall-ATO",
-  "Taxable Payments": "Pagamenti taxxabbli"
+  "Taxable Payments": "Pagamenti taxxabbli",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: din is-sena rrifondewlek aktar milli ħallastu, għalhekk tħalla barra. Ikkoreġi r-rapport tas-sena li fiha ħallastu."
 }

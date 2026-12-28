@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} যে মুভ স্টক",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN সঠিক মনে হচ্ছে না। সরবরাহকারীর ফর্মে 11টি অঙ্ক যাচাই করুন।",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: আগের টিপসের উপর কর আদায়ের সময় পার হয়ে গেছে ({1}), তাই এটি W-2-এ যাবে।",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: এই বছর আপনি তাদের যা দিয়েছেন তার চেয়ে বেশি তারা আপনাকে ফেরত দিয়েছে, তাই তাদের বাদ রাখা হয়েছে। যে বছর আপনি তাদের অর্থ দিয়েছিলেন সেই বছরের প্রতিবেদন সংশোধন করুন।",
   "str_{0}thingstocheck": "যাচাই করার মতো {0}টি বিষয়",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "এই ফোনে আপনার তৈরি {0}টি জিনিস এখনও কম্পিউটারে পৌঁছায়নি। এগুলো পাঠানো না হওয়া বা আপনি বাতিল না করা পর্যন্ত এখানে অপেক্ষা করে, আর ফোনটি সরালে এগুলো মুছে যায়।",
   "str_{0}timesthatintheyearitwasbought": "বছরের তুলনায় {0} বার এটি কেনা হয়েছে",

@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} der bevæger sig i aktier",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN'et ser ikke rigtigt ud. Tjek de 11 cifre i leverandørformularen.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: fristen for at opkræve skat af tidligere drikkepenge er udløbet ({1}), så den kommer på W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: har refunderet dig mere i år, end du har betalt dem, så de er udeladt. Ret indberetningen for det år, du betalte dem.",
   "str_{0}thingstocheck": "{0} ting at tjekke",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} ting, du har lavet på denne telefon, er ikke nået frem til din computer endnu. De venter her, til de er sendt, eller du kasserer dem, og fjerner du telefonen, slettes de.",
   "str_{0}timesthatintheyearitwasbought": "{0} gange i det år, det blev købt",

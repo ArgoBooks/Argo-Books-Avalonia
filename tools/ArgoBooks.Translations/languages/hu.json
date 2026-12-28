@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} a mozgó részvény",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: az ABN nem tűnik helyesnek. Nézd meg a 11 számjegyet a beszállító űrlapján.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: lejárt a korábbi borravalók utáni adó beszedésének határideje ({1}), ezért az a W-2-re kerül.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: idén többet térített vissza neked, mint amennyit fizettél neki, ezért kimarad. Javítsd annak az évnek a jelentését, amikor fizettél neki.",
   "str_{0}thingstocheck": "{0} ellenőrizendő dolog",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} dolog, amelyet ezen a telefonon készített, még nem érte el a számítógépét. Itt várnak, amíg el nem küldi vagy el nem veti őket, és a telefon eltávolítása törli őket.",
   "str_{0}timesthatintheyearitwasbought": "{0} alkalommal, mint az év alatt, hogy megvásárolták",

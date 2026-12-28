@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} di chuyển cổ phiếu",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN có vẻ không đúng. Kiểm tra 11 chữ số trên mẫu đơn nhà cung cấp.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: đã hết thời hạn thu thuế trên tiền boa trước đó ({1}), nên khoản này được ghi vào W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: năm nay họ đã hoàn lại cho bạn nhiều hơn số bạn đã trả cho họ, nên họ không có trong báo cáo. Hãy sửa báo cáo của năm bạn đã trả cho họ.",
   "str_{0}thingstocheck": "{0} điều cần kiểm tra",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} mục bạn tạo trên điện thoại này chưa đến máy tính. Chúng chờ ở đây cho đến khi được gửi hoặc bạn hủy bỏ, và việc gỡ điện thoại sẽ xóa chúng.",
   "str_{0}timesthatintheyearitwasbought": "{0} lần số tiền được mua trong năm",

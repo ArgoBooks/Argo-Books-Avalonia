@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} 스톡을 움직이면",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN이 올바르지 않은 것 같습니다. 공급업체 양식에서 11자리 숫자를 확인하세요.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: 이전 팁에 대한 세금을 징수할 기간이 지났으므로({1}) W-2에 기재됩니다.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: 올해 지급한 금액보다 더 많이 환불받아 보고서에서 제외되었습니다. 지급한 연도의 보고서를 수정하세요.",
   "str_{0}thingstocheck": "확인할 사항 {0}건",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "이 휴대폰에서 만든 {0}건이 아직 컴퓨터에 도착하지 않았습니다. 보내거나 버릴 때까지 여기에서 기다리며, 휴대폰을 제거하면 삭제됩니다.",
   "str_{0}timesthatintheyearitwasbought": "구입한 해에 그 {0} 배",

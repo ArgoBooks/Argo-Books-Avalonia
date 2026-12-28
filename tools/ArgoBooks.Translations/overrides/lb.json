@@ -3908,5 +3908,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books reecht dëse Bericht net an. Tippt en an Online services for business an oder gitt en Ärem Steierberoder oder BAS-Agent.",
   "Download CSV": "CSV eroflueden",
   "The taxable payments annual report for the ATO": "De Joresbericht iwwer steierbar Bezuelunge fir d'ATO",
-  "Taxable Payments": "Steierbar Bezuelungen"
+  "Taxable Payments": "Steierbar Bezuelungen",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: huet Iech dëst Joer méi rembourséiert, wéi Dir him bezuelt hutt, dofir feelt en. Korrigéiert de Bericht fir d'Joer, an deem Dir him bezuelt hutt."
 }

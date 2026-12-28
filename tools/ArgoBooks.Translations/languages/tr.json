@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} o hareket hissesi",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN doğru görünmüyor. Tedarikçi formundaki 11 haneyi kontrol edin.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: önceki bahşişler üzerindeki vergiyi tahsil etme süresi geçti ({1}), bu yüzden W-2'ye girer.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: bu yıl size ödediğinizden fazlasını iade etti, bu yüzden rapora eklenmedi. Ödeme yaptığınız yılın raporunu düzeltin.",
   "str_{0}thingstocheck": "Kontrol edilecek {0} şey",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "Bu telefonda oluşturduğunuz {0} şey henüz bilgisayarınıza ulaşmadı. Gönderilene veya siz silene kadar burada beklerler; telefonu kaldırırsanız silinirler.",
   "str_{0}timesthatintheyearitwasbought": "Satın alındığı yıl içinde {0} kez",

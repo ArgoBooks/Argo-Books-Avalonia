@@ -3904,5 +3904,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books는 이 보고서를 제출하지 않습니다. Online services for business에 입력하거나 세무 대리인 또는 BAS 대리인에게 전달하세요.",
   "Download CSV": "CSV 다운로드",
   "The taxable payments annual report for the ATO": "ATO에 제출하는 과세 대상 지급액 연간 보고서",
-  "Taxable Payments": "과세 대상 지급액"
+  "Taxable Payments": "과세 대상 지급액",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: 올해 지급한 금액보다 더 많이 환불받아 보고서에서 제외되었습니다. 지급한 연도의 보고서를 수정하세요."
 }

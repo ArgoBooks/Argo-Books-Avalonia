@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} את הציוד הנייד הזה",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: נראה שה-ABN לא תקין. בדוק את 11 הספרות בטופס הספק.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: המועד לגביית מס על טיפים קודמים חלף ({1}), ולכן הוא יופיע ב-W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: החזיר לך השנה יותר ממה ששילמת לו, ולכן הוא לא נכלל. תקן את הדוח של השנה שבה שילמת לו.",
   "str_{0}thingstocheck": "{0} דברים לבדיקה",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} דברים שיצרת בטלפון הזה עדיין לא הגיעו למחשב שלך. הם ממתינים כאן עד שיישלחו או עד שתמחק אותם, והסרת הטלפון מוחקת אותם.",
   "str_{0}timesthatintheyearitwasbought": "{0} פעמים בשנה שבה הוא נקנה",

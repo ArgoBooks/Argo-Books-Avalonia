@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} تلك النقلة",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: يبدو أن رقم ABN غير صحيح. تحقق من الأرقام الأحد عشر في نموذج المورد.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: انتهت مهلة تحصيل الضريبة على الإكراميات السابقة ({1})، لذا تُدرج في W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: ردّ إليك هذا العام أكثر مما دفعته له، لذا لم يُدرج. صحّح التقرير الخاص بالعام الذي دفعت له فيه.",
   "str_{0}thingstocheck": "{0} من الأشياء للتحقق منها",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} من الأشياء التي أنشأتها على هذا الهاتف لم تصل إلى الكمبيوتر بعد. تنتظر هنا حتى تُرسَل أو تتجاهلها، وإزالة الهاتف تحذفها.",
   "str_{0}timesthatintheyearitwasbought": "{0} مرات خلال السنة التي تم شراؤها فيها",

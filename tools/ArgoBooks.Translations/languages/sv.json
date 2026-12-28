@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} som rör aktier",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN ser inte rätt ut. Kolla de 11 siffrorna i leverantörsformuläret.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: tiden för att ta ut skatt på tidigare dricks har gått ut ({1}), så den anges på W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: har återbetalat mer till dig i år än du betalade dem, så de är utelämnade. Rätta rapporten för året du betalade dem.",
   "str_{0}thingstocheck": "{0} saker att kontrollera",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} saker du gjort på den här telefonen har inte nått din dator än. De väntar här tills de skickas eller du slänger dem, och tar du bort telefonen raderas de.",
   "str_{0}timesthatintheyearitwasbought": "{0} gånger det köptes det året",

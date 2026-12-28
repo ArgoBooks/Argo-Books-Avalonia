@@ -3906,5 +3906,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books dient dit rapport niet in. Voer het in bij Online services for business of geef het aan je belastingadviseur of BAS-agent.",
   "Download CSV": "CSV downloaden",
   "The taxable payments annual report for the ATO": "Het jaarrapport belastbare betalingen voor de ATO",
-  "Taxable Payments": "Belastbare betalingen"
+  "Taxable Payments": "Belastbare betalingen",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: heeft je dit jaar meer terugbetaald dan je hun hebt betaald, dus ze staan er niet op. Corrigeer het rapport voor het jaar waarin je ze hebt betaald."
 }

@@ -407,26 +407,26 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <!-- With nothing to report, the flags and details would read as the reason the list is empty. -->
-                                    <StackPanel Spacing="16" IsVisible="{Binding HasReportRows}">
-                                        <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16"
-                                                IsVisible="{Binding HasReportFlags}">
-                                            <StackPanel Spacing="8">
-                                                <TextBlock Text="{loc:Loc 'Worth checking before you lodge'}"
-                                                           FontSize="14" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource WarningBrush}" />
-                                                <ItemsControl ItemsSource="{Binding ReportFlags}">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <TextBlock Text="{Binding}" FontSize="14" TextWrapping="Wrap"
-                                                                       Margin="0,2"
-                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                            </StackPanel>
-                                        </Border>
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16"
+                                            IsVisible="{Binding HasReportFlags}">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{loc:Loc 'Worth checking before you lodge'}"
+                                                       FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource WarningBrush}" />
+                                            <ItemsControl ItemsSource="{Binding ReportFlags}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding}" FontSize="14" TextWrapping="Wrap"
+                                                                   Margin="0,2"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
 
+                                    <!-- With nothing to report, the filing details would read as the reason the list is empty. -->
+                                    <StackPanel Spacing="16" IsVisible="{Binding HasReportRows}">
                                         <!-- The payer details at the top of the report; the contact is shared with the other contractor and payroll filings. -->
                                         <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
                                             <StackPanel Spacing="12">
@@ -478,8 +478,12 @@
                                                Text="{loc:Loc '1099-NEC copies are due to your contractors and the IRS by January 31.'}" />
                                     <TextBlock FontSize="12" TextWrapping="Wrap"
                                                Foreground="{DynamicResource TextTertiaryBrush}"
-                                               IsVisible="{Binding IsAustralia}"
+                                               IsVisible="{Binding ShowsReportLodgeNote}"
                                                Text="{loc:Loc 'Argo Books doesn','t lodge this report. Type it into Online services for business or give it to your tax or BAS agent.'}" />
+                                    <TextBlock FontSize="14" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource WarningBrush}"
+                                               IsVisible="{Binding IsReportWaitingOnRates}"
+                                               Text="{Binding ReportWaitingText}" />
                                 </Panel>
                                 <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap"
                                            Margin="0,0,16,0"
@@ -499,11 +503,11 @@
                                             IsVisible="{Binding IsCanada}"
                                             Command="{Binding ExportXmlCommand}" />
                                     <Button Classes="secondary-button" Content="{loc:Loc 'Download CSV'}"
-                                            IsEnabled="{Binding HasReportRows}"
+                                            IsEnabled="{Binding CanDownloadReport}"
                                             IsVisible="{Binding IsAustralia}"
                                             Command="{Binding DownloadReportCsvCommand}" />
                                     <Button Classes="primary-button" Content="{loc:Loc 'Download PDF'}"
-                                            IsEnabled="{Binding HasReportRows}"
+                                            IsEnabled="{Binding CanDownloadReport}"
                                             IsVisible="{Binding IsAustralia}"
                                             Command="{Binding DownloadReportPdfCommand}" />
                                 </StackPanel>

@@ -4489,5 +4489,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books haiwasilishi ripoti hii. Iandike kwenye Online services for business au mpe wakala wako wa kodi au wa BAS.",
   "Download CSV": "Pakua CSV",
   "The taxable payments annual report for the ATO": "Ripoti ya mwaka ya malipo yanayotozwa kodi kwa ATO",
-  "Taxable Payments": "Malipo Yanayotozwa Kodi"
+  "Taxable Payments": "Malipo Yanayotozwa Kodi",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: mwaka huu wamekurejeshea zaidi ya ulichowalipa, kwa hivyo hawajajumuishwa. Sahihisha ripoti ya mwaka uliowalipa."
 }

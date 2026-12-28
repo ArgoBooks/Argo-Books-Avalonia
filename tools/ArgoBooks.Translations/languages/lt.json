@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0}, kurie prekiauja akcijomis",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN atrodo neteisingas. Patikrinkite 11 skaitmenų tiekėjo formoje.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: laikas išskaičiuoti mokestį nuo ankstesnių arbatpinigių baigėsi ({1}), todėl jis bus nurodytas W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: šiais metais jums grąžino daugiau, nei jam sumokėjote, todėl jis neįtrauktas. Pataisykite ataskaitą už metus, kuriais jam mokėjote.",
   "str_{0}thingstocheck": "Dalykų, kuriuos reikia patikrinti: {0}",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "Šiame telefone sukurti dalykai dar nepasiekė jūsų kompiuterio (iš viso: {0}). Jie laukia čia, kol bus išsiųsti arba juos atmesite, o pašalinus telefoną jie ištrinami.",
   "str_{0}timesthatintheyearitwasbought": "{0} kartų tiek per metus, kai buvo nupirkta",

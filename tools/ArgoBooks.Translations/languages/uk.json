@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0}, що рухаються акціями",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN виглядає неправильним. Перевірте 11 цифр у формі постачальника.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: строк для стягнення податку з попередніх чайових минув ({1}), тому він піде в W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: цього року повернув вам більше, ніж ви йому заплатили, тому не включений. Виправте звіт за рік, коли ви йому платили.",
   "str_{0}thingstocheck": "Пунктів для перевірки: {0}",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "Записів, створених на цьому телефоні, які ще не дійшли до комп'ютера: {0}. Вони чекають тут, доки їх не буде надіслано або ви їх не відхилите, а видалення телефона видаляє і їх.",
   "str_{0}timesthatintheyearitwasbought": "{0} разів більше за рік купівлі",

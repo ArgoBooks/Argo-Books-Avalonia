@@ -3907,5 +3907,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Hindi ini-file ng Argo Books ang ulat na ito. I-type ito sa Online services for business o ibigay ito sa iyong tax o BAS agent.",
   "Download CSV": "I-download ang CSV",
   "The taxable payments annual report for the ATO": "Ang taunang ulat ng mga bayad na may buwis para sa ATO",
-  "Taxable Payments": "Mga Bayad na May Buwis"
+  "Taxable Payments": "Mga Bayad na May Buwis",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: mas malaki ang ibinalik nila sa iyo ngayong taon kaysa sa ibinayad mo sa kanila, kaya hindi sila isinama. Itama ang ulat para sa taon kung kailan mo sila binayaran."
 }

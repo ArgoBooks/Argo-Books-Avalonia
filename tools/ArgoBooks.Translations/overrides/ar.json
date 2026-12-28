@@ -3907,5 +3907,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "لا يقدّم Argo Books هذا التقرير. أدخله في Online services for business أو أعطه لوكيل الضرائب أو وكيل BAS الخاص بك.",
   "Download CSV": "تنزيل CSV",
   "The taxable payments annual report for the ATO": "التقرير السنوي للمدفوعات الخاضعة للضريبة الموجَّه إلى ATO",
-  "Taxable Payments": "المدفوعات الخاضعة للضريبة"
+  "Taxable Payments": "المدفوعات الخاضعة للضريبة",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: ردّ إليك هذا العام أكثر مما دفعته له، لذا لم يُدرج. صحّح التقرير الخاص بالعام الذي دفعت له فيه."
 }

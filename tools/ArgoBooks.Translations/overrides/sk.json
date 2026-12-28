@@ -3907,5 +3907,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books toto hlásenie nepodáva. Zadajte ho do Online services for business alebo ho odovzdajte svojmu daňovému poradcovi alebo BAS agentovi.",
   "Download CSV": "Stiahnuť CSV",
   "The taxable payments annual report for the ATO": "Ročné hlásenie o zdaniteľných platbách pre ATO",
-  "Taxable Payments": "Zdaniteľné platby"
+  "Taxable Payments": "Zdaniteľné platby",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: tento rok vám vrátil viac, než ste mu zaplatili, preto nie je uvedený. Opravte hlásenie za rok, keď ste mu platili."
 }

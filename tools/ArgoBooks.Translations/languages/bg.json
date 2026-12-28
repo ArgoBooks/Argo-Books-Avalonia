@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} това движение на акции",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN не изглежда правилен. Проверете 11-те цифри във формуляра на доставчика.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: срокът за събиране на данък върху по-ранни бакшиши изтече ({1}), затова той се посочва във W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: тази година ви е възстановил повече, отколкото сте му платили, затова не е включен. Коригирайте отчета за годината, в която сте му платили.",
   "str_{0}thingstocheck": "{0} неща за проверка",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} неща, направени на този телефон, още не са стигнали до компютъра ви. Те чакат тук, докато бъдат изпратени или ги отхвърлите, а премахването на телефона ги изтрива.",
   "str_{0}timesthatintheyearitwasbought": "{0} пъти повече през годината, в която беше купена",

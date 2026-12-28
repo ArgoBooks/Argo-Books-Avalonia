@@ -3903,5 +3903,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books לא מגיש את הדוח הזה. הזן אותו ב-Online services for business או מסור אותו לסוכן המס או לסוכן ה-BAS שלך.",
   "Download CSV": "הורדת CSV",
   "The taxable payments annual report for the ATO": "הדוח השנתי על תשלומים חייבים במס עבור ה-ATO",
-  "Taxable Payments": "תשלומים חייבים במס"
+  "Taxable Payments": "תשלומים חייבים במס",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: החזיר לך השנה יותר ממה ששילמת לו, ולכן הוא לא נכלל. תקן את הדוח של השנה שבה שילמת לו."
 }

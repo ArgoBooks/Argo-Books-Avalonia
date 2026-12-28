@@ -3905,5 +3905,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Το Argo Books δεν υποβάλλει αυτήν την αναφορά. Πληκτρολογήστε την στο Online services for business ή δώστε την στον φορολογικό σας σύμβουλο ή στον σύμβουλο BAS.",
   "Download CSV": "Λήψη CSV",
   "The taxable payments annual report for the ATO": "Η ετήσια αναφορά φορολογητέων πληρωμών για την ATO",
-  "Taxable Payments": "Φορολογητέες πληρωμές"
+  "Taxable Payments": "Φορολογητέες πληρωμές",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: σας επέστρεψε φέτος περισσότερα από όσα του πληρώσατε, οπότε παραλείπεται. Διορθώστε την αναφορά για το έτος που τον πληρώσατε."
 }

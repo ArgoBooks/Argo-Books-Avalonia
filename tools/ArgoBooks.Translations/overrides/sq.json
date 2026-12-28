@@ -3908,5 +3908,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books nuk e dorëzon këtë raport. Futeni në Online services for business ose jepjani agjentit tuaj tatimor ose agjentit të BAS.",
   "Download CSV": "Shkarko CSV",
   "The taxable payments annual report for the ATO": "Raporti vjetor i pagesave të tatueshme për ATO",
-  "Taxable Payments": "Pagesat e tatueshme"
+  "Taxable Payments": "Pagesat e tatueshme",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: këtë vit ju ka rimbursuar më shumë se sa i keni paguar, ndaj nuk përfshihet. Korrigjoni raportin për vitin kur i keni paguar."
 }

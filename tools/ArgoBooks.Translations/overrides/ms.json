@@ -3907,5 +3907,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books tidak memfailkan laporan ini. Masukkannya ke dalam Online services for business atau berikannya kepada ejen cukai atau ejen BAS anda.",
   "Download CSV": "Muat turun CSV",
   "The taxable payments annual report for the ATO": "Laporan tahunan pembayaran bercukai untuk ATO",
-  "Taxable Payments": "Pembayaran bercukai"
+  "Taxable Payments": "Pembayaran bercukai",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: memulangkan lebih banyak kepada anda tahun ini berbanding yang anda bayar kepada mereka, jadi mereka tidak disenaraikan. Betulkan laporan bagi tahun anda membayar mereka."
 }

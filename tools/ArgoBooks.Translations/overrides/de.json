@@ -3908,5 +3908,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books reicht diese Meldung nicht ein. Gib sie in Online services for business ein oder übergib sie deinem Steuerberater oder BAS-Agenten.",
   "Download CSV": "CSV herunterladen",
   "The taxable payments annual report for the ATO": "Die Jahresmeldung über steuerpflichtige Zahlungen für das ATO",
-  "Taxable Payments": "Steuerpflichtige Zahlungen"
+  "Taxable Payments": "Steuerpflichtige Zahlungen",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: hat dir dieses Jahr mehr erstattet, als du gezahlt hast, und fehlt deshalb. Korrigiere die Meldung für das Jahr, in dem du gezahlt hast."
 }

@@ -3905,5 +3905,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books sender ikke inn denne rapporten. Skriv den inn i Online services for business, eller gi den til skatterådgiveren eller BAS-agenten din.",
   "Download CSV": "Last ned CSV",
   "The taxable payments annual report for the ATO": "Årsrapporten for skattepliktige betalinger til ATO",
-  "Taxable Payments": "Skattepliktige betalinger"
+  "Taxable Payments": "Skattepliktige betalinger",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: har refundert deg mer i år enn du betalte dem, så de er utelatt. Rett rapporten for året du betalte dem."
 }

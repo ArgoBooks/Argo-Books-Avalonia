@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "ストックを動かす{0}",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}:ABNが正しくないようです。サプライヤーのフォームで11桁を確認してください。",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: 以前のチップに対する税額を徴収できる期限が過ぎたため({1})、W-2に記載されます。",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}:今年度は支払った額より多く返金されたため、記載されていません。支払った年度の報告書を訂正してください。",
   "str_{0}thingstocheck": "確認事項 {0} 件",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "このスマートフォンで作成した {0} 件がまだコンピューターに届いていません。送信するか破棄するまでここで待機し、スマートフォンを削除すると消去されます。",
   "str_{0}timesthatintheyearitwasbought": "購入した年の{0}倍のことです",

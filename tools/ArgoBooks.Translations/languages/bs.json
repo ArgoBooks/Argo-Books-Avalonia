@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} koji pomjeraju dionice",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN ne izgleda ispravno. Provjerite 11 cifara na obrascu dobavljača.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: rok za naplatu poreza na ranije napojnice je istekao ({1}), pa to ide na W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: ove godine vam je vratio više nego što ste mu platili, pa nije uključen. Ispravite izvještaj za godinu u kojoj ste mu platili.",
   "str_{0}thingstocheck": "Stvari za provjeru: {0}",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "Stvari koje ste napravili na ovom telefonu još nisu stigle na računar ({0}). Čekaju ovdje dok se ne pošalju ili ih ne odbacite, a uklanjanje telefona ih briše.",
   "str_{0}timesthatintheyearitwasbought": "{0} puta više u godini kada je kupljen",

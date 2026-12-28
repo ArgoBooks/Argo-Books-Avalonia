@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} die voorraad bewegen",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: het ABN lijkt niet te kloppen. Controleer de 11 cijfers op het leveranciersformulier.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: de termijn om belasting op eerdere fooien te innen is verstreken ({1}), dus het komt op de W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: heeft je dit jaar meer terugbetaald dan je hun hebt betaald, dus ze staan er niet op. Corrigeer het rapport voor het jaar waarin je ze hebt betaald.",
   "str_{0}thingstocheck": "{0} dingen om na te kijken",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} dingen die je op deze telefoon hebt gemaakt, zijn je computer nog niet bereikt. Ze wachten hier tot ze zijn verstuurd of je ze verwerpt, en als je de telefoon verwijdert, worden ze gewist.",
   "str_{0}timesthatintheyearitwasbought": "{0} dat het jaar werd gekocht",

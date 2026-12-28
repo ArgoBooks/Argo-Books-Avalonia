@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0}ที่ทําให้หุ้นเคลื่อนไหว",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN ดูไม่ถูกต้อง ตรวจสอบตัวเลข 11 หลักในแบบฟอร์มซัพพลายเออร์",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: พ้นระยะเวลาเก็บภาษีจากทิปก่อนหน้าแล้ว ({1}) จึงอยู่ใน W-2",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: ปีนี้คืนเงินให้คุณมากกว่าที่คุณจ่ายให้ จึงไม่ได้แสดงในรายงาน แก้ไขรายงานของปีที่คุณจ่ายเงินให้",
   "str_{0}thingstocheck": "{0} เรื่องที่ต้องตรวจสอบ",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "มี {0} รายการที่คุณสร้างบนโทรศัพท์นี้ยังไม่ถึงคอมพิวเตอร์ของคุณ รายการจะรออยู่ที่นี่จนกว่าจะส่งหรือคุณละทิ้ง และการนำโทรศัพท์ออกจะลบรายการเหล่านี้",
   "str_{0}timesthatintheyearitwasbought": "{0}เท่าของปีที่ซื้อ",

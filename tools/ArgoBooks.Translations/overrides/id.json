@@ -3907,5 +3907,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books tidak menyampaikan laporan ini. Ketikkan ke Online services for business atau berikan kepada agen pajak atau agen BAS Anda.",
   "Download CSV": "Unduh CSV",
   "The taxable payments annual report for the ATO": "Laporan tahunan pembayaran kena pajak untuk ATO",
-  "Taxable Payments": "Pembayaran Kena Pajak"
+  "Taxable Payments": "Pembayaran Kena Pajak",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: mengembalikan lebih banyak kepada Anda tahun ini daripada yang Anda bayarkan kepada mereka, jadi mereka tidak dicantumkan. Perbaiki laporan untuk tahun saat Anda membayar mereka."
 }

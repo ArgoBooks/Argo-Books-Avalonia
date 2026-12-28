@@ -4478,5 +4478,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books không nộp báo cáo này. Hãy nhập vào Online services for business hoặc giao cho đại lý thuế hoặc đại lý BAS của bạn.",
   "Download CSV": "Tải CSV",
   "The taxable payments annual report for the ATO": "Báo cáo hằng năm về các khoản thanh toán chịu thuế cho ATO",
-  "Taxable Payments": "Thanh toán chịu thuế"
+  "Taxable Payments": "Thanh toán chịu thuế",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: năm nay họ đã hoàn lại cho bạn nhiều hơn số bạn đã trả cho họ, nên họ không có trong báo cáo. Hãy sửa báo cáo của năm bạn đã trả cho họ."
 }

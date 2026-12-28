@@ -3906,5 +3906,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books tega poročila ne odda. Vnesite ga v Online services for business ali ga dajte svojemu davčnemu ali BAS zastopniku.",
   "Download CSV": "Prenesi CSV",
   "The taxable payments annual report for the ATO": "Letno poročilo o obdavčljivih plačilih za ATO",
-  "Taxable Payments": "Obdavčljiva plačila"
+  "Taxable Payments": "Obdavčljiva plačila",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: letos vam je vrnil več, kot ste mu plačali, zato ni vključen. Popravite poročilo za leto, v katerem ste mu plačali."
 }

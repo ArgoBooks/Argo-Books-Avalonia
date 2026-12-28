@@ -3909,5 +3909,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Az Argo Books nem adja be ezt a jelentést. Írd be az Online services for business felületen, vagy add át az adó- vagy BAS-ügynöködnek.",
   "Download CSV": "CSV letöltése",
   "The taxable payments annual report for the ATO": "Az adóköteles kifizetésekről szóló éves jelentés az ATO-nak",
-  "Taxable Payments": "Adóköteles kifizetések"
+  "Taxable Payments": "Adóköteles kifizetések",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: idén többet térített vissza neked, mint amennyit fizettél neki, ezért kimarad. Javítsd annak az évnek a jelentését, amikor fizettél neki."
 }

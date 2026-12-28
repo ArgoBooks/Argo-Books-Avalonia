@@ -3903,5 +3903,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books non presenta questa dichiarazione. Inseriscila in Online services for business o consegnala al tuo agente fiscale o agente BAS.",
   "Download CSV": "Scarica CSV",
   "The taxable payments annual report for the ATO": "La dichiarazione annuale dei pagamenti imponibili per l'ATO",
-  "Taxable Payments": "Pagamenti imponibili"
+  "Taxable Payments": "Pagamenti imponibili",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: quest'anno ti ha rimborsato più di quanto gli hai pagato, quindi è escluso. Correggi la dichiarazione dell'anno in cui l'hai pagato."
 }

@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} وہ حرکت کرنے والا اسٹاک",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN درست نہیں لگتا۔ سپلائر فارم پر 11 ہندسے چیک کریں۔",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: پہلے کی ٹپس پر ٹیکس وصول کرنے کا وقت گزر چکا ہے ({1})، اس لیے یہ W-2 پر جاتا ہے۔",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: اس سال انہوں نے آپ کو اس سے زیادہ ریفنڈ کیا جتنا آپ نے انہیں ادا کیا، اس لیے انہیں شامل نہیں کیا گیا۔ جس سال آپ نے انہیں ادائیگی کی تھی اس سال کی رپورٹ درست کریں۔",
   "str_{0}thingstocheck": "چیک کرنے کے لیے {0} چیزیں",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "اس فون پر بنائی گئی {0} چیزیں ابھی آپ کے کمپیوٹر تک نہیں پہنچیں۔ یہ یہیں انتظار کرتی ہیں جب تک بھیجی نہ جائیں یا آپ انہیں رد نہ کریں، اور فون ہٹانے سے یہ حذف ہو جاتی ہیں۔",
   "str_{0}timesthatintheyearitwasbought": "{0} بار یہ سال میں خریدا گیا",

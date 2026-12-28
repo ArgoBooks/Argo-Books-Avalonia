@@ -3907,5 +3907,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Ní chomhdaíonn Argo Books an tuarascáil seo. Clóscríobh isteach in Online services for business í, nó tabhair do do ghníomhaire cánach nó BAS í.",
   "Download CSV": "Íoslódáil CSV",
   "The taxable payments annual report for the ATO": "An tuarascáil bhliantúil ar íocaíochtaí inchánach don ATO",
-  "Taxable Payments": "Íocaíochtaí Inchánach"
+  "Taxable Payments": "Íocaíochtaí Inchánach",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: d'aisíoc siad níos mó leat i mbliana ná mar a d'íoc tú leo, mar sin fágadh amach iad. Ceartaigh an tuarascáil don bhliain inar íoc tú iad."
 }

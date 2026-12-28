@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} qui déplace les actions",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0} : l’ABN ne semble pas correct. Vérifiez les 11 chiffres dans le formulaire du fournisseur.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0} : le délai pour prélever l’impôt sur des pourboires antérieurs est dépassé ({1}), il est donc reporté sur le W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0} : vous a remboursé plus cette année que vous ne lui avez payé, il n’apparaît donc pas. Corrigez la déclaration de l’année où vous l’avez payé.",
   "str_{0}thingstocheck": "{0} points à vérifier",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} éléments créés sur ce téléphone n’ont pas encore atteint votre ordinateur. Ils attendent ici jusqu’à leur envoi ou jusqu’à ce que vous les abandonniez, et retirer le téléphone les supprime.",
   "str_{0}timesthatintheyearitwasbought": "{0} fois au cours de l’année où elle a été achetée",

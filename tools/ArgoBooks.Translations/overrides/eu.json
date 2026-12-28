@@ -3901,5 +3901,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books-ek ez du txosten hau aurkezten. Idatzi Online services for business-en, edo eman zure zerga- edo BAS agenteari.",
   "Download CSV": "Deskargatu CSV",
   "The taxable payments annual report for the ATO": "ATOrentzako ordainketa zergagarrien urteko txostena",
-  "Taxable Payments": "Ordainketa zergagarriak"
+  "Taxable Payments": "Ordainketa zergagarriak",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: aurten ordaindu diozuna baino gehiago itzuli dizu, beraz, kanpoan geratzen da. Zuzendu ordaindu zenion urteko txostena."
 }

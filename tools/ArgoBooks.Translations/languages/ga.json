@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} a bhogann stoc",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ní cosúil go bhfuil an ABN ceart. Seiceáil na 11 dhigit ar fhoirm an tsoláthraí.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: tá an t-am chun cáin ar aiscí níos luaithe a bhailiú caite ({1}), mar sin téann sí ar an W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: d'aisíoc siad níos mó leat i mbliana ná mar a d'íoc tú leo, mar sin fágadh amach iad. Ceartaigh an tuarascáil don bhliain inar íoc tú iad.",
   "str_{0}thingstocheck": "{0} rud le seiceáil",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "Níor shroich {0} rud a rinne tú ar an bhfón seo do ríomhaire fós. Fanann siad anseo go dtí go seoltar iad nó go gcaitheann tú uait iad, agus scriosann baint an fhóin iad.",
   "str_{0}timesthatintheyearitwasbought": "{0} uair a ceannaíodh é sa bhliain",

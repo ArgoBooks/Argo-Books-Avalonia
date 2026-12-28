@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0}, kas pārdod akcijas",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN neizskatās pareizs. Pārbaudiet 11 ciparus piegādātāja veidlapā.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: termiņš nodokļa par iepriekšējo dzeramnaudu iekasēšanai ir beidzies ({1}), tāpēc tas tiek norādīts W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: šogad jums atmaksāja vairāk, nekā jūs viņam samaksājāt, tāpēc tas nav iekļauts. Izlabojiet pārskatu par gadu, kurā jūs viņam maksājāt.",
   "str_{0}thingstocheck": "{0} lietas jāpārbauda",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} lietas, ko izveidojāt šajā tālrunī, vēl nav nonākušas jūsu datorā. Tās gaida šeit, līdz tiks nosūtītas vai jūs tās atmetīsiet, un, noņemot tālruni, tās tiek dzēstas.",
   "str_{0}timesthatintheyearitwasbought": "{0} reizes tajā gadā, kad tas tika iegādāts",

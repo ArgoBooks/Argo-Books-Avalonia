@@ -3906,5 +3906,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books neiesniedz šo pārskatu. Ievadiet to Online services for business vai nododiet savam nodokļu vai BAS aģentam.",
   "Download CSV": "Lejupielādēt CSV",
   "The taxable payments annual report for the ATO": "Gada pārskats par apliekamajiem maksājumiem iesniegšanai ATO",
-  "Taxable Payments": "Apliekamie maksājumi"
+  "Taxable Payments": "Apliekamie maksājumi",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: šogad jums atmaksāja vairāk, nekā jūs viņam samaksājāt, tāpēc tas nav iekļauts. Izlabojiet pārskatu par gadu, kurā jūs viņam maksājāt."
 }

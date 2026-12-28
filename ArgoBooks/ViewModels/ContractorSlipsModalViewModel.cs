@@ -42,6 +42,8 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
     /// <summary>Whether the company reports its contractors to the ATO once a year instead of giving them slips.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsCanada))]
+    [NotifyPropertyChangedFor(nameof(IsReportWaitingOnRates))]
+    [NotifyPropertyChangedFor(nameof(ShowsReportLodgeNote))]
     private bool _isAustralia;
 
     /// <summary>The window opens only for Canadian, US and Australian companies, so neither of the others means Canada.</summary>
@@ -906,10 +908,32 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
 
     public bool HasReportRows => ReportRows.Count > 0;
 
-    /// <summary>Details the ATO asks for that are missing on a supplier, each fixed on that supplier's form.</summary>
+    /// <summary>Details the ATO asks for that are missing on a supplier's form, and contractors left off because they refunded more than they were paid.</summary>
     public ObservableCollection<string> ReportFlags { get; } = [];
 
     public bool HasReportFlags => ReportFlags.Count > 0;
+
+    /// <summary>Whether a payment in the year waits on an exchange rate, which a saved report would leave out.</summary>
+    public bool IsReportWaitingOnRates => IsAustralia && _australiaReport is { IsWaitingOnRates: true };
+
+    public bool CanDownloadReport => HasReportRows && !IsReportWaitingOnRates;
+
+    /// <summary>The footer's note on lodging, which gives way to the line about exchange rates.</summary>
+    public bool ShowsReportLodgeNote => IsAustralia && !IsReportWaitingOnRates;
+
+    /// <summary>How many fetches of the year's missing rates are running, so the footer says the rates are coming rather than that they could not be got.</summary>
+    private int _reportRateFetches;
+
+    public string ReportWaitingText
+    {
+        get
+        {
+            string year = SelectedReportYear?.Label ?? string.Empty;
+            return _reportRateFetches > 0
+                ? "Getting exchange rates for {0}...".TranslateFormat(year)
+                : "Could not get the exchange rates for {0}. Check your internet connection, then open this window again.".TranslateFormat(year);
+        }
+    }
 
     [ObservableProperty]
     private string _reportTotalGross = string.Empty;
@@ -985,6 +1009,12 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
                 ReportRows.Add(ReportRow(payee));
             }
 
+            foreach (TaxablePaymentsPayee payee in report.RefundedMoreThanPaid)
+            {
+                ReportFlags.Add("{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them."
+                    .TranslateFormat(payee.DisplayName));
+            }
+
             if (!ContractorDetails.IsAbn(report.PayerAbn))
             {
                 _fieldProblems[T4ProblemField.Abn] = "Add your ABN. It goes at the top of the report.".Translate();
@@ -998,6 +1028,10 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
         RefreshFieldErrors();
         OnPropertyChanged(nameof(HasReportRows));
         OnPropertyChanged(nameof(HasReportFlags));
+        OnPropertyChanged(nameof(IsReportWaitingOnRates));
+        OnPropertyChanged(nameof(CanDownloadReport));
+        OnPropertyChanged(nameof(ShowsReportLodgeNote));
+        OnPropertyChanged(nameof(ReportWaitingText));
     }
 
     private TaxablePaymentRowViewModel ReportRow(TaxablePaymentsPayee payee)
@@ -1053,13 +1087,22 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
             if (dates.Count == 0)
                 return;
 
-            await new RateReadinessService(rates, new ConnectivityService(), App.ErrorLogger).EnsureRatesAsync(dates);
-
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            _reportRateFetches++;
+            OnPropertyChanged(nameof(ReportWaitingText));
+            try
             {
-                if (IsOpen && IsAustralia && SelectedReportYear == year)
-                    RebuildReport();
-            });
+                await new RateReadinessService(rates, new ConnectivityService(), App.ErrorLogger).EnsureRatesAsync(dates);
+            }
+            finally
+            {
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    _reportRateFetches--;
+                    OnPropertyChanged(nameof(ReportWaitingText));
+                    if (IsOpen && IsAustralia && SelectedReportYear == year)
+                        RebuildReport();
+                });
+            }
         }
         catch (Exception ex)
         {
@@ -1067,13 +1110,13 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
         }
     }
 
-    /// <summary>The report to save, once the company's ABN is in, since it heads the report.</summary>
+    /// <summary>The report to save, once the company's ABN is in, since it heads the report, and every payment has its exchange rate.</summary>
     private TaxablePaymentsReport? ReportToSave()
     {
         _fileAttempted = true;
         RefreshFieldErrors();
 
-        return _fieldProblems.Count > 0 || _australiaReport is not { Payees.Count: > 0 } report ? null : report;
+        return _fieldProblems.Count > 0 || IsReportWaitingOnRates || _australiaReport is not { Payees.Count: > 0 } report ? null : report;
     }
 
     /// <summary>Saves the report laid out like the ATO's, to type into Online services for business or hand to an agent.</summary>

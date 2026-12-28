@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} that move stock",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: the ABN doesn't look right. Check the 11 digits on the supplier form.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.",
   "str_{0}thingstocheck": "{0} things to check",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} things you made on this phone haven't reached your computer yet. They wait here until they're sent or you discard them, and removing the phone deletes them.",
   "str_{0}timesthatintheyearitwasbought": "{0} times that in the year it was bought",

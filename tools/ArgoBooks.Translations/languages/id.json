@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} yang menggerakkan saham",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN tampaknya tidak benar. Periksa 11 digitnya di formulir pemasok.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: batas waktu memungut pajak atas tip sebelumnya sudah lewat ({1}), jadi dicantumkan di W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: mengembalikan lebih banyak kepada Anda tahun ini daripada yang Anda bayarkan kepada mereka, jadi mereka tidak dicantumkan. Perbaiki laporan untuk tahun saat Anda membayar mereka.",
   "str_{0}thingstocheck": "{0} hal untuk diperiksa",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} hal yang Anda buat di ponsel ini belum sampai ke komputer Anda. Semuanya menunggu di sini sampai dikirim atau Anda buang, dan menghapus ponsel ini akan menghapus semuanya.",
   "str_{0}timesthatintheyearitwasbought": "{0} kali dalam tahun itu dibeli",

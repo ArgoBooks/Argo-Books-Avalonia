@@ -4482,5 +4482,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books یہ رپورٹ جمع نہیں کراتا۔ اسے Online services for business میں درج کریں یا اپنے ٹیکس یا BAS ایجنٹ کو دے دیں۔",
   "Download CSV": "CSV ڈاؤن لوڈ کریں",
   "The taxable payments annual report for the ATO": "ATO کے لیے قابلِ ٹیکس ادائیگیوں کی سالانہ رپورٹ",
-  "Taxable Payments": "قابلِ ٹیکس ادائیگیاں"
+  "Taxable Payments": "قابلِ ٹیکس ادائیگیاں",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: اس سال انہوں نے آپ کو اس سے زیادہ ریفنڈ کیا جتنا آپ نے انہیں ادا کیا، اس لیے انہیں شامل نہیں کیا گیا۔ جس سال آپ نے انہیں ادائیگی کی تھی اس سال کی رپورٹ درست کریں۔"
 }

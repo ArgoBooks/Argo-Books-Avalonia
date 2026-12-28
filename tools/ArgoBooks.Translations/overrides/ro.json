@@ -3907,5 +3907,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books nu depune acest raport. Introdu-l în Online services for business sau dă-l consultantului tău fiscal ori agentului BAS.",
   "Download CSV": "Descarcă CSV",
   "The taxable payments annual report for the ATO": "Raportul anual al plăților impozabile pentru ATO",
-  "Taxable Payments": "Plăți impozabile"
+  "Taxable Payments": "Plăți impozabile",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: ți-a rambursat anul acesta mai mult decât i-ai plătit, așa că nu apare. Corectează raportul pentru anul în care l-ai plătit."
 }

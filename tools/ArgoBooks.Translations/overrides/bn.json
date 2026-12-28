@@ -3906,5 +3906,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books এই প্রতিবেদন দাখিল করে না। এটি Online services for business-এ টাইপ করুন অথবা আপনার ট্যাক্স বা BAS এজেন্টকে দিন।",
   "Download CSV": "CSV ডাউনলোড করুন",
   "The taxable payments annual report for the ATO": "ATO-এর জন্য করযোগ্য পেমেন্টের বার্ষিক প্রতিবেদন",
-  "Taxable Payments": "করযোগ্য পেমেন্ট"
+  "Taxable Payments": "করযোগ্য পেমেন্ট",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: এই বছর আপনি তাদের যা দিয়েছেন তার চেয়ে বেশি তারা আপনাকে ফেরত দিয়েছে, তাই তাদের বাদ রাখা হয়েছে। যে বছর আপনি তাদের অর্থ দিয়েছিলেন সেই বছরের প্রতিবেদন সংশোধন করুন।"
 }

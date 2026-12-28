@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} двигают акции",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN выглядит неверным. Проверьте 11 цифр в форме поставщика.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: срок удержания налога с прежних чаевых истёк ({1}), поэтому он попадёт в W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: в этом году вернул вам больше, чем вы ему заплатили, поэтому не включён. Исправьте отчёт за год, в котором вы ему платили.",
   "str_{0}thingstocheck": "Пунктов для проверки: {0}",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "Записей, созданных на этом телефоне и еще не дошедших до компьютера: {0}. Они ждут здесь, пока их не отправят или вы их не отмените, а удаление телефона удалит и их.",
   "str_{0}timesthatintheyearitwasbought": "{0} раз больше за год покупки",

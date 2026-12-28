@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} гэта рухаецца акцыяй",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN выглядае няправільным. Праверце 11 лічбаў у форме пастаўшчыка.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: тэрмін утрымання падатку з ранейшых чаявых мінуў ({1}), таму ён пойдзе ў W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: у гэтым годзе вярнуў вам больш, чым вы яму заплацілі, таму не ўключаны. Выпраўце справаздачу за год, калі вы яму плацілі.",
   "str_{0}thingstocheck": "Што праверыць: {0}",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "Рэчаў, створаных на гэтым тэлефоне, якія яшчэ не дайшлі да камп'ютара: {0}. Яны чакаюць тут, пакуль іх не адправяць або вы іх не адхіліце, а выдаленне тэлефона іх сатрэ.",
   "str_{0}timesthatintheyearitwasbought": "{0} разоў больш за год набыцця",

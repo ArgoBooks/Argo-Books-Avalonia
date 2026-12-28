@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} które przesuwają akcje",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN wygląda na nieprawidłowy. Sprawdź 11 cyfr w formularzu dostawcy.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: minął termin pobrania podatku od wcześniejszych napiwków ({1}), więc trafia on na W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: zwrócił Ci w tym roku więcej, niż mu zapłaciłeś, więc został pominięty. Popraw raport za rok, w którym mu płaciłeś.",
   "str_{0}thingstocheck": "Rzeczy do sprawdzenia: {0}",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "Elementy utworzone na tym telefonie, które nie dotarły jeszcze do komputera: {0}. Czekają tutaj, aż zostaną wysłane lub je odrzucisz, a usunięcie telefonu je skasuje.",
   "str_{0}timesthatintheyearitwasbought": "{0} razy więcej w ciągu roku, w którym został kupiony",

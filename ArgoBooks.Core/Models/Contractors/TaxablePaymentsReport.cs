@@ -64,6 +64,12 @@ public class TaxablePaymentsReport
 
     public List<TaxablePaymentsPayee> Payees { get; set; } = [];
 
+    /// <summary>Contractors left off because they refunded more in the year than they were paid, so the report for the year they were paid needs correcting.</summary>
+    public List<TaxablePaymentsPayee> RefundedMoreThanPaid { get; set; } = [];
+
+    /// <summary>Whether a foreign payment in the year still waits on an exchange rate, so the amounts are not final yet.</summary>
+    public bool IsWaitingOnRates => Payees.Any(p => p.PendingPayments > 0);
+
     public decimal TotalGrossPaid => Payees.Sum(p => p.GrossPaid);
 
     public decimal TotalGst => Payees.Sum(p => p.Gst);

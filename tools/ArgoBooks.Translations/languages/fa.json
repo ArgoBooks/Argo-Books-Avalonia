@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} آن وسایل متحرک",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN درست به نظر نمی‌رسد. 11 رقم را در فرم تأمین‌کننده بررسی کنید.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: مهلت وصول مالیات بر انعام‌های قبلی گذشته است ({1})، بنابراین در W-2 درج می‌شود.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: امسال بیش از مبلغی که به او پرداخت کردید به شما بازپرداخت کرده است، بنابراین حذف شده است. گزارش سالی را که به او پرداخت کردید اصلاح کنید.",
   "str_{0}thingstocheck": "{0} مورد برای بررسی",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} موردی که در این تلفن ساختید هنوز به رایانه‌تان نرسیده‌اند. تا زمان ارسال یا دور انداختن آنها، اینجا منتظر می‌مانند و حذف تلفن آنها را پاک می‌کند.",
   "str_{0}timesthatintheyearitwasbought": "{0} بار در سال خریداری شده بود",

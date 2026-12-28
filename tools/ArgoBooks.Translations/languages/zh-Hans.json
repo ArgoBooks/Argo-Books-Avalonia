@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0}那会移动股票",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}：ABN 看起来不对。请检查供应商表格中的 11 位数字。",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}：扣缴以前小费税款的期限已过（{1}），因此会填入 W-2。",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}：今年退给你的钱比你付给对方的多，因此未列入。请更正你付款那一年的报告。",
   "str_{0}thingstocheck": "{0} 项待检查",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "你在这部手机上创建的 {0} 项内容尚未到达电脑。它们会在这里等待，直到发送出去或被你放弃；移除这部手机会将其删除。",
   "str_{0}timesthatintheyearitwasbought": "买下当年是{0}倍",

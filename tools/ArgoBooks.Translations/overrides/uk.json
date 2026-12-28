@@ -4482,5 +4482,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books не подає цей звіт. Введіть його в Online services for business або передайте своєму податковому агенту чи агенту з BAS.",
   "Download CSV": "Завантажити CSV",
   "The taxable payments annual report for the ATO": "Річний звіт про оподатковувані виплати для ATO",
-  "Taxable Payments": "Оподатковувані виплати"
+  "Taxable Payments": "Оподатковувані виплати",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: цього року повернув вам більше, ніж ви йому заплатили, тому не включений. Виправте звіт за рік, коли ви йому платили."
 }

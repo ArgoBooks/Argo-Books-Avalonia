@@ -4487,5 +4487,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books bu raporu vermez. Raporu Online services for business'a girin veya vergi ya da BAS temsilcinize verin.",
   "Download CSV": "CSV İndir",
   "The taxable payments annual report for the ATO": "ATO için vergiye tabi ödemeler yıllık raporu",
-  "Taxable Payments": "Vergiye Tabi Ödemeler"
+  "Taxable Payments": "Vergiye Tabi Ödemeler",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: bu yıl size ödediğinizden fazlasını iade etti, bu yüzden rapora eklenmedi. Ödeme yaptığınız yılın raporunu düzeltin."
 }

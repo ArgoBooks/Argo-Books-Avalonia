@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} som beveger aksjer",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN-et ser ikke riktig ut. Sjekk de 11 sifrene i leverandørskjemaet.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: fristen for å kreve inn skatt på tidligere tips er ute ({1}), så den føres på W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: har refundert deg mer i år enn du betalte dem, så de er utelatt. Rett rapporten for året du betalte dem.",
   "str_{0}thingstocheck": "{0} ting å sjekke",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} ting du har laget på denne telefonen, har ikke kommet til datamaskinen ennå. De venter her til de er sendt eller du forkaster dem, og hvis du fjerner telefonen, slettes de.",
   "str_{0}timesthatintheyearitwasbought": "{0} ganger i løpet av året den ble kjøpt",

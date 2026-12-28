@@ -4478,5 +4478,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books ไม่ได้ยื่นรายงานนี้ให้ พิมพ์ข้อมูลลงใน Online services for business หรือส่งให้ตัวแทนภาษีหรือตัวแทน BAS ของคุณ",
   "Download CSV": "ดาวน์โหลด CSV",
   "The taxable payments annual report for the ATO": "รายงานการจ่ายเงินที่ต้องเสียภาษีประจำปีสำหรับ ATO",
-  "Taxable Payments": "การจ่ายเงินที่ต้องเสียภาษี"
+  "Taxable Payments": "การจ่ายเงินที่ต้องเสียภาษี",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: ปีนี้คืนเงินให้คุณมากกว่าที่คุณจ่ายให้ จึงไม่ได้แสดงในรายงาน แก้ไขรายงานของปีที่คุณจ่ายเงินให้"
 }

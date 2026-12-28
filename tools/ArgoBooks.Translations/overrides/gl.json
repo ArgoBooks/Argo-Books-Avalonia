@@ -3909,5 +3909,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books non presenta esta declaración. Introdúcea en Online services for business ou dálla ao teu axente fiscal ou de BAS.",
   "Download CSV": "Descargar CSV",
   "The taxable payments annual report for the ATO": "A declaración anual de pagamentos suxeitos a impostos para a ATO",
-  "Taxable Payments": "Pagamentos suxeitos a impostos"
+  "Taxable Payments": "Pagamentos suxeitos a impostos",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: este ano reembolsouche máis do que lle pagaches, así que queda fóra. Corrixe a declaración do ano en que lle pagaches."
 }

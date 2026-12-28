@@ -3910,5 +3910,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books ei anna tätä ilmoitusta puolestasi. Syötä se Online services for business -palveluun tai toimita se vero- tai BAS-asiamiehellesi.",
   "Download CSV": "Lataa CSV",
   "The taxable payments annual report for the ATO": "Vuosi-ilmoitus verotettavista maksuista ATO:lle",
-  "Taxable Payments": "Verotettavat maksut"
+  "Taxable Payments": "Verotettavat maksut",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: palautti sinulle tänä vuonna enemmän kuin maksoit hänelle, joten hän jää pois. Korjaa sen vuoden ilmoitus, jolloin maksoit hänelle."
 }

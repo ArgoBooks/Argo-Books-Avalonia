@@ -3908,5 +3908,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books seda aruannet ei esita. Sisestage see teenusesse Online services for business või andke see oma maksu- või BAS-agendile.",
   "Download CSV": "Laadi CSV alla",
   "The taxable payments annual report for the ATO": "Maksustatavate maksete aastaaruanne ATO-le",
-  "Taxable Payments": "Maksustatavad maksed"
+  "Taxable Payments": "Maksustatavad maksed",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: tagastas teile sel aastal rohkem, kui te talle maksite, seega jäetakse see välja. Parandage selle aasta aruannet, mil te talle maksite."
 }

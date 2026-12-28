@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} que mouen accions",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: l'ABN no sembla correcte. Comprova els 11 dígits al formulari del proveïdor.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: ja ha passat el termini per cobrar l'impost sobre propines anteriors ({1}), així que va al W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: aquest any t'ha reemborsat més del que li has pagat, així que queda fora. Corregeix l'informe de l'any en què li vas pagar.",
   "str_{0}thingstocheck": "{0} coses per revisar",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} coses que has fet en aquest telèfon encara no han arribat a l'ordinador. Esperen aquí fins que s'enviïn o les descartis, i si treus el telèfon s'esborren.",
   "str_{0}timesthatintheyearitwasbought": "{0} vegades en aquell any es va comprar",

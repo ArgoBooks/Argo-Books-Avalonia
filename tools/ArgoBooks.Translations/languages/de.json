@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0}, die Aktien bewegen",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: Die ABN scheint nicht zu stimmen. Prüfe die 11 Ziffern im Lieferantenformular.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: Die Frist zum Einbehalten der Steuer auf früheres Trinkgeld ist abgelaufen ({1}), daher kommt sie auf das W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: hat dir dieses Jahr mehr erstattet, als du gezahlt hast, und fehlt deshalb. Korrigiere die Meldung für das Jahr, in dem du gezahlt hast.",
   "str_{0}thingstocheck": "{0} Punkte zu prüfen",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} Einträge, die du auf diesem Handy erstellt hast, sind noch nicht auf deinem Computer angekommen. Sie warten hier, bis sie gesendet werden oder du sie verwirfst. Wenn du das Handy entfernst, werden sie gelöscht.",
   "str_{0}timesthatintheyearitwasbought": "{0} Mal, dass es im Jahr gekauft wurde",

@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0}, ktoré presúvajú akcie",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN nevyzerá správne. Skontrolujte 11 číslic vo formulári dodávateľa.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: lehota na vybratie dane z predchádzajúceho prepitného uplynula ({1}), preto sa uvedie na W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: tento rok vám vrátil viac, než ste mu zaplatili, preto nie je uvedený. Opravte hlásenie za rok, keď ste mu platili.",
   "str_{0}thingstocheck": "Veci na kontrolu: {0}",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "Záznamy vytvorené v tomto telefóne, ktoré sa ešte nedostali do počítača: {0}. Čakajú tu, kým sa neodošlú alebo ich nezahodíte, a odstránením telefónu sa vymažú.",
   "str_{0}timesthatintheyearitwasbought": "{0} násobok v roku, keď bol kúpený",

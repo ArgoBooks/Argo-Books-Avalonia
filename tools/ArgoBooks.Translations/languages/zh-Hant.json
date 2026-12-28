@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0}動股票",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}：ABN 看起來不對。請檢查供應商表格中的 11 位數字。",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}：收取先前小費稅款的期限已過（{1}），因此會列在 W-2 上。",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}：今年退給你的錢比你付給對方的多，因此未列入。請更正你付款那一年的報告。",
   "str_{0}thingstocheck": "{0} 項待檢查",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "你在這支手機上建立的 {0} 個項目尚未傳到電腦。它們會在這裡等候，直到傳送出去或由你捨棄；移除這支手機會將它們刪除。",
   "str_{0}timesthatintheyearitwasbought": "在購買的那一年裡，{0}倍",

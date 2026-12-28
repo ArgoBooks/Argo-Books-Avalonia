@@ -3909,5 +3909,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books skilar ekki þessari skýrslu. Sláðu hana inn í Online services for business eða afhentu hana skatt- eða BAS-umboðsmanninum þínum.",
   "Download CSV": "Sækja CSV",
   "The taxable payments annual report for the ATO": "Árlega skýrslan um skattskyldar greiðslur fyrir ATO",
-  "Taxable Payments": "Skattskyldar greiðslur"
+  "Taxable Payments": "Skattskyldar greiðslur",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: endurgreiddi þér meira í ár en þú greiddir þeim, svo þeim er sleppt. Leiðréttu skýrsluna fyrir árið sem þú greiddir þeim."
 }

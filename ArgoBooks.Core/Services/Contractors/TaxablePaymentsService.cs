@@ -112,10 +112,17 @@ public static class TaxablePaymentsService
                 payee.BusinessName = ContractorDetails.LegalName(supplier);
             }
 
-            report.Payees.Add(payee);
+            // A refund for work paid in an earlier year can take this year below zero, and the ATO's form has no place for that.
+            if (sum.Pending == 0 && payee.GrossPaid < 0)
+                report.RefundedMoreThanPaid.Add(payee);
+            else if (payee.GrossPaid > 0 || sum.Pending > 0)
+                report.Payees.Add(payee);
         }
 
         report.Payees = report.Payees
+            .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        report.RefundedMoreThanPaid = report.RefundedMoreThanPaid
             .OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
@@ -191,6 +198,17 @@ public static class TaxablePaymentsService
         };
     }
 
+    /// <summary>The business name on a contractor's line, which for a person with no name on the supplier form is their supplier name, so the line still says who was paid.</summary>
+    public static string BusinessName(TaxablePaymentsPayee payee)
+    {
+        ArgumentNullException.ThrowIfNull(payee);
+
+        if (!payee.IsPerson) return payee.BusinessName;
+        return string.IsNullOrWhiteSpace(payee.GivenName) && string.IsNullOrWhiteSpace(payee.Surname)
+            ? payee.DisplayName
+            : string.Empty;
+    }
+
     /// <summary>The report's lines as a spreadsheet, one row per contractor, with amounts in whole dollars.</summary>
     public static string Csv(TaxablePaymentsReport report)
     {
@@ -206,7 +224,7 @@ public static class TaxablePaymentsService
             [
                 p.Abn.Length == 11 ? ContractorDetails.FormatAbn(p.Abn) : p.Abn,
                 p.IsPerson ? "Individual" : "Business",
-                p.IsPerson ? string.Empty : p.BusinessName,
+                BusinessName(p),
                 p.IsPerson ? p.Surname : string.Empty,
                 first,
                 others,

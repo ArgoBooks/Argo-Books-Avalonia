@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} see aktsia liikumine",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN ei tundu õige. Kontrollige tarnija vormil 11 numbrit.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: varasema jootraha maksu kinnipidamise aeg on möödas ({1}), seega läheb see W-2-le.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: tagastas teile sel aastal rohkem, kui te talle maksite, seega jäetakse see välja. Parandage selle aasta aruannet, mil te talle maksite.",
   "str_{0}thingstocheck": "{0} asja kontrollida",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} asja, mille selles telefonis tegite, pole veel teie arvutisse jõudnud. Need ootavad siin, kuni need saadetakse või te neist loobute, ja telefoni eemaldamine kustutab need.",
   "str_{0}timesthatintheyearitwasbought": "{0} korda, kui aasta jooksul see osteti",

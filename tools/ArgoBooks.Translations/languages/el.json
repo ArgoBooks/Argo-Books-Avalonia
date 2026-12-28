@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} που κινούν μετοχές",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: το ABN δεν φαίνεται σωστό. Ελέγξτε τα 11 ψηφία στη φόρμα προμηθευτή.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: η προθεσμία για την είσπραξη φόρου επί παλαιότερων φιλοδωρημάτων έχει λήξει ({1}), οπότε αναγράφεται στο W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: σας επέστρεψε φέτος περισσότερα από όσα του πληρώσατε, οπότε παραλείπεται. Διορθώστε την αναφορά για το έτος που τον πληρώσατε.",
   "str_{0}thingstocheck": "{0} πράγματα για έλεγχο",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} στοιχεία που δημιουργήσατε σε αυτό το τηλέφωνο δεν έχουν φτάσει ακόμη στον υπολογιστή σας. Περιμένουν εδώ μέχρι να σταλούν ή να τα απορρίψετε, και η αφαίρεση του τηλεφώνου τα διαγράφει.",
   "str_{0}timesthatintheyearitwasbought": "{0} φορές που το έτος αγοράστηκε",

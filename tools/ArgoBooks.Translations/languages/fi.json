@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} se liikeosake",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN ei näytä oikealta. Tarkista 11 numeroa toimittajan lomakkeelta.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: aiempien tippien veron perimisen aika on mennyt ({1}), joten se menee W-2:lle.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: palautti sinulle tänä vuonna enemmän kuin maksoit hänelle, joten hän jää pois. Korjaa sen vuoden ilmoitus, jolloin maksoit hänelle.",
   "str_{0}thingstocheck": "{0} tarkistettavaa asiaa",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} tällä puhelimella tekemääsi asiaa ei ole vielä saapunut tietokoneellesi. Ne odottavat täällä, kunnes ne lähetetään tai hylkäät ne, ja puhelimen poistaminen poistaa ne.",
   "str_{0}timesthatintheyearitwasbought": "{0} kertaa vuodessa, kun se ostettiin",

@@ -1,9 +1,14 @@
+using System.Net;
+using System.Reflection;
+using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Contractors;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Platform;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Contractors;
 using ArgoBooks.Core.Services.Payroll;
 using Xunit;
@@ -53,6 +58,14 @@ public class TaxablePaymentsTests
         Id = id, Date = date, SupplierId = supplier, Total = total, TaxAmount = gst,
         OriginalCurrency = currency, PaymentMethod = PaymentMethod.BankTransfer
     };
+
+    private static CompanyData Paying(Supplier contractor)
+    {
+        var data = Company();
+        data.Suppliers.Add(contractor);
+        data.Expenses.Add(Paid("E1", contractor.Id, new DateTime(2025, 8, 1), 1100m, 100m));
+        return data;
+    }
 
     [Fact]
     public void YearLabelAndPeriod_RunFromJulyToJune()
@@ -280,6 +293,77 @@ public class TaxablePaymentsTests
         Assert.NotEmpty(TaxablePaymentsPdfRenderer.Render(TaxablePaymentsService.Build(data, 2026)));
     }
 
+    [Fact]
+    public void APersonWithNoNameOnTheSupplierForm_GoesUnderTheSupplierName()
+    {
+        var data = Company();
+        var unnamed = Tradie();
+        unnamed.Name = "ABC Cleaning";
+        unnamed.TaxGivenName = string.Empty;
+        unnamed.TaxSurname = string.Empty;
+        data.Suppliers.Add(unnamed);
+        data.Expenses.Add(Paid("E1", "P1", new DateTime(2025, 8, 1), 500m));
+
+        var report = TaxablePaymentsService.Build(data, 2026);
+        var lines = TaxablePaymentsService.Csv(report).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.Equal("ABC Cleaning", TaxablePaymentsPdfRenderer.PayeeName(report.Payees.Single()));
+        Assert.StartsWith("51 824 753 556,Individual,ABC Cleaning,,,,1 George St,", lines[1]);
+        Assert.Equal("Nguyen, Sam Alex", TaxablePaymentsPdfRenderer.PayeeName(TaxablePaymentsService.Build(Paying(Tradie()), 2026).Payees.Single()));
+    }
+
+    [Fact]
+    public void Build_SaysTheReportIsWaitingWhileAPaymentHasNoExchangeRate()
+    {
+        var data = Company();
+        data.Suppliers.AddRange([Tradie(), Cleaners()]);
+        data.Expenses.AddRange([
+            Paid("E1", "P1", new DateTime(2025, 8, 1), 500m),
+            Paid("E2", "P1", new DateTime(2025, 9, 1), 2000m, currency: "USD"),
+            Paid("E3", "B1", new DateTime(2025, 9, 1), 800m, currency: "USD"),
+        ]);
+
+        var priorRates = RatesInstance.GetValue(null);
+        RatesInstance.SetValue(null, new ExchangeRateService(new NoDiskPlatform(), new HttpClient(new NoRatesHandler())));
+        try
+        {
+            var report = TaxablePaymentsService.Build(data, 2026);
+            var tradie = report.Payees.Single(p => p.SupplierId == "P1");
+            var cleaners = report.Payees.Single(p => p.SupplierId == "B1");
+
+            Assert.Equal((500m, 1), (tradie.GrossPaid, tradie.PendingPayments));
+            Assert.Equal((0m, 1), (cleaners.GrossPaid, cleaners.PendingPayments));
+            Assert.True(report.IsWaitingOnRates);
+        }
+        finally
+        {
+            RatesInstance.SetValue(null, priorRates);
+        }
+
+        Assert.False(TaxablePaymentsService.Build(Paying(Tradie()), 2026).IsWaitingOnRates);
+    }
+
+    [Fact]
+    public void Build_LeavesOutContractorsWhoseRefundsCancelOrPassWhatTheyWerePaid()
+    {
+        var data = Company();
+        data.Suppliers.AddRange([Tradie(), Cleaners()]);
+        // A return's refund is a supplier credit, an expense below zero dated on the day of the return.
+        data.Expenses.AddRange([
+            Paid("E1", "P1", new DateTime(2025, 6, 1), 1100m, 100m),
+            Paid("E2", "P1", new DateTime(2025, 7, 5), -1100m, -100m),
+            Paid("E3", "B1", new DateTime(2025, 8, 1), 550m, 50m),
+            Paid("E4", "B1", new DateTime(2025, 8, 20), -550m, -50m),
+        ]);
+
+        var report = TaxablePaymentsService.Build(data, 2026);
+
+        Assert.Empty(report.Payees);
+        Assert.Equal(["P1"], report.RefundedMoreThanPaid.Select(p => p.SupplierId));
+        Assert.Equal(0m, report.TotalGrossPaid);
+        Assert.Equal(1100m, TaxablePaymentsService.Build(data, 2025).Payees.Single().GrossPaid);
+    }
+
     [Theory]
     [InlineData("Canada", false)]
     [InlineData("United States", false)]
@@ -331,5 +415,40 @@ public class TaxablePaymentsTests
 
         Assert.Equal(2000m, form.Compensation);
         Assert.Equal(TaxNumberIssue.None, ContractorDetails.Check("123456789", ContractorKind.Person, unitedStates: true));
+    }
+
+    private static readonly PropertyInfo RatesInstance =
+        typeof(ExchangeRateService).GetProperty(nameof(ExchangeRateService.Instance), BindingFlags.Public | BindingFlags.Static)!;
+
+    private sealed class NoRatesHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{ "success": true, "base": "USD", "rates": {} }""", Encoding.UTF8, "application/json")
+            });
+    }
+
+    private sealed class NoDiskPlatform : IPlatformService
+    {
+        public PlatformType Platform => PlatformType.Linux;
+        public string GetAppDataPath() => Path.GetTempPath();
+        public string GetCachePath() => Path.GetTempPath();
+        public void EnsureDirectoryExists(string path) { }
+        public bool SupportsFileSystem => false;
+        public bool SupportsNativeDialogs => false;
+        public bool SupportsBiometrics => false;
+        public Task<bool> IsBiometricAvailableAsync() => Task.FromResult(false);
+        public Task<string> GetBiometricAvailabilityDetailsAsync() => Task.FromResult("");
+        public Task<bool> AuthenticateWithBiometricAsync(string reason) => Task.FromResult(false);
+        public void StorePasswordForBiometric(string fileId, string password) { }
+        public string? GetPasswordForBiometric(string fileId) => null;
+        public void ClearPasswordForBiometric(string fileId) { }
+        public bool SupportsAutoUpdate => false;
+        public int MaxRecentCompanies => 10;
+        public string NormalizePath(string path) => path;
+        public string CombinePaths(params string[] paths) => Path.Combine(paths);
+        public string GetMachineId() => "test-machine-id";
+        public StringComparer PathComparer => StringComparer.Ordinal;
     }
 }

@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} што ги движи акциите",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN не изгледа точно. Проверете ги 11-те цифри во формуларот на добавувачот.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: рокот за наплата на данок на претходен бакшиш помина ({1}), па оди на W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: оваа година ви врати повеќе отколку што му плативте, па не е вклучен. Поправете го извештајот за годината во која му плативте.",
   "str_{0}thingstocheck": "{0} работи за проверка",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} работи што ги направивте на овој телефон сè уште не стигнале до вашиот компјутер. Чекаат тука додека не се испратат или не ги отфрлите, а отстранувањето на телефонот ги брише.",
   "str_{0}timesthatintheyearitwasbought": "{0} пати повеќе во годината кога беше купен",

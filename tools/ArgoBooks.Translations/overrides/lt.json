@@ -3901,5 +3901,6 @@
   "Argo Books doesn't lodge this report. Type it into Online services for business or give it to your tax or BAS agent.": "Argo Books šios ataskaitos nepateikia. Įveskite ją į Online services for business arba perduokite savo mokesčių ar BAS agentui.",
   "Download CSV": "Atsisiųsti CSV",
   "The taxable payments annual report for the ATO": "Metinė apmokestinamųjų išmokų ataskaita, teikiama ATO",
-  "Taxable Payments": "Apmokestinamosios išmokos"
+  "Taxable Payments": "Apmokestinamosios išmokos",
+  "{0}: they refunded you more this year than you paid them, so they're left off. Correct the report for the year you paid them.": "{0}: šiais metais jums grąžino daugiau, nei jam sumokėjote, todėl jis neįtrauktas. Pataisykite ataskaitą už metus, kuriais jam mokėjote."
 }

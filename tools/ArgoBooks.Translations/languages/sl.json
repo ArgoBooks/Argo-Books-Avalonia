@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0}, ki premikajo delnice",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN ni videti pravilen. Preverite 11 številk na obrazcu dobavitelja.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: rok za izterjavo davka od prejšnjih napitnin je potekel ({1}), zato gre na W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: letos vam je vrnil več, kot ste mu plačali, zato ni vključen. Popravite poročilo za leto, v katerem ste mu plačali.",
   "str_{0}thingstocheck": "Stvari za preverjanje: {0}",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "Vnosi, ustvarjeni na tem telefonu, ki še niso prišli v računalnik: {0}. Tu čakajo, dokler niso poslani ali jih ne zavržete, odstranitev telefona pa jih izbriše.",
   "str_{0}timesthatintheyearitwasbought": "{0}-krat toliko v letu, ko je bila kupljena",

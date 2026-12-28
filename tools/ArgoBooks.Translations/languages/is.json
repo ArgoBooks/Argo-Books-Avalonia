@@ -5814,6 +5814,7 @@
   "str_{0}thatmovestock": "{0} sem hreyfa hlutabréf",
   "str_{0}theabndoesntlookrightcheckthe11digitsonthesuppl": "{0}: ABN-númerið virðist ekki rétt. Athugaðu 11 tölustafina á eyðublaði birgisins.",
   "str_{0}thetimetocollecttaxonearliertipshaspassed{1}soi": "{0}: fresturinn til að innheimta skatt af fyrra þjórfé er liðinn ({1}), svo hann fer á W-2.",
+  "str_{0}theyrefundedyoumorethisyearthanyoupaidthemsothe": "{0}: endurgreiddi þér meira í ár en þú greiddir þeim, svo þeim er sleppt. Leiðréttu skýrsluna fyrir árið sem þú greiddir þeim.",
   "str_{0}thingstocheck": "{0} atriði til að athuga",
   "str_{0}thingsyoumadeonthisphonehaventreachedyourcomput": "{0} atriði sem þú gerðir í þessum síma hafa ekki enn borist tölvunni. Þau bíða hér þar til þau eru send eða þú fleygir þeim, og ef síminn er fjarlægður er þeim eytt.",
   "str_{0}timesthatintheyearitwasbought": "{0} sinnum á árinu var það keypt",
