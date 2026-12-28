@@ -1,0 +1,452 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.IndiaEmployeeModal"
+             x:DataType="vm:IndiaSampleViewModel">
+
+    <Design.DataContext>
+        <vm:IndiaSampleViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBox.amount">
+            <Setter Property="TextAlignment" Value="Right" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel DataContext="{Binding PayrollEmployee}" x:DataType="vm:IndiaEmployeeForm">
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="680" Height="720"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" CloseCommand="{Binding CloseCommand}" />
+
+                        <TabControl Grid.Row="1" Classes="page-tabs" Margin="24,0,24,0" Padding="0"
+                                    SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
+                            <TabItem Header="{loc:Loc Details}" />
+                            <TabItem Header="{loc:Loc Salary}" />
+                            <TabItem Header="{loc:Loc 'PF, ESI and more'}" />
+                            <TabItem Header="{loc:Loc 'Income tax'}" />
+                            <TabItem Header="{loc:Loc 'Earlier this year'}" />
+                        </TabControl>
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="18">
+
+                                <!-- Details -->
+                                <StackPanel Spacing="18" IsVisible="{Binding IsDetailsTab}">
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label"><Run Text="{loc:Loc 'First name'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" /></TextBlock>
+                                            <TextBox Text="{Binding FirstName, Mode=OneWay}" Classes="form-input" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label"><Run Text="{loc:Loc 'Last name'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" /></TextBlock>
+                                            <TextBox Text="{Binding LastName, Mode=OneWay}" Classes="form-input" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Gender}" />
+                                            <ComboBox ItemsSource="{Binding Genders}" SelectedIndex="{Binding GenderIndex, Mode=OneWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                            <TextBlock Classes="field-help" Text="{loc:Loc 'Maharashtra\'s Professional Tax is different for women.'}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Father\'s or spouse\'s name'}" />
+                                            <TextBox Text="{Binding FatherOrSpouse, Mode=OneWay}" Classes="form-input" />
+                                            <TextBlock Classes="field-help" Text="{loc:Loc 'Printed on the payslip, as the wage slip rules ask.'}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Date of birth'}" />
+                                            <DatePicker SelectedDate="{Binding DateOfBirth, Mode=OneWay}"
+                                                        Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Date joined'}" />
+                                            <DatePicker SelectedDate="{Binding DateJoined, Mode=OneWay}"
+                                                        Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Job title'}" />
+                                            <TextBox Text="{Binding JobTitle, Mode=OneWay}" Classes="form-input" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Employment}" />
+                                            <ComboBox ItemsSource="{Binding Employments}" SelectedIndex="{Binding EmploymentIndex, Mode=OneWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Work state'}" />
+                                            <ComboBox ItemsSource="{Binding WorkStates}" SelectedIndex="{Binding WorkStateIndex, Mode=OneWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc City}" />
+                                            <TextBox Text="{Binding City, Mode=OneWay}" Classes="form-input" />
+                                            <TextBlock Classes="field-help" Text="{Binding CityHelp}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'PAN (permanent account number)'}" />
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBox Grid.Column="0" Text="{Binding Pan, Mode=OneWay}" Classes="form-input" MaxLength="10" />
+                                                <TextBlock Grid.Column="1" Text="{Binding PanKind}" FontSize="13" Margin="10,0,0,0"
+                                                           VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </Grid>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Unused leave'}" />
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBox Grid.Column="0" Text="{Binding UnusedLeave, Mode=OneWay}" Classes="form-input" MaxLength="5" />
+                                                <TextBlock Grid.Column="1" Text="{loc:Loc days}" FontSize="14" Margin="10,0,0,0"
+                                                           VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </Grid>
+                                            <TextBlock Classes="field-help" Text="{loc:Loc 'Earns 1 day for every 20 days worked'}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Email}" />
+                                            <TextBox Text="{Binding Email, Mode=OneWay}" Classes="form-input" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Mobile}" />
+                                            <TextBox Text="{Binding Mobile, Mode=OneWay}" Classes="form-input" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Bank account'}" />
+                                            <TextBox Text="{Binding BankAccount, Mode=OneWay}" Classes="form-input" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'IFSC (bank branch code)'}" />
+                                            <TextBox Text="{Binding Ifsc, Mode=OneWay}" Classes="form-input" MaxLength="11" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+
+                                <!-- Salary -->
+                                <StackPanel Spacing="14" IsVisible="{Binding IsSalaryTab}">
+                                    <Grid ColumnDefinitions="*,150,16,150">
+                                        <StackPanel Grid.Column="0" Spacing="6" HorizontalAlignment="Left" Width="220">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc From}" />
+                                            <DatePicker SelectedDate="{Binding SalaryFrom, Mode=OneWay}"
+                                                        Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Classes="field-label" Text="{loc:Loc Monthly}" VerticalAlignment="Bottom"
+                                                   HorizontalAlignment="Right" Margin="0,0,13,2" />
+                                        <TextBlock Grid.Column="3" Classes="field-label" Text="{loc:Loc Yearly}" VerticalAlignment="Bottom"
+                                                   HorizontalAlignment="Right" Margin="0,0,0,2" />
+                                    </Grid>
+
+                                    <ItemsControl ItemsSource="{Binding SalaryLines}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="10" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:IndiaSalaryLine">
+                                                <Grid ColumnDefinitions="*,150,16,150">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBox Grid.Column="1" Text="{Binding Monthly, Mode=OneWay}" Classes="form-input amount" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding Yearly}" FontSize="14" VerticalAlignment="Center"
+                                                               HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Button Classes="secondary-button" HorizontalAlignment="Left">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <PathIcon Data="{x:Static icons:Icons.Add}" Width="14" Height="14" />
+                                            <TextBlock Text="{loc:Loc 'Add component'}" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="*,150,16,150">
+                                                <TextBlock Grid.Column="0" Text="{Binding Gross.Name}" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Gross.Monthly}" FontSize="14" FontWeight="SemiBold"
+                                                           HorizontalAlignment="Right" Margin="0,0,13,0" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Grid.Column="3" Text="{Binding Gross.Yearly}" FontSize="14" FontWeight="SemiBold"
+                                                           HorizontalAlignment="Right" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,150,16,150">
+                                                <TextBlock Grid.Column="0" Text="{Binding EmployerPf.Name}" FontSize="14"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding EmployerPf.Monthly}" FontSize="14"
+                                                           HorizontalAlignment="Right" Margin="0,0,13,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock Grid.Column="3" Text="{Binding EmployerPf.Yearly}" FontSize="14"
+                                                           HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,150,16,150">
+                                                <TextBlock Grid.Column="0" Text="{Binding CostToCompany.Name}" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding CostToCompany.Monthly}" FontSize="14" FontWeight="SemiBold"
+                                                           HorizontalAlignment="Right" Margin="0,0,13,0" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Grid.Column="3" Text="{Binding CostToCompany.Yearly}" FontSize="14" FontWeight="SemiBold"
+                                                           HorizontalAlignment="Right" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <TextBlock Classes="field-help" Text="{Binding CodeWagesNote}" />
+
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14,10">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <TextBlock Grid.Column="0" Text="{Binding EarlierSalaries}" FontSize="13" VerticalAlignment="Center"
+                                                       TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc 'Add a raise'}" />
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Classes="field-help" Margin="0,-6,0,0"
+                                               Text="{loc:Loc 'A raise starts on its From date. A pay run that spans it splits the month by days.'}" />
+                                </StackPanel>
+
+                                <!-- PF, ESI and more -->
+                                <StackPanel Spacing="22" IsVisible="{Binding IsProgramsTab}">
+                                    <StackPanel Spacing="12">
+                                        <TextBlock Classes="section" Text="{loc:Loc 'Provident Fund'}" />
+                                        <Grid ColumnDefinitions="*,16,*">
+                                            <CheckBox Grid.Column="0" IsChecked="{Binding IsPfMember, Mode=OneWay}" Content="{loc:Loc 'PF member'}"
+                                                      VerticalAlignment="Bottom" Margin="0,0,0,8" />
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'UAN (universal account number)'}" />
+                                                <TextBox Text="{Binding Uan, Mode=OneWay}" Classes="form-input" MaxLength="12" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <StackPanel Spacing="2">
+                                            <CheckBox IsChecked="{Binding InPensionScheme, Mode=OneWay}" Content="{loc:Loc 'In the pension scheme (EPS)'}" />
+                                            <TextBlock Classes="field-help" Margin="28,0,0,0"
+                                                       Text="{loc:Loc 'New members earning over ₹25,000 when they join aren\'t in the pension scheme.'}" />
+                                        </StackPanel>
+                                        <Grid ColumnDefinitions="*,16,*">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'PF is worked out on'}" />
+                                                <ComboBox ItemsSource="{Binding PfBases}" SelectedIndex="{Binding PfBasisIndex, Mode=OneWay}"
+                                                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{Binding VoluntaryPfLabel}" />
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBox Grid.Column="0" Text="{Binding VoluntaryPf, Mode=OneWay}" Classes="form-input" MaxLength="5" />
+                                                    <TextBlock Grid.Column="1" Text="%" FontSize="14" Margin="10,0,0,0"
+                                                               VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="12">
+                                        <TextBlock Classes="section" Text="{loc:Loc 'ESI (Employees\' State Insurance)'}" />
+                                        <Grid ColumnDefinitions="*,16,*">
+                                            <CheckBox Grid.Column="0" IsChecked="{Binding IsEsiCovered, Mode=OneWay}" Content="{loc:Loc Covered}"
+                                                      VerticalAlignment="Bottom" Margin="0,0,0,8" />
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'IP number (insured person)'}" />
+                                                <TextBox Text="{Binding EsiNumber, Mode=OneWay}" Classes="form-input" MaxLength="10" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Classes="field-help" Text="{Binding EsiNote}" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Classes="section" Text="{Binding ProfessionalTaxTitle}" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <TextBlock Grid.Column="0" Text="{Binding ProfessionalTaxNote}" FontSize="13" TextWrapping="Wrap"
+                                                       VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <CheckBox Grid.Column="1" Content="{loc:Loc Exempt}" />
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Classes="section" Text="{Binding WelfareFundTitle}" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <TextBlock Grid.Column="0" Text="{Binding WelfareFundNote}" FontSize="13" TextWrapping="Wrap"
+                                                       VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <CheckBox Grid.Column="1" IsChecked="{Binding IsManager, Mode=OneWay}"
+                                                      Content="{loc:Loc 'Manager or supervisor (not covered)'}" />
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Classes="section" Text="{loc:Loc Gratuity}" />
+                                        <TextBlock Text="{Binding GratuityNote}" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- Income tax -->
+                                <StackPanel Spacing="18" IsVisible="{Binding IsIncomeTaxTab}">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Tax regime'}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="24">
+                                            <RadioButton GroupName="IndiaTaxRegime" Content="{loc:Loc 'New (the default)'}"
+                                                         IsChecked="{Binding IsNewRegime, Mode=TwoWay}" />
+                                            <RadioButton GroupName="IndiaTaxRegime" Content="{loc:Loc Old}"
+                                                         IsChecked="{Binding !IsNewRegime}" />
+                                        </StackPanel>
+                                        <TextBlock Classes="field-help" Text="{loc:Loc 'Employees choose once a year. The old regime allows the deductions below.'}" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="10">
+                                        <Grid ColumnDefinitions="*,130,16,120">
+                                            <TextBlock Grid.Column="0" Classes="section" Text="{Binding DeclaredTitle}" />
+                                            <TextBlock Grid.Column="1" Classes="field-label" Text="{loc:Loc Declared}" VerticalAlignment="Bottom"
+                                                       HorizontalAlignment="Right" Margin="0,0,13,0" />
+                                            <TextBlock Grid.Column="3" Classes="field-label" Text="{loc:Loc 'Proof received'}" VerticalAlignment="Bottom" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding Declarations}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="10" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:IndiaTaxDeclaration">
+                                                    <Grid ColumnDefinitions="*,130,16,120">
+                                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                            <TextBlock Text="{Binding Name}" FontSize="14" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Classes="field-help" Text="{Binding Limit}" IsVisible="{Binding HasLimit}" />
+                                                        </StackPanel>
+                                                        <TextBox Grid.Column="1" Text="{Binding Declared, Mode=TwoWay}" Classes="form-input amount"
+                                                                 VerticalAlignment="Center" />
+                                                        <CheckBox Grid.Column="3" IsChecked="{Binding ProofReceived, Mode=TwoWay}"
+                                                                  VerticalAlignment="Center" IsVisible="{Binding AsksForProof}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{Binding TaxCardTitle}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <ItemsControl ItemsSource="{Binding TaxCardLines}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Spacing="4" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:IndiaTaxCardLine">
+                                                        <Grid ColumnDefinitions="*,140">
+                                                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13"
+                                                                       Classes.total="{Binding IsTotal}"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding Amount}" FontSize="13" HorizontalAlignment="Right"
+                                                                       Classes.total="{Binding IsTotal}"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                                <ItemsControl.Styles>
+                                                    <Style Selector="TextBlock.total">
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                                    </Style>
+                                                </ItemsControl.Styles>
+                                            </ItemsControl>
+                                            <TextBlock Text="{Binding TaxCardNote}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- Earlier this year -->
+                                <StackPanel Spacing="22" IsVisible="{Binding IsEarlierTab}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="section" Text="{loc:Loc 'Paid by you before Argo Books'}" />
+                                        <TextBlock Text="{Binding BeforeArgoNote}" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="12">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Classes="section" Text="{loc:Loc 'From earlier employers this year'}" />
+                                            <TextBlock Text="{Binding EarlierEmployersNote}" FontSize="13" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                        <ItemsControl ItemsSource="{Binding EarlierAmounts}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="10" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:IndiaEarlierAmount">
+                                                    <Grid ColumnDefinitions="*,150">
+                                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Name}" FontSize="14"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Classes="field-help" Text="{Binding Note}"
+                                                                       IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                        </StackPanel>
+                                                        <TextBox Grid.Column="1" Text="0.00" Classes="form-input amount" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="3">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc Save}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>
