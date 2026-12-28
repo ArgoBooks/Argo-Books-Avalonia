@@ -1,0 +1,289 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.IndiaPayRunModal"
+             x:DataType="vm:IndiaSampleViewModel">
+
+    <Design.DataContext>
+        <vm:IndiaSampleViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <!-- Step indicator: the step you are on is solid, the others are dimmed. -->
+        <Style Selector="TextBlock.step">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+        <Style Selector="TextBlock.step.active">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.column">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBox.cell">
+            <Setter Property="Margin" Value="0,0,12,0" />
+        </Style>
+        <Style Selector="Button.review-row">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="6,6,0,0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.review-row:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="6,6,0,0" />
+        </Style>
+        <Style Selector="TextBlock.line">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.line.total">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+        <Style Selector="TextBlock.line.net">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel DataContext="{Binding RunPayroll}" x:DataType="vm:IndiaRunPayrollForm">
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="960" MaxHeight="760"
+                        MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Run payroll'}" CloseCommand="{Binding CloseCommand}" />
+
+                        <Border Grid.Row="1" Padding="24,14"
+                                Background="{DynamicResource SurfaceAltBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="0,0,0,1">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock FontSize="14" Classes="step" Foreground="{DynamicResource TextPrimaryBrush}">
+                                    <Run Text="1. " />
+                                    <Run Text="{loc:Loc Period}" />
+                                </TextBlock>
+                                <TextBlock Text="&#x203A;" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                <TextBlock FontSize="14" Classes="step" Classes.active="{Binding IsAttendanceStep}"
+                                           Foreground="{DynamicResource TextPrimaryBrush}">
+                                    <Run Text="2. " />
+                                    <Run Text="{loc:Loc 'Attendance and pay'}" />
+                                </TextBlock>
+                                <TextBlock Text="&#x203A;" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                <TextBlock FontSize="14" Classes="step" Classes.active="{Binding IsReviewStep}"
+                                           Foreground="{DynamicResource TextPrimaryBrush}">
+                                    <Run Text="3. " />
+                                    <Run Text="{loc:Loc Review}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <Panel Margin="24">
+
+                                <!-- Step 2: attendance and pay -->
+                                <StackPanel Spacing="12" IsVisible="{Binding IsAttendanceStep}">
+                                    <TextBlock Text="{Binding MonthNote}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,8"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                                    <Grid ColumnDefinitions="1.7*,1.15*,1*,0.8*,1*,1.15*,1.05*,1.15*" Margin="0,0,0,4">
+                                        <TextBlock Grid.Column="0" Classes="column" Text="{loc:Loc Employee}" />
+                                        <TextBlock Grid.Column="1" Classes="column" Text="{loc:Loc 'Monthly pay'}" TextAlignment="Right" Margin="0,0,24,0" />
+                                        <TextBlock Grid.Column="2" Classes="column" Text="{loc:Loc 'Days without pay'}" />
+                                        <TextBlock Grid.Column="3" Classes="column" Text="{loc:Loc 'Days paid'}" />
+                                        <TextBlock Grid.Column="4" Classes="column" Text="{loc:Loc 'Overtime hours'}" />
+                                        <TextBlock Grid.Column="5" Classes="column" Text="{loc:Loc 'Bonus or arrears'}" />
+                                        <TextBlock Grid.Column="6" Classes="column" Text="{loc:Loc 'Other pay'}" />
+                                        <TextBlock Grid.Column="7" Classes="column" Text="{loc:Loc Gross}" TextAlignment="Right" Margin="0" />
+                                    </Grid>
+
+                                    <ItemsControl ItemsSource="{Binding Attendance}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:IndiaAttendanceRow">
+                                                <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                    <Grid ColumnDefinitions="1.7*,1.15*,1*,0.8*,1*,1.15*,1.05*,1.15*">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding MonthlyPay}" FontSize="14" VerticalAlignment="Center"
+                                                                   HorizontalAlignment="Right" Margin="0,0,24,0"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBox Grid.Column="2" Classes="form-input cell" Text="{Binding DaysWithoutPay, Mode=OneWay}" />
+                                                        <TextBlock Grid.Column="3" Text="{Binding DaysPaid}" FontSize="14" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBox Grid.Column="4" Classes="form-input cell" Text="{Binding OvertimeHours, Mode=OneWay}" />
+                                                        <TextBox Grid.Column="5" Classes="form-input cell" Text="{Binding Bonus, Mode=OneWay}" />
+                                                        <TextBox Grid.Column="6" Classes="form-input cell" Text="{Binding OtherPay, Mode=OneWay}" />
+                                                        <TextBlock Grid.Column="7" Text="{Binding Gross}" FontSize="14" VerticalAlignment="Center"
+                                                                   HorizontalAlignment="Right" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                                        <TextBlock Grid.Column="0" Text="{loc:Loc 'Total gross'}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding TotalGross}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+
+                                    <TextBlock Text="{Binding OvertimeNote}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+
+                                <!-- Step 3: review -->
+                                <StackPanel Spacing="16" IsVisible="{Binding IsReviewStep}">
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Worth knowing'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource WarningBrush}" />
+                                            <ItemsControl ItemsSource="{Binding WorthKnowing}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <TextBlock Text="{Binding}" FontSize="14" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <ItemsControl ItemsSource="{Binding Employees}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:IndiaReviewEmployee">
+                                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                    <StackPanel>
+                                                        <Button Classes="review-row" Padding="12" HorizontalAlignment="Stretch"
+                                                                HorizontalContentAlignment="Stretch" Command="{Binding ToggleExpandedCommand}">
+                                                            <Grid ColumnDefinitions="Auto,*,140,170">
+                                                                <PathIcon Grid.Column="0" Width="12" Height="12" Margin="0,0,10,0"
+                                                                          Data="{x:Static icons:Icons.ChevronRightNav}"
+                                                                          Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                          IsVisible="{Binding !IsExpanded}" />
+                                                                <PathIcon Grid.Column="0" Width="12" Height="12" Margin="0,0,10,0"
+                                                                          Data="{x:Static icons:Icons.ChevronDownSmall}"
+                                                                          Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                          IsVisible="{Binding IsExpanded}" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="14" VerticalAlignment="Center"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                <TextBlock Grid.Column="2" Text="{Binding Gross}" FontSize="14" VerticalAlignment="Center"
+                                                                           HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <TextBlock Grid.Column="3" Text="{Binding Net}" FontSize="14" FontWeight="SemiBold"
+                                                                           VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            </Grid>
+                                                        </Button>
+
+                                                        <StackPanel Margin="34,4,12,14" Spacing="4" IsVisible="{Binding IsExpanded}">
+                                                            <ItemsControl ItemsSource="{Binding Lines}" MaxWidth="420" HorizontalAlignment="Left">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate x:DataType="vm:IndiaReviewLine">
+                                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Width="420" Margin="0,0,0,4">
+                                                                            <TextBlock Grid.Column="0" Text="{Binding Name}" Classes="line"
+                                                                                       Classes.total="{Binding IsTotal}" Classes.net="{Binding IsNet}"
+                                                                                       Margin="12,0,0,0" />
+                                                                            <TextBlock Grid.Column="1" Text="{Binding Amount}" Classes="line"
+                                                                                       Classes.total="{Binding IsTotal}" Classes.net="{Binding IsNet}" />
+                                                                        </Grid>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                            <TextBlock Text="{Binding EmployerCost}" FontSize="12" TextWrapping="Wrap" Margin="12,6,0,0"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                            <TextBlock Text="{Binding CodeWages}" FontSize="12" TextWrapping="Wrap" Margin="12,0,0,0"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- The three numbers an owner needs, as on every country's review. -->
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+                                        <StackPanel Spacing="12">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="{loc:Loc 'Total net pay'}" FontSize="14" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding NetNote}" FontSize="12"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding TotalNet}" FontSize="16" FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            </Grid>
+
+                                            <StackPanel Spacing="6">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <StackPanel Grid.Column="0">
+                                                        <TextBlock Text="{loc:Loc 'Owed to government'}" FontSize="14" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBlock Text="{Binding OwedNote}" FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Owed}" FontSize="16" FontWeight="SemiBold"
+                                                               VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                </Grid>
+                                                <StackPanel Margin="12,0,0,0" Spacing="2" MinWidth="260" HorizontalAlignment="Left">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                                        <TextBlock Grid.Column="0" Text="{loc:Loc 'Taken from pay'}" FontSize="12"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding TakenFromPay}" FontSize="12"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </Grid>
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                                        <TextBlock Grid.Column="0" Text="{loc:Loc 'Your share'}" FontSize="12"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding EmployerShare}" FontSize="12"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding PfAdminNote}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+                                            </StackPanel>
+
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="{loc:Loc 'Total cost'}" FontSize="14" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{loc:Loc 'Gross plus your share'}" FontSize="12"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding TotalCost}" FontSize="16" FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <TextBlock Text="{loc:Loc 'Approving locks these figures and records one expense per employee at their net pay.'}"
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+                            </Panel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="3">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Back}" />
+                                <Button Classes="primary-button" Content="{Binding NextText}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

@@ -1,0 +1,123 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
+             x:Class="ArgoBooks.Views.IndiaEmployeesPage"
+             x:DataType="vm:IndiaSampleViewModel">
+
+    <Design.DataContext>
+        <vm:IndiaSampleViewModel />
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto,*" Margin="24">
+
+        <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,24">
+            <controls:StatCard Label="{loc:Loc 'Active employees'}"
+                               Value="{Binding ActiveEmployees}"
+                               Icon="{x:Static icons:Icons.Customers}"
+                               IconColor="Primary" />
+            <controls:StatCard Label="{loc:Loc 'Monthly payroll'}"
+                               Value="{Binding MonthlyPayroll}"
+                               Icon="{x:Static icons:Icons.Cash}"
+                               IconColor="Success" />
+            <controls:StatCard Label="{loc:Loc 'Archived'}"
+                               Value="0"
+                               Icon="{x:Static icons:Icons.Archive}"
+                               IconColor="Warning" />
+        </controls:StatCardsRow>
+
+        <table:ArgoTable Grid.Row="1"
+                         Title="{loc:Loc Employees}"
+                         ItemsSource="{Binding EmployeesList}"
+                         SearchPlaceholder="{loc:Loc 'Search employees...'}"
+                         ShowAddButton="True"
+                         AddButtonText="{loc:Loc 'Add employee'}"
+                         AddButtonTooltip="{loc:Loc 'Add employee'}"
+                         ColumnWidthsManager="{Binding EmployeeColumnWidths}"
+                         CurrentPage="1"
+                         TotalPages="1"
+                         PageSize="25"
+                         PaginationText="{Binding EmployeesPagination}"
+                         EmptyIcon="{x:Static icons:Icons.Customers}"
+                         EmptyTitle="{loc:Loc 'No employees yet'}">
+
+            <table:ArgoTable.HeaderContent>
+                <StackPanel Orientation="Horizontal">
+                    <table:ArgoTableHeader Header="{loc:Loc Employee}" ColumnName="Employee" IsSortable="False"
+                                           ColumnWidth="{Binding EmployeeColumnWidths.EmployeeColumnWidth}"
+                                           ColumnWidths="{Binding EmployeeColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc Job}" ColumnName="Job" IsSortable="False"
+                                           ColumnWidth="{Binding EmployeeColumnWidths.JobColumnWidth}"
+                                           ColumnWidths="{Binding EmployeeColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Work state'}" ColumnName="WorkState" IsSortable="False"
+                                           ColumnWidth="{Binding EmployeeColumnWidths.WorkStateColumnWidth}"
+                                           ColumnWidths="{Binding EmployeeColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Monthly pay'}" ColumnName="MonthlyPay" IsSortable="False"
+                                           ColumnWidth="{Binding EmployeeColumnWidths.MonthlyPayColumnWidth}"
+                                           ColumnWidths="{Binding EmployeeColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc 'Tax regime'}" ColumnName="TaxRegime" IsSortable="False"
+                                           ColumnWidth="{Binding EmployeeColumnWidths.TaxRegimeColumnWidth}"
+                                           ColumnWidths="{Binding EmployeeColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" IsSortable="False"
+                                           ColumnWidth="{Binding EmployeeColumnWidths.StatusColumnWidth}"
+                                           ColumnWidths="{Binding EmployeeColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions"
+                                           ColumnWidth="{Binding EmployeeColumnWidths.ActionsColumnWidth}"
+                                           IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                </StackPanel>
+            </table:ArgoTable.HeaderContent>
+
+            <table:ArgoTable.RowsContent>
+                <ItemsControl Classes="table-rows" ItemsSource="{Binding EmployeesList}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:IndiaEmployeeListRow">
+                            <Border Padding="24,0,0,0"
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="0,0,0,1"
+                                    MinHeight="52">
+                                <StackPanel Orientation="Horizontal">
+                                    <table:ArgoTableCell Text="{Binding Name}"
+                                                         ColumnWidth="{Binding $parent[ItemsControl].((vm:IndiaSampleViewModel)DataContext).EmployeeColumnWidths.EmployeeColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding Job}"
+                                                         ColumnWidth="{Binding $parent[ItemsControl].((vm:IndiaSampleViewModel)DataContext).EmployeeColumnWidths.JobColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding WorkState}"
+                                                         ColumnWidth="{Binding $parent[ItemsControl].((vm:IndiaSampleViewModel)DataContext).EmployeeColumnWidths.WorkStateColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding MonthlyPay}"
+                                                         ColumnWidth="{Binding $parent[ItemsControl].((vm:IndiaSampleViewModel)DataContext).EmployeeColumnWidths.MonthlyPayColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding TaxRegime}"
+                                                         ColumnWidth="{Binding $parent[ItemsControl].((vm:IndiaSampleViewModel)DataContext).EmployeeColumnWidths.TaxRegimeColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding Status}"
+                                                         ColumnWidth="{Binding $parent[ItemsControl].((vm:IndiaSampleViewModel)DataContext).EmployeeColumnWidths.StatusColumnWidth}" />
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:IndiaSampleViewModel)DataContext).EmployeeColumnWidths.ActionsColumnWidth}"
+                                                         ShowSeparator="False">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="4">
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc Edit}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Edit}" Width="16" Height="16" />
+                                                </Button>
+                                                <!-- On the row rather than in a year-end list, because final pay is due within 2 working days of the last day. -->
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Final settlement'}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Reports}" Width="16" Height="16" />
+                                                </Button>
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc Archive}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Archive}" Width="16" Height="16" />
+                                                </Button>
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </table:ArgoTable.RowsContent>
+        </table:ArgoTable>
+    </Grid>
+
+</UserControl>
