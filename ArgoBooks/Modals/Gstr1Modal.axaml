@@ -311,7 +311,7 @@
                                                 <TextBlock Grid.Column="5" Classes="heading" Text="{loc:Loc Issued}" HorizontalAlignment="Right" />
                                             </Grid>
                                         </Border>
-                                        <ItemsControl ItemsSource="{Binding DocumentSeries}">
+                                        <ItemsControl ItemsSource="{Binding DocumentsIssued}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="vm:GstDocumentSeriesRow">
                                                     <Border Classes="table-line">

@@ -584,7 +584,7 @@ public partial class IndiaSampleViewModel
         new("", "Total", "", "", "", "8,37,000.00", "27,360.00", "52,225.00", "52,225.00", true),
     ];
 
-    public IReadOnlyList<GstDocumentSeriesRow> DocumentSeries { get; } =
+    public IReadOnlyList<GstDocumentSeriesRow> DocumentsIssued { get; } =
     [
         new("Invoices for outward supply".Translate(), FirstDecemberInvoice, LastDecemberInvoice, "64", "1", "63"),
         new("Credit notes".Translate(), CreditNote, CreditNote, "1", "0", "1"),
