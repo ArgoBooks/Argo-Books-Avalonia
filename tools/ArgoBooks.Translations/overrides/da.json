@@ -3874,5 +3874,20 @@
   "Your API keys start working again when you upgrade.": "Dine API-nøgler virker igen, når du opgraderer.",
   "Until you upgrade, sign in with your password.": "Log ind med din adgangskode, indtil du opgraderer.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Kører du fast? Send os dine eksporter fra QuickBooks på e-mail, så flytter vi dit regnskab over for dig, gratis.",
-  "Email us": "Skriv til os"
+  "Email us": "Skriv til os",
+  "Engine size": "Motorstørrelse",
+  "Fiscal horsepower (CV)": "Skattemæssige hestekræfter (CV)",
+  "Up to 1,200cc": "Op til 1.200 cm³",
+  "1,201 to 1,500cc": "1.201 til 1.500 cm³",
+  "1,501cc and over": "1.501 cm³ og derover",
+  "3 CV or less": "3 CV eller mindre",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV eller mere",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Elbiler får satsen for 1.201 til 1.500 cm³. En hybrid følger sin motorstørrelse.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Står i felt P.6 på registreringsattesten. Elbiler får 20 % mere.",
+  "Up to 900 cm³": "Op til 900 cm³",
+  "Over 900 cm³": "Over 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Polen fastsætter ingen sats for el- eller brintbiler, så deres ture bruger den sats, du skriver, når du betaler tilbage. Vælg El til begge. En hybrid følger størrelsen på sin benzinmotor.",
+  "Rate per km for electric cars": "Pris pr. km for elbiler",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Der er ingen officiel sats for elbiler her. Skriv en pris pr. km for elbiler for at betale deres ture."
 }

@@ -3875,5 +3875,20 @@
   "Your API keys start working again when you upgrade.": "Vaše API klíče začnou znovu fungovat po přechodu na Premium.",
   "Until you upgrade, sign in with your password.": "Dokud nepřejdete na Premium, přihlašujte se heslem.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Nedaří se? Pošlete nám e-mailem exporty z QuickBooks a vaše účetnictví za vás zdarma převedeme.",
-  "Email us": "Napište nám"
+  "Email us": "Napište nám",
+  "Engine size": "Objem motoru",
+  "Fiscal horsepower (CV)": "Fiskální výkon (CV)",
+  "Up to 1,200cc": "Do 1 200 cm³",
+  "1,201 to 1,500cc": "1 201 až 1 500 cm³",
+  "1,501cc and over": "1 501 cm³ a více",
+  "3 CV or less": "3 CV nebo méně",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV nebo více",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Elektromobily se proplácejí sazbou pro 1 201 až 1 500 cm³. Hybrid se řídí objemem svého motoru.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Uvedeno v poli P.6 osvědčení o registraci. Elektromobilům se platí o 20 % více.",
+  "Up to 900 cm³": "Do 900 cm³",
+  "Over 900 cm³": "Nad 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Polsko nestanoví sazbu pro elektromobily ani vozy na vodík, proto se jejich jízdy proplácejí sazbou, kterou zadáte při proplácení. Pro oba vyberte Elektrický. Hybrid se řídí objemem svého benzinového motoru.",
+  "Rate per km for electric cars": "Sazba za km pro elektromobily",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Pro elektromobily zde není úřední sazba. Zadejte sazbu za km pro elektromobily, abyste mohli proplatit jejich jízdy."
 }

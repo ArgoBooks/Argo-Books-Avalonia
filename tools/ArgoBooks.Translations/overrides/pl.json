@@ -3879,5 +3879,20 @@
   "Email us": "Napisz do nas",
   " is not one of your customers. Pick one from the list, or clear the box.": " nie jest jednym z twoich klientów. Wybierz klienta z listy lub wyczyść pole.",
   " is not one of your products. Pick one from the list, or clear the box.": " nie jest jednym z twoich produktów. Wybierz produkt z listy lub wyczyść pole.",
-  "The box for a military spouse who keeps a home in another state.": "Pole dla małżonka żołnierza, który utrzymuje dom w innym stanie."
+  "The box for a military spouse who keeps a home in another state.": "Pole dla małżonka żołnierza, który utrzymuje dom w innym stanie.",
+  "Engine size": "Pojemność silnika",
+  "Fiscal horsepower (CV)": "Moc fiskalna (CV)",
+  "Up to 1,200cc": "Do 1200 cm³",
+  "1,201 to 1,500cc": "Od 1201 do 1500 cm³",
+  "1,501cc and over": "1501 cm³ i więcej",
+  "3 CV or less": "3 CV lub mniej",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV lub więcej",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Samochody elektryczne są rozliczane według stawki dla 1201–1500 cm³. Hybryda liczy się według pojemności silnika.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Podana w polu P.6 dowodu rejestracyjnego. Samochody elektryczne otrzymują o 20% więcej.",
+  "Up to 900 cm³": "Do 900 cm³",
+  "Over 900 cm³": "Powyżej 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Polska nie określa stawki dla samochodów elektrycznych ani wodorowych, więc ich przejazdy są rozliczane według stawki wpisanej przy zwrocie. Dla obu wybierz Elektryczny. Hybryda liczy się według pojemności silnika benzynowego.",
+  "Rate per km for electric cars": "Stawka za km dla samochodów elektrycznych",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Nie ma tu oficjalnej stawki dla samochodów elektrycznych. Wpisz stawkę za km dla samochodów elektrycznych, aby rozliczyć ich przejazdy."
 }

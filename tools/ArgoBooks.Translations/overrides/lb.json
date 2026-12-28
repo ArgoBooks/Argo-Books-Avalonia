@@ -3878,5 +3878,20 @@
   "Your API keys start working again when you upgrade.": "Är API-Schlësselen funktionéieren erëm, soubal Dir upgradet.",
   "Until you upgrade, sign in with your password.": "Bis Dir upgradet, mellt Iech mat Ärem Passwuert un.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Kommt Dir net weider? Schéckt eis Är QuickBooks-Exporter per E-Mail, an mir iwwerdroen Är Bicher gratis fir Iech.",
-  "Email us": "Schreift eis"
+  "Email us": "Schreift eis",
+  "Engine size": "Hubraum",
+  "Fiscal horsepower (CV)": "Steierlech PS (CV)",
+  "Up to 1,200cc": "Bis 1.200 cm³",
+  "1,201 to 1,500cc": "1.201 bis 1.500 cm³",
+  "1,501cc and over": "Vun 1.501 cm³ un",
+  "3 CV or less": "3 CV oder manner",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV oder méi",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Elektroautoe kréien den Tarif fir 1.201 bis 1.500 cm³. En Hybrid riicht sech no sengem Hubraum.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Steet am Feld P.6 vum Immatrikulatiounsschäin. Elektroautoe kréien 20 % méi.",
+  "Up to 900 cm³": "Bis 900 cm³",
+  "Over 900 cm³": "Iwwer 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Polen setzt keen Tarif fir Elektro- oder Waasserstoffautoe fest, dofir gëllt fir hir Fahrten den Tarif, deen s du beim Zréckbezuelen agëss. Wiel fir béid Elektresch. En Hybrid riicht sech no der Gréisst vu sengem Benzinsmotor.",
+  "Rate per km for electric cars": "Tarif pro km fir Elektroautoen",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Hei gëtt et keen offiziellen Tarif fir Elektroautoen. Gëff en Tarif pro km fir Elektroautoen an, fir hir Fahrten ze bezuelen."
 }

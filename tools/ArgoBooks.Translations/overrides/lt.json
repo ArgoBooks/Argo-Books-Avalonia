@@ -3871,5 +3871,20 @@
   "Your API keys start working again when you upgrade.": "Jūsų API raktai vėl veiks, kai įsigysite planą.",
   "Until you upgrade, sign in with your password.": "Kol neįsigijote plano, prisijunkite slaptažodžiu.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Nepavyksta? Atsiųskite mums el. paštu savo QuickBooks eksporto failus ir mes nemokamai perkelsime jūsų apskaitą už jus.",
-  "Email us": "Parašykite mums"
+  "Email us": "Parašykite mums",
+  "Engine size": "Variklio tūris",
+  "Fiscal horsepower (CV)": "Fiskalinė galia (CV)",
+  "Up to 1,200cc": "Iki 1 200 cm³",
+  "1,201 to 1,500cc": "Nuo 1 201 iki 1 500 cm³",
+  "1,501cc and over": "1 501 cm³ ir daugiau",
+  "3 CV or less": "3 CV ar mažiau",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV ar daugiau",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Elektromobiliams mokama pagal 1 201–1 500 cm³ tarifą. Hibridui taikomas jo variklio tūris.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Nurodyta registracijos liudijimo laukelyje P.6. Elektromobiliams mokama 20 % daugiau.",
+  "Up to 900 cm³": "Iki 900 cm³",
+  "Over 900 cm³": "Daugiau nei 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Lenkija nenustato tarifo elektromobiliams ar vandeniliniams automobiliams, todėl jų kelionės apmokamos pagal tarifą, kurį įvedate atsiskaitydami. Abiem atvejais pasirinkite Elektra. Hibridui taikomas jo benzininio variklio tūris.",
+  "Rate per km for electric cars": "Tarifas už km elektromobiliams",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Čia nėra oficialaus tarifo elektromobiliams. Įveskite tarifą už km elektromobiliams, kad galėtumėte apmokėti jų keliones."
 }

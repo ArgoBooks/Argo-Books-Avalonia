@@ -262,4 +262,51 @@ public class CarModalsViewModelTests : ModalViewModelTestBase
         modals.OpenEditCar(car, 2026);
         Assert.Equal(nameof(CarFuel.Electric), modals.FormFuel?.Id);
     }
+
+    [Fact]
+    public void Size_IsAskedOnlyInABandedCountry_ShowsTheDefault_AndIsSavedOnAPersonalCar()
+    {
+        var modals = new CarModalsViewModel();
+        modals.OpenAddCar(2026);
+        Assert.False(modals.ShowSize);
+
+        Company.Settings.Company.Country = "Ireland";
+        modals.OpenAddCar(2026);
+        Assert.True(modals.ShowSize);
+        Assert.True(modals.ShowFuel);
+        Assert.Equal(3, modals.SizeOptions.Count);
+        Assert.Equal(nameof(CarSize.Engine1201To1500), modals.FormSize?.Id);
+
+        Company.Settings.Company.Country = "France";
+        modals.OpenAddCar(2026);
+        Assert.Equal(5, modals.SizeOptions.Count);
+        Assert.Equal(nameof(CarSize.Cv5), modals.FormSize?.Id);
+
+        modals.FormName = "Sam's car";
+        modals.FormIsBusiness = false;
+        modals.FormOwnerEmployee = modals.OwnerOptions.Single(o => o.Id == null);
+        modals.FormOwnerName = "Sam";
+        modals.FormSize = modals.SizeOptions.Single(o => o.Id == nameof(CarSize.Cv7OrMore));
+        modals.SaveFormCommand.Execute(null);
+
+        var car = Assert.Single(Company.Cars);
+        Assert.Equal(CarSize.Cv7OrMore, car.Size);
+
+        modals.OpenEditCar(car, 2026);
+        Assert.Equal(nameof(CarSize.Cv7OrMore), modals.FormSize?.Id);
+    }
+
+    [Fact]
+    public void Size_InPoland_OffersTwoEngineSizes_WithOver900Picked()
+    {
+        Company.Settings.Company.Country = "Poland";
+        var modals = new CarModalsViewModel();
+        modals.OpenAddCar(2026);
+
+        Assert.True(modals.ShowSize);
+        Assert.True(modals.ShowFuel);
+        Assert.Equal([nameof(CarSize.EngineUpTo900), nameof(CarSize.EngineOver900)], modals.SizeOptions.Select(o => o.Id));
+        Assert.Equal(nameof(CarSize.EngineOver900), modals.FormSize?.Id);
+        Assert.Contains("hydrogen", modals.SizeHint);
+    }
 }

@@ -3876,5 +3876,20 @@
   "Your API keys start working again when you upgrade.": "Suas chaves API voltam a funcionar quando você fizer upgrade.",
   "Until you upgrade, sign in with your password.": "Até fazer upgrade, entre com sua senha.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Travou? Envie suas exportações do QuickBooks para nós por e-mail e transferimos sua contabilidade para você, de graça.",
-  "Email us": "Envie um e-mail"
+  "Email us": "Envie um e-mail",
+  "Engine size": "Cilindrada",
+  "Fiscal horsepower (CV)": "Potência fiscal (CV)",
+  "Up to 1,200cc": "Até 1.200 cm³",
+  "1,201 to 1,500cc": "De 1.201 a 1.500 cm³",
+  "1,501cc and over": "1.501 cm³ ou mais",
+  "3 CV or less": "3 CV ou menos",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV ou mais",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Os carros elétricos são pagos à taxa de 1.201 a 1.500 cm³. Um híbrido segue a sua cilindrada.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Indicada no campo P.6 do certificado de matrícula. Os carros elétricos recebem 20% a mais.",
+  "Up to 900 cm³": "Até 900 cm³",
+  "Over 900 cm³": "Mais de 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "A Polónia não fixa taxa para carros elétricos ou a hidrogénio, por isso as suas viagens usam a taxa que escrever ao reembolsar. Escolha Elétrico para qualquer um deles. Um híbrido segue a cilindrada do seu motor a gasolina.",
+  "Rate per km for electric cars": "Taxa por km para carros elétricos",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Não há taxa oficial para carros elétricos aqui. Escreva uma taxa por km para carros elétricos para pagar as suas viagens."
 }

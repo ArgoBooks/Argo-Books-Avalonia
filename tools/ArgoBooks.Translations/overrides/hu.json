@@ -3879,5 +3879,20 @@
   "Your API keys start working again when you upgrade.": "Az API-kulcsai a csomagváltás után újra működnek.",
   "Until you upgrade, sign in with your password.": "A csomagváltásig jelszóval jelentkezzen be.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Elakadt? Küldje el nekünk e-mailben a QuickBooks-exportjait, és ingyen átköltöztetjük a könyvelését.",
-  "Email us": "Írjon nekünk"
+  "Email us": "Írjon nekünk",
+  "Engine size": "Hengerűrtartalom",
+  "Fiscal horsepower (CV)": "Adózási lóerő (CV)",
+  "Up to 1,200cc": "Legfeljebb 1200 cm³",
+  "1,201 to 1,500cc": "1201–1500 cm³",
+  "1,501cc and over": "1501 cm³ vagy több",
+  "3 CV or less": "3 CV vagy kevesebb",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV vagy több",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Az elektromos autók az 1201–1500 cm³-es díjat kapják. A hibrid a motorja mérete szerint számít.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "A forgalmi engedély P.6 mezőjében szerepel. Az elektromos autók 20%-kal többet kapnak.",
+  "Up to 900 cm³": "Legfeljebb 900 cm³",
+  "Over 900 cm³": "900 cm³ felett",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Lengyelország nem határoz meg díjat az elektromos és hidrogénüzemű autókra, ezért ezek útjait a visszafizetéskor megadott díjjal számoljuk el. Mindkettőhöz az Elektromos lehetőséget válaszd. A hibrid a benzinmotorja mérete szerint számít.",
+  "Rate per km for electric cars": "Kilométerdíj elektromos autókra",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Itt nincs hivatalos díj az elektromos autókra. Adj meg kilométerdíjat az elektromos autókra, hogy kifizethesd az útjaikat."
 }

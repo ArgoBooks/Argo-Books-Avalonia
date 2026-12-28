@@ -3877,5 +3877,20 @@
   "Your API keys start working again when you upgrade.": "アップグレードすると、APIキーが再び使えるようになります。",
   "Until you upgrade, sign in with your password.": "アップグレードするまでは、パスワードでログインしてください。",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "うまくいきませんか？QuickBooksのエクスポートファイルをメールでお送りいただければ、帳簿の移行を無料で代行します。",
-  "Email us": "メールを送る"
+  "Email us": "メールを送る",
+  "Engine size": "排気量",
+  "Fiscal horsepower (CV)": "課税馬力 (CV)",
+  "Up to 1,200cc": "1,200cc以下",
+  "1,201 to 1,500cc": "1,201～1,500cc",
+  "1,501cc and over": "1,501cc以上",
+  "3 CV or less": "3 CV以下",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV以上",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "電気自動車には1,201～1,500ccの料率が適用されます。ハイブリッド車はエンジンの排気量で決まります。",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "登録証明書のP.6欄に記載されています。電気自動車は20%多く支払われます。",
+  "Up to 900 cm³": "900 cm³以下",
+  "Over 900 cm³": "900 cm³超",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "ポーランドでは電気自動車と水素自動車の料率が定められていないため、それらの走行は精算時に入力した料率で計算されます。どちらも「電気」を選択してください。ハイブリッド車はガソリンエンジンの排気量で決まります。",
+  "Rate per km for electric cars": "電気自動車のキロメートルあたりの料金",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "ここでは電気自動車の公式料率はありません。走行を精算するには、電気自動車のキロメートルあたりの料金を入力してください。"
 }

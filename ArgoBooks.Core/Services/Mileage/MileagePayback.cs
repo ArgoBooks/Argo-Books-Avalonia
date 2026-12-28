@@ -218,19 +218,21 @@ public static class MileagePayback
         var canada = CraFormat.IsCanada(country);
         var unitedStates = CraFormat.IsUnitedStates(country);
         var published = canada || unitedStates ? null : MileageRates.CountryRates(country);
+        var banded = canada || unitedStates || published != null ? null : MileageRates.BandedRates(country);
+        PublishedMileageRates? rates = published != null ? published : banded;
         var logged = MileageLog.UnitFor(data);
         var rateUnit = canada ? DistanceUnit.Kilometres
             : unitedStates ? DistanceUnit.Miles
-            : published?.DistanceUnit ?? logged;
+            : rates?.DistanceUnit ?? logged;
 
         // The tier limit counts the distance in the tax year of the published rate, in the rate's own unit.
-        DateTime TaxYearOf(DateTime date) => published?.TaxYearStartOn(date) ?? new DateTime(date.Year, 1, 1);
+        DateTime TaxYearOf(DateTime date) => rates?.TaxYearStartOn(date) ?? new DateTime(date.Year, 1, 1);
         decimal InRateUnit(Trip trip) => MileageLog.Convert(trip.Distance, logged, rateUnit);
 
         var priced = new List<PricedTrip>();
         var unpriced = new List<Trip>();
         // Where the authority's limit is per car, each car's distance counts toward its own limit.
-        (DateTime Year, string Car) TierKey(Trip trip) => (TaxYearOf(trip.Date), published?.TierPerCar == true ? trip.CarId : string.Empty);
+        (DateTime Year, string Car) TierKey(Trip trip) => (TaxYearOf(trip.Date), rates?.TierPerCar == true ? trip.CarId : string.Empty);
         var paidByYear = paid.GroupBy(TierKey).ToDictionary(g => g.Key, g => g.Sum(InRateUnit));
         var territory = Territories.Contains(ProvinceOf(data, employeeId));
 
@@ -239,6 +241,7 @@ public static class MileagePayback
             var year = TierKey(trip);
             paidByYear.TryGetValue(year, out var paidSoFar);
             var d = InRateUnit(trip);
+            var car = MileageLog.CarOf(data, trip);
             decimal? amount;
 
             if (canada)
@@ -255,10 +258,12 @@ public static class MileagePayback
             }
             else if (unitedStates)
                 amount = MileageRates.RateOn(trip.Date) is { } us ? d * us : null;
-            else if (published?.RateOn(trip.Date, MileageLog.CarOf(data, trip)?.Fuel) is { } rate)
+            else if (published?.RateOn(trip.Date, car?.Fuel) is { } rate)
                 amount = rate.Amount(paidSoFar, d);
+            else if (banded?.Amount(trip.Date, car?.Size, car?.Fuel, paidSoFar, d) is { } bandedAmount)
+                amount = bandedAmount;
             else
-                // A date the authority's table doesn't reach falls back to the rate the company typed, in the unit its trips are logged in.
+                // A trip the authority's table doesn't price, on a date it doesn't reach or in a car it sets no rate for, takes the rate the company typed, in the unit its trips are logged in.
                 amount = data.Settings.MileageRate is { } typed ? trip.Distance * typed : null;
 
             if (amount == null)

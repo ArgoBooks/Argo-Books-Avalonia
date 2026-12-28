@@ -3880,5 +3880,20 @@
   "Your API keys start working again when you upgrade.": "Les teves claus API tornaran a funcionar quan milloris el pla.",
   "Until you upgrade, sign in with your password.": "Fins que no milloris el pla, inicia la sessió amb la contrasenya.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "T'has encallat? Envia'ns per correu les exportacions de QuickBooks i et traspassarem la comptabilitat gratis.",
-  "Email us": "Escriu-nos"
+  "Email us": "Escriu-nos",
+  "Engine size": "Cilindrada",
+  "Fiscal horsepower (CV)": "Potència fiscal (CV)",
+  "Up to 1,200cc": "Fins a 1.200 cm³",
+  "1,201 to 1,500cc": "De 1.201 a 1.500 cm³",
+  "1,501cc and over": "1.501 cm³ o més",
+  "3 CV or less": "3 CV o menys",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV o més",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Els cotxes elèctrics es paguen a la tarifa d'1.201 a 1.500 cm³. Un híbrid es regeix per la cilindrada del motor.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Figura a la casella P.6 del certificat de matriculació. Els cotxes elèctrics cobren un 20% més.",
+  "Up to 900 cm³": "Fins a 900 cm³",
+  "Over 900 cm³": "Més de 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Polònia no fixa cap tarifa per als cotxes elèctrics o d'hidrogen, de manera que els seus trajectes es paguen a la tarifa que escriviu en reemborsar. Trieu Elèctric per a tots dos. Un híbrid es regeix per la cilindrada del motor de gasolina.",
+  "Rate per km for electric cars": "Tarifa per km per a cotxes elèctrics",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Aquí no hi ha cap tarifa oficial per als cotxes elèctrics. Escriviu una tarifa per km per a cotxes elèctrics per pagar-ne els trajectes."
 }

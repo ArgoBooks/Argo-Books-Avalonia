@@ -4448,5 +4448,20 @@
   "Your API keys start working again when you upgrade.": "Khóa API của bạn sẽ hoạt động trở lại khi bạn nâng cấp.",
   "Until you upgrade, sign in with your password.": "Cho đến khi nâng cấp, hãy đăng nhập bằng mật khẩu.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Gặp khó khăn? Hãy gửi email cho chúng tôi các tệp xuất từ QuickBooks và chúng tôi sẽ chuyển sổ sách giúp bạn, miễn phí.",
-  "Email us": "Gửi email cho chúng tôi"
+  "Email us": "Gửi email cho chúng tôi",
+  "Engine size": "Dung tích động cơ",
+  "Fiscal horsepower (CV)": "Mã lực tính thuế (CV)",
+  "Up to 1,200cc": "Đến 1.200cc",
+  "1,201 to 1,500cc": "Từ 1.201 đến 1.500cc",
+  "1,501cc and over": "Từ 1.501cc trở lên",
+  "3 CV or less": "3 CV trở xuống",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV trở lên",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Xe điện được trả theo mức của 1.201 đến 1.500cc. Xe hybrid tính theo dung tích động cơ của nó.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Ghi ở ô P.6 của giấy chứng nhận đăng ký. Xe điện được trả thêm 20%.",
+  "Up to 900 cm³": "Đến 900 cm³",
+  "Over 900 cm³": "Trên 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Ba Lan không quy định mức cho xe điện hoặc xe hydro, nên các chuyến đi của chúng dùng mức bạn nhập khi trả lại. Chọn Điện cho cả hai loại. Xe hybrid tính theo dung tích động cơ xăng của nó.",
+  "Rate per km for electric cars": "Đơn giá mỗi km cho xe điện",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Ở đây không có mức chính thức cho xe điện. Nhập đơn giá mỗi km cho xe điện để trả cho các chuyến đi của chúng."
 }

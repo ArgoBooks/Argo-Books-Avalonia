@@ -3875,5 +3875,20 @@
   "Your API keys start working again when you upgrade.": "API ключовете ви ще заработят отново, когато надградите.",
   "Until you upgrade, sign in with your password.": "Докато не надградите, влизайте с паролата си.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Затруднявате се? Изпратете ни по имейл експортите си от QuickBooks и ние безплатно ще прехвърлим счетоводството ви вместо вас.",
-  "Email us": "Пишете ни"
+  "Email us": "Пишете ни",
+  "Engine size": "Обем на двигателя",
+  "Fiscal horsepower (CV)": "Данъчна мощност (CV)",
+  "Up to 1,200cc": "До 1 200 см³",
+  "1,201 to 1,500cc": "От 1 201 до 1 500 см³",
+  "1,501cc and over": "1 501 см³ и повече",
+  "3 CV or less": "3 CV или по-малко",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV или повече",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Електрическите автомобили се изплащат по ставката за 1 201 до 1 500 см³. Хибридът се определя по обема на двигателя си.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Посочено в поле P.6 на свидетелството за регистрация. Електрическите автомобили получават с 20% повече.",
+  "Up to 900 cm³": "До 900 см³",
+  "Over 900 cm³": "Над 900 см³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Полша не определя ставка за електрически и водородни автомобили, затова пътуванията им се изплащат по ставката, която въведете при изплащане. Изберете „Електрически“ и за двата вида. Хибридът се определя по обема на бензиновия си двигател.",
+  "Rate per km for electric cars": "Цена на км за електрически автомобили",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Тук няма официална ставка за електрически автомобили. Въведете цена на км за електрически автомобили, за да изплатите пътуванията им."
 }

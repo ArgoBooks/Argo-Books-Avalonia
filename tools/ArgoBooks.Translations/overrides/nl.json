@@ -3876,5 +3876,20 @@
   "Your API keys start working again when you upgrade.": "Je API-sleutels werken weer zodra je upgradet.",
   "Until you upgrade, sign in with your password.": "Log in met je wachtwoord totdat je upgradet.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Kom je er niet uit? Mail ons je QuickBooks-exports en we zetten je boekhouding gratis voor je over.",
-  "Email us": "Mail ons"
+  "Email us": "Mail ons",
+  "Engine size": "Cilinderinhoud",
+  "Fiscal horsepower (CV)": "Fiscale pk (CV)",
+  "Up to 1,200cc": "Tot 1.200 cc",
+  "1,201 to 1,500cc": "1.201 tot 1.500 cc",
+  "1,501cc and over": "1.501 cc en meer",
+  "3 CV or less": "3 CV of minder",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV of meer",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Elektrische auto's krijgen het tarief voor 1.201 tot 1.500 cc. Een hybride gaat uit van zijn cilinderinhoud.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Staat in vak P.6 van het kentekenbewijs. Elektrische auto's krijgen 20% meer.",
+  "Up to 900 cm³": "Tot 900 cm³",
+  "Over 900 cm³": "Meer dan 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Polen stelt geen tarief vast voor elektrische of waterstofauto's, dus hun ritten gebruiken het tarief dat je invult bij het terugbetalen. Kies Elektrisch voor beide. Een hybride gaat uit van de cilinderinhoud van zijn benzinemotor.",
+  "Rate per km for electric cars": "Tarief per km voor elektrische auto's",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Er is hier geen officieel tarief voor elektrische auto's. Vul een tarief per km voor elektrische auto's in om hun ritten te betalen."
 }

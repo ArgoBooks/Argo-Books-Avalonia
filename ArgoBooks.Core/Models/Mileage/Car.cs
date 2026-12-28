@@ -23,10 +23,15 @@ public class Car : IRecord
     [JsonPropertyName("ownerName")]
     public string OwnerName { get; set; } = string.Empty;
 
-    /// <summary>What the car runs on, which only New Zealand's rates depend on. Null reads as petrol.</summary>
+    /// <summary>What the car runs on, which New Zealand's, Ireland's, France's and Poland's rates depend on. Null reads as petrol.</summary>
     [JsonPropertyName("fuel")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CarFuel? Fuel { get; set; }
+
+    /// <summary>The engine size or fiscal horsepower that Ireland's, Poland's and France's rates depend on. Null reads as the country's usual size.</summary>
+    [JsonPropertyName("size")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CarSize? Size { get; set; }
 
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -51,4 +56,19 @@ public enum CarFuel
     Diesel,
     Hybrid,
     Electric
+}
+
+/// <summary>How big a car is, for the countries whose mileage rate depends on it: engine size in Ireland and Poland, fiscal horsepower (CV) in France.</summary>
+public enum CarSize
+{
+    EngineUpTo1200,
+    Engine1201To1500,
+    Engine1501AndOver,
+    Cv3OrLess,
+    Cv4,
+    Cv5,
+    Cv6,
+    Cv7OrMore,
+    EngineUpTo900,
+    EngineOver900
 }

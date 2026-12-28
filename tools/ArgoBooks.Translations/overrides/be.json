@@ -3878,5 +3878,20 @@
   "Your API keys start working again when you upgrade.": "Вашы ключы API зноў запрацуюць, калі вы пяройдзеце на Premium.",
   "Until you upgrade, sign in with your password.": "Пакуль вы не перайшлі на Premium, уваходзьце з паролем.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Не атрымліваецца? Дашліце нам экспарт з QuickBooks па электроннай пошце, і мы бясплатна перанясём вашы кнігі за вас.",
-  "Email us": "Напішыце нам"
+  "Email us": "Напішыце нам",
+  "Engine size": "Аб'ём рухавіка",
+  "Fiscal horsepower (CV)": "Падатковая магутнасць (CV)",
+  "Up to 1,200cc": "Да 1 200 см³",
+  "1,201 to 1,500cc": "Ад 1 201 да 1 500 см³",
+  "1,501cc and over": "1 501 см³ і больш",
+  "3 CV or less": "3 CV або менш",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV або больш",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Электрамабілям плацяць па стаўцы для 1 201–1 500 см³. Гібрыд залічваецца па аб'ёме свайго рухавіка.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Пазначана ў полі P.6 пасведчання аб рэгістрацыі. Электрамабілям плацяць на 20% больш.",
+  "Up to 900 cm³": "Да 900 см³",
+  "Over 900 cm³": "Больш за 900 см³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Польшча не ўстанаўлівае стаўкі для электрамабіляў і вадародных аўтамабіляў, таму іх паездкі аплачваюцца па стаўцы, якую вы ўводзіце пры кампенсацыі. Для любога з іх выбірайце «Электрычны». Гібрыд залічваецца па аб'ёме бензінавага рухавіка.",
+  "Rate per km for electric cars": "Кошт за кіламетр для электрамабіляў",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Тут няма афіцыйнай стаўкі для электрамабіляў. Увядзіце кошт за кіламетр для электрамабіляў, каб аплаціць іх паездкі."
 }

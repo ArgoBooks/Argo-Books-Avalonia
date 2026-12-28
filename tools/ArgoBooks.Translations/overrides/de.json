@@ -3878,5 +3878,20 @@
   "Your API keys start working again when you upgrade.": "Deine API-Schlüssel funktionieren wieder, sobald du upgradest.",
   "Until you upgrade, sign in with your password.": "Melde dich bis zum Upgrade mit deinem Passwort an.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Kommst du nicht weiter? Schick uns deine QuickBooks-Exporte per E-Mail, und wir übertragen deine Buchhaltung kostenlos für dich.",
-  "Email us": "Schreib uns"
+  "Email us": "Schreib uns",
+  "Engine size": "Hubraum",
+  "Fiscal horsepower (CV)": "Steuerliche PS (CV)",
+  "Up to 1,200cc": "Bis 1.200 cm³",
+  "1,201 to 1,500cc": "1.201 bis 1.500 cm³",
+  "1,501cc and over": "Ab 1.501 cm³",
+  "3 CV or less": "3 CV oder weniger",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV oder mehr",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Elektroautos erhalten den Satz für 1.201 bis 1.500 cm³. Ein Hybrid richtet sich nach seinem Hubraum.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Steht in Feld P.6 der Zulassungsbescheinigung. Elektroautos erhalten 20 % mehr.",
+  "Up to 900 cm³": "Bis 900 cm³",
+  "Over 900 cm³": "Über 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Polen legt keinen Satz für Elektro- oder Wasserstoffautos fest, daher gilt für ihre Fahrten der Satz, den du beim Erstatten eingibst. Wähle für beide Elektro. Ein Hybrid richtet sich nach dem Hubraum seines Benzinmotors.",
+  "Rate per km for electric cars": "Satz pro km für Elektroautos",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Hier gibt es keinen offiziellen Satz für Elektroautos. Gib einen Satz pro km für Elektroautos ein, um ihre Fahrten zu erstatten."
 }

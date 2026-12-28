@@ -3877,5 +3877,20 @@
   "Your API keys start working again when you upgrade.": "Oibríonn d'eochracha API arís nuair a dhéanann tú uasghrádú.",
   "Until you upgrade, sign in with your password.": "Go dtí go ndéanann tú uasghrádú, sínigh isteach le do phasfhocal.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Sáinnithe? Seol ríomhphost chugainn le d'easpórtálacha QuickBooks agus aistreoimid do leabhair duit saor in aisce.",
-  "Email us": "Seol ríomhphost chugainn"
+  "Email us": "Seol ríomhphost chugainn",
+  "Engine size": "Méid an innill",
+  "Fiscal horsepower (CV)": "Each-chumhacht fhioscach (CV)",
+  "Up to 1,200cc": "Suas le 1,200cc",
+  "1,201 to 1,500cc": "1,201 go 1,500cc",
+  "1,501cc and over": "1,501cc agus os a chionn",
+  "3 CV or less": "3 CV nó níos lú",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV nó níos mó",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Íoctar carranna leictreacha ar ráta 1,201 go 1,500cc. Téann hibrid de réir mhéid a innill.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Le feiceáil i mbosca P.6 den teastas clárúcháin. Íoctar 20% níos mó ar charranna leictreacha.",
+  "Up to 900 cm³": "Suas le 900 cm³",
+  "Over 900 cm³": "Os cionn 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Ní shocraíonn an Pholainn aon ráta do charranna leictreacha ná hidrigine, mar sin úsáideann a dturais an ráta a chlóscríobhann tú agus tú ag íoc ar ais. Roghnaigh Leictreach do cheachtar acu. Téann hibrid de réir mhéid a innill pheitril.",
+  "Rate per km for electric cars": "Ráta in aghaidh an chiliméadair do charranna leictreacha",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Níl aon ráta oifigiúil do charranna leictreacha anseo. Clóscríobh ráta in aghaidh an chiliméadair do charranna leictreacha chun a dturais a íoc."
 }

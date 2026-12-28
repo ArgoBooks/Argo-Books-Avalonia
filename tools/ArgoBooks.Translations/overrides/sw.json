@@ -4459,5 +4459,20 @@
   "Your API keys start working again when you upgrade.": "Funguo zako za API zitafanya kazi tena ukiboresha.",
   "Until you upgrade, sign in with your password.": "Hadi utakapoboresha, ingia kwa nenosiri lako.",
   "Stuck? Email us your QuickBooks exports and we'll move your books over for you, free.": "Umekwama? Tutumie kwa barua pepe faili zako za QuickBooks, nasi tutahamisha vitabu vyako bure.",
-  "Email us": "Tutumie barua pepe"
+  "Email us": "Tutumie barua pepe",
+  "Engine size": "Ukubwa wa injini",
+  "Fiscal horsepower (CV)": "Nguvu farasi ya kodi (CV)",
+  "Up to 1,200cc": "Hadi 1,200cc",
+  "1,201 to 1,500cc": "1,201 hadi 1,500cc",
+  "1,501cc and over": "1,501cc na zaidi",
+  "3 CV or less": "3 CV au chini",
+  "{0} CV": "{0} CV",
+  "7 CV or more": "7 CV au zaidi",
+  "Electric cars are paid the 1,201 to 1,500cc rate. A hybrid goes by its engine size.": "Magari ya umeme hulipwa kwa kiwango cha 1,201 hadi 1,500cc. Gari mseto hufuata ukubwa wa injini yake.",
+  "Shown in box P.6 of the registration certificate. Electric cars are paid 20% more.": "Huonyeshwa katika kisanduku P.6 cha cheti cha usajili. Magari ya umeme hulipwa asilimia 20 zaidi.",
+  "Up to 900 cm³": "Hadi 900 cm³",
+  "Over 900 cm³": "Zaidi ya 900 cm³",
+  "Poland sets no rate for electric or hydrogen cars, so their trips use the rate you type when paying back. Pick Electric for either. A hybrid goes by its petrol engine's size.": "Poland haiweki kiwango kwa magari ya umeme au ya hidrojeni, kwa hivyo safari zake hutumia kiwango unachoandika unapolipa. Chagua Umeme kwa yoyote kati yao. Gari mseto hufuata ukubwa wa injini yake ya petroli.",
+  "Rate per km for electric cars": "Kiwango kwa kilomita kwa magari ya umeme",
+  "There's no official rate for electric cars here. Type a rate per km for electric cars to pay their trips.": "Hakuna kiwango rasmi kwa magari ya umeme hapa. Andika kiwango kwa kilomita kwa magari ya umeme ili kulipia safari zake."
 }
