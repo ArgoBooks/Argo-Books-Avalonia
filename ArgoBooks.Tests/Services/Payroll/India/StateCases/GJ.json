@@ -52,14 +52,15 @@
     },
     {
       "name": "A leaver in August and a joiner in November",
-      "source": "Gujarat research section 4 edge cases; the leaver's August, cut in proportion under Explanation II, is left out because the engine charges the full month",
+      "source": "Gujarat research section 4 edge cases; the leaver's August is cut in proportion under Explanation II, 200 x 15/31 = 96.77, rounded to 97",
       "company": { "staff": 25 },
       "employees": [
         { "name": "Priya, leaves on 15 August", "gender": "Female", "joined": "2024-04-01", "left": "2026-08-15",
           "months": [
             { "month": "2026-04", "through": "2026-05", "gross": 31000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
             { "month": "2026-06", "gross": 31000, "pt": 200, "lwf": 6, "lwfEmployer": 12 },
-            { "month": "2026-07", "gross": 31000, "pt": 200, "lwf": 0, "lwfEmployer": 0 }
+            { "month": "2026-07", "gross": 31000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-08", "gross": 15000, "pt": 97, "lwf": 0, "lwfEmployer": 0 }
           ] },
         { "name": "Farhan, joins on 16 November", "joined": "2026-11-16",
           "months": [

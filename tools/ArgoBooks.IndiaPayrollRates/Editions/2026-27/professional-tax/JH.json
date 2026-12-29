@@ -11,6 +11,7 @@
     { "amount": 2500 }
   ],
   "spread": "EvenOverEachQuarter",
+  "yearlyPay": "MonthlyRate",
   "wageExcludes": [ "Bonus", "Gratuity" ],
   "minimumDaysEmployed": 120,
   "exemptionReasons": [ "ArmedForces", "PaysTheTaxThemselves", "CasualWorker" ],
@@ -29,7 +30,7 @@
       "url": "https://ctax.jharkhand.gov.in/documents/10231/104270445/Professional+Tax+Notification/bb0ff82b-0d45-4632-bf45-ea835e1f56db"
     }
   ],
-  "note": "Entry 1 bands annual salary and is unchanged since 2012. The Act charges the tax monthly and the employer deposits it quarterly, so 2,500 is taken as 208, 208, 209 each quarter. Salary leaves out bonus, gratuity and pension (s.2(p)). Liable only after at least 120 days' employment in the year (s.3(1)). Exempt: up to 15,000 a month (s.3(3)(i), inside the nil band), staff of the Union Ministries of Defence and Home Affairs and the BSF (s.3(3)(ii), ArmedForces), anyone who gives the employer the s.5 certificate that they pay it themselves (Form JPT 105 under rule 10), and casual wage earners (s.2(l)). No age, disability or women's exemption. The ctax 'Act' PDF is the Bill text; this file follows the enacted Act.",
+  "note": "Entry 1 bands annual salary and is unchanged since 2012. The Act charges the tax monthly and the employer deposits it quarterly, so 2,500 is taken as 208, 208, 209 each quarter. Salary leaves out bonus, gratuity and pension (s.2(p)). A part-year employee pays the band of their annual rate of salary for the months worked (s.2(w)), each quarter's last month taking its share of the quarter for the months employed in it. Liable only after at least 120 days' employment in the year (s.3(1)). Exempt: up to 15,000 a month (s.3(3)(i), inside the nil band), staff of the Union Ministries of Defence and Home Affairs and the BSF (s.3(3)(ii), ArmedForces), anyone who gives the employer the s.5 certificate that they pay it themselves (Form JPT 105 under rule 10), and casual wage earners (s.2(l)). No age, disability or women's exemption. The ctax 'Act' PDF is the Bill text; this file follows the enacted Act.",
   "dues": [
     {
       "task": "PayAndFile",

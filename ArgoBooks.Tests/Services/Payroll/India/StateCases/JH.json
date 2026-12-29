@@ -97,6 +97,24 @@
       ]
     },
     {
+      "name": "Part year at 1,50,000: the band of a year's salary for the months employed",
+      "source": "Act s.2(w) (annual salary) and s.3(1) (a minimum of 120 days in a year); research section 5 item 2 (1 April to 29 July is 120 days); 208, 208 and 209 a quarter",
+      "employees": [
+        { "name": "Joined 2 December 2026, 120 days to 31 March", "joined": "2026-12-02",
+          "months": [
+            { "month": "2026-12", "gross": 145161.29, "pt": 208 },
+            { "month": "2027-01", "through": "2027-02", "gross": 150000, "pt": 208 },
+            { "month": "2027-03", "gross": 150000, "pt": 209 }
+          ] },
+        { "name": "Joined 1 April, left 29 July 2026 after 120 days", "joined": "2026-04-01", "left": "2026-07-29",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 150000, "pt": 208 },
+            { "month": "2026-06", "gross": 150000, "pt": 209 },
+            { "month": "2026-07", "gross": 140322.58, "pt": 208 }
+          ] }
+      ]
+    },
+    {
       "name": "Quarterly deposits and the business's own tax",
       "source": "Act s.5(1) and s.6; S.O. 79 rules 13 and 14; Schedule entry 10",
       "dues": [

@@ -12,6 +12,7 @@
     { "amount": 1250 }
   ],
   "deductionMonths": [ 8, 1 ],
+  "nilPayTakenFromNextPay": true,
   "wageExcludes": [ "Bonus", "Gratuity" ],
   "employedOnPeriodStart": true,
   "exemptionReasons": [ "ArmedForces", "Disability", "CasualWorker", "Other" ],

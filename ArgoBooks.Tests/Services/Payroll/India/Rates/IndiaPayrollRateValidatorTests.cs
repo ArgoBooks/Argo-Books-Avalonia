@@ -162,6 +162,92 @@ public class IndiaPayrollRateValidatorTests
         Assert.NotEmpty(IndiaPayrollRateValidator.Validate(table));
     }
 
+    [Theory]
+    [InlineData("yearly rate on monthly bands")]
+    [InlineData("yearly rate taken all at once")]
+    [InlineData("fixed monthly amounts that miss the year's")]
+    [InlineData("fixed monthly on the year's pay so far")]
+    [InlineData("monthly amount without the fixed spread")]
+    [InlineData("bonus spread with bonus left out")]
+    [InlineData("half-year joiner rule on monthly bands")]
+    [InlineData("leaver by days on yearly bands")]
+    [InlineData("short engagement of no days")]
+    [InlineData("missed share taken later on a percentage")]
+    public void AnOptionOnTheWrongWayOfChargingFails(string broken)
+    {
+        IndiaPayrollRateTable table = IndiaRateTestData.Table();
+        IndiaProfessionalTaxRates pt = IndiaRateTestData.Pt("MH");
+        IndiaLabourWelfareFundRates lwf = IndiaRateTestData.Lwf("MH");
+        table.ProfessionalTax["MH"] = [pt];
+        table.LabourWelfareFund["MH"] = [lwf];
+        var yearly = new List<IndiaPtBand> { new() { UpTo = 160_000m, Amount = 0m }, new() { Amount = 2_500m, Monthly = 200m, February = 300m } };
+        switch (broken)
+        {
+            case "yearly rate on monthly bands":
+                pt.YearlyPay = IndiaPtYearlyPay.MonthlyRate;
+                break;
+            case "yearly rate taken all at once":
+                pt.Shape = IndiaPtShape.YearlyBandsTakenMonthly;
+                pt.Spread = IndiaPtSpread.AllOwedEachDeductionMonth;
+                pt.DeductionMonths = [9, 2];
+                pt.YearlyPay = IndiaPtYearlyPay.MonthlyRate;
+                break;
+            case "fixed monthly amounts that miss the year's":
+                pt.Shape = IndiaPtShape.YearlyBandsTakenMonthly;
+                pt.Spread = IndiaPtSpread.FixedMonthly;
+                pt.YearlyPay = IndiaPtYearlyPay.MonthlyRate;
+                pt.Bands = yearly;
+                yearly[1].February = null;
+                break;
+            case "fixed monthly on the year's pay so far":
+                pt.Shape = IndiaPtShape.YearlyBandsTakenMonthly;
+                pt.Spread = IndiaPtSpread.FixedMonthly;
+                pt.Bands = yearly;
+                break;
+            case "monthly amount without the fixed spread":
+                pt.Bands[1].Monthly = 200m;
+                break;
+            case "bonus spread with bonus left out":
+                pt.BonusSpreadOverYear = true;
+                pt.WageExcludes = [IndiaPayKind.Bonus];
+                break;
+            case "half-year joiner rule on monthly bands":
+                pt.JoinerPaysFromNextPay = true;
+                break;
+            case "leaver by days on yearly bands":
+                pt.Shape = IndiaPtShape.YearlyBandsTakenMonthly;
+                pt.LeaverLastMonthByDays = true;
+                break;
+            case "short engagement of no days":
+                pt.ShortEngagementDays = 0;
+                break;
+            case "missed share taken later on a percentage":
+                lwf.Shape = IndiaLwfShape.MonthlyPercentageWithCap;
+                lwf.DeductionMonths = [];
+                lwf.EmployeeRate = 0.002m;
+                lwf.EmployeeCap = 35m;
+                lwf.EmployerMultiple = 2m;
+                lwf.MissedTakenFromNextPay = true;
+                break;
+        }
+
+        Assert.NotEmpty(IndiaPayrollRateValidator.Validate(table));
+    }
+
+    [Fact]
+    public void AYearlyBandTakenInFixedMonthlyAmountsPasses()
+    {
+        IndiaPayrollRateTable table = IndiaRateTestData.Table();
+        IndiaProfessionalTaxRates pt = IndiaRateTestData.Pt("OD");
+        pt.Shape = IndiaPtShape.YearlyBandsTakenMonthly;
+        pt.Spread = IndiaPtSpread.FixedMonthly;
+        pt.YearlyPay = IndiaPtYearlyPay.MonthlyRate;
+        pt.Bands = [new IndiaPtBand { UpTo = 160_000m, Amount = 0m }, new IndiaPtBand { UpTo = 300_000m, Amount = 1_500m, Monthly = 125m }, new IndiaPtBand { Amount = 2_500m, Monthly = 200m, February = 300m }];
+        table.ProfessionalTax["OD"] = [pt];
+
+        Assert.Empty(IndiaPayrollRateValidator.Validate(table));
+    }
+
     [Fact]
     public void HistoryBeforeTheEditionAPendingRiseAndTwoFundsPass()
     {

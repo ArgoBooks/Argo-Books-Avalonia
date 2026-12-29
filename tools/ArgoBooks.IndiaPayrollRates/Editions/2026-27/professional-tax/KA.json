@@ -7,7 +7,7 @@
     { "below": 25000, "amount": 0 },
     { "amount": 200, "february": 300 }
   ],
-  "wageExcludes": [ "Bonus" ],
+  "bonusSpreadOverYear": true,
   "minimumDaysEmployed": 121,
   "exemptFromAge": 60,
   "exemptionReasons": [ "Disability", "ArmedForces", "SeniorCitizen", "Other" ],
@@ -30,7 +30,7 @@
       "url": "https://www.datocms-assets.com/40521/1689832577-exemptions-under-the-karnataka-tax-on-professions-trades-callings-and-employments-act-1976.pdf"
     }
   ],
-  "note": "No local body may levy PT (s.30), so one statewide table. Age 60 from Act 6 of 2018. 'No tax if employed 120 days or less in the year' is the third proviso to s.3(2). Notification FD 09 CPT 2023 exempts: 40% permanent locomotor disability of both upper and lower extremities (orthopaedic certificate), blind or deaf and dumb salary earners, a parent of a single child after sterilisation, armed forces, Central Para-Military Force personnel and foreign technicians for two years (tick Other for the last three and sterilisation). Salaried ex-servicemen are not exempt. Bonus is spread over twelve months (s.2(j) Explanation), which the format cannot do; leaving bonus out of the banded wage is the nearest rule. Act 14 of 2023 version (Rs 200 every month including February) ran 1 April 2023 to 31 March 2025 and is not in force in this edition.",
+  "note": "No local body may levy PT (s.30), so one statewide table. Age 60 from Act 6 of 2018. 'No tax if employed 120 days or less in the year' is the third proviso to s.3(2). Notification FD 09 CPT 2023 exempts: 40% permanent locomotor disability of both upper and lower extremities (orthopaedic certificate), blind or deaf and dumb salary earners, a parent of a single child after sterilisation, armed forces, Central Para-Military Force personnel and foreign technicians for two years (tick Other for the last three and sterilisation). Salaried ex-servicemen are not exempt. Bonus is spread over twelve months (s.2(j) Explanation): it counts as a twelfth in each month of the tax year it is paid in, so the bonus month also takes what the earlier months now owe. Act 14 of 2023 version (Rs 200 every month including February) ran 1 April 2023 to 31 March 2025 and is not in force in this edition.",
   "dues": [
     {
       "task": "PayAndFile",

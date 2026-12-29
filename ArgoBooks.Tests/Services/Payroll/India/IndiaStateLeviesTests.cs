@@ -450,7 +450,7 @@ public class IndiaStateLeviesTests
         {
             List<IndiaStatutoryLine> lines = Lines(table, employee, month, gross(month), null, context, null, [.. earlier]);
             taken.Add(lines.Where(l => l.Code.StartsWith("pt:", StringComparison.Ordinal)).Sum(l => l.Employee));
-            earlier.Add(new PayRunLine { GrossPay = gross(month), India = new IndiaPayLine { Statutory = lines } });
+            earlier.Add(new PayRunLine { GrossPay = gross(month), India = new IndiaPayLine { Statutory = lines, WageMonth = month } });
         }
 
         return taken;

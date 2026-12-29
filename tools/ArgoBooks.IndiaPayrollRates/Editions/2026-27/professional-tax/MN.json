@@ -9,8 +9,9 @@
     { "amount": 2500 }
   ],
   "spread": "EvenOverYear",
+  "yearlyPay": "MonthlyRate",
   "wageExcludes": [ "HouseRentAllowance", "Conveyance", "Travelling", "Medical", "Overtime" ],
-  "minimumDaysEmployed": 181,
+  "shortEngagementDays": 180,
   "exemptionReasons": [ "ArmedForces", "PaysTheTaxThemselves" ],
   "checked": true,
   "sources": [
@@ -31,7 +32,7 @@
       "url": "https://manipurgovtpress.nic.in/media/gazzete/EG-326.pdf"
     }
   ],
-  "note": "Bands on total gross annual income from 1 April 2020 (the 2012 table of nil to 50,000, 1,200, 2,000, 2,400 and 2,500 that payroll sites still show was replaced then). Taken in equal monthly instalments: 150, or 208 with 212 in March; the even split of 2,500 is payroll practice, the Act says only equal instalments. Total gross income also leaves out pensions, local and sumptuary allowances and other compensatory allowances the State notifies, which have no pay kind. Casual wage earners, those employed 180 days or fewer in a year, are outside the Act. Form XV: the employee enrols and pays himself, so the employer does not deduct. The monthly return is due by the last day of the next month, but the Act also allows only thirty days from the deduction, so the safe date for pay made at month end is the 30th (the last day in February); the return has no form number in the Rules.",
+  "note": "Bands on total gross annual income from 1 April 2020 (the 2012 table of nil to 50,000, 1,200, 2,000, 2,400 and 2,500 that payroll sites still show was replaced then). Taken in equal monthly instalments: 150, or 208 with 212 in March; the even split of 2,500 is payroll practice, the Act says only equal instalments. Total gross income also leaves out pensions, local and sumptuary allowances and other compensatory allowances the State notifies, which have no pay kind. Casual wage earners, those engaged for 180 days or fewer, are outside the Act: someone whose joining and leaving dates are 180 days or fewer apart pays nothing, while a permanent hire late in the year pays the band of their annual rate of salary for the months employed. Form XV: the employee enrols and pays himself, so the employer does not deduct. The monthly return is due by the last day of the next month, but the Act also allows only thirty days from the deduction, so the safe date for pay made at month end is the 30th (the last day in February); the return has no form number in the Rules.",
   "dues": [
     {
       "task": "PayAndFile",

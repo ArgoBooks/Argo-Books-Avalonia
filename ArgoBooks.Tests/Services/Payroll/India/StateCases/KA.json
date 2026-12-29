@@ -166,11 +166,25 @@
       ]
     },
     {
-      "name": "A bonus month is banded on salary without the bonus",
+      "name": "A bonus counts as a twelfth in each month: 20,000 and a 20,000 bonus stay under the band",
       "source": "s.2(j) Explanation spreads bonus over twelve months: 20,000 plus 20,000 / 12 is under 25,000",
       "employees": [
         { "name": "20,000 salary and a 20,000 October bonus", "joined": "2024-04-01",
           "months": [ { "month": "2026-10", "gross": 40000, "payByKind": { "Bonus": 20000 }, "pt": 0 } ] }
+      ]
+    },
+    {
+      "name": "A bonus that lifts the whole year into the band: 24,000 a month and a 24,000 October bonus pay 2,500",
+      "source": "s.2(j) Explanation: 24,000 / 12 = 2,000 added to every month makes each 26,000; October takes its own 200 and April to September's 1,200",
+      "employees": [
+        { "name": "24,000 salary and a 24,000 October bonus", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 24000, "pt": 0 },
+            { "month": "2026-10", "gross": 48000, "payByKind": { "Bonus": 24000 }, "pt": 1400 },
+            { "month": "2026-11", "through": "2027-01", "gross": 24000, "pt": 200 },
+            { "month": "2027-02", "gross": 24000, "pt": 300 },
+            { "month": "2027-03", "gross": 24000, "pt": 200 }
+          ] }
       ]
     },
     {

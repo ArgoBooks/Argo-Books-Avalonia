@@ -100,8 +100,8 @@
           "months": [
             { "month": "2025-12", "gross": 50000, "lwf": 34, "lwfEmployer": 68 },
             { "month": "2026-01", "through": "2026-04", "gross": 50000, "lwf": 35, "lwfEmployer": 70, "recordedLwf": 34, "recordedLwfEmployer": 68 },
-            { "month": "2026-05", "gross": 50000, "lwf": 35, "lwfEmployer": 70, "lwfCatchUp": 4, "lwfCatchUpEmployer": 8 },
-            { "month": "2026-06", "gross": 50000, "lwf": 35, "lwfEmployer": 70 }
+            { "month": "2026-05", "gross": 50000, "lwf": 35, "lwfEmployer": 70, "lwfCatchUp": 4, "lwfCatchUpEmployer": 8, "lwfCatchUpTaken": true },
+            { "month": "2026-06", "gross": 50000, "lwf": 35, "lwfEmployer": 70, "lwfCatchUp": 0, "lwfCatchUpEmployer": 0 }
           ] },
         { "name": "Low pay is not caught up", "joined": "2024-04-01",
           "months": [

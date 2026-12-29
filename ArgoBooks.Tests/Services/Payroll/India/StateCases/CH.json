@@ -28,6 +28,8 @@
         { "name": "Priya Kaur, clerk", "gender": "Female", "joined": "2021-09-01",
           "months": [
             { "month": "2026-04", "through": "2026-12", "gross": 20000, "pt": 0, "lwf": 5, "lwfEmployer": 20 },
+            { "month": "2027-01", "gross": 0, "pt": 0, "lwf": 0, "lwfEmployer": 20 },
+            { "month": "2027-02", "gross": 20000, "pt": 0, "lwf": 10, "lwfEmployer": 20 },
             { "month": "2027-03", "gross": 20000, "pt": 0, "lwf": 5, "lwfEmployer": 20 }
           ] }
       ],

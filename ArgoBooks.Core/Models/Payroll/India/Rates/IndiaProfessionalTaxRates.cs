@@ -36,6 +36,10 @@ public class IndiaProfessionalTaxRates : IndiaStateRates
     [JsonPropertyName("spread")]
     public IndiaPtSpread Spread { get; set; }
 
+    /// <summary>For yearly bands, the pay the year's band is chosen on, and so whether a part year is charged by its months.</summary>
+    [JsonPropertyName("yearlyPay")]
+    public IndiaPtYearlyPay YearlyPay { get; set; }
+
     /// <summary>True when the pay is rounded to whole rupees before it is banded, for states whose bands read "below 30,001".</summary>
     [JsonPropertyName("roundPay")]
     public bool RoundPay { get; set; }
@@ -45,15 +49,45 @@ public class IndiaProfessionalTaxRates : IndiaStateRates
     public List<IndiaPayKind> WageExcludes { get; set; } = [];
 
     /// <summary>
+    /// For monthly bands, true when a bonus counts as a twelfth of itself in every month of the tax year it is paid in, as Karnataka's s.2(j) Explanation says,
+    /// so the bonus month also takes what the earlier months now owe.
+    /// </summary>
+    [JsonPropertyName("bonusSpreadOverYear")]
+    public bool BonusSpreadOverYear { get; set; }
+
+    /// <summary>
     /// The fewest days someone must be employed, in the half-year for half-yearly bands or in the tax year otherwise, to pay anything,
     /// so Karnataka's "120 days or less pay nothing" is 121; null when there is no such rule.
     /// </summary>
     [JsonPropertyName("minimumDaysEmployed")]
     public int? MinimumDaysEmployed { get; set; }
 
+    /// <summary>
+    /// An employee whose recorded joining and leaving dates are this many days apart or fewer pays nothing, as Manipur's casual basis of 180 days;
+    /// someone with no leaving date pays. Null when there is no such rule.
+    /// </summary>
+    [JsonPropertyName("shortEngagementDays")]
+    public int? ShortEngagementDays { get; set; }
+
     /// <summary>True when only someone already employed on the first day of the half-year, or of the tax year for other shapes, pays for it, as in Tamil Nadu.</summary>
     [JsonPropertyName("employedOnPeriodStart")]
     public bool EmployedOnPeriodStart { get; set; }
+
+    /// <summary>For half-yearly bands, true when someone who joins after the half-year's deduction month and is liable for it pays from their next pay, as in Puducherry.</summary>
+    [JsonPropertyName("joinerPaysFromNextPay")]
+    public bool JoinerPaysFromNextPay { get; set; }
+
+    /// <summary>For half-yearly bands, true when someone liable for the half-year who leaves before its deduction month pays from their final pay, as in Kerala and Puducherry.</summary>
+    [JsonPropertyName("leaverPaysFromFinalPay")]
+    public bool LeaverPaysFromFinalPay { get; set; }
+
+    /// <summary>For half-yearly bands, true when nothing paid in the deduction month moves the tax to the next pay in the half-year, as Tamil Nadu's Rule 277(5).</summary>
+    [JsonPropertyName("nilPayTakenFromNextPay")]
+    public bool NilPayTakenFromNextPay { get; set; }
+
+    /// <summary>For monthly bands, true when a leaver's last month is charged for the days employed in it, to the nearest rupee, as Gujarat's Explanation II.</summary>
+    [JsonPropertyName("leaverLastMonthByDays")]
+    public bool LeaverLastMonthByDays { get; set; }
 
     /// <summary>The age, on the last day of the wage period, from which an employee pays nothing; null when age doesn't exempt.</summary>
     [JsonPropertyName("exemptFromAge")]
@@ -195,6 +229,22 @@ public enum IndiaPtSpread
 
     /// <summary>Each deduction month takes all of the year's tax still owed, as Bihar takes the year in September and any rise in February.</summary>
     AllOwedEachDeductionMonth,
+
+    /// <summary>Each month takes its band's monthly amount and February the band's February amount, as Odisha's 200 a month and 300 in the twelfth.</summary>
+    FixedMonthly,
+}
+
+/// <summary>The pay a yearly band is chosen on.</summary>
+public enum IndiaPtYearlyPay
+{
+    /// <summary>The pay of the tax year: what has been paid so far plus this month's pay for each month left, the tax spread over the months employed.</summary>
+    PaidAndProjected,
+
+    /// <summary>
+    /// The month's regular salary times twelve, leaving out bonus and other one-off pay, with each month employed charged its instalment of the year's tax,
+    /// so a joiner pays nothing for the months before joining and a leaver nothing after leaving, as Madhya Pradesh, Jharkhand and Manipur do.
+    /// </summary>
+    MonthlyRate,
 }
 
 /// <summary>Kinds of pay some states leave out of the wage they band.</summary>
@@ -230,6 +280,10 @@ public class IndiaPtBand
     /// <summary>The amount for February's pay where it differs, as Maharashtra takes 300 instead of 200 to reach 2,500 a year.</summary>
     [JsonPropertyName("february")]
     public decimal? February { get; set; }
+
+    /// <summary>For the fixed monthly spread, what each month takes from a band whose amount is the year's, as Odisha's 200 a month on 2,500 a year.</summary>
+    [JsonPropertyName("monthly")]
+    public decimal? Monthly { get; set; }
 
     /// <summary>The band's yearly sum where the employer chose the lump sum and the state sets one per band, as Mizoram's 2,500 for the top band.</summary>
     [JsonPropertyName("lumpSum")]

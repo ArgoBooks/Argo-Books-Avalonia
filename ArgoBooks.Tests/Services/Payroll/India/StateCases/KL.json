@@ -54,6 +54,18 @@
       ]
     },
     {
+      "name": "A leaver before August pays the half-year's tax from her final pay",
+      "source": "Kerala research section 4, PT leaver: Bindu leaves on 31 July with 122 days and 44,000 in the half, 600 from her final pay before it is released (P31)",
+      "company": { "welfareFund": "shops" },
+      "employees": [
+        { "name": "Bindu, leaves on 31 July", "gender": "Female", "joined": "2024-04-01", "left": "2026-07-31", "localBody": "kochi",
+          "months": [
+            { "month": "2026-04", "through": "2026-06", "gross": 11000, "pt": 0 },
+            { "month": "2026-07", "gross": 11000, "pt": 600, "ptAgency": "pt:KL/kochi" }
+          ] }
+      ]
+    },
+    {
       "name": "Half-year band edges, as monthly pay for a full half-year",
       "source": "G.O. 1149/2024 table: nil under 12,000, then 320 from 12,000, 450 from 18,000, 600 from 30,000, 750 from 45,000, 1,000 from 1,00,000, 1,250 from 1,25,000",
       "company": { "welfareFund": "factories" },
@@ -95,6 +107,19 @@
             { "month": "2026-04", "through": "2026-07", "gross": 18000, "pt": 0 },
             { "month": "2026-08", "gross": 18000, "pt": 1000 },
             { "month": "2026-09", "gross": 33000, "payByKind": { "Bonus": 15000 }, "pt": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "A September bonus that lifts the half-year into the 1,250 band: 250 more from September's pay",
+      "source": "Kerala research edge case: 1,08,000 of pay plus a 17,000 bonus is 1,25,000, the 1,250 band (AG Audit I Circular 37 adds bonus); August took 1,000",
+      "company": { "welfareFund": "factories", "factory": true },
+      "employees": [
+        { "name": "Chandran with a 17,000 bonus", "joined": "2024-04-01", "localBody": "kozhikode",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 18000, "pt": 0 },
+            { "month": "2026-08", "gross": 18000, "pt": 1000 },
+            { "month": "2026-09", "gross": 35000, "payByKind": { "Bonus": 17000 }, "pt": 250 }
           ] }
       ]
     },

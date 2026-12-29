@@ -134,12 +134,17 @@ public class IndiaStateCasesTests
                     failures.Add($"{at}: LWF paid to '{lwf?.AgencyId}', expected '{lwfAgency}'.");
                 }
 
-                if (entry.LwfCatchUp != null || entry.LwfCatchUpEmployer != null)
+                decimal caughtUpEmployee = 0m, caughtUpEmployer = 0m;
+                if (entry.LwfCatchUp != null || entry.LwfCatchUpEmployer != null || entry.LwfCatchUpTaken)
                 {
                     (decimal catchUpEmployee, decimal catchUpEmployer) = IndiaStateLevies.LabourWelfareFundCatchUp(
                         welfareHistory, d => table.LabourWelfareFundFor(workState, d, company.WelfareFund), end);
                     Expect(failures, at, "LWF catch-up employee", entry.LwfCatchUp, catchUpEmployee);
                     Expect(failures, at, "LWF catch-up employer", entry.LwfCatchUpEmployer, catchUpEmployer);
+                    if (entry.LwfCatchUpTaken)
+                    {
+                        (caughtUpEmployee, caughtUpEmployer) = (catchUpEmployee, catchUpEmployer);
+                    }
                 }
 
                 // What the pay run actually took then, as when a rise was published after the month was paid.
@@ -155,13 +160,26 @@ public class IndiaStateCasesTests
                     lwf.Employer = entry.RecordedLwfEmployer ?? lwf.Employer;
                 }
 
+                // The pay run adds the catch-up to the month's own welfare fund line.
+                if (caughtUpEmployee + caughtUpEmployer > 0)
+                {
+                    if (lwf == null)
+                    {
+                        lwf = new IndiaStatutoryLine { Code = IndiaStatutoryCodes.LabourWelfareFund(workState), Wages = entry.Gross };
+                        lines.Add(lwf);
+                    }
+
+                    lwf.Employee += caughtUpEmployee;
+                    lwf.Employer += caughtUpEmployer;
+                }
+
                 if (lwf != null)
                 {
                     welfareHistory.Add((end, lwf));
                     employerLwf[month] = employerLwf.GetValueOrDefault(month) + lwf.Employer;
                 }
 
-                line.India = new IndiaPayLine { Statutory = lines };
+                line.India = new IndiaPayLine { Statutory = lines, WageMonth = month, Earnings = EarningsFor(entry.PayByKind) };
                 earlier.Add(line);
             }
         }
@@ -210,6 +228,16 @@ public class IndiaStateCasesTests
             failures.Add($"{due.Levy} {due.Task} {due.Form} for {due.WageMonth}: due {string.Join(", ", found.Select(d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))}, expected {due.Due:yyyy-MM-dd}.");
         }
     }
+
+    // The kinds of pay the case names become the line's earnings, so a later month can tell a bonus or an excluded allowance apart from salary.
+    private static List<IndiaEarning> EarningsFor(Dictionary<IndiaPayKind, decimal>? payByKind) =>
+        (payByKind ?? []).Select(p => (Treatment: TreatmentOf(p.Key), p.Value))
+            .Where(p => p.Treatment != null)
+            .Select(p => new IndiaEarning { ComponentId = p.Treatment!.Value.ToString(), Name = p.Treatment.Value.ToString(), CodeWages = p.Treatment.Value, Amount = p.Value })
+            .ToList();
+
+    private static IndiaCodeWagesTreatment? TreatmentOf(IndiaPayKind kind) =>
+        Enum.GetValues<IndiaCodeWagesTreatment>().Cast<IndiaCodeWagesTreatment?>().FirstOrDefault(t => IndiaStateLevies.PayKindOf(t!.Value) == kind);
 
     private static void Expect(List<string> failures, string at, string what, decimal? expected, decimal actual)
     {
@@ -403,6 +431,9 @@ public class IndiaStateCasesTests
         public decimal? LwfCatchUp { get; set; }
 
         public decimal? LwfCatchUpEmployer { get; set; }
+
+        /// <summary>True when the pay run took the month's catch-up, so later months see it on the month's line.</summary>
+        public bool LwfCatchUpTaken { get; set; }
     }
 
     private sealed class StateCaseTopUp

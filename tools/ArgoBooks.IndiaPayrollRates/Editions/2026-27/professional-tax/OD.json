@@ -3,12 +3,14 @@
     "state": "OD",
     "name": "Professional Tax",
     "agencyName": "Odisha Professional Tax",
-    "shape": "MonthlyBands",
+    "shape": "YearlyBandsTakenMonthly",
     "bands": [
-      { "upTo": 13333.33, "amount": 0 },
-      { "upTo": 25000, "amount": 125 },
-      { "amount": 200, "february": 300 }
+      { "upTo": 160000, "amount": 0 },
+      { "upTo": 300000, "amount": 1500, "monthly": 125 },
+      { "amount": 2500, "monthly": 200, "february": 300 }
     ],
+    "spread": "FixedMonthly",
+    "yearlyPay": "MonthlyRate",
     "exemptionReasons": [ "ArmedForces", "CasualWorker", "PaysTheTaxThemselves" ],
     "checked": false,
     "sources": [
@@ -29,7 +31,7 @@
         "url": "https://calcguru.in/professional-tax-odisha/"
       }
     ],
-    "note": "The Act bands annual salary; these are its monthly equivalents (Rs 1,60,000 / 12 = 13,333.33; Rs 3,00,000 / 12 = 25,000). Unchecked only because no official text names the 12th month: February wages (paid in March) follows the Government's March-to-February salary cycle in Rules r.14(1) and CalcGuru. Whether March 2026 wages paid in April 2026 carry PT is unsettled. The business's own Rs 2,500 (GST-registered businesses, entry 4) is left out.",
+    "note": "The Act bands annual salary, here the month's regular salary times twelve, and each month takes the band's monthly amount (Rs 125, or Rs 200 with Rs 300 in the 12th month). Unchecked only because no official text names the 12th month: February wages (paid in March) follows the Government's March-to-February salary cycle in Rules r.14(1) and CalcGuru. Whether March 2026 wages paid in April 2026 carry PT is unsettled. The business's own Rs 2,500 (GST-registered businesses, entry 4) is left out.",
     "dues": [
       {
         "task": "Pay",

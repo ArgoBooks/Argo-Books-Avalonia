@@ -3,7 +3,7 @@
   "cases": [
     {
       "name": "Indore office of 12, April 2026 to March 2027",
-      "source": "Research worked examples E1 to E8 and W1 to W4: Vritti Kar Schedule entry 1 (Act 20 of 2018) and s.2(h); Shram Kalyan Nidhi Act s.2(3), s.9(2) and the Board's letter of 13 October 2026 (10 and 50 a half-year, employer at least 2,500). PT for the joiner and the leaver is left out: see the report's format gap.",
+      "source": "Research worked examples E1 to E8 and W1 to W4: Vritti Kar Schedule entry 1 (Act 20 of 2018) and s.2(h); Shram Kalyan Nidhi Act s.2(3), s.9(2) and the Board's letter of 13 October 2026 (10 and 50 a half-year, employer at least 2,500). The joiner and the leaver keep the band of their annual rate of salary and pay the instalments for the months employed (Schedule Explanation): Priya 166 a month and 174 in March, 1,004 in all; Arjun 208 a month, 832.",
       "company": { "staff": 12 },
       "employees": [
         { "name": "Asha, office assistant at 15,000", "joined": "2024-04-01",
@@ -54,15 +54,16 @@
           ] },
         { "name": "Priya, accountant joining on 1 October", "joined": "2026-10-01",
           "months": [
-            { "month": "2026-10", "through": "2026-11", "gross": 30000, "lwf": 0 },
-            { "month": "2026-12", "gross": 30000, "lwf": 10, "lwfEmployer": 50 },
-            { "month": "2027-01", "through": "2027-03", "gross": 30000, "lwf": 0 }
+            { "month": "2026-10", "through": "2026-11", "gross": 30000, "pt": 166, "lwf": 0 },
+            { "month": "2026-12", "gross": 30000, "pt": 166, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2027-01", "through": "2027-02", "gross": 30000, "pt": 166, "lwf": 0 },
+            { "month": "2027-03", "gross": 30000, "pt": 174, "lwf": 0 }
           ] },
         { "name": "Arjun, developer leaving on 31 July", "joined": "2024-04-01", "left": "2026-07-31",
           "months": [
-            { "month": "2026-04", "through": "2026-05", "gross": 40000, "lwf": 0 },
-            { "month": "2026-06", "gross": 40000, "lwf": 10, "lwfEmployer": 50 },
-            { "month": "2026-07", "gross": 40000, "lwf": 0 }
+            { "month": "2026-04", "through": "2026-05", "gross": 40000, "pt": 208, "lwf": 0 },
+            { "month": "2026-06", "gross": 40000, "pt": 208, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2026-07", "gross": 40000, "pt": 208, "lwf": 0 }
           ] },
         { "name": "W1, support staff at 16,000", "joined": "2024-04-01",
           "months": [
@@ -100,6 +101,14 @@
       "topUps": [
         { "month": "2026-06", "amount": 2050 },
         { "month": "2026-12", "amount": 2050 }
+      ]
+    },
+    {
+      "name": "A leaver at 60,000 keeps the top band: 208 a month, not a quarter of the 1,500 band",
+      "source": "Vritti Kar Schedule entry 1 and its Explanation: the band is the annual salary's and the year's tax is reduced by the period employed",
+      "employees": [
+        { "name": "Leaves on 31 July at 60,000", "joined": "2024-04-01", "left": "2026-07-31",
+          "months": [ { "month": "2026-04", "through": "2026-07", "gross": 60000, "pt": 208 } ] }
       ]
     },
     {

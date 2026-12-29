@@ -3,6 +3,7 @@
   "name": "Labour Welfare Fund",
   "agencyName": "Chandigarh Labour Welfare Board",
   "shape": "MonthlyFlat",
+  "missedTakenFromNextPay": true,
   "employee": 5,
   "employer": 20,
   "minimumEmployees": 21,

@@ -12,6 +12,8 @@
     { "amount": 1250 }
   ],
   "deductionMonths": [ 7, 1 ],
+  "joinerPaysFromNextPay": true,
+  "leaverPaysFromFinalPay": true,
   "minimumDaysEmployed": 60,
   "exemptionReasons": [ "ArmedForces", "SeniorCitizen", "ParentOfChildWithDisability", "Other" ],
   "customBandsAllowed": true,

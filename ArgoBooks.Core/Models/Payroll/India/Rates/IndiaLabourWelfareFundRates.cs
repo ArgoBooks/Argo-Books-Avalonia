@@ -56,6 +56,13 @@ public class IndiaLabourWelfareFundRates : IndiaStateRates
     [JsonPropertyName("deductionMonths")]
     public List<int> DeductionMonths { get; set; } = [];
 
+    /// <summary>
+    /// For flat amounts, true when an employee's share that a month with no pay could not take is taken from their next pay,
+    /// the employer's share being owed for that month all the same, as in Chandigarh.
+    /// </summary>
+    [JsonPropertyName("missedTakenFromNextPay")]
+    public bool MissedTakenFromNextPay { get; set; }
+
     /// <summary>The fewest days of service by the register day for an employee to pay, as Telangana asks 30; null when there is no such rule.</summary>
     [JsonPropertyName("minimumDaysEmployed")]
     public int? MinimumDaysEmployed { get; set; }

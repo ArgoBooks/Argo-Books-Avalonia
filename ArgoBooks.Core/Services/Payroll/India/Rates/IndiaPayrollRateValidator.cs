@@ -243,6 +243,11 @@ public static partial class IndiaPayrollRateValidator
             problems.Add($"{where} has a minimumDaysEmployed under 1, an exemptFromAge outside 14 to 100 or a negative pay limit.");
         }
 
+        if (pt.ShortEngagementDays < 1)
+        {
+            problems.Add($"{where} shortEngagementDays must be at least 1.");
+        }
+
         if (pt.CatchUpMonth is { } catchUp && (pt.Shape != IndiaPtShape.MonthlyFlatWithExemption || catchUp is < 1 or > 12))
         {
             problems.Add($"{where} catchUpMonth must be a month from 1 to 12, and applies only to the flat shape.");
@@ -376,9 +381,53 @@ public static partial class IndiaPayrollRateValidator
             problems.Add($"{where} spread applies only to yearly bands.");
         }
 
+        CheckPtOptions(where, pt, problems);
+
         if (mostInAYear > IndiaProfessionalTaxRates.ConstitutionalYearlyLimit)
         {
             problems.Add($"{where} can charge {mostInAYear} in a year, over the Constitution's limit of {IndiaProfessionalTaxRates.ConstitutionalYearlyLimit}.");
+        }
+    }
+
+    // Each option belongs to one way of charging, so a file can't ask for one the engine would ignore.
+    private static void CheckPtOptions(string where, IndiaProfessionalTaxRates pt, List<string> problems)
+    {
+        if ((pt.BonusSpreadOverYear || pt.LeaverLastMonthByDays) && pt.Shape != IndiaPtShape.MonthlyBands)
+        {
+            problems.Add($"{where} bonusSpreadOverYear and leaverLastMonthByDays apply only to monthly bands.");
+        }
+
+        if (pt.BonusSpreadOverYear && pt.WageExcludes.Contains(IndiaPayKind.Bonus))
+        {
+            problems.Add($"{where} cannot leave bonus out of the wage and also spread it over the year.");
+        }
+
+        if ((pt.JoinerPaysFromNextPay || pt.LeaverPaysFromFinalPay || pt.NilPayTakenFromNextPay) && pt.Shape != IndiaPtShape.HalfYearlyByLocalBody)
+        {
+            problems.Add($"{where} joinerPaysFromNextPay, leaverPaysFromFinalPay and nilPayTakenFromNextPay apply only to half-yearly bands.");
+        }
+
+        if (pt.YearlyPay == IndiaPtYearlyPay.MonthlyRate
+            && (pt.Shape != IndiaPtShape.YearlyBandsTakenMonthly || pt.DeductionMonths.Count > 0 || pt.Spread == IndiaPtSpread.AllOwedEachDeductionMonth))
+        {
+            problems.Add($"{where} yearlyPay MonthlyRate applies only to yearly bands taken every month, spread evenly, by quarter or in fixed monthly amounts.");
+        }
+
+        if (pt.Spread == IndiaPtSpread.FixedMonthly)
+        {
+            if (pt.YearlyPay != IndiaPtYearlyPay.MonthlyRate)
+            {
+                problems.Add($"{where} the FixedMonthly spread needs yearlyPay MonthlyRate.");
+            }
+
+            if (StateBands(pt).Any(b => b.Amount > 0 ? b.Monthly is not > 0 || b.Monthly * 11 + (b.February ?? b.Monthly) != b.Amount : b.Monthly is not (null or 0)))
+            {
+                problems.Add($"{where} the FixedMonthly spread needs each band's monthly amount, eleven of them and February's adding up to the band's yearly amount.");
+            }
+        }
+        else if (StateBands(pt).Any(b => b.Monthly != null))
+        {
+            problems.Add($"{where} a band's monthly amount applies only to the FixedMonthly spread.");
         }
     }
 
@@ -510,6 +559,11 @@ public static partial class IndiaPayrollRateValidator
         else if (lwf.Employee < 0 || lwf.Employer < 0 || lwf.Employee + lwf.Employer <= 0 || lwf.EmployerMultiple != null || lwf.CatchUpWhenRaised)
         {
             problems.Add($"{where} needs employee and employer amounts, not negative and not both zero; employerMultiple and catchUpWhenRaised apply only to a percentage.");
+        }
+
+        if (lwf.MissedTakenFromNextPay && lwf.Shape == IndiaLwfShape.MonthlyPercentageWithCap)
+        {
+            problems.Add($"{where} missedTakenFromNextPay applies only to flat amounts.");
         }
 
         if (lwf.MinimumEmployees < 1 || lwf.MinimumDaysEmployed < 1 || lwf.SupervisorWageLimit < 0 || lwf.EmployerMinimum < 0)

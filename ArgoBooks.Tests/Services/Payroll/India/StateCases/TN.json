@@ -54,6 +54,22 @@
       ]
     },
     {
+      "name": "No pay drawn in August: the half-year's tax comes from September's pay",
+      "source": "Rule 277(5): pay not drawn in August or January is taxed when next drawn and remitted within 15 days; 3,12,000 less August's nil is still the top band",
+      "company": { "staff": 8, "localBody": "chennai" },
+      "employees": [
+        { "name": "Rahul at 52,000, unpaid in August", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 52000, "pt": 0 },
+            { "month": "2026-08", "gross": 0, "pt": 0 },
+            { "month": "2026-09", "gross": 52000, "pt": 1250, "ptAgency": "pt:TN/chennai" },
+            { "month": "2026-10", "through": "2026-12", "gross": 52000, "pt": 0 },
+            { "month": "2027-01", "gross": 52000, "pt": 1250 },
+            { "month": "2027-02", "through": "2027-03", "gross": 52000, "pt": 0 }
+          ] }
+      ]
+    },
+    {
       "name": "Coimbatore shop: the corporation's 2018 table",
       "source": "Research P20: Coimbatore City Municipal Corporation from 1 October 2018 (Council Resolution 158 of 6 August 2018), nil, 171, 428, 856, 1,250, 1,250",
       "company": { "staff": 8, "localBody": "coimbatore" },

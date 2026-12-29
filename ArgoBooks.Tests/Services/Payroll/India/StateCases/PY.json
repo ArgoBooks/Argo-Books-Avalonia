@@ -32,6 +32,19 @@
       ]
     },
     {
+      "name": "Joins on 1 August: 250 from August pay as July has passed, then 750 from January pay",
+      "source": "Research Puducherry.md section 4, employee E: 61 days in the first half, 1,20,000 is Class II, taken from the next pay after joining",
+      "employees": [
+        { "name": "E Anitha", "joined": "2026-08-01", "localBody": "villianur",
+          "months": [
+            { "month": "2026-08", "gross": 60000, "pt": 250, "ptAgency": "pt:PY/villianur" },
+            { "month": "2026-09", "through": "2026-12", "gross": 60000, "pt": 0 },
+            { "month": "2027-01", "gross": 60000, "pt": 750 },
+            { "month": "2027-02", "through": "2027-03", "gross": 60000, "pt": 0 }
+          ] }
+      ]
+    },
+    {
       "name": "Joins on 10 August: nothing for the first half, 750 from January pay",
       "source": "Research Puducherry.md section 4, employee D; Act s.144(1)(b) 60-day rule",
       "employees": [

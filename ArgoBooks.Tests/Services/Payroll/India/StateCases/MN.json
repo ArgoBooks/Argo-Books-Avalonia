@@ -48,13 +48,24 @@
       ]
     },
     {
-      "name": "Casual workers employed 180 days or fewer in the year pay nothing",
+      "name": "Casual workers engaged for 180 days or fewer pay nothing",
       "source": "Research section 4, employee E: Act s.2(d) and Explanation I (casual basis is employment of not more than 180 days in a year)",
       "employees": [
         { "name": "Ibomcha, 1 June to 30 September, 122 days", "joined": "2026-06-01", "left": "2026-09-30",
           "months": [ { "month": "2026-06", "through": "2026-09", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] },
-        { "name": "Joined 3 October, 180 days to 31 March", "joined": "2026-10-03",
+        { "name": "Joined 3 October, left 31 March, 180 days", "joined": "2026-10-03", "left": "2027-03-31",
           "months": [ { "month": "2026-10", "through": "2027-03", "gross": 30000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "A permanent hire in November pays the band of a year's salary for the months employed",
+      "source": "Act s.2(d) Explanation I (only engagements of 180 days or fewer are casual) and the Schedule's yearly bands taken in equal monthly instalments",
+      "employees": [
+        { "name": "Joined 1 November at 30,000", "joined": "2026-11-01",
+          "months": [
+            { "month": "2026-11", "through": "2027-02", "gross": 30000, "pt": 208, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-03", "gross": 30000, "pt": 212, "lwf": 0, "lwfEmployer": 0 }
+          ] }
       ]
     },
     {
