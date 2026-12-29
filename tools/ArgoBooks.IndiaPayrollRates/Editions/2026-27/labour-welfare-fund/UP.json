@@ -1,0 +1,16 @@
+{
+  "state": "UP",
+  "levied": false,
+  "checked": true,
+  "sources": [
+    {
+      "title": "India Code, U.P. Labour Welfare Fund Act, 1965 (U.P. Act XIV of 1965), s.3(2): the Fund consists of fines, unpaid accumulations, transfers, State grants, voluntary donations and borrowings, with no employee or employer contribution",
+      "url": "https://indiacode.gov.in/handle/123456789/608762"
+    },
+    {
+      "title": "India Code, U.P. Sugar and Power Alcohol Industries Labour Welfare and Development Fund Act, 1950, s.3: an industry fund credited with State allotments, grants, contributions and prescribed charges, with no wage deduction",
+      "url": "https://indiacode.gov.in/handle/123456789/611993"
+    }
+  ],
+  "note": "The 1965 Act sets up a Labour Welfare Fund and Board but funds them from fines, unpaid wages and State money, so nothing is taken from pay and the employer pays no contribution. Employers only hand over fines and unclaimed wages, which the app does not track."
+}

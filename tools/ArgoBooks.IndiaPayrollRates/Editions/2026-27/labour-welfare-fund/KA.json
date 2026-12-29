@@ -1,0 +1,121 @@
+[
+  {
+    "state": "KA",
+    "name": "Labour Welfare Fund",
+    "agencyName": "Karnataka Labour Welfare Board",
+    "covers": "Factories, plantations, workshops, motor omnibus services, and other businesses, societies and trusts with more than 50 persons",
+    "shape": "YearlyFlat",
+    "employee": 50,
+    "employer": 100,
+    "deductionMonths": [ 12 ],
+    "minimumEmployees": 51,
+    "minimumEmployeesByKind": { "Factory": 0, "Plantation": 0, "Workshop": 0, "MotorTransport": 0 },
+    "checked": true,
+    "sources": [
+      {
+        "title": "Karnataka Labour Welfare Fund Act, 1965, sections 2(2), 2(4), 7A(2) to 7A(5), with the gazette pages of Act 5 of 2025 (PRS copy)",
+        "url": "https://prsindia.org/files/bills_acts/acts_states/karnataka/1965/1965KR15.pdf"
+      },
+      {
+        "title": "Karnataka Gazette Extraordinary No. 19, 10 January 2025: Karnataka Act 5 of 2025, section 7A(2), Rs 50 from the employee and Rs 100 from the employer, in force at once (copy)",
+        "url": "https://www.ramco.com/hubfs/Karnataka-Labour-Welfare-Fund-Amendment-on-the-Slab-Rates.pdf"
+      }
+    ],
+    "note": "Rs 50 and Rs 100 from 10 January 2025 (the State adds Rs 50); before that Rs 20 and Rs 40, which last applied to calendar year 2024. Taken only from December wages (s.7A(4)); a missed December may be taken later only with the Inspector's written permission. No wage ceiling and no manager or supervisor exclusion. Factories, plantations, workshops and motor omnibus services are covered at any size. Government establishments other than factories are outside.",
+    "dues": [
+      {
+        "task": "Pay",
+        "periodEndMonths": [ 12 ],
+        "monthsAfter": 1,
+        "day": 15,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Karnataka Labour Welfare Fund Act, 1965, section 7A(3): both shares paid to the Board on or before 15th January of the following year (PRS copy)",
+            "url": "https://prsindia.org/files/bills_acts/acts_states/karnataka/1965/1965KR15.pdf"
+          }
+        ]
+      },
+      {
+        "task": "File",
+        "form": "Form D",
+        "periodEndMonths": [ 12 ],
+        "monthsAfter": 1,
+        "day": 15,
+        "checked": false,
+        "sources": [
+          {
+            "title": "Karnataka Labour Welfare Board, contribution payment portal",
+            "url": "https://klwbapps.karnataka.gov.in/contribution/make-payment"
+          },
+          {
+            "title": "greytHR: Karnataka Form D, statement of employers' and employees' contribution (rule 3-A)",
+            "url": "https://www.greythr.com/wiki/compliances/karnataka-form-d-statement-employers-employees-contribution/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "state": "KA",
+    "effectiveFrom": "2026-01-07",
+    "name": "Labour Welfare Fund",
+    "agencyName": "Karnataka Labour Welfare Board",
+    "covers": "Factories, plantations, workshops, motor omnibus services, and other businesses, societies and trusts with 10 or more persons",
+    "shape": "YearlyFlat",
+    "employee": 50,
+    "employer": 100,
+    "deductionMonths": [ 12 ],
+    "minimumEmployees": 10,
+    "minimumEmployeesByKind": { "Factory": 0, "Plantation": 0, "Workshop": 0, "MotorTransport": 0 },
+    "checked": true,
+    "sources": [
+      {
+        "title": "Karnataka Labour Welfare Fund Act, 1965, with the gazette pages of Act 5 of 2025 and of Act 5 of 2026 (Gazette Extraordinary No. 12, 7 January 2026: section 2(4)(iii) 'ten or more persons', online payment under section 7A(3), in force at once) (PRS copy)",
+        "url": "https://prsindia.org/files/bills_acts/acts_states/karnataka/1965/1965KR15.pdf"
+      },
+      {
+        "title": "Karnataka Legislative Assembly Bill No. 68 of 2025 (PRS copy)",
+        "url": "https://prsindia.org/files/bills_acts/bills_states/karnataka/2025/Bill68of2025KA.pdf"
+      }
+    ],
+    "note": "Coverage of other establishments fell from more than 50 persons to 10 or more on 7 January 2026, so calendar year 2026 (register on 31 December 2026, paid by 15 January 2027) is the first year under it. Payment is online (net banking, NEFT, RTGS, UPI) or by demand draft; the Board's portal takes online payment only, each unit separately. Late payment after a demand notice carries 12% a year for three months, then 18% (s.7B).",
+    "dues": [
+      {
+        "task": "Pay",
+        "periodEndMonths": [ 12 ],
+        "monthsAfter": 1,
+        "day": 15,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Karnataka Labour Welfare Fund Act, 1965, section 7A(3) as amended by Act 5 of 2026: both shares paid to the Board on or before 15th January of the following year (PRS copy)",
+            "url": "https://prsindia.org/files/bills_acts/acts_states/karnataka/1965/1965KR15.pdf"
+          },
+          {
+            "title": "Karnataka Labour Welfare Board: calendar year 2026 contribution to be paid on or before 15 January 2027",
+            "url": "https://klwb.karnataka.gov.in/"
+          }
+        ]
+      },
+      {
+        "task": "File",
+        "form": "Form D",
+        "periodEndMonths": [ 12 ],
+        "monthsAfter": 1,
+        "day": 15,
+        "checked": false,
+        "sources": [
+          {
+            "title": "Karnataka Labour Welfare Board, contribution payment portal",
+            "url": "https://klwbapps.karnataka.gov.in/contribution/make-payment"
+          },
+          {
+            "title": "greytHR: Karnataka Form D, statement of employers' and employees' contribution (rule 3-A)",
+            "url": "https://www.greythr.com/wiki/compliances/karnataka-form-d-statement-employers-employees-contribution/"
+          }
+        ]
+      }
+    ]
+  }
+]

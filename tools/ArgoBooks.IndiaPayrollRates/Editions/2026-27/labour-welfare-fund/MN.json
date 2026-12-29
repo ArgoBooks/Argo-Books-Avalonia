@@ -1,0 +1,16 @@
+{
+  "state": "MN",
+  "levied": false,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Office of the Labour Commissioner, Manipur: Acts & Rules (no labour welfare fund law among the state's rules)",
+      "url": "https://manipurlabour.mn.gov.in/dlc/act-rules"
+    },
+    {
+      "title": "Office of the Labour Commissioner, Manipur: Annual Administrative Report 2025-26, list of the 25 labour laws enforced",
+      "url": "https://assembly.mn.gov.in/user/pages/files/administrative-reports/AAR%20SLEE%202025-26%20final.pdf"
+    }
+  ],
+  "note": "Manipur has no Labour Welfare Fund Act; the gazette index has only Central mines and cine workers' funds, the Advocates' Welfare Fund and the building workers' fund, whose cess is on construction cost, not pay."
+}

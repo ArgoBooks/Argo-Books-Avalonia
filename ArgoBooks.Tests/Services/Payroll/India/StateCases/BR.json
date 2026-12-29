@@ -1,0 +1,181 @@
+{
+  "state": "BR",
+  "cases": [
+    {
+      "name": "The business's own tax by kind, and dues shown for the month they deduct",
+      "source": "S.O. 28 Schedule entries 1, 2 and 4 and Notes 1 and 2; Rules 2011 rules 5(2), 5(3) and 5(5)",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-09", "task": "Pay", "periodStart": "2026-09-01", "periodEnd": "2026-09-30", "due": "2026-11-15" },
+        { "levy": "pt", "wageMonth": "2027-02", "task": "Pay", "periodStart": "2027-02-01", "periodEnd": "2027-02-28", "due": "2027-04-15" },
+        { "levy": "pt", "wageMonth": "2026-09", "task": "File", "form": "Form PT-IV", "periodStart": "2026-09-01", "periodEnd": "2026-09-30", "due": "2026-11-30" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-09", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-11-15" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "amount": 2500, "unchecked": true },
+        { "staff": 0, "kind": "Dealer", "turnover": 1000000, "amount": 0 },
+        { "staff": 0, "kind": "Dealer", "turnover": 1000001, "amount": 1000 },
+        { "staff": 0, "kind": "Dealer", "turnover": 4000001, "amount": 2500 },
+        { "staff": 0, "kind": "Other", "turnover": 300000, "amount": 0 },
+        { "staff": 0, "kind": "Other", "turnover": 300001, "amount": 1000 },
+        { "staff": 0, "kind": "Other", "turnover": 1000001, "amount": 2500 },
+        { "staff": 3, "kind": "Firm", "turnover": 9000000, "amount": 0 }
+      ]
+    },
+    {
+      "name": "Worked year: nil, nil at exactly 3,00,000, the 1,000 band, the top band and a PT-VII employee",
+      "source": "Bihar research section 4; S.O. 28 of 2016 Schedule entry 1; Rules 2011 rule 5(1) and 5(9); no Labour Welfare Fund",
+      "employees": [
+        { "name": "Asha", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 22000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Bhola", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 25000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Chandni", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-08", "gross": 35000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-09", "gross": 35000, "pt": 1000, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:BR" },
+            { "month": "2026-10", "through": "2027-03", "gross": 35000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Deepak", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-08", "gross": 120000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-09", "gross": 120000, "pt": 2500, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2027-03", "gross": 120000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Farhan, gave Form PT-VII", "joined": "2024-04-01", "ptExemptReason": "PaysTheTaxThemselves",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 50000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "A raise after September moves her up a band: the difference comes from February pay",
+      "source": "Bihar research section 4 (Gita); Rules 2011 rule 5(4)(a)(ii)",
+      "employees": [
+        { "name": "Gita", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-08", "gross": 40000, "pt": 0 },
+            { "month": "2026-09", "gross": 40000, "pt": 1000 },
+            { "month": "2026-10", "through": "2027-01", "gross": 45000, "pt": 0 },
+            { "month": "2027-02", "gross": 45000, "pt": 1000 },
+            { "month": "2027-03", "gross": 45000, "pt": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Joining after September pay: the whole tax from February pay; joining after February pays nothing",
+      "source": "Bihar research section 4 (Harsh) and 1.3; Rules 2011 rule 5(4)(a)(i)",
+      "employees": [
+        { "name": "Harsh, joins 1 November", "joined": "2026-11-01",
+          "months": [
+            { "month": "2026-11", "through": "2027-01", "gross": 70000, "pt": 0 },
+            { "month": "2027-02", "gross": 70000, "pt": 1000 },
+            { "month": "2027-03", "gross": 70000, "pt": 0 }
+          ] },
+        { "name": "Joins 1 March", "joined": "2027-03-01",
+          "months": [
+            { "month": "2027-03", "gross": 600000, "pt": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "A pay cut after September: nothing is refunded and February takes nothing",
+      "source": "Bihar research 1.3; Rules 2011 rule 5 has no refund through pay",
+      "employees": [
+        { "name": "Lalit", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-08", "gross": 50000, "pt": 0 },
+            { "month": "2026-09", "gross": 50000, "pt": 2000 },
+            { "month": "2026-10", "through": "2027-03", "gross": 30000, "pt": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Leavers: gone before September pays nothing; leaving in December is banded on pay up to the leaving month",
+      "source": "Bihar research 1.3; Rules 2011 rule 5(1)",
+      "employees": [
+        { "name": "Ishaan, leaves 31 July", "joined": "2024-04-01", "left": "2026-07-31",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 60000, "pt": 0 }
+          ] },
+        { "name": "Jaya, leaves 31 December", "joined": "2024-04-01", "left": "2026-12-31",
+          "months": [
+            { "month": "2026-04", "through": "2026-08", "gross": 40000, "pt": 0 },
+            { "month": "2026-09", "gross": 40000, "pt": 1000 },
+            { "month": "2026-10", "through": "2026-12", "gross": 40000, "pt": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Band edges on the year's income: each upper edge is included",
+      "source": "S.O. 28 of 2016 Schedule entry 1 ('does not exceed'); Bihar research 1.1",
+      "employees": [
+        { "name": "3,00,012 for the year", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-08", "gross": 25001, "pt": 0 },
+            { "month": "2026-09", "gross": 25001, "pt": 1000 }
+          ] },
+        { "name": "Exactly 5,00,000 from June", "joined": "2026-06-01",
+          "months": [
+            { "month": "2026-06", "through": "2026-08", "gross": 50000, "pt": 0 },
+            { "month": "2026-09", "gross": 50000, "pt": 1000 }
+          ] },
+        { "name": "5,00,010 from June", "joined": "2026-06-01",
+          "months": [
+            { "month": "2026-06", "through": "2026-08", "gross": 50001, "pt": 0 },
+            { "month": "2026-09", "gross": 50001, "pt": 2000 }
+          ] },
+        { "name": "Exactly 10,00,000 from June", "joined": "2026-06-01",
+          "months": [
+            { "month": "2026-06", "through": "2026-08", "gross": 100000, "pt": 0 },
+            { "month": "2026-09", "gross": 100000, "pt": 2000 }
+          ] },
+        { "name": "10,00,010 from June", "joined": "2026-06-01",
+          "months": [
+            { "month": "2026-06", "through": "2026-08", "gross": 100001, "pt": 0 },
+            { "month": "2026-09", "gross": 100001, "pt": 2500 }
+          ] }
+      ]
+    },
+    {
+      "name": "Exemptions: armed forces and casual workers pay nothing; a ticked senior citizen or disability still pays",
+      "source": "Act 2011 s.15(1) and s.2(1)(f); no age or disability exemption in the Act; Bihar research 1.5",
+      "employees": [
+        { "name": "Armed forces", "joined": "2024-04-01", "ptExemptReason": "ArmedForces",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 80000, "pt": 0 }
+          ] },
+        { "name": "Casual worker", "joined": "2024-04-01", "ptExemptReason": "CasualWorker",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 40000, "pt": 0 }
+          ] },
+        { "name": "Senior citizen aged 71", "joined": "2024-04-01", "dateOfBirth": "1955-05-10", "ptExemptReason": "SeniorCitizen",
+          "months": [
+            { "month": "2026-04", "through": "2026-08", "gross": 50000, "pt": 0 },
+            { "month": "2026-09", "gross": 50000, "pt": 2000 }
+          ] },
+        { "name": "Disability ticked", "joined": "2024-04-01", "ptExemptReason": "Disability",
+          "months": [
+            { "month": "2026-04", "through": "2026-08", "gross": 50000, "pt": 0 },
+            { "month": "2026-09", "gross": 50000, "pt": 2000 }
+          ] }
+      ]
+    },
+    {
+      "name": "Due dates and the business's own enrolment tax",
+      "source": "Rules 2011 rules 5(2), 5(3), 5(5), 5(6) and 6(1); S.O. 28 of 2016 Schedule entry 4(j); enrolled persons' 15 November date is secondary only",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-09", "task": "Pay", "due": "2026-11-15" },
+        { "levy": "pt", "wageMonth": "2027-02", "task": "Pay", "due": "2027-04-15" },
+        { "levy": "pt", "wageMonth": "2026-09", "task": "File", "form": "Form PT-IV", "due": "2026-11-30" },
+        { "levy": "pt", "wageMonth": "2026-09", "task": "File", "form": "Form PT-VIII", "due": "2026-11-30" },
+        { "levy": "pt", "wageMonth": "2027-02", "task": "File", "form": "Form PT-V", "due": "2027-05-31" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-09", "task": "Pay", "due": "2026-11-15" }
+      ],
+      "businessOwnTax": [ { "staff": 6, "amount": 2500 } ]
+    }
+  ]
+}

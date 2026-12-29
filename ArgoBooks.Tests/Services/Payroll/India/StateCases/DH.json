@@ -1,0 +1,21 @@
+{
+  "state": "DH",
+  "cases": [
+    {
+      "name": "Silvassa factory's year: no salary rate notified, no welfare fund rules final",
+      "source": "Dadra and Nagar Haveli and Daman and Diu research; Tax on Professions Act, 1976 as adapted, s.3(2) first proviso and Schedule I entry 1; Labour Welfare Fund Act, 1986 s.14(1)",
+      "company": {"staff": 60},
+      "employees": [
+        {"name": "Machine operator under the Act's Rs 10,000 floor", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 9500, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Supervisor in the Act's Rs 20,000 to Rs 40,000 band", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 25000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Plant manager over the Act's Rs 50,000 band", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 90000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] }
+      ]
+    }
+  ]
+}

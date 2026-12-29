@@ -1,0 +1,248 @@
+{
+  "state": "GJ",
+  "name": "Professional Tax",
+  "agencyName": "Gujarat Professional Tax",
+  "shape": "MonthlyBands",
+  "bands": [
+    { "upTo": 12000, "amount": 0 },
+    { "amount": 200 }
+  ],
+  "wageExcludes": [ "Bonus", "Gratuity" ],
+  "leaverLastMonthByDays": true,
+  "exemptFromAge": 65,
+  "exemptionReasons": [ "Disability", "ArmedForces", "SeniorCitizen", "PaysTheTaxThemselves", "CasualWorker", "Other" ],
+  "localBodies": [
+    { "id": "state", "name": "Elsewhere in Gujarat" },
+    {
+      "id": "ahmedabad",
+      "name": "Ahmedabad Municipal Corporation",
+      "payee": "Ahmedabad Municipal Corporation",
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "Ahmedabad Municipal Corporation: Professional Tax department, collects the tax within AMC limits", "url": "https://ahmedabadcity.gov.in/StaticPage/professional_tax" }
+      ]
+    },
+    {
+      "id": "surat",
+      "name": "Surat Municipal Corporation",
+      "payee": "Surat Municipal Corporation",
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "Surat Municipal Corporation: Profession Tax FAQ, the corporation is the Designated Authority", "url": "https://www.suratmunicipal.gov.in/FAQs/ProfessionTax" }
+      ]
+    },
+    {
+      "id": "vadodara",
+      "name": "Vadodara Municipal Corporation",
+      "payee": "Vadodara Municipal Corporation",
+      "checked": false,
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "Zoho Payroll academy: Gujarat Professional Tax, municipal corporations that collect it (secondary)", "url": "https://www.zoho.com/in/payroll/academy/payroll-laws/gujarat/professional-tax.html" }
+      ]
+    },
+    {
+      "id": "rajkot",
+      "name": "Rajkot Municipal Corporation",
+      "payee": "Rajkot Municipal Corporation",
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "National Government Services Portal: check professional tax payment history by Rajkot Municipal Corporation", "url": "https://services.india.gov.in/service/detail/check-professional-tax-payment-history-by-rajkot-municipal-corporation" }
+      ]
+    },
+    {
+      "id": "bhavnagar",
+      "name": "Bhavnagar Municipal Corporation",
+      "payee": "Bhavnagar Municipal Corporation",
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "Bhavnagar Municipal Corporation: Professional Tax, Vehicle Tax and Shop department", "url": "https://bmcgujarat.com/en/department/tax-collection/professional-tax-vehicle-tax-shop-department/" }
+      ]
+    },
+    {
+      "id": "jamnagar",
+      "name": "Jamnagar Municipal Corporation",
+      "payee": "Jamnagar Municipal Corporation",
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "Jamnagar Municipal Corporation: Professional Tax Form 5, employer's return", "url": "https://www.mcjamnagar.com/jmcForms/Documents/FORM_5_Professional_Tax_form5.pdf" }
+      ]
+    },
+    {
+      "id": "junagadh",
+      "name": "Junagadh Municipal Corporation",
+      "payee": "Junagadh Municipal Corporation",
+      "checked": false,
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "Zoho Payroll academy: Gujarat Professional Tax, municipal corporations that collect it (secondary)", "url": "https://www.zoho.com/in/payroll/academy/payroll-laws/gujarat/professional-tax.html" }
+      ]
+    },
+    {
+      "id": "gandhinagar",
+      "name": "Gandhinagar Municipal Corporation",
+      "payee": "Gandhinagar Municipal Corporation",
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "Gandhinagar Municipal Corporation: Professional Tax, employers' registration and rates", "url": "https://gandhinagarmunicipal.com/professional-tax/" }
+      ]
+    },
+    {
+      "id": "mehsana",
+      "name": "Mahesana Municipal Corporation",
+      "payee": "Mahesana Municipal Corporation",
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "Mahesana Municipal Corporation: Professional Tax, deposit from the 1st to the 15th of every month", "url": "https://mahesanacity.in/pdf/professionaltax" }
+      ]
+    },
+    {
+      "id": "navsari",
+      "name": "Navsari Municipal Corporation",
+      "payee": "Navsari Municipal Corporation",
+      "checked": false,
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "DeshGujarat, 1 January 2025: nine new municipal corporations operational (secondary)", "url": "https://deshgujarat.com/2025/01/01/gujarat-cabinet-approves-9-new-municipal-corporations-operational-with-immediate-effect/" }
+      ]
+    },
+    {
+      "id": "gandhidham",
+      "name": "Gandhidham Municipal Corporation",
+      "payee": "Gandhidham Municipal Corporation",
+      "checked": false,
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "DeshGujarat, 1 January 2025: nine new municipal corporations operational (secondary)", "url": "https://deshgujarat.com/2025/01/01/gujarat-cabinet-approves-9-new-municipal-corporations-operational-with-immediate-effect/" }
+      ]
+    },
+    {
+      "id": "morbi",
+      "name": "Morbi Municipal Corporation",
+      "payee": "Morbi Municipal Corporation",
+      "checked": false,
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "DeshGujarat, 1 January 2025: nine new municipal corporations operational (secondary)", "url": "https://deshgujarat.com/2025/01/01/gujarat-cabinet-approves-9-new-municipal-corporations-operational-with-immediate-effect/" }
+      ]
+    },
+    {
+      "id": "vapi",
+      "name": "Vapi Municipal Corporation",
+      "payee": "Vapi Municipal Corporation",
+      "checked": false,
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "DeshGujarat, 1 January 2025: nine new municipal corporations operational (secondary)", "url": "https://deshgujarat.com/2025/01/01/gujarat-cabinet-approves-9-new-municipal-corporations-operational-with-immediate-effect/" }
+      ]
+    },
+    {
+      "id": "anand",
+      "name": "Anand Municipal Corporation",
+      "payee": "Anand Municipal Corporation",
+      "checked": false,
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "DeshGujarat, 1 January 2025: nine new municipal corporations operational (secondary)", "url": "https://deshgujarat.com/2025/01/01/gujarat-cabinet-approves-9-new-municipal-corporations-operational-with-immediate-effect/" }
+      ]
+    },
+    {
+      "id": "surendranagar",
+      "name": "Surendranagar Municipal Corporation",
+      "payee": "Surendranagar Municipal Corporation",
+      "checked": false,
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "DeshGujarat, 1 January 2025: nine new municipal corporations operational (secondary)", "url": "https://deshgujarat.com/2025/01/01/gujarat-cabinet-approves-9-new-municipal-corporations-operational-with-immediate-effect/" }
+      ]
+    },
+    {
+      "id": "porbandar",
+      "name": "Porbandar Municipal Corporation",
+      "payee": "Porbandar Municipal Corporation",
+      "checked": false,
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "DeshGujarat, 1 January 2025: nine new municipal corporations operational (secondary)", "url": "https://deshgujarat.com/2025/01/01/gujarat-cabinet-approves-9-new-municipal-corporations-operational-with-immediate-effect/" }
+      ]
+    },
+    {
+      "id": "nadiad",
+      "name": "Nadiad Municipal Corporation",
+      "payee": "Nadiad Municipal Corporation",
+      "checked": false,
+      "sources": [
+        { "title": "Gujarat State Tax Department: Rate of Profession Tax, entry 1, effective 1 April 2022 (updated 27 June 2024)", "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf" },
+        { "title": "DeshGujarat, 1 January 2025: nine new municipal corporations operational (secondary)", "url": "https://deshgujarat.com/2025/01/01/gujarat-cabinet-approves-9-new-municipal-corporations-operational-with-immediate-effect/" }
+      ]
+    }
+  ],
+  "defaultLocalBody": "state",
+  "checked": true,
+  "sources": [
+    {
+      "title": "Gujarat State Tax Department: Rate of Profession Tax under the Gujarat State Tax on Professions, Trades, Callings and Employments Act, 1976, entry 1, effective 1 April 2022 (updated 27 June 2024)",
+      "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/schedule/Rate_of_Profession_Tax.pdf"
+    },
+    {
+      "title": "Gujarat State Tax Department: PT Act, 1976 as amended, sections 2(d), 2(g), 3(2) and 26A, and the note on Schedule I (age 65)",
+      "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/rule/Ptact.pdf"
+    },
+    {
+      "title": "Gujarat State Tax Department: PT Act, 1976, Appendix III, exemption notifications under section 26A (armed forces 1977, disability 1989, age 65 1999)",
+      "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/act/PT_1976_Eng.pdf"
+    }
+  ],
+  "note": "One statewide table: the State Government fixes entry 1 rates (s.3(2) first proviso), so local bodies only change the payee. Nil up to Rs 12,000 a month, Rs 200 above, no February top-up; Ahmedabad's page says 'Rs 12,000 or above' but the state table makes exactly 12,000 nil. The research called this a monthly flat amount with an exemption; it is written as monthly bands because the flat shape's exemption is a yearly-pay test. Exempt: armed forces of the Union serving in Gujarat, blind, deaf or dumb, or 40% one-limb / 50% both-limb orthopaedic disability with a Government hospital certificate, age 65 and over, casual wage earners (s.2(d)), and an employee who gives Form 4-A and pays himself. Other covers any exemption a Designated Authority grants by resolution (s.26A). A leaver's last month is 'proportionately reduced' (Explanation II): the band on a full month's pay, cut to the days employed and rounded to the rupee. Payee is the municipal corporation in its area; outside the 17 corporations it is the State Tax Department, or a municipality or district panchayat where one has been designated. Vadodara, Junagadh and the eight 2025 corporations other than Mahesana are listed from secondary sources only. Dues: an employer with more than 20 employees pays and files Form 5 monthly by the 15th (rule 11); one with 20 or fewer pays by the 15th after each quarter and files one Form 5-AA by 15 April (rule 11A), judged on the current headcount where the rule looks at last year's.",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "Form 5",
+      "periodEndMonths": [],
+      "monthsAfter": 1,
+      "day": 15,
+      "staffOver": 20,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Gujarat State Tax Department: PT Rules, 1976, rule 11(1): Form 5 within fifteen days of the month's end",
+          "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/rule/Ptrules.pdf"
+        },
+        {
+          "title": "Gujarat State Tax Department: PT Act, 1976, section 6(2), a return needs proof of payment",
+          "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/rule/Ptact.pdf"
+        }
+      ]
+    },
+    {
+      "task": "Pay",
+      "periodEndMonths": [ 6, 9, 12, 3 ],
+      "monthsAfter": 1,
+      "day": 15,
+      "staffUpTo": 20,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Gujarat State Tax Department: PT Rules, 1976, rule 11A: an employer with 20 or fewer employees pays by the 15th after each quarter",
+          "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/rule/Ptrules.pdf"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form 5-AA",
+      "periodEndMonths": [ 3 ],
+      "covers": "TaxYear",
+      "monthsAfter": 1,
+      "day": 15,
+      "staffUpTo": 20,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Gujarat State Tax Department: PT Rules, 1976, rule 11A: one yearly Form 5-AA by 15 April",
+          "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/rule/Ptrules.pdf"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "state": "TS",
+  "name": "Labour Welfare Fund",
+  "agencyName": "Telangana Labour Welfare Fund",
+  "covers": "Factories and motor transport of any size; shops, societies and trusts with 20 or more persons",
+  "shape": "YearlyFlat",
+  "employee": 2,
+  "employer": 5,
+  "deductionMonths": [ 12 ],
+  "minimumDaysEmployed": 30,
+  "minimumEmployees": 20,
+  "minimumEmployeesByKind": { "Factory": 0, "MotorTransport": 0 },
+  "excludesManagers": true,
+  "excludesSupervisors": true,
+  "supervisorWageLimit": 1600,
+  "checked": true,
+  "sources": [
+    {
+      "title": "India Code: Telangana Labour Welfare Fund Act, 1987 (Act 34 of 1987, adapted by G.O.Ms.No.6 of 01-02-2016), section 10(1): two rupees a year from the employee, five from the employer; sections 2(2) and 2(4) on who is covered",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/417d344a-0abe-4722-9349-2589e8a17d77/content"
+    },
+    {
+      "title": "India Code: Telangana Labour Welfare Fund Rules, 1988, rule 6: employees on the register on 31 December, paid by 31 January with Form F",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/f71c3eaa-a51e-4451-a8c2-000b7af8ff72/content"
+    }
+  ],
+  "note": "Rates unchanged since adaptation in 2016 (still the 1987 figures; Andhra Pradesh's 2015 rise never reached Telangana). No Government share. Employee means 30 days' service in the twelve months; managers, supervisors paid over Rs 1,600 a month, apprentices and part-timers are out (apprentices and part-timers through the employee's lwfExempt tick). Shops and establishments, societies and trusts are covered at 20 or more persons on any day in the preceding twelve months; factories and motor transport undertakings at any size; non-factory Government establishments never. The Act still defines factory through the Factories Act, 1948, folded into the Labour Codes on 21 November 2025. The December deduction month follows the 31 December register (rule 6) and payroll sites; the Rules name no month. Fines and unpaid accumulations are paid quarterly within 15 days of each quarter (rule 5); they are not payroll deductions, so they have no due here.",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "Form F",
+      "periodEndMonths": [ 12 ],
+      "monthsAfter": 1,
+      "day": 31,
+      "checked": true,
+      "sources": [
+        {
+          "title": "India Code: Telangana Labour Welfare Fund Rules, 1988, rule 6 and Form F: both shares by the 31st January of the succeeding year",
+          "url": "https://indiacode.gov.in/server/api/core/bitstreams/f71c3eaa-a51e-4451-a8c2-000b7af8ff72/content"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form E",
+      "periodEndMonths": [ 12 ],
+      "monthsAfter": 1,
+      "day": 31,
+      "checked": true,
+      "sources": [
+        {
+          "title": "India Code: Telangana Labour Welfare Fund Rules, 1988, rule 4(2): extract from the register in Form E for the previous year by the 31st January",
+          "url": "https://indiacode.gov.in/server/api/core/bitstreams/f71c3eaa-a51e-4451-a8c2-000b7af8ff72/content"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,311 @@
+{
+  "state": "MP",
+  "cases": [
+    {
+      "name": "The business's own tax over Rs 20 lakh turnover, and a late registration",
+      "source": "PT Amendment Act 2018 Schedule entries 2 and 3; Act s.12(3): before 30 September, or within 30 days of registering after 31 August",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-04", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-09-29" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-09", "task": "Pay", "enrolled": "2026-09-10", "due": "2026-10-10" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "turnover": 2000000, "amount": 0 },
+        { "staff": 3, "turnover": 2000001, "amount": 2500, "unchecked": false },
+        { "staff": 3, "kind": "Company", "turnover": 1500000, "amount": 0 },
+        { "staff": 3, "kind": "Dealer", "amount": 2500 }
+      ]
+    },
+    {
+      "name": "Indore office of 12, April 2026 to March 2027",
+      "source": "Research worked examples E1 to E8 and W1 to W4: Vritti Kar Schedule entry 1 (Act 20 of 2018) and s.2(h); Shram Kalyan Nidhi Act s.2(3), s.9(2) and the Board's letter of 13 October 2026 (10 and 50 a half-year, employer at least 2,500). The joiner and the leaver keep the band of their annual rate of salary and pay the instalments for the months employed (Schedule Explanation): Priya 166 a month and 174 in March, 1,004 in all; Arjun 208 a month, 832.",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Asha, office assistant at 15,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 15000, "pt": 0, "lwf": 10, "lwfEmployer": 50, "lwfAgency": "lwf:MP" },
+            { "month": "2026-07", "through": "2026-11", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 15000, "pt": 0, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2027-01", "through": "2027-03", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Ravi, sales executive at 22,000 with a Diwali bonus", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 22000, "pt": 125, "lwf": 0, "ptAgency": "pt:MP" },
+            { "month": "2026-05", "gross": 22000, "pt": 125, "lwf": 0 },
+            { "month": "2026-06", "gross": 22000, "pt": 125, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2026-07", "through": "2026-09", "gross": 22000, "pt": 125, "lwf": 0 },
+            { "month": "2026-10", "gross": 44000, "payByKind": { "Bonus": 22000 }, "pt": 125, "lwf": 0 },
+            { "month": "2026-11", "gross": 22000, "pt": 125, "lwf": 0 },
+            { "month": "2026-12", "gross": 22000, "pt": 125, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2027-01", "through": "2027-03", "gross": 22000, "pt": 125, "lwf": 0 }
+          ] },
+        { "name": "Meena, accountant at 30,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 30000, "pt": 166, "lwf": 0 },
+            { "month": "2026-06", "gross": 30000, "pt": 166, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2026-07", "through": "2026-11", "gross": 30000, "pt": 166, "lwf": 0 },
+            { "month": "2026-12", "gross": 30000, "pt": 166, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2027-01", "through": "2027-02", "gross": 30000, "pt": 166, "lwf": 0 },
+            { "month": "2027-03", "gross": 30000, "pt": 174, "lwf": 0 }
+          ] },
+        { "name": "Vikram, software engineer at 60,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 60000, "pt": 208, "lwf": 0 },
+            { "month": "2026-06", "gross": 60000, "pt": 208, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2026-07", "through": "2026-11", "gross": 60000, "pt": 208, "lwf": 0 },
+            { "month": "2026-12", "gross": 60000, "pt": 208, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2027-01", "through": "2027-02", "gross": 60000, "pt": 208, "lwf": 0 },
+            { "month": "2027-03", "gross": 60000, "pt": 212, "lwf": 0 }
+          ] },
+        { "name": "Sunita, supervisor at 12,000", "joined": "2024-04-01", "lwfRole": "Supervisor",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Rajesh, general manager at 1,00,000", "joined": "2024-04-01", "lwfRole": "Manager",
+          "months": [
+            { "month": "2026-04", "through": "2027-02", "gross": 100000, "pt": 208, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-03", "gross": 100000, "pt": 212, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Priya, accountant joining on 1 October", "joined": "2026-10-01",
+          "months": [
+            { "month": "2026-10", "through": "2026-11", "gross": 30000, "pt": 166, "lwf": 0 },
+            { "month": "2026-12", "gross": 30000, "pt": 166, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2027-01", "through": "2027-02", "gross": 30000, "pt": 166, "lwf": 0 },
+            { "month": "2027-03", "gross": 30000, "pt": 174, "lwf": 0 }
+          ] },
+        { "name": "Arjun, developer leaving on 31 July", "joined": "2024-04-01", "left": "2026-07-31",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 40000, "pt": 208, "lwf": 0 },
+            { "month": "2026-06", "gross": 40000, "pt": 208, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2026-07", "gross": 40000, "pt": 208, "lwf": 0 }
+          ] },
+        { "name": "W1, support staff at 16,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 16000, "pt": 0, "lwf": 0 },
+            { "month": "2026-06", "gross": 16000, "pt": 0, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2026-07", "through": "2026-11", "gross": 16000, "pt": 0, "lwf": 0 },
+            { "month": "2026-12", "gross": 16000, "pt": 0, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2027-01", "through": "2027-03", "gross": 16000, "pt": 0, "lwf": 0 }
+          ] },
+        { "name": "W2, support staff at 16,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 16000, "pt": 0, "lwf": 0 },
+            { "month": "2026-06", "gross": 16000, "pt": 0, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2026-07", "through": "2026-11", "gross": 16000, "pt": 0, "lwf": 0 },
+            { "month": "2026-12", "gross": 16000, "pt": 0, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2027-01", "through": "2027-03", "gross": 16000, "pt": 0, "lwf": 0 }
+          ] },
+        { "name": "W3, support staff at 16,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 16000, "pt": 0, "lwf": 0 },
+            { "month": "2026-06", "gross": 16000, "pt": 0, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2026-07", "through": "2026-11", "gross": 16000, "pt": 0, "lwf": 0 },
+            { "month": "2026-12", "gross": 16000, "pt": 0, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2027-01", "through": "2027-03", "gross": 16000, "pt": 0, "lwf": 0 }
+          ] },
+        { "name": "W4, support staff at 16,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 16000, "pt": 0, "lwf": 0 },
+            { "month": "2026-06", "gross": 16000, "pt": 0, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2026-07", "through": "2026-11", "gross": 16000, "pt": 0, "lwf": 0 },
+            { "month": "2026-12", "gross": 16000, "pt": 0, "lwf": 10, "lwfEmployer": 50 },
+            { "month": "2027-01", "through": "2027-03", "gross": 16000, "pt": 0, "lwf": 0 }
+          ] }
+      ],
+      "topUps": [
+        { "month": "2026-06", "amount": 2050 },
+        { "month": "2026-12", "amount": 2050 }
+      ]
+    },
+    {
+      "name": "A leaver at 60,000 keeps the top band: 208 a month, not a quarter of the 1,500 band",
+      "source": "Vritti Kar Schedule entry 1 and its Explanation: the band is the annual salary's and the year's tax is reduced by the period employed",
+      "employees": [
+        { "name": "Leaves on 31 July at 60,000", "joined": "2024-04-01", "left": "2026-07-31",
+          "months": [ { "month": "2026-04", "through": "2026-07", "gross": 60000, "pt": 208 } ] }
+      ]
+    },
+    {
+      "name": "Band edges on yearly pay",
+      "source": "Vritti Kar Schedule entry 1: nil up to 2,25,000, 1,500 up to 3,00,000, 2,000 up to 4,00,000, 2,500 above; each edge is 'does not exceed'",
+      "employees": [
+        { "name": "At 18,750 a month (2,25,000 a year)", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 18750, "pt": 0 } ] },
+        { "name": "At 18,751 a month", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 18751, "pt": 125 } ] },
+        { "name": "At 25,000 a month (3,00,000 a year)", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 25000, "pt": 125 } ] },
+        { "name": "At 25,001 a month", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-02", "gross": 25001, "pt": 166 }, { "month": "2027-03", "gross": 25001, "pt": 174 } ] },
+        { "name": "At 33,333 a month (3,99,996 a year)", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-02", "gross": 33333, "pt": 166 }, { "month": "2027-03", "gross": 33333, "pt": 174 } ] },
+        { "name": "At 33,334 a month (4,00,008 a year)", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-02", "gross": 33334, "pt": 208 }, { "month": "2027-03", "gross": 33334, "pt": 212 } ] }
+      ]
+    },
+    {
+      "name": "Exemptions: casual worker, own certificate and Other exempt; disability alone does not",
+      "source": "Vritti Kar Adhiniyam s.2(f) (casual earners are not persons) and s.4(2) with rule 9 (Form 5 or 6 certificate); the disability notification of 15 February 2011 was extended only to 31 March 2020 on the department's list, so Disability is offered unchecked: a tick exempts, the ESI record alone does not",
+      "employees": [
+        { "name": "Casual worker at 22,000", "joined": "2024-04-01", "ptExemptReason": "CasualWorker",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 22000, "pt": 0 } ] },
+        { "name": "Pays the tax himself at 22,000", "joined": "2024-04-01", "ptExemptReason": "PaysTheTaxThemselves",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 22000, "pt": 0 } ] },
+        { "name": "Other reason at 22,000", "joined": "2024-04-01", "ptExemptReason": "Other",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 22000, "pt": 0 } ] },
+        { "name": "Disability ticked at 22,000", "joined": "2024-04-01", "ptExemptReason": "Disability",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 22000, "pt": 0 } ] },
+        { "name": "Disability recorded only for ESI at 22,000", "joined": "2024-04-01", "hasDisability": true,
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 22000, "pt": 125 } ] }
+      ]
+    },
+    {
+      "name": "Earlier welfare fund rates for July to December 2025",
+      "source": "Shram Kalyan Nidhi Act s.9(2) as amended by Act 11 of 2013: 10 and 30 a half-year, employer at least 1,500; Board portal rate table January 2013 to December 2025",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Worker A", "joined": "2024-04-01", "months": [ { "month": "2025-12", "gross": 16000, "lwf": 10, "lwfEmployer": 30 } ] },
+        { "name": "Worker B", "joined": "2024-04-01", "months": [ { "month": "2025-12", "gross": 16000, "lwf": 10, "lwfEmployer": 30 } ] },
+        { "name": "Worker C", "joined": "2024-04-01", "months": [ { "month": "2025-12", "gross": 16000, "lwf": 10, "lwfEmployer": 30 } ] }
+      ],
+      "topUps": [ { "month": "2025-12", "amount": 1410 } ]
+    },
+    {
+      "name": "51 covered workers: 50 a head and no top-up",
+      "source": "Board letter of 13 October 2026: employer 50 a worker, at least 2,500 a half-year; 51 x 50 = 2,550",
+      "company": { "staff": 51 },
+      "employees": [
+        { "name": "Worker 01", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 02", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 03", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 04", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 05", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 06", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 07", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 08", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 09", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 10", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 11", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 12", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 13", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 14", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 15", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 16", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 17", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 18", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 19", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 20", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 21", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 22", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 23", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 24", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 25", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 26", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 27", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 28", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 29", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 30", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 31", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 32", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 33", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 34", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 35", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 36", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 37", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 38", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 39", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 40", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 41", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 42", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 43", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 44", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 45", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 46", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 47", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 48", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 49", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 50", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Worker 51", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] }
+      ],
+      "topUps": [ { "month": "2026-06", "amount": 0 } ]
+    },
+    {
+      "name": "A micro enterprise pays no welfare fund",
+      "source": "Shram Kalyan Nidhi Act s.28 as substituted by Act 20 of 2014: the Act does not apply to a micro industry under the MSMED Act, 2006",
+      "company": { "staff": 12, "microEnterprise": true },
+      "employees": [
+        { "name": "Worker at 22,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 22000, "pt": 125, "lwf": 0 },
+            { "month": "2026-06", "gross": 22000, "pt": 125, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ],
+      "topUps": [ { "month": "2026-06", "amount": 0 } ]
+    },
+    {
+      "name": "A shop of 8 persons pays no welfare fund",
+      "source": "Notification F.14-3-94-XVI B: the Act applies to establishments with more than 9 persons",
+      "company": { "staff": 8 },
+      "employees": [
+        { "name": "Shop worker", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 0, "lwfEmployer": 0 } ] }
+      ],
+      "topUps": [ { "month": "2026-06", "amount": 0 } ]
+    },
+    {
+      "name": "A factory of 8 persons pays the welfare fund and the 2,500 minimum",
+      "source": "Shram Kalyan Nidhi Act s.2(5): a factory is an establishment at any size; Board letter of 13 October 2026: employer at least 2,500",
+      "company": { "staff": 8, "factory": true },
+      "employees": [
+        { "name": "Machine operator", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Packer", "joined": "2024-04-01", "months": [ { "month": "2026-06", "gross": 14000, "lwf": 10, "lwfEmployer": 50 } ] }
+      ],
+      "topUps": [ { "month": "2026-06", "amount": 2400 } ]
+    },
+    {
+      "name": "An office of 10 persons is covered",
+      "source": "Notification F.14-3-94-XVI B: more than 9 persons",
+      "company": { "staff": 10 },
+      "employees": [
+        { "name": "Clerk", "joined": "2024-04-01", "months": [ { "month": "2026-12", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] }
+      ],
+      "topUps": [ { "month": "2026-12", "amount": 2450 } ]
+    },
+    {
+      "name": "Welfare fund follows the register on 30 June with 30 days of service",
+      "source": "Shram Kalyan Nidhi Act s.9(2): employees whose names stand on the register on thirty working days in the calendar year, counted on 30 June and 31 December",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Joined on 20 June", "joined": "2026-06-20",
+          "months": [ { "month": "2026-06", "gross": 16000, "lwf": 0, "lwfEmployer": 0 }, { "month": "2026-12", "gross": 16000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Left on 29 June", "joined": "2024-04-01", "left": "2026-06-29",
+          "months": [ { "month": "2026-06", "gross": 16000, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "Supervisors up to 10,000 are in, above it out; managers are out",
+      "source": "Shram Kalyan Nidhi Act s.2(3) as amended by Act 11 of 2013: supervisors drawing over ten thousand rupees a month, and managerial or administrative staff, are not employees",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Supervisor at 10,000", "joined": "2024-04-01", "lwfRole": "Supervisor", "months": [ { "month": "2026-06", "gross": 10000, "lwf": 10, "lwfEmployer": 50 } ] },
+        { "name": "Supervisor at 10,001", "joined": "2024-04-01", "lwfRole": "Supervisor", "months": [ { "month": "2026-06", "gross": 10001, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Manager at 9,000", "joined": "2024-04-01", "lwfRole": "Manager", "months": [ { "month": "2026-06", "gross": 9000, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "Due dates and the business's own tax",
+      "source": "Vritti Kar Adhiniyam s.12(2) and s.12(3)(a), rule 11(1); Shram Kalyan Nidhi Act s.9(3) and rule 3(5)",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-04", "task": "Pay", "due": "2026-05-10" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "Pay", "due": "2027-04-10" },
+        { "levy": "pt", "wageMonth": "2026-05", "task": "File", "form": "Form 7", "due": "2026-07-15" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "File", "form": "Form 7", "due": "2027-01-15" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "File", "form": "Form 7", "due": "2027-04-15" },
+        { "levy": "lwf", "wageMonth": "2025-12", "task": "PayAndFile", "form": "Form A", "due": "2026-01-14" },
+        { "levy": "lwf", "wageMonth": "2026-06", "task": "PayAndFile", "form": "Form A", "due": "2026-07-14" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form A", "due": "2027-01-14" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-04", "task": "Pay", "due": "2026-09-29" }
+      ],
+      "businessOwnTax": [ { "staff": 12, "amount": 2500 } ]
+    }
+  ]
+}

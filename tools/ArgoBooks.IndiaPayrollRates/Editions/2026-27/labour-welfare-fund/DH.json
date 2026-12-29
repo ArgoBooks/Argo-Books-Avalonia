@@ -1,0 +1,20 @@
+{
+  "state": "DH",
+  "levied": false,
+  "checked": false,
+  "sources": [
+    {
+      "title": "India Code, Dadra and Nagar Haveli and Daman and Diu Labour Welfare Fund Act, 1986 as adapted, Gazette Extraordinary No. 13, 1 April 2022: s.14(1) employee and employer contributions 'as may be prescribed' (over Rs 10 and Rs 20 a year)",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/89e6f840-d63d-4d0f-a26a-d03a4097e26f/content"
+    },
+    {
+      "title": "DNH and DD Labour and Employment Department, draft Labour Welfare Fund Rules, 2024, notification LE/LI/DM/W.F./398/2024/870, Gazette Extraordinary No. 24, 15 March 2024: Form A half-yearly, no contribution amount prescribed",
+      "url": "https://cdnbbsr.s3waas.gov.in/s371e09b16e21f7b6919bbfc43f6a5b2f0/uploads/2024/03/20240318315567059.pdf"
+    },
+    {
+      "title": "DNH and DD Administration, Labour and Employment documents: no final Labour Welfare Fund Rules published (latest item 20 July 2026)",
+      "url": "https://ddd.gov.in/document-category/labour-employment/"
+    }
+  ],
+  "note": "The Act requires contributions only at amounts the rules prescribe, and the 2024 rules are still a draft that prescribes no amount, so nothing is collected yet. The draft has a half-yearly Form A statement for the 30 June and 31 December registers, due 31 July and 31 January. Unchecked because the rules may have been finalised without being found."
+}

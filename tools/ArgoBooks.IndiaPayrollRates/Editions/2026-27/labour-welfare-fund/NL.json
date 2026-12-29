@@ -1,0 +1,16 @@
+{
+  "state": "NL",
+  "levied": false,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Government of Nagaland: Acts and Rules (every Nagaland Act and amendment, 1954 to 2026; no labour welfare fund Act)",
+      "url": "https://nagaland.gov.in/act-rules"
+    },
+    {
+      "title": "Labour Department, Nagaland: Policy and Guiding Acts (the labour laws it administers; no labour welfare fund Act)",
+      "url": "https://labour.nagaland.gov.in/policy-guiding-act"
+    }
+  ],
+  "note": "Nagaland has no Labour Welfare Fund. Its only welfare board is the Building and Other Construction Workers' Welfare Board, funded by a cess on construction costs, not a payroll deduction."
+}

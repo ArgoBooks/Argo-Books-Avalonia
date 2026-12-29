@@ -1,0 +1,21 @@
+{
+  "state": "RJ",
+  "cases": [
+    {
+      "name": "Jaipur office's year: rates rescinded from April 2004, no welfare fund",
+      "source": "Rajasthan research; Rajasthan Tax on Professions Act, 2000 s.3; S.O. 319, 14 January 2004",
+      "company": {"staff": 25},
+      "employees": [
+        {"name": "Shop helper", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Accountant", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 45000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Director", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 250000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] }
+      ]
+    }
+  ]
+}

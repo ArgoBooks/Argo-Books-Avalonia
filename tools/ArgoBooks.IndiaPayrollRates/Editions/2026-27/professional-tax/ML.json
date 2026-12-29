@@ -1,0 +1,92 @@
+{
+  "state": "ML",
+  "name": "Professional Tax",
+  "agencyName": "Meghalaya Taxation Department",
+  "shape": "YearlyBandsTakenMonthly",
+  "spread": "EvenOverYear",
+  "bands": [
+    { "upTo": 180000, "amount": 0 },
+    { "upTo": 300000, "amount": 500 },
+    { "upTo": 500000, "amount": 1000 },
+    { "upTo": 750000, "amount": 1500 },
+    { "amount": 2500 }
+  ],
+  "exemptionReasons": [ "PaysTheTaxThemselves", "Other" ],
+  "localBodies": [
+    {
+      "id": "state",
+      "name": "Taxation Department (areas outside the autonomous district councils)"
+    },
+    {
+      "id": "khadc",
+      "name": "Khasi Hills Autonomous District Council (Khasi Hills districts and Ri-Bhoi)",
+      "payee": "Khasi Hills Autonomous District Council"
+    },
+    {
+      "id": "jhadc",
+      "name": "Jaintia Hills Autonomous District Council (Jaintia Hills districts)",
+      "payee": "Jaintia Hills Autonomous District Council",
+      "checked": false
+    },
+    {
+      "id": "ghadc",
+      "name": "Garo Hills Autonomous District Council (Garo Hills districts)",
+      "payee": "Garo Hills Autonomous District Council",
+      "checked": false
+    }
+  ],
+  "defaultLocalBody": "state",
+  "checked": false,
+  "sources": [
+    {
+      "title": "Meghalaya Act 15 of 2022, Gazette of Meghalaya Extraordinary No. 166, 27 September 2022: section 4 substituted (rates as notified by the State Government), Schedule omitted, section 3A registration (copy)",
+      "url": "https://prsindia.org/files/bills_acts/acts_states/meghalaya/2022/Act15of2022Meghalaya.pdf"
+    },
+    {
+      "title": "Gazette of Meghalaya Part IIA No. 9, 2 March 2023: Professions, Trades, Callings and Employments Taxation (Amendment) Rules, notification ERTS(T) 122/2021/Pt.I/33, rule 9 and Form IAA (tax by total annual gross income) (copy)",
+      "url": "https://www.promptpersonnel.com/wp-content/uploads/2023/03/the-meghalaya-trades-callings-and-employment-amendments-rules-2022.pdf"
+    },
+    {
+      "title": "Outlook (PTI), 4 July 2022: Cabinet sets nil up to Rs 1.8 lakh a year, then Rs 500, 1,000, 1,500 and 2,500 (news report, rate notification not seen)",
+      "url": "https://www.outlookindia.com/national/meghalaya-approves-exemption-of-employment-tax-for-those-earning-less-than-rs-1-8-lakh-news-206759"
+    },
+    {
+      "title": "Hub Network, 4 July 2022: the four slabs and that they apply from 1 April 2022 (news report)",
+      "url": "https://hubnetwork.in/no-professional-tax-under-2-lakh-annual-income"
+    },
+    {
+      "title": "Meghalaya e-District, service 12560003: payment of Profession Tax to KHADC under the Meghalaya Act",
+      "url": "https://megedistrict.gov.in/getServiceDesc.html?serviceId=12560003"
+    }
+  ],
+  "note": "The rate notification issued under the new section 4 was not found; bands are from the July 2022 Cabinet decision as reported, effective 1 April 2022 (Shillong Times alone gives 400 for the first band). Upper edges are read as inclusive. The split into months is the app's convention; the law sets only the yearly tax. Category exemptions on payroll sites (age, disability, armed forces) were not found in any official text, so only PaysTheTaxThemselves (Act s.3A(2) and (3)) and Other are offered. The district councils collect in their areas under the same Act; whether Jaintia Hills or Garo Hills apply rates of their own is unknown. The 2012 twelve-band Schedule (Act 6 of 2012) ended in 2022 and is left out.",
+  "dues": [
+    {
+      "task": "Pay",
+      "periodEndMonths": [ 6, 9, 12, 3 ],
+      "monthsAfter": 1,
+      "day": 31,
+      "checked": false,
+      "sources": [
+        {
+          "title": "Meghalaya Act 15 of 2022, section 5 inserting section 12(5): interest if the tax is not paid by the last day of the month after the quarter (our reading) (copy)",
+          "url": "https://prsindia.org/files/bills_acts/acts_states/meghalaya/2022/Act15of2022Meghalaya.pdf"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form IV",
+      "periodEndMonths": [ 3 ],
+      "monthsAfter": 1,
+      "day": 30,
+      "checked": false,
+      "sources": [
+        {
+          "title": "Gazette of Meghalaya Part IIA No. 9, 2 March 2023: Form IAA, one Form IV return per financial year with the payment challans, due under rule 10 (rule 10 date not seen; 30 April assumed) (copy)",
+          "url": "https://www.promptpersonnel.com/wp-content/uploads/2023/03/the-meghalaya-trades-callings-and-employment-amendments-rules-2022.pdf"
+        }
+      ]
+    }
+  ]
+}

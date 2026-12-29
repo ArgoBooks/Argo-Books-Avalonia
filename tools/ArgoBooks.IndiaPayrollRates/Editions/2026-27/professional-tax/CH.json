@@ -1,0 +1,20 @@
+{
+  "state": "CH",
+  "levied": false,
+  "checked": true,
+  "sources": [
+    {
+      "title": "India Code, Chandigarh: Punjab Professions, Trades, Callings and Employments Taxation Act, 1956 as adapted to Chandigarh, section 7: tax is deducted at source only from persons serving the Central or State Government or a local authority",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/30e8a666-962c-4a38-854b-b005843ba315/content"
+    },
+    {
+      "title": "Chandigarh district administration, Excise and Taxation Department: Acts administered (no profession tax among them)",
+      "url": "https://chandigarhdistrict.nic.in/excise-taxation/"
+    },
+    {
+      "title": "India Code, Punjab: Punjab State Development Tax Act, 2018, section 1(2): extends to Punjab and to Punjab Government offices and Punjab-owned bodies in the capital, not to other employers in Chandigarh",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/434a8a33-5425-4d18-aeb1-a5a662532f69/content"
+    }
+  ],
+  "note": "The 1956 Punjab Act is still listed for Chandigarh but is a yearly self-assessed tax of at most Rs 250 that nobody collects, and private employers never deduct it. Staff of Punjab Government offices and Punjab-owned bodies located in Chandigarh pay Punjab's State Development Tax under the PB file."
+}

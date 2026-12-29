@@ -1,0 +1,255 @@
+{
+  "state": "WB",
+  "cases": [
+    {
+      "name": "From October 2026 the BSF is exempt",
+      "source": "Notification of the new bands from 1 October 2026, Part B: persons on active duty of the Border Security Force",
+      "company": { "staff": 12 },
+      "employees": [
+        {
+          "name": "BSF member",
+          "joined": "2024-04-01",
+          "ptExemptReason": "CentralArmedPolice",
+          "months": [
+            { "month": "2026-09", "gross": 30000, "pt": 150 },
+            { "month": "2026-10", "gross": 30000, "pt": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The business's own tax by kind and turnover",
+      "source": "Profession Tax Schedule w.e.f. 1-4-2014, entries 3 and 4",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-07-31" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "amount": 2500, "unchecked": false },
+        { "staff": 0, "kind": "Dealer", "turnover": 500000, "amount": 0 },
+        { "staff": 0, "kind": "Dealer", "turnover": 500001, "amount": 300 },
+        { "staff": 3, "kind": "ShopOrEstablishment", "turnover": 750001, "amount": 600 },
+        { "staff": 8, "kind": "Factory", "turnover": 2500001, "amount": 1200 },
+        { "staff": 3, "kind": "Firm", "turnover": 5000001, "amount": 2500 },
+        { "staff": 0, "kind": "Other", "amount": 0 }
+      ]
+    },
+    {
+      "name": "A tramway of five pays the welfare fund",
+      "source": "Act s.2: tramway and motor transport undertakings at any size",
+      "company": { "staff": 5, "establishmentKind": "Tramway" },
+      "employees": [
+        {
+          "name": "Tram conductor",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-06", "gross": 15000, "lwf": 3, "lwfEmployer": 30 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Five staff over the whole year, new bands from October",
+      "source": "West Bengal research section 4 (Rina, Arjun, Priyanka, Sourav, Moumita); Schedule entry 1 as in 2016 and Notification 1607-F.T. from 1 October 2026; LWF Notification Labr/576641/2024 and Act s.2(3), s.9(4)",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Rina, under the lowest band", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 9000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 9000, "pt": 0, "lwf": 3, "lwfEmployer": 30, "lwfAgency": "lwf:WB" },
+            { "month": "2026-07", "through": "2026-11", "gross": 9000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 9000, "pt": 0, "lwf": 3, "lwfEmployer": 30 },
+            { "month": "2027-01", "through": "2027-03", "gross": 9000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Arjun at exactly 20,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 20000, "pt": 130, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 20000, "pt": 130, "lwf": 3, "lwfEmployer": 30, "ptAgency": "pt:WB" },
+            { "month": "2026-07", "through": "2026-09", "gross": 20000, "pt": 130, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2026-11", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 20000, "pt": 0, "lwf": 3, "lwfEmployer": 30 },
+            { "month": "2027-01", "through": "2027-03", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Priyanka at 45,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 45000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 45000, "pt": 200, "lwf": 3, "lwfEmployer": 30 },
+            { "month": "2026-07", "through": "2026-09", "gross": 45000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2026-11", "gross": 45000, "pt": 140, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 45000, "pt": 140, "lwf": 3, "lwfEmployer": 30 },
+            { "month": "2027-01", "gross": 45000, "pt": 140, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-02", "gross": 45000, "pt": 140, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-03", "gross": 45000, "pt": 140, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Sourav, general manager at 1,50,000", "joined": "2024-04-01", "lwfRole": "Manager",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-07", "through": "2026-09", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2026-11", "gross": 150000, "pt": 208, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 150000, "pt": 208, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-01", "gross": 150000, "pt": 208, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-02", "gross": 150000, "pt": 208, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-03", "gross": 150000, "pt": 208, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Moumita, disability and no income tax", "joined": "2024-04-01", "ptExemptReason": "Disability",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 35000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 35000, "pt": 0, "lwf": 3, "lwfEmployer": 30 },
+            { "month": "2026-07", "through": "2026-11", "gross": 35000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 35000, "pt": 0, "lwf": 3, "lwfEmployer": 30 },
+            { "month": "2027-01", "through": "2027-03", "gross": 35000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Band edges in September and October",
+      "source": "West Bengal research section 4 boundary table; bands read 'not exceeding' and 'above', so each upper figure is in its own band",
+      "employees": [
+        { "name": "At 10,000", "months": [ { "month": "2026-09", "gross": 10000, "pt": 0 }, { "month": "2026-10", "gross": 10000, "pt": 0 } ] },
+        { "name": "At 10,001", "months": [ { "month": "2026-09", "gross": 10001, "pt": 110 }, { "month": "2026-10", "gross": 10001, "pt": 0 } ] },
+        { "name": "At 15,000", "months": [ { "month": "2026-09", "gross": 15000, "pt": 110 }, { "month": "2026-10", "gross": 15000, "pt": 0 } ] },
+        { "name": "At 15,001", "months": [ { "month": "2026-09", "gross": 15001, "pt": 130 }, { "month": "2026-10", "gross": 15001, "pt": 0 } ] },
+        { "name": "At 20,000", "months": [ { "month": "2026-09", "gross": 20000, "pt": 130 }, { "month": "2026-10", "gross": 20000, "pt": 0 } ] },
+        { "name": "At 20,001", "months": [ { "month": "2026-09", "gross": 20001, "pt": 130 }, { "month": "2026-10", "gross": 20001, "pt": 100 } ] },
+        { "name": "At 25,000", "months": [ { "month": "2026-09", "gross": 25000, "pt": 130 }, { "month": "2026-10", "gross": 25000, "pt": 100 } ] },
+        { "name": "At 25,001", "months": [ { "month": "2026-09", "gross": 25001, "pt": 150 }, { "month": "2026-10", "gross": 25001, "pt": 100 } ] },
+        { "name": "At 30,000", "months": [ { "month": "2026-09", "gross": 30000, "pt": 150 }, { "month": "2026-10", "gross": 30000, "pt": 100 } ] },
+        { "name": "At 30,001", "months": [ { "month": "2026-09", "gross": 30001, "pt": 150 }, { "month": "2026-10", "gross": 30001, "pt": 140 } ] },
+        { "name": "At 40,000", "months": [ { "month": "2026-09", "gross": 40000, "pt": 150 }, { "month": "2026-10", "gross": 40000, "pt": 140 } ] },
+        { "name": "At 40,001", "months": [ { "month": "2026-09", "gross": 40001, "pt": 200 }, { "month": "2026-10", "gross": 40001, "pt": 140 } ] },
+        { "name": "At 50,000", "months": [ { "month": "2026-09", "gross": 50000, "pt": 200 }, { "month": "2026-10", "gross": 50000, "pt": 140 } ] },
+        { "name": "At 50,001", "months": [ { "month": "2026-09", "gross": 50001, "pt": 200 }, { "month": "2026-10", "gross": 50001, "pt": 170 } ] },
+        { "name": "At 1,00,000", "months": [ { "month": "2026-09", "gross": 100000, "pt": 200 }, { "month": "2026-10", "gross": 100000, "pt": 170 } ] },
+        { "name": "At 1,00,001", "months": [ { "month": "2026-09", "gross": 100001, "pt": 200 }, { "month": "2026-10", "gross": 100001, "pt": 208 } ] }
+      ]
+    },
+    {
+      "name": "Joiner on 20 June is on the June register",
+      "source": "West Bengal research section 4 edge cases (Tapas); LWF Rules rule 5 register of 30 June; PT Act has no part-month rule",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Tapas, 25,000 a month", "joined": "2026-06-20",
+          "months": [
+            { "month": "2026-06", "gross": 9167, "pt": 0, "lwf": 3, "lwfEmployer": 30 },
+            { "month": "2026-07", "through": "2026-09", "gross": 25000, "pt": 130, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2026-11", "gross": 25000, "pt": 100, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 25000, "pt": 100, "lwf": 3, "lwfEmployer": 30 },
+            { "month": "2027-01", "through": "2027-03", "gross": 25000, "pt": 100, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Welfare fund follows the register on 31 December",
+      "source": "LWF Act s.9(2) and Rules rule 5: those whose names stand on the register on 31 December",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Left on 24 December", "joined": "2024-04-01", "left": "2026-12-24",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 30000, "pt": 150, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 30000, "pt": 150, "lwf": 3, "lwfEmployer": 30 },
+            { "month": "2026-07", "through": "2026-09", "gross": 30000, "pt": 150, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2026-11", "gross": 30000, "pt": 100, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 23226, "pt": 100, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Joined on 31 December", "joined": "2026-12-31",
+          "months": [ { "month": "2026-12", "gross": 968, "pt": 0, "lwf": 3, "lwfEmployer": 30 } ] }
+      ]
+    },
+    {
+      "name": "Managers and supervisors over 1,600 are outside the welfare fund",
+      "source": "LWF Act s.2(3): employed mainly in a managerial capacity, or a supervisor drawing over sixteen hundred rupees a month; the 2023 Amendment's Rs 10,000 limit is not in force",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Supervisor at 1,600", "lwfRole": "Supervisor", "months": [ { "month": "2026-06", "gross": 1600, "pt": 0, "lwf": 3, "lwfEmployer": 30 } ] },
+        { "name": "Supervisor at 1,601", "lwfRole": "Supervisor", "months": [ { "month": "2026-06", "gross": 1601, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Supervisor at 5,000", "lwfRole": "Supervisor", "months": [ { "month": "2026-12", "gross": 5000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Shift supervisor at 30,000", "lwfRole": "Supervisor", "months": [ { "month": "2026-06", "gross": 30000, "pt": 150, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Clerk at 30,000", "lwfRole": "Worker", "months": [ { "month": "2026-06", "gross": 30000, "pt": 150, "lwf": 3, "lwfEmployer": 30 } ] },
+        { "name": "Manager at 9,000", "lwfRole": "Manager", "months": [ { "month": "2026-12", "gross": 9000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "A shop of nine persons pays no welfare fund",
+      "source": "LWF Act s.2(5)(iii): commercial establishments employing ten or more persons",
+      "company": { "staff": 9 },
+      "employees": [
+        { "name": "Shop assistant", "months": [ { "month": "2026-06", "gross": 25000, "pt": 130, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "A shop of ten persons pays the welfare fund",
+      "source": "LWF Act s.2(5)(iii): commercial establishments employing ten or more persons",
+      "company": { "staff": 10 },
+      "employees": [
+        { "name": "Shop assistant", "months": [ { "month": "2026-06", "gross": 25000, "pt": 130, "lwf": 3, "lwfEmployer": 30 } ] }
+      ]
+    },
+    {
+      "name": "A factory of five persons pays the welfare fund",
+      "source": "LWF Act s.2(5)(i): every factory is an establishment, whatever its size",
+      "company": { "staff": 5, "factory": true },
+      "employees": [
+        { "name": "Machine operator", "months": [ { "month": "2026-12", "gross": 25000, "pt": 100, "lwf": 3, "lwfEmployer": 30 } ] }
+      ]
+    },
+    {
+      "name": "Disability exempts only while no income tax is owed",
+      "source": "Schedule Part B item 1 (941-F.T.): physically handicapped persons not liable to pay income tax; tax starts above Rs 12,00,000 after the Rs 75,000 standard deduction (new regime) and Rs 5,00,000 after Rs 50,000 (old regime)",
+      "employees": [
+        { "name": "New regime at 1,06,250", "ptExemptReason": "Disability",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 106250, "pt": 0 } ] },
+        { "name": "New regime at 1,06,251", "ptExemptReason": "Disability",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 106251, "pt": 200 },
+            { "month": "2026-10", "through": "2027-03", "gross": 106251, "pt": 208 }
+          ] },
+        { "name": "Old regime at 45,000", "ptExemptReason": "Disability", "taxRegime": "Old",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 45000, "pt": 0 } ] },
+        { "name": "Old regime at 50,000", "ptExemptReason": "Disability", "taxRegime": "Old",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 50000, "pt": 200 },
+            { "month": "2026-10", "through": "2027-03", "gross": 50000, "pt": 140 }
+          ] }
+      ]
+    },
+    {
+      "name": "Exemptions the state accepts, and ones it does not",
+      "source": "PT Act s.26(1) armed forces, s.4 second proviso certificate, s.2(f) casual wages; Part B item 3 Border Security Force from 1 October 2026; no age or parent exemption in the Act or Part B",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Army officer", "ptExemptReason": "ArmedForces",
+          "months": [ { "month": "2026-06", "gross": 60000, "pt": 0 }, { "month": "2026-12", "gross": 60000, "pt": 0 } ] },
+        { "name": "Pays the tax through another employer", "ptExemptReason": "PaysTheTaxThemselves",
+          "months": [ { "month": "2026-06", "gross": 30000, "pt": 0 }, { "month": "2026-11", "gross": 30000, "pt": 0 } ] },
+        { "name": "Hired for 120 days", "ptExemptReason": "CasualWorker", "joined": "2026-06-01", "left": "2026-09-28",
+          "months": [
+            { "month": "2026-06", "gross": 18000, "pt": 0, "lwf": 3, "lwfEmployer": 30 },
+            { "month": "2026-07", "through": "2026-09", "gross": 18000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Aged 70, still taxed", "dateOfBirth": "1956-05-01", "ptExemptReason": "SeniorCitizen",
+          "months": [ { "month": "2026-06", "gross": 45000, "pt": 200 }, { "month": "2026-12", "gross": 45000, "pt": 140 } ] },
+        { "name": "Parent of a child with a disability, still taxed", "ptExemptReason": "ParentOfChildWithDisability",
+          "months": [ { "month": "2026-12", "gross": 45000, "pt": 140 } ] },
+        { "name": "Regular hire in November", "joined": "2026-11-02",
+          "months": [ { "month": "2026-11", "through": "2027-03", "gross": 35000, "pt": 140 } ] }
+      ]
+    },
+    {
+      "name": "Due dates and the company's own tax",
+      "source": "PT Rules rule 12(3)(a) (06-F.T.) and rule 12(1) (663-F.T.); PT Act s.8(2); LWF Act s.9(3) and Rules rule 5",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-04", "task": "Pay", "due": "2026-05-21" },
+        { "levy": "pt", "wageMonth": "2026-09", "task": "Pay", "due": "2026-10-21" },
+        { "levy": "pt", "wageMonth": "2026-10", "task": "Pay", "due": "2026-11-21" },
+        { "levy": "pt", "wageMonth": "2027-02", "task": "Pay", "due": "2027-03-21" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "Pay", "due": "2027-04-21" },
+        { "levy": "pt", "wageMonth": "2026-05", "task": "File", "form": "Form III", "due": "2027-04-30" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "File", "form": "Form III", "due": "2027-04-30" },
+        { "levy": "lwf", "wageMonth": "2026-06", "task": "PayAndFile", "form": "Form D", "due": "2026-07-14" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form D", "due": "2027-01-14" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "due": "2026-07-31" }
+      ],
+      "businessOwnTax": [ { "staff": 12, "amount": 2500 } ]
+    }
+  ]
+}

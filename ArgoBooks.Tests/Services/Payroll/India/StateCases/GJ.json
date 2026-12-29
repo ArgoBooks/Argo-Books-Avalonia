@@ -1,0 +1,225 @@
+{
+  "state": "GJ",
+  "cases": [
+    {
+      "name": "A tramway of five pays the welfare fund",
+      "source": "Act s.2(4): tramway and motor omnibus services at any size",
+      "company": { "staff": 5, "establishmentKind": "Tramway" },
+      "employees": [
+        {
+          "name": "Tram driver",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-06", "gross": 15000, "lwf": 6, "lwfEmployer": 12 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A bus service of five pays the welfare fund",
+      "source": "Act s.2(4): tramway and motor omnibus services at any size",
+      "company": { "staff": 5, "establishmentKind": "MotorTransport" },
+      "employees": [
+        {
+          "name": "Bus conductor",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-12", "gross": 15000, "lwf": 6, "lwfEmployer": 12 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Anyone on the register during June or December pays",
+      "source": "Act s.6B: every employee on the register in the month of June and December",
+      "company": { "staff": 25 },
+      "employees": [
+        {
+          "name": "Left on 20 June",
+          "joined": "2024-04-01",
+          "left": "2026-06-20",
+          "months": [
+            { "month": "2026-06", "gross": 10000, "lwf": 6, "lwfEmployer": 12 }
+          ]
+        },
+        {
+          "name": "Joined on 15 December",
+          "joined": "2026-12-15",
+          "months": [
+            { "month": "2026-12", "gross": 9000, "lwf": 6, "lwfEmployer": 12 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Profession tax dues by headcount: monthly above 20, quarterly for 20 or fewer",
+      "source": "PT Rules 1976, rule 11(1) and rule 11A",
+      "company": { "staff": 12 },
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-05", "task": "Pay", "due": "2026-07-15" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "Pay", "due": "2027-04-15" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "File", "form": "Form 5-AA", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2027-04-15" },
+        { "levy": "pt", "wageMonth": "2026-05", "task": "PayAndFile", "form": "Form 5", "staff": 25, "due": "2026-06-15" }
+      ]
+    },
+    {
+      "name": "Ahmedabad shop of 25: the research's five employees for the whole year",
+      "source": "Gujarat research section 4, E1 to E5: Rate of Profession Tax entry 1 (from 1 April 2022), 1999 age-65 notification, Gujarat LWF Act s.2(2) and s.6B with the Board's Rs 6 / Rs 12",
+      "company": { "staff": 25, "localBody": "ahmedabad" },
+      "employees": [
+        { "name": "Kiran, helper below the nil band", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 11500, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 11500, "pt": 0, "lwf": 6, "lwfEmployer": 12, "lwfAgency": "lwf:GJ" },
+            { "month": "2026-07", "through": "2026-11", "gross": 11500, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 11500, "pt": 0, "lwf": 6, "lwfEmployer": 12 },
+            { "month": "2027-01", "through": "2027-03", "gross": 11500, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Meena, cashier at exactly 12,000", "gender": "Female", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 12000, "pt": 0, "lwf": 6, "lwfEmployer": 12 },
+            { "month": "2026-07", "through": "2026-11", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 12000, "pt": 0, "lwf": 6, "lwfEmployer": 12 },
+            { "month": "2027-01", "through": "2027-03", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Suresh, sales assistant at 18,500", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 18500, "pt": 200, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:GJ/ahmedabad" },
+            { "month": "2026-05", "gross": 18500, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 18500, "pt": 200, "lwf": 6, "lwfEmployer": 12 },
+            { "month": "2026-07", "through": "2026-11", "gross": 18500, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 18500, "pt": 200, "lwf": 6, "lwfEmployer": 12 },
+            { "month": "2027-01", "through": "2027-03", "gross": 18500, "pt": 200, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Anil, store manager at 1,50,000", "joined": "2024-04-01", "lwfRole": "Manager",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-07", "through": "2026-11", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-01", "through": "2027-03", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Ramesh, accountant who turns 65 on 10 October", "joined": "2024-04-01", "dateOfBirth": "1961-10-10",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 30000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 30000, "pt": 200, "lwf": 6, "lwfEmployer": 12 },
+            { "month": "2026-07", "through": "2026-09", "gross": 30000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2026-11", "gross": 30000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 30000, "pt": 0, "lwf": 6, "lwfEmployer": 12 },
+            { "month": "2027-01", "through": "2027-03", "gross": 30000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "A leaver in August and a joiner in November",
+      "source": "Gujarat research section 4 edge cases; the leaver's August is cut in proportion under Explanation II, 200 x 15/31 = 96.77, rounded to 97",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Priya, leaves on 15 August", "gender": "Female", "joined": "2024-04-01", "left": "2026-08-15",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 31000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 31000, "pt": 200, "lwf": 6, "lwfEmployer": 12 },
+            { "month": "2026-07", "gross": 31000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-08", "gross": 15000, "pt": 97, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Farhan, joins on 16 November", "joined": "2026-11-16",
+          "months": [
+            { "month": "2026-11", "gross": 10000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 20000, "pt": 200, "lwf": 6, "lwfEmployer": 12 },
+            { "month": "2027-01", "through": "2027-03", "gross": 20000, "pt": 200, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Exemption reasons the state accepts, and one it does not",
+      "source": "Appendix III notifications under s.26A (armed forces 1977, disability 1989), s.2(d) casual wage earners, s.4 second proviso and Form 4-A; no exemption for parents of a disabled child",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Bhavesh, blind, with a Government hospital certificate", "joined": "2024-04-01", "ptExemptReason": "Disability",
+          "months": [ { "month": "2026-06", "gross": 22000, "pt": 0, "lwf": 6, "lwfEmployer": 12 } ] },
+        { "name": "Member of the armed forces", "joined": "2024-04-01", "ptExemptReason": "ArmedForces",
+          "months": [ { "month": "2026-12", "gross": 40000, "pt": 0 } ] },
+        { "name": "Gave Form 4-A and pays the tax himself", "joined": "2024-04-01", "ptExemptReason": "PaysTheTaxThemselves",
+          "months": [ { "month": "2026-12", "gross": 40000, "pt": 0, "lwf": 6, "lwfEmployer": 12 } ] },
+        { "name": "Casual wage earner", "joined": "2026-12-01", "ptExemptReason": "CasualWorker",
+          "months": [ { "month": "2026-12", "gross": 15000, "pt": 0 } ] },
+        { "name": "Parent of a child with a disability still pays", "joined": "2024-04-01", "ptExemptReason": "ParentOfChildWithDisability",
+          "months": [ { "month": "2026-12", "gross": 40000, "pt": 200 } ] }
+      ]
+    },
+    {
+      "name": "Band edges, bonus left out of the wage, and no February top-up",
+      "source": "Rate of Profession Tax entry 1: up to 12,000 nil, more than 12,000 200 a month; PT Act s.2(g) leaves out bonus and gratuity",
+      "employees": [
+        { "name": "At 11,999", "months": [ { "month": "2026-12", "gross": 11999, "pt": 0 } ] },
+        { "name": "At 12,000", "months": [ { "month": "2026-12", "gross": 12000, "pt": 0 } ] },
+        { "name": "At 12,000.50", "months": [ { "month": "2026-12", "gross": 12000.50, "pt": 200 } ] },
+        { "name": "At 12,001", "months": [ { "month": "2026-12", "gross": 12001, "pt": 200 } ] },
+        { "name": "At 30,000 in February", "months": [ { "month": "2027-02", "gross": 30000, "pt": 200 } ] },
+        { "name": "13,000 of which 2,000 is bonus", "months": [ { "month": "2026-10", "gross": 13000, "payByKind": { "Bonus": 2000 }, "pt": 0 } ] },
+        { "name": "15,000 of which 2,000 is gratuity", "months": [ { "month": "2026-10", "gross": 15000, "payByKind": { "Gratuity": 2000 }, "pt": 200 } ] }
+      ]
+    },
+    {
+      "name": "Supervisors over 3,500 and managers are outside the welfare fund",
+      "source": "Gujarat LWF Act s.2(2), as amended by Gujarat Act 5 of 2005",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Hetal, floor supervisor at 25,000", "lwfRole": "Supervisor", "months": [ { "month": "2026-06", "gross": 25000, "pt": 200, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Supervisor at 3,500", "lwfRole": "Supervisor", "months": [ { "month": "2026-06", "gross": 3500, "pt": 0, "lwf": 6, "lwfEmployer": 12 } ] },
+        { "name": "Supervisor at 3,501", "lwfRole": "Supervisor", "months": [ { "month": "2026-12", "gross": 3501, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Manager at 11,000", "lwfRole": "Manager", "months": [ { "month": "2026-12", "gross": 11000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "A shop of nine persons pays no welfare fund",
+      "source": "Gujarat LWF Act s.2(4)(iii): shops and establishments with ten or more persons",
+      "company": { "staff": 9 },
+      "employees": [
+        { "name": "Worker", "months": [ { "month": "2026-06", "gross": 20000, "pt": 200, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "A shop of ten persons pays the welfare fund",
+      "source": "Gujarat LWF Act s.2(4)(iii)",
+      "company": { "staff": 10 },
+      "employees": [
+        { "name": "Worker", "months": [ { "month": "2026-12", "gross": 20000, "pt": 200, "lwf": 6, "lwfEmployer": 12 } ] }
+      ]
+    },
+    {
+      "name": "A factory of five persons pays the welfare fund",
+      "source": "Gujarat LWF Act s.2(4)(i): every factory is an establishment",
+      "company": { "staff": 5, "factory": true },
+      "employees": [
+        { "name": "Worker", "months": [ { "month": "2026-06", "gross": 20000, "pt": 200, "lwf": 6, "lwfEmployer": 12 } ] }
+      ]
+    },
+    {
+      "name": "The tax goes to the corporation where the employee works",
+      "source": "PT Act s.2(aa) and s.3(1); Ahmedabad, Surat and Mahesana corporation pages; one statewide rate (s.3(2) first proviso)",
+      "employees": [
+        { "name": "Outside any corporation", "months": [ { "month": "2026-12", "gross": 20000, "pt": 200, "ptAgency": "pt:GJ" } ] },
+        { "name": "Elsewhere in the state, chosen", "localBody": "state", "months": [ { "month": "2026-12", "gross": 20000, "pt": 200, "ptAgency": "pt:GJ" } ] },
+        { "name": "Surat", "localBody": "surat", "months": [ { "month": "2026-12", "gross": 20000, "pt": 200, "ptAgency": "pt:GJ/surat" } ] },
+        { "name": "Vadodara", "localBody": "vadodara", "months": [ { "month": "2026-12", "gross": 20000, "pt": 200, "ptAgency": "pt:GJ/vadodara" } ] },
+        { "name": "Mehsana", "localBody": "mehsana", "months": [ { "month": "2026-12", "gross": 11000, "pt": 0 }, { "month": "2027-01", "gross": 20000, "pt": 200, "ptAgency": "pt:GJ/mehsana" } ] }
+      ]
+    },
+    {
+      "name": "Due dates",
+      "source": "PT Rules rule 11(1); Gujarat LWF Act s.6B(3) (before the 15th); LWF Rules rule 3B (Form A-1 by 31 July and 31 January)",
+      "dues": [
+        { "levy": "lwf", "wageMonth": "2026-06", "task": "Pay", "due": "2026-07-14" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "Pay", "due": "2027-01-14" },
+        { "levy": "lwf", "wageMonth": "2026-06", "task": "File", "form": "Form A-1", "due": "2026-07-31" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "File", "form": "Form A-1", "due": "2027-01-31" },
+        { "levy": "pt", "wageMonth": "2026-04", "task": "PayAndFile", "form": "Form 5", "due": "2026-05-15" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form 5", "due": "2027-01-15" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "PayAndFile", "form": "Form 5", "due": "2027-04-15" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form 5", "localBody": "ahmedabad", "due": "2027-01-15" }
+      ]
+    }
+  ]
+}
