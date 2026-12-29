@@ -31,6 +31,10 @@ public class IndiaPayrollRateTable
     [JsonPropertyName("esi")]
     public IndiaEsiRates Esi { get; set; } = new();
 
+    /// <summary>The Labour Codes' half-of-pay limit and overtime rate.</summary>
+    [JsonPropertyName("wages")]
+    public IndiaWageRules Wages { get; set; } = new();
+
     // Each state holds dated versions, so a Professional Tax or welfare fund change mid-year keeps the earlier pay dates on the old figures.
     [JsonPropertyName("states")]
     public Dictionary<string, List<IndiaStateRates>> States { get; set; } = new(StringComparer.OrdinalIgnoreCase);

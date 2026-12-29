@@ -18,6 +18,87 @@ public class IndiaPayLine
     /// <summary>What the employer pays on top of the employee's pay.</summary>
     [JsonIgnore]
     public decimal EmployerShare => Statutory.Sum(s => s.Employer);
+
+    #region Inputs
+
+    /// <summary>Days of the month not paid for, such as leave without pay; the EPFO return calls them NCP days.</summary>
+    [JsonPropertyName("daysWithoutPay")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal DaysWithoutPay { get; set; }
+
+    [JsonPropertyName("overtimeHours")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal OvertimeHours { get; set; }
+
+    /// <summary>One-off amounts this month under the setup's components, such as commission or arrears; a bonus goes in the line's own bonus.</summary>
+    [JsonPropertyName("oneOffs")]
+    public List<IndiaComponentAmount> OneOffs { get; set; } = [];
+
+    #endregion
+
+    #region Worked out
+
+    /// <summary>The first day of the month the wages are for, which decides the PF and ESI month and the ESI contribution period.</summary>
+    [JsonPropertyName("wageMonth")]
+    public DateTime WageMonth { get; set; }
+
+    /// <summary>Days in the pay period, which monthly amounts are divided by for each day.</summary>
+    [JsonPropertyName("daysInPeriod")]
+    public int DaysInPeriod { get; set; }
+
+    /// <summary>Days employed in the period less days without pay.</summary>
+    [JsonPropertyName("daysPaid")]
+    public decimal DaysPaid { get; set; }
+
+    /// <summary>Each component of the month's pay, with its monthly rate.</summary>
+    [JsonPropertyName("earnings")]
+    public List<IndiaEarning> Earnings { get; set; } = [];
+
+    /// <summary>The Labour Codes' wages for the month, which PF and ESI are worked out on.</summary>
+    [JsonPropertyName("codeWages")]
+    public decimal CodeWages { get; set; }
+
+    /// <summary>The month's pay left out of Code wages, such as HRA and overtime, that the half-of-pay test counts.</summary>
+    [JsonPropertyName("leftOut")]
+    public decimal LeftOut { get; set; }
+
+    /// <summary>The part of the left-out pay above half of all pay, which counts as wages anyway.</summary>
+    [JsonPropertyName("addedBack")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal AddedBack { get; set; }
+
+    /// <summary>Covered by ESI this month; once covered, an employee stays covered to the end of the six-month contribution period.</summary>
+    [JsonPropertyName("esiCovered")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool EsiCovered { get; set; }
+
+    #endregion
+}
+
+/// <summary>One component of a month's pay.</summary>
+public class IndiaEarning
+{
+    [JsonPropertyName("componentId")]
+    public string ComponentId { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("codeWages")]
+    public IndiaCodeWagesTreatment CodeWages { get; set; }
+
+    [JsonPropertyName("taxable")]
+    public IndiaTaxTreatment Taxable { get; set; }
+
+    [JsonPropertyName("paidAs")]
+    public IndiaComponentPaidAs PaidAs { get; set; }
+
+    /// <summary>The full monthly amount on the salary in force at the end of the period; zero for overtime and one-off pay.</summary>
+    [JsonPropertyName("monthlyRate")]
+    public decimal MonthlyRate { get; set; }
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
 }
 
 /// <summary>One statutory amount on a pay run line, with the body it is paid to.</summary>

@@ -1,2 +1,25 @@
 {
+  "employeeRate": 0.0075,
+  "employerRate": 0.0325,
+  "wageCeiling": 21000,
+  "disabilityWageCeiling": 25000,
+  "noEmployeeShareDailyWage": 176,
+  "periodStartMonths": [ 4, 10 ],
+  "sources": [
+    {
+      "covers": "ESI wage ceiling of Rs 21,000, Rs 25,000 for a person with a disability (S.O. 6339(E), 20 November 2026)",
+      "url": "https://egazette.gov.in/WriteReadData/2026/278112.pdf",
+      "checked": false
+    },
+    {
+      "covers": "No employee share at an average daily wage of Rs 176 or less (S.O. 6338(E) and rule 52)",
+      "url": "https://egazette.gov.in/WriteReadData/2026/278111.pdf",
+      "checked": false
+    },
+    {
+      "covers": "ESI rates of 0.75% and 3.25%, rounded up to the next rupee, and the April and October contribution periods",
+      "url": "https://esic.gov.in/contribution",
+      "checked": false
+    }
+  ]
 }

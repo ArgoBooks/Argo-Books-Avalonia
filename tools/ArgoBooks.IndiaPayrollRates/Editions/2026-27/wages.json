@@ -1,0 +1,18 @@
+{
+  "excludedShareLimit": 0.5,
+  "overtimeMultiplier": 2,
+  "overtimeDaysPerMonth": 26,
+  "overtimeHoursPerDay": 8,
+  "sources": [
+    {
+      "covers": "Left-out items above half of all pay count as wages, and overtime at twice the normal rate (Code on Wages, sections 2(y) and 14)",
+      "url": "https://prsindia.org/files/bills_acts/bills_parliament/2019/Code%20on%20Wages,%202019.pdf",
+      "checked": false
+    },
+    {
+      "covers": "Normal hourly rate as a month's wages divided by 26 days and 8 hours",
+      "url": "https://avantiscdnprodstorage.blob.core.windows.net/legalupdatedocs/55678/Code-on-Wages-Central-Rules-2026-May082026.pdf",
+      "checked": false
+    }
+  ]
+}

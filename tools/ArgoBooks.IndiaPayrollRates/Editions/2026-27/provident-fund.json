@@ -1,2 +1,19 @@
 {
+  "employeeRate": 0.12,
+  "employerRate": 0.12,
+  "pensionRate": 0.0833,
+  "edliRate": 0.005,
+  "adminRate": 0.005,
+  "adminMinimum": 500,
+  "wageCeilings": [
+    { "from": "2026-04-01", "amount": 15000 },
+    { "from": "2026-09-17", "amount": 25000 }
+  ],
+  "sources": [
+    {
+      "covers": "PF, pension and EDLI wage ceiling of Rs 25,000 from 17 September 2026 (S.O. 5109(E)), pension membership only for wages within the ceiling on joining, and the 12%, 8.33%, 0.5% EDLI and 0.5% admin (at least Rs 500) rates",
+      "url": "https://www.sgcms.com/regulatory-updates/wp-content/uploads/2026/09/EPFO_Wage_Ceiling_FAQs.pdf",
+      "checked": false
+    }
+  ]
 }
