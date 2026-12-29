@@ -23,8 +23,7 @@ public static class ChartColors
     /// <summary>
     /// Picks the appropriate color for a single data point based on chart semantics.
     /// For split-aware chart types (TotalProfits, TaxLiabilityTrend) the value's sign
-    /// chooses the color; flat semantic types ignore the value. Pass 0 to get the
-    /// representative single-line color for split-aware types.
+    /// chooses the color; flat semantic types ignore the value.
     /// </summary>
     public static SKColor ForValue(ChartDataType chartType, double value)
     {

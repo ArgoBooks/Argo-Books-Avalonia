@@ -306,89 +306,72 @@ public class ChartLoaderService
     }
 
     /// <summary>
-    /// Creates a date-time series colored by chart semantics: column bars split
-    /// positive vs negative via <see cref="ChartColors.ForValue"/>; line/area/scatter
-    /// use a single representative color from the same mapping.
+    /// Creates a date-time series whose values above and below zero take the colors
+    /// <see cref="ChartColors.ForValue"/> gives them. Lines and areas change color where
+    /// they cross zero; columns and scatter dots split into a positive and a negative series.
     /// </summary>
     private IEnumerable<ISeries> CreateSignedValueDateTimeSeries(
         DateTime[] dates, double[] values, string name,
         ChartDataType chartType, string negativeSuffix,
-        bool convertFromUSD = true)
-        => CreateSignedValueDateTimeSeries(dates, values, name,
-            positiveColor: ChartColors.ForValue(chartType, 1),
-            negativeColor: ChartColors.ForValue(chartType, -1),
-            negativeSuffix: negativeSuffix,
-            lineColor: ChartColors.ForValue(chartType, 0),
-            convertFromUSD: convertFromUSD);
-
-    /// <summary>
-    /// Creates a date-time series where positive and negative values get distinct colors
-    /// (column charts split into two series; line/area/scatter use a single line color).
-    /// </summary>
-    private IEnumerable<ISeries> CreateSignedValueDateTimeSeries(
-        DateTime[] dates, double[] values, string name,
-        SKColor positiveColor, SKColor negativeColor,
-        string negativeSuffix, SKColor lineColor,
         bool convertFromUSD = true)
     {
         // Values are USD-aggregated currency unless the caller already converted them. When converting here, do it per bucket at its OWN date (docs/Calculations.md Rule 4), not today's rate.
         if (convertFromUSD)
             values = ConvertUSDValuesToDisplay(values, dates);
 
-        var isColumnStyle = SelectedChartStyle != ChartStyle.Line &&
-                           SelectedChartStyle != ChartStyle.StepLine &&
-                           SelectedChartStyle != ChartStyle.Area &&
-                           SelectedChartStyle != ChartStyle.Scatter;
+        var positiveColor = ChartColors.ForValue(chartType, 1);
+        var negativeColor = ChartColors.ForValue(chartType, -1);
+        var points = dates.Zip(values, (d, v) => new ObservablePoint(d.ToOADate(), v)).ToArray();
 
-        if (isColumnStyle)
+        if (SelectedChartStyle is ChartStyle.Line or ChartStyle.Area)
         {
-            var positivePoints = new List<ObservablePoint>();
-            var negativePoints = new List<ObservablePoint>();
-
-            for (int i = 0; i < dates.Length; i++)
+            yield return new SignedLineSeries(positiveColor, negativeColor, filled: SelectedChartStyle == ChartStyle.Area)
             {
-                var x = dates[i].ToOADate();
-                var y = values[i];
-
-                if (y >= 0)
-                    positivePoints.Add(new ObservablePoint(x, y));
-                else
-                    negativePoints.Add(new ObservablePoint(x, y));
-            }
-
-            if (positivePoints.Count > 0)
-            {
-                yield return new ColumnSeries<ObservablePoint>
-                {
-                    Values = positivePoints,
-                    Name = name,
-                    Fill = new SolidColorPaint(positiveColor),
-                    Stroke = null,
-                    MaxBarWidth = 100,
-                    IgnoresBarPosition = true
-                };
-            }
-
-            if (negativePoints.Count > 0)
-            {
-                yield return new ColumnSeries<ObservablePoint>
-                {
-                    Values = negativePoints,
-                    Name = $"{name} {negativeSuffix}",
-                    Fill = new SolidColorPaint(negativeColor),
-                    Stroke = null,
-                    MaxBarWidth = 100,
-                    IgnoresBarPosition = true
-                };
-            }
-
+                Values = points,
+                Name = name,
+                GeometrySize = 6
+            };
             yield break;
         }
 
-        // Values were already converted to display currency above, so
-        // skip the conversion inside CreateDateTimeSeries.
-        yield return CreateDateTimeSeries(dates, values, name, lineColor, convertFromUSD: false);
+        if (SelectedChartStyle == ChartStyle.StepLine)
+        {
+            yield return new SignedStepLineSeries(positiveColor, negativeColor)
+            {
+                Values = points,
+                Name = name,
+                GeometrySize = 6
+            };
+            yield break;
+        }
+
+        // Both halves are returned even when one is empty, so zooming can still move a re-bucketed total into the other half.
+        yield return CreateSignedHalfSeries(points.Where(p => p.Y >= 0).ToArray(), name, positiveColor);
+        yield return CreateSignedHalfSeries(points.Where(p => p.Y < 0).ToArray(), $"{name} {negativeSuffix}", negativeColor);
     }
+
+    /// <summary>
+    /// Creates the columns or scatter dots for the values on one side of zero.
+    /// </summary>
+    private ISeries CreateSignedHalfSeries(ObservablePoint[] points, string name, SKColor color) =>
+        SelectedChartStyle == ChartStyle.Scatter
+            ? new ScatterSeries<ObservablePoint>
+            {
+                Values = points,
+                Name = name,
+                Stroke = new SolidColorPaint(color, 2),
+                Fill = new SolidColorPaint(color),
+                GeometrySize = 10
+            }
+            : new ColumnSeries<ObservablePoint>
+            {
+                Values = points,
+                Name = name,
+                Fill = new SolidColorPaint(color),
+                Stroke = null,
+                MaxBarWidth = 100,
+                IgnoresBarPosition = true
+            };
 
     /// <summary>
     /// Updates theme colors based on the current application theme.
@@ -637,7 +620,7 @@ public class ChartLoaderService
         _isUpdatingFromZoom = true;
         try
         {
-            // Signed-value charts in column mode split into positive/negative series
+            // Signed-value charts in column and scatter mode split into positive/negative series
             if (chartType is (ChartDataType.TotalProfits or ChartDataType.TaxLiabilityTrend) && series.Count > 1)
             {
                 var posPoints = points.Where(p => p.Y is not null && p.Y >= 0).ToArray();
