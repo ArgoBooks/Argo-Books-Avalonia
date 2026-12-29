@@ -245,6 +245,30 @@ public class SupplierTdsBookTests
     }
 
     [Fact]
+    public void AMonthPaidOnOneChallanPerKindOfPayment_PutsEachKindOnItsOwnChallan()
+    {
+        var data = Sample(paid: false);
+        data.Suppliers.Add(new Supplier
+        {
+            Id = "SUP-020", Name = "Kale Associates",
+            India = new SupplierIndia { Pan = "AAFFK5521Q", DeductTds = true, TdsPayment = TdsPayment.ProfessionalFees }
+        });
+        data.InvalidateLookupCaches();
+        Enter(data, new DateTime(2026, 12, 28), 60_000m, "SUP-020");
+        SupplierTdsBook.AddDeposit(data, new SupplierTdsDeposit { Month = new DateTime(2026, 10, 1), PaidOn = new DateTime(2026, 11, 6), Tax = 450m, BsrCode = "0510308", ChallanNumber = "00287" });
+        SupplierTdsBook.AddDeposit(data, new SupplierTdsDeposit { Month = new DateTime(2026, 12, 1), PaidOn = new DateTime(2027, 1, 5), Tax = 6_000m, BsrCode = "0510308", ChallanNumber = "00412" });
+        SupplierTdsBook.AddDeposit(data, new SupplierTdsDeposit { Month = new DateTime(2026, 12, 1), PaidOn = new DateTime(2027, 1, 6), Tax = 630m, BsrCode = "0510308", ChallanNumber = "00413" });
+
+        var (statement, problems) = SupplierTdsBook.Build(data, 2026, TdsQuarter.Q3);
+
+        Assert.Empty(TdsStatementWriter.Check(statement!, TdsSampleCompany.Today));
+        var december = statement!.Challans.Where(c => c.SerialNumber is "00412" or "00413").ToList();
+        Assert.Equal([["1027"], ["1023", "1023"]], december.Select(c => c.Deductees.Select(d => d.SectionCode).ToList()));
+        Assert.Equal([250m, 380m], december[1].Deductees.Select(d => d.Tax));
+        Assert.DoesNotContain(problems, p => p.Blocks);
+    }
+
+    [Fact]
     public void RenamingASupplier_KeepsTheirCertificatesSent_AndTheirForm141Payments()
     {
         var data = Sample();

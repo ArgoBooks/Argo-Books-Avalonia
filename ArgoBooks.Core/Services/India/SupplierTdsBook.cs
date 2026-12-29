@@ -487,21 +487,37 @@ public static class SupplierTdsBook
         };
     }
 
-    /// <summary>Puts each line on a deposit of its month, filling each deposit's tax in turn; one deposit takes them all.</summary>
+    /// <summary>Puts each line on a deposit of its month so that no deposit carries more tax than it paid, keeping the lines' order within each; one deposit takes them all.</summary>
     private static IEnumerable<(SupplierTdsDeposit Deposit, List<Line> Lines)> Allocate(List<Line> lines, List<SupplierTdsDeposit> deposits)
     {
-        var groups = deposits.Select(d => (Deposit: d, Lines: new List<Line>(), Left: d.Tax)).ToList();
-        var last = groups.Count - 1;
-        foreach (var line in lines)
+        var taken = deposits.Select(_ => new List<int>()).ToList();
+        var left = deposits.Select(d => d.Tax).ToList();
+        var rest = Enumerable.Range(0, lines.Count).ToList();
+
+        // A business often pays each kind of payment on its own challan, so a deposit of exactly one section's tax takes that section's lines.
+        foreach (var section in rest.GroupBy(i => lines[i].Deduction.SectionCode).ToList())
         {
-            var index = groups.FindIndex(g => g.Left >= line.Row.Tds);
+            var index = Enumerable.Range(0, deposits.Count).FirstOrDefault(d => taken[d].Count == 0 && left[d] == section.Sum(i => lines[i].Row.Tds), -1);
             if (index < 0)
-                index = last;
-            var group = groups[index];
-            group.Lines.Add(line);
-            groups[index] = group with { Left = group.Left - line.Row.Tds };
+                continue;
+            taken[index].AddRange(section);
+            left[index] = 0m;
+            rest.RemoveAll(section.Contains);
         }
-        return groups.Where(g => g.Lines.Count > 0).Select(g => (g.Deposit, g.Lines));
+
+        // The rest go largest first to the deposit with the least room that still holds them.
+        foreach (var i in rest.OrderByDescending(i => lines[i].Row.Tds))
+        {
+            var tds = lines[i].Row.Tds;
+            var fits = Enumerable.Range(0, deposits.Count).Where(d => left[d] >= tds).ToList();
+            var index = fits.Count > 0 ? fits.MinBy(d => left[d]) : Enumerable.Range(0, deposits.Count).MaxBy(d => left[d]);
+            taken[index].Add(i);
+            left[index] -= tds;
+        }
+
+        return Enumerable.Range(0, deposits.Count)
+            .Where(d => taken[d].Count > 0)
+            .Select(d => (deposits[d], taken[d].Order().Select(i => lines[i]).ToList()));
     }
 
     #endregion
