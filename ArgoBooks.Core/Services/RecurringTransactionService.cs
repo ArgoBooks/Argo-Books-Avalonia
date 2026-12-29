@@ -427,6 +427,13 @@ public static class RecurringTransactionService
 
         RecomputeTax(entry, pricedOn, data, rules);
 
+        // A supplier's invoice number and the GST documents belong to one purchase, so each occurrence gets its own.
+        if (entry is Expense purchase)
+        {
+            purchase.Gst = null;
+            India.ReverseChargePurchases.Issue(data, purchase);
+        }
+
         // The template was priced at the schedule's start date. Each occurrence falls on a
         // different day, so it is priced at its own, or queued, the way a hand-entered one is.
         UsdConversion.Apply(data, entry, UsdConversion.CachedRate(entry.OriginalCurrency, occurrence, rates));

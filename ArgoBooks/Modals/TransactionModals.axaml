@@ -155,6 +155,17 @@
                                 </StackPanel>
                             </Grid>
 
+                            <!-- An Indian purchase keeps the supplier's own invoice number, which GSTR-2B matches it by. -->
+                            <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IndiaExpense.IsShown, FallbackValue=False}">
+                                <StackPanel Grid.Column="2" Spacing="6">
+                                    <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               Text="{loc:Loc 'Supplier\'s invoice no.'}" />
+                                    <TextBox Text="{Binding IndiaExpense.SupplierInvoiceNumber, FallbackValue='', Mode=TwoWay}"
+                                             Classes="form-input"
+                                             MaxLength="16" />
+                                </StackPanel>
+                            </Grid>
+
                             <!-- Line Items Section -->
                             <StackPanel x:Name="LineItemsSection" Spacing="12">
                                 <TextBlock Text="{loc:Loc 'Line Items'}"
@@ -358,6 +369,10 @@
                                     </Grid>
                                 </Border>
                             </StackPanel>
+
+                            <Panel IsVisible="{Binding IndiaExpense.ShowCard, FallbackValue=False}">
+                                <controls:ReverseChargeCard DataContext="{Binding IndiaExpense}" />
+                            </Panel>
 
                             <!-- Shipping, Discount, Fee Row -->
                             <Grid ColumnDefinitions="*,16,*,16,*">

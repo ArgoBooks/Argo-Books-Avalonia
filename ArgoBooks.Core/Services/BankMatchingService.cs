@@ -531,12 +531,14 @@ public class BankMatchingService
                 bill.PaidDate = paidOn.Date;
                 bill.PaidByBankLineId = lineId;
                 ReturnRefunds.FollowBill(data, bill);
+                India.ReverseChargePurchases.Issue(data, bill);
             }
             else if (!matched && bill.PaidByBankLineId != null && bill.PaidByBankLineId == bill.BankMatchedLineId)
             {
                 bill.PaidDate = null;
                 bill.PaidByBankLineId = null;
                 ReturnRefunds.FollowBill(data, bill);
+                India.ReverseChargePurchases.Issue(data, bill);
             }
         }
 

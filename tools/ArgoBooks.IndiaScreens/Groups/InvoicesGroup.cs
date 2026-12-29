@@ -1,6 +1,11 @@
 using System.Diagnostics;
 using System.Reflection;
 using ArgoBooks.Controls;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.India;
+using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.Modals;
 using ArgoBooks.ViewModels;
 using Avalonia;
@@ -130,12 +135,32 @@ internal sealed class InvoicesGroup : IScreenGroup
 
     private static async Task ShowReverseChargeExpenseAsync(ScreenContext context)
     {
+        var data = App.CompanyManager!.CompanyData!;
+        var landlord = new Supplier
+        {
+            Id = "SUP-IN-RENT",
+            Name = "Suresh Bhosale",
+            Address = new Address { Street = "Flat 7, Shivneri Apartments, Karve Road", City = "Pune", State = "MH", ZipCode = "411038", Country = "India" },
+            India = new SupplierIndia { GstStatus = GstStatus.Unregistered, ReverseCharge = ReverseChargeSupply.ShopRent, Pan = "ALQPB3306H" }
+        };
+        data.Suppliers.Add(landlord);
+        var series = data.Settings.DocumentSeries;
+        data.Settings.DocumentSeries = null;
+        var numbering = DocumentNumbering.For(data)!;
+        numbering.SetNextNumber(IndiaDocumentKind.SelfInvoice, IndiaSampleViewModel.RentDate, 10);
+        numbering.SetNextNumber(IndiaDocumentKind.PaymentVoucher, IndiaSampleViewModel.RentDate, 10);
+        context.OnDone(() =>
+        {
+            data.Suppliers.Remove(landlord);
+            data.Settings.DocumentSeries = series;
+        });
+
         context.ShowAppPage("Expenses");
         var expense = context.Shell.ExpenseModalsViewModel;
         expense.OpenAddModal();
         expense.ModalDate = new DateTimeOffset(IndiaSampleViewModel.RentDate);
-        expense.CounterpartyText = "Suresh Bhosale";
         expense.SelectedPaymentMethod = "Bank Transfer";
+        expense.SelectedSupplier = expense.SupplierOptions.First(s => s.Id == landlord.Id);
         var line = expense.LineItems[0];
         line.ItemText = "Shop rent, December 2026";
         line.CategoryText = "Rent";
@@ -143,15 +168,10 @@ internal sealed class InvoicesGroup : IScreenGroup
         line.UnitPrice = IndiaSampleViewModel.Rent;
         expense.ModalPricesIncludeTax = false;
         await context.WaitAsync(300);
-        // The reverse-charge code adds no tax to what the landlord is paid, since the shop pays the GST itself.
-        expense.SelectTaxCode("IN:reverse-charge-cgst-sgst");
-        await context.WaitAsync(300);
 
         var lines = context.Window.GetVisualDescendants().OfType<StackPanel>().First(s => s.Name == "LineItemsSection");
         var form = (StackPanel)lines.Parent!;
-        var card = new ReverseChargeCard { DataContext = context.Sample };
-        form.Children.Insert(form.Children.IndexOf(lines) + 2, card);
-        context.OnDone(() => form.Children.Remove(card));
+        var card = form.GetVisualDescendants().OfType<ReverseChargeCard>().First();
         await context.WaitAsync(400);
 
         // Scrolled so the whole card shows with as much of the form above it as fits.

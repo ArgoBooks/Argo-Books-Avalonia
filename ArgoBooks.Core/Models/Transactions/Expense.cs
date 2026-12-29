@@ -11,6 +11,11 @@ public class Expense : Transaction
     [JsonPropertyName("supplierId")]
     public string? SupplierId { get; set; }
 
+    /// <summary>An Indian company's supplier invoice number, self-invoice and payment voucher for this purchase.</summary>
+    [JsonPropertyName("gst")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public India.ExpenseGst? Gst { get; set; }
+
     /// <summary>
     /// When a bill, paid after it was received, is due. Null for an expense paid when it was
     /// recorded, which is every expense saved before bills existed.

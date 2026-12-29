@@ -159,6 +159,17 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         Product? product = ctx.ProductId is { } productId ? data.GetProduct(productId) : null;
         Category? category = (ctx.CategoryId ?? product?.CategoryId) is { } categoryId ? data.GetCategory(categoryId) : null;
 
+        // The law makes the buyer pay the GST on some supplies, such as an unregistered landlord's shop rent, which is taxed where the shop is.
+        if (homeFile != null && India.ReverseChargePurchases.SupplyFor(data, supplier) is { } reverseCharge)
+        {
+            SupplyPlace taxedAt = reverseCharge == Models.India.ReverseChargeSupply.ShopRent ? home : place;
+            if (InRegionOrCountry(homeFile, taxedAt, c => c.ForPurchases && c.Treatment == TaxTreatment.ReverseCharge && c.Within != null)
+                    .Select(c => catalog.Resolve(CodeId(homeFile, c), ctx.Date)).FirstOrDefault(c => c != null) is { } reverseChargeCode)
+            {
+                return Chosen(reverseChargeCode, taxedAt);
+            }
+        }
+
         if (catalog.Resolve(category?.TaxCodeId, ctx.Date) is { } own && SameCountry(own.Country, place.Country))
         {
             return Chosen(own, place);

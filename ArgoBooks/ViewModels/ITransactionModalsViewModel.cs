@@ -90,6 +90,9 @@ public interface ITransactionModalsViewModel
     IReadOnlyList<Services.AssetTypeOption> AssetTypeOptions { get; }
     string ModalNotes { get; set; }
 
+    /// <summary>The supplier's invoice number and reverse-charge card of an Indian company's expense, or null.</summary>
+    IndiaExpenseViewModel? IndiaExpense { get; }
+
     string SubtotalFormatted { get; }
     string TaxAmountFormatted { get; }
     string ShippingAmountFormatted { get; }
