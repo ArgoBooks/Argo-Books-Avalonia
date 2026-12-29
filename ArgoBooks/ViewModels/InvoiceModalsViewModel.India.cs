@@ -452,6 +452,9 @@ public partial class InvoiceModalsViewModel
         var numbering = new DocumentNumbering(data);
         numbering.Release(invoice.Series!);
         var claimed = numbering.Claim(CurrentIndiaKind, invoice.IssueDate);
+        // The record ID is the number too, so it moves with it or the old number would stay taken.
+        if (invoice.Id == invoice.InvoiceNumber)
+            DocumentNumbering.ChangeDraftId(data, invoice, claimed.Number);
         invoice.InvoiceNumber = claimed.Number;
         invoice.Series = claimed.Series;
     }

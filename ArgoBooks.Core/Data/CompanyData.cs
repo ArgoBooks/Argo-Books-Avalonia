@@ -81,6 +81,10 @@ public class CompanyData
     [JsonPropertyName("supplierTds")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Models.India.SupplierTdsRecords? SupplierTds { get; set; }
+    /// <summary>The GST credit and debit notes the business has made. Null until the first one is.</summary>
+    [JsonPropertyName("gstNotes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Models.Invoices.GstNote>? GstNotes { get; set; }
 
     /// <summary>
     /// All categories (revenue, expense, rental).

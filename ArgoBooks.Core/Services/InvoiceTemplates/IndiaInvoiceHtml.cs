@@ -193,7 +193,7 @@ public static class IndiaInvoiceHtml
         private bool IsNote => _india.Kind is IndiaDocumentKind.CreditNote or IndiaDocumentKind.DebitNote;
 
         private bool ChargesGst =>
-            _india.Kind is not (IndiaDocumentKind.BillOfSupply or IndiaDocumentKind.Invoice) && !IsExport;
+            _india.Kind is not (IndiaDocumentKind.BillOfSupply or IndiaDocumentKind.Invoice) && !IsExport && !_india.WithoutGst;
 
         private bool AsksForMoney =>
             _india.Kind is IndiaDocumentKind.TaxInvoice or IndiaDocumentKind.BillOfSupply or IndiaDocumentKind.Invoice or IndiaDocumentKind.DebitNote;
@@ -221,8 +221,9 @@ public static class IndiaInvoiceHtml
 
         private string Rupees(decimal amount) => (amount < 0 ? "-₹" : "₹") + MoneyFormat.Number(Math.Abs(amount), "INR");
 
+        // A note's editor changes only how much each line takes off or adds; everything else comes from the invoice.
         private string Field(string name, string text, int? index = null, string? iso = null) =>
-            !_editable ? E(text)
+            !_editable || (IsNote && name is not ("quantity" or "amount")) ? E(text)
                 : $"<span data-field=\"{name}\"{(index is { } i ? $" data-line-index=\"{i}\"" : "")}{(iso != null ? $" data-iso=\"{iso}\"" : "")}>{E(text)}</span>";
 
         private string Label(string text, string extra = "") =>

@@ -368,6 +368,55 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
 
         var draft = Assert.Single(Books.Invoices);
         Assert.Equal(("BOS/26-27/0001", IndiaDocumentKind.BillOfSupply), (draft.InvoiceNumber, draft.India!.Kind));
-        Assert.Equal("INV/26-27/0001", draft.Id);
+        Assert.Equal("BOS/26-27/0001", draft.Id);
+        Assert.Equal("INV/26-27/0001", Editor(IndiaSampleBooks.Cafe).InvoiceNumberDisplay);
+    }
+
+    [Fact]
+    public async Task ADraftSwitchedBackAndForth_LeavesNoGapInEitherSeries()
+    {
+        var vm = Editor(IndiaSampleBooks.Cafe);
+        Add(vm, IndiaSampleBooks.Curtain, 1);
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+        var id = Assert.Single(Books.Invoices).Id;
+
+        var second = new InvoiceModalsViewModel();
+        second.ContinueDraftInvoice(new InvoiceDisplayItem { Id = id });
+        second.SelectTaxCodeForLine(0, "IN:exempt");
+        second.IndiaKind = second.IndiaKinds.Single(k => k.Kind == IndiaDocumentKind.BillOfSupply);
+        await second.SaveAsDraftCommand.ExecuteAsync(null);
+
+        var third = new InvoiceModalsViewModel();
+        third.ContinueDraftInvoice(new InvoiceDisplayItem { Id = "BOS/26-27/0001" });
+        third.SelectTaxCodeForLine(0, "IN:cgst-sgst-5");
+        third.IndiaKind = third.IndiaKinds.Single(k => k.Kind == IndiaDocumentKind.TaxInvoice);
+        await third.SaveAsDraftCommand.ExecuteAsync(null);
+
+        var draft = Assert.Single(Books.Invoices);
+        Assert.Equal(("INV/26-27/0001", "INV/26-27/0001"), (draft.Id, draft.InvoiceNumber));
+        var next = Editor(IndiaSampleBooks.Cafe);
+        Add(next, IndiaSampleBooks.Curtain, 1);
+        next.SelectTaxCodeForLine(0, "IN:exempt");
+        next.IndiaKind = next.IndiaKinds.Single(k => k.Kind == IndiaDocumentKind.BillOfSupply);
+        Assert.Equal("BOS/26-27/0001", next.InvoiceNumberDisplay);
+    }
+
+    [Fact]
+    public async Task UndoingTheSwitch_PutsTheDraftBackUnderItsOldNumber()
+    {
+        var vm = Editor(IndiaSampleBooks.Cafe);
+        Add(vm, IndiaSampleBooks.Curtain, 1);
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+        var id = Assert.Single(Books.Invoices).Id;
+
+        var again = new InvoiceModalsViewModel();
+        again.ContinueDraftInvoice(new InvoiceDisplayItem { Id = id });
+        again.SelectTaxCodeForLine(0, "IN:exempt");
+        again.IndiaKind = again.IndiaKinds.Single(k => k.Kind == IndiaDocumentKind.BillOfSupply);
+        await again.SaveAsDraftCommand.ExecuteAsync(null);
+        Undo();
+
+        var draft = Assert.Single(Books.Invoices);
+        Assert.Equal(("INV/26-27/0001", "INV/26-27/0001"), (draft.Id, draft.InvoiceNumber));
     }
 }

@@ -113,6 +113,8 @@ public partial class App : Application
     /// </summary>
     public static RefundModalsViewModel? RefundModalsViewModel => _appShellViewModel?.RefundModalsViewModel;
 
+    public static GstNoteModalViewModel? GstNoteModalViewModel => _appShellViewModel?.GstNoteModalViewModel;
+
     /// <summary>
     /// The Company-details editor. Exposed so the portal email sync can tell
     /// whether the owner email is being hand-edited and avoid clobbering an
@@ -1040,9 +1042,6 @@ public partial class App : Application
     /// <summary>Whether this computer's Premium trial is running, from the end date last read from the website.</summary>
     public static bool IsPremiumTrialActive =>
         PremiumTrialService.IsActive(SettingsService?.GlobalSettings.PremiumTrialEndsUtc, PremiumTrialNowUtc);
-
-    /// <summary>Whether Premium, or a running trial, unlocks Premium's features right now.</summary>
-    public static bool HasPremiumFeatures => _appShellViewModel?.SidebarViewModel.HasTrialFeatures == true || IsPremiumTrialActive;
 
     /// <summary>Whether the trial, and not a licence, is what unlocks Premium right now. False until the plan has been applied at startup.</summary>
     public static bool IsOnPremiumTrial =>

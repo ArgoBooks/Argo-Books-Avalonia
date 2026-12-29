@@ -242,7 +242,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
         if (single) {
             el.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
         }
-        if (el.dataset.field === 'quantity' || el.dataset.field === 'rate') attachNumericFilter(el);
+        if (el.dataset.field === 'quantity' || el.dataset.field === 'rate' || el.dataset.field === 'amount') attachNumericFilter(el);
     });
 
     // ---- shared entity dropdown: products (per line) and the customer on Bill To ----
@@ -1525,7 +1525,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
                 var field = item.TryGetProperty("f", out var fe) ? fe.GetString() ?? string.Empty : string.Empty;
                 // "description" is intentionally excluded: it's a strict product picker, so its DOM text is
                 // only a search query and must never be committed to the model as a free-text description.
-                if (field is not ("quantity" or "rate" or "notes"
+                if (field is not ("quantity" or "rate" or "amount" or "notes"
                     or "taxValue" or "taxAmountValue" or "shippingValue" or "discountValue" or "feeValue"))
                     continue;
 

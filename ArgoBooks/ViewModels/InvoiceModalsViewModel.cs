@@ -2299,9 +2299,14 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var values = properties.Select(p => p.GetValue(draft)).ToArray();
         var key = UsdConversion.KeyOf(draft);
         var conversions = UsdConversion.Snapshot(companyData, [key]);
+        var (id, series) = (draft.Id, draft.Series);
 
         return () =>
         {
+            // A draft moved to the other series took a new number, which goes back to that series.
+            if (draft.Series is { } taken && taken != series)
+                new DocumentNumbering(companyData).Release(taken);
+            DocumentNumbering.ChangeDraftId(companyData, draft, id);
             for (var i = 0; i < properties.Length; i++)
                 properties[i].SetValue(draft, values[i]);
             UsdConversion.Restore(companyData, [key], conversions);
@@ -2758,6 +2763,21 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 return false;
             }
 
+            if (state.Id != invoice.Id)
+            {
+                if (companyData.Invoices.Any(i => i != invoice && (i.Id == state.Id || i.InvoiceNumber == state.InvoiceNumber)))
+                {
+                    App.AddNotification(
+                        (undoing ? "Cannot undo" : "Cannot redo").Translate(),
+                        "Number {0} has since gone to another invoice.".TranslateFormat(state.InvoiceNumber),
+                        NotificationType.Warning);
+                    return false;
+                }
+                // The number the draft gives up goes back to its series, as when it moved the first time.
+                if (invoice.Series != null)
+                    new DocumentNumbering(companyData).Release(invoice.Series);
+            }
+
             InvoiceSendService.UnlinkInvoiceFromRentals(invoice, companyData);
             state.PutInto(invoice, companyData);
             InvoiceSendService.LinkInvoiceToRentals(invoice, companyData);
@@ -2791,7 +2811,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         string OriginalCurrency, decimal TotalUSD, decimal Balance, decimal BalanceUSD, bool IsPendingConversion,
         decimal AmountPaid, decimal AmountRefunded, decimal AmountCredited,
         InvoiceStatus Status, InvoiceStatus? StatusBeforePayment, string? RecurringInvoiceId,
-        List<PendingConversion> Queued, ScheduleCopy? Schedule, InvoiceIndia? India, string InvoiceNumber, SeriesNumber? Series)
+        List<PendingConversion> Queued, ScheduleCopy? Schedule, InvoiceIndia? India, string InvoiceNumber, SeriesNumber? Series, string Id)
     {
         public static DraftState Of(Invoice i, CompanyData companyData) => new(
             i.CustomerId, i.IssueDate, i.DueDate, i.SupplyDate, [.. i.LineItems],
@@ -2806,10 +2826,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             i.Status, i.StatusBeforePayment, i.RecurringInvoiceId,
             UsdConversion.Snapshot(companyData, [UsdConversion.KeyOf(i)]),
             ScheduleCopy.Of(InvoiceSendService.ScheduleFollowing(i, companyData)),
-            i.India?.Copy(), i.InvoiceNumber, i.Series);
+            i.India?.Copy(), i.InvoiceNumber, i.Series, i.Id);
 
         public void PutInto(Invoice i, CompanyData companyData)
         {
+            DocumentNumbering.ChangeDraftId(companyData, i, Id);
             i.CustomerId = CustomerId;
             i.IssueDate = IssueDate;
             i.DueDate = DueDate;

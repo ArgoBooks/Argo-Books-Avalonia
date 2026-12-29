@@ -106,6 +106,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                     1 => "Drafts",
                     2 => "Sent",
                     3 => "Recurring",
+                    4 => "CreditNotes",
                     _ => "All"
                 };
                 SelectTabInternal(tab);
@@ -144,6 +145,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         IsDraftsTab = tab == "Drafts";
         IsSentTab = tab == "Sent";
         IsRecurringTab = tab == "Recurring";
+        IsCreditNotesTab = tab == "CreditNotes";
 
         // Update empty state messages based on tab
         EmptyStateTitle = tab switch
@@ -435,6 +437,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             App.InvoiceModalsViewModel.FiltersApplied += OnFiltersApplied;
             App.InvoiceModalsViewModel.FiltersCleared += OnFiltersCleared;
         }
+        if (App.GstNoteModalViewModel != null)
+            App.GstNoteModalViewModel.NoteSaved += OnNoteSaved;
 
         // Subscribe to currency changes to refresh currency display
         CurrencyService.CurrencyChanged += OnCurrencyChanged;
@@ -531,6 +535,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             App.InvoiceModalsViewModel.FiltersApplied -= OnFiltersApplied;
             App.InvoiceModalsViewModel.FiltersCleared -= OnFiltersCleared;
         }
+        if (App.GstNoteModalViewModel != null)
+            App.GstNoteModalViewModel.NoteSaved -= OnNoteSaved;
         CurrencyService.CurrencyChanged -= OnCurrencyChanged;
         PaymentProviderService.ProvidersChanged -= OnProvidersChanged;
         if (App.CompanyManager != null)
@@ -610,6 +616,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         FilterInvoices();
         LoadPendingRecurring();
         UpdateSentInvoicesCount();
+        LoadNotes();
     }
 
     /// <summary>
@@ -839,7 +846,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                 CanWriteOff = BadDebts.CanWriteOff(invoice),
                 LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice) ?? CancelledNumberTooltip(invoice),
                 CancelsInsteadOfDeleting = DocumentNumbering.CancelsInsteadOfDeleting(invoice),
-                SharesOnWhatsApp = sharesOnWhatsApp
+                SharesOnWhatsApp = sharesOnWhatsApp,
+                CanHaveNotes = companyData != null && GstNotes.CanCorrect(companyData, invoice)
             };
         }).ToList();
 
@@ -1512,6 +1520,9 @@ public partial class InvoiceDisplayItem : ObservableObject
 
     /// <summary>True for an invoice whose number has to stay accounted for, which the delete button cancels instead.</summary>
     public bool CancelsInsteadOfDeleting { get; init; }
+
+    /// <summary>A sent tax invoice, which a credit or debit note can correct.</summary>
+    public bool CanHaveNotes { get; init; }
 
     public string DeleteTip => LockedTooltip ?? (CancelsInsteadOfDeleting ? "Cancel invoice".Translate() : "Delete".Translate());
 

@@ -141,6 +141,30 @@ public sealed partial class DocumentNumbering(CompanyData data)
         };
     }
 
+    /// <summary>Files a draft under a new record ID and points everything that refers to it at the new ID, so the number it was filed under is free again.</summary>
+    public static void ChangeDraftId(CompanyData data, Invoice draft, string id)
+    {
+        var old = draft.Id;
+        if (old == id) return;
+
+        foreach (var rental in data.Rentals)
+        {
+            var at = rental.InvoiceIds.IndexOf(old);
+            if (at >= 0) rental.InvoiceIds[at] = id;
+        }
+        foreach (var schedule in data.RecurringInvoices.Where(s => s.SourceInvoiceId == old))
+            schedule.SourceInvoiceId = id;
+        foreach (var quote in data.Quotes.Where(q => q.ConvertedInvoiceId == old))
+            quote.ConvertedInvoiceId = id;
+        foreach (var payment in data.Payments.Where(p => p.InvoiceId == old))
+            payment.InvoiceId = id;
+        foreach (var revenue in data.Revenues.Where(r => r.InvoiceId == old))
+            revenue.InvoiceId = id;
+        foreach (var queued in data.PendingConversions.Where(p => p.Key == UsdConversion.KeyOf(draft)))
+            queued.TransactionId = id;
+        draft.Id = id;
+    }
+
     /// <summary>True when every series starts again at 1 on 1 April.</summary>
     public bool RestartEachApril => data.Settings.DocumentSeries?.RestartEachApril ?? true;
 
@@ -160,7 +184,12 @@ public sealed partial class DocumentNumbering(CompanyData data)
     public IEnumerable<NumberedDocument> NumberedDocuments() =>
         data.Invoices.Where(i => i.Series != null)
             .Select(i => new NumberedDocument(i.Id, i.InvoiceNumber, i.IssueDate, i.Series!, i.Status == InvoiceStatus.Cancelled))
-            .Concat(ExpenseDocuments());
+            .Concat(ExpenseDocuments())
+            .Concat(NoteDocuments());
+
+    private IEnumerable<NumberedDocument> NoteDocuments() =>
+        (data.GstNotes ?? []).Where(n => n.Series != null)
+            .Select(n => new NumberedDocument(n.Id, n.Number, n.Date, n.Series!, n.Status == GstNoteStatus.Cancelled));
 
     private IEnumerable<NumberedDocument> ExpenseDocuments() =>
         data.Expenses.Where(e => e.Gst != null)
@@ -258,9 +287,10 @@ public sealed partial class DocumentNumbering(CompanyData data)
             .MaxBy(d => d.Series.Number);
     }
 
-    // Every invoice's id and number and every expense document's number, so no number is given out twice anywhere in the company, even in another year.
+    // Every invoice's id and number and every expense document's and note's number, so no number is given out twice anywhere in the company, even in another year.
     private HashSet<string> UsedNumbers() =>
-        IdGenerator.TakenSet(data.Invoices.SelectMany(i => new[] { i.Id, i.InvoiceNumber }).Concat(ExpenseDocuments().Select(d => d.Number)));
+        IdGenerator.TakenSet(data.Invoices.SelectMany(i => new[] { i.Id, i.InvoiceNumber })
+            .Concat(ExpenseDocuments().Select(d => d.Number)).Concat(NoteDocuments().Select(d => d.Number)));
 
     [GeneratedRegex(@"\{FY\}", RegexOptions.IgnoreCase)]
     private static partial Regex FyPlaceholder();
