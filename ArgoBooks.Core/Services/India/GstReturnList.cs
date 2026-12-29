@@ -168,6 +168,8 @@ public static class GstReturnList
         DateTime year = IndiaFinancialYear.StartOf(today);
         var entries = For(data, reg, year.AddYears(-1), today, rules, books).Concat(For(data, reg, year, today, rules, books))
             .Where(e => !e.IsFiled && !e.IsStatement && e.Status != GstReturnStatus.NotFiled && e.Return.PeriodEnd < today)
+            // An optional return or a payment with nothing in it is nothing to do, as the Due dates window treats it.
+            .Where(e => !((e.Return.Rule.Optional || e.Return.Rule.Kind == ReturnRule.KindPayment) && e.Figures.IsNil))
             .GroupBy(e => (e.Return.Rule.Id, e.Return.PeriodStart))
             .Select(g => g.First())
             .ToList();

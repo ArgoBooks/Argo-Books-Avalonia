@@ -163,4 +163,18 @@ public class GstReturnScheduleEdgeTests
         Assert.DoesNotContain(list, e => e.Return.PeriodStart < new DateTime(2026, 7, 1) && e.Status == GstReturnStatus.Overdue);
         Assert.DoesNotContain(DueDates(data, today), r => r.Date < new DateTime(2026, 8, 1));
     }
+
+    [Fact(DisplayName = "A PMT-06 month with nothing to pay is never the next filing due")]
+    public void StillToFile_LeavesOutPaymentsWithNothingToPay()
+    {
+        var data = Shop(SalesTaxFrequency.Quarterly);
+        Sale(data, new DateTime(2026, 10, 5), 10_000m);
+        Purchase(data, new DateTime(2026, 10, 6), 20_000m, "IN:cgst-sgst-18");
+        Sale(data, new DateTime(2026, 12, 5), 50_000m);
+
+        var toFile = GstReturnList.StillToFile(data, Reg(data), Today, Rules, new GstReturnBooks());
+
+        Assert.DoesNotContain(toFile, e => e.Return.Rule.Id == "pmt-06" && e.Return.PeriodEnd < Today);
+        Assert.Equal("gstr-1", toFile[0].Return.Rule.Id);
+    }
 }
