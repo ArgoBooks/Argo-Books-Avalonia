@@ -90,6 +90,16 @@ public class IndiaEarlierMonth
     [JsonPropertyName("gross")]
     public decimal Gross { get; set; }
 
+    /// <summary>The house rent allowance in the gross, which the old regime's rent exemption is worked out on.</summary>
+    [JsonPropertyName("houseRentAllowance")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal HouseRentAllowance { get; set; }
+
+    /// <summary>The basic pay and dearness allowance in the gross, which the rent exemption is measured against.</summary>
+    [JsonPropertyName("basicPay")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal BasicPay { get; set; }
+
     [JsonPropertyName("providentFund")]
     public decimal ProvidentFund { get; set; }
 

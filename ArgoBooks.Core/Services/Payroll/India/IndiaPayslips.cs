@@ -15,11 +15,16 @@ public static class IndiaPayslips
         List<PayRunLine> yearToDate = [.. earlier, line];
         int days = (run.PeriodEnd.Date - run.PeriodStart.Date).Days + 1;
 
-        var earnings = new List<IndiaPayslipLine>
-        {
-            new("Salary", line.BasePay, yearToDate.Sum(l => l.BasePay)),
-            new("Bonus", line.Bonus, yearToDate.Sum(l => l.Bonus)),
-        };
+        IndiaPayLine? india = line.India;
+        List<IndiaPayslipLine> earnings = india is { Earnings.Count: > 0 }
+            ? [.. india.Earnings.GroupBy(e => e.ComponentId, StringComparer.OrdinalIgnoreCase).Select(g => new IndiaPayslipLine(
+                g.First().Name, g.Sum(e => e.Amount), yearToDate.Sum(l => ComponentAmount(l, g.Key)),
+                g.First().PaidAs == IndiaComponentPaidAs.Monthly ? g.First().MonthlyRate : null))]
+            :
+            [
+                new("Salary", line.BasePay, yearToDate.Sum(l => l.BasePay)),
+                new("Bonus", line.Bonus, yearToDate.Sum(l => l.Bonus)),
+            ];
 
         // One row per kind of deduction, so a month without one still shows what the year has taken.
         var deductions = yearToDate
@@ -47,8 +52,13 @@ public static class IndiaPayslips
             PayDate = run.PayDate,
             EmployeeName = line.EmployeeName,
             Pan = employee?.India?.Pan ?? string.Empty,
-            DaysInMonth = days,
-            DaysPaid = days,
+            Uan = employee?.India?.Uan ?? string.Empty,
+            EsiNumber = employee?.India?.EsiNumber ?? string.Empty,
+            DateJoined = employee?.StartDate,
+            DaysInMonth = india is { DaysInMonth: > 0 } ? india.DaysInMonth : days,
+            DaysPaid = india is { DaysInMonth: > 0 } ? india.DaysPaid : days,
+            DaysWithoutPay = india?.DaysWithoutPay ?? 0m,
+            OvertimeHours = india?.OvertimeHours ?? 0m,
             Earnings = earnings,
             Deductions = deductions,
             EmployerCosts = employerCosts,
@@ -59,6 +69,9 @@ public static class IndiaPayslips
             RateEdition = run.RateEditionId,
         };
     }
+
+    private static decimal ComponentAmount(PayRunLine line, string componentId) =>
+        line.India?.Earnings.Where(e => string.Equals(e.ComponentId, componentId, StringComparison.OrdinalIgnoreCase)).Sum(e => e.Amount) ?? 0m;
 
     private static decimal EmployeeAmount(PayRunLine line, string name) =>
         line.India?.Statutory.Where(s => s.Name == name).Sum(s => s.Employee) ?? 0m;

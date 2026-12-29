@@ -404,6 +404,29 @@
                                 </StackPanel>
                             </Border>
                         </StackPanel>
+
+                        <!-- Document numbers: an Indian company numbers its GST documents from series of its own -->
+                        <Grid ColumnDefinitions="Auto,Auto,*" IsVisible="{Binding ShowsDocumentNumbers}">
+                            <TextBlock Grid.Column="0"
+                                       Text="{loc:Loc 'Document numbers'}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding DocumentNumbersSummary}"
+                                       FontSize="13"
+                                       Margin="12,0"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <Button Grid.Column="2"
+                                    Classes="text-button"
+                                    HorizontalAlignment="Left"
+                                    Command="{Binding OpenDocumentNumbersCommand}">
+                                <TextBlock Text="{loc:Loc Change}" Foreground="{DynamicResource PrimaryBrush}" />
+                            </Button>
+                        </Grid>
                     </StackPanel>
                 </ScrollViewer>
 

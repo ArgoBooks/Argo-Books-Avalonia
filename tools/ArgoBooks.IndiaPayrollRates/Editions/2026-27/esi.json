@@ -1,2 +1,30 @@
 {
+  "employeeRate": 0.0075,
+  "employerRate": 0.0325,
+  "wageCeiling": 21000,
+  "disabilityWageCeiling": 25000,
+  "noEmployeeShareDailyWage": 176,
+  "periodStartMonths": [ 4, 10 ],
+  "sources": [
+    {
+      "covers": "ESI wage ceiling of Rs 21,000 a month, Rs 25,000 for a person with a disability (S.O. 6339(E))",
+      "url": "https://egazette.gov.in/WriteReadData/2026/278112.pdf",
+      "checked": true
+    },
+    {
+      "covers": "ESI at 0.75% from the employee and 3.25% from the employer, each rounded up to the next rupee (Social Security (Central) Rules 2026, rule 19(1))",
+      "url": "https://egazette.gov.in/WriteReadData/2026/272366.pdf",
+      "checked": true
+    },
+    {
+      "covers": "No ESI employee share at an average daily wage of Rs 176 or less",
+      "url": "https://egazette.gov.in/WriteReadData/2026/278111.pdf",
+      "checked": false
+    },
+    {
+      "covers": "ESI contribution periods starting in April and October, with cover kept to the end of the period when wages rise above the ceiling",
+      "url": "https://esic.gov.in/contribution",
+      "checked": false
+    }
+  ]
 }

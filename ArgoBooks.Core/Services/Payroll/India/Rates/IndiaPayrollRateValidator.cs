@@ -42,6 +42,8 @@ public static partial class IndiaPayrollRateValidator
             }
         }
 
+        CheckSocialSecurity(table, problems);
+
         foreach ((string state, List<IndiaStateRates> versions) in table.States)
         {
             CheckState(table, state, versions, problems);

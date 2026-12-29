@@ -15,12 +15,12 @@ public static class IndiaSalaryTds
 
     /// <summary>The month's TDS line, and the year's working kept on the line so its payslip shows the year's tax.</summary>
     /// <param name="otherStatutory">The month's PF, ESI, Professional Tax and welfare fund lines, which the old regime deducts from taxable salary.</param>
-    public static IReadOnlyList<IndiaStatutoryLine> Calculate(IndiaPayInput input, decimal grossPay, IReadOnlyList<IndiaStatutoryLine> otherStatutory)
+    public static IReadOnlyList<IndiaStatutoryLine> Calculate(IndiaPayInput input, IndiaWageBreakdown wages, IReadOnlyList<IndiaStatutoryLine> otherStatutory)
     {
         if (input.Employee.India == null)
             return [];
 
-        IndiaTaxWorking working = Work(input, grossPay, otherStatutory);
+        IndiaTaxWorking working = Work(input, wages, otherStatutory);
         if (input.Line.India is { } india)
             india.IncomeTax = working;
 
@@ -36,20 +36,17 @@ public static class IndiaSalaryTds
                 AgencyId = IndiaStatutoryCodes.IncomeTax,
                 AgencyName = AgencyName,
                 Employee = working.ThisMonth,
-                Wages = grossPay,
+                Wages = wages.Gross,
             },
         ];
     }
 
     /// <summary>The year's tax and this month's share of it, under the employee's regime or the one given.</summary>
-    public static IndiaTaxWorking Work(IndiaPayInput input, decimal grossPay, IReadOnlyList<IndiaStatutoryLine> otherStatutory, IndiaTaxRegime? regime = null)
+    public static IndiaTaxWorking Work(IndiaPayInput input, IndiaWageBreakdown wages, IReadOnlyList<IndiaStatutoryLine> otherStatutory, IndiaTaxRegime? regime = null)
     {
-        decimal oneOff = Math.Clamp(input.Line.NonPeriodicPay, 0m, Math.Max(0m, grossPay));
-        var thisMonth = new Month(grossPay, oneOff, EmployeeAmount(otherStatutory, IsProvidentFund), EmployeeAmount(otherStatutory, IsProfessionalTax));
+        var thisMonth = new Month(Pay.Of(wages.Earnings), EmployeeAmount(otherStatutory, IsProvidentFund), EmployeeAmount(otherStatutory, IsProfessionalTax));
         List<DateTime> ahead = MonthsAhead(input.Employee, input.PayDate, AddMonth(input.PayDate));
-        return Work(input.Employee, input.Rates, input.PayDate, input.EarlierThisTaxYear, thisMonth, ahead,
-            date => input with { Line = IndiaPayrollService.NewLine(input.Employee), PayDate = date, PeriodStart = FirstOf(date), PeriodEnd = LastOf(date) },
-            regime ?? input.Employee.India?.TaxRegime ?? IndiaTaxRegime.New);
+        return Work(input, thisMonth, ahead, regime ?? input.Employee.India?.TaxRegime ?? IndiaTaxRegime.New);
     }
 
     /// <summary>The year's tax between pay runs, for the employee window: what recorded pay runs took and what each month to come would take.</summary>
@@ -73,18 +70,59 @@ public static class IndiaSalaryTds
 
         DateTime from = lastPaid is { } paid ? AddMonth(paid) : Later(yearStart, employee.StartDate);
         List<DateTime> ahead = MonthsAhead(employee, asOf, from);
-        return Work(employee, rates, asOf, earlier, null, ahead,
-            date => new IndiaPayInput(employee, IndiaPayrollService.NewLine(employee), date, FirstOf(date), LastOf(date), rates, earlier),
-            regime ?? employee.India?.TaxRegime ?? IndiaTaxRegime.New);
+        var basis = new IndiaPayInput(employee, IndiaPayrollService.NewLine(employee), asOf, FirstOf(asOf), LastOf(asOf), rates, earlier)
+        {
+            Setup = data.Settings.Company.IndiaPayroll ?? new IndiaPayrollSetup(),
+        };
+        return Work(basis, null, ahead, regime ?? employee.India?.TaxRegime ?? IndiaTaxRegime.New);
     }
 
-    /// <summary>This month's pay: gross, the one-off part of it such as a bonus, and the PF and Professional Tax taken.</summary>
-    private sealed record Month(decimal Gross, decimal OneOff, decimal ProvidentFund, decimal ProfessionalTax);
-
-    private static IndiaTaxWorking Work(Employee employee, IndiaPayrollRateTable table, DateTime payDate, IReadOnlyList<PayRunLine> earlier,
-        Month? thisMonth, List<DateTime> ahead, Func<DateTime, IndiaPayInput> monthAhead, IndiaTaxRegime regime)
+    /// <summary>Taxable pay split the way the year's tax needs it; components the setup marks exempt are left out.</summary>
+    /// <param name="Regular">Monthly salary, which the months to come are expected to repeat.</param>
+    /// <param name="OneOff">Overtime and one-off pay such as a bonus, taxed in full in the month paid.</param>
+    /// <param name="BasicPay">Basic pay, dearness allowance and retaining allowance, which rule 279 measures house rent allowance against.</param>
+    private sealed record Pay(decimal Regular, decimal OneOff, decimal HouseRentAllowance, decimal BasicPay)
     {
-        IndiaIncomeTaxRates rates = table.IncomeTax;
+        public static readonly Pay None = new(0m, 0m, 0m, 0m);
+
+        public decimal Taxable => Regular + OneOff;
+
+        public static Pay Of(IEnumerable<IndiaEarning> earnings)
+        {
+            decimal regular = 0m, oneOff = 0m, hra = 0m, basic = 0m;
+            foreach (IndiaEarning earning in earnings.Where(e => e.Taxable != IndiaTaxTreatment.Exempt))
+            {
+                if (earning.PaidAs == IndiaComponentPaidAs.Monthly)
+                    regular += earning.Amount;
+                else
+                    oneOff += earning.Amount;
+                if (earning.Taxable == IndiaTaxTreatment.HraOldRegime)
+                    hra += earning.Amount;
+                if (earning.CodeWages.IsBasicPay())
+                    basic += earning.Amount;
+            }
+
+            return new Pay(regular, oneOff, hra, basic);
+        }
+
+        /// <summary>A recorded line's pay; a line kept without its components counts its gross as taxable salary.</summary>
+        public static Pay Of(PayRunLine line) =>
+            line.India?.Earnings is { Count: > 0 } earnings ? Of(earnings) : new Pay(line.GrossPay, 0m, 0m, 0m);
+
+        public static Pay operator +(Pay a, Pay b) =>
+            new(a.Regular + b.Regular, a.OneOff + b.OneOff, a.HouseRentAllowance + b.HouseRentAllowance, a.BasicPay + b.BasicPay);
+    }
+
+    /// <summary>This month's taxable pay and the PF and Professional Tax taken from it.</summary>
+    private sealed record Month(Pay Pay, decimal ProvidentFund, decimal ProfessionalTax);
+
+    /// <param name="basis">The month being worked out, or for an estimate the date it is made on; each month to come is worked out like it.</param>
+    private static IndiaTaxWorking Work(IndiaPayInput basis, Month? thisMonth, List<DateTime> ahead, IndiaTaxRegime regime)
+    {
+        Employee employee = basis.Employee;
+        DateTime payDate = basis.PayDate;
+        IReadOnlyList<PayRunLine> earlier = basis.EarlierThisTaxYear;
+        IndiaIncomeTaxRates rates = basis.Rates.IncomeTax;
         if (rates.NewRegime.Slabs.Count == 0 || rates.OldRegime.Slabs.Count == 0)
             throw new IndiaPayrollNotSupportedException("The payroll tables have no income tax figures.");
 
@@ -96,24 +134,35 @@ public static class IndiaSalaryTds
         IndiaEarlierEmployers others = details?.EarlierEmployers ?? new IndiaEarlierEmployers();
         List<IndiaEarlierMonth> before = details?.PaidBeforeArgo.Where(m => m.Month.Date >= yearStart && m.Month.Date <= yearEnd).ToList() ?? [];
 
-        decimal regularThisMonth = thisMonth == null ? 0m : thisMonth.Gross - thisMonth.OneOff;
-        decimal monthly = employee.GrossPerPeriod() > 0m ? employee.GrossPerPeriod() : regularThisMonth;
+        Pay current = thisMonth?.Pay ?? Pay.None;
+        Pay paid = earlier.Aggregate(Pay.None, (sum, line) => sum + Pay.Of(line))
+                   + before.Aggregate(Pay.None, (sum, m) => sum + new Pay(m.Gross, 0m, m.HouseRentAllowance, m.BasicPay));
+        Pay coming = Pay.None;
+        decimal comingGross = 0m;
         decimal aheadPf = 0m;
         decimal aheadPt = 0m;
         foreach (DateTime date in ahead)
         {
-            IndiaPayInput month = monthAhead(date);
-            var statutory = IndiaSocialSecurity.Calculate(month, monthly).Concat(IndiaStateLevies.Calculate(month, monthly)).ToList();
+            PayRunLine line = IndiaPayrollService.NewLine(employee);
+            // Someone paid without a salary, such as by the hour, is expected to earn in the months to come what they earn this month.
+            if (line.BasePay == 0m && india.Salaries.Count == 0)
+                line.BasePay = current.Regular;
+
+            IndiaPayInput month = basis with { Line = line, PayDate = date, PeriodStart = FirstOf(date), PeriodEnd = LastOf(date) };
+            IndiaWageBreakdown wages = IndiaWages.For(month);
+            var statutory = IndiaSocialSecurity.Calculate(month, wages).Concat(IndiaStateLevies.Calculate(month, wages.Gross)).ToList();
+            coming += Pay.Of(wages.Earnings);
+            comingGross += wages.Gross;
             aheadPf += EmployeeAmount(statutory, IsProvidentFund);
             aheadPt += EmployeeAmount(statutory, IsProfessionalTax);
         }
 
+        Pay regularYear = paid + (current with { OneOff = 0m }) + coming;
         var year = new IndiaSalaryYear
         {
-            Salary = earlier.Sum(l => l.GrossPay) + before.Sum(m => m.Gross) + others.Salary + regularThisMonth + monthly * ahead.Count,
-            // A pay run line holds one gross amount with no split into its parts, so no house rent allowance is known to exempt.
-            HouseRentAllowance = 0m,
-            BasicPay = 0m,
+            Salary = regularYear.Taxable + others.Salary,
+            HouseRentAllowance = regularYear.HouseRentAllowance,
+            BasicPay = regularYear.BasicPay,
             MonthsEmployed = MonthsEmployed(employee, yearStart, yearEnd),
             ProvidentFund = EarlierAmount(earlier, IsProvidentFund) + before.Sum(m => m.ProvidentFund) + others.ProvidentFund
                             + (thisMonth?.ProvidentFund ?? 0m) + aheadPf,
@@ -126,26 +175,24 @@ public static class IndiaSalaryTds
         int age = IndiaIncomeTax.AgeAtEndOf(yearEnd, india.DateOfBirth);
         bool proofsNeeded = ProofsNeeded(payDate, yearStart, rates);
         IndiaTaxWorking regular = IndiaSalaryTaxYear.Work(year, regime, age, employee.Address.City, details?.Declarations, proofsNeeded, rates);
-        decimal oneOff = thisMonth?.OneOff ?? 0m;
-        IndiaTaxWorking working = oneOff == 0m
+        IndiaTaxWorking working = current.OneOff == 0m
             ? regular
-            : IndiaSalaryTaxYear.Work(year with { Salary = year.Salary + oneOff }, regime, age, employee.Address.City, details?.Declarations, proofsNeeded, rates);
+            : IndiaSalaryTaxYear.Work(year with { Salary = year.Salary + current.OneOff }, regime, age, employee.Address.City, details?.Declarations, proofsNeeded, rates);
 
         // A bonus is taxed in full in the month it is paid, so the months after it don't take more for it.
         decimal share = ahead.Count == 0 ? regular.TaxForYear - takenBefore : Rupees((regular.TaxForYear - takenBefore) / (ahead.Count + 1));
         decimal thisMonthTds = thisMonth == null ? 0m : Math.Max(0m, share + working.TaxForYear - regular.TaxForYear);
 
         bool noPan = !IndianIds.IsPan(india.Pan) && working.TaxForYear > 0m;
-        decimal noPanMinimum = Rupees(monthly * rates.NoPanRate);
         if (noPan && thisMonth != null)
-            thisMonthTds = Math.Max(thisMonthTds, Rupees(thisMonth.Gross * rates.NoPanRate));
+            thisMonthTds = Math.Max(thisMonthTds, Rupees(current.Taxable * rates.NoPanRate));
 
         working.TaxYear = label;
         working.TakenBefore = takenBefore;
         working.ThisMonth = thisMonthTds;
         working.MonthsAfter = ahead.Count;
         decimal eachAfter = ahead.Count == 0 ? 0m : Math.Max(0m, Rupees((working.TaxForYear - takenBefore - thisMonthTds) / ahead.Count));
-        working.EachMonthAfter = noPan && ahead.Count > 0 ? Math.Max(eachAfter, noPanMinimum) : eachAfter;
+        working.EachMonthAfter = noPan && ahead.Count > 0 ? Math.Max(eachAfter, Rupees(comingGross / ahead.Count * rates.NoPanRate)) : eachAfter;
         working.NoPan = noPan;
         if (noPan)
             working.Unchecked = [.. working.Unchecked.Union(IndiaSalaryTaxYear.Unchecked(rates, [IndiaIncomeTaxFigures.NoPan]))];
