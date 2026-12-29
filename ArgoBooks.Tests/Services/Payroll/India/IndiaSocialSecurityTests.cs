@@ -91,6 +91,23 @@ public class IndiaSocialSecurityTests : IDisposable
     }
 
     [Fact]
+    public void VikasMoresPayslipShowsEachComponentAndHisAttendance()
+    {
+        CompanyData data = IndiaSampleStaff.Company();
+        PayRun run = December(data);
+
+        IndiaPayslip slip = IndiaPayslips.For(data, run, run.Lines.Single(l => l.EmployeeId == "EMP-005"));
+
+        Assert.Equal(
+            new IndiaPayslipLine[] { new("Basic", 10_645m, 10_645m, 11_000m), new("House rent allowance", 4_258m, 4_258m, 4_400m), new("Special allowance", 6_387m, 6_387m, 6_600m) },
+            slip.Earnings);
+        Assert.Equal(31, slip.DaysInMonth);
+        Assert.Equal(30m, slip.DaysPaid);
+        Assert.Equal(1m, slip.DaysWithoutPay);
+        Assert.Equal("101234567805", slip.Uan);
+    }
+
+    [Fact]
     public void AmitShindesOvertimeIsTwiceHisCodeWagesHourlyRate()
     {
         IndiaPayLine amit = December(IndiaSampleStaff.Company()).Lines.Single(l => l.EmployeeId == "EMP-004").India!;
