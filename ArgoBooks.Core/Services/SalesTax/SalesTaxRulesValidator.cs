@@ -359,6 +359,17 @@ public static partial class SalesTaxRulesValidator
             {
                 problems.Add($"{owner} has a fixed sum outside 0 to 100 percent, or one on something that is not a payment.");
             }
+
+            if (rule.LateFee?.Any(b => b.PerDay <= 0 || b.Max <= 0 || b.MaxPercentOfTurnover is <= 0 or > 100 || b.TurnoverUpTo <= 0) == true
+                || rule.LateFee?.Count == 0 || rule.LateFee?.Last() is { Nil: true } or { TurnoverUpTo: not null })
+            {
+                problems.Add($"{owner} has a late fee band with an amount not above 0 or a cap outside 0 to 100 percent, or no last band for every turnover.");
+            }
+
+            if (rule.InterestPercent is <= 0 or > 100)
+            {
+                problems.Add($"{owner} has interest outside 0 to 100 percent.");
+            }
         }
     }
 

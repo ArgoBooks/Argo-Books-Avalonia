@@ -1,3 +1,5 @@
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Modals;
 using ArgoBooks.ViewModels;
 using ArgoBooks.Views;
@@ -80,29 +82,25 @@ internal sealed class GstReturnsGroup : IScreenGroup
 
         screens.Add("S19-purchase-matching", "Purchase matching, the partly matched document", context =>
         {
-            context.Sample.GstReturnsTab = 1;
-            ShowReturnsPage(context);
+            ShowReturnsPage(context).SelectedTab = 1;
         });
 
         screens.Add("S19-purchase-matching-matched", "Purchase matching, the matched documents", context =>
         {
-            context.Sample.GstReturnsTab = 1;
             context.Sample.MatchTab = 0;
-            ShowReturnsPage(context);
+            ShowReturnsPage(context).SelectedTab = 1;
         });
 
         screens.Add("S19-purchase-matching-missing-books", "Purchase matching, documents missing in the books", context =>
         {
-            context.Sample.GstReturnsTab = 1;
             context.Sample.MatchTab = 2;
-            ShowReturnsPage(context);
+            ShowReturnsPage(context).SelectedTab = 1;
         });
 
         screens.Add("S19-purchase-matching-missing-gstr2b", "Purchase matching, a purchase missing in GSTR-2B", context =>
         {
-            context.Sample.GstReturnsTab = 1;
             context.Sample.MatchTab = 3;
-            ShowReturnsPage(context);
+            ShowReturnsPage(context).SelectedTab = 1;
         });
 
         screens.Add("S20-gstr3b", "GSTR-3B, tables 3.1 to 4", context =>
@@ -146,13 +144,13 @@ internal sealed class GstReturnsGroup : IScreenGroup
         screens.Add("S21-composition-page", "GST Returns page for a composition dealer", context =>
         {
             UseCompositionShop(context);
-            ShowReturnsPage(context);
+            ShowReturnsPage(context, SampleGstReturns.CompositionShop());
         });
 
         screens.Add("S21-cmp08", "CMP-08, the quarterly payment", context =>
         {
             UseCompositionShop(context);
-            ShowReturnsPage(context);
+            ShowReturnsPage(context, SampleGstReturns.CompositionShop());
             context.AddModals(new CompositionReturnModal { DataContext = context.Sample });
             context.Sample.IsCompositionOpen = true;
         });
@@ -160,7 +158,7 @@ internal sealed class GstReturnsGroup : IScreenGroup
         screens.Add("S21-gstr4", "GSTR-4, the annual return", context =>
         {
             UseCompositionShop(context);
-            ShowReturnsPage(context);
+            ShowReturnsPage(context, SampleGstReturns.CompositionShop());
             context.AddModals(new CompositionReturnModal { DataContext = context.Sample });
             context.Sample.CompositionTab = 1;
             context.Sample.IsCompositionOpen = true;
@@ -169,7 +167,7 @@ internal sealed class GstReturnsGroup : IScreenGroup
         screens.Add("S21-gstr4-end", "GSTR-4, the quarters, sales by rate and TDS", async context =>
         {
             UseCompositionShop(context);
-            ShowReturnsPage(context);
+            ShowReturnsPage(context, SampleGstReturns.CompositionShop());
             var modal = context.AddModals(new CompositionReturnModal { DataContext = context.Sample });
             context.Sample.CompositionTab = 1;
             context.Sample.IsCompositionOpen = true;
@@ -202,13 +200,29 @@ internal sealed class GstReturnsGroup : IScreenGroup
         screens.Add("S24-nil-sms", "A nil GSTR-3B filed by SMS", context =>
         {
             ShowReturnsPage(context);
-            context.AddModals(new NilReturnSmsModal { DataContext = context.Sample });
-            context.Sample.IsNilSmsOpen = true;
+            var (data, entry) = SampleGstReturns.NilMay();
+            var window = new NilReturnSmsModalViewModel(() => data, SalesTaxRulesService.Shared);
+            context.AddModals(new NilReturnSmsModal { DataContext = window });
+            window.Open(entry);
+            window.FiledOn = new DateTimeOffset(2026, 6, 12, 0, 0, 0, TimeSpan.Zero);
         });
     }
 
-    private static void ShowReturnsPage(ScreenContext context) =>
-        context.ShowPage(new GstReturnsPage { DataContext = context.Sample }, "SalesTax");
+    /// <summary>Shows the GST Returns page on the shop's books, or another shop's, with the design's matching tab beside it.</summary>
+    private static GstReturnsPageViewModel ShowReturnsPage(ScreenContext context, CompanyData? data = null)
+    {
+        // The return windows belong to other parts of the build, so their buttons show here as the design draws them.
+        foreach (var name in new[] { "see:gstr-1", "see:gstr-3b", "see:gstr-9", "see:cmp-08", "see:gstr-4", "changes:gstr-1", "match", "import" })
+        {
+            if (!GstReturnsPageViewModel.CanOpen(name))
+                GstReturnsPageViewModel.RegisterOpener(name, _ => { });
+        }
+
+        var page = SampleGstReturns.Page(data ?? SampleGstReturns.PuneShop());
+        page.Matching = context.Sample;
+        context.ShowPage(new GstReturnsPage { DataContext = page }, "SalesTax");
+        return page;
+    }
 
     private static Gstr1Modal OpenGstr1(ScreenContext context)
     {

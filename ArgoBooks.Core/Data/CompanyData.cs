@@ -68,6 +68,11 @@ public class CompanyData
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<UsFiledForm>? UsFiledForms { get; set; }
 
+    /// <summary>The Indian GST returns the business has marked as filed. Null until the first one is.</summary>
+    [JsonPropertyName("gstFiledReturns")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Models.SalesTax.GstFiledReturn>? GstFiledReturns { get; set; }
+
     /// <summary>
     /// All categories (revenue, expense, rental).
     /// </summary>

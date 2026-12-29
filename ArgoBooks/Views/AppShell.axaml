@@ -345,6 +345,8 @@
         <modals:ContractorSlipsModal DataContext="{Binding ContractorSlipsModalViewModel}" />
         <modals:TaxSummaryModal DataContext="{Binding TaxSummaryModalViewModel}" />
         <modals:DueDatesModal DataContext="{Binding DueDatesModalViewModel}" />
+        <modals:GstFileModal DataContext="{Binding GstFileModalViewModel}" />
+        <modals:NilReturnSmsModal DataContext="{Binding NilReturnSmsModalViewModel}" />
 
         <!-- The invoice modal opens this one, so it is declared after it and draws on top. -->
         <modals:EditCompanyModal DataContext="{Binding EditCompanyModalViewModel}" />

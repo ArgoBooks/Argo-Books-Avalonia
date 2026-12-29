@@ -318,7 +318,10 @@ public partial class App
             _analyticsPageViewModel?.ReloadCharts();
             var onScreen = NavigationService?.CurrentPageName;
             if (onScreen == PageNames.SalesTax)
+            {
                 _salesTaxPageViewModel?.Reload();
+                _gstReturnsPageViewModel?.Reload();
+            }
             else if (onScreen == PageNames.BankMatching)
                 _bankMatchingPageViewModel?.Reload();
         }
