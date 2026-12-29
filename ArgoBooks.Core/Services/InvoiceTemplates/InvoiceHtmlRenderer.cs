@@ -144,6 +144,7 @@ public partial class InvoiceHtmlRenderer(
     /// <param name="editable">True when rendering for the in-app editor, which keeps the tax, shipping and discount rows and the on-paper input fields.</param>
     /// <param name="labels">The wording to print around the figures. Defaults to the invoice wording.</param>
     /// <param name="taxLines">The lines the tax is worked out from, when the editor prints rows a save leaves out. Defaults to every line.</param>
+    /// <param name="india">The Indian document's particulars. Defaults to those an Indian company's invoice has.</param>
     /// <returns>The rendered HTML string.</returns>
     public string RenderInvoice(
         Invoice invoice,
@@ -161,6 +162,9 @@ public partial class InvoiceHtmlRenderer(
 
         var html = InvoiceHtmlTemplates.GetTemplate(template.BaseTemplate);
         var wording = WordingFor(invoice, companyData, taxLines, customer);
+        // A quote asks for no payment and is no GST document, so only an invoice prints the Indian blocks.
+        if (labels?.HidePaymentDetails != true)
+            india ??= Services.India.IndiaInvoices.Details(invoice, companyData, _rules, _rate);
 
         if (india == null)
         {

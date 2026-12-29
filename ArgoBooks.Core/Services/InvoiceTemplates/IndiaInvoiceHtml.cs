@@ -7,7 +7,6 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
-using QRCoder;
 
 namespace ArgoBooks.Core.Services.InvoiceTemplates;
 
@@ -76,18 +75,14 @@ public static class IndiaInvoiceHtml
     }
 
     /// <summary>The plain UPI payment link a QR code holds, which any UPI app can pay.</summary>
+    // UPI apps read the ID with its @ as written, the way every UPI QR prints it.
     public static string UpiLink(string upiId, string payee, decimal amount, string note) =>
-        "upi://pay?pa=" + Uri.EscapeDataString(upiId) + "&pn=" + Uri.EscapeDataString(payee)
+        "upi://pay?pa=" + Uri.EscapeDataString(upiId.Trim()).Replace("%40", "@") + "&pn=" + Uri.EscapeDataString(payee)
         + "&am=" + amount.ToString("0.00", CultureInfo.InvariantCulture) + "&cu=INR&tn=" + Uri.EscapeDataString(note);
 
     /// <summary>A QR code as a PNG data address an img tag can show.</summary>
-    public static string QrDataUri(string payload)
-    {
-        using var generator = new QRCodeGenerator();
-        using var data = generator.CreateQrCode(payload, QRCodeGenerator.ECCLevel.M);
-        var png = new PngByteQRCode(data).GetGraphic(8);
-        return "data:image/png;base64," + Convert.ToBase64String(png);
-    }
+    public static string QrDataUri(string payload) =>
+        "data:image/png;base64," + Convert.ToBase64String(QrCodes.Png(payload, pixelsPerModule: 8));
 
     /// <summary>The amount in words, in the Indian system for rupees and in millions for any other currency.</summary>
     public static string InWords(decimal amount, string currency)
@@ -131,6 +126,9 @@ public static class IndiaInvoiceHtml
     /// <summary>One tax column of the document: CGST, SGST or UTGST at half the rate, or IGST at the whole rate.</summary>
     private sealed record TaxColumn(string Name, decimal Share);
 
+    /// <summary>One line's figures: its amount before GST, and the GST on it in each column.</summary>
+    private sealed record Row(LineItem Item, IndiaLineDetails Details, decimal Taxable, decimal[] Tax);
+
     /// <summary>One document's figures and the HTML of its blocks.</summary>
     private sealed class Page
     {
@@ -148,7 +146,11 @@ public static class IndiaInvoiceHtml
         private readonly string _primary;
         private readonly string _heading;
         private readonly IReadOnlyList<TaxColumn> _columns;
-        private readonly List<(LineItem Item, IndiaLineDetails Details, decimal[] Tax)> _rows;
+        private readonly List<Row> _rows;
+        // The Professional template prints a coloured banner; the others print the header on the paper in their own colours.
+        private readonly bool _banner;
+        // The Ribbon template pads its own content beside the ribbon, so its blocks add no side padding of their own.
+        private readonly string _pad;
 
         public Page(Invoice invoice, InvoiceTemplate template, Customer? party, CompanyInfo company, IndiaInvoiceDetails india,
             bool editable, string? copyLabel, string logoSrc)
@@ -166,18 +168,25 @@ public static class IndiaInvoiceHtml
             _line = E(template.SecondaryColor);
             _primary = E(template.PrimaryColor);
             _heading = E(string.IsNullOrEmpty(template.HeaderColor) ? template.PrimaryColor : template.HeaderColor);
+            _banner = template.BaseTemplate == InvoiceTemplateType.Professional;
+            _pad = template.BaseTemplate == InvoiceTemplateType.Ribbon ? "0" : "30px";
 
             _columns = !ChargesGst ? []
                 : india.PlaceOfSupply.Code == india.State.Code
                     ? [new TaxColumn("CGST", 0.5m), new TaxColumn(UtgstCodes.Contains(india.State.Code) ? "UTGST" : "SGST", 0.5m)]
                     : [new TaxColumn("IGST", 1m)];
+            // Prices that include the tax are split so the taxable value and the GST add back up to what was charged.
+            var inclusive = invoice.PricesIncludeTax && ChargesGst && !india.ReverseCharge;
             _rows = invoice.LineItems.Select((item, i) =>
             {
                 var details = i < india.Lines.Count ? india.Lines[i] : new IndiaLineDetails("", null, 0);
-                var tax = _columns.Select(c => Math.Round(item.Subtotal * details.GstRate * c.Share / 100, 2, MidpointRounding.AwayFromZero)).ToArray();
-                return (item, details, tax);
+                var taxable = Services.India.IndiaInvoices.Taxable(item, details.GstRate, inclusive);
+                return new Row(item, details, taxable, _columns.Select(c => TaxOn(taxable, details.GstRate, c)).ToArray());
             }).ToList();
         }
+
+        private static decimal TaxOn(decimal taxable, decimal rate, TaxColumn column) =>
+            Math.Round(taxable * rate * column.Share / 100, 2, MidpointRounding.AwayFromZero);
 
         private bool IsExport => _india.PlaceOfSupply.Code == GstStates.OtherCountryCode;
 
@@ -189,17 +198,18 @@ public static class IndiaInvoiceHtml
         private bool AsksForMoney =>
             _india.Kind is IndiaDocumentKind.TaxInvoice or IndiaDocumentKind.BillOfSupply or IndiaDocumentKind.Invoice or IndiaDocumentKind.DebitNote;
 
-        private decimal Taxable => _rows.Sum(r => r.Item.Subtotal);
+        private decimal Taxable => _rows.Sum(r => r.Taxable);
 
-        private decimal Tax => _rows.Sum(r => r.Tax.Sum());
+        private decimal Tax => TaxRows().Sum(r => r.Amount);
 
         // Under reverse charge the recipient pays the GST to the government, so it stays out of what is billed.
         private decimal Billed => _india.ReverseCharge || _india.Kind == IndiaDocumentKind.PaymentVoucher ? Taxable : Taxable + Tax;
 
+        // A saved total within a rupee of the figures is what the customer owes, so its rounding is the one printed.
         private decimal RoundOff =>
-            _template.RoundToWholeRupees && MoneyFormat.IsRupees(_currency)
-                ? Math.Round(Billed, 0, MidpointRounding.AwayFromZero) - Billed
-                : 0m;
+            _invoice.Total > 0 && Math.Abs(_invoice.Total - Billed) < 1m ? _invoice.Total - Billed
+            : _template.RoundToWholeRupees && MoneyFormat.IsRupees(_currency) ? Math.Round(Billed, 0, MidpointRounding.AwayFromZero) - Billed
+            : 0m;
 
         private decimal Total => Billed + RoundOff;
 
@@ -220,8 +230,14 @@ public static class IndiaInvoiceHtml
 
         public string Header()
         {
+            var light = _banner ? "#ffffff" : _text;
+            var soft = _banner ? "rgba(255,255,255,0.88)" : _text;
+            var title = _banner ? "#ffffff" : _heading;
+            var box = _banner
+                ? $"background-color: {_primary}; padding: 20px {_pad}; border-radius: 8px 8px 0 0;"
+                : $"padding: 24px {_pad} 16px {_pad}; border-bottom: 2px solid {_primary};";
             var s = new StringBuilder();
-            s.Append($"<tr><td style=\"background-color: {_primary}; padding: 20px 30px; border-radius: 8px 8px 0 0;\">");
+            s.Append($"<tr><td style=\"{box}\">");
             s.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\"><tr><td style=\"vertical-align: top;\">");
             s.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\"><tr>");
             if (!string.IsNullOrEmpty(_logoSrc))
@@ -231,28 +247,28 @@ public static class IndiaInvoiceHtml
                 s.Append("</td>");
             }
             s.Append("<td style=\"vertical-align: top;\">");
-            s.Append($"<div data-logo-slot=\"1\" style=\"font-size: 21px; font-weight: bold; color: #ffffff; line-height: 1.2;\">{E(_company.Name)}</div>");
+            s.Append($"<div data-logo-slot=\"1\" style=\"font-size: 21px; font-weight: bold; color: {(_banner ? "#ffffff" : _heading)}; line-height: 1.2;\">{E(_company.Name)}</div>");
             var place = string.Join(" ", new[] { _company.City, _company.PostalCode }.Where(p => !string.IsNullOrWhiteSpace(p)));
             var lines = (_company.Address ?? "").Replace("\r", "").Split('\n', StringSplitOptions.RemoveEmptyEntries)
                 .Append(place.Length > 0 ? $"{place}, {_india.State.Name}" : _india.State.Name)
                 .Select(E);
-            s.Append($"<div style=\"margin-top: 5px; font-size: 12px; line-height: 1.5; color: rgba(255,255,255,0.88);\">{string.Join("<br>", lines)}</div>");
+            s.Append($"<div style=\"margin-top: 5px; font-size: 12px; line-height: 1.5; color: {soft};\">{string.Join("<br>", lines)}</div>");
             var gstin = _india.Gstin == null ? "" : $"<span style=\"font-weight: 600;\">GSTIN</span> {E(_india.Gstin)} &nbsp;&middot;&nbsp; ";
-            s.Append($"<div style=\"margin-top: 3px; font-size: 12px; color: #ffffff;\">{gstin}State {E(_india.State.Label)}</div>");
+            s.Append($"<div style=\"margin-top: 3px; font-size: 12px; color: {light};\">{gstin}State {E(_india.State.Label)}</div>");
             if (_india.Kind == IndiaDocumentKind.BillOfSupply && _india.IsComposition)
-                s.Append("<div style=\"margin-top: 5px; font-size: 11.5px; font-style: italic; color: rgba(255,255,255,0.88);\">Composition taxable person, not eligible to collect tax on supplies</div>");
+                s.Append($"<div style=\"margin-top: 5px; font-size: 11.5px; font-style: italic; color: {soft};\">Composition taxable person, not eligible to collect tax on supplies</div>");
             s.Append("</td></tr></table></td>");
             s.Append("<td align=\"right\" style=\"vertical-align: top; padding-left: 16px;\">");
-            var title = Title(_india.Kind);
+            var heading = Title(_india.Kind);
             // A long title such as PAYMENT VOUCHER is set smaller so the company name beside it stays on one line.
-            s.Append($"<div style=\"font-size: {(title.Length > 14 ? 20 : 24)}px; font-weight: bold; color: #ffffff; letter-spacing: 1px; white-space: nowrap;\">{E(title)}</div>");
+            s.Append($"<div style=\"font-size: {(heading.Length > 14 ? 20 : 24)}px; font-weight: bold; color: {title}; letter-spacing: 1px; white-space: nowrap;\">{E(heading)}</div>");
             if (_copyLabel != null)
-                s.Append($"<div style=\"margin-top: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: 1.2px; color: rgba(255,255,255,0.88); white-space: nowrap;\">{E(_copyLabel)}</div>");
+                s.Append($"<div style=\"margin-top: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: 1.2px; color: {soft}; white-space: nowrap;\">{E(_copyLabel)}</div>");
             s.Append("</td></tr></table></td></tr>");
 
             if (IsExport && _india.LutNumber != null)
             {
-                s.Append($"<tr><td style=\"padding: 10px 30px; background-color: #eff6ff; border-bottom: 1px solid {_line}; font-size: 12.5px; color: {_heading};\">");
+                s.Append($"<tr><td style=\"padding: 10px {_pad}; background-color: #eff6ff; border-bottom: 1px solid {_line}; font-size: 12.5px; color: {_heading};\">");
                 s.Append($"Supply meant for export under LUT without payment of IGST &nbsp;&middot;&nbsp; <span style=\"font-weight: 600;\">LUT</span> {E(_india.LutNumber)}</td></tr>");
             }
             return s.ToString();
@@ -261,7 +277,7 @@ public static class IndiaInvoiceHtml
         public string Info()
         {
             var s = new StringBuilder();
-            s.Append("<tr><td style=\"padding: 20px 30px 14px 30px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\"><tr>");
+            s.Append($"<tr><td style=\"padding: 20px {_pad} 14px {_pad};\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\"><tr>");
             s.Append("<td style=\"vertical-align: top; width: 52%; padding-right: 24px;\">");
             s.Append(Label(_india.Kind switch
             {
@@ -279,6 +295,12 @@ public static class IndiaInvoiceHtml
                 s.Append($"<p style=\"margin: 5px 0 0 0; font-size: 13px; color: {_text};\"><span style=\"font-weight: 600;\">PAN</span> {E(_india.PartyPan)}</p>");
             if (_india.PartyGstin == null && _india.PartyState != null)
                 s.Append($"<p style=\"margin: 3px 0 0 0; font-size: 13px; color: {_text};\"><span style=\"font-weight: 600;\">State</span> {E(_india.PartyState.Label)}</p>");
+            if (_india.ShipTo is { } shipTo && AddressLines(shipTo, GstStates.ForRegion(shipTo.State)?.Name) is { Count: > 0 } shipLines)
+            {
+                s.Append("<div style=\"height: 12px;\"></div>");
+                s.Append(Label("Ship To"));
+                s.Append($"<p style=\"margin: 0; font-size: 13px; line-height: 1.5; color: {_text};\">{string.Join("<br>", shipLines.Select(E))}</p>");
+            }
             s.Append("</td><td style=\"vertical-align: top;\">");
             s.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin-left: auto;\">");
             foreach (var (label, value) in InfoRows())
@@ -290,15 +312,15 @@ public static class IndiaInvoiceHtml
             return s.ToString();
         }
 
-        private List<string> PartyAddress()
+        private List<string> PartyAddress() =>
+            _party?.Address is { } address ? AddressLines(address, _india.PartyState?.Name) : [];
+
+        private static List<string> AddressLines(Address address, string? stateName)
         {
-            var address = _party?.Address;
-            if (address == null)
-                return [];
             var lines = address.Street.Replace("\r", "").Split('\n', StringSplitOptions.RemoveEmptyEntries).ToList();
             var place = string.Join(" ", new[] { address.City, address.ZipCode }.Where(p => !string.IsNullOrWhiteSpace(p)));
-            var region = _india.PartyState?.Name ?? address.State;
-            var foreign = !string.IsNullOrWhiteSpace(address.Country) && address.Country != "India";
+            var region = stateName ?? address.State;
+            var foreign = Services.India.IndiaInvoices.IsAbroad(address);
             var last = string.Join(", ", new[] { place, region, foreign ? address.Country : null }.Where(p => !string.IsNullOrWhiteSpace(p)));
             if (last.Length > 0)
                 lines.Add(last);
@@ -344,6 +366,8 @@ public static class IndiaInvoiceHtml
                 yield return ("Reverse charge", _india.ReverseCharge ? "Yes" : "No");
             if (IsExport && _india.PortCode != null)
                 yield return ("Port code", E(_india.PortCode));
+            if (IsExport && _india.ShippingBillNumber != null)
+                yield return ("Shipping bill", E(_india.ShippingBillNumber + (_india.ShippingBillDate is { } billed ? $" · {Date(billed)}" : "")));
             if (_india.EwayBillNumber != null)
                 yield return ("E-way bill", E(_india.EwayBillNumber));
             if (_india.VehicleNumber != null)
@@ -361,7 +385,7 @@ public static class IndiaInvoiceHtml
         public string Lines()
         {
             var s = new StringBuilder();
-            s.Append("<tr><td style=\"padding: 0 30px;\">");
+            s.Append($"<tr><td style=\"padding: 0 {_pad};\">");
             s.Append($"<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\" style=\"border-collapse: collapse;\"><tr style=\"background-color: {_line};\">");
             var noteEditor = _editable && IsNote;
             var taxed = ChargesGst;
@@ -395,11 +419,11 @@ public static class IndiaInvoiceHtml
 
             foreach (var (row, i) in _rows.Select((r, i) => (r, i)))
             {
-                var (item, details, tax) = row;
+                var (item, details, taxable, tax) = row;
                 s.Append("<tr>");
                 s.Append(Cell((i + 1).ToString(CultureInfo.InvariantCulture), "left", $" color: {Muted};"));
                 s.Append(Cell(Field("description", item.Description, i), "left"));
-                s.Append(Cell(E(details.Hsn), "left"));
+                s.Append(Cell(Hsn(details.Hsn, i), "left"));
                 if (_india.Kind == IndiaDocumentKind.PaymentVoucher)
                 {
                     s.Append(Cell(Num(item.Subtotal), "right"));
@@ -415,17 +439,17 @@ public static class IndiaInvoiceHtml
                 {
                     var dash = "&ndash;";
                     s.Append(Cell(details.AmountOnly ? dash : Field("quantity", Quantity(item.Quantity), i), "right"));
-                    s.Append(Cell(details.AmountOnly ? "" : E(details.GstUnit ?? ""), "left"));
+                    s.Append(Cell(details.AmountOnly ? "" : _editable ? Field("gstUnit", details.GstUnit ?? "", i) : E(details.GstUnit ?? ""), "left"));
                     s.Append(Cell(details.AmountOnly ? dash : Field("rate", Num(item.UnitPrice), i), "right"));
-                    var taxable = _editable
-                        ? $"<span data-out=\"lineAmount\" data-line-index=\"{i}\" data-line-discount=\"0\">{Num(item.Subtotal)}</span>"
-                        : Num(item.Subtotal);
-                    s.Append(Cell(taxable, "right"));
+                    var amount = _editable
+                        ? $"<span data-out=\"lineAmount\" data-line-index=\"{i}\" data-line-discount=\"{Raw(item.Discount)}\" data-gst-rate=\"{Raw(details.GstRate)}\">{Num(taxable)}</span>"
+                        : Num(taxable);
+                    s.Append(Cell(amount, "right"));
                     if (taxed)
                     {
                         s.Append(Cell(Percent(details.GstRate), "right"));
                         if (!_editable)
-                            s.Append(Cell(Num(item.Subtotal + (_india.ReverseCharge ? 0 : tax.Sum())), "right", " font-weight: 600;"));
+                            s.Append(Cell(Num(taxable + (_india.ReverseCharge ? 0 : tax.Sum())), "right", " font-weight: 600;"));
                     }
                 }
                 s.Append("</tr>");
@@ -434,13 +458,24 @@ public static class IndiaInvoiceHtml
             return s.ToString();
         }
 
+        // A business's invoice needs an HSN code on every line, so on the editor's paper an empty one is outlined in red.
+        private string Hsn(string hsn, int index)
+        {
+            if (!_editable)
+                return E(hsn);
+            var missing = string.IsNullOrWhiteSpace(hsn) && _india.PartyGstin != null && _india.Kind != IndiaDocumentKind.PaymentVoucher;
+            return $"<span data-field=\"hsn\" data-line-index=\"{index}\"{(missing ? " data-missing=\"1\" style=\"outline: 2px solid #DC2626; min-width: 34px;\"" : "")}>{E(hsn)}</span>";
+        }
+
+        private static string Raw(decimal value) => value.ToString("0.####", CultureInfo.InvariantCulture);
+
         private static string Quantity(decimal value) =>
             value.ToString(value == decimal.Truncate(value) ? "0" : "0.00#", CultureInfo.InvariantCulture);
 
         public string Totals()
         {
             var s = new StringBuilder();
-            s.Append("<tr><td style=\"padding: 14px 30px 4px 30px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\"><tr>");
+            s.Append($"<tr><td style=\"padding: 14px {_pad} 4px {_pad};\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\"><tr>");
 
             // The words sit beside the totals rather than under them, so a three-line invoice still fits on one page.
             s.Append("<td style=\"vertical-align: bottom; padding-right: 28px;\">");
@@ -463,15 +498,16 @@ public static class IndiaInvoiceHtml
             else
             {
                 if (ChargesGst || _india.ReverseCharge)
-                    Row(s, "Taxable value", Num(Taxable));
+                    Row(s, "Taxable value", Num(Taxable), "taxable");
                 if (ChargesGst && !_india.ReverseCharge)
                 {
-                    foreach (var (label, amount) in TaxRows())
-                        Row(s, label, Num(amount));
+                    foreach (var (label, amount, key) in TaxRows())
+                        Row(s, label, Num(amount), key);
                 }
-                if (RoundOff != 0)
-                    Row(s, "Round off", (RoundOff > 0 ? "+" : "") + Num(RoundOff));
-                TotalRow(s, IsExport ? $"Total ({_currency})" : "Total", Money(Total));
+                // The editor keeps the round-off row, hidden while it is nothing, so typing can show it without printing the paper again.
+                if (RoundOff != 0 || (_editable && LiveTotals))
+                    Row(s, "Round off", (RoundOff > 0 ? "+" : "") + Num(RoundOff), "roundOff", hidden: RoundOff == 0);
+                TotalRow(s, IsExport ? $"Total ({_currency})" : "Total", Money(Total), "total");
                 if (_invoice.AmountPaid > 0 && AsksForMoney)
                 {
                     Row(s, "Amount paid", "-" + Num(_invoice.AmountPaid));
@@ -489,19 +525,76 @@ public static class IndiaInvoiceHtml
                     s.Append(HsnSummary());
                 s.Append(PaymentAndSignature());
             }
+            else if (LiveTotals)
+            {
+                s.Append(LiveTotalsScript());
+            }
             return s.ToString();
         }
 
-        private void Row(StringBuilder s, string label, string amount) =>
-            s.Append($"<tr><td style=\"padding: 4px 0; font-size: 13px; color: {_text};\">{E(label)}</td><td style=\"padding: 4px 0; font-size: 13px; color: {_text}; text-align: right;\">{E(amount)}</td></tr>");
+        // Only a sale's paper works its totals out as the owner types; a note's editor and a voucher keep their own figures.
+        private bool LiveTotals => _india.Kind is IndiaDocumentKind.TaxInvoice or IndiaDocumentKind.BillOfSupply or IndiaDocumentKind.Invoice;
 
-        private void TotalRow(StringBuilder s, string label, string amount) =>
+        private void Row(StringBuilder s, string label, string amount, string? key = null, bool hidden = false) =>
+            s.Append($"<tr{(key != null ? $" data-india-row=\"{key}\"" : "")}{(hidden ? " style=\"display: none;\"" : "")}>"
+                     + $"<td style=\"padding: 4px 0; font-size: 13px; color: {_text};\">{E(label)}</td>"
+                     + $"<td style=\"padding: 4px 0; font-size: 13px; color: {_text}; text-align: right;\">{Out(key, amount)}</td></tr>");
+
+        private void TotalRow(StringBuilder s, string label, string amount, string? key = null) =>
             s.Append($"<tr><td style=\"padding: 9px 0 4px 0; border-top: 2px solid {_line}; font-size: 16px; font-weight: 700; color: {_text};\">{E(label)}</td>"
-                     + $"<td style=\"padding: 9px 0 4px 0; border-top: 2px solid {_line}; font-size: 17px; font-weight: 700; color: {_heading}; text-align: right;\">{E(amount)}</td></tr>");
+                     + $"<td style=\"padding: 9px 0 4px 0; border-top: 2px solid {_line}; font-size: 17px; font-weight: 700; color: {_heading}; text-align: right;\">{Out(key, amount)}</td></tr>");
 
-        private IEnumerable<(string Label, decimal Amount)> TaxRows() =>
+        private string Out(string? key, string amount) =>
+            _editable && key != null ? $"<span data-india-out=\"{key}\">{E(amount)}</span>" : E(amount);
+
+        /// <summary>Each tax row: CGST and SGST, or IGST, for each rate, each worked out once on the rate's whole taxable value.</summary>
+        private IEnumerable<(string Label, decimal Amount, string Key)> TaxRows() =>
             _columns.SelectMany((c, ci) => _rows.GroupBy(r => r.Details.GstRate).Where(g => g.Key != 0).OrderBy(g => g.Key)
-                .Select(g => ($"{c.Name} {Percent(g.Key * c.Share)}", g.Sum(r => r.Tax[ci]))));
+                .Select(g => ($"{c.Name} {Percent(g.Key * c.Share)}", TaxOn(g.Sum(r => r.Taxable), g.Key, c), $"tax-{ci}-{Raw(g.Key)}")));
+
+        // Works the taxable value, GST rows, round-off and total out again as quantities and rates are typed, the way the rows above were printed.
+        private string LiveTotalsScript()
+        {
+            var shares = string.Join(",", _columns.Select(c => Raw(c.Share)));
+            var round = _template.RoundToWholeRupees && MoneyFormat.IsRupees(_currency) ? "true" : "false";
+            var inclusive = _invoice.PricesIncludeTax && ChargesGst && !_india.ReverseCharge ? "true" : "false";
+            var locale = MoneyFormat.IsRupees(_currency) ? "en-IN" : "en-US";
+            var decimals = CurrencyInfo.GetByCode(_currency).DecimalPlaces.ToString(CultureInfo.InvariantCulture);
+            var symbol = System.Text.Json.JsonSerializer.Serialize(CurrencyInfo.GetSymbol(_currency));
+            return "<script>(function(){"
+                   + $"var cfg={{cols:[{shares}],round:{round},rc:{(_india.ReverseCharge ? "true" : "false")},incl:{inclusive},taxed:{(ChargesGst && !_india.ReverseCharge ? "true" : "false")},locale:'{locale}',dec:{decimals},sym:{symbol}}};"
+                   + """
+                     function num(el){return el?(parseFloat((el.textContent||'').replace(/[^0-9.\-]/g,''))||0):0;}
+                     function r2(a){return Math.round(a*100)/100;}
+                     function fmt(a){return a.toLocaleString(cfg.locale,{minimumFractionDigits:cfg.dec,maximumFractionDigits:cfg.dec});}
+                     function set(key,text){document.querySelectorAll('[data-india-out="'+key+'"]').forEach(function(o){o.textContent=text;});}
+                     function run(){
+                       var taxable=0,byRate={};
+                       document.querySelectorAll('[data-out="lineAmount"][data-gst-rate]').forEach(function(out){
+                         var i=out.dataset.lineIndex;
+                         var q=num(document.querySelector('[data-field="quantity"][data-line-index="'+i+'"]'));
+                         var p=num(document.querySelector('[data-field="rate"][data-line-index="'+i+'"]'));
+                         var rate=parseFloat(out.dataset.gstRate)||0;
+                         var gross=r2(Math.max(0,q*p-(parseFloat(out.dataset.lineDiscount)||0)));
+                         var net=cfg.incl&&rate>0?r2(gross*100/(100+rate)):gross;
+                         out.textContent=fmt(net);
+                         taxable+=net;byRate[rate]=(byRate[rate]||0)+net;
+                       });
+                       var tax=0;
+                       if(cfg.taxed){Object.keys(byRate).forEach(function(rate){cfg.cols.forEach(function(share,ci){var a=r2(byRate[rate]*parseFloat(rate)*share/100);tax+=a;set('tax-'+ci+'-'+rate,fmt(a));});});}
+                       var billed=r2(taxable+tax);
+                       var round=cfg.round?r2(Math.round(billed)-billed):0;
+                       set('taxable',fmt(r2(taxable)));
+                       var row=document.querySelector('[data-india-row="roundOff"]');
+                       if(row){row.style.display=round===0?'none':'';}
+                       set('roundOff',(round>0?'+':'')+fmt(round));
+                       set('total',(cfg.sym||'')+fmt(r2(billed+round)));
+                     }
+                     document.addEventListener('input',function(){setTimeout(run,0);});
+                     setTimeout(run,0);
+                     })();</script>
+                     """;
+        }
 
         private string ReverseChargeBox()
         {
@@ -516,11 +609,15 @@ public static class IndiaInvoiceHtml
         private string HsnSummary()
         {
             var groups = _rows.GroupBy(r => (r.Details.Hsn, r.Details.GstRate))
-                .Select(g => (g.Key.Hsn, g.Key.GstRate, Taxable: g.Sum(r => r.Item.Subtotal), Tax: _columns.Select((_, ci) => g.Sum(r => r.Tax[ci])).ToArray()))
+                .Select(g =>
+                {
+                    var taxable = g.Sum(r => r.Taxable);
+                    return (g.Key.Hsn, g.Key.GstRate, Taxable: taxable, Tax: _columns.Select(c => TaxOn(taxable, g.Key.GstRate, c)).ToArray());
+                })
                 .ToList();
             var taxed = ChargesGst;
             var s = new StringBuilder();
-            s.Append("<tr><td style=\"padding: 12px 30px 0 30px;\">");
+            s.Append($"<tr><td style=\"padding: 12px {_pad} 0 {_pad};\">");
             s.Append($"<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\" style=\"border-collapse: collapse; border: 1px solid {_line};\">");
             string H(string text, string align) =>
                 $"<td style=\"padding: 7px 8px; font-size: 10.5px; font-weight: 600; color: {_text}; text-transform: uppercase; letter-spacing: 0.3px; text-align: {align}; background-color: {_line};\">{text}</td>";
@@ -550,8 +647,8 @@ public static class IndiaInvoiceHtml
             if (taxed)
             {
                 foreach (var ci in Enumerable.Range(0, _columns.Count))
-                    s.Append(C("", "right")).Append(C(Num(_rows.Sum(r => r.Tax[ci])), "right", true));
-                s.Append(C(Num(Tax), "right", true));
+                    s.Append(C("", "right")).Append(C(Num(groups.Sum(g => g.Tax[ci])), "right", true));
+                s.Append(C(Num(groups.Sum(g => g.Tax.Sum())), "right", true));
             }
             s.Append("</tr></table></td></tr>");
             return s.ToString();
@@ -560,7 +657,7 @@ public static class IndiaInvoiceHtml
         private string PaymentAndSignature()
         {
             var s = new StringBuilder();
-            s.Append("<tr><td style=\"padding: 16px 30px 18px 30px;\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\"><tr>");
+            s.Append($"<tr><td style=\"padding: 16px {_pad} 18px {_pad};\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\"><tr>");
             s.Append("<td style=\"vertical-align: bottom; padding-right: 20px;\">");
             var paying = AsksForMoney && Balance > 0 && _template.ShowPaymentInstructions;
             if (paying)

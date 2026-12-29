@@ -120,13 +120,14 @@ public class IdGenerator(CompanyData companyData)
     /// Generates a new invoice ID (INV-2024-00001) whose display number is not already an
     /// invoice's number either. A <paramref name="taken"/> set must hold the invoices' numbers as
     /// well as their IDs. An Indian business's invoice takes the next number of its series for
-    /// <paramref name="issueDate"/> (today when null) as both its ID and its number.
+    /// <paramref name="issueDate"/> (today when null) as both its ID and its number, from the series of
+    /// <paramref name="kind"/>, or of the document its registration issues when null.
     /// </summary>
-    public string NextInvoiceId(ISet<string>? taken = null, DateTime? issueDate = null)
+    public string NextInvoiceId(ISet<string>? taken = null, DateTime? issueDate = null, IndiaDocumentKind? kind = null)
     {
         if (DocumentNumbering.For(companyData) is { } series)
         {
-            var claimed = series.Claim(series.KindForNewInvoice(), issueDate ?? DateTime.Today, taken);
+            var claimed = series.Claim(kind ?? series.KindForNewInvoice(), issueDate ?? DateTime.Today, taken);
             LastInvoiceSeries = claimed.Series;
             _lastSeriesNumber = claimed.Number;
             return claimed.Number;
@@ -149,11 +150,11 @@ public class IdGenerator(CompanyData companyData)
     public string NextInvoiceNumber() => _lastSeriesNumber ?? FormatInvoiceNumber(Counters.Invoice);
 
     /// <summary>What the next invoice ID and number would be for an invoice dated <paramref name="issueDate"/> (today when null), without moving the counter.</summary>
-    public (string Id, string Number) PeekNextInvoice(DateTime? issueDate = null)
+    public (string Id, string Number) PeekNextInvoice(DateTime? issueDate = null, IndiaDocumentKind? kind = null)
     {
         if (DocumentNumbering.For(companyData) is { } series)
         {
-            var number = series.Peek(series.KindForNewInvoice(), issueDate ?? DateTime.Today);
+            var number = series.Peek(kind ?? series.KindForNewInvoice(), issueDate ?? DateTime.Today);
             return (number, number);
         }
 
