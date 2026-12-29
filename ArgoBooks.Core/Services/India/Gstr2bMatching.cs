@@ -304,7 +304,15 @@ public static class Gstr2bMatching
         if (!statements.Contains(statement))
             statements = [.. statements, statement];
 
-        var pairings = statements.ToDictionary(s => s, s => Pair(s, statements, purchases));
+        // Months pair in date order, so a purchase an earlier GSTR-2B paired is left for the amendments of its document.
+        var pairings = new Dictionary<Gstr2bStatement, Dictionary<Gstr2bDocument, Pairing>>();
+        var pairedBefore = new HashSet<string>();
+        foreach (var each in statements.OrderBy(s => s.PeriodStart))
+        {
+            pairings[each] = Pair(each, statements, purchases, pairedBefore);
+            pairedBefore.UnionWith(pairings[each].Values.Select(p => p.Purchase.Expense.Id));
+        }
+
         var pairs = pairings[statement];
         var pairedAnywhere = pairings.Values.SelectMany(p => p.Values).Select(p => p.Purchase.Expense.Id).ToHashSet();
         var items = new List<Gstr2bItem>();
@@ -321,8 +329,7 @@ public static class Gstr2bMatching
                 var kind = exact || !document.CreditAvailable ? Gstr2bMatchKind.Matched : Gstr2bMatchKind.PartlyMatched;
                 var keepMine = kind == Gstr2bMatchKind.PartlyMatched && Chose(Gstr2bChoiceKind.KeepMine);
                 var (claim, cess) = !document.CreditAvailable || rejected ? (default(GstHeads), 0m)
-                    : document.IsCreditNote ? Taken(document)
-                    : Lower(document, pairing.Purchase);
+                    : LessEarlierVersion(document.IsCreditNote ? Taken(document) : Lower(document, pairing.Purchase), statement, document, pairings);
                 items.Add(new Gstr2bItem(kind, document, pairing.Purchase)
                 {
                     Settled = kind == Gstr2bMatchKind.Matched || keepMine,
@@ -337,7 +344,9 @@ public static class Gstr2bMatching
             {
                 var kind = document.CreditAvailable ? Gstr2bMatchKind.MissingInBooks : Gstr2bMatchKind.Matched;
                 // A credit note in GSTR-2B takes its credit away whether or not the books have it yet.
-                var (claim, cess) = document.IsCreditNote && document.CreditAvailable && !rejected ? Taken(document) : (default(GstHeads), 0m);
+                var (claim, cess) = document.IsCreditNote && document.CreditAvailable && !rejected
+                    ? LessEarlierVersion(Taken(document), statement, document, pairings)
+                    : (default(GstHeads), 0m);
                 items.Add(new Gstr2bItem(kind, document, null)
                 {
                     Settled = kind == Gstr2bMatchKind.Matched || rejected,
@@ -371,7 +380,8 @@ public static class Gstr2bMatching
     }
 
     /// <summary>Pairs each document of a GSTR-2B with a purchase: the one the business linked, then one with the same supplier and number, then one with the same supplier, date and amounts whose number differs only in how it is written.</summary>
-    private static Dictionary<Gstr2bDocument, Pairing> Pair(Gstr2bStatement statement, IReadOnlyList<Gstr2bStatement> statements, IReadOnlyList<Gstr2bPurchase> purchases)
+    private static Dictionary<Gstr2bDocument, Pairing> Pair(Gstr2bStatement statement, IReadOnlyList<Gstr2bStatement> statements, IReadOnlyList<Gstr2bPurchase> purchases,
+        IReadOnlySet<string> pairedBefore)
     {
         var byId = purchases.GroupBy(p => p.Expense.Id).ToDictionary(g => g.Key, g => g.First());
         var linkedElsewhere = statements.Where(s => s != statement)
@@ -390,12 +400,16 @@ public static class Gstr2bMatching
         }
 
         bool Free(Gstr2bDocument document, Gstr2bPurchase purchase) =>
-            !used.Contains(purchase.Expense.Id) && !linkedElsewhere.Contains(purchase.Expense.Id) && !unmatched.Contains((KeyOf(document), purchase.Expense.Id));
+            !used.Contains(purchase.Expense.Id) && !linkedElsewhere.Contains(purchase.Expense.Id) && !unmatched.Contains((KeyOf(document), purchase.Expense.Id))
+            && (IsAmendment(document) || !pairedBefore.Contains(purchase.Expense.Id));
 
         var byNumber = purchases.Where(p => p.Number != null).ToLookup(p => (p.SupplierGstin, StrictNumber(p.Number)));
         foreach (var document in statement.Documents.Where(d => !pairs.ContainsKey(d) && d.SupplierGstin.Length > 0))
         {
-            var best = byNumber[(IndianIds.Clean(document.SupplierGstin), StrictNumber(document.Number))]
+            var gstin = IndianIds.Clean(document.SupplierGstin);
+            // An amendment that renumbers a document still belongs to the purchase recorded under the number it had.
+            string[] numbers = IsAmendment(document) && document.OriginalNumber is { } original ? [document.Number, original] : [document.Number];
+            var best = numbers.SelectMany(n => byNumber[(gstin, StrictNumber(n))]).Distinct()
                 .Where(p => Free(document, p))
                 .OrderBy(p => Math.Abs(p.Taxable - document.Taxable) + Math.Abs(p.Tax - document.Tax))
                 .ThenBy(p => Math.Abs((p.Date - document.Date).Days))
@@ -424,6 +438,34 @@ public static class Gstr2bMatching
 
     private static (GstHeads Heads, decimal Cess) Taken(Gstr2bDocument d) =>
         (new GstHeads(-d.Igst, -d.Cgst, -d.Sgst), -d.Cess);
+
+    /// <summary>True for a document from GSTR-2B's amendment tables, which changes a document an earlier GSTR-2B gave.</summary>
+    private static bool IsAmendment(Gstr2bDocument d) => d.Section is "b2ba" or "cdnra" or "isda" or "ecoma";
+
+    /// <summary>An amendment's credit less what the version an earlier GSTR-2B gave claimed there, as GSTR-2B counts only the difference; any other document's credit as it is.</summary>
+    private static (GstHeads Heads, decimal Cess) LessEarlierVersion((GstHeads Heads, decimal Cess) claim, Gstr2bStatement statement, Gstr2bDocument document,
+        IReadOnlyDictionary<Gstr2bStatement, Dictionary<Gstr2bDocument, Pairing>> pairings)
+    {
+        if (!IsAmendment(document))
+            return claim;
+
+        var gstin = IndianIds.Clean(document.SupplierGstin);
+        var numbers = new[] { document.Number, document.OriginalNumber ?? document.Number }.Select(StrictNumber).ToHashSet();
+        foreach (var earlier in pairings.Keys.Where(s => s.PeriodEnd < statement.PeriodStart).OrderByDescending(s => s.PeriodStart))
+        {
+            if (earlier.Documents.LastOrDefault(d => d.Kind == document.Kind && IndianIds.Clean(d.SupplierGstin) == gstin && numbers.Contains(StrictNumber(d.Number))) is not { } version)
+                continue;
+
+            var rejected = earlier.Choices.Any(c => c.Key == KeyOf(version) && c.Kind == Gstr2bChoiceKind.RejectInIms);
+            var (heads, cess) = !version.CreditAvailable || rejected ? (default(GstHeads), 0m)
+                : version.IsCreditNote ? Taken(version)
+                : pairings[earlier].TryGetValue(version, out var pairing) ? Lower(version, pairing.Purchase)
+                : (default(GstHeads), 0m);
+            return (claim.Heads - heads, claim.Cess - cess);
+        }
+
+        return claim;
+    }
 
     /// <summary>The GSTR-2B row's figures on the GST Returns page: the credit it offers, the documents still to check and the credit that can be claimed.</summary>
     public static GstReturnFigures Figures(GstReturnQuery query)
