@@ -2,6 +2,23 @@
   "state": "TR",
   "cases": [
     {
+      "name": "The business's own tax by kind, and a late enrolment",
+      "source": "Gazette No. 443 of 2018 entries 8, 14 and 15 with the corrigendum; Act s.8(2)",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-09-30" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-08", "task": "Pay", "enrolled": "2026-08-31", "due": "2026-09-30" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-09", "task": "Pay", "enrolled": "2026-09-15", "due": "2026-10-15" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "amount": 2500, "unchecked": false },
+        { "staff": 3, "kind": "ShopOrEstablishment", "amount": 2500 },
+        { "staff": 3, "kind": "Firm", "turnover": 500000, "amount": 0 },
+        { "staff": 3, "kind": "Firm", "turnover": 500001, "amount": 2500 },
+        { "staff": 3, "kind": "Dealer", "amount": 0 },
+        { "staff": 0, "kind": "Other", "amount": 0 }
+      ]
+    },
+    {
       "name": "Worked year April 2026 to March 2027: six employees, no welfare fund",
       "source": "Research states/Tripura.md section 4; 2018 notification Schedule entry 1 with the 30 October 2018 corrigendum; Act s.4 proviso and rule 10 (Form V)",
       "company": { "staff": 6 },

@@ -104,6 +104,14 @@ public class IndiaPayrollRateValidatorTests
     [InlineData("supervisor limit without the exclusion")]
     [InlineData("fund mixed with a blank fund")]
     [InlineData("employee id that misses its own example")]
+    [InlineData("due counted from the pay date with a day")]
+    [InlineData("staff limits that leave no headcount")]
+    [InlineData("business entry with turnover and staff bands")]
+    [InlineData("business entries beside a yearly amount")]
+    [InlineData("late enrolment in months and days")]
+    [InlineData("unchecked reason not offered")]
+    [InlineData("welfare fund ages reversed")]
+    [InlineData("factory tick beside kinds")]
     public void ABrokenStateRuleFails(string broken)
     {
         IndiaPayrollRateTable table = IndiaRateTestData.Table();
@@ -157,6 +165,38 @@ public class IndiaPayrollRateValidatorTests
             case "employee id that misses its own example":
                 lwf.EmployeeId = new IndiaIdFormat { Name = "Samagra ID", Pattern = "^[0-9]{9}$", Example = "12345", Sources = [IndiaRateTestData.Source()] };
                 break;
+            case "due counted from the pay date with a day":
+                pt.Dues[0].DaysAfterPayDate = 30;
+                break;
+            case "staff limits that leave no headcount":
+                pt.Dues[0].StaffUpTo = 20;
+                pt.Dues[0].StaffOver = 20;
+                break;
+            case "business entry with turnover and staff bands":
+                pt.BusinessOwnTax = Business();
+                pt.BusinessOwnTax.Entries[1].ByStaff = [new IndiaStaffBand { Amount = 2_500m }];
+                break;
+            case "business entries beside a yearly amount":
+                pt.BusinessOwnTax = Business();
+                pt.BusinessOwnTax.YearlyAmount = 2_500m;
+                break;
+            case "late enrolment in months and days":
+                pt.BusinessOwnTax = Business();
+                pt.BusinessOwnTax.LateEnrolment!.WithinDays = 30;
+                break;
+            case "unchecked reason not offered":
+                pt.ExemptionReasons = [IndiaPtExemptReason.ArmedForces];
+                pt.UncheckedReasons = [IndiaPtExemptReason.Disability];
+                break;
+            case "welfare fund ages reversed":
+                lwf.FromAge = 55;
+                lwf.BelowAge = 18;
+                break;
+            case "factory tick beside kinds":
+                lwf.MinimumEmployees = 10;
+                lwf.FactoriesAlwaysCovered = true;
+                lwf.MinimumEmployeesByKind[IndiaEstablishmentKind.Factory] = 0;
+                break;
         }
 
         Assert.NotEmpty(IndiaPayrollRateValidator.Validate(table));
@@ -178,6 +218,51 @@ public class IndiaPayrollRateValidatorTests
 
         Assert.Empty(IndiaPayrollRateValidator.Validate(table));
     }
+
+    [Fact]
+    public void BusinessEntriesDuesByPayDateAndEstablishmentKindsPass()
+    {
+        IndiaPayrollRateTable table = IndiaRateTestData.Table();
+        IndiaProfessionalTaxRates pt = IndiaRateTestData.Pt("MH");
+        pt.BusinessOwnTax = Business();
+        pt.Dues.Add(new IndiaLevyDue { Task = IndiaDueTask.Pay, DaysAfterPayDate = 30, StaffOver = 20, Sources = [IndiaRateTestData.Source()] });
+        pt.ExemptionReasons = [IndiaPtExemptReason.ArmedForces, IndiaPtExemptReason.Disability];
+        pt.UncheckedReasons = [IndiaPtExemptReason.Disability];
+        IndiaProfessionalTaxRates single = IndiaRateTestData.Pt("KA");
+        single.BusinessOwnTax = new IndiaPtBusinessTax
+        {
+            Name = "Own tax", YearlyAmount = 2_500m, Sources = [IndiaRateTestData.Source()],
+            Due = new IndiaLevyDue { Task = IndiaDueTask.Pay, PeriodEndMonths = [4], Day = 29, Sources = [IndiaRateTestData.Source()] },
+        };
+        IndiaLabourWelfareFundRates lwf = IndiaRateTestData.Lwf("MH");
+        lwf.MinimumEmployees = 20;
+        lwf.MinimumEmployeesByKind = new Dictionary<IndiaEstablishmentKind, int> { [IndiaEstablishmentKind.Factory] = 0, [IndiaEstablishmentKind.MotorTransport] = 10 };
+        lwf.FromAge = 18;
+        lwf.BelowAge = 55;
+        lwf.RegisterDay = IndiaLwfRegisterDay.LastWorkingDay;
+        table.ProfessionalTax["MH"] = [pt];
+        table.ProfessionalTax["KA"] = [single];
+        table.LabourWelfareFund["MH"] = [lwf];
+
+        Assert.Empty(IndiaPayrollRateValidator.Validate(table));
+    }
+
+    private static IndiaPtBusinessTax Business() => new()
+    {
+        Name = "Own tax",
+        Entries =
+        [
+            new IndiaPtBusinessEntry { Kinds = [IndiaBusinessKind.Company], Amount = 2_500m, Sources = [IndiaRateTestData.Source()] },
+            new IndiaPtBusinessEntry
+            {
+                Kinds = [IndiaBusinessKind.Dealer], Sources = [IndiaRateTestData.Source()],
+                ByTurnover = [new IndiaPtBand { Below = 1_000_000m, Amount = 0m }, new IndiaPtBand { Amount = 2_500m }],
+            },
+        ],
+        Due = new IndiaLevyDue { Task = IndiaDueTask.Pay, PeriodEndMonths = [6], Covers = IndiaDuePeriod.TaxYear, Day = 29, Sources = [IndiaRateTestData.Source()] },
+        LateEnrolment = new IndiaPtLateEnrolment { EnrolledFromMonth = 6, EnrolledFromDay = 1, WithinMonths = 1, Sources = [IndiaRateTestData.Source()] },
+        Sources = [IndiaRateTestData.Source()],
+    };
 
     private static T Pending<T>(T version) where T : IndiaStateRates
     {

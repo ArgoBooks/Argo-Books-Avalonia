@@ -57,12 +57,11 @@
         {
           "task": "Pay",
           "periodEndMonths": [ 6 ],
-          "monthsAfter": 1,
-          "day": 30,
+          "daysAfterPayDate": 30,
           "checked": false,
           "sources": [
             {
-              "title": "LADC PT Regulation 2000, s.17(3): paid into the District Council Fund within 30 days of deduction; date assumes the tax is taken from June's pay on 30 June",
+              "title": "LADC PT Regulation 2000, s.17(3): paid into the District Council Fund within 30 days of deduction",
               "url": "https://ladc.mizoram.gov.in/uploads/attachments/23ff1e18167d7b2aad096fed7e3be630/ladc-act-rules-and-regulations-compilation-vol-3.pdf"
             }
           ]
@@ -115,12 +114,11 @@
         {
           "task": "Pay",
           "periodEndMonths": [ 6 ],
-          "monthsAfter": 2,
-          "day": 14,
+          "daysAfterPayDate": 45,
           "checked": false,
           "sources": [
             {
-              "title": "CADC PT Regulation 1995, s.17(3): paid into the District Council Fund within 45 days of deduction; date assumes the tax is taken from June's pay on 30 June",
+              "title": "CADC PT Regulation 1995, s.17(3): paid into the District Council Fund within 45 days of deduction",
               "url": "https://mizoramassembly.in/storage/Assembly/Gazette/EO/GZEO27_ISS109.pdf"
             }
           ]
@@ -162,12 +160,11 @@
       {
         "task": "Pay",
         "periodEndMonths": [ 6 ],
-        "monthsAfter": 1,
-        "day": 30,
-        "checked": false,
+        "daysAfterPayDate": 30,
+        "checked": true,
         "sources": [
           {
-            "title": "Mizoram PTCE Taxation Act 1995, s.18(3): paid within 30 days of deduction; date assumes the lump sum is taken from June's pay on 30 June",
+            "title": "Mizoram PTCE Taxation Act 1995, s.18(3): paid within 30 days of deduction",
             "url": "https://zotax.nic.in/files/act/TheMizoramProfessionsTradesCallingsandEmploymentsTaxationAct1995.pdf"
           }
         ]
@@ -211,12 +208,11 @@
   "dues": [
     {
       "task": "Pay",
-      "monthsAfter": 1,
-      "day": 30,
-      "checked": false,
+      "daysAfterPayDate": 30,
+      "checked": true,
       "sources": [
         {
-          "title": "Mizoram PTCE Taxation Act 1995, s.18(3): paid within 30 days of deduction; date assumes each month's tax is taken from pay on the month's last day",
+          "title": "Mizoram PTCE Taxation Act 1995, s.18(3): paid within 30 days of deduction",
           "url": "https://zotax.nic.in/files/act/TheMizoramProfessionsTradesCallingsandEmploymentsTaxationAct1995.pdf"
         },
         {

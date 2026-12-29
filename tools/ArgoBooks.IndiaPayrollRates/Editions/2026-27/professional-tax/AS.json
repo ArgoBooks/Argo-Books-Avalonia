@@ -50,21 +50,105 @@
       }
     ],
     "businessOwnTax": {
-      "name": "Professional Tax (employer of a shop or establishment)",
-      "byStaff": [
-        { "upToStaff": 5, "amount": 300 },
-        { "upToStaff": 10, "amount": 1500 },
-        { "amount": 2500 }
+      "name": "Professional Tax on the business",
+      "entries": [
+        {
+          "kinds": [ "Company", "Firm" ],
+          "amount": 2500,
+          "checked": true,
+          "sources": [
+            {
+              "title": "Commissionerate of Taxes, Assam: rate of tax under the Professions Tax Act, 1947, Schedule entries 15 and 16, companies and registered firms Rs 2,500 a year",
+              "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/PROFESSION_TAX-Schedule.pdf"
+            }
+          ]
+        },
+        {
+          "kinds": [ "Dealer" ],
+          "byTurnover": [
+            { "upTo": 400000, "amount": 0 },
+            { "upTo": 700000, "amount": 1000 },
+            { "upTo": 1000000, "amount": 1500 },
+            { "amount": 2500 }
+          ],
+          "checked": true,
+          "sources": [
+            {
+              "title": "Commissionerate of Taxes, Assam: rate of tax under the Professions Tax Act, 1947, Schedule entry 6, dealers by yearly turnover: nil up to Rs 4 lakh, Rs 1,000 to Rs 7 lakh, Rs 1,500 to Rs 10 lakh, Rs 2,500 above",
+              "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/PROFESSION_TAX-Schedule.pdf"
+            }
+          ]
+        },
+        {
+          "kinds": [ "Factory" ],
+          "byStaff": [
+            { "upToStaff": 5, "amount": 350 },
+            { "upToStaff": 14, "amount": 2000 },
+            { "amount": 2500 }
+          ],
+          "checked": true,
+          "sources": [
+            {
+              "title": "Commissionerate of Taxes, Assam: rate of tax under the Professions Tax Act, 1947, Schedule entry 7, factory owners: Rs 350 up to five workers, Rs 2,000 for fewer than fifteen, Rs 2,500 above fifteen",
+              "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/PROFESSION_TAX-Schedule.pdf"
+            }
+          ]
+        },
+        {
+          "kinds": [ "ShopOrEstablishment" ],
+          "byStaff": [
+            { "upToStaff": 0, "amount": 0 },
+            { "upToStaff": 5, "amount": 300 },
+            { "upToStaff": 10, "amount": 1500 },
+            { "amount": 2500 }
+          ],
+          "checked": true,
+          "sources": [
+            {
+              "title": "Commissionerate of Taxes, Assam: rate of tax under the Professions Tax Act, 1947, Schedule entry 8 (employers of shops and establishments)",
+              "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/PROFESSION_TAX-Schedule.pdf"
+            }
+          ]
+        },
+        {
+          "kinds": [ "Other" ],
+          "byTurnover": [
+            { "upTo": 120000, "amount": 0 },
+            { "below": 180000, "amount": 1800 },
+            { "below": 300000, "amount": 2160 },
+            { "amount": 2500 }
+          ],
+          "checked": true,
+          "sources": [
+            {
+              "title": "Commissionerate of Taxes, Assam: rate of tax under the Professions Tax Act, 1947, Schedule entry 2, other persons by yearly gross income: nil up to Rs 1,20,000, Rs 1,800 below Rs 1,80,000, Rs 2,160 below Rs 3,00,000, Rs 2,500 from it",
+              "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/PROFESSION_TAX-Schedule.pdf"
+            }
+          ]
+        }
       ],
       "due": {
         "task": "Pay",
         "periodEndMonths": [ 9 ],
+        "covers": "TaxYear",
         "monthsAfter": 0,
         "day": 29,
         "checked": true,
         "sources": [
           {
             "title": "Assam Professions Tax Act, 1947, section 12(1)(a): enrolled persons pay before the 30th day of September of the year",
+            "url": "https://tax.assam.gov.in/circular/circular/apt/act/ch5.pdf"
+          }
+        ]
+      },
+      "lateEnrolment": {
+        "enrolledFromMonth": 9,
+        "enrolledFromDay": 1,
+        "withinMonths": 1,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Assam Professions Tax Act, 1947, section 12(1): a person enrolled after 31 August pays within one month of enrolment",
             "url": "https://tax.assam.gov.in/circular/circular/apt/act/ch5.pdf"
           }
         ]
@@ -111,7 +195,7 @@
         "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/APTC%20(Amendment)%20Act,%202021.pdf"
       }
     ],
-    "note": "Up to Rs 15,000.00 nil; Rs 15,001.00 or more but less than Rs 25,000.00 Rs 180; Rs 25,000.00 and more Rs 208, every month, no February top-up. Pay between 15,000 and 15,001 falls in the 180 band. Exemptions as in the 2014 version. The age test counts only pay in Argo Books, while the notification says gross income; the engine exempts from the month of the 60th birthday, while the notification says only 'above the age of 60'. The Rules allow quarterly, half-yearly or yearly Form III with the officer's permission (Form IIIA, advance payment within 30 days of the period's start); that option is not modelled. Payroll calendars give the 28th as the monthly date; no official basis was found, so the Rules' last day is used. Assam has no local body variation. The business's own tax is Schedule entry 8 (shop and establishment employers by headcount); companies and registered firms pay Rs 2,500 under entries 15 and 16 whatever their size, and dealers pay by turnover under entry 6. Someone enrolled after 31 August pays within a month of enrolment.",
+    "note": "Up to Rs 15,000.00 nil; Rs 15,001.00 or more but less than Rs 25,000.00 Rs 180; Rs 25,000.00 and more Rs 208, every month, no February top-up. Pay between 15,000 and 15,001 falls in the 180 band. Exemptions as in the 2014 version. The age test counts only pay in Argo Books, while the notification says gross income; the engine exempts from the month of the 60th birthday, while the notification says only 'above the age of 60'. The Rules allow quarterly, half-yearly or yearly Form III with the officer's permission (Form IIIA, advance payment within 30 days of the period's start); that option is not modelled. Payroll calendars give the 28th as the monthly date; no official basis was found, so the Rules' last day is used. Assam has no local body variation. The business's own tax follows the Schedule by kind: shop and establishment employers by headcount (entry 8), factories by workers (entry 7; exactly fifteen workers fits neither band and is charged 2,500), dealers by turnover (entry 6), companies and registered firms Rs 2,500 (entries 15 and 16), and others by income (entry 2). Someone enrolled after 31 August pays within a month of enrolment.",
     "dues": [
       {
         "task": "PayAndFile",
@@ -133,21 +217,105 @@
       }
     ],
     "businessOwnTax": {
-      "name": "Professional Tax (employer of a shop or establishment)",
-      "byStaff": [
-        { "upToStaff": 5, "amount": 300 },
-        { "upToStaff": 10, "amount": 1500 },
-        { "amount": 2500 }
+      "name": "Professional Tax on the business",
+      "entries": [
+        {
+          "kinds": [ "Company", "Firm" ],
+          "amount": 2500,
+          "checked": true,
+          "sources": [
+            {
+              "title": "Commissionerate of Taxes, Assam: rate of tax under the Professions Tax Act, 1947, Schedule entries 15 and 16, companies and registered firms Rs 2,500 a year",
+              "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/PROFESSION_TAX-Schedule.pdf"
+            }
+          ]
+        },
+        {
+          "kinds": [ "Dealer" ],
+          "byTurnover": [
+            { "upTo": 400000, "amount": 0 },
+            { "upTo": 700000, "amount": 1000 },
+            { "upTo": 1000000, "amount": 1500 },
+            { "amount": 2500 }
+          ],
+          "checked": true,
+          "sources": [
+            {
+              "title": "Commissionerate of Taxes, Assam: rate of tax under the Professions Tax Act, 1947, Schedule entry 6, dealers by yearly turnover: nil up to Rs 4 lakh, Rs 1,000 to Rs 7 lakh, Rs 1,500 to Rs 10 lakh, Rs 2,500 above",
+              "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/PROFESSION_TAX-Schedule.pdf"
+            }
+          ]
+        },
+        {
+          "kinds": [ "Factory" ],
+          "byStaff": [
+            { "upToStaff": 5, "amount": 350 },
+            { "upToStaff": 14, "amount": 2000 },
+            { "amount": 2500 }
+          ],
+          "checked": true,
+          "sources": [
+            {
+              "title": "Commissionerate of Taxes, Assam: rate of tax under the Professions Tax Act, 1947, Schedule entry 7, factory owners: Rs 350 up to five workers, Rs 2,000 for fewer than fifteen, Rs 2,500 above fifteen",
+              "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/PROFESSION_TAX-Schedule.pdf"
+            }
+          ]
+        },
+        {
+          "kinds": [ "ShopOrEstablishment" ],
+          "byStaff": [
+            { "upToStaff": 0, "amount": 0 },
+            { "upToStaff": 5, "amount": 300 },
+            { "upToStaff": 10, "amount": 1500 },
+            { "amount": 2500 }
+          ],
+          "checked": true,
+          "sources": [
+            {
+              "title": "Commissionerate of Taxes, Assam: rate of tax under the Professions Tax Act, 1947, Schedule entry 8 (employers of shops and establishments)",
+              "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/PROFESSION_TAX-Schedule.pdf"
+            }
+          ]
+        },
+        {
+          "kinds": [ "Other" ],
+          "byTurnover": [
+            { "upTo": 120000, "amount": 0 },
+            { "below": 180000, "amount": 1800 },
+            { "below": 300000, "amount": 2160 },
+            { "amount": 2500 }
+          ],
+          "checked": true,
+          "sources": [
+            {
+              "title": "Commissionerate of Taxes, Assam: rate of tax under the Professions Tax Act, 1947, Schedule entry 2, other persons by yearly gross income: nil up to Rs 1,20,000, Rs 1,800 below Rs 1,80,000, Rs 2,160 below Rs 3,00,000, Rs 2,500 from it",
+              "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/PROFESSION_TAX-Schedule.pdf"
+            }
+          ]
+        }
       ],
       "due": {
         "task": "Pay",
         "periodEndMonths": [ 9 ],
+        "covers": "TaxYear",
         "monthsAfter": 0,
         "day": 29,
         "checked": true,
         "sources": [
           {
             "title": "Assam Professions Tax Act, 1947, section 12(1)(a): enrolled persons pay before the 30th day of September of the year",
+            "url": "https://tax.assam.gov.in/circular/circular/apt/act/ch5.pdf"
+          }
+        ]
+      },
+      "lateEnrolment": {
+        "enrolledFromMonth": 9,
+        "enrolledFromDay": 1,
+        "withinMonths": 1,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Assam Professions Tax Act, 1947, section 12(1): a person enrolled after 31 August pays within one month of enrolment",
             "url": "https://tax.assam.gov.in/circular/circular/apt/act/ch5.pdf"
           }
         ]

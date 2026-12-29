@@ -2,6 +2,21 @@
   "state": "JH",
   "cases": [
     {
+      "name": "The business's own tax by kind and turnover",
+      "source": "Act Schedule entries 10 and 18 and Explanation II; S.O. 31 of 2020 entry 8A",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-04", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-06-29" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "amount": 2500, "unchecked": true },
+        { "staff": 0, "kind": "ShopOrEstablishment", "amount": 0 },
+        { "staff": 0, "kind": "Dealer", "turnover": 500000, "amount": 0 },
+        { "staff": 0, "kind": "Dealer", "turnover": 500001, "amount": 1000 },
+        { "staff": 0, "kind": "Dealer", "turnover": 4000001, "amount": 2500 },
+        { "staff": 3, "kind": "Firm", "turnover": 9000000, "amount": 0 }
+      ]
+    },
+    {
       "name": "Worked year: nil band, 1,200 with a bonus left out, 2,100, the top band and a self-payer",
       "source": "Jharkhand research section 3; Act Schedule entry 1, s.2(p), s.5 second proviso and s.6 Explanation",
       "employees": [
@@ -108,13 +123,13 @@
         { "levy": "ptBusinessOwnTax", "wageMonth": "2026-04", "task": "Pay", "due": "2026-06-29" }
       ],
       "businessOwnTax": [
-        { "staff": 1, "amount": 500 },
-        { "staff": 5, "amount": 500 },
-        { "staff": 6, "amount": 1000 },
-        { "staff": 10, "amount": 1000 },
-        { "staff": 11, "amount": 2000 },
-        { "staff": 20, "amount": 2000 },
-        { "staff": 21, "amount": 2500 }
+        { "staff": 1, "kind": "ShopOrEstablishment", "amount": 500 },
+        { "staff": 5, "kind": "ShopOrEstablishment", "amount": 500 },
+        { "staff": 6, "kind": "ShopOrEstablishment", "amount": 1000 },
+        { "staff": 10, "kind": "ShopOrEstablishment", "amount": 1000 },
+        { "staff": 11, "kind": "ShopOrEstablishment", "amount": 2000 },
+        { "staff": 20, "kind": "ShopOrEstablishment", "amount": 2000 },
+        { "staff": 21, "kind": "ShopOrEstablishment", "amount": 2500 }
       ]
     }
   ]

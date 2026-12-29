@@ -2,6 +2,20 @@
   "state": "MP",
   "cases": [
     {
+      "name": "The business's own tax over Rs 20 lakh turnover, and a late registration",
+      "source": "PT Amendment Act 2018 Schedule entries 2 and 3; Act s.12(3): before 30 September, or within 30 days of registering after 31 August",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-04", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-09-29" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-09", "task": "Pay", "enrolled": "2026-09-10", "due": "2026-10-10" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "turnover": 2000000, "amount": 0 },
+        { "staff": 3, "turnover": 2000001, "amount": 2500, "unchecked": false },
+        { "staff": 3, "kind": "Company", "turnover": 1500000, "amount": 0 },
+        { "staff": 3, "kind": "Dealer", "amount": 2500 }
+      ]
+    },
+    {
       "name": "Indore office of 12, April 2026 to March 2027",
       "source": "Research worked examples E1 to E8 and W1 to W4: Vritti Kar Schedule entry 1 (Act 20 of 2018) and s.2(h); Shram Kalyan Nidhi Act s.2(3), s.9(2) and the Board's letter of 13 October 2026 (10 and 50 a half-year, employer at least 2,500). PT for the joiner and the leaver is left out: see the report's format gap.",
       "company": { "staff": 12 },
@@ -122,7 +136,7 @@
     },
     {
       "name": "Exemptions: casual worker, own certificate and Other exempt; disability alone does not",
-      "source": "Vritti Kar Adhiniyam s.2(f) (casual earners are not persons) and s.4(2) with rule 9 (Form 5 or 6 certificate); the disability notification of 15 February 2011 was extended only to 31 March 2020 on the department's list",
+      "source": "Vritti Kar Adhiniyam s.2(f) (casual earners are not persons) and s.4(2) with rule 9 (Form 5 or 6 certificate); the disability notification of 15 February 2011 was extended only to 31 March 2020 on the department's list, so Disability is offered unchecked: a tick exempts, the ESI record alone does not",
       "employees": [
         { "name": "Casual worker at 22,000", "joined": "2024-04-01", "ptExemptReason": "CasualWorker",
           "months": [ { "month": "2026-04", "through": "2027-03", "gross": 22000, "pt": 0 } ] },
@@ -131,6 +145,8 @@
         { "name": "Other reason at 22,000", "joined": "2024-04-01", "ptExemptReason": "Other",
           "months": [ { "month": "2026-04", "through": "2027-03", "gross": 22000, "pt": 0 } ] },
         { "name": "Disability ticked at 22,000", "joined": "2024-04-01", "ptExemptReason": "Disability",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 22000, "pt": 0 } ] },
+        { "name": "Disability recorded only for ESI at 22,000", "joined": "2024-04-01", "hasDisability": true,
           "months": [ { "month": "2026-04", "through": "2027-03", "gross": 22000, "pt": 125 } ] }
       ]
     },

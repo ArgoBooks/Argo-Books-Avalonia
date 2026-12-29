@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Payroll.India.Rates;
 
 namespace ArgoBooks.Core.Services.Payroll.India.Rates;
@@ -201,7 +202,14 @@ public static partial class IndiaPayrollRateValidator
         }
 
         CheckMonths(where, "periodEndMonths", due.PeriodEndMonths, problems);
-        if (due.Day is < 1 or > 31)
+        if (due.DaysAfterPayDate is { } days)
+        {
+            if (days is < 1 or > 90 || due.Day != 0 || due.MonthsAfter != 0 || due.Before)
+            {
+                problems.Add($"{where} daysAfterPayDate must be 1 to 90, with no day, monthsAfter or before.");
+            }
+        }
+        else if (due.Day is < 1 or > 31)
         {
             problems.Add($"{where} day must be 1 to 31.");
         }
@@ -214,6 +222,16 @@ public static partial class IndiaPayrollRateValidator
         if (due.LastYearTaxUnder < 0 || due.LastYearTaxAtLeast < 0)
         {
             problems.Add($"{where} has a negative tax limit.");
+        }
+
+        if (due.StaffUpTo < 0 || due.StaffOver < 0 || (due is { StaffUpTo: { } most, StaffOver: { } fewest } && fewest >= most))
+        {
+            problems.Add($"{where} staffUpTo and staffOver must not be negative, and together must leave room for some headcount.");
+        }
+
+        if (!Enum.IsDefined(due.Covers))
+        {
+            problems.Add($"{where} covers an unknown period.");
         }
 
         CheckSources(where, due.Sources, problems);
@@ -278,18 +296,97 @@ public static partial class IndiaPayrollRateValidator
 
         if (pt.BusinessOwnTax is { } business)
         {
-            List<decimal> amounts = business.ByStaff.Count > 0 ? business.ByStaff.Select(b => b.Amount).ToList() : [business.YearlyAmount];
-            bool staffRise = business.ByStaff.Zip(business.ByStaff.Skip(1)).All(p => p.First.UpToStaff is { } low && (p.Second.UpToStaff is not { } high || high > low));
-            if (string.IsNullOrWhiteSpace(business.Name) || amounts.Any(a => a <= 0 || a > IndiaProfessionalTaxRates.ConstitutionalYearlyLimit)
-                || !staffRise || (business.ByStaff.Count > 0 && business.ByStaff[^1].UpToStaff != null))
-            {
-                problems.Add($"{where} businessOwnTax needs a name and amounts above zero and up to {IndiaProfessionalTaxRates.ConstitutionalYearlyLimit}, its staff bands rising with only the top one open.");
-            }
+            CheckBusinessOwnTax($"{where} businessOwnTax", business, problems);
+        }
 
-            CheckSources($"{where} businessOwnTax", business.Sources, problems);
-            CheckDue($"{where} businessOwnTax due", business.Due, problems);
+        CheckReasons(where, pt.ExemptionReasons, pt.UncheckedReasons, problems);
+        foreach (IndiaPtLocalBody body in pt.LocalBodies.Where(b => b.ExemptionReasons != null || b.UncheckedReasons != null))
+        {
+            CheckReasons($"{where} {body.Id}", body.ExemptionReasons ?? pt.ExemptionReasons, body.UncheckedReasons ?? pt.UncheckedReasons, problems);
+        }
+
+        if (pt.DeductionMonthsChecked == false && pt.DeductionMonths.Count == 0 && pt.LocalBodies.All(b => b.DeductionMonths is not { Count: > 0 }))
+        {
+            problems.Add($"{where} deductionMonthsChecked is false but it has no deduction months.");
         }
     }
+
+    // A reason left unread must be one the version offers, where it limits the reasons at all.
+    private static void CheckReasons(string where, List<IndiaPtExemptReason> offered, List<IndiaPtExemptReason> notRead, List<string> problems)
+    {
+        if (offered.Distinct().Count() != offered.Count || notRead.Distinct().Count() != notRead.Count
+            || (offered.Count > 0 && notRead.Any(r => !offered.Contains(r))))
+        {
+            problems.Add($"{where} lists an exemption reason twice, or an unchecked reason it doesn't offer.");
+        }
+    }
+
+    private static void CheckBusinessOwnTax(string where, IndiaPtBusinessTax business, List<string> problems)
+    {
+        decimal limit = IndiaProfessionalTaxRates.ConstitutionalYearlyLimit;
+        if (string.IsNullOrWhiteSpace(business.Name))
+        {
+            problems.Add($"{where} needs a name.");
+        }
+
+        if (business.Entries.Count == 0)
+        {
+            List<decimal> amounts = business.ByStaff.Count > 0 ? business.ByStaff.Select(b => b.Amount).ToList() : [business.YearlyAmount];
+            if (amounts.Any(a => a <= 0 || a > limit) || !StaffBandsRise(business.ByStaff))
+            {
+                problems.Add($"{where} needs amounts above zero and up to {limit}, its staff bands rising with only the top one open.");
+            }
+        }
+        else if (business.YearlyAmount != 0 || business.ByStaff.Count > 0)
+        {
+            problems.Add($"{where} has entries, so its yearlyAmount and byStaff must be left out.");
+        }
+
+        for (int i = 0; i < business.Entries.Count; i++)
+        {
+            IndiaPtBusinessEntry entry = business.Entries[i];
+            string at = $"{where} entry {i + 1}";
+            List<decimal> amounts = entry.ByTurnover.Count > 0 ? entry.ByTurnover.Select(b => b.Amount).ToList()
+                : entry.ByStaff.Count > 0 ? entry.ByStaff.Select(b => b.Amount).ToList() : [entry.Amount];
+            if (entry.Kinds.Distinct().Count() != entry.Kinds.Count || (entry.ByTurnover.Count > 0 && entry.ByStaff.Count > 0)
+                || (entry.Amount != 0 && (entry.ByTurnover.Count > 0 || entry.ByStaff.Count > 0)))
+            {
+                problems.Add($"{at} must list each kind once and give a flat amount, turnover bands or staff bands, only one of them.");
+            }
+
+            if (amounts.Any(a => a < 0 || a > limit) || amounts.All(a => a <= 0) || !StaffBandsRise(entry.ByStaff)
+                || entry.ByTurnover.Any(b => b.February != null || b.LumpSum != null))
+            {
+                problems.Add($"{at} needs amounts from 0 to {limit}, at least one above zero, its staff bands rising with only the top one open.");
+            }
+
+            if (entry.ByTurnover.Count > 0)
+            {
+                CheckBands(at, "byTurnover", entry.ByTurnover, problems);
+            }
+
+            CheckSources(at, entry.Sources, problems);
+        }
+
+        if (business.LateEnrolment is { } late)
+        {
+            if (late.EnrolledFromMonth is < 1 or > 12 || late.EnrolledFromDay < 1
+                || late.EnrolledFromDay > DateTime.DaysInMonth(2001, Math.Clamp(late.EnrolledFromMonth, 1, 12))
+                || (late.WithinMonths == null) == (late.WithinDays == null) || late.WithinMonths is < 1 or > 12 || late.WithinDays is < 1 or > 90)
+            {
+                problems.Add($"{where} lateEnrolment needs a real day of the year, and withinMonths from 1 to 12 or withinDays from 1 to 90, not both.");
+            }
+
+            CheckSources($"{where} lateEnrolment", late.Sources, problems);
+        }
+
+        CheckSources(where, business.Sources, problems);
+        CheckDue($"{where} due", business.Due, problems);
+    }
+
+    private static bool StaffBandsRise(List<IndiaStaffBand> bands) =>
+        bands.Zip(bands.Skip(1)).All(p => p.First.UpToStaff is { } low && (p.Second.UpToStaff is not { } high || high > low))
+        && (bands.Count == 0 || bands[^1].UpToStaff == null) && bands.All(b => b.UpToStaff is null or >= 0);
 
     private static void CheckIncomeTest(string where, IndiaPtIncomeTest? test, List<string> problems)
     {
@@ -522,9 +619,29 @@ public static partial class IndiaPayrollRateValidator
             problems.Add($"{where} has a supervisorWageLimit but doesn't exclude supervisors.");
         }
 
-        if (lwf.FactoriesAlwaysCovered && lwf.MinimumEmployees == null)
+        if (lwf.FactoriesAlwaysCovered && (lwf.MinimumEmployees == null || lwf.MinimumEmployeesByKind.Count > 0))
         {
-            problems.Add($"{where} factoriesAlwaysCovered needs a minimumEmployees for other businesses.");
+            problems.Add($"{where} factoriesAlwaysCovered needs a minimumEmployees for other businesses, and can't be used beside minimumEmployeesByKind.");
+        }
+
+        if (lwf.MinimumEmployeesByKind.Values.Any(m => m < 0) || lwf.MinimumEmployeesByKind.Keys.Any(k => !Enum.IsDefined(k)))
+        {
+            problems.Add($"{where} minimumEmployeesByKind needs known kinds and headcounts not below 0.");
+        }
+
+        if (lwf.FromAge is < 14 or > 100 || lwf.BelowAge is < 14 or > 100 || (lwf is { FromAge: { } from, BelowAge: { } below } && from >= below))
+        {
+            problems.Add($"{where} fromAge and belowAge must be 14 to 100, fromAge the lower.");
+        }
+
+        if (lwf.DeductionMonthsChecked == false && lwf.DeductionMonths.Count == 0)
+        {
+            problems.Add($"{where} deductionMonthsChecked is false but it has no deduction months.");
+        }
+
+        if (!Enum.IsDefined(lwf.RegisterDay))
+        {
+            problems.Add($"{where} has an unknown registerDay.");
         }
 
         if (lwf.Fund.Length > 0 && !FundIdPattern().IsMatch(lwf.Fund))

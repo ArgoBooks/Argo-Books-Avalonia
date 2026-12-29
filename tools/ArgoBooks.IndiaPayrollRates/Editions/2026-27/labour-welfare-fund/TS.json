@@ -9,7 +9,7 @@
   "deductionMonths": [ 12 ],
   "minimumDaysEmployed": 30,
   "minimumEmployees": 20,
-  "factoriesAlwaysCovered": true,
+  "minimumEmployeesByKind": { "Factory": 0, "MotorTransport": 0 },
   "excludesManagers": true,
   "excludesSupervisors": true,
   "supervisorWageLimit": 1600,

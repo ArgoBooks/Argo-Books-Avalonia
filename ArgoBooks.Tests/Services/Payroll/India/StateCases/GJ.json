@@ -2,6 +2,67 @@
   "state": "GJ",
   "cases": [
     {
+      "name": "A tramway of five pays the welfare fund",
+      "source": "Act s.2(4): tramway and motor omnibus services at any size",
+      "company": { "staff": 5, "establishmentKind": "Tramway" },
+      "employees": [
+        {
+          "name": "Tram driver",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-06", "gross": 15000, "lwf": 6, "lwfEmployer": 12 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A bus service of five pays the welfare fund",
+      "source": "Act s.2(4): tramway and motor omnibus services at any size",
+      "company": { "staff": 5, "establishmentKind": "MotorTransport" },
+      "employees": [
+        {
+          "name": "Bus conductor",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-12", "gross": 15000, "lwf": 6, "lwfEmployer": 12 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Anyone on the register during June or December pays",
+      "source": "Act s.6B: every employee on the register in the month of June and December",
+      "company": { "staff": 25 },
+      "employees": [
+        {
+          "name": "Left on 20 June",
+          "joined": "2024-04-01",
+          "left": "2026-06-20",
+          "months": [
+            { "month": "2026-06", "gross": 10000, "lwf": 6, "lwfEmployer": 12 }
+          ]
+        },
+        {
+          "name": "Joined on 15 December",
+          "joined": "2026-12-15",
+          "months": [
+            { "month": "2026-12", "gross": 9000, "lwf": 6, "lwfEmployer": 12 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Profession tax dues by headcount: monthly above 20, quarterly for 20 or fewer",
+      "source": "PT Rules 1976, rule 11(1) and rule 11A",
+      "company": { "staff": 12 },
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-05", "task": "Pay", "due": "2026-07-15" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "Pay", "due": "2027-04-15" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "File", "form": "Form 5-AA", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2027-04-15" },
+        { "levy": "pt", "wageMonth": "2026-05", "task": "PayAndFile", "form": "Form 5", "staff": 25, "due": "2026-06-15" }
+      ]
+    },
+    {
       "name": "Ahmedabad shop of 25: the research's five employees for the whole year",
       "source": "Gujarat research section 4, E1 to E5: Rate of Profession Tax entry 1 (from 1 April 2022), 1999 age-65 notification, Gujarat LWF Act s.2(2) and s.6B with the Board's Rs 6 / Rs 12",
       "company": { "staff": 25, "localBody": "ahmedabad" },

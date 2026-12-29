@@ -2,6 +2,27 @@
   "state": "NL",
   "cases": [
     {
+      "name": "The business's own tax by kind",
+      "source": "Rate schedule (February 2024) entries 7, 15, 16 and 20",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "PayAndFile", "form": "Form V-A", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-09-30" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "amount": 2500, "unchecked": false },
+        { "staff": 3, "kind": "Firm", "turnover": 2500000, "amount": 1000 },
+        { "staff": 3, "kind": "Firm", "turnover": 2500001, "amount": 2000 },
+        { "staff": 0, "kind": "Dealer", "turnover": 99999, "amount": 0 },
+        { "staff": 0, "kind": "Dealer", "turnover": 100000, "amount": 350 },
+        { "staff": 0, "kind": "Dealer", "turnover": 300000, "amount": 350 },
+        { "staff": 0, "kind": "Dealer", "turnover": 300001, "amount": 750 },
+        { "staff": 0, "kind": "Dealer", "turnover": 10000000, "amount": 2000 },
+        { "staff": 0, "kind": "Dealer", "turnover": 10000001, "amount": 2500 },
+        { "staff": 10, "kind": "Factory", "amount": 1500 },
+        { "staff": 11, "kind": "Factory", "amount": 2500 },
+        { "staff": 3, "amount": 2500 }
+      ]
+    },
+    {
       "name": "Worked year for five employees in Dimapur, no welfare fund",
       "source": "Nagaland research section 4; Schedule entry 1 as reprinted in the public notice of 25 September 2025; Act s.3(2) (2012) for the armed forces",
       "company": { "staff": 5 },
@@ -83,11 +104,11 @@
         { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "PayAndFile", "form": "Form V-A", "due": "2026-09-30" }
       ],
       "businessOwnTax": [
-        { "staff": 0, "amount": 150 },
-        { "staff": 5, "amount": 200 },
-        { "staff": 6, "amount": 1500 },
-        { "staff": 10, "amount": 1500 },
-        { "staff": 11, "amount": 2500 }
+        { "staff": 0, "kind": "ShopOrEstablishment", "amount": 150 },
+        { "staff": 5, "kind": "ShopOrEstablishment", "amount": 200 },
+        { "staff": 6, "kind": "ShopOrEstablishment", "amount": 1500 },
+        { "staff": 10, "kind": "ShopOrEstablishment", "amount": 1500 },
+        { "staff": 11, "kind": "ShopOrEstablishment", "amount": 2500 }
       ]
     }
   ]

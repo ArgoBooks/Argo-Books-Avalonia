@@ -24,7 +24,7 @@
       "url": "https://thc.nic.in/Tripura%20State%20Lagislation%20Acts/Professions,%20Trades,%20Callings%20and%20Employments%20Taxation%20Act,%20Tripura,%201997.pdf"
     }
   ],
-  "note": "One state-wide table since 25 July 2018; 12 x 208 = 2,496 a year, so there is no February top-up. Exempt: armed forces serving in Tripura (s.27(1)), casual wage earners (s.2(f)), and employees who give a Form V or VI certificate and pay the tax themselves (s.4, rule 10). Age, disability and parent-of-a-disabled-child exemptions appear only on payroll sites with no s.27(2) notification behind them, so they are left out. A one-off bonus may fall outside 'remuneration received on a regular basis' (s.2(j)), but that is not settled, so bonus is not excluded.",
+  "note": "One state-wide table since 25 July 2018; 12 x 208 = 2,496 a year, so there is no February top-up. Exempt: armed forces serving in Tripura (s.27(1)), casual wage earners (s.2(f)), and employees who give a Form V or VI certificate and pay the tax themselves (s.4, rule 10). Age, disability and parent-of-a-disabled-child exemptions appear only on payroll sites with no s.27(2) notification behind them, so they are left out. A one-off bonus may fall outside 'remuneration received on a regular basis' (s.2(j)), but that is not settled, so bonus is not excluded. The business's own tax: companies, Shops and Establishments Act employers, and firms above Rs 5 lakh turnover pay Rs 2,500 (entries 14, 8 and 15); directors pay their own under entry 5.",
   "dues": [
     {
       "task": "Pay",
@@ -60,12 +60,70 @@
   ],
   "businessOwnTax": {
     "name": "PT enrolment",
-    "yearlyAmount": 2500,
+    "entries": [
+      {
+        "kinds": [ "Company" ],
+        "amount": 2500,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Tripura Gazette Extraordinary No. 443, 25 July 2018: Schedule entry 14, companies Rs 2,500 a year",
+            "url": "https://taxes.tripura.gov.in/sites/default/files/2024-04/PTAX_NOTF_2_up.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "ShopOrEstablishment" ],
+        "amount": 2500,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Tripura Gazette Extraordinary No. 443, 25 July 2018: Schedule entry 8, employers under the Tripura Shops and Establishments Act Rs 2,500 a year",
+            "url": "https://taxes.tripura.gov.in/sites/default/files/2024-04/PTAX_NOTF_2_up.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Firm" ],
+        "byTurnover": [
+          { "upTo": 500000, "amount": 0 },
+          { "amount": 2500 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "Tripura Gazette Extraordinary No. 443, 25 July 2018: Schedule entry 15, partnership firms Rs 2,500 a year",
+            "url": "https://taxes.tripura.gov.in/sites/default/files/2024-04/PTAX_NOTF_2_up.pdf"
+          },
+          {
+            "title": "Tripura Gazette Extraordinary No. 1031, 30 October 2018: corrigendum, entry 15 applies above Rs 5 lakh annual gross turnover",
+            "url": "https://taxes.tripura.gov.in/sites/default/files/2024-04/PTAX_NOTF_3_up.pdf"
+          }
+        ]
+      }
+    ],
     "due": {
       "task": "Pay",
       "periodEndMonths": [ 9 ],
+      "covers": "TaxYear",
       "monthsAfter": 0,
       "day": 30,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Tripura PT Act, 1997, s.8(2): enrolled persons pay before 30 September, or within one month of enrolment after 31 August",
+          "url": "https://thc.nic.in/Tripura%20State%20Lagislation%20Acts/Professions,%20Trades,%20Callings%20and%20Employments%20Taxation%20Act,%20Tripura,%201997.pdf"
+        },
+        {
+          "title": "Tripura Profession Tax portal FAQ, 8 March 2019, questions 6 and 9",
+          "url": "https://ptax.tripura.gov.in/Files/FAQ_PTax_08032019.pdf"
+        }
+      ]
+    },
+    "lateEnrolment": {
+      "enrolledFromMonth": 9,
+      "enrolledFromDay": 1,
+      "withinMonths": 1,
       "checked": true,
       "sources": [
         {

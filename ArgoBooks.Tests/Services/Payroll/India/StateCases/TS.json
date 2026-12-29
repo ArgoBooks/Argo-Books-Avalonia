@@ -2,6 +2,41 @@
   "state": "TS",
   "cases": [
     {
+      "name": "The business's own tax by kind and turnover, and a late enrolment",
+      "source": "PT First Schedule entries 8, 9, 14, 20 and 40; Act s.10",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-04", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-06-29" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "enrolled": "2026-06-15", "due": "2026-07-15" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "turnover": 999999, "amount": 0 },
+        { "staff": 3, "kind": "Company", "turnover": 1000000, "amount": 2500, "unchecked": false },
+        { "staff": 8, "kind": "Factory", "turnover": 1000000, "amount": 1250 },
+        { "staff": 8, "kind": "Factory", "turnover": 5000001, "amount": 2500 },
+        { "staff": 3, "kind": "ShopOrEstablishment", "turnover": 999999, "amount": 0 },
+        { "staff": 0, "kind": "Other", "turnover": 180001, "amount": 2500 },
+        { "staff": 3, "amount": 2500 }
+      ]
+    },
+    {
+      "name": "Every figure read: no warning",
+      "source": "Rule file: version, dues and exemption reasons all checked",
+      "company": { "staff": 24 },
+      "employees": [
+        {
+          "name": "Billing clerk",
+          "joined": "2024-04-01",
+          "months": [
+            {
+              "month": "2026-05",
+              "gross": 18000,
+              "ptUnchecked": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "E1 helper under the lowest band: no PT, welfare fund in December",
       "source": "Telangana research E1; PT First Schedule entry 1; LWF Act s.10(1), Rules r.6",
       "company": { "staff": 24 },

@@ -12,8 +12,10 @@
     { "amount": 1250 }
   ],
   "deductionMonths": [ 7, 1 ],
+  "deductionMonthsChecked": false,
   "minimumDaysEmployed": 60,
   "exemptionReasons": [ "ArmedForces", "SeniorCitizen", "ParentOfChildWithDisability", "Other" ],
+  "uncheckedReasons": [ "ArmedForces", "SeniorCitizen", "ParentOfChildWithDisability", "Other" ],
   "customBandsAllowed": true,
   "defaultLocalBody": "puducherry",
   "localBodies": [
@@ -85,7 +87,7 @@
       "url": "https://finance.py.gov.in/sites/default/files/proftaxgo04jul17.pdf"
     }
   ],
-  "note": "One scale since May 2017 for all 5 municipalities and 10 commune panchayats. The Acts set it as a maximum each council may go below; Pondicherry Municipality and Ariyankuppam Commune are confirmed at the maximum, the other 13 bodies are assumed to be (no rate published), so they ship unchecked, and customBandsAllowed covers a body that charges less. Half-years are April to September and October to March. The July and January deduction months follow the payment dates on payroll sites (before 31 July and before 31 January); no official page names the months. The wage is gross pay: the Act's 'salary' leaves out house rent, carriage hire and travelling allowances, but the schedule classes by half-yearly income. No exemption is in the Act; the reasons listed come from payroll sites and only apply when the owner ticks one. Disability is left out so the ESI disability flag does not exempt anyone automatically. Government departments deduct quarterly (May, August, November, February) under the 2017 G.O.; that scheme is not modelled here.",
+  "note": "One scale since May 2017 for all 5 municipalities and 10 commune panchayats. The Acts set it as a maximum each council may go below; Pondicherry Municipality and Ariyankuppam Commune are confirmed at the maximum, the other 13 bodies are assumed to be (no rate published), so they ship unchecked, and customBandsAllowed covers a body that charges less. Half-years are April to September and October to March. The July and January deduction months follow the payment dates on payroll sites (before 31 July and before 31 January); no official page names the months, so they are marked unchecked. The wage is gross pay: the Act's 'salary' leaves out house rent, carriage hire and travelling allowances, but the schedule classes by half-yearly income. No exemption is in the Act; the reasons listed come from payroll sites, so each is marked unchecked and applies only when the owner ticks one. Disability is left out so the ESI disability flag does not exempt anyone automatically. Government departments deduct quarterly (May, August, November, February) under the 2017 G.O.; that scheme is not modelled here. An employer's own table applies to staff at the local body it picked and is paid to that body.",
   "dues": [
     {
       "task": "Pay",

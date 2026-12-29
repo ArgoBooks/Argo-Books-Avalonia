@@ -14,7 +14,7 @@
   "deductionMonths": [ 8, 1 ],
   "wageExcludes": [ "Bonus", "Gratuity" ],
   "employedOnPeriodStart": true,
-  "exemptionReasons": [ "ArmedForces", "Disability", "CasualWorker", "Other" ],
+  "exemptionReasons": [ "ArmedForces", "Disability", "CasualWorker", "CentralArmedPolice" ],
   "localBodies": [
     {
       "id": "rule-275",
@@ -74,6 +74,27 @@
           "url": "https://ccmc.gov.in/index.php/cat-department/revenue"
         }
       ]
+    },
+    {
+      "id": "village-panchayat",
+      "name": "Village panchayat (statutory table)",
+      "payee": "Village panchayat",
+      "bands": [
+        { "upTo": 21000, "amount": 0 },
+        { "upTo": 30000, "amount": 60 },
+        { "upTo": 45000, "amount": 150 },
+        { "upTo": 60000, "amount": 300 },
+        { "upTo": 75000, "amount": 450 },
+        { "amount": 600 }
+      ],
+      "checked": false,
+      "sources": [
+        {
+          "title": "Tamil Nadu Panchayats Act, 1994, Chapter IX-A: section 198-B(2) half-yearly table of 1998, section 198-H exemptions (armed forces, CRPF, total disability), section 198-B(13) five-yearly revision (PRS copy, amendments to 2020)",
+          "url": "https://prsindia.org/files/bills_acts/acts_states/tamil-nadu/1994/1994TN21.pdf"
+        }
+      ],
+      "exemptionReasons": [ "ArmedForces", "Disability", "CasualWorker", "Other" ]
     }
   ],
   "defaultLocalBody": "rule-275",
@@ -93,14 +114,15 @@
       "url": "https://chennaicorporation.gov.in/gcc/pdf/PT_Press_Release.pdf"
     }
   ],
-  "note": "Each urban local body sets its own half-yearly bands; the state bands are the rule 275(2) table, which applies until a council's five-yearly general revision. The rule-275 body is unchecked because a council may have revised since April 2023; Coimbatore's 2018 table is unchecked because whether rule 275(2) replaced it is unsettled. Village panchayats (Panchayats Act 1994, Chapter IX-A) set their own rates: use the employer's own table. Section 117-B(2) charges only those engaged on the first day of the half-year. Salary excludes bonus and gratuity (rule 274(e)). Exempt: Armed Forces, CRPF and CISF members (Other), benchmark disability, casual workers (section 117-A(e)); no age exemption. Due dates: rule 277(3) says by 30 September and 31 March, rule 284 says before them, so the 29th is used. Pay not drawn in August or January is deducted when next drawn and remitted within 15 days (rule 277(5)).",
+  "note": "Each urban local body sets its own half-yearly bands; the state bands are the rule 275(2) table, which applies until a council's five-yearly general revision. The rule-275 body is unchecked because a council may have revised since April 2023; Coimbatore's 2018 table is unchecked because whether rule 275(2) replaced it is unsettled. Village panchayats (Panchayats Act 1994, Chapter IX-A) start from the 1998 table in section 198-B(2) and each has revised it since, so their body is unchecked and an employer there types its panchayat's table in as its own. Section 117-B(2) charges only those engaged on the first day of the half-year. Salary excludes bonus and gratuity (rule 274(e)). Exempt: Armed Forces, CRPF and CISF members (CentralArmedPolice, which here leaves out the BSF), benchmark disability, casual workers (section 117-A(e)); no age exemption. Village panchayats exempt the armed forces, the CRPF (ticked as Other there) and total disability, but not the CISF (section 198-H). Due dates: rule 277(3) says by 30 September and 31 March, rule 284 says before them, so the day before each is used: 29 September and 30 March. Pay not drawn in August or January is deducted when next drawn and remitted within 15 days (rule 277(5)). A business's own tax, charged per half-year on its half-year's income, is not listed: the business entries are yearly.",
   "dues": [
     {
       "task": "PayAndFile",
       "form": "Forms 14 and 15",
       "periodEndMonths": [ 9, 3 ],
       "monthsAfter": 0,
-      "day": 29,
+      "day": 31,
+      "before": true,
       "checked": true,
       "sources": [
         {

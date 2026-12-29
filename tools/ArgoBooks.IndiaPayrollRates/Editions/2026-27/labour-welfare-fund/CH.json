@@ -6,7 +6,8 @@
   "employee": 5,
   "employer": 20,
   "minimumEmployees": 21,
-  "factoriesAlwaysCovered": true,
+  "minimumEmployeesByKind": { "Factory": 0, "MotorTransport": 0 },
+  "registerDay": "LastWorkingDay",
   "checked": true,
   "sources": [
     {
@@ -26,7 +27,7 @@
       "url": "http://web.archive.org/web/20250421073849/http://labour.chd.gov.in/PublicPages/deposit-of-labour-welfare-fund.aspx"
     }
   ],
-  "note": "Unchanged since 10 April 2018 (Rs 1 / Rs 2 from May 2009, Rs 2 / Rs 4 from December 2012). Punjab's 2025 rise to Rs 10 / Rs 40 reaches Chandigarh only through a new Home Ministry notification under section 87 of the Punjab Reorganisation Act, and none was found. Motor omnibus services are covered at any size, which no field expresses. No wage ceiling and no manager or supervisor exclusion. Fines and wages left unpaid for three years go to the Board quarterly by 1 May, 1 August, 1 November and 1 February (Rules 1966 rule 3(3)); that applies only when there are such sums, so it is not a due here.",
+  "note": "Unchanged since 10 April 2018 (Rs 1 / Rs 2 from May 2009, Rs 2 / Rs 4 from December 2012). Punjab's 2025 rise to Rs 10 / Rs 40 reaches Chandigarh only through a new Home Ministry notification under section 87 of the Punjab Reorganisation Act, and none was found. Motor omnibus services are covered at any size, like factories. The register day is the last working day, taken as the month's last day other than a Sunday, since a public holiday cannot be known in advance. No wage ceiling and no manager or supervisor exclusion. Fines and wages left unpaid for three years go to the Board quarterly by 1 May, 1 August, 1 November and 1 February (Rules 1966 rule 3(3)); that applies only when there are such sums, so it is not a due here.",
   "dues": [
     {
       "task": "PayAndFile",

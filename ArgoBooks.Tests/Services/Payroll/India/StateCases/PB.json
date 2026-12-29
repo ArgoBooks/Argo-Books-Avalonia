@@ -2,6 +2,82 @@
   "state": "PB",
   "cases": [
     {
+      "name": "A bus service of 12 pays the welfare fund",
+      "source": "Punjab Labour Welfare Fund Act s.2(4): motor omnibus services at any size",
+      "company": { "staff": 12, "establishmentKind": "MotorTransport" },
+      "employees": [
+        {
+          "name": "Bus conductor",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-07", "gross": 30000, "lwf": 5, "lwfEmployer": 20 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The register is the month's last working day: 31 January 2027 is a Sunday",
+      "source": "Act s.9-A(1) Explanation (Punjab.md L1, secondary)",
+      "company": { "staff": 25 },
+      "employees": [
+        {
+          "name": "Left on Saturday 30 January",
+          "joined": "2024-04-01",
+          "left": "2027-01-30",
+          "months": [
+            { "month": "2027-01", "gross": 30000, "lwf": 5, "lwfEmployer": 20 }
+          ]
+        },
+        {
+          "name": "Left on Friday 29 January",
+          "joined": "2024-04-01",
+          "left": "2027-01-29",
+          "months": [
+            { "month": "2027-01", "gross": 29000, "lwf": 0, "lwfEmployer": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The warning names the parts not read: the income test, the half-yearly dates and the pending Act",
+      "source": "Rule files: incomeTaxPayersOnly, LWF dues and the pending 2025 Act are unchecked",
+      "company": { "staff": 25 },
+      "employees": [
+        {
+          "name": "Salaried at 50,000",
+          "joined": "2024-04-01",
+          "taxRegime": "New",
+          "months": [
+            {
+              "month": "2026-05",
+              "gross": 50000,
+              "ptUnchecked": [ "IncomeTest" ],
+              "lwfUnchecked": [ "Due", "PendingVersion" ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "With the lump sum chosen, its block is named too",
+      "source": "Rule files: the 2026-04-01 lump-sum block is unchecked",
+      "company": { "staff": 25, "lumpSum": true },
+      "employees": [
+        {
+          "name": "Salaried at 50,000",
+          "joined": "2024-04-01",
+          "taxRegime": "New",
+          "months": [
+            {
+              "month": "2026-05",
+              "gross": 50000,
+              "ptUnchecked": [ "IncomeTest", "LumpSum" ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Asha under the nil slab: no development tax, welfare fund every month",
       "source": "Punjab.md section 4, employee A: taxable 3,60,000 less 75,000 is 2,85,000, under the new regime's 4,00,000 (Act s.4(3)); LWF s.9-A Rs 5 and Rs 20 a month",
       "company": { "staff": 25 },

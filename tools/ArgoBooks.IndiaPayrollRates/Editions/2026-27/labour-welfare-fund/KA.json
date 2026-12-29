@@ -9,7 +9,7 @@
     "employer": 100,
     "deductionMonths": [ 12 ],
     "minimumEmployees": 51,
-    "factoriesAlwaysCovered": true,
+    "minimumEmployeesByKind": { "Factory": 0, "Plantation": 0, "Workshop": 0, "MotorTransport": 0 },
     "checked": true,
     "sources": [
       {
@@ -21,7 +21,7 @@
         "url": "https://www.ramco.com/hubfs/Karnataka-Labour-Welfare-Fund-Amendment-on-the-Slab-Rates.pdf"
       }
     ],
-    "note": "Rs 50 and Rs 100 from 10 January 2025 (the State adds Rs 50); before that Rs 20 and Rs 40, which last applied to calendar year 2024. Taken only from December wages (s.7A(4)); a missed December may be taken later only with the Inspector's written permission. No wage ceiling and no manager or supervisor exclusion. Factories, plantations, workshops and motor omnibus services are covered at any size; only factories can be ticked in the format. Government establishments other than factories are outside.",
+    "note": "Rs 50 and Rs 100 from 10 January 2025 (the State adds Rs 50); before that Rs 20 and Rs 40, which last applied to calendar year 2024. Taken only from December wages (s.7A(4)); a missed December may be taken later only with the Inspector's written permission. No wage ceiling and no manager or supervisor exclusion. Factories, plantations, workshops and motor omnibus services are covered at any size. Government establishments other than factories are outside.",
     "dues": [
       {
         "task": "Pay",
@@ -67,7 +67,7 @@
     "employer": 100,
     "deductionMonths": [ 12 ],
     "minimumEmployees": 10,
-    "factoriesAlwaysCovered": true,
+    "minimumEmployeesByKind": { "Factory": 0, "Plantation": 0, "Workshop": 0, "MotorTransport": 0 },
     "checked": true,
     "sources": [
       {

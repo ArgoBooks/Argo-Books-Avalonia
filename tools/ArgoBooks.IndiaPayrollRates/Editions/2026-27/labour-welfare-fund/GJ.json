@@ -7,7 +7,8 @@
   "employer": 12,
   "deductionMonths": [ 6, 12 ],
   "minimumEmployees": 10,
-  "factoriesAlwaysCovered": true,
+  "minimumEmployeesByKind": { "Factory": 0, "Tramway": 0, "MotorTransport": 0 },
+  "registerDay": "AnyDayInMonth",
   "excludesManagers": true,
   "excludesSupervisors": true,
   "supervisorWageLimit": 3500,
@@ -22,7 +23,7 @@
       "url": "https://indiacode.gov.in/server/api/core/bitstreams/9f8cbbf7-a09e-4728-b668-a4f1680320bd/content"
     }
   ],
-  "note": "Rs 6 and Rs 12 are the most section 6B allows; the Board's notice was read through a search excerpt because glwb.gujarat.gov.in refused connections, and the gazette notification was not found. Covers factories at any size, tramway and motor omnibus services at any size (no field for these; tick factory), and shops and establishments with ten or more persons on any working day in the last twelve months, which stay covered until they have had fewer than ten for three months running. Leaves out managers and supervisors paid over Rs 3,500 a month. Taken only from June and December wages; the Act charges everyone on the register 'in the month of June', the engine charges those on it on the month's last day, as rule 3B's statement does.",
+  "note": "Rs 6 and Rs 12 are the most section 6B allows; the Board's notice was read through a search excerpt because glwb.gujarat.gov.in refused connections, and the gazette notification was not found. Covers factories at any size, tramway and motor omnibus services at any size, and shops and establishments with ten or more persons on any working day in the last twelve months, which stay covered until they have had fewer than ten for three months running. Leaves out managers and supervisors paid over Rs 3,500 a month. Taken only from June and December wages; the Act charges everyone on the register 'in the month of June' or December, so someone who leaves during the month still pays.",
   "dues": [
     {
       "task": "Pay",

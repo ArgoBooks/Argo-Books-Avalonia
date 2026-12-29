@@ -7,7 +7,7 @@
   "employer": 45,
   "deductionMonths": [ 6, 12 ],
   "minimumEmployees": 10,
-  "factoriesAlwaysCovered": true,
+  "minimumEmployeesByKind": { "Factory": 0 },
   "excludesManagers": true,
   "excludesSupervisors": true,
   "supervisorWageLimit": 1600,

@@ -31,33 +31,115 @@
       "url": "https://manipurgovtpress.nic.in/media/gazzete/EG-326.pdf"
     }
   ],
-  "note": "Bands on total gross annual income from 1 April 2020 (the 2012 table of nil to 50,000, 1,200, 2,000, 2,400 and 2,500 that payroll sites still show was replaced then). Taken in equal monthly instalments: 150, or 208 with 212 in March; the even split of 2,500 is payroll practice, the Act says only equal instalments. Total gross income also leaves out pensions, local and sumptuary allowances and other compensatory allowances the State notifies, which have no pay kind. Casual wage earners, those employed 180 days or fewer in a year, are outside the Act. Form XV: the employee enrols and pays himself, so the employer does not deduct. The monthly return is due by the last day of the next month, but the Act also allows only thirty days from the deduction, so the safe date for pay made at month end is the 30th (the last day in February); the return has no form number in the Rules.",
+  "note": "Bands on total gross annual income from 1 April 2020 (the 2012 table of nil to 50,000, 1,200, 2,000, 2,400 and 2,500 that payroll sites still show was replaced then). Taken in equal monthly instalments: 150, or 208 with 212 in March; the even split of 2,500 is payroll practice, the Act says only equal instalments. Total gross income also leaves out pensions, local and sumptuary allowances and other compensatory allowances the State notifies, which have no pay kind. Casual wage earners, those employed 180 days or fewer in a year, are outside the Act. Form XV: the employee enrols and pays himself, so the employer does not deduct. The tax is paid within thirty days of each deduction, counted from the pay date, and the monthly return by the last day of the next month; the return has no form number in the Rules. The business's own tax follows the Schedule by kind, due by 30 September or within a month of an enrolment after 31 August; directors pay their own under entry 5.",
   "dues": [
     {
-      "task": "PayAndFile",
+      "task": "Pay",
+      "periodEndMonths": [],
+      "daysAfterPayDate": 30,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Department of Taxes, Manipur: Profession Tax Act, 1981, section 19(3): tax deducted is paid into the treasury within thirty days of the deduction",
+          "url": "https://manipurtaxes.gov.in/media/filer_public/22/18/2218c467-1519-4f71-be18-9cf56763c154/1_manipur_professions_act_1981.pdf"
+        }
+      ]
+    },
+    {
+      "task": "File",
       "form": "Monthly return",
       "periodEndMonths": [],
       "monthsAfter": 1,
-      "day": 30,
-      "checked": false,
+      "day": 31,
+      "checked": true,
       "sources": [
         {
           "title": "Manipur Gazette Extraordinary No. 326, 11 October 2022: Form XII, certificate of registration: a return for each month, with the tax and challan, on or before the last day of the following month",
           "url": "https://manipurgovtpress.nic.in/media/gazzete/EG-326.pdf"
-        },
-        {
-          "title": "Department of Taxes, Manipur: Profession Tax Act, 1981, section 19(3): tax deducted is paid into the treasury within thirty days of the deduction",
-          "url": "https://manipurtaxes.gov.in/media/filer_public/22/18/2218c467-1519-4f71-be18-9cf56763c154/1_manipur_professions_act_1981.pdf"
         }
       ]
     }
   ],
   "businessOwnTax": {
     "name": "Certificate of enrolment",
-    "yearlyAmount": 2500,
+    "entries": [
+      {
+        "kinds": [ "ShopOrEstablishment" ],
+        "amount": 2500,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Manipur Gazette Extraordinary No. 431, 6 March 2020: Schedule entry 8, establishments under the Manipur Shops and Establishments Act, 1972 Rs 2,500 a year",
+            "url": "https://manipurgovtpress.nic.in/media/gazzete/EOG_431_06-03-2020.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Dealer" ],
+        "byTurnover": [
+          { "upTo": 300000, "amount": 0 },
+          { "amount": 2500 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "Manipur Gazette Extraordinary No. 431, 6 March 2020: Schedule entry 6, dealers and traders by the preceding year's turnover: nil up to Rs 3,00,000, Rs 2,500 above",
+            "url": "https://manipurgovtpress.nic.in/media/gazzete/EOG_431_06-03-2020.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Factory" ],
+        "amount": 2500,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Manipur Gazette Extraordinary No. 431, 6 March 2020: Schedule entry 7, occupiers of factories Rs 2,500 a year",
+            "url": "https://manipurgovtpress.nic.in/media/gazzete/EOG_431_06-03-2020.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Company" ],
+        "amount": 2500,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Manipur Gazette Extraordinary No. 431, 6 March 2020: Schedule entries 13 and 14, companies and banking companies Rs 2,500 a year",
+            "url": "https://manipurgovtpress.nic.in/media/gazzete/EOG_431_06-03-2020.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Firm" ],
+        "byTurnover": [
+          { "upTo": 500000, "amount": 0 },
+          { "amount": 2500 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "Manipur Gazette Extraordinary No. 431, 6 March 2020: Schedule entry 15, partnership firms with annual gross turnover over Rs 5 lakh Rs 2,500 a year",
+            "url": "https://manipurgovtpress.nic.in/media/gazzete/EOG_431_06-03-2020.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Other" ],
+        "amount": 2500,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Manipur Gazette Extraordinary No. 431, 6 March 2020: Schedule entry 2, professionals Rs 2,500 a year",
+            "url": "https://manipurgovtpress.nic.in/media/gazzete/EOG_431_06-03-2020.pdf"
+          }
+        ]
+      }
+    ],
     "due": {
       "task": "Pay",
       "periodEndMonths": [ 9 ],
+      "covers": "TaxYear",
       "monthsAfter": 0,
       "day": 30,
       "checked": true,
@@ -69,6 +151,18 @@
         {
           "title": "Department of Taxes, Manipur: Professional Tax portal FAQ, questions 6 and 9",
           "url": "https://professionaltax.mn.gov.in/Files/FAQ_PTax_08032019.pdf"
+        }
+      ]
+    },
+    "lateEnrolment": {
+      "enrolledFromMonth": 9,
+      "enrolledFromDay": 1,
+      "withinMonths": 1,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Manipur Gazette Extraordinary No. 431, 6 March 2020: section 19(5), enrolled persons pay by 30 September (enrolled by 31 August), otherwise within the month after enrolment",
+          "url": "https://manipurgovtpress.nic.in/media/gazzete/EOG_431_06-03-2020.pdf"
         }
       ]
     },

@@ -2,6 +2,42 @@
   "state": "CH",
   "cases": [
     {
+      "name": "A 12-person bus service is covered at any size",
+      "source": "Act s.2(4): motor omnibus services are establishments at any size",
+      "company": { "staff": 12, "establishmentKind": "MotorTransport" },
+      "employees": [
+        {
+          "name": "Bus driver",
+          "months": [
+            { "month": "2026-12", "gross": 16000, "pt": 0, "lwf": 5, "lwfEmployer": 20 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The register is the month's last working day: 31 January 2027 is a Sunday",
+      "source": "G.S.R. 364(E) s.9-A Explanation: on the register on the last working day of the month",
+      "company": { "staff": 26 },
+      "employees": [
+        {
+          "name": "Left on Saturday 30 January",
+          "joined": "2024-04-01",
+          "left": "2027-01-30",
+          "months": [
+            { "month": "2027-01", "gross": 15000, "lwf": 5, "lwfEmployer": 20 }
+          ]
+        },
+        {
+          "name": "Left on Friday 29 January",
+          "joined": "2024-04-01",
+          "left": "2027-01-29",
+          "months": [
+            { "month": "2027-01", "gross": 14000, "lwf": 0, "lwfEmployer": 0 }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Whole year for a 26-person trading company: no PT, welfare fund 5 and 20 every month",
       "source": "Chandigarh research section 3 (Asha, Rohit, Meera, Vikram, Priya); G.S.R. 353(E) and 364(E) s.9-A; Act s.2(2) and s.2(4)",
       "company": { "staff": 26 },
