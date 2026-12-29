@@ -1,4 +1,6 @@
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.TaxReturn;
+using ArgoBooks.Core.Services.TaxReturn.India;
 
 namespace ArgoBooks.Core.Services.TaxReturn;
 
@@ -22,11 +24,37 @@ public static class TaxLines
         TaxForm.BpiSchedule => Bpi,
         TaxForm.IR3B => Ir3b,
         TaxForm.Form11 => Form11,
+        TaxForm.Itr3 or TaxForm.Itr4 => IndiaFor(form),
         _ => ScheduleC
     };
 
     public static TaxLine? Find(TaxForm form, string code) =>
         For(form).FirstOrDefault(l => l.Code == code);
+
+    private sealed record IndiaCache(IndiaIncomeTaxRules? Rules, TaxLine[] Itr3, TaxLine[] Itr4);
+
+    private static IndiaCache? _india;
+
+    /// <summary>India's lines come from the rules file, numbered as the newest tax year's forms number them; ITR-3's are its trading account and profit and loss.</summary>
+    private static TaxLine[] IndiaFor(TaxForm form)
+    {
+        var rules = IndiaIncomeTaxRulesService.Rules;
+        var cache = _india;
+        if (cache == null || !ReferenceEquals(cache.Rules, rules))
+        {
+            var formYear = rules?.Years.MaxBy(y => y.From)?.FormYear ?? string.Empty;
+            _india = cache = new IndiaCache(rules,
+                IndiaLines(rules?.FormLines("ITR-3", formYear), l => l.Part is "trading" or "profitAndLoss"),
+                IndiaLines(rules?.FormLines("ITR-4", formYear), _ => true));
+        }
+        return form == TaxForm.Itr3 ? cache.Itr3 : cache.Itr4;
+    }
+
+    private static TaxLine[] IndiaLines(IndiaTaxFormLines? lines, Func<IndiaTaxLineEntry, bool> include) =>
+        lines?.Lines.Where(include).Select(IndiaLine).ToArray() ?? [];
+
+    public static TaxLine IndiaLine(IndiaTaxLineEntry entry) =>
+        new(entry.Code, entry.Number, entry.Name, Enum.Parse<TaxLineKind>(entry.Kind), entry.Pickable);
 
     private static TaxLine Line(string code, string name, TaxLineKind kind, bool pickable = false) =>
         new(code, code, name, kind, pickable);

@@ -22,5 +22,11 @@ public enum TaxForm
     IR3B,
 
     /// <summary>The extracts from accounts, adjustments and capital allowances of Ireland's Form 11.</summary>
-    Form11
+    Form11,
+
+    /// <summary>India's ITR-3: the trading account and profit and loss from the books, for an owner not using the presumptive scheme.</summary>
+    Itr3,
+
+    /// <summary>India's ITR-4 (Sugam): the presumptive scheme's share of turnover as profit, without full accounts.</summary>
+    Itr4
 }

@@ -64,5 +64,14 @@ public enum OtherTaxReturn
     IeCompany,
 
     /// <summary>An Irish charity's own return, such as a CT1 for a charity that is a company, unless it is exempt.</summary>
-    IeCharity
+    IeCharity,
+
+    /// <summary>An Indian partnership firm's or LLP's ITR-5, or a firm's ITR-4 under the presumptive scheme.</summary>
+    IndiaFirm,
+
+    /// <summary>An Indian company's ITR-6.</summary>
+    IndiaCompany,
+
+    /// <summary>An Indian trust's, society's or other non-profit's ITR-7.</summary>
+    IndiaNonProfit
 }

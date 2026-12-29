@@ -7,8 +7,8 @@ namespace ArgoBooks.Core.Services.TaxReturn;
 /// <summary>How the home is claimed: a share of its costs on a line of its own that can't create a loss, a flat rate per square foot, a share of its costs on the line it goes on, or its full costs with the private share added back.</summary>
 public enum HomeClaim { ShareCappedAtProfit, SquareFeet, Share, AddedBack }
 
-/// <summary>How assets are claimed: capital cost allowance from the books, the books' depreciation, capital allowances in place of depreciation, or the books' depreciation added back and wear and tear claimed instead.</summary>
-public enum AssetClaim { Cca, BooksDepreciation, CapitalAllowances, WearAndTear }
+/// <summary>How assets are claimed: capital cost allowance from the books, the books' depreciation, capital allowances in place of depreciation, the books' depreciation added back and wear and tear claimed instead, or the figure the owner enters from a tax depreciation schedule.</summary>
+public enum AssetClaim { Cca, BooksDepreciation, CapitalAllowances, WearAndTear, EnteredSchedule }
 
 /// <summary>Where a form's rate per mile or kilometre comes from: none, the IRS rate, or the rates the country's tax authority publishes.</summary>
 public enum MileageRateSource { None, Irs, Published }
@@ -48,6 +48,8 @@ public sealed record TaxFormProfile
     public IReadOnlyList<string> CostOfGoods { get; init; } = [];
 
     public string CostOfGoodsTitle { get; init; } = "Cost of goods sold";
+
+    public string ExpensesTitle { get; init; } = "Expenses";
 
     /// <summary>Whether the cost of goods section shows even in a year without any, as Form 11's gross trading profit does.</summary>
     public bool CostOfGoodsAlways { get; init; }
@@ -166,6 +168,8 @@ public sealed record TaxFormProfile
         TaxForm.BpiSchedule => Bpi,
         TaxForm.IR3B => Ir3b,
         TaxForm.Form11 => Form11,
+        TaxForm.Itr3 => Itr3,
+        TaxForm.Itr4 => Itr4,
         _ => ScheduleC
     };
 
@@ -411,5 +415,37 @@ public sealed record TaxFormProfile
         BasisNote = "The line numbers are the 2025 Form 11's, which can change from year to year. Amounts exclude VAT.",
         PeriodNote = "Enter {0} to {1} as the accounts information period (lines 124 and 125).",
         BalanceSheet = true
+    };
+
+    private static readonly TaxFormProfile Itr3 = new()
+    {
+        Form = TaxForm.Itr3,
+        Country = "IN",
+        Currency = "INR",
+        Name = "ITR-3",
+        Title = "Trading account and profit and loss",
+        FileName = "ITR-3",
+        ChoiceForm = TaxForm.Itr3,
+        TaxYear = new YearStart(4, 1),
+        Income = ["INsales", "INopening", "INpurchases", "INcarriage", "INdirectPower", "INdirectOther", "INclosing", "INgross"],
+        IncomeTitle = "Trading account",
+        ExpensesTitle = "Profit and loss",
+        Stock = ("INopening", "INpurchases", "INclosing", null),
+        WagesLine = "INsalaries",
+        EmployerContributionsLine = "INpf",
+        BadDebtsLine = "INbadDebts",
+        Home = HomeClaim.Share,
+        Assets = AssetClaim.EnteredSchedule,
+        AssetLine = "INdepreciation",
+        DisposalReport = "in your income tax depreciation schedule, where the sale price comes off the block of assets"
+    };
+
+    // ITR-4 has no expense lines, so its categories are placed on ITR-3's.
+    private static readonly TaxFormProfile Itr4 = Itr3 with
+    {
+        Form = TaxForm.Itr4,
+        Name = "ITR-4",
+        Title = "Sugam: presumptive business and professional income",
+        FileName = "ITR-4"
     };
 }
