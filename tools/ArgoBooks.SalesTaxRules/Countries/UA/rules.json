@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "UA",
   "name": "Ukraine",
-  "revision": 2,
+  "revision": 3,
   "currency": "UAH",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -18,7 +18,8 @@
         { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 },
         { "frequency": "Quarterly", "rule": "daysAfterEnd", "months": 0, "days": 40 }
       ],
-      "filingMethods": [ "regular", "single-tax" ]
+      "filingMethods": [ "regular", "single-tax" ],
+      "lossReversal": { "from": "2015-07-01", "reasons": [ "Damaged", "Lost", "Stolen", "Expired", "Other" ] }
     }
   ],
   "parts": [

@@ -914,7 +914,7 @@ public class SpreadsheetExportService
         string PartsOf(SalesTaxFiling filing) => string.Join("; ", filing.Parts
             .GroupBy(p => p.AgencyId)
             .Select(agency => SalesTaxRegistrations.AgencyName(data, agency.Key, SalesTaxRules) + ": "
-                + string.Join(", ", agency.Select(p => $"{p.Name} {(p.Collected + p.ReverseCharge - p.Refunded - p.ClaimedBack).ToString("0.00", CultureInfo.InvariantCulture)}"))));
+                + string.Join(", ", agency.Select(p => $"{p.Name} {(p.Collected + p.ReverseCharge - p.Refunded - p.ClaimedBack + p.Reversed).ToString("0.00", CultureInfo.InvariantCulture)}"))));
 
         var rows = data.SalesTaxFilings
             .Where(f => IsInDateRange(f.PaidDate, startDate, endDate))

@@ -3975,5 +3975,9 @@
   "Only {0} left to return.": "{0} bakarrik geratzen dira itzultzeko.",
   "Only {0} left to mark as lost or damaged.": "{0} bakarrik geratzen dira galdutzat edo hondatutzat markatzeko.",
   "{0} of {1} returned or lost already": "{1}(e)tik {0} itzulita edo galduta daude jada",
-  "{0} bought": "{0} erosita"
+  "{0} bought": "{0} erosita",
+  "Stolen": "Lapurtuta",
+  "Claimed tax repaid on lost goods": "Galdutako ondasunengatik itzulitako kendutako zerga",
+  "Plus tax claimed on goods that were later lost": "Gehi geroago galdutako ondasunetan kendutako zerga",
+  "{0} repaid on lost goods": "{0} galdutako ondasunengatik itzulia"
 }

@@ -3984,5 +3984,9 @@
   "Only {0} left to return.": "Només en queden {0} per retornar.",
   "Only {0} left to mark as lost or damaged.": "Només en queden {0} per marcar com a perduts o malmesos.",
   "{0} of {1} returned or lost already": "{0} de {1} ja retornats o perduts",
-  "{0} bought": "{0} comprats"
+  "{0} bought": "{0} comprats",
+  "Stolen": "Robats",
+  "Claimed tax repaid on lost goods": "Impost deduït retornat per béns perduts",
+  "Plus tax claimed on goods that were later lost": "Més l’impost deduït en béns que després es van perdre",
+  "{0} repaid on lost goods": "{0} retornat per béns perduts"
 }

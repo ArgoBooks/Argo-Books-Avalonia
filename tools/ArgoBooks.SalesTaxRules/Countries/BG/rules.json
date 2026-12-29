@@ -3,7 +3,7 @@
   "country": "BG",
   "name": "Bulgaria",
   "memberOf": "EU",
-  "revision": 2,
+  "revision": 3,
   "currency": "EUR",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-25",
@@ -18,7 +18,8 @@
       "due": [
         { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 14 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular" ],
+      "lossReversal": { "from": "2007-01-01", "reasons": [ "Lost", "Stolen", "Other" ] }
     }
   ],
   "parts": [
@@ -72,6 +73,7 @@
     { "title": "European Commission: Bulgaria SME rules (calendar-year threshold, no transitional period once passed)", "edition": "Read 2026-12-22", "url": "https://sme-vat-rules.ec.europa.eu/national-vat-rules/bulgaria-sme-rules_en", "file": "BG/ec-sme-vat-rules-bulgaria.txt" },
     { "title": "Council Directive 2006/112/EC on the common system of VAT (consolidated), art. 44, 58, 132, 135, 138, 146, 196 and 226", "edition": "Consolidated 14.04.2025", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02006L0112-20250414", "file": "EU/eurlex-directive-2006-112-ec-consolidated.txt" },
     { "title": "Council Regulation (EU) 2025/1409 (euro in Bulgaria from 1 January 2026, 1 EUR = 1.95583 BGN)", "edition": "OJ L, 2025", "url": "https://eur-lex.europa.eu/eli/reg/2025/1409/oj", "file": "BG/eurlex-reg-2025-1409.txt" },
-    { "title": "Directive 98/6/EC on consumer protection in the indication of prices, art. 2(a) (selling price includes VAT)", "edition": "Read 2026-12-25", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:31998L0006", "file": "BG/eurlex-directive-98-6-ec.txt" }
+    { "title": "Directive 98/6/EC on consumer protection in the indication of prices, art. 2(a) (selling price includes VAT)", "edition": "Read 2026-12-25", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:31998L0006", "file": "BG/eurlex-directive-98-6-ec.txt" },
+    { "title": "Court of Justice of the EU, Case C-550/11 PIGI: ZDDS Articles 79(3) and 80(2), deducted VAT taken back on goods destroyed or found short, theft included", "edition": "Judgment of 4 October 2012", "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:62011CJ0550", "file": "BG/cjeu-c-550-11-pigi.txt" }
   ]
 }

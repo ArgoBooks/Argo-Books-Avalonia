@@ -4561,5 +4561,9 @@
   "Only {0} left to return.": "İade edilecek yalnızca {0} kaldı.",
   "Only {0} left to mark as lost or damaged.": "Kayıp veya hasarlı olarak işaretlenecek yalnızca {0} kaldı.",
   "{0} of {1} returned or lost already": "{1} içinden {0} zaten iade edildi veya kayboldu",
-  "{0} bought": "{0} satın alındı"
+  "{0} bought": "{0} satın alındı",
+  "Stolen": "Çalındı",
+  "Claimed tax repaid on lost goods": "Kaybolan mallar için geri ödenen indirilen vergi",
+  "Plus tax claimed on goods that were later lost": "Artı sonradan kaybolan mallarda indirilen vergi",
+  "{0} repaid on lost goods": "Kaybolan mallar için geri ödenen {0}"
 }

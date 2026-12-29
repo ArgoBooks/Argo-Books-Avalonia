@@ -3977,5 +3977,9 @@
   "Only {0} left to return.": "Za povrat je preostalo samo {0}.",
   "Only {0} left to mark as lost or damaged.": "Preostalo je samo {0} za označavanje kao izgubljeno ili oštećeno.",
   "{0} of {1} returned or lost already": "{0} od {1} već vraćeno ili izgubljeno",
-  "{0} bought": "Kupljeno: {0}"
+  "{0} bought": "Kupljeno: {0}",
+  "Stolen": "Ukradeno",
+  "Claimed tax repaid on lost goods": "Vraćeni odbijeni porez za izgubljenu robu",
+  "Plus tax claimed on goods that were later lost": "Plus porez odbijen na robu koja je kasnije izgubljena",
+  "{0} repaid on lost goods": "{0} vraćen za izgubljenu robu"
 }

@@ -3981,5 +3981,9 @@
   "Only {0} left to return.": "Na vrátenie zostáva len {0}.",
   "Only {0} left to mark as lost or damaged.": "Na označenie ako stratené alebo poškodené zostáva len {0}.",
   "{0} of {1} returned or lost already": "{0} z {1} už vrátené alebo stratené",
-  "{0} bought": "Kúpené: {0}"
+  "{0} bought": "Kúpené: {0}",
+  "Stolen": "Odcudzené",
+  "Claimed tax repaid on lost goods": "Vrátená odpočítaná daň za stratený tovar",
+  "Plus tax claimed on goods that were later lost": "Plus daň odpočítaná z tovaru, ktorý sa neskôr stratil",
+  "{0} repaid on lost goods": "{0} vrátená za stratený tovar"
 }

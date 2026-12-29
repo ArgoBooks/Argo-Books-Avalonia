@@ -3980,5 +3980,9 @@
   "Only {0} left to return.": "Er zijn nog maar {0} over om te retourneren.",
   "Only {0} left to mark as lost or damaged.": "Er zijn nog maar {0} over om als verloren of beschadigd te markeren.",
   "{0} of {1} returned or lost already": "{0} van {1} al geretourneerd of verloren",
-  "{0} bought": "{0} gekocht"
+  "{0} bought": "{0} gekocht",
+  "Stolen": "Gestolen",
+  "Claimed tax repaid on lost goods": "Terugbetaalde voorbelasting op verloren goederen",
+  "Plus tax claimed on goods that were later lost": "Plus voorbelasting op goederen die later verloren gingen",
+  "{0} repaid on lost goods": "{0} terugbetaald op verloren goederen"
 }

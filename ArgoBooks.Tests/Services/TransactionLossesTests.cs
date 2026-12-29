@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Tracking;
@@ -12,7 +13,7 @@ namespace ArgoBooks.Tests.Services;
 
 /// <summary>
 /// Marking part of a sale or purchase lost or damaged: the quantity and value each record keeps, what is
-/// left to return or lose, and the stock, tax and reports a loss leaves alone (docs/Calculations.md §10).
+/// left to return or lose, and the tax and reports a loss leaves alone (docs/Calculations.md §10).
 /// </summary>
 public class TransactionLossesTests
 {
@@ -134,7 +135,7 @@ public class TransactionLossesTests
         Assert.False(TransactionReturns.HasLeft(data, purchase));
     }
 
-    // GST/HST input tax credits and VAT on goods later lost are kept, and the sale's tax is still owed.
+    // A company with no registrations follows no country's rules, so the claim is kept, and the sale's tax is still owed.
     [Fact]
     public void LosingPartOfASaleAndAPurchase_ChangesNoTax()
     {
@@ -150,10 +151,12 @@ public class TransactionLossesTests
         Assert.Equal(before, after);
     }
 
+    // An imported or scanned purchase never put its goods in stock, so losing them takes none out.
     [Fact]
-    public void ALoss_MovesNoStock()
+    public void ALossOnAPurchaseThatMovedNoStock_MovesNone()
     {
         var data = Books();
+        data.Products.Add(new Product { Id = "PRD-1", Name = "Chair", TrackInventory = true });
         data.Inventory.Add(new InventoryItem { Id = "INV-ITM-001", ProductId = "PRD-1", LocationId = "LOC-1", InStock = 5m, UnitCost = 50m });
 
         Lose(data, data.Expenses[0], new() { [0] = 1 });

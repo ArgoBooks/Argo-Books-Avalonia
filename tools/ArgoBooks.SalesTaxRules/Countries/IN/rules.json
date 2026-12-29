@@ -2,7 +2,7 @@
   "formatVersion": 2,
   "country": "IN",
   "name": "India",
-  "revision": 3,
+  "revision": 4,
   "currency": "INR",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -36,7 +36,8 @@
           "monthlyPayments": { "day": 25, "lastMonthWithReturn": true, "filingMethods": ["regular"] }
         }
       ],
-      "filingMethods": ["regular", "composition"]
+      "filingMethods": ["regular", "composition"],
+      "lossReversal": { "from": "2017-07-01", "reasons": ["Damaged", "Lost", "Stolen", "Expired", "Other"] }
     }
   ],
   "parts": [
@@ -400,6 +401,12 @@
       "edition": "Read 2026-12-22",
       "url": "https://weightnmeasures.delhi.gov.in/sites/default/files/inline-files/w_m_manual_17-faqs.pdf",
       "file": "IN/delhi-weights-measures-faq.pdf"
+    },
+    {
+      "title": "CGST Act 2017, section 17(5)(h): no credit on goods lost, stolen, destroyed or written off",
+      "edition": "Active version, read 2026-12-22",
+      "url": "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter5/section17_v1.00.html",
+      "file": "IN/CBIC-cgst-s17.html"
     }
   ]
 }

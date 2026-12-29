@@ -61,7 +61,7 @@ public static class ShopifyBooksSummary
                     period.End,
                     SalesTaxDueDates.For(reg, period.End, rules, businessType, SalesTaxPeriods.HomeRegionOf(data, reg)),
                     ArgoMoney.ToMinorUnits(amounts.Parts.Sum(p => p.Collected - p.Refunded), currency),
-                    ArgoMoney.ToMinorUnits(amounts.Parts.Sum(p => p.ClaimedBack), currency));
+                    ArgoMoney.ToMinorUnits(amounts.Parts.Sum(p => p.ClaimedBack - p.Reversed), currency));
             })
             .ToList();
 

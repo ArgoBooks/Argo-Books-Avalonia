@@ -3984,5 +3984,9 @@
   "Only {0} left to return.": "Palautettavaa on jäljellä vain {0}.",
   "Only {0} left to mark as lost or damaged.": "Kadonneeksi tai vahingoittuneeksi merkittävää on jäljellä vain {0}.",
   "{0} of {1} returned or lost already": "{0}/{1} jo palautettu tai kadonnut",
-  "{0} bought": "{0} ostettu"
+  "{0} bought": "{0} ostettu",
+  "Stolen": "Varastettu",
+  "Claimed tax repaid on lost goods": "Kadonneista tavaroista palautettu vähennetty vero",
+  "Plus tax claimed on goods that were later lost": "Lisäksi myöhemmin kadonneista tavaroista vähennetty vero",
+  "{0} repaid on lost goods": "{0} palautettu kadonneista tavaroista"
 }

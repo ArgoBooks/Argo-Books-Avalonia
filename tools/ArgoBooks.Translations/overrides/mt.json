@@ -3972,5 +3972,9 @@
   "Only {0} left to return.": "Fadal biss {0} biex jintraddu lura.",
   "Only {0} left to mark as lost or damaged.": "Fadal biss {0} biex jiġu mmarkati bħala mitlufa jew bil-ħsara.",
   "{0} of {1} returned or lost already": "{0} minn {1} diġà rritornati jew mitlufa",
-  "{0} bought": "{0} mixtrija"
+  "{0} bought": "{0} mixtrija",
+  "Stolen": "Misruq",
+  "Claimed tax repaid on lost goods": "Taxxa mitluba mħallsa lura fuq oġġetti mitlufa",
+  "Plus tax claimed on goods that were later lost": "Flimkien mat-taxxa mitluba fuq oġġetti li aktar tard intilfu",
+  "{0} repaid on lost goods": "{0} imħallsa lura fuq oġġetti mitlufa"
 }

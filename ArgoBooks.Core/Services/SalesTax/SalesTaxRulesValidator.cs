@@ -289,6 +289,13 @@ public static partial class SalesTaxRulesValidator
                 problems.Add($"Agency '{agency.Id}' has interest outside 0 to 100 percent or for a frequency it does not offer.");
             }
         }
+
+        if (agency.LossReversal is { } reversal
+            && (reversal.From == default || reversal.Reasons.Count == 0 || reversal.Reasons.Distinct().Count() != reversal.Reasons.Count
+                || reversal.Reasons.Any(r => !Enum.IsDefined(r))))
+        {
+            problems.Add($"Agency '{agency.Id}' has a loss reversal without a start date, with no reasons, or with a reason that is repeated or unknown.");
+        }
     }
 
     private static bool IsRegex(string pattern)

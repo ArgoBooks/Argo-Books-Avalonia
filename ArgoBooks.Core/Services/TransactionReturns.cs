@@ -62,7 +62,7 @@ public static class TransactionReturns
         {
             data.Returns.RemoveRecord(Record);
             if (Refund != null) ReturnRefunds.Remove(data, Refund);
-            _removedStock = InventoryStockService.RemoveReturn(data, Record.Id);
+            _removedStock = InventoryStockService.RemoveMoves(data, Record.Id);
         }
 
         /// <summary>Puts the return, its refund and its stock movement back.</summary>
@@ -71,7 +71,7 @@ public static class TransactionReturns
             data.Returns.RestoreRecord(Record);
             if (Refund != null) ReturnRefunds.Restore(data, Record, Refund);
             if (_removedStock != null)
-                InventoryStockService.RestoreReturn(data, _removedStock);
+                InventoryStockService.RestoreMoves(data, _removedStock);
             _removedStock = null;
         }
     }

@@ -15,6 +15,7 @@
 | sunat-cronograma-obligaciones-mensuales-2026.html/.txt | Cronograma de obligaciones mensuales, ejercicio 2026 (RS 281-2022/SUNAT annex I) | 2026 | https://www.sunat.gob.pe/orientacion/cronogramas/2026/cObligacionMensual2026.html |
 | igv-capitul5.htm/.txt | TUO Ley del IGV e ISC (DS 055-99-EF), Capítulo V art 17 | | https://www.sunat.gob.pe/legislacion/igv/ley/capitul5.htm |
 | igv-capitul1-pdf.txt (igv-capitul1.pdf) | TUO Ley del IGV, Título I Capítulo I (art 3 services used in the country, digital services) | | https://www.sunat.gob.pe/legislacion/igv/ley/capitul1.pdf |
+| igv-capitul6.pdf/.txt | TUO Ley del IGV, Capítulo VI arts 18 to 28 (crédito fiscal; art 22 takes back the credit on goods that disappear, are destroyed or lost, save force majeure, crimes and proven shrinkage) | | https://www.sunat.gob.pe/legislacion/igv/ley/capitul6.pdf |
 | igv-apendiceI.pdf/.txt | Apéndice I, operaciones exoneradas | text updated 24.4.2024 (DS 058-2024-EF) | https://www.sunat.gob.pe/legislacion/igv/ley/apendiceI.pdf |
 | igv-apendiceII.pdf/.txt | Apéndice II, servicios exonerados | text updated 28.12.2017 (DS 387-2017-EF) | https://www.sunat.gob.pe/legislacion/igv/ley/apendiceII.pdf |
 | rg_cap5.pdf/.txt | Reglamento de la Ley del IGV (DS 29-94-EF), Capítulo V, art 6 numerals 10 and 11 | | https://www.sunat.gob.pe/legislacion/igv/regla/cap5.pdf |
