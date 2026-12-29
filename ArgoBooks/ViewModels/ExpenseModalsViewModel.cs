@@ -6,10 +6,12 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Models.SalesTax;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -64,7 +66,35 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         // Bills are the expense form's own statuses, after Completed.
         StatusFilterOptions.Insert(2, "Unpaid");
         StatusFilterOptions.Insert(3, "Overdue");
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(Total) or nameof(TaxAmount) or nameof(ModalDate) or nameof(SelectedCounterparty)
+                or nameof(IsAddEditModalOpen) or nameof(IsEditMode))
+                RefreshTds();
+        };
     }
+
+    #region TDS
+
+    public override SupplierTdsCardViewModel TdsCard { get; } = new();
+
+    /// <summary>Works the TDS card out again from the supplier, date and amounts on the form.</summary>
+    private void RefreshTds()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null || !IsAddEditModalOpen)
+        {
+            TdsCard.Working = null;
+            return;
+        }
+
+        var editing = IsEditMode ? data.Expenses.FirstOrDefault(e => e.Id == EditingTransactionId) : null;
+        var date = (ModalDate ?? DateTimeOffset.Now).DateTime;
+        var bill = new TdsBill(editing?.Id, date, editing?.CreatedAt ?? DateTime.UtcNow, Total - TaxAmount, Total);
+        TdsCard.Working = SupplierTds.Work(data, SelectedSupplier?.Id, bill, FormCurrencyCode);
+    }
+
+    #endregion
 
     #region Expense-Specific Properties
 
@@ -536,6 +566,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         };
         UsdConversion.Apply(companyData, expense, SaveRate);
         ApplyBillChoice(expense);
+        expense.Tds = SupplierTds.DeductionFor(companyData, expense);
 
         var (addedReceipts, _) = ApplyAttachments(companyData, expense, "Expense", SelectedSupplier?.Name ?? "");
 
@@ -627,6 +658,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         expense.UpdatedAt = DateTime.UtcNow;
         expense.OriginalCurrency = SaveCurrency;
         ApplyBillChoice(expense);
+        expense.Tds = SupplierTds.DeductionFor(companyData, expense);
         UsdConversion.Apply(companyData, expense, SaveRate);
         var editedQueued = UsdConversion.Snapshot(companyData, [queueKey]);
 
@@ -775,6 +807,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         state.PaidDate = expense.PaidDate;
         state.PaidByBankLineId = expense.PaidByBankLineId;
         state.StockCostAfterDiscount = expense.StockCostAfterDiscount;
+        state.Tds = expense.Tds?.Copy();
         return state;
     }
 
@@ -786,6 +819,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         expense.PaidDate = state.PaidDate;
         expense.PaidByBankLineId = state.PaidByBankLineId;
         expense.StockCostAfterDiscount = state.StockCostAfterDiscount;
+        expense.Tds = state.Tds?.Copy();
     }
 
     #endregion
@@ -848,6 +882,7 @@ internal class TransactionState
     public DateTime? PaidDate { get; set; }
     public string? PaidByBankLineId { get; set; }
     public bool StockCostAfterDiscount { get; set; }
+    public SupplierTdsDeduction? Tds { get; set; }
 
     /// <summary>The fields an edit can change that every transaction has. The caller adds anything of its own.</summary>
     public static TransactionState Capture(Transaction transaction, string? counterpartyId) => new()

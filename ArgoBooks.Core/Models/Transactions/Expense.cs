@@ -30,6 +30,11 @@ public class Expense : Transaction
     [JsonPropertyName("purchaseOrderId")]
     public string? PurchaseOrderId { get; set; }
 
+    /// <summary>The TDS an Indian company took from this bill, or null when the supplier isn't one it deducts TDS from.</summary>
+    [JsonPropertyName("tds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public India.SupplierTdsDeduction? Tds { get; set; }
+
     /// <summary>Whether this purchase's stock is costed after its discount, left off on older purchases so their past sales keep their cost.</summary>
     [JsonPropertyName("stockCostAfterDiscount")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

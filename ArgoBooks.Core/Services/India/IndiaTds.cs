@@ -4,7 +4,7 @@ using ArgoBooks.Core.Validation;
 
 namespace ArgoBooks.Core.Services.India;
 
-/// <summary>Whether a company deducts TDS from what it pays suppliers, and the rate each kind of payment takes.</summary>
+/// <summary>Whether a company deducts TDS from what it pays suppliers, the rate and limits of each kind of payment, and when the money goes to the government.</summary>
 public static class IndiaTds
 {
     /// <summary>An individual's or HUF's business turnover last year above which it deducts TDS from suppliers.</summary>
@@ -13,11 +13,31 @@ public static class IndiaTds
     /// <summary>The same line for a profession's receipts.</summary>
     public const decimal ProfessionTurnoverLine = 50_00_000m;
 
+    /// <summary>The turnover last year above which a business is a "buyer" that deducts TDS on goods it buys.</summary>
+    public const decimal GoodsBuyerTurnoverLine = 10_00_00_000m;
+
     /// <summary>The rate when the supplier hasn't given a PAN.</summary>
     public const decimal NoPanRate = 20m;
 
-    /// <summary>The rates come from the design's research notes and haven't been read on the Income-tax Act 2025's own schedule yet.</summary>
-    public const bool IsCheckedAtSource = false;
+    /// <summary>The rate on goods bought from a supplier without a PAN.</summary>
+    public const decimal NoPanGoodsRate = 5m;
+
+    /// <summary>One contract bill above this takes TDS whatever the year's total.</summary>
+    public const decimal ContractBillLimit = 30_000m;
+
+    public const decimal ContractYearLimit = 1_00_000m;
+
+    public const decimal FeesYearLimit = 50_000m;
+
+    public const decimal CommissionYearLimit = 20_000m;
+
+    public const decimal RentMonthLimit = 50_000m;
+
+    /// <summary>Goods bought from one supplier in a year take TDS only on the part above this.</summary>
+    public const decimal GoodsYearLimit = 50_00_000m;
+
+    /// <summary>The rates, limits and dates were read on the department's pages of the Act and Rules on 29 December 2026.</summary>
+    public const bool IsCheckedAtSource = true;
 
     /// <summary>Whether the company deducts TDS from supplier payments: a firm or company always, an individual or HUF only above last year's turnover line.</summary>
     public static bool MustDeduct(CompanyInfo company)
@@ -27,6 +47,9 @@ public static class IndiaTds
         var line = company.India?.IsProfession == true ? ProfessionTurnoverLine : BusinessTurnoverLine;
         return (company.India?.TurnoverLastYear ?? 0) > line;
     }
+
+    /// <summary>Whether last year's turnover makes the company a buyer that deducts TDS on goods, whatever kind of business it is.</summary>
+    public static bool IsGoodsBuyer(CompanyInfo company) => (company.India?.TurnoverLastYear ?? 0) > GoodsBuyerTurnoverLine;
 
     /// <summary>The rate in percent for a payment to a supplier with a PAN. Contract work is 1% for a person or HUF and 2% for anyone else.</summary>
     public static decimal RateFor(TdsPayment payment, string? pan) => payment switch
@@ -40,6 +63,45 @@ public static class IndiaTds
         _ => 0.1m
     };
 
+    /// <summary>The rate for a supplier without a valid PAN: the higher of the usual rate and 20%, or 5% on goods.</summary>
+    public static decimal NoPanRateFor(TdsPayment payment) =>
+        Math.Max(RateFor(payment, null), payment == TdsPayment.BuyingGoods ? NoPanGoodsRate : NoPanRate);
+
     /// <summary>Whether the PAN belongs to a person or a Hindu undivided family, from its fourth character.</summary>
     public static bool IsPersonOrHuf(string? pan) => IndianIds.PanHolder(pan) is "Individual" or "HUF";
+
+    /// <summary>The section code Form 140 reports the payment under, with contract work without a PAN reported as paid to a firm since nothing shows it is a person.</summary>
+    public static string SectionCode(TdsPayment payment, string? pan) => payment switch
+    {
+        TdsPayment.ContractWork => IsPersonOrHuf(pan) ? "1023" : "1024",
+        TdsPayment.TechnicalServices => "1026",
+        TdsPayment.ProfessionalFees => "1027",
+        TdsPayment.Commission => "1006",
+        TdsPayment.RentOfMachinery => "1008",
+        TdsPayment.RentOfProperty => "1009",
+        _ => "1031"
+    };
+
+    /// <summary>Whether the limit is counted each month rather than each financial year.</summary>
+    public static bool IsMonthly(TdsPayment payment) => payment is TdsPayment.RentOfProperty or TdsPayment.RentOfMachinery;
+
+    /// <summary>The most one bill can be before it takes TDS on its own, or null when only the yearly or monthly total counts.</summary>
+    public static decimal? BillLimit(TdsPayment payment) => payment == TdsPayment.ContractWork ? ContractBillLimit : null;
+
+    /// <summary>The most a supplier can be paid in the year, or in the month for rent, before TDS applies.</summary>
+    public static decimal PeriodLimit(TdsPayment payment) => payment switch
+    {
+        TdsPayment.ContractWork => ContractYearLimit,
+        TdsPayment.ProfessionalFees or TdsPayment.TechnicalServices => FeesYearLimit,
+        TdsPayment.Commission => CommissionYearLimit,
+        TdsPayment.RentOfProperty or TdsPayment.RentOfMachinery => RentMonthLimit,
+        _ => GoodsYearLimit
+    };
+
+    /// <summary>The day TDS taken on <paramref name="deductedOn"/> must reach the government: 30 April for March, otherwise the 7th of the next month.</summary>
+    public static DateTime DepositDue(DateTime deductedOn)
+    {
+        var month = new DateTime(deductedOn.Year, deductedOn.Month, 1);
+        return month.Month == 3 ? new DateTime(month.Year, 4, 30) : month.AddMonths(1).AddDays(6);
+    }
 }

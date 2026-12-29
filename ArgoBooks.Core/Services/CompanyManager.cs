@@ -2178,6 +2178,10 @@ public class CompanyManager : IDisposable
         foreach (var trip in CompanyData.Trips)
             if (trip.PaidByExpenseId == oldId) trip.PaidByExpenseId = trimmed;
 
+        // A later bill that caught up this bill's TDS names it, so the bill isn't caught up twice.
+        foreach (var row in CompanyData.Expenses.SelectMany(e => e.Tds?.Rows ?? []))
+            if (row.EarlierBillId == oldId) row.EarlierBillId = trimmed;
+
         CascadeTransactionId(oldId, trimmed, "Expense", BookRecordType.Expense);
 
         expense.Id = trimmed;

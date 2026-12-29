@@ -1,0 +1,200 @@
+using System.Net;
+using System.Reflection;
+using System.Text;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.BankMatching;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.India;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Platform;
+using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.India;
+using ArgoBooks.ViewModels;
+using Xunit;
+
+namespace ArgoBooks.Tests.ViewModels;
+
+/// <summary>The expense window's TDS card (design T1), where Shree Ganesh Interiors' December bill of ₹38,000 takes ₹630.</summary>
+public class ExpenseTdsTests : ModalViewModelTestBase
+{
+    private const string Ganesh = "SUP-006";
+
+    private static readonly PropertyInfo RatesInstance =
+        typeof(ExchangeRateService).GetProperty(nameof(ExchangeRateService.Instance), BindingFlags.Public | BindingFlags.Static)!;
+
+    public ExpenseTdsTests()
+    {
+        UseNoExchangeRates(); // puts the shared rate service back after the test
+        RatesInstance.SetValue(null, new ExchangeRateService(new NoDiskPlatform(), new HttpClient(new RupeeHandler())));
+        var company = Company.Settings.Company;
+        company.Country = "India";
+        company.ProvinceState = "MH";
+        company.BusinessType = CompanyInfo.SoleProprietorship;
+        company.India = new CompanyIndia { Pan = "AKXPD4821M", Tan = "PNED12345F", TurnoverLastYear = 2_40_00_000m };
+        Company.Settings.Localization.Currency = "INR";
+        Company.Suppliers.Add(new Supplier
+        {
+            Id = Ganesh,
+            Name = "Shree Ganesh Interiors",
+            India = new SupplierIndia { Pan = "AWZPS7711K", DeductTds = true, TdsPayment = TdsPayment.ContractWork }
+        });
+        Company.Suppliers.Add(new Supplier { Id = "SUP-001", Name = "Gujarat Furniture Works" });
+        Company.Products.Add(new Product { Id = "PRD-001", Name = "Carpentry and fitting", CostPrice = 38_000m });
+        Company.InvalidateLookupCaches();
+        AddBill("PUR-001", new DateTime(2026, 10, 18), 45_000m);
+        AddBill("PUR-002", new DateTime(2026, 11, 25), 25_000m);
+    }
+
+    private void AddBill(string id, DateTime date, decimal amount)
+    {
+        var bill = new Expense
+        {
+            Id = id, Date = date, DueDate = date.AddDays(30), SupplierId = Ganesh, Amount = amount, Total = amount,
+            OriginalCurrency = "INR", CreatedAt = date
+        };
+        bill.Tds = SupplierTds.DeductionFor(Company, bill);
+        Company.Expenses.Add(bill);
+    }
+
+    private ExpenseModalsViewModel DecemberBill(string supplierId = Ganesh, decimal amount = 38_000m)
+    {
+        var vm = new ExpenseModalsViewModel();
+        vm.OpenAddModal();
+        vm.ModalDate = new DateTimeOffset(new DateTime(2026, 12, 22));
+        vm.SelectedSupplier = vm.SupplierOptions.First(s => s.Id == supplierId);
+        vm.ModalBillPaid = false;
+        var line = vm.LineItems.First();
+        line.SelectedProduct = vm.ProductOptions.First(p => p.Id == "PRD-001");
+        line.Quantity = 1;
+        line.UnitPrice = amount;
+        return vm;
+    }
+
+    [Fact]
+    public void DecembersBill_ShowsTheCardAsDesigned()
+    {
+        var card = DecemberBill().TdsCard;
+
+        Assert.True(card.IsShown);
+        Assert.True(card.TakesTds);
+        Assert.Equal("Contract work (was section 194C) · 1%, individual", card.TdsBillKind);
+        Assert.Equal("38,000.00", card.TdsThisBill);
+        Assert.Equal("over ₹30,000", card.TdsThisBillLimit);
+        Assert.Equal("This year with this supplier", card.TdsPeriodLabel);
+        Assert.Equal("1,08,000.00", card.TdsThisYear);
+        Assert.Equal("over ₹1,00,000", card.TdsThisYearLimit);
+        Assert.Equal("380.00", card.TdsOnThisBill);
+        Assert.True(card.HasEarlierBills);
+        Assert.Equal("250.00", card.TdsOnEarlierBills);
+        Assert.Equal("bill of 25-11-2026 (₹25,000), now over the yearly limit", card.TdsEarlierBillNote);
+        Assert.Equal("630.00", card.TdsToTake);
+        Assert.Equal("37,370.00", card.TdsPaySupplier);
+        Assert.Equal($"Pay the ₹630 to the government by {new DateTime(2027, 1, 7):d MMMM yyyy}.", card.TdsDepositNote);
+        Assert.Null(card.NoTdsLine);
+    }
+
+    [Fact]
+    public void UnderBothLimits_TheCardShowsOneLine()
+    {
+        var card = DecemberBill(amount: 20_000m).TdsCard;
+
+        Assert.True(card.IsShown);
+        Assert.False(card.TakesTds);
+        Assert.Equal("No TDS yet. This year with this supplier: ₹90,000 of ₹1,00,000.", card.NoTdsLine);
+        Assert.False(card.ShowDepositNote);
+    }
+
+    [Fact]
+    public void ASupplierWithoutTds_HasNoCard_AndTheBillKeepsNoTds()
+    {
+        var vm = DecemberBill(supplierId: "SUP-001");
+
+        Assert.False(vm.TdsCard.IsShown);
+    }
+
+    [Fact]
+    public async Task Saving_KeepsTheTdsOnTheBill_AndEditingShowsTheSameCard()
+    {
+        var vm = DecemberBill();
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var december = Company.Expenses.Single(e => e.Date == new DateTime(2026, 12, 22));
+        Assert.Equal(630m, december.Tds!.Total);
+        Assert.Equal(380m, december.Tds.OnThisBill);
+        Assert.Equal("PUR-002", december.Tds.Rows.Single(r => r.EarlierBillId != null).EarlierBillId);
+        Assert.False(vm.TdsCard.IsShown);
+
+        vm.OpenEditModal(new ExpenseDisplayItem { Id = december.Id });
+        Assert.Equal("630.00", vm.TdsCard.TdsToTake);
+        Assert.Equal("1,08,000.00", vm.TdsCard.TdsThisYear);
+    }
+
+    [Fact]
+    public async Task EditingTheAmount_WorksTheTdsOutAgain_AndUndoPutsItBack()
+    {
+        var vm = DecemberBill();
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+        var december = Company.Expenses.Single(e => e.Date == new DateTime(2026, 12, 22));
+
+        vm.OpenEditModal(new ExpenseDisplayItem { Id = december.Id });
+        vm.LineItems.First().UnitPrice = 28_000m;
+        Assert.Equal("No TDS yet. This year with this supplier: ₹98,000 of ₹1,00,000.", vm.TdsCard.NoTdsLine);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+        Assert.Equal(0m, december.Tds!.Total);
+
+        Undo();
+        Assert.Equal(630m, december.Tds!.Total);
+        Redo();
+        Assert.Equal(0m, december.Tds!.Total);
+    }
+
+    [Fact]
+    public async Task ABankLineForTheNetAmount_IsOfferedTheBill()
+    {
+        var vm = DecemberBill();
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+        var december = Company.Expenses.Single(e => e.Date == new DateTime(2026, 12, 22));
+        var line = new BankStatementLine
+        {
+            Id = "LINE-1", Date = new DateTime(2027, 1, 20), Amount = -37_370m, Description = "SHREE GANESH INTERIORS", MatchStatus = BankLineMatchStatus.Unmatched
+        };
+
+        var result = new BankMatchingService().MatchDeterministic([line], Company, new BankMatchingOptions());
+
+        var offered = line.MatchedRecordId ?? result.CandidatesByLineId.GetValueOrDefault(line.Id)?.FirstOrDefault()?.RecordId;
+        Assert.Equal(december.Id, offered);
+    }
+
+    private sealed class RupeeHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{ "success": true, "base": "USD", "rates": { "INR": 85 } }""", Encoding.UTF8, "application/json")
+            });
+    }
+
+    private sealed class NoDiskPlatform : IPlatformService
+    {
+        public PlatformType Platform => PlatformType.Linux;
+        public string GetAppDataPath() => Path.GetTempPath();
+        public string GetCachePath() => Path.GetTempPath();
+        public void EnsureDirectoryExists(string path) { }
+        public bool SupportsFileSystem => false;
+        public bool SupportsNativeDialogs => false;
+        public bool SupportsBiometrics => false;
+        public Task<bool> IsBiometricAvailableAsync() => Task.FromResult(false);
+        public Task<string> GetBiometricAvailabilityDetailsAsync() => Task.FromResult("");
+        public Task<bool> AuthenticateWithBiometricAsync(string reason) => Task.FromResult(false);
+        public void StorePasswordForBiometric(string fileId, string password) { }
+        public string? GetPasswordForBiometric(string fileId) => null;
+        public void ClearPasswordForBiometric(string fileId) { }
+        public bool SupportsAutoUpdate => false;
+        public int MaxRecentCompanies => 10;
+        public string NormalizePath(string path) => path;
+        public string CombinePaths(params string[] paths) => Path.Combine(paths);
+        public string GetMachineId() => "test-machine-id";
+        public StringComparer PathComparer => StringComparer.Ordinal;
+    }
+}
