@@ -9,10 +9,7 @@ using ArgoBooks.ViewModels;
 
 namespace ArgoBooks.IndiaScreens;
 
-/// <summary>
-/// The books behind the GST Returns page's screens: the shop in Pune on 15 January 2027 (S14), Sai Kirana Stores (S21)
-/// and a May with nothing in it (S24), with section 3's December.
-/// </summary>
+/// <summary>The books behind the GST Returns screens: the shop in Pune on 15 January 2027 (S14), Sai Kirana Stores (S21) and a May with nothing in it (S24).</summary>
 internal static class SampleGstReturns
 {
     private static SalesTaxRulesService Rules => SalesTaxRulesService.Shared;
