@@ -487,12 +487,19 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         Attachments.Count > 0 ||
         ModalIsAsset ||
         LineItems.Any(li => li.SelectedProduct != null || li.SelectedCategory != null || !string.IsNullOrWhiteSpace(li.Description) || (li.UnitPrice ?? 0) > 0 ||
-                            !string.IsNullOrWhiteSpace(li.ItemText) || !string.IsNullOrWhiteSpace(li.CategoryText));
+                            !string.IsNullOrWhiteSpace(li.ItemText) || !string.IsNullOrWhiteSpace(li.CategoryText)) ||
+        HasOwnChanges;
 
     /// <summary>
     /// Returns true if any changes have been made in the Edit modal compared to original values.
     /// </summary>
-    public bool HasEditModalChanges => Capture() != _original;
+    public bool HasEditModalChanges => Capture() != _original || HasOwnChanges;
+
+    /// <summary>Whether fields only one kind of record has differ from how the form opened.</summary>
+    protected virtual bool HasOwnChanges => false;
+
+    /// <summary>The India fields of the expense form: the supplier's invoice number and the reverse-charge card. Null on the revenue form.</summary>
+    public virtual IndiaExpenseViewModel? IndiaExpense => null;
 
     /// <summary>
     /// Captures the current form state as original values for change detection.

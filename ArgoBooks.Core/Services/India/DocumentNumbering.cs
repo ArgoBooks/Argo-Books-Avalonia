@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
 
@@ -155,10 +156,16 @@ public sealed partial class DocumentNumbering(CompanyData data)
         return gst.FilingMethodId == "composition" ? IndiaDocumentKind.BillOfSupply : IndiaDocumentKind.TaxInvoice;
     }
 
-    /// <summary>Every document numbered from a series, with its number and whether it was cancelled.</summary>
+    /// <summary>Every document numbered from a series, with its number and whether it was cancelled. An expense's self-invoice and payment voucher carry the expense's id.</summary>
     public IEnumerable<NumberedDocument> NumberedDocuments() =>
         data.Invoices.Where(i => i.Series != null)
-            .Select(i => new NumberedDocument(i.Id, i.InvoiceNumber, i.IssueDate, i.Series!, i.Status == InvoiceStatus.Cancelled));
+            .Select(i => new NumberedDocument(i.Id, i.InvoiceNumber, i.IssueDate, i.Series!, i.Status == InvoiceStatus.Cancelled))
+            .Concat(ExpenseDocuments());
+
+    private IEnumerable<NumberedDocument> ExpenseDocuments() =>
+        data.Expenses.Where(e => e.Gst != null)
+            .SelectMany(e => new[] { e.Gst!.SelfInvoice, e.Gst.PaymentVoucher }.OfType<GstDocument>()
+                .Select(d => new NumberedDocument(e.Id, d.Number, d.Date, d.Series, false)));
 
     /// <summary>The running number a kind of document dated <paramref name="date"/> would take next, with numbers starting again each April or not as <paramref name="restartEachApril"/> says (as saved when null).</summary>
     public int NextRunningNumber(IndiaDocumentKind kind, DateTime date, bool? restartEachApril = null) =>
@@ -251,9 +258,9 @@ public sealed partial class DocumentNumbering(CompanyData data)
             .MaxBy(d => d.Series.Number);
     }
 
-    // Every invoice's id and number, so no number is given out twice anywhere in the company, even in another year.
+    // Every invoice's id and number and every expense document's number, so no number is given out twice anywhere in the company, even in another year.
     private HashSet<string> UsedNumbers() =>
-        IdGenerator.TakenSet(data.Invoices.SelectMany(i => new[] { i.Id, i.InvoiceNumber }));
+        IdGenerator.TakenSet(data.Invoices.SelectMany(i => new[] { i.Id, i.InvoiceNumber }).Concat(ExpenseDocuments().Select(d => d.Number)));
 
     [GeneratedRegex(@"\{FY\}", RegexOptions.IgnoreCase)]
     private static partial Regex FyPlaceholder();
