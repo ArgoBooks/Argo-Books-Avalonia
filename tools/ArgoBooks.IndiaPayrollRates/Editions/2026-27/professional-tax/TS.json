@@ -25,7 +25,7 @@
       "url": "https://www.tgct.gov.in/tgportal/AllActs/APPT/Gos_Notifications.aspx"
     }
   ],
-  "note": "One table since the 2013 Schedule (G.O.Ms.No.82), adapted for Telangana by G.O.Ms.No.169 of 18-09-2015 from 2 June 2014. Local bodies may not levy PT (s.32), so there is no local-body variation. Salary excludes bonus and gratuity (s.2). Exempt: 40% or more disability and the totally blind (entry 39, G.O.Ms.No.1063 and No.32); an employee with a second employer or a higher entry who gives Form III or IV pays the tax himself (s.5 second proviso, rule 10). Other covers named office holders (Governor, ministers, High Court judges, ICRISAT). No exemption for age, women, armed forces or parents of a disabled child. Entry 39's trades are exempt only when self-employed. The business's own enrolment tax depends on its kind and turnover (company with turnover of 10 lakh or more, or a paid director, 2,500; dealer or factory owner nil under 10 lakh, 1,250 up to 50 lakh, 2,500 above; each paid partner 1,250), which the format cannot hold, so it ships as 2,500 unchecked.",
+  "note": "One table since the 2013 Schedule (G.O.Ms.No.82), adapted for Telangana by G.O.Ms.No.169 of 18-09-2015 from 2 June 2014. Local bodies may not levy PT (s.32), so there is no local-body variation. Salary excludes bonus and gratuity (s.2). Exempt: 40% or more disability and the totally blind (entry 39, G.O.Ms.No.1063 and No.32); an employee with a second employer or a higher entry who gives Form III or IV pays the tax himself (s.5 second proviso, rule 10). Other covers named office holders (Governor, ministers, High Court judges, ICRISAT). No exemption for age, women, armed forces or parents of a disabled child. Entry 39's trades are exempt only when self-employed. The business's own enrolment tax depends on its kind and turnover (company with turnover of 10 lakh or more 2,500; dealer, establishment or factory owner nil under 10 lakh, 1,250 up to 50 lakh, 2,500 above); paid directors (2,500) and partners (1,250 each) pay on their own account and are left out.",
   "dues": [
     {
       "task": "PayAndFile",
@@ -48,10 +48,55 @@
   ],
   "businessOwnTax": {
     "name": "Professional Tax enrolment",
-    "yearlyAmount": 2500,
+    "entries": [
+      {
+        "kinds": [ "Company" ],
+        "byTurnover": [
+          { "below": 1000000, "amount": 0 },
+          { "amount": 2500 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "Telangana Commercial Taxes Department: PT First Schedule entry 20, companies with turnover of Rs 10 lakh or more Rs 2,500 a year",
+            "url": "https://www.tgct.gov.in/tgportal/AllActs/APPT/APPTSchedule.aspx"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Dealer", "ShopOrEstablishment", "Factory" ],
+        "byTurnover": [
+          { "below": 1000000, "amount": 0 },
+          { "upTo": 5000000, "amount": 1250 },
+          { "amount": 2500 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "Telangana Commercial Taxes Department: PT First Schedule entries 8, 9 and 14, dealers, establishments and factory owners by turnover: nil below Rs 10 lakh, Rs 1,250 to Rs 50 lakh, Rs 2,500 above",
+            "url": "https://www.tgct.gov.in/tgportal/AllActs/APPT/APPTSchedule.aspx"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Other" ],
+        "byTurnover": [
+          { "upTo": 180000, "amount": 0 },
+          { "amount": 2500 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "Telangana Commercial Taxes Department: PT First Schedule entry 40, other persons with gross income over Rs 1,80,000 Rs 2,500 a year",
+            "url": "https://www.tgct.gov.in/tgportal/AllActs/APPT/APPTSchedule.aspx"
+          }
+        ]
+      }
+    ],
     "due": {
       "task": "Pay",
       "periodEndMonths": [ 6 ],
+      "covers": "TaxYear",
       "monthsAfter": 0,
       "day": 29,
       "checked": true,
@@ -62,7 +107,19 @@
         }
       ]
     },
-    "checked": false,
+    "lateEnrolment": {
+      "enrolledFromMonth": 6,
+      "enrolledFromDay": 1,
+      "withinMonths": 1,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Telangana Commercial Taxes Department: PT Act section 10, a person enrolled after 31 May pays within one month of enrolment",
+          "url": "https://www.tgct.gov.in/tgportal/AllActs/APPT/APPTAct/10Payment.html"
+        }
+      ]
+    },
+    "checked": true,
     "sources": [
       {
         "title": "Telangana Commercial Taxes Department: PT First Schedule entries 5, 8, 20, 21 and 40",

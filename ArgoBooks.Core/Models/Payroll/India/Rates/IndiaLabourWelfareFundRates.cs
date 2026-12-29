@@ -52,7 +52,7 @@ public class IndiaLabourWelfareFundRates : IndiaStateRates
     [JsonPropertyName("catchUpWhenRaised")]
     public bool CatchUpWhenRaised { get; set; }
 
-    /// <summary>The months whose pay it is taken from, such as June and December; empty for every month. Only employees on the register on the month's last day pay.</summary>
+    /// <summary>The months whose pay it is taken from, such as June and December; empty for every month. Only employees on the register on <see cref="RegisterDay"/> pay.</summary>
     [JsonPropertyName("deductionMonths")]
     public List<int> DeductionMonths { get; set; } = [];
 
@@ -63,16 +63,37 @@ public class IndiaLabourWelfareFundRates : IndiaStateRates
     [JsonPropertyName("missedTakenFromNextPay")]
     public bool MissedTakenFromNextPay { get; set; }
 
+    /// <summary>False when the deduction months were not read on an official page, though the amounts were; null when they stand with the version's own flag.</summary>
+    [JsonPropertyName("deductionMonthsChecked")]
+    public bool? DeductionMonthsChecked { get; set; }
+
+    /// <summary>Which day of the month an employee must be on the register to pay for it.</summary>
+    [JsonPropertyName("registerDay")]
+    public IndiaLwfRegisterDay RegisterDay { get; set; }
+
     /// <summary>The fewest days of service by the register day for an employee to pay, as Telangana asks 30; null when there is no such rule.</summary>
     [JsonPropertyName("minimumDaysEmployed")]
     public int? MinimumDaysEmployed { get; set; }
+
+    /// <summary>The age on the register day from which an employee is a member, as Kerala's shops fund takes members from 18; null for no lower limit.</summary>
+    [JsonPropertyName("fromAge")]
+    public int? FromAge { get; set; }
+
+    /// <summary>The age on the register day at which membership ends, as Kerala's shops fund stops at 55; null for no upper limit.</summary>
+    [JsonPropertyName("belowAge")]
+    public int? BelowAge { get; set; }
 
     /// <summary>The headcount at which a shop or office must contribute, which payroll setup shows; null when every size must.</summary>
     [JsonPropertyName("minimumEmployees")]
     public int? MinimumEmployees { get; set; }
 
-    /// <summary>True when a factory contributes whatever its headcount, as in Madhya Pradesh where other businesses need more than 9 persons.</summary>
+    /// <summary>The headcount at which each other kind of establishment must contribute in place of <see cref="MinimumEmployees"/>, 0 for any size.</summary>
+    [JsonPropertyName("minimumEmployeesByKind")]
+    public Dictionary<IndiaEstablishmentKind, int> MinimumEmployeesByKind { get; set; } = new();
+
+    /// <summary>True in editions written before <see cref="MinimumEmployeesByKind"/>, meaning factories contribute at any size.</summary>
     [JsonPropertyName("factoriesAlwaysCovered")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool FactoriesAlwaysCovered { get; set; }
 
     /// <summary>True when micro enterprises are outside the fund, as in Madhya Pradesh since December 2014.</summary>
@@ -94,6 +115,30 @@ public class IndiaLabourWelfareFundRates : IndiaStateRates
     /// <summary>The least the employer pays for the whole establishment each time it contributes, as Madhya Pradesh asks 2,500 a half-year; null when there is none.</summary>
     [JsonPropertyName("employerMinimum")]
     public decimal? EmployerMinimum { get; set; }
+
+    /// <summary>The headcount at which this kind of establishment must contribute, or null when every size must.</summary>
+    public int? MinimumEmployeesFor(IndiaEstablishmentKind kind)
+    {
+        if (MinimumEmployeesByKind.TryGetValue(kind, out int minimum))
+        {
+            return minimum;
+        }
+
+        return kind == IndiaEstablishmentKind.Factory && FactoriesAlwaysCovered ? 0 : MinimumEmployees;
+    }
+}
+
+/// <summary>Which day of the month the welfare fund looks at the register.</summary>
+public enum IndiaLwfRegisterDay
+{
+    /// <summary>The month's last day, as most states' registers on 30 June and 31 December.</summary>
+    LastDay,
+
+    /// <summary>The month's last working day, taken as its last day other than a Sunday, as in Punjab and Chandigarh.</summary>
+    LastWorkingDay,
+
+    /// <summary>Any day of the month, as Gujarat charges everyone on the register "in the month of June".</summary>
+    AnyDayInMonth,
 }
 
 /// <summary>The four ways states collect the Labour Welfare Fund.</summary>

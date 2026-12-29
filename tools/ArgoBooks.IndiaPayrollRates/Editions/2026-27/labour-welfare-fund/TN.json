@@ -9,7 +9,7 @@
   "deductionMonths": [ 12 ],
   "minimumDaysEmployed": 30,
   "minimumEmployees": 5,
-  "factoriesAlwaysCovered": true,
+  "minimumEmployeesByKind": { "Factory": 0, "Plantation": 0, "MotorTransport": 0 },
   "excludesManagers": true,
   "excludesSupervisors": true,
   "supervisorWageLimit": 15000,
@@ -32,7 +32,7 @@
       "url": "https://labour.tn.gov.in/pdf/policy_note_lwsd_e_pn_2025_26.pdf"
     }
   ],
-  "note": "Rs 20 and Rs 40 for calendar years from 2022 (G.O. 161, in force 2 December 2022). Factories, plantations and motor transport undertakings are covered at any size: tick factory for all three. Non-factory Central or State Government establishments are not covered. Managers, supervisors paid over Rs 15,000 a month, apprentices and part-timers are out (apprentices and part-timers are the lwfExempt tick); other employees are covered at any wage. Rule 12(1) also recovers Rs 20 from the last wages of someone who left during the year after 30 days, but its proviso allows only December wages; only those on the 31 December register are charged here. The Board's lwb.tn.gov.in pages were read through Wayback Machine snapshots.",
+  "note": "Rs 20 and Rs 40 for calendar years from 2022 (G.O. 161, in force 2 December 2022). Factories, plantations and motor transport undertakings are covered at any size. Non-factory Central or State Government establishments are not covered. Managers, supervisors paid over Rs 15,000 a month, apprentices and part-timers are out (apprentices and part-timers are the lwfExempt tick); other employees are covered at any wage. Rule 12(1) also recovers Rs 20 from the last wages of someone who left during the year after 30 days, but its proviso allows only December wages; only those on the 31 December register are charged here. The Board's lwb.tn.gov.in pages were read through Wayback Machine snapshots.",
   "dues": [
     {
       "task": "PayAndFile",

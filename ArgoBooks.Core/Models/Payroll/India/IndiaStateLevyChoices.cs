@@ -48,13 +48,72 @@ public class IndiaStateLevySetup
     [JsonPropertyName("lwfFunds")]
     public Dictionary<string, string> WelfareFunds { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>A factory, which some welfare funds cover at any size.</summary>
+    /// <summary>What the business runs, since some welfare funds cover factories, motor transport and the like at any size.</summary>
+    [JsonPropertyName("establishmentKind")]
+    public IndiaEstablishmentKind EstablishmentKind { get; set; }
+
+    /// <summary>Reads a company file's factory tick as the Factory kind; it always reads false, so nothing writes it back.</summary>
     [JsonPropertyName("factory")]
-    public bool Factory { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FactoryTick
+    {
+        get => false;
+        set
+        {
+            if (value)
+            {
+                EstablishmentKind = IndiaEstablishmentKind.Factory;
+            }
+        }
+    }
 
     /// <summary>A micro enterprise, which some welfare funds leave out.</summary>
     [JsonPropertyName("microEnterprise")]
     public bool MicroEnterprise { get; set; }
+
+    /// <summary>What kind of business it is, which decides its own yearly Professional Tax in most states; null until payroll setup asks.</summary>
+    [JsonPropertyName("businessKind")]
+    public IndiaBusinessKind? BusinessKind { get; set; }
+
+    /// <summary>The business's yearly turnover, or a professional's gross income, which bands its own Professional Tax in some states; null until payroll setup asks.</summary>
+    [JsonPropertyName("turnover")]
+    public decimal? Turnover { get; set; }
+}
+
+/// <summary>What a business runs, for the welfare funds that cover some kinds at any size or from a different headcount.</summary>
+public enum IndiaEstablishmentKind
+{
+    /// <summary>A shop, office or other commercial establishment, which the fund's usual headcount applies to.</summary>
+    Shop,
+
+    Factory,
+    MotorTransport,
+    Tramway,
+    Plantation,
+    Workshop,
+
+    /// <summary>A registered society or a charitable or other trust carrying on a business.</summary>
+    SocietyOrTrust,
+}
+
+/// <summary>The kinds of business a state's Schedule charges its own Professional Tax by.</summary>
+public enum IndiaBusinessKind
+{
+    Company,
+
+    /// <summary>A partnership firm or limited liability partnership.</summary>
+    Firm,
+
+    /// <summary>A trader registered, or liable to register, for GST or the state's older sales tax.</summary>
+    Dealer,
+
+    /// <summary>An employer under the state's Shops and Establishments Act.</summary>
+    ShopOrEstablishment,
+
+    Factory,
+
+    /// <summary>Any other person in a profession, trade or calling, charged on gross income.</summary>
+    Other,
 }
 
 /// <summary>An employee's place in the Labour Welfare Fund's manager and supervisor exclusions.</summary>
@@ -84,4 +143,7 @@ public enum IndiaPtExemptReason
     CasualWorker,
 
     Other,
+
+    /// <summary>A member of a central armed police force serving in the state: the Border Security Force, the CRPF or the CISF, as the state names them.</summary>
+    CentralArmedPolice,
 }

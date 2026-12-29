@@ -206,8 +206,78 @@ public class IndiaStateLeviesTests
         var staff = new Dictionary<string, int> { ["MP"] = 5 };
 
         Assert.Equal((0m, 0m), Lwf(Month(table, Person("MP"), june, 20_000m, context: new IndiaStateLevyContext { StaffByState = staff })));
-        Assert.Equal((25m, 75m), Lwf(Month(table, Person("MP"), june, 20_000m, context: new IndiaStateLevyContext { StaffByState = staff, Factory = true })));
+        Assert.Equal((25m, 75m), Lwf(Month(table, Person("MP"), june, 20_000m, context: new IndiaStateLevyContext { StaffByState = staff, EstablishmentKind = IndiaEstablishmentKind.Factory })));
         Assert.Equal((0m, 0m), Lwf(Month(table, Person("MP"), june, 20_000m, context: new IndiaStateLevyContext { MicroEnterprise = true })));
+    }
+
+    [Fact]
+    public void EachKindOfEstablishmentHasItsOwnHeadcount()
+    {
+        var lwf = IndiaRateTestData.Lwf("PB");
+        lwf.MinimumEmployees = 20;
+        lwf.MinimumEmployeesByKind = new Dictionary<IndiaEstablishmentKind, int> { [IndiaEstablishmentKind.Factory] = 0, [IndiaEstablishmentKind.MotorTransport] = 10 };
+        IndiaPayrollRateTable table = Table(lwf: lwf);
+        DateTime june = new(2026, 6, 1);
+        IndiaStateLevyContext Of(IndiaEstablishmentKind kind, int staff) => new() { EstablishmentKind = kind, StaffByState = new Dictionary<string, int> { ["PB"] = staff } };
+
+        Assert.Equal((25m, 75m), Lwf(Month(table, Person("PB"), june, 20_000m, context: Of(IndiaEstablishmentKind.Factory, 1))));
+        Assert.Equal((25m, 75m), Lwf(Month(table, Person("PB"), june, 20_000m, context: Of(IndiaEstablishmentKind.MotorTransport, 10))));
+        Assert.Equal((0m, 0m), Lwf(Month(table, Person("PB"), june, 20_000m, context: Of(IndiaEstablishmentKind.SocietyOrTrust, 19))));
+        Assert.Equal((25m, 75m), Lwf(Month(table, Person("PB"), june, 20_000m, context: Of(IndiaEstablishmentKind.Shop, 20))));
+    }
+
+    [Fact]
+    public void ASetupSavedWithTheFactoryTickReadsAsAFactory()
+    {
+        var setup = System.Text.Json.JsonSerializer.Deserialize<IndiaStateLevySetup>("""{"factory": true}""")!;
+
+        Assert.Equal(IndiaEstablishmentKind.Factory, setup.EstablishmentKind);
+        Assert.DoesNotContain("factory\"", System.Text.Json.JsonSerializer.Serialize(setup));
+    }
+
+    [Fact]
+    public void TheRegisterDayDecidesWhoPaysTheMonth()
+    {
+        var lastDay = IndiaRateTestData.Lwf("CH");
+        var lastWorkingDay = IndiaRateTestData.Lwf("CH");
+        lastWorkingDay.RegisterDay = IndiaLwfRegisterDay.LastWorkingDay;
+        var anyDay = IndiaRateTestData.Lwf("CH");
+        anyDay.RegisterDay = IndiaLwfRegisterDay.AnyDayInMonth;
+        DateTime january = new(2027, 1, 1);
+        Employee leftSaturday = Person("CH");
+        leftSaturday.EndDate = new DateTime(2027, 1, 30);
+        Employee leftMidMonth = Person("CH");
+        leftMidMonth.EndDate = new DateTime(2027, 1, 12);
+        foreach (IndiaLabourWelfareFundRates lwf in new[] { lastDay, lastWorkingDay, anyDay })
+        {
+            lwf.DeductionMonths = [7, 1];
+        }
+
+        Assert.Equal((0m, 0m), Lwf(Month(Table(lwf: lastDay), leftSaturday, january, 20_000m)));
+        Assert.Equal((25m, 75m), Lwf(Month(Table(lwf: lastWorkingDay), leftSaturday, january, 20_000m)));
+        Assert.Equal((0m, 0m), Lwf(Month(Table(lwf: lastWorkingDay), leftMidMonth, january, 20_000m)));
+        Assert.Equal((25m, 75m), Lwf(Month(Table(lwf: anyDay), leftMidMonth, january, 20_000m)));
+    }
+
+    [Fact]
+    public void OnlyMembersOfTheFundsAgesPay()
+    {
+        var lwf = IndiaRateTestData.Lwf("KL");
+        lwf.FromAge = 18;
+        lwf.BelowAge = 55;
+        IndiaPayrollRateTable table = Table(lwf: lwf);
+        DateTime june = new(2026, 6, 1);
+        Employee Born(DateTime born)
+        {
+            Employee person = Person("KL");
+            person.India!.DateOfBirth = born;
+            return person;
+        }
+
+        Assert.Equal((25m, 75m), Lwf(Month(table, Born(new DateTime(1971, 7, 1)), june, 20_000m)));
+        Assert.Equal((0m, 0m), Lwf(Month(table, Born(new DateTime(1971, 6, 30)), june, 20_000m)));
+        Assert.Equal((0m, 0m), Lwf(Month(table, Born(new DateTime(2008, 7, 1)), june, 20_000m)));
+        Assert.Equal((25m, 75m), Lwf(Month(table, Person("KL"), june, 20_000m)));
     }
 
     [Fact]
@@ -285,12 +355,118 @@ public class IndiaStateLeviesTests
     }
 
     [Fact]
+    public void TheBusinessPaysTheHighestEntryItsKindFallsUnder()
+    {
+        var business = new IndiaPtBusinessTax
+        {
+            Name = "Own tax",
+            Entries =
+            [
+                new IndiaPtBusinessEntry { Kinds = [IndiaBusinessKind.Company], Amount = 2_500m },
+                new IndiaPtBusinessEntry { Kinds = [IndiaBusinessKind.Dealer, IndiaBusinessKind.Factory], ByTurnover = Bands(1_000_000m, 0m, 5_000_000m, 1_250m, null, 2_500m) },
+                new IndiaPtBusinessEntry { Kinds = [IndiaBusinessKind.ShopOrEstablishment, IndiaBusinessKind.Factory], ByStaff = [new IndiaStaffBand { UpToStaff = 10, Amount = 1_500m }, new IndiaStaffBand { Amount = 2_000m }] },
+            ],
+        };
+
+        Assert.Equal(2_500m, business.AmountFor(3, IndiaBusinessKind.Company));
+        Assert.Equal(0m, business.AmountFor(3, IndiaBusinessKind.Dealer, 900_000m));
+        Assert.Equal(1_250m, business.AmountFor(3, IndiaBusinessKind.Dealer, 2_000_000m));
+        Assert.Equal(1_500m, business.AmountFor(3, IndiaBusinessKind.Factory, 900_000m));
+        Assert.Equal(2_500m, business.AmountFor(30, IndiaBusinessKind.Factory, 6_000_000m));
+        Assert.Equal(0m, business.AmountFor(3, IndiaBusinessKind.Firm, 9_000_000m));
+        Assert.Equal(2_500m, business.AmountFor(3));
+    }
+
+    [Fact]
+    public void ALateEnrolmentPaysWithinItsTime()
+    {
+        var business = new IndiaPtBusinessTax
+        {
+            Name = "Own tax",
+            YearlyAmount = 2_500m,
+            Due = new IndiaLevyDue { Task = IndiaDueTask.Pay, PeriodEndMonths = [9], Day = 30 },
+            LateEnrolment = new IndiaPtLateEnrolment { EnrolledFromMonth = 9, EnrolledFromDay = 1, WithinMonths = 1 },
+        };
+
+        Assert.Equal(new DateTime(2026, 9, 30), business.DueDate(new DateTime(2026, 4, 30), new DateTime(2026, 8, 31)));
+        Assert.Equal(new DateTime(2026, 10, 15), business.DueDate(new DateTime(2026, 9, 30), new DateTime(2026, 9, 15)));
+        Assert.Equal(new DateTime(2027, 3, 10), business.DueDate(new DateTime(2027, 2, 28), new DateTime(2027, 2, 10)));
+        Assert.Equal(new DateTime(2027, 9, 30), business.DueDate(new DateTime(2027, 4, 30), new DateTime(2026, 9, 15)));
+    }
+
+    [Fact]
+    public void DuesCountFromThePayDateOrTheDayBeforeAndShowTheMonthsTheyCover()
+    {
+        var withinThirty = new IndiaLevyDue { Task = IndiaDueTask.Pay, DaysAfterPayDate = 30 };
+        var beforeMonthEnd = new IndiaLevyDue { Task = IndiaDueTask.Pay, PeriodEndMonths = [9, 3], Day = 31, Before = true };
+        var septemberDeduction = new IndiaLevyDue { Task = IndiaDueTask.Pay, PeriodEndMonths = [9, 2], Day = 15, MonthsAfter = 1, Covers = IndiaDuePeriod.DeductionMonth };
+        var smallEmployer = new IndiaLevyDue { Task = IndiaDueTask.Pay, PeriodEndMonths = [6, 9, 12, 3], Day = 15, MonthsAfter = 1, StaffUpTo = 20 };
+
+        Assert.Equal(new DateTime(2026, 8, 4), withinThirty.DueDate(new DateTime(2026, 6, 30), new DateTime(2026, 7, 5)));
+        Assert.Equal(new DateTime(2026, 7, 30), withinThirty.DueDate(new DateTime(2026, 6, 30)));
+        Assert.Equal((new DateTime(2026, 9, 29), new DateTime(2027, 3, 30)), (beforeMonthEnd.DueDate(new DateTime(2026, 8, 31)), beforeMonthEnd.DueDate(new DateTime(2027, 1, 31))));
+        Assert.Equal((new DateTime(2026, 9, 1), new DateTime(2026, 9, 30)), (septemberDeduction.PeriodStart(new DateTime(2026, 5, 31)), septemberDeduction.PeriodEnd(new DateTime(2026, 5, 31))));
+        Assert.Equal((true, false), (smallEmployer.AppliesTo(staff: 20), smallEmployer.AppliesTo(staff: 21)));
+    }
+
+    [Fact]
+    public void TheEmployersOwnBandsArePaidToTheBodyItPicked()
+    {
+        var pt = Rates("PY", IndiaPtShape.MonthlyBands, Bands(10_000m, 0m, null, 200m));
+        pt.CustomBandsAllowed = true;
+        pt.DefaultLocalBody = "puducherry";
+        pt.LocalBodies =
+        [
+            new IndiaPtLocalBody { Id = "puducherry", Name = "Puducherry", Payee = "Puducherry Municipality" },
+            new IndiaPtLocalBody { Id = "karaikal", Name = "Karaikal", Payee = "Karaikal Municipality" },
+        ];
+        var context = new IndiaStateLevyContext
+        {
+            LocalBodies = new Dictionary<string, string> { ["PY"] = "karaikal" },
+            CustomBands = new Dictionary<string, IReadOnlyList<IndiaPtBand>> { ["PY"] = Bands(10_000m, 0m, null, 150m) },
+        };
+        DateTime december = new(2026, 12, 1);
+
+        MonthResult picked = Month(Table(pt), Person("PY"), december, 20_000m, context: context);
+        MonthResult elsewhere = Month(Table(pt), Person("PY", localBody: "puducherry"), december, 20_000m, context: context);
+
+        Assert.Equal((150m, "pt:PY/karaikal"), (picked.Pt, picked.PtLine!.AgencyId));
+        Assert.Equal((200m, "pt:PY/puducherry"), (elsewhere.Pt, elsewhere.PtLine!.AgencyId));
+    }
+
+    [Fact]
     public void UncheckedFiguresAreListedForTheWarning()
     {
         IndiaPayrollRateTable table = Table(Rates("ML", IndiaPtShape.MonthlyBands, Bands(10_000m, 0m, null, 200m)), IndiaRateTestData.Lwf("ML"));
         table.LabourWelfareFund["ML"][0].Checked = true;
+        table.LabourWelfareFund["ML"][0].Dues.ForEach(d => d.Checked = true);
 
-        Assert.Single(IndiaStateLevies.Unchecked(table, "ML", new DateTime(2026, 12, 31)));
+        IndiaUncheckedLevy only = Assert.Single(IndiaStateLevies.Unchecked(table, "ML", new DateTime(2026, 12, 31)));
+        Assert.Equal([IndiaUncheckedPart.Figures, IndiaUncheckedPart.Due], only.Parts);
+    }
+
+    [Fact]
+    public void ACheckedVersionWarnsForThePartsNotRead()
+    {
+        var pt = Rates("MP", IndiaPtShape.MonthlyBands, Bands(10_000m, 0m, null, 200m));
+        pt.Checked = true;
+        pt.Dues.ForEach(d => d.Checked = true);
+        pt.ExemptionReasons = [IndiaPtExemptReason.ArmedForces, IndiaPtExemptReason.Disability];
+        pt.UncheckedReasons = [IndiaPtExemptReason.Disability];
+        var pending = Rates("MP", IndiaPtShape.MonthlyBands, Bands(10_000m, 0m, null, 250m));
+        pending.Pending = true;
+        IndiaPayrollRateTable table = Table(pt);
+        Employee ticked = Person("MP", reason: IndiaPtExemptReason.Disability);
+        Employee esiOnly = Person("MP");
+        esiOnly.India!.HasDisability = true;
+        DateTime december = new(2026, 12, 31);
+
+        Assert.Empty(IndiaStateLevies.Unchecked(table, "MP", december, Person("MP", reason: IndiaPtExemptReason.ArmedForces)));
+        Assert.Equal([IndiaUncheckedPart.ExemptionReason], Assert.Single(IndiaStateLevies.Unchecked(table, "MP", december, ticked)).Parts);
+        Assert.Equal((0m, 200m), (Month(table, ticked, new DateTime(2026, 12, 1), 20_000m).Pt, Month(table, esiOnly, new DateTime(2026, 12, 1), 20_000m).Pt));
+
+        table.ProfessionalTax["MP"].Add(pending);
+        Assert.Equal([IndiaUncheckedPart.PendingVersion], Assert.Single(IndiaStateLevies.Unchecked(table, "MP", december, Person("MP"))).Parts);
     }
 
     [Fact]

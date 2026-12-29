@@ -9,7 +9,7 @@
     "employer": 30,
     "deductionMonths": [ 6, 12 ],
     "minimumEmployees": 10,
-    "factoriesAlwaysCovered": true,
+    "minimumEmployeesByKind": { "Factory": 0, "Tramway": 0, "MotorTransport": 0 },
     "excludesManagers": true,
     "excludesSupervisors": true,
     "supervisorWageLimit": 1600,
@@ -28,7 +28,7 @@
         "url": "https://prsindia.org/files/bills_acts/acts_states/west-bengal/1974/ActNo.38of1974WB.pdf"
       }
     ],
-    "note": "Taken only from June and December wages, for those on the register on 30 June and 31 December. Tramway and motor transport undertakings are covered at any size, like factories, but only the factory setting expresses that. A commercial establishment leaves after three months in a row under ten persons. The supervisor limit stays Rs 1,600 until the 2023 Amendment Act is brought into force; no commencement notice was found (payroll sites agree). The Act still allows cheque, money order or cash; the Board's portal is reported suspended.",
+    "note": "Taken only from June and December wages, for those on the register on 30 June and 31 December. Tramway and motor transport undertakings are covered at any size, like factories. A commercial establishment leaves after three months in a row under ten persons. The supervisor limit stays Rs 1,600 until the 2023 Amendment Act is brought into force; no commencement notice was found (payroll sites agree). The Act still allows cheque, money order or cash; the Board's portal is reported suspended.",
     "dues": [
       {
         "task": "PayAndFile",
@@ -61,7 +61,7 @@
     "employer": 30,
     "deductionMonths": [ 6, 12 ],
     "minimumEmployees": 10,
-    "factoriesAlwaysCovered": true,
+    "minimumEmployeesByKind": { "Factory": 0, "Tramway": 0, "MotorTransport": 0 },
     "excludesManagers": true,
     "excludesSupervisors": true,
     "supervisorWageLimit": 10000,

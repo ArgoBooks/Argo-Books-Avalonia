@@ -28,9 +28,10 @@ public class IndiaStateCasesTests
         Converters = { new JsonStringEnumConverter() },
     };
 
-    public static TheoryData<string, string> Cases()
+    // Each case is shown as "[ST] name", so a filter on a state's code finds its cases and not an employee whose name holds the letters.
+    public static TheoryData<string> Cases()
     {
-        var cases = new TheoryData<string, string>();
+        var cases = new TheoryData<string>();
         foreach (string file in Directory.GetFiles(CasesFolder(), "*.json").Order(StringComparer.OrdinalIgnoreCase))
         {
             string state = Path.GetFileNameWithoutExtension(file).ToUpperInvariant();
@@ -46,7 +47,7 @@ public class IndiaStateCasesTests
 
             foreach (string name in names.Count > 0 ? names : ["(file)"])
             {
-                cases.Add(state, name);
+                cases.Add($"[{state}] {name}");
             }
         }
 
@@ -55,8 +56,10 @@ public class IndiaStateCasesTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public void Case(string state, string name)
+    public void Case(string name)
     {
+        string state = name[1..name.IndexOf(']')];
+        name = name[(name.IndexOf(']') + 2)..];
         StateCaseFile file = ReadCases(Path.Combine(CasesFolder(), state + ".json"));
         Assert.True(string.Equals(file.State, state, StringComparison.OrdinalIgnoreCase), $"{state}.json says it is for '{file.State}'.");
         Assert.True(file.Cases.Count > 0, $"{state}.json has no cases.");
@@ -90,8 +93,10 @@ public class IndiaStateCasesTests
             CustomBands = company.CustomBands is { } bands ? states.ToDictionary(s => s, _ => (IReadOnlyList<IndiaPtBand>)bands) : new Dictionary<string, IReadOnlyList<IndiaPtBand>>(),
             LumpSumStates = company.LumpSum ? states : [],
             StaffByState = company.Staff is { } staff ? states.ToDictionary(s => s, _ => staff) : new Dictionary<string, int>(),
-            Factory = company.Factory,
+            EstablishmentKind = company.EstablishmentKind ?? (company.Factory ? IndiaEstablishmentKind.Factory : IndiaEstablishmentKind.Shop),
             MicroEnterprise = company.MicroEnterprise,
+            BusinessKind = company.BusinessKind,
+            Turnover = company.Turnover,
         };
 
         var employerLwf = new Dictionary<DateTime, decimal>();
@@ -113,10 +118,8 @@ public class IndiaStateCasesTests
                 DateTime end = month.AddMonths(1).AddDays(-1);
                 var line = new PayRunLine { EmployeeId = employee.Id, EmployeeName = employee.Name, Province = workState, BasePay = entry.Gross, GrossPay = entry.Gross };
                 var input = new IndiaPayInput(employee, line, end, month, end, table, earlier.ToList());
-                List<IndiaStatutoryLine> lines = IndiaStateLevies.Calculate(input, entry.Gross, context with
-                {
-                    PayByKind = entry.PayByKind ?? new Dictionary<IndiaPayKind, decimal>(),
-                }).ToList();
+                IndiaStateLevyContext monthContext = context with { PayByKind = entry.PayByKind ?? new Dictionary<IndiaPayKind, decimal>() };
+                List<IndiaStatutoryLine> lines = IndiaStateLevies.Calculate(input, entry.Gross, monthContext).ToList();
 
                 string at = $"{person.Name} {month:yyyy-MM}";
                 IndiaStatutoryLine? pt = lines.FirstOrDefault(l => l.Code.StartsWith("pt:", StringComparison.Ordinal));
@@ -132,6 +135,13 @@ public class IndiaStateCasesTests
                 if (entry.LwfAgency is { } lwfAgency && lwf?.AgencyId != lwfAgency)
                 {
                     failures.Add($"{at}: LWF paid to '{lwf?.AgencyId}', expected '{lwfAgency}'.");
+                }
+
+                if (entry.PtUnchecked != null || entry.LwfUnchecked != null)
+                {
+                    IReadOnlyList<IndiaUncheckedLevy> notChecked = IndiaStateLevies.Unchecked(table, workState, end, employee, monthContext);
+                    ExpectParts(failures, at, "PT", entry.PtUnchecked, notChecked.FirstOrDefault(u => u.Rates is IndiaProfessionalTaxRates));
+                    ExpectParts(failures, at, "LWF", entry.LwfUnchecked, notChecked.FirstOrDefault(u => u.Rates is IndiaLabourWelfareFundRates));
                 }
 
                 decimal caughtUpEmployee = 0m, caughtUpEmployer = 0m;
@@ -199,8 +209,23 @@ public class IndiaStateCasesTests
 
         foreach (StateCaseBusinessTax business in stateCase.BusinessOwnTax)
         {
-            decimal? actual = table.ProfessionalTaxFor(state, table.EffectiveTo)?.BusinessOwnTax?.AmountFor(business.Staff);
-            Expect(failures, $"business with {business.Staff} staff", "own Professional Tax", business.Amount, actual ?? 0m);
+            string at = $"{business.Kind?.ToString() ?? "business"} with {business.Staff} staff and turnover {business.Turnover?.ToString(CultureInfo.InvariantCulture) ?? "not given"}";
+            DateTime date = business.Date ?? table.EffectiveTo;
+            decimal? actual = table.ProfessionalTaxFor(state, date)?.BusinessOwnTax?.AmountFor(business.Staff, business.Kind, business.Turnover);
+            Expect(failures, at, "own Professional Tax", business.Amount, actual ?? 0m);
+            if (business.Unchecked is { } expected)
+            {
+                bool actualUnchecked = IndiaStateLevies.Unchecked(table, state, date, null, context with
+                {
+                    BusinessKind = business.Kind,
+                    Turnover = business.Turnover,
+                    StaffByState = new Dictionary<string, int> { [state] = business.Staff },
+                }).Any(u => u.Parts.Contains(IndiaUncheckedPart.BusinessOwnTax));
+                if (actualUnchecked != expected)
+                {
+                    failures.Add($"{at}: own Professional Tax {(actualUnchecked ? "warned" : "not warned")} as unchecked, expected the opposite.");
+                }
+            }
         }
 
         return failures;
@@ -210,22 +235,38 @@ public class IndiaStateCasesTests
     {
         DateTime wageDate = Month(due.WageMonth).AddMonths(1).AddDays(-1);
         IndiaProfessionalTaxRates? pt = table.ProfessionalTaxFor(state, wageDate)?.ForLocalBody(due.LocalBody ?? company.LocalBody);
+        IndiaPtBusinessTax? business = pt?.BusinessOwnTax;
         List<IndiaLevyDue> dues = due.Levy switch
         {
             "pt" => pt?.Dues ?? [],
             "ptLumpSum" => pt?.LumpSum?.Dues ?? [],
-            "ptBusinessOwnTax" => pt?.BusinessOwnTax is { } business ? [business.Due] : [],
+            "ptBusinessOwnTax" => business != null ? [business.Due] : [],
             "lwf" => table.LabourWelfareFundFor(state, wageDate, company.WelfareFund)?.Dues ?? [],
             _ => throw new InvalidDataException($"Unknown levy '{due.Levy}' in a due; use pt, ptLumpSum, ptBusinessOwnTax or lwf."),
         };
 
-        List<DateTime> found = dues
-            .Where(d => d.Task == due.Task && (due.Form == null || d.Form == due.Form) && d.AppliesTo(due.LastYearTax ?? 0m))
-            .Select(d => d.DueDate(wageDate))
+        var found = dues
+            .Where(d => d.Task == due.Task && (due.Form == null || d.Form == due.Form) && d.AppliesTo(due.LastYearTax ?? 0m, due.Staff ?? company.Staff))
+            .Select(d => (Date: due.Levy == "ptBusinessOwnTax" ? business!.DueDate(wageDate, due.Enrolled) : d.DueDate(wageDate, due.PayDate),
+                Start: d.PeriodStart(wageDate), End: d.PeriodEnd(wageDate)))
             .ToList();
-        if (!found.Contains(due.Due.Date))
+        string what = $"{due.Levy} {due.Task} {due.Form} for {due.WageMonth}";
+        if (!found.Any(f => f.Date == due.Due.Date))
         {
-            failures.Add($"{due.Levy} {due.Task} {due.Form} for {due.WageMonth}: due {string.Join(", ", found.Select(d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))}, expected {due.Due:yyyy-MM-dd}.");
+            failures.Add($"{what}: due {string.Join(", ", found.Select(f => f.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))}, expected {due.Due:yyyy-MM-dd}.");
+        }
+        else if (!found.Any(f => f.Date == due.Due.Date && (due.PeriodStart is not { } start || f.Start == start.Date) && (due.PeriodEnd is not { } periodEnd || f.End == periodEnd.Date)))
+        {
+            failures.Add($"{what}: period {string.Join(", ", found.Where(f => f.Date == due.Due.Date).Select(f => $"{f.Start:yyyy-MM-dd} to {f.End:yyyy-MM-dd}"))}, expected {due.PeriodStart:yyyy-MM-dd} to {due.PeriodEnd:yyyy-MM-dd}.");
+        }
+    }
+
+    private static void ExpectParts(List<string> failures, string at, string levy, List<IndiaUncheckedPart>? expected, IndiaUncheckedLevy? actual)
+    {
+        List<IndiaUncheckedPart> parts = actual?.Parts.ToList() ?? [];
+        if (expected != null && !parts.Order().SequenceEqual(expected.Order()))
+        {
+            failures.Add($"{at}: {levy} unchecked parts [{string.Join(", ", parts)}], expected [{string.Join(", ", expected)}].");
         }
     }
 
@@ -261,6 +302,7 @@ public class IndiaStateCasesTests
             Gender = person.Gender,
             TaxRegime = person.TaxRegime,
             DateOfBirth = person.DateOfBirth,
+            HasDisability = person.HasDisability,
             StateLevies = new IndiaStateLevyChoices
             {
                 ProfessionalTaxExempt = person.PtExempt || person.PtExemptReason != null,
@@ -364,7 +406,14 @@ public class IndiaStateCasesTests
 
         public int? Staff { get; set; }
 
+        /// <summary>The older way of saying the establishment is a factory, kept so either spelling reads.</summary>
         public bool Factory { get; set; }
+
+        public IndiaEstablishmentKind? EstablishmentKind { get; set; }
+
+        public IndiaBusinessKind? BusinessKind { get; set; }
+
+        public decimal? Turnover { get; set; }
 
         public bool MicroEnterprise { get; set; }
 
@@ -386,6 +435,9 @@ public class IndiaStateCasesTests
         public IndiaTaxRegime TaxRegime { get; set; }
 
         public DateTime? DateOfBirth { get; set; }
+
+        /// <summary>A disability recorded for ESI, which exempts where the state lists disability as a reason read on an official page.</summary>
+        public bool HasDisability { get; set; }
 
         public DateTime? Joined { get; set; }
 
@@ -434,6 +486,11 @@ public class IndiaStateCasesTests
 
         /// <summary>True when the pay run took the month's catch-up, so later months see it on the month's line.</summary>
         public bool LwfCatchUpTaken { get; set; }
+
+        /// <summary>The parts the "confirm before you pay" warning names for the month's Professional Tax; empty for no warning.</summary>
+        public List<IndiaUncheckedPart>? PtUnchecked { get; set; }
+
+        public List<IndiaUncheckedPart>? LwfUnchecked { get; set; }
     }
 
     private sealed class StateCaseTopUp
@@ -457,13 +514,37 @@ public class IndiaStateCasesTests
 
         public string? LocalBody { get; set; }
 
+        /// <summary>The pay date, for a due counted in days after the deduction.</summary>
+        public DateTime? PayDate { get; set; }
+
+        /// <summary>The headcount, for dues that differ by size, in place of the company's.</summary>
+        public int? Staff { get; set; }
+
+        /// <summary>When the business enrolled, for a business's own tax due a set time after a late enrolment.</summary>
+        public DateTime? Enrolled { get; set; }
+
         public DateTime Due { get; set; }
+
+        /// <summary>The first day of the period the due is shown for.</summary>
+        public DateTime? PeriodStart { get; set; }
+
+        public DateTime? PeriodEnd { get; set; }
     }
 
     private sealed class StateCaseBusinessTax
     {
         public int Staff { get; set; }
 
+        public IndiaBusinessKind? Kind { get; set; }
+
+        public decimal? Turnover { get; set; }
+
+        /// <summary>The day whose figures apply, for a state that changes its own tax in the year; the edition's last day when not given.</summary>
+        public DateTime? Date { get; set; }
+
         public decimal Amount { get; set; }
+
+        /// <summary>Whether the "confirm before you pay" warning names the business's own tax.</summary>
+        public bool? Unchecked { get; set; }
     }
 }

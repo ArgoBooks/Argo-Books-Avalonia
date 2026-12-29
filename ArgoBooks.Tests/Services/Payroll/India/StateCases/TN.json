@@ -2,6 +2,50 @@
   "state": "TN",
   "cases": [
     {
+      "name": "A village panchayat: the 1998 table, CRPF exempt, CISF not",
+      "source": "Panchayats Act 1994 s.198-B(2) table and s.198-H exemptions",
+      "company": { "staff": 8, "localBody": "village-panchayat" },
+      "employees": [
+        {
+          "name": "Mill hand at 20,000",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-08", "gross": 20000, "pt": 600, "ptAgency": "pt:TN/village-panchayat" }
+          ]
+        },
+        {
+          "name": "CISF member",
+          "joined": "2024-04-01",
+          "ptExemptReason": "CentralArmedPolice",
+          "months": [
+            { "month": "2026-08", "gross": 20000, "pt": 600 }
+          ]
+        },
+        {
+          "name": "CRPF member",
+          "joined": "2024-04-01",
+          "ptExemptReason": "Other",
+          "months": [
+            { "month": "2026-08", "gross": 20000, "pt": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A plantation of two pays the welfare fund",
+      "source": "Act s.2(d): factories, plantations and motor transport at any size",
+      "company": { "staff": 2, "establishmentKind": "Plantation", "localBody": "chennai" },
+      "employees": [
+        {
+          "name": "Estate worker",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-12", "gross": 15000, "lwf": 20, "lwfEmployer": 40 }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Chennai shop of eight: a whole year",
       "source": "Research section 4: GCC bands from 1 October 2024 on half-yearly income (monthly pay times six), deducted from August and January pay; LWF Rs 20 and Rs 40 from December wages; managers out; benchmark disability exempt (s.117-H(c))",
       "company": { "staff": 8, "localBody": "chennai" },
@@ -48,7 +92,7 @@
       ],
       "dues": [
         { "levy": "pt", "wageMonth": "2026-08", "task": "PayAndFile", "form": "Forms 14 and 15", "due": "2026-09-29" },
-        { "levy": "pt", "wageMonth": "2027-01", "task": "PayAndFile", "form": "Forms 14 and 15", "due": "2027-03-29" },
+        { "levy": "pt", "wageMonth": "2027-01", "task": "PayAndFile", "form": "Forms 14 and 15", "due": "2027-03-30" },
         { "levy": "lwf", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form A", "due": "2027-01-30" },
         { "levy": "lwf", "wageMonth": "2026-12", "task": "File", "form": "Form B extract", "due": "2027-01-31" }
       ]
@@ -108,7 +152,7 @@
       ],
       "dues": [
         { "levy": "pt", "wageMonth": "2026-08", "task": "PayAndFile", "form": "Forms 14 and 15", "due": "2026-09-29" },
-        { "levy": "pt", "wageMonth": "2027-01", "task": "PayAndFile", "form": "Forms 14 and 15", "due": "2027-03-29" }
+        { "levy": "pt", "wageMonth": "2027-01", "task": "PayAndFile", "form": "Forms 14 and 15", "due": "2027-03-30" }
       ]
     },
     {
@@ -266,12 +310,12 @@
     },
     {
       "name": "Exemptions Tamil Nadu gives and does not give",
-      "source": "s.117-H: armed forces, CRPF and CISF (Other), benchmark disability; casual workers are outside s.117-A(e); no age or women's exemption",
+      "source": "s.117-H: armed forces, CRPF and CISF (CentralArmedPolice), benchmark disability; casual workers are outside s.117-A(e); no age or women's exemption",
       "company": { "staff": 8, "localBody": "chennai" },
       "employees": [
         { "name": "Armed forces ticked", "ptExemptReason": "ArmedForces", "joined": "2024-04-01",
           "months": [ { "month": "2026-08", "gross": 40000, "pt": 0 } ] },
-        { "name": "CISF member (Other)", "ptExemptReason": "Other", "joined": "2024-04-01",
+        { "name": "CISF member", "ptExemptReason": "CentralArmedPolice", "joined": "2024-04-01",
           "months": [ { "month": "2026-08", "gross": 40000, "pt": 0 } ] },
         { "name": "Casual worker", "ptExemptReason": "CasualWorker", "joined": "2024-04-01",
           "months": [ { "month": "2026-08", "gross": 40000, "pt": 0 } ] },

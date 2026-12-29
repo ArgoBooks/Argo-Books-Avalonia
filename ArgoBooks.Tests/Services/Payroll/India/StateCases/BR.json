@@ -2,6 +2,26 @@
   "state": "BR",
   "cases": [
     {
+      "name": "The business's own tax by kind, and dues shown for the month they deduct",
+      "source": "S.O. 28 Schedule entries 1, 2 and 4 and Notes 1 and 2; Rules 2011 rules 5(2), 5(3) and 5(5)",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-09", "task": "Pay", "periodStart": "2026-09-01", "periodEnd": "2026-09-30", "due": "2026-11-15" },
+        { "levy": "pt", "wageMonth": "2027-02", "task": "Pay", "periodStart": "2027-02-01", "periodEnd": "2027-02-28", "due": "2027-04-15" },
+        { "levy": "pt", "wageMonth": "2026-09", "task": "File", "form": "Form PT-IV", "periodStart": "2026-09-01", "periodEnd": "2026-09-30", "due": "2026-11-30" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-09", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-11-15" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "amount": 2500, "unchecked": true },
+        { "staff": 0, "kind": "Dealer", "turnover": 1000000, "amount": 0 },
+        { "staff": 0, "kind": "Dealer", "turnover": 1000001, "amount": 1000 },
+        { "staff": 0, "kind": "Dealer", "turnover": 4000001, "amount": 2500 },
+        { "staff": 0, "kind": "Other", "turnover": 300000, "amount": 0 },
+        { "staff": 0, "kind": "Other", "turnover": 300001, "amount": 1000 },
+        { "staff": 0, "kind": "Other", "turnover": 1000001, "amount": 2500 },
+        { "staff": 3, "kind": "Firm", "turnover": 9000000, "amount": 0 }
+      ]
+    },
+    {
       "name": "Worked year: nil, nil at exactly 3,00,000, the 1,000 band, the top band and a PT-VII employee",
       "source": "Bihar research section 4; S.O. 28 of 2016 Schedule entry 1; Rules 2011 rule 5(1) and 5(9); no Labour Welfare Fund",
       "employees": [

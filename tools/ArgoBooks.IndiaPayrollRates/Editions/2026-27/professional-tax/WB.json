@@ -53,7 +53,7 @@
         "url": "https://web.archive.org/web/20220727041613/https://finance.wb.gov.in/writereaddata/PT_Act.pdf"
       }
     ],
-    "note": "Exempt: armed forces serving in the state (s.26(1), 368-F.T.); physically handicapped persons not liable to income tax, with a medical certificate (941-F.T. of 1981); an employee who gives the s.4 certificate that he pays the tax himself. Casual workers, employed 180 days or less in a year, are outside the Act (s.2(f)): a tick on the employee, not minimumDaysEmployed, which would also exempt regular staff joining after 2 October. March's tax is paid before the Form III return (rule 12(3)(b)); the monthly due gives 21 April, which is earlier. Business own tax: Rs 2,500 is the company rate (entry 4(p)); firms and traders pay by turnover.",
+    "note": "Exempt: armed forces serving in the state (s.26(1), 368-F.T.); physically handicapped persons not liable to income tax, with a medical certificate (941-F.T. of 1981); an employee who gives the s.4 certificate that he pays the tax himself. Casual workers, employed 180 days or less in a year, are outside the Act (s.2(f)): a tick on the employee, not minimumDaysEmployed, which would also exempt regular staff joining after 2 October. March's tax is paid before the Form III return (rule 12(3)(b)); the monthly due gives 21 April, which is earlier. Business own tax: companies Rs 2,500 (entry 4(p)); dealers, shops, factories and firms by the previous year's turnover (entry 3); professionals under entry 2 are left out.",
     "dues": [
       {
         "task": "Pay",
@@ -85,10 +85,40 @@
     ],
     "businessOwnTax": {
       "name": "Enrolment tax",
-      "yearlyAmount": 2500,
+      "entries": [
+        {
+          "kinds": [ "Company" ],
+          "amount": 2500,
+          "checked": true,
+          "sources": [
+            {
+              "title": "Directorate of Commercial Taxes, West Bengal: Profession Tax Schedule w.e.f. 1-4-2014, entries 4(o) and 4(p), banks and companies Rs 2,500 a year (Internet Archive copy of wbprofessiontax.gov.in)",
+              "url": "https://web.archive.org/web/20160909053810/http://wbprofessiontax.gov.in:80/professiontax_adm/writereaddata/upload/schedules/2016-08-22-161823Ptax-Schedule-New_(w.e.f._1-4-2014).pdf"
+            }
+          ]
+        },
+        {
+          "kinds": [ "Dealer", "ShopOrEstablishment", "Factory", "Firm" ],
+          "byTurnover": [
+            { "upTo": 500000, "amount": 0 },
+            { "upTo": 750000, "amount": 300 },
+            { "upTo": 2500000, "amount": 600 },
+            { "upTo": 5000000, "amount": 1200 },
+            { "amount": 2500 }
+          ],
+          "checked": true,
+          "sources": [
+            {
+              "title": "Directorate of Commercial Taxes, West Bengal: Profession Tax Schedule w.e.f. 1-4-2014, entry 3, dealers, shops and establishments, factories and firms by the previous year's turnover: nil up to Rs 5 lakh, Rs 300 to Rs 7.5 lakh, Rs 600 to Rs 25 lakh, Rs 1,200 to Rs 50 lakh, Rs 2,500 above (Internet Archive copy of wbprofessiontax.gov.in)",
+              "url": "https://web.archive.org/web/20160909053810/http://wbprofessiontax.gov.in:80/professiontax_adm/writereaddata/upload/schedules/2016-08-22-161823Ptax-Schedule-New_(w.e.f._1-4-2014).pdf"
+            }
+          ]
+        }
+      ],
       "due": {
         "task": "Pay",
         "periodEndMonths": [ 7 ],
+        "covers": "TaxYear",
         "monthsAfter": 0,
         "day": 31,
         "checked": true,
@@ -99,7 +129,7 @@
           }
         ]
       },
-      "checked": false,
+      "checked": true,
       "sources": [
         {
           "title": "Directorate of Commercial Taxes, West Bengal: Profession Tax Schedule w.e.f. 1-4-2014, entry 4(p) companies Rs 2,500 a year; firms and other traders by turnover (Internet Archive copy of wbprofessiontax.gov.in)",
@@ -121,7 +151,7 @@
       { "upTo": 100000, "amount": 170 },
       { "amount": 208 }
     ],
-    "exemptionReasons": [ "Disability", "ArmedForces", "PaysTheTaxThemselves", "CasualWorker" ],
+    "exemptionReasons": [ "Disability", "ArmedForces", "PaysTheTaxThemselves", "CasualWorker", "CentralArmedPolice" ],
     "reasonsNeedNoIncomeTax": [ "Disability" ],
     "noIncomeTaxTest": {
       "newRegimeNilSlab": 1200000,
@@ -155,7 +185,7 @@
         "url": "https://web.archive.org/web/20220727041613/https://finance.wb.gov.in/writereaddata/PT_Act.pdf"
       }
     ],
-    "note": "Part B: physically handicapped persons not liable to income tax (941-F.T.), the Indian Defence forces (368-F.T.) and, new from 1 October 2026, persons on active duty of the Border Security Force, which the ArmedForces reason covers here. October's pay is the first on these bands; the gazette says only 'with effect from 01.10.2026', and payroll sites read it by salary month. Casual workers and March's due as in the earlier version. Part C (businesses' own tax) changes only from 1 April 2027, so the company Rs 2,500 stays.",
+    "note": "Part B: physically handicapped persons not liable to income tax (941-F.T.), the Indian Defence forces (368-F.T.) and, new from 1 October 2026, persons on active duty of the Border Security Force, ticked as CentralArmedPolice; the CRPF and CISF are not exempt in West Bengal, so that reason is for the BSF only here. October's pay is the first on these bands; the gazette says only 'with effect from 01.10.2026', and payroll sites read it by salary month. Casual workers and March's due as in the earlier version. Part C (businesses' own tax) changes only from 1 April 2027, so the 2014 business entries stay.",
     "dues": [
       {
         "task": "Pay",
@@ -187,10 +217,40 @@
     ],
     "businessOwnTax": {
       "name": "Enrolment tax",
-      "yearlyAmount": 2500,
+      "entries": [
+        {
+          "kinds": [ "Company" ],
+          "amount": 2500,
+          "checked": true,
+          "sources": [
+            {
+              "title": "Directorate of Commercial Taxes, West Bengal: Profession Tax Schedule w.e.f. 1-4-2014, entries 4(o) and 4(p), banks and companies Rs 2,500 a year (Internet Archive copy of wbprofessiontax.gov.in)",
+              "url": "https://web.archive.org/web/20160909053810/http://wbprofessiontax.gov.in:80/professiontax_adm/writereaddata/upload/schedules/2016-08-22-161823Ptax-Schedule-New_(w.e.f._1-4-2014).pdf"
+            }
+          ]
+        },
+        {
+          "kinds": [ "Dealer", "ShopOrEstablishment", "Factory", "Firm" ],
+          "byTurnover": [
+            { "upTo": 500000, "amount": 0 },
+            { "upTo": 750000, "amount": 300 },
+            { "upTo": 2500000, "amount": 600 },
+            { "upTo": 5000000, "amount": 1200 },
+            { "amount": 2500 }
+          ],
+          "checked": true,
+          "sources": [
+            {
+              "title": "Directorate of Commercial Taxes, West Bengal: Profession Tax Schedule w.e.f. 1-4-2014, entry 3, dealers, shops and establishments, factories and firms by the previous year's turnover: nil up to Rs 5 lakh, Rs 300 to Rs 7.5 lakh, Rs 600 to Rs 25 lakh, Rs 1,200 to Rs 50 lakh, Rs 2,500 above (Internet Archive copy of wbprofessiontax.gov.in)",
+              "url": "https://web.archive.org/web/20160909053810/http://wbprofessiontax.gov.in:80/professiontax_adm/writereaddata/upload/schedules/2016-08-22-161823Ptax-Schedule-New_(w.e.f._1-4-2014).pdf"
+            }
+          ]
+        }
+      ],
       "due": {
         "task": "Pay",
         "periodEndMonths": [ 7 ],
+        "covers": "TaxYear",
         "monthsAfter": 0,
         "day": 31,
         "checked": true,
@@ -201,7 +261,7 @@
           }
         ]
       },
-      "checked": false,
+      "checked": true,
       "sources": [
         {
           "title": "Directorate of Commercial Taxes, West Bengal: Profession Tax Schedule w.e.f. 1-4-2014, entry 4(p) companies Rs 2,500 a year; firms and other traders by turnover (Internet Archive copy of wbprofessiontax.gov.in)",

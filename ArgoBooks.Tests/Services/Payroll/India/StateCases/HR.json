@@ -2,6 +2,29 @@
   "state": "HR",
   "cases": [
     {
+      "name": "The register is the month's last working day: 31 May 2026 is a Sunday",
+      "source": "Act s.9A(1) Explanation: on the register on the last working day of the month",
+      "company": { "staff": 12 },
+      "employees": [
+        {
+          "name": "Left on Saturday 30 May",
+          "joined": "2024-04-01",
+          "left": "2026-05-30",
+          "months": [
+            { "month": "2026-05", "gross": 15000, "lwf": 30, "lwfEmployer": 60 }
+          ]
+        },
+        {
+          "name": "Left on Friday 29 May",
+          "joined": "2024-04-01",
+          "left": "2026-05-29",
+          "months": [
+            { "month": "2026-05", "gross": 14500, "lwf": 0, "lwfEmployer": 0 }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Worked year for five employees: no profession tax, 0.2% capped at 35, employer twice",
       "source": "Haryana research section 3 (worked examples); LWF Act s.9A(1) and its Explanation on India Code; HLWB notification 3436 (cap 35 from 1 January 2026)",
       "company": { "staff": 12 },

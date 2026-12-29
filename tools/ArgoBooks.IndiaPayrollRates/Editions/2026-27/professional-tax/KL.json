@@ -25,7 +25,39 @@
     { "id": "thrissur", "name": "Thrissur Corporation", "payee": "Thrissur Corporation" },
     { "id": "kozhikode", "name": "Kozhikode Corporation", "payee": "Kozhikode Corporation" },
     { "id": "kannur", "name": "Kannur Corporation", "payee": "Kannur Corporation" },
-    { "id": "other", "name": "Another municipality or grama panchayat" }
+    { "id": "other", "name": "Another municipality" },
+    {
+      "id": "panchayat",
+      "name": "A grama panchayat",
+      "dues": [
+        {
+          "task": "Pay",
+          "periodEndMonths": [ 8, 2 ],
+          "daysAfterPayDate": 10,
+          "checked": true,
+          "sources": [
+            {
+              "title": "Kerala Panchayat Raj (Profession Tax) Rules, rule 20(3): the amount deducted is remitted to the Secretary within 10 days with a statement of employees, Panchayat Wiki",
+              "url": "https://panchayatwiki.lsgkerala.gov.in/Panchayat:Repo18/Law_Manual_Page0528"
+            }
+          ]
+        },
+        {
+          "task": "File",
+          "form": "List of employees and certificate",
+          "periodEndMonths": [ 8, 2 ],
+          "monthsAfter": 0,
+          "day": 31,
+          "checked": true,
+          "sources": [
+            {
+              "title": "Kerala Panchayat Raj Act, 1994, section 205F(2): before the end of August and February the employer recovers and pays the tax with a list of employees and a certificate, Panchayat Wiki",
+              "url": "https://panchayatwiki.lsgkerala.gov.in/Panchayat:Repo18/Law_Manual_Page0265"
+            }
+          ]
+        }
+      ]
+    }
   ],
   "defaultLocalBody": "other",
   "checked": true,
@@ -55,7 +87,7 @@
       "url": "https://professiontax.lsgkerala.gov.in/faq.php"
     }
   ],
-  "note": "Table from 1 October 2024 (G.O. 1149/2024); the 1996 Rules Schedule applied before and is not needed from 1 April 2025. Each local body may charge up to this table and none was found charging less; an employer whose local body demands another table types it in as custom bands. No exemption by age, sex, disability or armed service in the Acts or Rules; a panchayat may exempt a whole income class, ticked as Other. The municipalities' income exclusions and dues rest on an unofficial copy of the Municipality Act (sections 245 and 254), the same as the Panchayat Raj Act's. Panchayat Rule 20(3) also asks for the deduction to be remitted within 10 days of it. Companies and the self-employed pay their own tax to the local body outside payroll.",
+  "note": "Table from 1 October 2024 (G.O. 1149/2024); the 1996 Rules Schedule applied before and is not needed from 1 April 2025. Each local body may charge up to this table and none was found charging less; an employer whose local body demands another table types it in as custom bands. No exemption by age, sex, disability or armed service in the Acts or Rules; a panchayat may exempt a whole income class, ticked as Other. The municipalities' income exclusions and dues rest on an unofficial copy of the Municipality Act (sections 245 and 254), the same as the Panchayat Raj Act's. In a grama panchayat the deduction is paid within 10 days of it (Rule 20(3)), with the list and certificate by the end of August and February. Companies and the self-employed pay their own tax to the local body outside payroll.",
   "dues": [
     {
       "task": "PayAndFile",

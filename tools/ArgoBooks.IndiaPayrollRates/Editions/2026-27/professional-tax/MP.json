@@ -12,7 +12,8 @@
   "spread": "EvenOverYear",
   "yearlyPay": "MonthlyRate",
   "wageExcludes": [ "Bonus", "Gratuity" ],
-  "exemptionReasons": [ "CasualWorker", "PaysTheTaxThemselves", "Other" ],
+  "exemptionReasons": [ "CasualWorker", "PaysTheTaxThemselves", "Other", "Disability" ],
+  "uncheckedReasons": [ "Disability" ],
   "checked": true,
   "sources": [
     {
@@ -28,7 +29,7 @@
       "url": "https://mptax.mp.gov.in/mpvatweb/download/home/MPCTD_Registration_Checklist&_Rates.pdf"
     }
   ],
-  "note": "Every amount is confirmed. The band is chosen on the annual rate of salary (the month's regular salary times twelve, bonus and other one-off pay left out), and the Schedule's Explanation reduces the year's tax by the period employed, so a joiner or leaver pays only the instalments for the months employed (a leaver at 40,000 from April to July owes 208 a month). Salary leaves out bonus, gratuity and pension (s.2(h)); casual earners are not persons under s.2(f). The disability exemption (notification of 15 February 2011, extended to 31 March 2020) has no extension on the department's notification list, so Disability is not offered; Other covers a certificate the owner holds. An employer may ask in Form 8 to file one yearly return instead of Form 7. The business's own 2,500 applies only above Rs 20 lakh turnover, which the format cannot test, so it ships unchecked.",
+  "note": "Every amount is confirmed. The band is chosen on the annual rate of salary (the month's regular salary times twelve, bonus and other one-off pay left out), and the Schedule's Explanation reduces the year's tax by the period employed, so a joiner or leaver pays only the instalments for the months employed (a leaver at 40,000 from April to July owes 208 a month). Salary leaves out bonus, gratuity and pension (s.2(h)); casual earners are not persons under s.2(f). An employer may ask in Form 8 to file one yearly return instead of Form 7. The disability exemption (notification of 15 February 2011, extended to 31 March 2020) has no extension on the department's notification list, so Disability is offered unchecked: it exempts only when ticked, with the warning, and never from the ESI disability record; Other covers a certificate the owner holds. The business's own 2,500 applies only above Rs 20 lakh turnover.",
   "dues": [
     {
       "task": "Pay",
@@ -63,11 +64,27 @@
     }
   ],
   "businessOwnTax": {
-    "name": "Business PT (turnover over Rs 20 lakh)",
-    "yearlyAmount": 2500,
+    "name": "Business PT",
+    "entries": [
+      {
+        "kinds": [],
+        "byTurnover": [
+          { "upTo": 2000000, "amount": 0 },
+          { "amount": 2500 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "Madhya Pradesh Vritti Kar (Sanshodhan) Adhiniyam, 2018: Schedule entries 2 and 3, 2,500 a year for a person with turnover over Rs 20 lakh, nil up to it",
+            "url": "https://mptax.mp.gov.in/mpvatweb/download/act/pdf/PT-Amendment-Act-2018.pdf"
+          }
+        ]
+      }
+    ],
     "due": {
       "task": "Pay",
       "periodEndMonths": [ 9 ],
+      "covers": "TaxYear",
       "monthsAfter": 0,
       "day": 29,
       "checked": true,
@@ -78,7 +95,19 @@
         }
       ]
     },
-    "checked": false,
+    "lateEnrolment": {
+      "enrolledFromMonth": 9,
+      "enrolledFromDay": 1,
+      "withinDays": 30,
+      "checked": true,
+      "sources": [
+        {
+          "title": "MP Vritti Kar Adhiniyam, 1995, section 12(3): a person registered after 31 August pays within 30 days of registering",
+          "url": "https://mptax.mp.gov.in/mpvatweb/download/act/pdf/PTACTRules.pdf"
+        }
+      ]
+    },
+    "checked": true,
     "sources": [
       {
         "title": "Madhya Pradesh Vritti Kar (Sanshodhan) Adhiniyam, 2018: Schedule entries 2 and 3, 2,500 a year for a person with turnover over Rs 20 lakh, nil up to it",

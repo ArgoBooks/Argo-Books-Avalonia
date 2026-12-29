@@ -2,6 +2,83 @@
   "state": "KL",
   "cases": [
     {
+      "name": "The shops fund's members are 18 to under 55",
+      "source": "Kerala Shops and Commercial Establishments Workers Welfare Fund Act, 2006 membership age, from copies",
+      "company": { "welfareFund": "shops" },
+      "employees": [
+        {
+          "name": "Turns 55 on 15 June",
+          "joined": "2024-04-01",
+          "dateOfBirth": "1971-06-15",
+          "months": [
+            { "month": "2026-05", "gross": 20000, "lwf": 50, "lwfEmployer": 50 },
+            { "month": "2026-06", "gross": 20000, "lwf": 0, "lwfEmployer": 0 }
+          ]
+        },
+        {
+          "name": "Turns 18 on 20 December",
+          "joined": "2026-06-01",
+          "dateOfBirth": "2008-12-20",
+          "months": [
+            { "month": "2026-11", "gross": 12000, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 12000, "lwf": 50, "lwfEmployer": 50 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A plantation of nine is outside the 1975 fund",
+      "source": "Act s.2(f): plantations with 10 or more persons",
+      "company": { "welfareFund": "factories", "staff": 9, "establishmentKind": "Plantation" },
+      "employees": [
+        {
+          "name": "Estate worker",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-06", "gross": 15000, "lwf": 0, "lwfEmployer": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A plantation of ten is inside the 1975 fund",
+      "source": "Act s.2(f): plantations with 10 or more persons",
+      "company": { "welfareFund": "factories", "staff": 10, "establishmentKind": "Plantation" },
+      "employees": [
+        {
+          "name": "Estate worker",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-06", "gross": 15000, "lwf": 45, "lwfEmployer": 45 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A society of twenty is outside the 1975 fund",
+      "source": "Act s.2(f): societies and trusts with more than 20 persons",
+      "company": { "welfareFund": "factories", "staff": 20, "establishmentKind": "SocietyOrTrust" },
+      "employees": [
+        {
+          "name": "Society clerk",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-12", "gross": 15000, "lwf": 0, "lwfEmployer": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A grama panchayat is paid within 10 days of the deduction",
+      "source": "Panchayat Raj (Profession Tax) Rules rule 20(3); Panchayat Raj Act s.205F(2)",
+      "company": { "welfareFund": "factories", "localBody": "panchayat" },
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-08", "task": "Pay", "payDate": "2026-08-31", "due": "2026-09-10" },
+        { "levy": "pt", "wageMonth": "2027-02", "task": "Pay", "payDate": "2027-03-02", "due": "2027-03-12" },
+        { "levy": "pt", "wageMonth": "2026-08", "task": "File", "form": "List of employees and certificate", "due": "2026-08-31" }
+      ]
+    },
+    {
       "name": "Shop and office staff in the shops fund: profession tax in August and February, 50 and 50 every month",
       "source": "Kerala research, worked examples B (Bindu) and D (Deepa): G.O. 1149/2024 table, 2006 shops fund",
       "company": { "welfareFund": "shops" },

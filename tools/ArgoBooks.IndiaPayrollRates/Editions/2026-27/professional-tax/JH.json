@@ -30,7 +30,7 @@
       "url": "https://ctax.jharkhand.gov.in/documents/10231/104270445/Professional+Tax+Notification/bb0ff82b-0d45-4632-bf45-ea835e1f56db"
     }
   ],
-  "note": "Entry 1 bands annual salary and is unchanged since 2012. The Act charges the tax monthly and the employer deposits it quarterly, so 2,500 is taken as 208, 208, 209 each quarter. Salary leaves out bonus, gratuity and pension (s.2(p)). A part-year employee pays the band of their annual rate of salary for the months worked (s.2(w)), each quarter's last month taking its share of the quarter for the months employed in it. Liable only after at least 120 days' employment in the year (s.3(1)). Exempt: up to 15,000 a month (s.3(3)(i), inside the nil band), staff of the Union Ministries of Defence and Home Affairs and the BSF (s.3(3)(ii), ArmedForces), anyone who gives the employer the s.5 certificate that they pay it themselves (Form JPT 105 under rule 10), and casual wage earners (s.2(l)). No age, disability or women's exemption. The ctax 'Act' PDF is the Bill text; this file follows the enacted Act.",
+  "note": "Entry 1 bands annual salary and is unchanged since 2012. The Act charges the tax monthly and the employer deposits it quarterly, so 2,500 is taken as 208, 208, 209 each quarter. Salary leaves out bonus, gratuity and pension (s.2(p)). A part-year employee pays the band of their annual rate of salary for the months worked (s.2(w)), each quarter's last month taking its share of the quarter for the months employed in it. Liable only after at least 120 days' employment in the year (s.3(1)). Exempt: up to 15,000 a month (s.3(3)(i), inside the nil band), staff of the Union Ministries of Defence and Home Affairs and the BSF (s.3(3)(ii), ArmedForces), anyone who gives the employer the s.5 certificate that they pay it themselves (Form JPT 105 under rule 10), and casual wage earners (s.2(l)). No age, disability or women's exemption. The ctax 'Act' PDF is the Bill text; this file follows the enacted Act. The business's own tax: companies Rs 2,500 (entry 18), establishments by staff (entry 10) and GST-registered businesses by turnover (entry 8A, applied to dealers), the highest applying (Explanation II); directors pay their own under entry 6. Its 29 June date stays unchecked.",
   "dues": [
     {
       "task": "PayAndFile",
@@ -53,15 +53,57 @@
   ],
   "businessOwnTax": {
     "name": "Professional Tax on the business",
-    "byStaff": [
-      { "upToStaff": 5, "amount": 500 },
-      { "upToStaff": 10, "amount": 1000 },
-      { "upToStaff": 20, "amount": 2000 },
-      { "amount": 2500 }
+    "entries": [
+      {
+        "kinds": [ "Company" ],
+        "amount": 2500,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Jharkhand Tax on Professions Act, 2011, Schedule entry 18, companies Rs 2,500 a year (India Code copy)",
+            "url": "https://indiacode.gov.in/server/api/core/bitstreams/e47a82ac-fde0-4ec4-b0a8-940dcf19192f/content"
+          }
+        ]
+      },
+      {
+        "kinds": [ "ShopOrEstablishment" ],
+        "byStaff": [
+          { "upToStaff": 0, "amount": 0 },
+          { "upToStaff": 5, "amount": 500 },
+          { "upToStaff": 10, "amount": 1000 },
+          { "upToStaff": 20, "amount": 2000 },
+          { "amount": 2500 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "Jharkhand Tax on Professions Act, 2011, Schedule entry 10, employers of establishments by staff (India Code copy)",
+            "url": "https://indiacode.gov.in/server/api/core/bitstreams/e47a82ac-fde0-4ec4-b0a8-940dcf19192f/content"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Dealer" ],
+        "byTurnover": [
+          { "upTo": 500000, "amount": 0 },
+          { "upTo": 1000000, "amount": 1000 },
+          { "upTo": 2500000, "amount": 1500 },
+          { "upTo": 4000000, "amount": 2000 },
+          { "amount": 2500 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "S.O. 31 of 19 June 2020: Schedule entry 8A, GST-registered businesses by turnover, nil up to Rs 5 lakh to Rs 2,500 above Rs 40 lakh",
+            "url": "https://ctax.jharkhand.gov.in/documents/10231/104270445/Professional+Tax+Notification/bb0ff82b-0d45-4632-bf45-ea835e1f56db"
+          }
+        ]
+      }
     ],
     "due": {
       "task": "Pay",
       "periodEndMonths": [ 6 ],
+      "covers": "TaxYear",
       "monthsAfter": 0,
       "day": 29,
       "checked": false,
@@ -76,7 +118,7 @@
         }
       ]
     },
-    "checked": false,
+    "checked": true,
     "sources": [
       {
         "title": "Jharkhand Tax on Professions Act, 2011, Schedule entry 10 (employers of establishments by staff), entry 18 (companies 2,500), entry 6 (directors) and Explanation II (the highest entry applies) (India Code copy)",

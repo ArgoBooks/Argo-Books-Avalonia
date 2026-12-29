@@ -193,7 +193,7 @@
       "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/act/PT_1976_Eng.pdf"
     }
   ],
-  "note": "One statewide table: the State Government fixes entry 1 rates (s.3(2) first proviso), so local bodies only change the payee. Nil up to Rs 12,000 a month, Rs 200 above, no February top-up; Ahmedabad's page says 'Rs 12,000 or above' but the state table makes exactly 12,000 nil. The research called this a monthly flat amount with an exemption; it is written as monthly bands because the flat shape's exemption is a yearly-pay test. Exempt: armed forces of the Union serving in Gujarat, blind, deaf or dumb, or 40% one-limb / 50% both-limb orthopaedic disability with a Government hospital certificate, age 65 and over, casual wage earners (s.2(d)), and an employee who gives Form 4-A and pays himself. Other covers any exemption a Designated Authority grants by resolution (s.26A). A leaver's last month is 'proportionately reduced' (Explanation II): the band on a full month's pay, cut to the days employed and rounded to the rupee. Payee is the municipal corporation in its area; outside the 17 corporations it is the State Tax Department, or a municipality or district panchayat where one has been designated. Vadodara, Junagadh and the eight 2025 corporations other than Mahesana are listed from secondary sources only. Dues: rule 11 (monthly Form 5 by the 15th) is shown to every employer, unchecked, because the dues can't split by headcount; an employer with 20 or fewer employees last year may instead pay by the 15th after each quarter and file one Form 5-AA by 15 April (rule 11A), so the monthly date is never late for them.",
+  "note": "One statewide table: the State Government fixes entry 1 rates (s.3(2) first proviso), so local bodies only change the payee. Nil up to Rs 12,000 a month, Rs 200 above, no February top-up; Ahmedabad's page says 'Rs 12,000 or above' but the state table makes exactly 12,000 nil. The research called this a monthly flat amount with an exemption; it is written as monthly bands because the flat shape's exemption is a yearly-pay test. Exempt: armed forces of the Union serving in Gujarat, blind, deaf or dumb, or 40% one-limb / 50% both-limb orthopaedic disability with a Government hospital certificate, age 65 and over, casual wage earners (s.2(d)), and an employee who gives Form 4-A and pays himself. Other covers any exemption a Designated Authority grants by resolution (s.26A). A leaver's last month is 'proportionately reduced' (Explanation II): the band on a full month's pay, cut to the days employed and rounded to the rupee. Payee is the municipal corporation in its area; outside the 17 corporations it is the State Tax Department, or a municipality or district panchayat where one has been designated. Vadodara, Junagadh and the eight 2025 corporations other than Mahesana are listed from secondary sources only. Dues: an employer with more than 20 employees pays and files Form 5 monthly by the 15th (rule 11); one with 20 or fewer pays by the 15th after each quarter and files one Form 5-AA by 15 April (rule 11A), judged on the current headcount where the rule looks at last year's.",
   "dues": [
     {
       "task": "PayAndFile",
@@ -201,15 +201,46 @@
       "periodEndMonths": [],
       "monthsAfter": 1,
       "day": 15,
-      "checked": false,
+      "staffOver": 20,
+      "checked": true,
       "sources": [
         {
-          "title": "Gujarat State Tax Department: PT Rules, 1976, rule 11(1) (Form 5 within fifteen days of the month's end) and rule 11A (20 or fewer employees: quarterly payment and yearly Form 5-AA)",
+          "title": "Gujarat State Tax Department: PT Rules, 1976, rule 11(1): Form 5 within fifteen days of the month's end",
           "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/rule/Ptrules.pdf"
         },
         {
           "title": "Gujarat State Tax Department: PT Act, 1976, section 6(2), a return needs proof of payment",
           "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/rule/Ptact.pdf"
+        }
+      ]
+    },
+    {
+      "task": "Pay",
+      "periodEndMonths": [ 6, 9, 12, 3 ],
+      "monthsAfter": 1,
+      "day": 15,
+      "staffUpTo": 20,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Gujarat State Tax Department: PT Rules, 1976, rule 11A: an employer with 20 or fewer employees pays by the 15th after each quarter",
+          "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/rule/Ptrules.pdf"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form 5-AA",
+      "periodEndMonths": [ 3 ],
+      "covers": "TaxYear",
+      "monthsAfter": 1,
+      "day": 15,
+      "staffUpTo": 20,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Gujarat State Tax Department: PT Rules, 1976, rule 11A: one yearly Form 5-AA by 15 April",
+          "url": "https://commercialtax.gujarat.gov.in/vatwebsite/download/rule/Ptrules.pdf"
         }
       ]
     }

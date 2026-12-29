@@ -2,6 +2,23 @@
   "state": "MN",
   "cases": [
     {
+      "name": "The business's own tax by kind, and a late enrolment",
+      "source": "Gazette No. 431 of 2020, Schedule entries 2, 6, 7, 8, 13 to 15; s.19(5)",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-10", "task": "Pay", "enrolled": "2026-10-10", "due": "2026-11-10" }
+      ],
+      "businessOwnTax": [
+        { "staff": 0, "kind": "Dealer", "turnover": 300000, "amount": 0 },
+        { "staff": 0, "kind": "Dealer", "turnover": 300001, "amount": 2500 },
+        { "staff": 3, "kind": "Firm", "turnover": 500000, "amount": 0 },
+        { "staff": 3, "kind": "Firm", "turnover": 500001, "amount": 2500 },
+        { "staff": 3, "kind": "ShopOrEstablishment", "amount": 2500 },
+        { "staff": 3, "kind": "Factory", "amount": 2500 },
+        { "staff": 3, "kind": "Company", "amount": 2500, "unchecked": false },
+        { "staff": 0, "kind": "Other", "amount": 2500 }
+      ]
+    },
+    {
       "name": "Whole year in each band: nil, 150 a month, and 208 with 212 in March",
       "source": "Research section 4, employees A to D: Schedule entry 1 of the 2020 Act; s.11(1) equal monthly instalments; s.2(h) leaves house rent allowance out",
       "company": { "staff": 4 },
@@ -84,9 +101,13 @@
       "name": "Due dates and the business's own tax",
       "source": "Form XII (monthly return and tax by the last day of the next month), Act s.19(3) (within thirty days of deduction), s.19(5) (enrolled persons by 30 September)",
       "dues": [
-        { "levy": "pt", "wageMonth": "2026-04", "task": "PayAndFile", "form": "Monthly return", "due": "2026-05-30" },
-        { "levy": "pt", "wageMonth": "2027-01", "task": "PayAndFile", "form": "Monthly return", "due": "2027-02-28" },
-        { "levy": "pt", "wageMonth": "2027-03", "task": "PayAndFile", "form": "Monthly return", "due": "2027-04-30" },
+        { "levy": "pt", "wageMonth": "2026-04", "task": "Pay", "due": "2026-05-30" },
+        { "levy": "pt", "wageMonth": "2026-04", "task": "Pay", "payDate": "2026-05-07", "due": "2026-06-06" },
+        { "levy": "pt", "wageMonth": "2026-04", "task": "File", "form": "Monthly return", "due": "2026-05-31" },
+        { "levy": "pt", "wageMonth": "2027-01", "task": "Pay", "due": "2027-03-02" },
+        { "levy": "pt", "wageMonth": "2027-01", "task": "File", "form": "Monthly return", "due": "2027-02-28" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "Pay", "due": "2027-04-30" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "File", "form": "Monthly return", "due": "2027-04-30" },
         { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "due": "2026-09-30" }
       ],
       "businessOwnTax": [ { "staff": 3, "amount": 2500 } ]

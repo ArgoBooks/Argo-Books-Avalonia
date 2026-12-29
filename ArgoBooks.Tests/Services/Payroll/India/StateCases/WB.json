@@ -2,6 +2,52 @@
   "state": "WB",
   "cases": [
     {
+      "name": "From October 2026 the BSF is exempt",
+      "source": "Notification of the new bands from 1 October 2026, Part B: persons on active duty of the Border Security Force",
+      "company": { "staff": 12 },
+      "employees": [
+        {
+          "name": "BSF member",
+          "joined": "2024-04-01",
+          "ptExemptReason": "CentralArmedPolice",
+          "months": [
+            { "month": "2026-09", "gross": 30000, "pt": 150 },
+            { "month": "2026-10", "gross": 30000, "pt": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The business's own tax by kind and turnover",
+      "source": "Profession Tax Schedule w.e.f. 1-4-2014, entries 3 and 4",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-07-31" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "amount": 2500, "unchecked": false },
+        { "staff": 0, "kind": "Dealer", "turnover": 500000, "amount": 0 },
+        { "staff": 0, "kind": "Dealer", "turnover": 500001, "amount": 300 },
+        { "staff": 3, "kind": "ShopOrEstablishment", "turnover": 750001, "amount": 600 },
+        { "staff": 8, "kind": "Factory", "turnover": 2500001, "amount": 1200 },
+        { "staff": 3, "kind": "Firm", "turnover": 5000001, "amount": 2500 },
+        { "staff": 0, "kind": "Other", "amount": 0 }
+      ]
+    },
+    {
+      "name": "A tramway of five pays the welfare fund",
+      "source": "Act s.2: tramway and motor transport undertakings at any size",
+      "company": { "staff": 5, "establishmentKind": "Tramway" },
+      "employees": [
+        {
+          "name": "Tram conductor",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-06", "gross": 15000, "lwf": 3, "lwfEmployer": 30 }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Five staff over the whole year, new bands from October",
       "source": "West Bengal research section 4 (Rina, Arjun, Priyanka, Sourav, Moumita); Schedule entry 1 as in 2016 and Notification 1607-F.T. from 1 October 2026; LWF Notification Labr/576641/2024 and Act s.2(3), s.9(4)",
       "company": { "staff": 12 },

@@ -2,6 +2,23 @@
   "state": "MZ",
   "cases": [
     {
+      "name": "Dues counted from the pay date",
+      "source": "PTCE Taxation Act 1995 s.18(3) and CADC Regulation 1995 s.17(3): within 30 and 45 days of the deduction",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-04", "task": "Pay", "payDate": "2026-05-05", "due": "2026-06-04" },
+        { "levy": "pt", "wageMonth": "2026-06", "task": "Pay", "localBody": "chakma", "payDate": "2026-07-03", "due": "2026-08-17" },
+        { "levy": "pt", "wageMonth": "2026-06", "task": "Pay", "localBody": "lai", "payDate": "2026-07-01", "due": "2026-07-31" }
+      ]
+    },
+    {
+      "name": "Lump sum paid within 30 days of the June pay date",
+      "source": "PTCE Taxation Act 1995 s.18(3)",
+      "company": { "lumpSum": true },
+      "dues": [
+        { "levy": "ptLumpSum", "wageMonth": "2026-06", "task": "Pay", "payDate": "2026-07-02", "due": "2026-08-01" }
+      ]
+    },
+    {
       "name": "A, Aizawl, 4,800 a month: under the lowest band",
       "source": "Research Mizoram.md section 4, worked example A: nil up to 5,000 a month; no welfare fund",
       "employees": [

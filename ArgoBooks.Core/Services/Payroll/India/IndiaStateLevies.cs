@@ -32,10 +32,51 @@ public record IndiaStateLevyContext
     /// <summary>The persons the business employs in each state, for the welfare funds' headcount tests; a state missing here counts as covered.</summary>
     public IReadOnlyDictionary<string, int> StaffByState { get; init; } = new Dictionary<string, int>();
 
-    public bool Factory { get; init; }
+    public IndiaEstablishmentKind EstablishmentKind { get; init; }
 
     public bool MicroEnterprise { get; init; }
+
+    /// <summary>The kind of business, for its own Professional Tax; null when payroll setup doesn't say.</summary>
+    public IndiaBusinessKind? BusinessKind { get; init; }
+
+    /// <summary>The business's yearly turnover, for its own Professional Tax; null when payroll setup doesn't say.</summary>
+    public decimal? Turnover { get; init; }
 }
+
+/// <summary>A part of a levy's figures that can be left unread on an official page while the rest was read.</summary>
+public enum IndiaUncheckedPart
+{
+    /// <summary>The version's own amounts.</summary>
+    Figures,
+
+    /// <summary>The figures of the local body the employee works in.</summary>
+    LocalBody,
+
+    /// <summary>A payment or return date.</summary>
+    Due,
+
+    DeductionMonths,
+
+    /// <summary>The income-tax test that decides who pays, as Punjab's.</summary>
+    IncomeTest,
+
+    /// <summary>The yearly lump sum the employer chose, or its dates.</summary>
+    LumpSum,
+
+    /// <summary>The exemption reason that leaves the employee out.</summary>
+    ExemptionReason,
+
+    /// <summary>The business's own yearly tax, its entry or its dates.</summary>
+    BusinessOwnTax,
+
+    /// <summary>A change passed into law and waiting for a start date, which may already have started.</summary>
+    PendingVersion,
+}
+
+/// <summary>A levy in force whose figures, or a part of them that decides or schedules its amounts, nobody has read on an official page.</summary>
+/// <param name="Rates">The figures in force, narrowed to the employee's local body.</param>
+/// <param name="Parts">What was not read, for the "confirm before you pay" warning to name.</param>
+public sealed record IndiaUncheckedLevy(IndiaStateRates Rates, IReadOnlyList<IndiaUncheckedPart> Parts);
 
 /// <summary>The month's Professional Tax and Labour Welfare Fund for the employee's work state, from the edition's state figures.</summary>
 public static class IndiaStateLevies
@@ -56,9 +97,9 @@ public static class IndiaStateLevies
                 IndiaStatutoryLine line = Line(IndiaStatutoryCodes.ProfessionalTax(state), pt, tax, 0m, wage);
 
                 // Where a city corporation collects the tax, its employees' amounts are paid to it, apart from the rest of the state's.
-                if (input.Rates.ProfessionalTaxFor(state, input.PeriodEnd)?.LocalBodyFor(LocalBody(input.Employee, state, context)) is { Payee.Length: > 0 } body)
+                if (pt.CollectingBodyId is { } body)
                 {
-                    line.AgencyId = $"{line.Code}/{body.Id.ToLowerInvariant()}";
+                    line.AgencyId = $"{line.Code}/{body.ToLowerInvariant()}";
                 }
 
                 lines.Add(line);
@@ -107,8 +148,10 @@ public static class IndiaStateLevies
             CustomBands = setup.ProfessionalTaxCustomBands.ToDictionary(p => p.Key, p => (IReadOnlyList<IndiaPtBand>)p.Value, StringComparer.OrdinalIgnoreCase),
             LocalBodies = setup.ProfessionalTaxLocalBodies,
             WelfareFunds = setup.WelfareFunds,
-            Factory = setup.Factory,
+            EstablishmentKind = setup.EstablishmentKind,
             MicroEnterprise = setup.MicroEnterprise,
+            BusinessKind = setup.BusinessKind,
+            Turnover = setup.Turnover,
         };
     }
 
@@ -131,11 +174,28 @@ public static class IndiaStateLevies
         return RegionCodes.Known("India", region) ?? region.Trim().ToUpperInvariant();
     }
 
-    /// <summary>The state's Professional Tax for the wage period as it applies where the employee works: their local body's figures, or the employer's own table, in place of the state's.</summary>
-    public static IndiaProfessionalTaxRates? ProfessionalTaxRatesFor(IndiaPayrollRateTable table, string state, DateTime wageDate, Employee employee, IndiaStateLevyContext? context = null) =>
-        table.ProfessionalTaxFor(state, wageDate)?.ForLocalBody(LocalBody(employee, state, context), context?.CustomBands.GetValueOrDefault(state));
+    /// <summary>The state's Professional Tax for the wage period where the employee works, or with no employee at the local body the business picked.</summary>
+    public static IndiaProfessionalTaxRates? ProfessionalTaxRatesFor(IndiaPayrollRateTable table, string state, DateTime wageDate, Employee? employee, IndiaStateLevyContext? context = null)
+    {
+        if (table.ProfessionalTaxFor(state, wageDate) is not { } version)
+        {
+            return null;
+        }
 
-    /// <summary>True when the business is inside the fund: big enough, or a factory where factories always are, and not a micro enterprise the fund leaves out.</summary>
+        string? body = LocalBody(employee, state, context);
+        string? employerBody = context?.LocalBodies.GetValueOrDefault(state);
+        IReadOnlyList<IndiaPtBand>? custom = context?.CustomBands.GetValueOrDefault(state);
+
+        // The employer's own table comes from the assessment order of the local body it picked, so employees working there are charged on it too.
+        if (version.CustomBandsAllowed && custom is { Count: > 0 } && body != null && string.Equals(body, employerBody, StringComparison.OrdinalIgnoreCase))
+        {
+            body = IndiaProfessionalTaxRates.CustomLocalBodyId;
+        }
+
+        return version.ForLocalBody(body, custom, employerBody);
+    }
+
+    /// <summary>True when the business is inside the fund: big enough for its kind of establishment, and not a micro enterprise the fund leaves out.</summary>
     public static bool Covered(IndiaLabourWelfareFundRates lwf, string state, IndiaStateLevyContext context)
     {
         if (lwf.ExcludesMicroEnterprises && context.MicroEnterprise)
@@ -143,7 +203,7 @@ public static class IndiaStateLevies
             return false;
         }
 
-        return lwf.MinimumEmployees is not { } minimum || (lwf.FactoriesAlwaysCovered && context.Factory)
+        return lwf.MinimumEmployeesFor(context.EstablishmentKind) is not { } minimum
                || !context.StaffByState.TryGetValue(state, out int staff) || staff >= minimum;
     }
 
@@ -174,7 +234,8 @@ public static class IndiaStateLevies
     public static (decimal Employee, decimal Employer) LabourWelfareFund(IndiaLabourWelfareFundRates lwf, IndiaPayInput input, decimal grossPay)
     {
         DateTime registerDay = new DateTime(input.PeriodEnd.Year, input.PeriodEnd.Month, 1).AddMonths(1).AddDays(-1);
-        if ((lwf.DeductionMonths.Count > 0 && !lwf.DeductionMonths.Contains(registerDay.Month)) || !OnRegister(input.Employee, registerDay))
+        if ((lwf.DeductionMonths.Count > 0 && !lwf.DeductionMonths.Contains(registerDay.Month)) || !OnRegister(lwf, input.Employee, registerDay)
+            || !MemberByAge(lwf, input.Employee.India?.DateOfBirth, registerDay))
         {
             return (0m, 0m);
         }
@@ -242,22 +303,65 @@ public static class IndiaStateLevies
     public static decimal EmployerTopUp(IndiaLabourWelfareFundRates lwf, decimal employerTotal) =>
         lwf.EmployerMinimum is { } minimum && employerTotal > 0 ? Math.Max(0m, minimum - employerTotal) : 0m;
 
-    /// <summary>The work state's levies in force for the wage period whose figures nobody has read on an official page, for the "confirm before you pay" warning.</summary>
-    public static IReadOnlyList<IndiaStateRates> Unchecked(IndiaPayrollRateTable table, string state, DateTime wageDate, Employee? employee = null, IndiaStateLevyContext? context = null)
+    /// <summary>The work state's levies in force with any part that decides or schedules the line not read on an official page, for the "confirm before you pay" warning.</summary>
+    public static IReadOnlyList<IndiaUncheckedLevy> Unchecked(IndiaPayrollRateTable table, string state, DateTime wageDate, Employee? employee = null, IndiaStateLevyContext? context = null)
     {
-        var notChecked = new List<IndiaStateRates>();
-        IndiaProfessionalTaxRates? pt = employee == null ? table.ProfessionalTaxFor(state, wageDate) : ProfessionalTaxRatesFor(table, state, wageDate, employee, context);
-        if (pt is { Levied: true, Checked: false })
+        context ??= new IndiaStateLevyContext();
+        var notChecked = new List<IndiaUncheckedLevy>();
+        int? staff = context.StaffByState.TryGetValue(state, out int count) ? count : null;
+        if (table.ProfessionalTaxFor(state, wageDate) is { Levied: true } version && ProfessionalTaxRatesFor(table, state, wageDate, employee, context) is { } pt)
         {
-            notChecked.Add(pt);
+            var parts = new List<IndiaUncheckedPart>();
+            Add(parts, IndiaUncheckedPart.Figures, !version.Checked);
+            Add(parts, IndiaUncheckedPart.LocalBody, version.Checked && !pt.Checked);
+            Add(parts, IndiaUncheckedPart.Due, pt.Dues.Any(d => !d.Checked && d.AppliesTo(staff: staff)));
+            Add(parts, IndiaUncheckedPart.DeductionMonths, pt.DeductionMonthsChecked == false);
+            Add(parts, IndiaUncheckedPart.IncomeTest, pt.IncomeTaxPayersOnly is { Checked: false });
+            Add(parts, IndiaUncheckedPart.LumpSum, context.LumpSumStates.Contains(state, StringComparer.OrdinalIgnoreCase)
+                                                    && pt.LumpSum is { } lump && (!lump.Checked || lump.Dues.Any(d => !d.Checked)));
+            if (employee?.India is { } india && ExemptReason(pt, india) is { } reason)
+            {
+                Add(parts, IndiaUncheckedPart.ExemptionReason, pt.ReasonUnchecked(reason));
+                Add(parts, IndiaUncheckedPart.IncomeTest, pt.ReasonsNeedNoIncomeTax.Contains(reason) && pt.NoIncomeTaxTest is { Checked: false });
+            }
+
+            if (employee == null && pt.BusinessOwnTax is { } business)
+            {
+                Add(parts, IndiaUncheckedPart.BusinessOwnTax, !business.Checked || !business.Due.Checked || business.LateEnrolment is { Checked: false }
+                                                              || business.EntryFor(staff ?? 0, context.BusinessKind, context.Turnover) is { Checked: false });
+            }
+
+            Add(parts, IndiaUncheckedPart.PendingVersion, table.ProfessionalTax.GetValueOrDefault(state)?.Any(v => v is { Pending: true, Checked: false }) == true);
+            if (parts.Count > 0)
+            {
+                notChecked.Add(new IndiaUncheckedLevy(pt, parts));
+            }
         }
 
-        if (table.LabourWelfareFundFor(state, wageDate, context?.WelfareFunds.GetValueOrDefault(state)) is { Levied: true, Checked: false } lwf)
+        string? fund = context.WelfareFunds.GetValueOrDefault(state);
+        if (table.LabourWelfareFundFor(state, wageDate, fund) is { Levied: true } lwf)
         {
-            notChecked.Add(lwf);
+            var parts = new List<IndiaUncheckedPart>();
+            Add(parts, IndiaUncheckedPart.Figures, !lwf.Checked);
+            Add(parts, IndiaUncheckedPart.Due, lwf.Dues.Any(d => !d.Checked && d.AppliesTo(staff: staff)));
+            Add(parts, IndiaUncheckedPart.DeductionMonths, lwf.DeductionMonthsChecked == false);
+            Add(parts, IndiaUncheckedPart.PendingVersion, table.LabourWelfareFund.GetValueOrDefault(state)?
+                .Any(v => v is { Pending: true, Checked: false } && string.Equals(v.Fund, lwf.Fund, StringComparison.OrdinalIgnoreCase)) == true);
+            if (parts.Count > 0)
+            {
+                notChecked.Add(new IndiaUncheckedLevy(lwf, parts));
+            }
         }
 
         return notChecked;
+    }
+
+    private static void Add(List<IndiaUncheckedPart> parts, IndiaUncheckedPart part, bool applies)
+    {
+        if (applies && !parts.Contains(part))
+        {
+            parts.Add(part);
+        }
     }
 
     private static decimal Due(IndiaProfessionalTaxRates pt, IndiaPayInput input, IndiaEmployee india, decimal grossPay, IndiaStateLevyContext context, string code, decimal taken)
@@ -570,8 +674,8 @@ public static class IndiaStateLevies
     private static decimal Share(decimal pay, decimal? rate, decimal? cap) =>
         Math.Min(cap ?? decimal.MaxValue, Math.Round(pay * (rate ?? 0m), 2, MidpointRounding.AwayFromZero));
 
-    private static string? LocalBody(Employee employee, string state, IndiaStateLevyContext? context) =>
-        employee.India?.StateLevies.ProfessionalTaxLocalBody is { Length: > 0 } own ? own : context?.LocalBodies.GetValueOrDefault(state);
+    private static string? LocalBody(Employee? employee, string state, IndiaStateLevyContext? context) =>
+        employee?.India?.StateLevies.ProfessionalTaxLocalBody is { Length: > 0 } own ? own : context?.LocalBodies.GetValueOrDefault(state);
 
     private static decimal Banded(IndiaProfessionalTaxRates pt, decimal pay) =>
         pt.RoundPay ? Math.Round(pay, 0, MidpointRounding.AwayFromZero) : pay;
@@ -582,18 +686,8 @@ public static class IndiaStateLevies
     // A ticked reason exempts only if the version in force accepts it, and some only while the employee owes no income tax.
     private static bool Exempt(IndiaProfessionalTaxRates pt, IndiaEmployee india, IndiaPayInput input, decimal grossPay)
     {
-        IndiaStateLevyChoices choices = india.StateLevies;
-        bool ticked = choices.ProfessionalTaxExempt;
-        IndiaPtExemptReason? given = ticked ? choices.ProfessionalTaxExemptReason : null;
-
-        // A disability recorded for ESI counts too, but only where the state lists disability as a reason.
-        if (!ticked && india.HasDisability && pt.ExemptionReasons.Contains(IndiaPtExemptReason.Disability))
-        {
-            ticked = true;
-            given = IndiaPtExemptReason.Disability;
-        }
-
-        if (!ticked)
+        IndiaPtExemptReason? given = ExemptReason(pt, india);
+        if (!india.StateLevies.ProfessionalTaxExempt && given == null)
         {
             return false;
         }
@@ -611,6 +705,12 @@ public static class IndiaStateLevies
         return !pt.ReasonsNeedNoIncomeTax.Contains(reason) || pt.NoIncomeTaxTest is not { } test
                || !test.Liable(ProjectedYearly(input, grossPay, l => l.GrossPay), india.TaxRegime, AgeAtTaxYearEnd(india, input));
     }
+
+    // The reason ticked, else a disability recorded for ESI where the state lists disability as a reason read on an official page, so an unread one needs the tick.
+    private static IndiaPtExemptReason? ExemptReason(IndiaProfessionalTaxRates pt, IndiaEmployee india) =>
+        india.StateLevies.ProfessionalTaxExempt ? india.StateLevies.ProfessionalTaxExemptReason
+        : india.HasDisability && pt.ExemptionReasons.Contains(IndiaPtExemptReason.Disability) && !pt.ReasonUnchecked(IndiaPtExemptReason.Disability)
+            ? IndiaPtExemptReason.Disability : null;
 
     private static bool ExemptByAge(IndiaProfessionalTaxRates pt, IndiaEmployee india, IndiaPayInput input, decimal grossPay)
     {
@@ -769,9 +869,29 @@ public static class IndiaStateLevies
         return months;
     }
 
-    // The funds charge whoever is on the register on the last day of the deduction month.
-    private static bool OnRegister(Employee employee, DateTime day) =>
-        (employee.StartDate is not { } start || start.Date <= day) && (employee.EndDate is not { } end || end.Date >= day);
+    // The funds charge whoever is on the register on the fund's day of the deduction month, or at any time in it where the Act says "in the month".
+    private static bool OnRegister(IndiaLabourWelfareFundRates lwf, Employee employee, DateTime monthEnd)
+    {
+        DateTime from = lwf.RegisterDay == IndiaLwfRegisterDay.AnyDayInMonth ? new DateTime(monthEnd.Year, monthEnd.Month, 1) : monthEnd;
+        DateTime to = monthEnd;
+        if (lwf.RegisterDay == IndiaLwfRegisterDay.LastWorkingDay)
+        {
+            from = to = monthEnd.DayOfWeek == DayOfWeek.Sunday ? monthEnd.AddDays(-1) : monthEnd;
+        }
+
+        return (employee.StartDate is not { } start || start.Date <= to) && (employee.EndDate is not { } end || end.Date >= from);
+    }
+
+    private static bool MemberByAge(IndiaLabourWelfareFundRates lwf, DateTime? born, DateTime registerDay)
+    {
+        if (born is not { } birthday || (lwf.FromAge == null && lwf.BelowAge == null))
+        {
+            return true;
+        }
+
+        int age = registerDay.Year - birthday.Year - (birthday.Date.AddYears(registerDay.Year - birthday.Year) > registerDay ? 1 : 0);
+        return age >= (lwf.FromAge ?? 0) && (lwf.BelowAge is not { } below || age < below);
+    }
 
     private static IndiaStatutoryLine Line(string code, IndiaStateRates rates, decimal employee, decimal employer, decimal wages) => new()
     {

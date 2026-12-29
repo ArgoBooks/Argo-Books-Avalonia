@@ -31,11 +31,12 @@
       "url": "https://prsindia.org/files/bills_acts/acts_states/bihar/2011/2011Bihar10.pdf"
     }
   ],
-  "note": "Bands on the year's income from this employer, each upper edge included ('does not exceed'). In force since 2 February 2016; the 2011 Schedule had the same salary amounts. Rule 5(1) takes the year's tax from September pay; rule 5(4) takes the shortfall from February pay when someone becomes liable, or liable for more, after September. No other month deducts and nothing is refunded through pay. Exempt: armed forces serving in Bihar (s.15(1)), casual wage earners (s.2(1)(f)), and an employee of two employers who gives Form PT-VII (s.5 second proviso, rule 5(9)). No age, disability or gender exemption. The state.bihar.gov.in copy refused connections from outside India when checked, so the gazette text was read from the copies listed.",
+  "note": "Bands on the year's income from this employer, each upper edge included ('does not exceed'). In force since 2 February 2016; the 2011 Schedule had the same salary amounts. Rule 5(1) takes the year's tax from September pay; rule 5(4) takes the shortfall from February pay when someone becomes liable, or liable for more, after September. No other month deducts and nothing is refunded through pay. Exempt: armed forces serving in Bihar (s.15(1)), casual wage earners (s.2(1)(f)), and an employee of two employers who gives Form PT-VII (s.5 second proviso, rule 5(9)). No age, disability or gender exemption. The state.bihar.gov.in copy refused connections from outside India when checked, so the gazette text was read from the copies listed. The business's own tax: companies 2,500 (entry 4), dealers by last year's turnover (entry 2, which names the Bihar VAT and CST Acts, so applying it to GST dealers is unchecked), and proprietors and professionals by income on the salary bands (entry 1); the highest entry applies (Note 1). Its 15 November date is from payroll sites only.",
   "dues": [
     {
       "task": "Pay",
       "periodEndMonths": [ 9, 2 ],
+      "covers": "DeductionMonth",
       "monthsAfter": 2,
       "day": 15,
       "checked": true,
@@ -50,6 +51,7 @@
       "task": "File",
       "form": "Form PT-IV",
       "periodEndMonths": [ 9 ],
+      "covers": "DeductionMonth",
       "monthsAfter": 2,
       "day": 30,
       "checked": true,
@@ -64,6 +66,7 @@
       "task": "File",
       "form": "Form PT-VIII",
       "periodEndMonths": [ 9 ],
+      "covers": "DeductionMonth",
       "monthsAfter": 2,
       "day": 30,
       "checked": true,
@@ -78,6 +81,7 @@
       "task": "File",
       "form": "Form PT-V",
       "periodEndMonths": [ 2 ],
+      "covers": "DeductionMonth",
       "monthsAfter": 3,
       "day": 31,
       "checked": true,
@@ -107,10 +111,55 @@
   },
   "businessOwnTax": {
     "name": "PT enrolment",
-    "yearlyAmount": 2500,
+    "entries": [
+      {
+        "kinds": [ "Company" ],
+        "amount": 2500,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Bihar Gazette Extraordinary, 2 February 2016: notification S.O. 28, Schedule entries 4(i) and 4(j), banking companies and companies Rs 2,500 a year (copy)",
+            "url": "https://www.datocms-assets.com/40521/1615372477-bihar-pt-schedule.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Dealer" ],
+        "byTurnover": [
+          { "upTo": 1000000, "amount": 0 },
+          { "upTo": 2000000, "amount": 1000 },
+          { "upTo": 4000000, "amount": 2000 },
+          { "amount": 2500 }
+        ],
+        "checked": false,
+        "sources": [
+          {
+            "title": "Bihar Gazette Extraordinary, 2 February 2016: notification S.O. 28, Schedule entry 2 and Note 2, dealers under the Bihar VAT and CST Acts by the previous year's turnover (copy)",
+            "url": "https://www.datocms-assets.com/40521/1615372477-bihar-pt-schedule.pdf"
+          }
+        ]
+      },
+      {
+        "kinds": [ "Other" ],
+        "byTurnover": [
+          { "upTo": 300000, "amount": 0 },
+          { "upTo": 500000, "amount": 1000 },
+          { "upTo": 1000000, "amount": 2000 },
+          { "amount": 2500 }
+        ],
+        "checked": true,
+        "sources": [
+          {
+            "title": "Bihar Gazette Extraordinary, 2 February 2016: notification S.O. 28, Schedule entry 1, persons by yearly income, on the same bands as salaries (copy)",
+            "url": "https://www.datocms-assets.com/40521/1615372477-bihar-pt-schedule.pdf"
+          }
+        ]
+      }
+    ],
     "due": {
       "task": "Pay",
       "periodEndMonths": [ 9 ],
+      "covers": "TaxYear",
       "monthsAfter": 2,
       "day": 15,
       "checked": false,
@@ -125,7 +174,7 @@
         }
       ]
     },
-    "checked": false,
+    "checked": true,
     "sources": [
       {
         "title": "Bihar Gazette Extraordinary, 2 February 2016: notification S.O. 28, Schedule entries 4(i) and 4(j), banking companies and companies 2,500 a year (copy)",

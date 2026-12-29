@@ -2,6 +2,78 @@
   "state": "PY",
   "cases": [
     {
+      "name": "The employer's own table is paid to the body it picked",
+      "source": "Assessment order of the employer's chosen municipality; other staff stay on their own body's table",
+      "company": {
+        "localBody": "karaikal",
+        "customBands": [
+          { "amount": 200 }
+        ]
+      },
+      "employees": [
+        {
+          "name": "Works in Karaikal",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-07", "gross": 150000, "pt": 200, "ptAgency": "pt:PY/karaikal" }
+          ]
+        },
+        {
+          "name": "Works in Puducherry",
+          "joined": "2024-04-01",
+          "localBody": "puducherry",
+          "months": [
+            { "month": "2026-07", "gross": 150000, "pt": 1250, "ptAgency": "pt:PY/puducherry" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The warning names the deduction months, the date and any reason ticked",
+      "source": "No official page names the July and January months, the payment date or the exemption reasons",
+      "employees": [
+        {
+          "name": "In Puducherry",
+          "joined": "2024-04-01",
+          "localBody": "puducherry",
+          "months": [
+            {
+              "month": "2026-07",
+              "gross": 30000,
+              "ptUnchecked": [ "Due", "DeductionMonths" ]
+            }
+          ]
+        },
+        {
+          "name": "In Karaikal",
+          "joined": "2024-04-01",
+          "localBody": "karaikal",
+          "months": [
+            {
+              "month": "2026-07",
+              "gross": 30000,
+              "ptUnchecked": [ "LocalBody", "Due", "DeductionMonths" ]
+            }
+          ]
+        },
+        {
+          "name": "Senior citizen ticked",
+          "joined": "2024-04-01",
+          "localBody": "puducherry",
+          "ptExemptReason": "SeniorCitizen",
+          "dateOfBirth": "1950-01-01",
+          "months": [
+            {
+              "month": "2026-07",
+              "gross": 30000,
+              "pt": 0,
+              "ptUnchecked": [ "Due", "DeductionMonths", "ExemptionReason" ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Whole year at three pay levels: nil, 500 and the top 1,250, taken from July and January pay",
       "source": "Research Puducherry.md section 4, employees A, B and C; Municipalities (Amendment) Act 2017 Schedule IV; Panchayats (Amendment) Act 2017 Schedule III",
       "employees": [

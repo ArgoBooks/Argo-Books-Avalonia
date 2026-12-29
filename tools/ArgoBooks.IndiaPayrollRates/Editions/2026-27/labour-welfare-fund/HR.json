@@ -10,7 +10,8 @@
     "employerMultiple": 2,
     "catchUpWhenRaised": true,
     "minimumEmployees": 10,
-    "factoriesAlwaysCovered": true,
+    "minimumEmployeesByKind": { "Factory": 0 },
+    "registerDay": "LastWorkingDay",
     "checked": false,
     "sources": [
       {
@@ -51,7 +52,8 @@
     "employerMultiple": 2,
     "catchUpWhenRaised": true,
     "minimumEmployees": 10,
-    "factoriesAlwaysCovered": true,
+    "minimumEmployeesByKind": { "Factory": 0 },
+    "registerDay": "LastWorkingDay",
     "checked": false,
     "sources": [
       {

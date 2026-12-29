@@ -9,6 +9,8 @@
     "employer": 20,
     "deductionMonths": [],
     "minimumEmployees": 21,
+    "minimumEmployeesByKind": { "Factory": 0, "MotorTransport": 0 },
+    "registerDay": "LastWorkingDay",
     "checked": true,
     "sources": [
       {
@@ -24,7 +26,7 @@
         "url": "https://prsindia.org/files/bills_acts/acts_states/punjab/1965/Act%20No.%2017%20of%201965%20Haryana.pdf"
       }
     ],
-    "note": "Amounts confirmed through the 2025 Bill's quotation of the words in force; the history, the more-than-20-persons coverage (minimumEmployees 21, no checked flag of its own), the register rule and the half-yearly dates are secondary only (Punjab.md L1, L2, L8, L9, L11). Charged for every month the employee is on the register on the month's last working day (s.9-A(1) Explanation); the engine uses the month's last day. Deducted only from wages, monthly (s.9-A(3)). No wage ceiling and no manager or supervisor exclusion.",
+    "note": "Amounts confirmed through the 2025 Bill's quotation of the words in force; the history, the coverage (factories and motor omnibus services at any size, others with more than 20 persons; no checked flag of its own), the register rule and the half-yearly dates are secondary only (Punjab.md L1, L2, L8, L9, L11). Charged for every month the employee is on the register on the month's last working day (s.9-A(1) Explanation), taken as the month's last day other than a Sunday. Deducted only from wages, monthly (s.9-A(3)). No wage ceiling and no manager or supervisor exclusion.",
     "dues": [
       {
         "task": "Pay",
@@ -56,7 +58,8 @@
     "employer": 40,
     "deductionMonths": [],
     "minimumEmployees": 20,
-    "factoriesAlwaysCovered": true,
+    "minimumEmployeesByKind": { "Factory": 0, "MotorTransport": 10, "SocietyOrTrust": 21 },
+    "registerDay": "LastWorkingDay",
     "checked": false,
     "sources": [
       {
@@ -68,7 +71,7 @@
         "url": "https://cms.neva.gov.in/NeVA/PB/FileStructures//Notices/0ec48fd6-7ae8-4600-af9e-f9ff303fb450.pdf"
       }
     ],
-    "note": "Passed by the Vidhan Sabha in July 2025; no gazette publication found by 29 December 2026 (Punjab.md L6). Read from the Bill as introduced; the passed text was not seen, so unchecked. When the Act is published, set effectiveFrom to the first month whose last working day is on or after the gazette date. Motor transport's 10-employee test and societies' more-than-20 test cannot be written beside the shops' 20; minimumEmployees holds the shops' figure.",
+    "note": "Passed by the Vidhan Sabha in July 2025; no gazette publication found by 29 December 2026 (Punjab.md L6). Read from the Bill as introduced; the passed text was not seen, so unchecked. When the Act is published, set effectiveFrom to the first month whose last working day is on or after the gazette date.",
     "dues": [
       {
         "task": "PayAndFile",

@@ -2,6 +2,42 @@
   "state": "AP",
   "cases": [
     {
+      "name": "A motor transport undertaking of 8 pays the welfare fund",
+      "source": "Act s.2(4): motor transport undertakings are establishments at any size, like factories",
+      "company": { "staff": 8, "establishmentKind": "MotorTransport" },
+      "employees": [
+        {
+          "name": "Bus conductor",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-12", "gross": 20000, "lwf": 30, "lwfEmployer": 70 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The business's own tax by kind and turnover, and a late enrolment",
+      "source": "AP PT Act First Schedule entries 8, 20 and 40; section 10: before 30 June, or within one month of an enrolment after 31 May",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-04", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-06-29" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-05", "task": "Pay", "enrolled": "2026-05-20", "due": "2026-06-29" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-07", "task": "Pay", "enrolled": "2026-07-10", "due": "2026-08-10" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "turnover": 999999, "amount": 0 },
+        { "staff": 3, "kind": "Company", "turnover": 1000000, "amount": 2500, "unchecked": false },
+        { "staff": 3, "kind": "Dealer", "turnover": 999999, "amount": 0 },
+        { "staff": 3, "kind": "Dealer", "turnover": 1000000, "amount": 1250 },
+        { "staff": 3, "kind": "Dealer", "turnover": 5000000, "amount": 1250 },
+        { "staff": 3, "kind": "Dealer", "turnover": 5000001, "amount": 2500 },
+        { "staff": 3, "kind": "ShopOrEstablishment", "turnover": 2000000, "amount": 1250 },
+        { "staff": 0, "kind": "Other", "turnover": 180000, "amount": 0 },
+        { "staff": 0, "kind": "Other", "turnover": 180001, "amount": 2500 },
+        { "staff": 3, "kind": "Firm", "turnover": 9000000, "amount": 0 },
+        { "staff": 3, "amount": 2500 }
+      ]
+    },
+    {
       "name": "A1 Anitha at 15,000 all year: no tax, welfare fund in December",
       "source": "Research worked example A1: First Schedule entry 1 (up to 15,000 nil); LWF Act s.10(1) and rule 6",
       "company": { "staff": 28 },

@@ -9,6 +9,8 @@
     "employee": 50,
     "employer": 50,
     "deductionMonths": [],
+    "fromAge": 18,
+    "belowAge": 55,
     "checked": false,
     "sources": [
       {
@@ -24,7 +26,7 @@
         "url": "https://calcguru.in/labour-welfare-fund-kerala/"
       }
     ],
-    "note": "Every figure here is from copies, not an official page. Before 1 September 2022 it was Rs 20 and Rs 20. Workers in factories and plantations are outside this fund, and a 1975 fund member in a shop moves to it (section 3A). Membership is said to run from age 18 to under 55 after three months' service; the format has no age limit, so it is not applied. IT-sector employers have their own scheme, not covered here.",
+    "note": "Every figure here is from copies, not an official page. Before 1 September 2022 it was Rs 20 and Rs 20. Workers in factories and plantations are outside this fund, and a 1975 fund member in a shop moves to it (section 3A). Membership runs from age 18 to under 55, as the copies say; the three months' service it also asks is not applied. IT-sector employers have their own scheme, not covered here.",
     "dues": [
       {
         "task": "Pay",
@@ -52,6 +54,7 @@
     "employer": 45,
     "deductionMonths": [ 6, 12 ],
     "minimumDaysEmployed": 30,
+    "minimumEmployeesByKind": { "Plantation": 10, "SocietyOrTrust": 21 },
     "excludesManagers": true,
     "checked": true,
     "sources": [

@@ -9,7 +9,7 @@
   "deductionMonths": [ 12 ],
   "minimumDaysEmployed": 30,
   "minimumEmployees": 20,
-  "factoriesAlwaysCovered": true,
+  "minimumEmployeesByKind": { "Factory": 0, "MotorTransport": 0 },
   "excludesManagers": true,
   "checked": true,
   "sources": [
@@ -22,7 +22,7 @@
       "url": "https://indiacode.gov.in/server/api/core/bitstreams/f71c3eaa-a51e-4451-a8c2-000b7af8ff72/content"
     }
   ],
-  "note": "Rs 30 and Rs 70 since Act 7 of 2015 (in force 23 April 2015 per secondary sources). Covers employees on the register on 31 December who worked 30 days in the 12 months; managers, apprentices and part-timers are out (apprentices and part-timers are the lwfExempt tick); supervisors are in, since Act 7 of 2015 omitted the supervisor wage limit. Motor transport undertakings are covered at any size, like factories: tick factory for them. Deducting from December pay is secondary only; rule 6 sets just the 31 December register and the 31 January payment. Paid online only (G.O.Ms.No.9 of 2020, secondary).",
+  "note": "Rs 30 and Rs 70 since Act 7 of 2015 (in force 23 April 2015 per secondary sources). Covers employees on the register on 31 December who worked 30 days in the 12 months; managers, apprentices and part-timers are out (apprentices and part-timers are the lwfExempt tick); supervisors are in, since Act 7 of 2015 omitted the supervisor wage limit. Motor transport undertakings are covered at any size, like factories. Deducting from December pay is secondary only; rule 6 sets just the 31 December register and the 31 January payment. Paid online only (G.O.Ms.No.9 of 2020, secondary).",
   "dues": [
     {
       "task": "PayAndFile",

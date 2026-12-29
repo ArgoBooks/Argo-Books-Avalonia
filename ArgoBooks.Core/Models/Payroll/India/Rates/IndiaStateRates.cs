@@ -100,7 +100,7 @@ public enum IndiaDueTask
 
 /// <summary>
 /// When a payment or return is due: each period ends in one of <see cref="PeriodEndMonths"/>, and it is due on <see cref="Day"/>
-/// of the month <see cref="MonthsAfter"/> months after the period's last month.
+/// of the month <see cref="MonthsAfter"/> months after the period's last month, or <see cref="DaysAfterPayDate"/> days after the pay date.
 /// </summary>
 public class IndiaLevyDue
 {
@@ -115,6 +115,10 @@ public class IndiaLevyDue
     [JsonPropertyName("periodEndMonths")]
     public List<int> PeriodEndMonths { get; set; } = [];
 
+    /// <summary>What the period shown beside the date covers, such as Bihar's September deduction rather than the twelve months to September.</summary>
+    [JsonPropertyName("covers")]
+    public IndiaDuePeriod Covers { get; set; }
+
     /// <summary>How many months after the period's last month the due date falls; 0 is the period's last month itself.</summary>
     [JsonPropertyName("monthsAfter")]
     public int MonthsAfter { get; set; }
@@ -122,6 +126,14 @@ public class IndiaLevyDue
     /// <summary>The day of the due month; a day past the month's end means its last day, so 31 is always the last day.</summary>
     [JsonPropertyName("day")]
     public int Day { get; set; }
+
+    /// <summary>True when the law says "before" the day rather than "by" it, so the due is the day before; with 31, the day before the month's last day.</summary>
+    [JsonPropertyName("before")]
+    public bool Before { get; set; }
+
+    /// <summary>When set, the due is this many days after the pay date, or the period's last day without one, as Manipur's "within thirty days of the deduction".</summary>
+    [JsonPropertyName("daysAfterPayDate")]
+    public int? DaysAfterPayDate { get; set; }
 
     /// <summary>When set, this due applies only to an employer whose tax for the previous year was under this amount.</summary>
     [JsonPropertyName("lastYearTaxUnder")]
@@ -131,6 +143,14 @@ public class IndiaLevyDue
     [JsonPropertyName("lastYearTaxAtLeast")]
     public decimal? LastYearTaxAtLeast { get; set; }
 
+    /// <summary>When set, this due applies only to an employer with at most this many employees, as Gujarat's quarterly payment for 20 or fewer.</summary>
+    [JsonPropertyName("staffUpTo")]
+    public int? StaffUpTo { get; set; }
+
+    /// <summary>When set, this due applies only to an employer with more than this many employees, as Gujarat's monthly Form 5 above 20.</summary>
+    [JsonPropertyName("staffOver")]
+    public int? StaffOver { get; set; }
+
     /// <summary>True only when the date was read on an official page.</summary>
     [JsonPropertyName("checked")]
     public bool Checked { get; set; }
@@ -138,13 +158,57 @@ public class IndiaLevyDue
     [JsonPropertyName("sources")]
     public List<IndiaStateSource> Sources { get; set; } = [];
 
-    /// <summary>True when this due applies to an employer whose tax for the previous year was this much.</summary>
-    public bool AppliesTo(decimal lastYearTax) =>
-        (LastYearTaxUnder is not { } under || lastYearTax < under)
-        && (LastYearTaxAtLeast is not { } atLeast || lastYearTax >= atLeast);
+    /// <summary>True when this due applies to an employer with this tax for the previous year and this many employees; a figure not known rules nothing out.</summary>
+    public bool AppliesTo(decimal? lastYearTax = null, int? staff = null) =>
+        (lastYearTax is not { } tax || ((LastYearTaxUnder is not { } under || tax < under) && (LastYearTaxAtLeast is not { } atLeast || tax >= atLeast)))
+        && (staff is not { } count || ((StaffUpTo is not { } most || count <= most) && (StaffOver is not { } fewest || count > fewest)));
 
-    /// <summary>The last day of the period holding the date.</summary>
-    public DateTime PeriodEnd(DateTime date)
+    /// <summary>The last day of the period holding the date, as <see cref="Covers"/> says.</summary>
+    public DateTime PeriodEnd(DateTime date) =>
+        Covers == IndiaDuePeriod.TaxYear ? TaxYearStart(LastMonth(date)).AddYears(1).AddDays(-1) : LastMonth(date).AddMonths(1).AddDays(-1);
+
+    /// <summary>The first day of the period holding the date, as <see cref="Covers"/> says.</summary>
+    public DateTime PeriodStart(DateTime date)
+    {
+        DateTime last = LastMonth(date);
+        if (Covers == IndiaDuePeriod.TaxYear)
+        {
+            return TaxYearStart(last);
+        }
+
+        int length = 1;
+        if (PeriodEndMonths.Count > 0 && Covers == IndiaDuePeriod.Months)
+        {
+            // The period runs back to the month after the previous end month, which for a single end month is a whole year.
+            length = 12;
+            for (int back = 1; back < 12; back++)
+            {
+                if (PeriodEndMonths.Contains(last.AddMonths(-back).Month))
+                {
+                    length = back;
+                    break;
+                }
+            }
+        }
+
+        return last.AddMonths(1 - length);
+    }
+
+    /// <summary>The due date for the period holding the date, counted from the pay date where the due runs from the deduction.</summary>
+    public DateTime DueDate(DateTime date, DateTime? payDate = null)
+    {
+        if (DaysAfterPayDate is { } days)
+        {
+            return (payDate?.Date ?? LastMonth(date).AddMonths(1).AddDays(-1)).AddDays(days);
+        }
+
+        DateTime month = LastMonth(date).AddMonths(MonthsAfter);
+        DateTime due = month.AddDays(Math.Min(Day, DateTime.DaysInMonth(month.Year, month.Month)) - 1);
+        return Before ? due.AddDays(-1) : due;
+    }
+
+    // The first day of the month the period holding the date ends in, which the due date counts from whatever the period is shown as.
+    private DateTime LastMonth(DateTime date)
     {
         var month = new DateTime(date.Year, date.Month, 1);
         if (PeriodEndMonths.Count > 0)
@@ -155,35 +219,21 @@ public class IndiaLevyDue
             }
         }
 
-        return month.AddMonths(1).AddDays(-1);
+        return month;
     }
 
-    /// <summary>The first day of the period holding the date.</summary>
-    public DateTime PeriodStart(DateTime date)
-    {
-        DateTime end = PeriodEnd(date);
-        int length = 1;
-        if (PeriodEndMonths.Count > 0)
-        {
-            // The period runs back to the month after the previous end month, which for a single end month is a whole year.
-            length = 12;
-            for (int back = 1; back < 12; back++)
-            {
-                if (PeriodEndMonths.Contains(new DateTime(end.Year, end.Month, 1).AddMonths(-back).Month))
-                {
-                    length = back;
-                    break;
-                }
-            }
-        }
+    private static DateTime TaxYearStart(DateTime date) => new(date.Month >= 4 ? date.Year : date.Year - 1, 4, 1);
+}
 
-        return new DateTime(end.Year, end.Month, 1).AddMonths(1 - length);
-    }
+/// <summary>What the period beside a due date covers.</summary>
+public enum IndiaDuePeriod
+{
+    /// <summary>The months back to the previous period's end, so a half-year ending in September runs from April.</summary>
+    Months,
 
-    /// <summary>The due date for the period holding the date.</summary>
-    public DateTime DueDate(DateTime date)
-    {
-        DateTime month = new DateTime(PeriodEnd(date).Year, PeriodEnd(date).Month, 1).AddMonths(MonthsAfter);
-        return month.AddDays(Math.Min(Day, DateTime.DaysInMonth(month.Year, month.Month)) - 1);
-    }
+    /// <summary>Only the month the period ends in, for a due tied to the deduction from that month's pay, as Bihar's Form PT-IV for the September deduction.</summary>
+    DeductionMonth,
+
+    /// <summary>The tax year, April to March, holding the period's last month, as a business's own tax due before 30 June for the year from April.</summary>
+    TaxYear,
 }

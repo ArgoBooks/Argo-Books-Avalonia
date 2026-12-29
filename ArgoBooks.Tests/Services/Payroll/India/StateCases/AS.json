@@ -2,6 +2,34 @@
   "state": "AS",
   "cases": [
     {
+      "name": "The business's own tax by kind, and a late enrolment",
+      "source": "Assam Professions Tax Schedule entries 2, 6, 7, 8, 15 and 16; Act s.12(1): before 30 September, or within one month of an enrolment after 31 August",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-09-29" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-08", "task": "Pay", "enrolled": "2026-08-20", "due": "2026-09-29" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-10", "task": "Pay", "enrolled": "2026-10-05", "due": "2026-11-05" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "amount": 2500, "unchecked": false },
+        { "staff": 3, "kind": "Firm", "amount": 2500 },
+        { "staff": 0, "kind": "Dealer", "turnover": 400000, "amount": 0 },
+        { "staff": 0, "kind": "Dealer", "turnover": 400001, "amount": 1000 },
+        { "staff": 0, "kind": "Dealer", "turnover": 700001, "amount": 1500 },
+        { "staff": 0, "kind": "Dealer", "turnover": 1000001, "amount": 2500 },
+        { "staff": 5, "kind": "Factory", "amount": 350 },
+        { "staff": 14, "kind": "Factory", "amount": 2000 },
+        { "staff": 15, "kind": "Factory", "amount": 2500 },
+        { "staff": 0, "kind": "ShopOrEstablishment", "amount": 0 },
+        { "staff": 0, "kind": "Other", "turnover": 120000, "amount": 0 },
+        { "staff": 0, "kind": "Other", "turnover": 120001, "amount": 1800 },
+        { "staff": 0, "kind": "Other", "turnover": 179999, "amount": 1800 },
+        { "staff": 0, "kind": "Other", "turnover": 180000, "amount": 2160 },
+        { "staff": 0, "kind": "Other", "turnover": 299999, "amount": 2160 },
+        { "staff": 0, "kind": "Other", "turnover": 300000, "amount": 2500 },
+        { "staff": 3, "amount": 2500 }
+      ]
+    },
+    {
       "name": "Whole year at each band, the same every month, no welfare fund",
       "source": "Assam research worked employees A to E; Gazette No. 139 (2 April 2025) Schedule entry 1; no general welfare fund",
       "company": { "staff": 8 },
@@ -113,11 +141,11 @@
         { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "due": "2026-09-29" }
       ],
       "businessOwnTax": [
-        { "staff": 1, "amount": 300 },
-        { "staff": 5, "amount": 300 },
-        { "staff": 6, "amount": 1500 },
-        { "staff": 10, "amount": 1500 },
-        { "staff": 11, "amount": 2500 }
+        { "staff": 1, "kind": "ShopOrEstablishment", "amount": 300 },
+        { "staff": 5, "kind": "ShopOrEstablishment", "amount": 300 },
+        { "staff": 6, "kind": "ShopOrEstablishment", "amount": 1500 },
+        { "staff": 10, "kind": "ShopOrEstablishment", "amount": 1500 },
+        { "staff": 11, "kind": "ShopOrEstablishment", "amount": 2500 }
       ]
     }
   ]

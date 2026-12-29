@@ -32,6 +32,10 @@ public class IndiaProfessionalTaxRates : IndiaStateRates
     [JsonPropertyName("deductionMonths")]
     public List<int> DeductionMonths { get; set; } = [];
 
+    /// <summary>False when the deduction months were not read on an official page, though the amounts were; null when they stand with the version's own flag.</summary>
+    [JsonPropertyName("deductionMonthsChecked")]
+    public bool? DeductionMonthsChecked { get; set; }
+
     /// <summary>For yearly bands, how the year's tax is shared over the deduction months.</summary>
     [JsonPropertyName("spread")]
     public IndiaPtSpread Spread { get; set; }
@@ -105,6 +109,10 @@ public class IndiaProfessionalTaxRates : IndiaStateRates
     [JsonPropertyName("exemptionReasons")]
     public List<IndiaPtExemptReason> ExemptionReasons { get; set; } = [];
 
+    /// <summary>Reasons offered though nobody has read them on an official page, as Madhya Pradesh's disability exemption, so an employee exempt by one gets the "confirm before you pay" warning.</summary>
+    [JsonPropertyName("uncheckedReasons")]
+    public List<IndiaPtExemptReason> UncheckedReasons { get; set; } = [];
+
     /// <summary>Reasons that exempt only while the employee owes no income tax, as West Bengal's disability exemption, judged by <see cref="NoIncomeTaxTest"/>.</summary>
     [JsonPropertyName("reasonsNeedNoIncomeTax")]
     public List<IndiaPtExemptReason> ReasonsNeedNoIncomeTax { get; set; } = [];
@@ -147,9 +155,17 @@ public class IndiaProfessionalTaxRates : IndiaStateRates
     [JsonPropertyName("businessOwnTax")]
     public IndiaPtBusinessTax? BusinessOwnTax { get; set; }
 
+    /// <summary>The id of the local body that collects the tax on these figures, once narrowed to one that has its own payee; null when the state's agency does.</summary>
+    [JsonIgnore]
+    public string? CollectingBodyId { get; private set; }
+
     /// <summary>The bands that apply to this gender.</summary>
     public List<IndiaPtBand> BandsFor(IndiaGender gender) =>
         gender == IndiaGender.Female && BandsForWomen is { Count: > 0 } ? BandsForWomen : Bands;
+
+    /// <summary>True when an exempt reason is one this version offers but nobody has read on an official page.</summary>
+    public bool ReasonUnchecked(IndiaPtExemptReason reason) =>
+        UncheckedReasons.Contains(reason) && (ExemptionReasons.Count == 0 || ExemptionReasons.Contains(reason));
 
     /// <summary>The local body with this id, else the default one, or null when the state has no local bodies.</summary>
     public IndiaPtLocalBody? LocalBodyFor(string? id)
@@ -165,37 +181,45 @@ public class IndiaProfessionalTaxRates : IndiaStateRates
 
     /// <summary>
     /// The figures for an employee working at this local body: the state's, with whatever the body sets for itself in their place.
-    /// The custom body takes the employer's own bands, when the state allows them and some were typed in.
+    /// The custom body takes the employer's own bands, when the state allows them and some were typed in, with the rest from the body that assessed the employer.
     /// </summary>
-    public IndiaProfessionalTaxRates ForLocalBody(string? id, IReadOnlyList<IndiaPtBand>? customBands = null)
+    /// <param name="customBody">The local body the employer picked, whose assessment order its own bands come from and which they are paid to; the default body when none.</param>
+    public IndiaProfessionalTaxRates ForLocalBody(string? id, IReadOnlyList<IndiaPtBand>? customBands = null, string? customBody = null)
     {
-        if (CustomBandsAllowed && string.Equals(id, CustomLocalBodyId, StringComparison.OrdinalIgnoreCase) && customBands is { Count: > 0 })
-        {
-            var custom = (IndiaProfessionalTaxRates)MemberwiseClone();
-            custom.LocalBodies = [];
-            custom.Bands = [.. customBands];
-            custom.BandsForWomen = null;
-            return custom;
-        }
-
-        if (LocalBodyFor(id) is not { } body)
+        bool custom = CustomBandsAllowed && string.Equals(id, CustomLocalBodyId, StringComparison.OrdinalIgnoreCase) && customBands is { Count: > 0 };
+        IndiaPtLocalBody? body = LocalBodyFor(custom ? customBody : id);
+        if (body == null && !custom)
         {
             return this;
         }
 
         var rates = (IndiaProfessionalTaxRates)MemberwiseClone();
         rates.LocalBodies = [];
-        rates.Shape = body.Shape ?? Shape;
-        rates.Bands = body.Bands ?? Bands;
-        rates.BandsForWomen = body.Bands != null ? body.BandsForWomen : BandsForWomen;
-        rates.DeductionMonths = body.DeductionMonths ?? DeductionMonths;
-        rates.Spread = body.Spread ?? Spread;
-        rates.Checked = body.Checked ?? Checked;
-        rates.Sources = body.Sources ?? Sources;
-        rates.Dues = body.Dues ?? Dues;
-        if (!string.IsNullOrWhiteSpace(body.Payee))
+        if (body != null)
         {
-            rates.AgencyName = body.Payee;
+            rates.Shape = body.Shape ?? Shape;
+            rates.Bands = body.Bands ?? Bands;
+            rates.BandsForWomen = body.Bands != null ? body.BandsForWomen : BandsForWomen;
+            rates.DeductionMonths = body.DeductionMonths ?? DeductionMonths;
+            rates.Spread = body.Spread ?? Spread;
+            rates.Checked = Checked && body.Checked != false;
+            rates.Sources = body.Sources ?? Sources;
+            rates.Dues = body.Dues ?? Dues;
+            rates.ExemptionReasons = body.ExemptionReasons ?? ExemptionReasons;
+            rates.UncheckedReasons = body.UncheckedReasons ?? UncheckedReasons;
+            if (!string.IsNullOrWhiteSpace(body.Payee))
+            {
+                rates.AgencyName = body.Payee;
+                rates.CollectingBodyId = body.Id;
+            }
+        }
+
+        // The employer's own table stands in for the body's bands, so whether the body's bands were read does not matter.
+        if (custom)
+        {
+            rates.Bands = [.. customBands!];
+            rates.BandsForWomen = null;
+            rates.Checked = Checked;
         }
 
         return rates;
@@ -407,6 +431,14 @@ public class IndiaPtLocalBody
 
     [JsonPropertyName("dues")]
     public List<IndiaLevyDue>? Dues { get; set; }
+
+    /// <summary>The body's own exemption reasons, as Tamil Nadu's village panchayats do not exempt the CISF; null for the state's.</summary>
+    [JsonPropertyName("exemptionReasons")]
+    public List<IndiaPtExemptReason>? ExemptionReasons { get; set; }
+
+    /// <summary>The body's own reasons nobody has read on an official page; null for the state's.</summary>
+    [JsonPropertyName("uncheckedReasons")]
+    public List<IndiaPtExemptReason>? UncheckedReasons { get; set; }
 }
 
 /// <summary>The tax a business pays each year on its own account, such as Maharashtra's PTEC: an entry for the due dates list, never a pay deduction.</summary>
@@ -416,16 +448,24 @@ public class IndiaPtBusinessTax
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>The sum when it doesn't depend on the number of staff.</summary>
+    /// <summary>The sum for every business when there are no <see cref="Entries"/> and it doesn't depend on the number of staff.</summary>
     [JsonPropertyName("yearlyAmount")]
     public decimal YearlyAmount { get; set; }
 
-    /// <summary>The sum by number of staff, fewest first, as Nagaland's 150 to 2,500; empty when <see cref="YearlyAmount"/> applies to every business.</summary>
+    /// <summary>The sum for every business by number of staff, fewest first, when there are no <see cref="Entries"/>.</summary>
     [JsonPropertyName("byStaff")]
     public List<IndiaStaffBand> ByStaff { get; set; } = [];
 
+    /// <summary>The Schedule's entries by kind of business, as Nagaland's companies, firms by turnover and shops by staff; where several apply, the highest is paid.</summary>
+    [JsonPropertyName("entries")]
+    public List<IndiaPtBusinessEntry> Entries { get; set; } = [];
+
     [JsonPropertyName("due")]
     public IndiaLevyDue Due { get; set; } = new();
+
+    /// <summary>When a business that enrols late in the year pays instead, as Tripura's "within one month of enrolment" after 31 August; null when the state has no such rule.</summary>
+    [JsonPropertyName("lateEnrolment")]
+    public IndiaPtLateEnrolment? LateEnrolment { get; set; }
 
     [JsonPropertyName("checked")]
     public bool Checked { get; set; }
@@ -433,9 +473,103 @@ public class IndiaPtBusinessTax
     [JsonPropertyName("sources")]
     public List<IndiaStateSource> Sources { get; set; } = [];
 
-    /// <summary>The year's sum for a business with this many staff.</summary>
-    public decimal AmountFor(int staff) =>
-        ByStaff.Count == 0 ? YearlyAmount : (ByStaff.FirstOrDefault(b => b.UpToStaff is not { } top || staff <= top) ?? ByStaff[^1]).Amount;
+    /// <summary>The year's sum for a business of this kind, turnover and staff, where a kind or turnover not yet known counts as the most it could be.</summary>
+    public decimal AmountFor(int staff, IndiaBusinessKind? kind = null, decimal? turnover = null)
+    {
+        if (Entries.Count == 0)
+        {
+            return ByStaff.Count == 0 ? YearlyAmount : IndiaStaffBand.For(ByStaff, staff).Amount;
+        }
+
+        return EntryFor(staff, kind, turnover)?.AmountFor(staff, turnover) ?? 0m;
+    }
+
+    /// <summary>The entry that sets the business's sum, the highest of those it falls under; null when none does or there are no entries.</summary>
+    public IndiaPtBusinessEntry? EntryFor(int staff, IndiaBusinessKind? kind = null, decimal? turnover = null) =>
+        Entries.Where(e => kind is not { } known || e.Kinds.Count == 0 || e.Kinds.Contains(known))
+            .OrderByDescending(e => e.AmountFor(staff, turnover))
+            .FirstOrDefault(e => e.AmountFor(staff, turnover) > 0);
+
+    /// <summary>When the sum for the tax year holding the date is due, or within the late-enrolment time of a business that enrolled late in that year.</summary>
+    public DateTime DueDate(DateTime date, DateTime? enrolled = null) =>
+        enrolled is { } on && TaxYearOf(on) == TaxYearOf(date) && LateEnrolment?.DueDate(on) is { } late ? late : Due.DueDate(date);
+
+    private static int TaxYearOf(DateTime date) => date.Month >= 4 ? date.Year : date.Year - 1;
+}
+
+/// <summary>One Schedule entry for a business's own tax: the kinds of business it charges and its sum, flat or by turnover or staff.</summary>
+public class IndiaPtBusinessEntry
+{
+    /// <summary>The kinds of business the entry charges; empty for every kind, as Madhya Pradesh charges anyone over ₹20 lakh turnover.</summary>
+    [JsonPropertyName("kinds")]
+    public List<IndiaBusinessKind> Kinds { get; set; } = [];
+
+    /// <summary>The flat sum, when the entry has neither turnover nor staff bands.</summary>
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
+
+    /// <summary>The sum by yearly turnover, or by gross income for professionals, lowest first, with the edges the Schedule writes.</summary>
+    [JsonPropertyName("byTurnover")]
+    public List<IndiaPtBand> ByTurnover { get; set; } = [];
+
+    /// <summary>The sum by number of staff, fewest first, as Assam's shops from nil with no employees to 2,500 above ten.</summary>
+    [JsonPropertyName("byStaff")]
+    public List<IndiaStaffBand> ByStaff { get; set; } = [];
+
+    [JsonPropertyName("checked")]
+    public bool Checked { get; set; }
+
+    [JsonPropertyName("sources")]
+    public List<IndiaStateSource> Sources { get; set; } = [];
+
+    /// <summary>The entry's sum for this staff and turnover; with turnover bands and no turnover known, the top band's.</summary>
+    public decimal AmountFor(int staff, decimal? turnover)
+    {
+        if (ByTurnover.Count > 0)
+        {
+            return turnover is { } known ? IndiaPtBand.For(ByTurnover, known)!.Amount : ByTurnover.Max(b => b.Amount);
+        }
+
+        return ByStaff.Count > 0 ? IndiaStaffBand.For(ByStaff, staff).Amount : Amount;
+    }
+}
+
+/// <summary>When a business that enrols on or after a day of the tax year pays its own tax: a set time after enrolling instead of the usual date.</summary>
+public class IndiaPtLateEnrolment
+{
+    /// <summary>The month of the first enrolment day the rule covers, such as 9 for Tripura's "enrolled after 31 August".</summary>
+    [JsonPropertyName("enrolledFromMonth")]
+    public int EnrolledFromMonth { get; set; }
+
+    [JsonPropertyName("enrolledFromDay")]
+    public int EnrolledFromDay { get; set; }
+
+    /// <summary>Months after enrolment the sum is due, as "within one month of enrolment".</summary>
+    [JsonPropertyName("withinMonths")]
+    public int? WithinMonths { get; set; }
+
+    /// <summary>Days after enrolment the sum is due, as Madhya Pradesh's "within thirty days of registration".</summary>
+    [JsonPropertyName("withinDays")]
+    public int? WithinDays { get; set; }
+
+    [JsonPropertyName("checked")]
+    public bool Checked { get; set; }
+
+    [JsonPropertyName("sources")]
+    public List<IndiaStateSource> Sources { get; set; } = [];
+
+    /// <summary>The due date for a business that enrolled on this day, or null when it enrolled before the rule's day of its tax year.</summary>
+    public DateTime? DueDate(DateTime enrolled)
+    {
+        int yearStart = enrolled.Month >= 4 ? enrolled.Year : enrolled.Year - 1;
+        var from = new DateTime(EnrolledFromMonth >= 4 ? yearStart : yearStart + 1, EnrolledFromMonth, EnrolledFromDay);
+        if (enrolled.Date < from)
+        {
+            return null;
+        }
+
+        return WithinDays is { } days ? enrolled.Date.AddDays(days) : enrolled.Date.AddMonths(WithinMonths ?? 1);
+    }
 }
 
 public class IndiaStaffBand
@@ -446,4 +580,8 @@ public class IndiaStaffBand
 
     [JsonPropertyName("amount")]
     public decimal Amount { get; set; }
+
+    /// <summary>The band a business with this many staff falls in: the first that holds it, or the last.</summary>
+    public static IndiaStaffBand For(IReadOnlyList<IndiaStaffBand> bands, int staff) =>
+        bands.FirstOrDefault(b => b.UpToStaff is not { } top || staff <= top) ?? bands[^1];
 }

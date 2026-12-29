@@ -2,6 +2,50 @@
   "state": "KA",
   "cases": [
     {
+      "name": "A plantation of four is inside the welfare fund",
+      "source": "Act s.2(4): factories, plantations, workshops and motor omnibus services at any size",
+      "company": { "staff": 4, "establishmentKind": "Plantation" },
+      "employees": [
+        {
+          "name": "Estate worker",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-12", "gross": 30000, "lwf": 50, "lwfEmployer": 100 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Central para-military forces are exempt",
+      "source": "Notification FD 09 CPT 2023: Central Para-Military Force personnel",
+      "employees": [
+        {
+          "name": "CRPF member",
+          "joined": "2024-04-01",
+          "ptExemptReason": "CentralArmedPolice",
+          "months": [
+            { "month": "2026-06", "gross": 30000, "pt": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The business's own tax by kind, and an enrolment during the year",
+      "source": "Act 14 of 2023 Schedule entries 2, 6 and 10; s.10(2): before 30 April, or within one month of enrolling during the year",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-04", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-04-29" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "enrolled": "2026-06-10", "due": "2026-07-10" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "amount": 2500, "unchecked": false },
+        { "staff": 3, "kind": "Dealer", "amount": 2500 },
+        { "staff": 5, "kind": "ShopOrEstablishment", "amount": 0 },
+        { "staff": 6, "kind": "ShopOrEstablishment", "amount": 2500 },
+        { "staff": 3, "kind": "Firm", "amount": 0 },
+        { "staff": 0, "kind": "Other", "amount": 0 }
+      ]
+    },
+    {
       "name": "Worked year: five employees, 200 a month, 300 in February, welfare fund from December pay",
       "source": "Karnataka research section 4; Act 33 of 2025 Schedule entry 1; Labour Welfare Fund Act s.7A(2) and (4)",
       "company": { "staff": 12 },
