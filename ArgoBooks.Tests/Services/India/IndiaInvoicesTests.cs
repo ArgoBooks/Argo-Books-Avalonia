@@ -25,7 +25,7 @@ public class IndiaInvoicesTests
         Assert.Equal("27", IndiaInvoices.HomeState(Books())!.Code);
     }
 
-    [Fact(DisplayName = "Place of supply defaults to the customer's state, the ship-to state when goods go elsewhere, and 96 for a customer abroad")]
+    [Fact(DisplayName = "Place of supply defaults to the customer's state, a consumer's ship-to state, a registered buyer's own state whatever the ship-to, and 96 abroad")]
     public void PlaceOfSupply_Defaults()
     {
         var data = Books();
@@ -35,7 +35,8 @@ public class IndiaInvoicesTests
         Assert.Equal("30", IndiaInvoices.DefaultPlaceOfSupply(data.GetCustomer(Goa), null, home).Code);
         Assert.Equal("29", IndiaInvoices.DefaultPlaceOfSupply(data.GetCustomer(Ravi), null, home).Code);
         Assert.Equal("96", IndiaInvoices.DefaultPlaceOfSupply(data.GetCustomer(Harbourline), null, home).Code);
-        Assert.Equal("29", IndiaInvoices.DefaultPlaceOfSupply(data.GetCustomer(Cafe), new Address { State = "KA", Country = "India" }, home).Code);
+        Assert.Equal("27", IndiaInvoices.DefaultPlaceOfSupply(data.GetCustomer(Cafe), new Address { State = "KA", Country = "India" }, home).Code);
+        Assert.Equal("30", IndiaInvoices.DefaultPlaceOfSupply(data.GetCustomer(Ravi), new Address { State = "GA", Country = "India" }, home).Code);
     }
 
     [Fact(DisplayName = "The place of supply saved on the invoice wins over the customer's")]

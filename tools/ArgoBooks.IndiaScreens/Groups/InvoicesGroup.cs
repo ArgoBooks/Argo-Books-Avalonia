@@ -1,6 +1,12 @@
 using System.Diagnostics;
 using System.Reflection;
 using ArgoBooks.Controls;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.India;
+using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.Modals;
 using ArgoBooks.ViewModels;
 using Avalonia;
@@ -76,7 +82,7 @@ internal sealed class InvoicesGroup : IScreenGroup
         return end < 0 ? html + wrap : html.Insert(end, wrap);
     }
 
-    private static async Task<(Grid Body, StackPanel Sidebar)> OpenEditorAsync(ScreenContext context, string title, string taxCode)
+    private static async Task<(Grid Body, StackPanel Sidebar)> OpenEditorAsync(ScreenContext context, string title, string? taxCode)
     {
         context.ShowAppPage("Invoices");
         var editor = context.Shell.InvoiceModalsViewModel;
@@ -84,7 +90,7 @@ internal sealed class InvoicesGroup : IScreenGroup
         editor.IsPortalReady = true;
         editor.ModalTitle = title;
         editor.PricesIncludeTax = false;
-        if (editor.TaxPicker.Options.FirstOrDefault(o => o.Id == $"IN:{taxCode}") is { } gst)
+        if (taxCode != null && editor.TaxPicker.Options.FirstOrDefault(o => o.Id == $"IN:{taxCode}") is { } gst)
             editor.TaxPicker.SelectedOption = gst;
         await context.WaitAsync(500);
 
@@ -96,24 +102,74 @@ internal sealed class InvoicesGroup : IScreenGroup
 
     private static async Task ShowInvoiceEditorAsync(ScreenContext context)
     {
-        var sample = context.Sample;
-        var interState = sample.EditorDocument == IndiaSampleDocument.EwayBillInvoice;
-        var (body, sidebar) = await OpenEditorAsync(context, "Create Invoice", interState ? "igst-18" : "cgst-sgst-18");
+        var interState = context.Sample.EditorDocument == IndiaSampleDocument.EwayBillInvoice;
+        var (number, date, customerName, lines) = interState
+            ? (IndiaSampleViewModel.RaviInvoice, IndiaSampleViewModel.RaviInvoiceDate, "Ravi Menon", IndiaSampleViewModel.RaviInvoiceLines)
+            : (IndiaSampleViewModel.SampleInvoice, IndiaSampleViewModel.SampleInvoiceDate, "Café Mocha Hospitality LLP", IndiaSampleViewModel.SampleInvoiceLines);
+        var data = App.CompanyManager!.CompanyData!;
+        AddSampleBooks(context, data);
+        // The series is moved on to the sample's number, so the paper prints the number the design shows.
+        new DocumentNumbering(data).SetNextNumber(IndiaDocumentKind.TaxInvoice, date, int.Parse(number[(number.LastIndexOf('/') + 1)..]));
 
-        var currency = sidebar.Children.OfType<StackPanel>()
-            .First(s => s.Children.OfType<TextBlock>().FirstOrDefault()?.Text == "CURRENCY");
-        var options = new IndiaInvoiceOptions { DataContext = sample };
-        sidebar.Children.Insert(sidebar.Children.IndexOf(currency) + 1, options);
-        context.OnDone(() => sidebar.Children.Remove(options));
+        var (body, sidebar) = await OpenEditorAsync(context, "Create Invoice", taxCode: null);
+        var editor = context.Shell.InvoiceModalsViewModel;
+        editor.ModalIssueDate = new DateTimeOffset(date);
+        editor.ModalDueDate = new DateTimeOffset(date.AddDays(15));
+        editor.SelectedCustomer = editor.CustomerOptions.First(c => c.Name == customerName);
+        editor.PricesIncludeTax = false;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (i > 0)
+                editor.AddLineFromPaper();
+            editor.LineItems[i].Quantity = lines[i].Quantity;
+            editor.LineItems[i].UnitPrice = lines[i].Rate;
+            editor.SelectProductForLine(i, editor.ProductOptions.First(p => p.Name == lines[i].Description).Id!);
+        }
+        if (interState)
+            editor.DistanceKm = "840";
+        await context.WaitAsync(500);
 
-        await CoverPaperAsync(context, body, sample.DocumentHtml(sample.EditorDocument, editable: true), isNote: false);
+        await CoverPaperAsync(context, body, editor.PreviewHtml, isNote: false);
         if (interState)
         {
             // Scrolled to the GST sections, so the whole of TRANSPORT shows with its e-way bill fields.
             await context.WaitAsync(200);
+            var options = sidebar.GetVisualDescendants().OfType<IndiaInvoiceOptions>().First();
             var scroller = (ScrollViewer)sidebar.Parent!;
             scroller.Offset = new Vector(0, (options.TranslatePoint(default, sidebar)?.Y ?? 0) - 12);
         }
+    }
+
+    /// <summary>Puts the sample shop's products and the two customers S7 bills into the company, so the real editor can pick them.</summary>
+    private static void AddSampleBooks(ScreenContext context, CompanyData data)
+    {
+        var products = IndiaSampleViewModel.Products.Select((p, i) => new Product
+        {
+            Id = $"PRD-IN-{i + 1}", Name = p.Name, UnitPrice = p.Price, ItemType = p.IsService ? "Service" : "Product",
+            India = new ProductIndia { HsnCode = p.Hsn, GstUnit = p.GstUnit, GstRate = p.GstRate }
+        }).ToList();
+        var customers = new List<Customer>
+        {
+            SampleCustomer("CUS-IN-CAFE", "Café Mocha Hospitality LLP", "14 Lane 5, Koregaon Park", "Pune", "411001"),
+            SampleCustomer("CUS-IN-RAVI", "Ravi Menon", "No. 42, 8th Cross, Indiranagar", "Bengaluru", "560038")
+        };
+        data.Products.AddRange(products);
+        data.Customers.AddRange(customers);
+        context.OnDone(() =>
+        {
+            data.Products.RemoveAll(products.Contains);
+            data.Customers.RemoveAll(customers.Contains);
+        });
+    }
+
+    private static Customer SampleCustomer(string id, string name, string street, string city, string pin)
+    {
+        var sample = IndiaSampleViewModel.Customers.First(c => c.Name == name);
+        return new Customer
+        {
+            Id = id, Name = name, TaxNumber = sample.Gstin,
+            Address = new Address { Street = street, City = city, ZipCode = pin, State = GstStates.ByCode(sample.StateCode)!.IsoCode!, Country = "India" }
+        };
     }
 
     private static async Task ShowNoteEditorAsync(ScreenContext context)

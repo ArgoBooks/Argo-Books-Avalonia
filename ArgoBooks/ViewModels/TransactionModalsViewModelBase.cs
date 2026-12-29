@@ -2969,6 +2969,12 @@ public class ProductOption
     public string Unit { get; set; } = string.Empty;
     public string? SupplierId { get; set; }
     public string? CategoryId { get; set; }
+
+    /// <summary>An Indian product's HSN or SAC code, GST unit and GST rate, which an invoice line copies.</summary>
+    public string? Hsn { get; set; }
+    public string? GstUnit { get; set; }
+    public decimal? GstRate { get; set; }
+
     public override string ToString() => Name;
 }
 

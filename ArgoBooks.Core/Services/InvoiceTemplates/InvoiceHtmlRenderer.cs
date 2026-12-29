@@ -275,6 +275,64 @@ public partial class InvoiceHtmlRenderer(
     }
 
     /// <summary>
+    /// Renders the template designer's preview as an Indian invoice from sample lines, so the copy label,
+    /// rounding, UPI QR and signature options show on it. Returns null for a company that is not Indian.
+    /// </summary>
+    public string? RenderIndiaPreview(InvoiceTemplate template, CompanyData companyData)
+    {
+        if (!Services.India.IndiaCompany.Is(companyData) || Services.India.IndiaInvoices.HomeState(companyData) is not { } home)
+            return null;
+
+        var kind = Services.India.IndiaCompany.GstRegistration(companyData) == null ? IndiaDocumentKind.Invoice : IndiaDocumentKind.TaxInvoice;
+        var number = Services.India.DocumentNumbering.Format(Services.India.DocumentNumbering.DefaultPattern(kind),
+            Services.India.DocumentNumbering.FinancialYearOf(DateTime.Today), 1);
+        var invoice = new Invoice
+        {
+            Id = number,
+            InvoiceNumber = number,
+            IssueDate = DateTime.Today,
+            DueDate = DateTime.Today.AddDays(30),
+            OriginalCurrency = "INR",
+            Balance = 1m,
+            Notes = !string.IsNullOrWhiteSpace(template.DefaultNotes)
+                ? template.DefaultNotes
+                : "Example notes section. This area can contain additional information for your customer.",
+            LineItems =
+            [
+                new() { Description = "Example Product 1", Quantity = 1, UnitPrice = 800.00m },
+                new() { Description = "Example Product 2", Quantity = 1, UnitPrice = 250.00m },
+                new() { Description = "Example Product 3", Quantity = 2, UnitPrice = 100.25m }
+            ]
+        };
+        var customer = new Models.Entities.Customer
+        {
+            Name = "Example Customer",
+            Address = new Address { Street = "123 Example Street", City = "Example City", State = home.Name, Country = "India" }
+        };
+        var rate = kind == IndiaDocumentKind.TaxInvoice ? 18m : 0m;
+        var india = new IndiaInvoiceDetails
+        {
+            Kind = kind,
+            Gstin = Services.India.IndiaCompany.Gstin(companyData),
+            State = home,
+            PartyState = home,
+            PlaceOfSupply = home,
+            Lines = [new("9403", "NOS", rate), new("9401", "NOS", rate), new("9405", "NOS", rate)],
+            UpiId = companyData.Settings.Company.India?.UpiId is { Length: > 0 } upi ? upi.Trim() : null
+        };
+
+        var html = InvoiceHtmlTemplates.GetTemplate(template.BaseTemplate);
+        var copies = IndiaInvoiceHtml.CopyLabels(india, template).Select(copyLabel =>
+        {
+            var context = BuildContext(invoice, template, customer, companyData.Settings, "₹", lockAspectRatio: true, payments: null);
+            IndiaInvoiceHtml.AddTo(context, invoice, template, customer, companyData.Settings.Company, india, editable: false, copyLabel,
+                context["LogoSrc"] as string ?? "");
+            return ProcessTemplate(html, context);
+        }).ToList();
+        return JoinCopies(copies);
+    }
+
+    /// <summary>
     /// Generates plain text version of the invoice for email fallback.
     /// </summary>
     public string RenderPlainText(

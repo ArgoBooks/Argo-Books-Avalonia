@@ -60,9 +60,12 @@ public static class IndiaInvoices
 
     public static GstState ExportPlace => GstStates.ByCode(GstStates.OtherCountryCode)!;
 
-    /// <summary>Where a sale is supplied unless the owner picks otherwise: the ship-to address, then the customer's, outside India for a customer abroad, and the business's own state when nothing says.</summary>
+    /// <summary>Where a sale is supplied unless the owner picks otherwise: a registered buyer's own state, then the ship-to address, then the customer's, outside India for a customer abroad, and the business's own state when nothing says.</summary>
     public static GstState DefaultPlaceOfSupply(Customer? customer, Address? shipTo, GstState home)
     {
+        // Goods sent elsewhere on a registered buyer's instruction are supplied where that buyer is (IGST Act section 10(1)(b)).
+        if (GstStates.ForGstin(CustomerGstin(customer)) is { } buyerState)
+            return buyerState;
         if (shipTo != null && IsAbroad(shipTo))
             return ExportPlace;
         if (shipTo != null && GstStates.ForRegion(shipTo.State) is { } shipState)
@@ -150,7 +153,7 @@ public static class IndiaInvoices
 
     /// <summary>Whether the goods on an invoice need an e-way bill: goods with tax over the limit, which inside one state is that state's own where it set one.</summary>
     public static EwayBillCheck EwayBill(IEnumerable<(LineItem Line, Product? Product)> lines, bool pricesIncludeTax, bool chargesGst,
-        GstState home, GstState place, EwayBillRule rule)
+        GstState home, GstState destination, EwayBillRule rule)
     {
         var goods = lines.Where(l => IsGoods(l.Line, l.Product)).ToList();
         var value = goods.Sum(l =>
@@ -160,7 +163,7 @@ public static class IndiaInvoices
             // The consignment value counts the GST even when the invoice leaves it out, as on an export under LUT.
             return taxable + Math.Round(taxable * rate / 100m, 2, MidpointRounding.AwayFromZero);
         });
-        var withinState = place.Code == home.Code;
+        var withinState = destination.Code == home.Code;
         var limit = rule.LimitFor(withinState, home.IsoCode);
         return new EwayBillCheck(goods.Count > 0, value, limit.Limit, limit.Checked && rule.Checked, goods.Count > 0 && value > limit.Limit);
     }

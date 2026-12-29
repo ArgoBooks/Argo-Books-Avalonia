@@ -326,4 +326,32 @@ public class IndiaInvoiceHtmlTests
         Assert.Contains("data-india-out=\"total\"", html);
         Assert.Contains("data-india-out=\"tax-0-18\"", html);
     }
+
+    [Fact(DisplayName = "The template designer previews an Indian company's template as a tax invoice, with its rounding and copy labels")]
+    public void DesignerPreview()
+    {
+        var data = Books();
+        var template = Template();
+        template.CopyLabel = IndiaCopyLabel.ThreeCopies;
+        var renderer = new InvoiceHtmlRenderer(SalesTaxTestRules.Service("IN"));
+
+        var html = System.Net.WebUtility.HtmlDecode(renderer.RenderIndiaPreview(template, data)!);
+
+        Assert.Contains(">TAX INVOICE<", html);
+        Assert.Contains("TRIPLICATE FOR SUPPLIER", html);
+        Assert.Contains("1,250.50", html);
+        Assert.Contains("112.55", html);
+        Assert.Contains("+0.40", html);
+        Assert.Contains("1,476.00", html);
+        Assert.Contains("Scan to pay", html);
+    }
+
+    [Fact(DisplayName = "The template designer keeps its usual preview for a company outside India")]
+    public void DesignerPreview_NotIndian()
+    {
+        var data = Books();
+        data.Settings.Company.Country = "Canada";
+
+        Assert.Null(new InvoiceHtmlRenderer(SalesTaxTestRules.Service("IN")).RenderIndiaPreview(Template(), data));
+    }
 }

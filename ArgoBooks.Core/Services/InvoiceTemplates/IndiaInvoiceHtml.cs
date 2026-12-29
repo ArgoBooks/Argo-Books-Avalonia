@@ -439,7 +439,7 @@ public static class IndiaInvoiceHtml
                 {
                     var dash = "&ndash;";
                     s.Append(Cell(details.AmountOnly ? dash : Field("quantity", Quantity(item.Quantity), i), "right"));
-                    s.Append(Cell(details.AmountOnly ? "" : _editable ? Field("gstUnit", details.GstUnit ?? "", i) : E(details.GstUnit ?? ""), "left"));
+                    s.Append(Cell(details.AmountOnly ? "" : _editable && LiveTotals ? Field("gstUnit", details.GstUnit ?? "", i) : E(details.GstUnit ?? ""), "left"));
                     s.Append(Cell(details.AmountOnly ? dash : Field("rate", Num(item.UnitPrice), i), "right"));
                     var amount = _editable
                         ? $"<span data-out=\"lineAmount\" data-line-index=\"{i}\" data-line-discount=\"{Raw(item.Discount)}\" data-gst-rate=\"{Raw(details.GstRate)}\">{Num(taxable)}</span>"
@@ -461,7 +461,7 @@ public static class IndiaInvoiceHtml
         // A business's invoice needs an HSN code on every line, so on the editor's paper an empty one is outlined in red.
         private string Hsn(string hsn, int index)
         {
-            if (!_editable)
+            if (!_editable || !LiveTotals)
                 return E(hsn);
             var missing = string.IsNullOrWhiteSpace(hsn) && _india.PartyGstin != null && _india.Kind != IndiaDocumentKind.PaymentVoucher;
             return $"<span data-field=\"hsn\" data-line-index=\"{index}\"{(missing ? " data-missing=\"1\" style=\"outline: 2px solid #DC2626; min-width: 34px;\"" : "")}>{E(hsn)}</span>";

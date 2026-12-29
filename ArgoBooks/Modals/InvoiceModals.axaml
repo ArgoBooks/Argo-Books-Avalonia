@@ -191,6 +191,9 @@
                                                           Classes="form-combobox" HorizontalAlignment="Stretch" />
                                             </StackPanel>
 
+                                            <!-- An Indian company's document, place of supply, reverse charge and transport. -->
+                                            <controls:IndiaInvoiceOptions IsVisible="{Binding IsIndia}" />
+
                                             <!-- Display toggles: what appears on the invoice (per-invoice overrides). -->
                                             <StackPanel Spacing="7">
                                                 <TextBlock Text="DISPLAY" Classes="sidebar-label" />
@@ -239,6 +242,37 @@
                                                         <PathIcon Data="{x:Static icons:Icons.Info}" Width="14" Height="14" />
                                                     </Button>
                                                 </StackPanel>
+                                                <CheckBox IsChecked="{Binding ShipToDifferentAddress}" Content="{loc:Loc 'Ship to a different address'}" IsVisible="{Binding IsIndia}" />
+                                                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                                        BorderThickness="1" CornerRadius="8" Padding="12">
+                                                    <Border.IsVisible>
+                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                            <Binding Path="IsIndia" />
+                                                            <Binding Path="ShipToDifferentAddress" />
+                                                        </MultiBinding>
+                                                    </Border.IsVisible>
+                                                    <StackPanel Spacing="8">
+                                                        <StackPanel Spacing="4">
+                                                            <TextBlock Text="{loc:Loc 'Address'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBox Text="{Binding ShipToStreet}" Classes="form-input" />
+                                                        </StackPanel>
+                                                        <Grid ColumnDefinitions="*,10,96">
+                                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                                <TextBlock Text="{loc:Loc 'City'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <TextBox Text="{Binding ShipToCity}" Classes="form-input" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="2" Spacing="4">
+                                                                <TextBlock Text="{loc:Loc 'PIN code'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <TextBox Text="{Binding ShipToPostalCode}" Classes="form-input" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <StackPanel Spacing="4">
+                                                            <TextBlock Text="{loc:Loc 'State'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <ComboBox ItemsSource="{Binding ShipToStates}" SelectedItem="{Binding ShipToState}"
+                                                                      Classes="form-combobox" HorizontalAlignment="Stretch" MaxDropDownHeight="320" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
                                                 <Border IsVisible="{Binding IsRecurring}"
                                                         Background="{DynamicResource SurfaceAltBrush}"
                                                         BorderBrush="{DynamicResource BorderBrush}"
@@ -262,6 +296,16 @@
 
                                             <TextBlock Text="{Binding ModalIssueDateError}" FontSize="12" Foreground="{DynamicResource ErrorTextBrush}" TextWrapping="Wrap"
                                                        IsVisible="{Binding ModalIssueDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                            <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8"
+                                                    IsVisible="{Binding IndiaConsumerWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                <Grid ColumnDefinitions="Auto,8,*">
+                                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="13" Height="13" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                              Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding IndiaConsumerWarning}" FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                </Grid>
+                                            </Border>
 
                                             <!-- Validation / send errors -->
                                             <Border Background="{DynamicResource ErrorLightBrush}" BorderBrush="{DynamicResource ErrorBrush}"
