@@ -39,6 +39,21 @@ internal sealed class PayrollRunsGroup : IScreenGroup
             context.Shell.IndiaPayrollSetupModalViewModel.EsiCode = "";
         });
 
+        screens.Add("P2-payroll-setup-business", "Payroll setup with staff in Karnataka and Madhya Pradesh: the questions about the business", async context =>
+        {
+            await SamplePayroll.UseAsync(context);
+            var employees = App.CompanyManager!.CompanyData!.Employees;
+            employees.Single(e => e.Name == "Sneha Joshi").Province = "KA";
+            employees.Single(e => e.Name == "Rahul Patil").Province = "MP";
+            ShowPayRuns(context);
+            var setup = context.Shell.IndiaPayrollSetupModalViewModel;
+            setup.Open();
+            setup.BusinessKindIndex = 0;
+            setup.Turnover = "32,00,000";
+            await context.WaitAsync(700);
+            context.ScrollTo("Your business");
+        });
+
         screens.Add("P3-salary-components", "Salary components", async context =>
         {
             await SamplePayroll.UseAsync(context);

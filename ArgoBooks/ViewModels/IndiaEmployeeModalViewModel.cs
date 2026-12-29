@@ -1004,7 +1004,9 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
                     : Describe(IndiaLevyPattern.Of(year.Select(m => (Month(m), m.WelfareFund))))
                       ?? "Not covered, so none is taken.".Translate();
 
-        var notChecked = IndiaStateLevies.Unchecked(rates, state, Today, draft);
+        // A due date nobody has read changes when to pay, not what is taken from the employee, so it doesn't call the figures into question.
+        var notChecked = IndiaStateLevies.Unchecked(rates, state, Today, draft)
+            .Where(u => u.Parts.Any(p => p != IndiaUncheckedPart.Due)).Select(u => u.Rates).ToList();
         ProfessionalTaxWarning = HasProfessionalTax && notChecked.OfType<IndiaProfessionalTaxRates>().Any()
             ? "Argo Books hasn't checked {0}'s Professional Tax figures on an official page yet. Confirm them before you pay.".TranslateFormat(stateName)
             : string.Empty;

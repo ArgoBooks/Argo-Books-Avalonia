@@ -152,6 +152,66 @@
                                            Text="{loc:Loc 'From your state\'s minimum wage notice for your employees\' jobs. Argo Books warns you if anyone\'s pay, counting HRA and conveyance, falls below it.'}"
                                            FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
 
+                                <!-- Each question shows only while a state the business has staff in reads it, with the reason under it. -->
+                                <StackPanel Spacing="0" IsVisible="{Binding HasBusinessQuestions}">
+                                    <TextBlock Text="{loc:Loc 'Your business'}" FontSize="15" FontWeight="SemiBold" Margin="0,6,0,0"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <Border Classes="settings-row" Padding="0,14,0,14" IsVisible="{Binding ShowsBusinessKind}">
+                                        <Grid ColumnDefinitions="*,260" ColumnSpacing="16">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc 'Kind of business'}" FontSize="14" FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding BusinessKindNote}" FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <ComboBox Grid.Column="1" ItemsSource="{Binding BusinessKindChoices}"
+                                                      SelectedIndex="{Binding BusinessKindIndex, Mode=TwoWay}" PlaceholderText="{loc:Loc 'Choose a kind'}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="settings-row" Padding="0,14,0,14" IsVisible="{Binding ShowsTurnover}">
+                                        <Grid ColumnDefinitions="*,260" ColumnSpacing="16">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding TurnoverLabel}" FontSize="14" FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding TurnoverNote}" FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                                <TextBox Text="{Binding Turnover, Mode=TwoWay}" Classes="form-input" MaxLength="20"
+                                                         PlaceholderText="25,00,000" />
+                                                <TextBlock Classes="field-error" Text="{Binding TurnoverError}"
+                                                           IsVisible="{Binding TurnoverError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="settings-row" Padding="0,14,0,14" IsVisible="{Binding ShowsEstablishmentKind}">
+                                        <Grid ColumnDefinitions="*,260" ColumnSpacing="16">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc 'What your business runs'}" FontSize="14" FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding EstablishmentKindNote}" FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <ComboBox Grid.Column="1" ItemsSource="{Binding EstablishmentKindChoices}"
+                                                      SelectedIndex="{Binding EstablishmentKindIndex, Mode=TwoWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="settings-row" Padding="0,14,0,14" IsVisible="{Binding ShowsMicroEnterprise}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc 'Micro enterprise (Udyam)'}" FontSize="14" FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding MicroEnterpriseNote}" FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1" Classes="settings-switch" VerticalAlignment="Center"
+                                                          IsChecked="{Binding MicroEnterprise, Mode=TwoWay}" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+
                                 <StackPanel Spacing="0">
                                     <TextBlock Text="{loc:Loc Programs}" FontSize="15" FontWeight="SemiBold" Margin="0,6,0,0"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
