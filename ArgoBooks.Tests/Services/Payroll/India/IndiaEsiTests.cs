@@ -59,6 +59,42 @@ public class IndiaEsiTests
     }
 
     [Theory]
+    [InlineData(15_500, true)]
+    [InlineData(23_000, false)]
+    public void WagesWithinTheCeilingWhenThePeriodStartsKeepCover(int wagesAtPeriodStart, bool covered)
+    {
+        Assert.Equal(covered, IndiaEsi.IsCovered(new IndiaEmployee(), 23_000m, new DateTime(2026, 10, 1), [], Rates, wagesAtPeriodStart));
+    }
+
+    [Fact]
+    public void EsiPaidBeforeArgoBooksInThePeriodKeepsCover()
+    {
+        var employee = new IndiaEmployee
+        {
+            TaxYears =
+            [
+                new IndiaTaxYearDetails
+                {
+                    TaxYear = "2026-27",
+                    PaidBeforeArgo =
+                    [
+                        new IndiaEarlierMonth { Month = new DateTime(2026, 9, 30), Gross = 19_500m, Esi = 117m },
+                        new IndiaEarlierMonth { Month = new DateTime(2026, 10, 31), Gross = 19_500m, Esi = 117m },
+                    ],
+                },
+            ],
+        };
+        var withoutEsi = new IndiaEmployee
+        {
+            TaxYears = [new IndiaTaxYearDetails { TaxYear = "2026-27", PaidBeforeArgo = [new IndiaEarlierMonth { Month = new DateTime(2026, 10, 31), Gross = 23_000m }] }],
+        };
+
+        Assert.True(IndiaEsi.IsCovered(employee, 23_000m, new DateTime(2026, 12, 1), [], Rates));
+        Assert.False(IndiaEsi.IsCovered(employee, 23_000m, new DateTime(2027, 4, 1), [], Rates));
+        Assert.False(IndiaEsi.IsCovered(withoutEsi, 23_000m, new DateTime(2026, 12, 1), [], Rates));
+    }
+
+    [Theory]
     [InlineData("2026-12-01", "2027-03-31")]
     [InlineData("2026-10-01", "2027-03-31")]
     [InlineData("2026-04-01", "2026-09-30")]

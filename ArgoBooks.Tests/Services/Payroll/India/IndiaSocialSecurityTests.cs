@@ -175,6 +175,73 @@ public class IndiaSocialSecurityTests : IDisposable
     }
 
     [Fact]
+    public void ARaiseAfterThePeriodStartsKeepsCoverInItsFirstMonth()
+    {
+        CompanyData data = IndiaSampleStaff.Company();
+        Employee sneha = data.Employees.Single(e => e.Id == "EMP-003");
+        sneha.India!.Salaries.Add(IndiaSampleStaff.Salary(new DateTime(2026, 10, 15), ("basic", 14_000m), ("hra", 5_000m), ("special", 9_000m)));
+
+        PayRun october = Service().CreateDraft(data, new DateTime(2026, 10, 31), new DateTime(2026, 10, 1), new DateTime(2026, 10, 31))!;
+        PayRunLine line = october.Lines.Single(l => l.EmployeeId == "EMP-003");
+
+        Assert.Equal(19_613m, line.India!.CodeWages);
+        Assert.True(line.India.EsiCovered);
+        Assert.Equal(148m, Employee(line, IndiaStatutoryCodes.Esi));
+        Assert.Equal(638m, Employer(line, IndiaStatutoryCodes.Esi));
+    }
+
+    [Fact]
+    public void EsiPaidBeforeArgoBooksKeepsCoverToTheEndOfThePeriod()
+    {
+        CompanyData data = IndiaSampleStaff.Company();
+        Employee sneha = data.Employees.Single(e => e.Id == "EMP-003");
+        sneha.India!.Salaries = [IndiaSampleStaff.Salary(new DateTime(2026, 11, 1), ("basic", 14_000m), ("hra", 5_000m), ("special", 9_000m))];
+        sneha.India.TaxYears.Add(new IndiaTaxYearDetails
+        {
+            TaxYear = "2026-27",
+            PaidBeforeArgo =
+            [
+                new IndiaEarlierMonth { Month = new DateTime(2026, 10, 31), Gross = 19_500m, ProvidentFund = 1_860m, Esi = 117m },
+                new IndiaEarlierMonth { Month = new DateTime(2026, 11, 30), Gross = 28_000m, ProvidentFund = 2_760m, Esi = 173m },
+            ],
+        });
+
+        PayRunLine line = December(data).Lines.Single(l => l.EmployeeId == "EMP-003");
+
+        Assert.True(line.India!.EsiCovered);
+        Assert.Equal(173m, Employee(line, IndiaStatutoryCodes.Esi));
+        Assert.Equal(748m, Employer(line, IndiaStatutoryCodes.Esi));
+    }
+
+    [Fact]
+    public void ASeptemberJoinerAfterTheSeventeenthHasTheNewPfCeilingOnAllTheirWages()
+    {
+        CompanyData data = IndiaSampleStaff.Company();
+        data.Employees.Add(IndiaSampleStaff.Person("EMP-007", "Kiran Rao", new DateTime(2026, 9, 20), pension: false,
+            IndiaSampleStaff.Salary(new DateTime(2026, 9, 20), ("basic", 30_000m), ("hra", 12_000m), ("special", 18_000m))));
+
+        PayRun september = Service().CreateDraft(data, new DateTime(2026, 9, 30), new DateTime(2026, 9, 1), new DateTime(2026, 9, 30))!;
+        PayRunLine line = september.Lines.Single(l => l.EmployeeId == "EMP-007");
+
+        Assert.Equal(17_600m, line.India!.CodeWages);
+        Assert.Equal(17_600m, line.India.Statutory.Single(s => s.Code == IndiaStatutoryCodes.ProvidentFund).Wages);
+        Assert.Equal(2_112m, Employee(line, IndiaStatutoryCodes.ProvidentFund));
+    }
+
+    [Fact]
+    public void ASeptemberLeaverBeforeTheSeventeenthKeepsTheOldPfCeiling()
+    {
+        CompanyData data = IndiaSampleStaff.Company();
+        data.Employees.Single(e => e.Id == "EMP-002").EndDate = new DateTime(2026, 9, 10);
+
+        PayRun september = Service().CreateDraft(data, new DateTime(2026, 9, 30), new DateTime(2026, 9, 1), new DateTime(2026, 9, 30))!;
+        PayRunLine line = september.Lines.Single(l => l.EmployeeId == "EMP-002");
+
+        Assert.Equal(15_000m, line.India!.Statutory.Single(s => s.Code == IndiaStatutoryCodes.ProvidentFund).Wages);
+        Assert.Equal(1_800m, Employee(line, IndiaStatutoryCodes.ProvidentFund));
+    }
+
+    [Fact]
     public void WagesAboveTheEsiCeilingAtTheStartOfAPeriodAreNotCovered()
     {
         CompanyData data = IndiaSampleStaff.Company();

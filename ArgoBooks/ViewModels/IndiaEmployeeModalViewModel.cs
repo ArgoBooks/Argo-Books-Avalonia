@@ -740,6 +740,7 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
         IndiaPtExemptReason.Disability => "Disability of 40% or more".Translate(),
         IndiaPtExemptReason.ParentOfChildWithDisability => "Parent of a child with a disability".Translate(),
         IndiaPtExemptReason.ArmedForces => "Member of the armed forces".Translate(),
+        IndiaPtExemptReason.CentralArmedPolice => "Member of a central armed police force".Translate(),
         IndiaPtExemptReason.SeniorCitizen => pt?.ExemptFromAge is { } age ? "Aged {0} or over".TranslateFormat(age) : "Senior citizen".Translate(),
         IndiaPtExemptReason.PaysTheTaxThemselves => "Pays the tax directly to the state".Translate(),
         IndiaPtExemptReason.CasualWorker => "Casual worker".Translate(),
