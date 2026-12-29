@@ -288,12 +288,30 @@ public class GstNotesTests
         Assert.Empty(data.Payments);
         Assert.Null(data.GstNotes!.FirstOrDefault());
         Assert.Equal(1_62_840m, invoice.Balance);
-        Assert.Equal("CN/26-27/0009", GstNotes.PeekNumber(data, IndiaDocumentKind.CreditNote, NoteDate));
+        Assert.Equal("CN/26-27/0010", GstNotes.PeekNumber(data, IndiaDocumentKind.CreditNote, NoteDate));
 
         Assert.True(issue.Redo());
         Assert.Equal(6m, item.InStock);
         Assert.Equal(1_41_600m, invoice.Balance);
         Assert.Same(note, Assert.Single(data.GstNotes!));
+    }
+
+    [Fact]
+    public void UndoingAnIssuedNote_NeverGivesItsNumberToTheNextNote()
+    {
+        var data = Books();
+        var invoice = KothariInvoice(data);
+        var sent = KothariNote(data, invoice);
+        var issue = GstNotes.Issue(data, invoice, sent);
+        sent.SentAt = DateTime.UtcNow;
+
+        issue.Undo();
+        var next = KothariNote(data, invoice);
+        GstNotes.Issue(data, invoice, next);
+
+        Assert.Equal(("CN/26-27/0009", "CN/26-27/0010"), (sent.Number, next.Number));
+        Assert.True(issue.Redo());
+        Assert.Equal(2, data.GstNotes!.Select(n => n.Number).Distinct().Count());
     }
 
     [Fact]
