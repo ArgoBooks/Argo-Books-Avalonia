@@ -487,6 +487,7 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
         TdsFilingIssue.NoCompanyPan => "Add the company's PAN in Edit Company.".Translate(),
         TdsFilingIssue.NoResponsiblePerson => "Add the person responsible for TDS below.".Translate(),
         TdsFilingIssue.SupplierWithoutPan => "{0} has no PAN: TDS is 20%, and the return needs it marked.".TranslateFormat(problem.Supplier ?? string.Empty),
+        TdsFilingIssue.SupplierPanMissing => "Add {0}'s PAN: their TDS was taken at the usual rate, so the return needs it.".TranslateFormat(problem.Supplier ?? string.Empty),
         TdsFilingIssue.NotPaid => "TDS for {0} isn't recorded as paid.".TranslateFormat(MonthText(problem.Month!.Value)),
         TdsFilingIssue.NoBsrCode => "The challan for {0} has no BSR code.".TranslateFormat(MonthText(problem.Month!.Value)),
         TdsFilingIssue.NoChallanNumber => "The challan for {0} has no challan number.".TranslateFormat(MonthText(problem.Month!.Value)),

@@ -231,6 +231,20 @@ public class SupplierTdsBookTests
     }
 
     [Fact]
+    public void ASupplierWhosePanIsRemovedAfterTheirTdsAtTheUsualRate_StopsTheFile_RatherThanReportingTheHigherRate()
+    {
+        var data = Sample();
+        data.GetSupplier(Ganesh)!.India!.Pan = null;
+
+        var (statement, problems) = SupplierTdsBook.Build(data, 2026, TdsQuarter.Q3);
+
+        Assert.Null(statement);
+        Assert.Contains(new TdsFilingProblem(TdsFilingIssue.SupplierPanMissing, "Shree Ganesh Interiors"), problems);
+        Assert.DoesNotContain(problems, p => p.Issue == TdsFilingIssue.SupplierWithoutPan);
+        Assert.Equal(TdsReturnState.NotReady, SupplierTdsBook.Return(data, 2026, TdsQuarter.Q3, Today).State);
+    }
+
+    [Fact]
     public void RenamingASupplier_KeepsTheirCertificatesSent_AndTheirForm141Payments()
     {
         var data = Sample();

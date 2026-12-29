@@ -4974,5 +4974,7 @@
   "Service not given as agreed": "Service not given as agreed",
   "This debit note has been paid, so it can no longer be cancelled.": "This debit note has been paid, so it can no longer be cancelled.",
   "This raises what {0} owes from {1} to {2}.": "This raises what {0} owes from {1} to {2}.",
-  "This reduces what {0} owes from {1} to {2}.": "This reduces what {0} owes from {1} to {2}."
+  "This reduces what {0} owes from {1} to {2}.": "This reduces what {0} owes from {1} to {2}.",
+  "Add {0}'s PAN: their TDS was taken at the usual rate, so the return needs it.": "Add {0}'s PAN: their TDS was taken at the usual rate, so the return needs it.",
+  "ITR-3, from your books: the presumptive scheme for professions is open to individuals and firms, not to an HUF.": "ITR-3, from your books: the presumptive scheme for professions is open to individuals and firms, not to an HUF."
 }

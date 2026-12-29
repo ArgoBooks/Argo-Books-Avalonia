@@ -89,6 +89,9 @@ public enum TdsFilingIssue
     /// <summary>A supplier has no PAN, so the statement marks their TDS as taken at the higher rate. Worth knowing, but nothing to fix.</summary>
     SupplierWithoutPan,
 
+    /// <summary>A supplier's TDS was taken at the usual rate, but their PAN is now missing, so the statement can't name them.</summary>
+    SupplierPanMissing,
+
     /// <summary>A month's TDS isn't recorded as paid in full.</summary>
     NotPaid,
     NoBsrCode,
@@ -333,6 +336,8 @@ public static class SupplierTdsBook
         var lines = Lines(data, taxYear, quarter);
         foreach (var supplier in lines.Where(l => l.Deduction.NoPan).Select(l => l.Supplier).Distinct())
             problems.Add(new TdsFilingProblem(TdsFilingIssue.SupplierWithoutPan, supplier));
+        foreach (var supplier in lines.Where(l => !l.Deduction.NoPan && l.Pan == null).Select(l => l.Supplier).Distinct())
+            problems.Add(new TdsFilingProblem(TdsFilingIssue.SupplierPanMissing, supplier));
 
         var deposits = data.SupplierTds?.Deposits ?? [];
         var challans = new List<TdsChallan>();
@@ -465,7 +470,8 @@ public static class SupplierTdsBook
         // An earlier bill from a past quarter is reported on the day its TDS was taken, since every date in the statement falls inside its quarter.
         if (credited < TdsQuarters.Start(taxYear, quarter))
             credited = deducted;
-        var noPan = line.Deduction.NoPan || line.Pan == null;
+        // The rate the TDS was taken at, not the supplier's PAN today, decides whether the statement reports it as taken without a PAN.
+        var noPan = line.Deduction.NoPan;
         return new TdsDeductee
         {
             Pan = noPan ? NoPanText : line.Pan!,
