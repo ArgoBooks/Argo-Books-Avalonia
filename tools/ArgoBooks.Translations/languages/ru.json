@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Ключ к вашей бухгалтерии есть только у вашего компьютера и телефона. Никто другой не может ее прочитать, даже мы.",
   "str_only{0}availableforthesedates": "Доступны только {0} для этих дат.",
   "str_only{0}instockhere": "У меня есть только {0} в наличии.",
+  "str_only{0}lefttoreturn": "Для возврата осталось только {0}.",
   "str_onorder": "Заказано",
   "str_onphotossendrightaway": "Вкл.: фото отправляются сразу",
   "str_onreceipt": "В квитанции",

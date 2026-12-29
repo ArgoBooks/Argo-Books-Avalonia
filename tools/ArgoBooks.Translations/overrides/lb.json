@@ -3978,5 +3978,6 @@
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Wohltätegkeetsorganisatiounen reechen hir eegen Erklärung an, wéi zum Beispill eng CT1, wa se eng Firma sinn, ausser wa se befreit sinn. Argo Books erstellt déi net, mee Äre Comptabel kann d'Gewënn- a Verloschtrechnung benotzen.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} de Mount, an Ärer Währung zum Cours vu Stripe ofgerechent, plus eventuell Ëmsazsteier",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} d'Joer, an Ärer Währung zum Cours vu Stripe ofgerechent, plus eventuell Ëmsazsteier",
-  "GST included": "Inkl. GST"
+  "GST included": "Inkl. GST",
+  "Only {0} left to return.": "Et bleiwen nëmmen nach {0} fir zréckzeginn."
 }

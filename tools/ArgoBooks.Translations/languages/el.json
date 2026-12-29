@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Μόνο ο υπολογιστής και το τηλέφωνό σας έχουν το κλειδί των βιβλίων σας. Κανείς άλλος δεν μπορεί να τα διαβάσει, ούτε καν εμείς.",
   "str_only{0}availableforthesedates": "Μόνο {0} διαθέσιμα για αυτές τις ημερομηνίες.",
   "str_only{0}instockhere": "Μόνο {0} σε απόθεμα εδώ.",
+  "str_only{0}lefttoreturn": "Απομένουν μόνο {0} για επιστροφή.",
   "str_onorder": "Σε παραγγελία",
   "str_onphotossendrightaway": "Ενεργό: οι φωτογραφίες στέλνονται αμέσως",
   "str_onreceipt": "Με την παραλαβή",

@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Ключ до вашого обліку є лише у вашого комп'ютера й телефона. Ніхто інший не може його прочитати, навіть ми.",
   "str_only{0}availableforthesedates": "Доступні лише {0} для цих дат.",
   "str_only{0}instockhere": "Тут є лише {0} в наявності.",
+  "str_only{0}lefttoreturn": "Для повернення залишилося лише {0}.",
   "str_onorder": "На замовлення",
   "str_onphotossendrightaway": "Увімк.: фото надсилаються одразу",
   "str_onreceipt": "За квитанцією",

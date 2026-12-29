@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "فقط رایانه و تلفن شما کلید دفاترتان را دارند. هیچ‌کس دیگری نمی‌تواند آنها را بخواند، حتی ما.",
   "str_only{0}availableforthesedates": "فقط برای این تاریخ ها در دسترس {0}.",
   "str_only{0}instockhere": "اینجا فقط موجود {0}.",
+  "str_only{0}lefttoreturn": "فقط {0} برای بازگرداندن باقی مانده است.",
   "str_onorder": "در سفارش",
   "str_onphotossendrightaway": "روشن: عکس‌ها فوراً ارسال می‌شوند",
   "str_onreceipt": "روی رسید",

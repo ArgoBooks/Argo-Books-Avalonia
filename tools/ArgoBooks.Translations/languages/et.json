@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Teie raamatupidamise võti on ainult teie arvutil ja telefonil. Keegi teine ei saa seda lugeda, isegi mitte meie.",
   "str_only{0}availableforthesedates": "Nendel kuupäevadel on saadaval ainult {0}.",
   "str_only{0}instockhere": "Siin on ainult {0} laos.",
+  "str_only{0}lefttoreturn": "Tagastada saab ainult {0}.",
   "str_onorder": "Tellimisel",
   "str_onphotossendrightaway": "Sees: fotod saadetakse kohe",
   "str_onreceipt": "Kättesaamisel",

@@ -3980,5 +3980,6 @@
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "धर्मार्थ संस्थाएँ अपना खुद का रिटर्न दाखिल करती हैं, जैसे कंपनी होने पर CT1, जब तक कि उन्हें छूट न मिली हो। Argo Books इन्हें तैयार नहीं करता, लेकिन आपके अकाउंटेंट आय विवरण का उपयोग कर सकते हैं।",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} प्रति माह, आपकी मुद्रा में Stripe की दर पर लिया जाता है, साथ में लागू बिक्री कर",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} प्रति वर्ष, आपकी मुद्रा में Stripe की दर पर लिया जाता है, साथ में लागू बिक्री कर",
-  "GST included": "GST सहित"
+  "GST included": "GST सहित",
+  "Only {0} left to return.": "लौटाने के लिए केवल {0} बचे हैं।"
 }

@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Bara din dator och din telefon har nyckeln till din bokföring. Ingen annan kan läsa den, inte ens vi.",
   "str_only{0}availableforthesedates": "Endast {0} tillgängliga för dessa datum.",
   "str_only{0}instockhere": "Endast {0} i lager här.",
+  "str_only{0}lefttoreturn": "Bara {0} kvar att returnera.",
   "str_onorder": "Beställt",
   "str_onphotossendrightaway": "På: foton skickas direkt",
   "str_onreceipt": "På kvittot",

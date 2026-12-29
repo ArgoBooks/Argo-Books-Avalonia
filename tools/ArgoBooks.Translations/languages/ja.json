@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "帳簿の鍵を持つのはお使いのコンピューターとスマートフォンだけです。私たちを含め、ほかの誰も読めません。",
   "str_only{0}availableforthesedates": "これらの日程{0}のみ利用可能です。",
   "str_only{0}instockhere": "ここには{0}品しかありません。",
+  "str_only{0}lefttoreturn": "返品できるのは残り{0}のみです。",
   "str_onorder": "注文中",
   "str_onphotossendrightaway": "オン：写真はすぐに送信",
   "str_onreceipt": "受領時",

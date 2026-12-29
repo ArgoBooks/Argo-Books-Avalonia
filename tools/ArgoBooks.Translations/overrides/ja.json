@@ -3977,5 +3977,6 @@
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "慈善団体は、免除されていない限り、独自の申告書（会社であれば CT1 など）を提出します。Argo Books ではこれらを作成しませんが、会計士は損益計算書を利用できます。",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "月額{0}。Stripeの為替レートでお客様の通貨で請求され、売上税がかかる場合は別途加算されます",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "年額{0}。Stripeの為替レートでお客様の通貨で請求され、売上税がかかる場合は別途加算されます",
-  "GST included": "GST込み"
+  "GST included": "GST込み",
+  "Only {0} left to return.": "返品できるのは残り{0}のみです。"
 }

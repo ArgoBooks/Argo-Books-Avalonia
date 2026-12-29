@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Doar computerul și telefonul tău au cheia contabilității tale. Nimeni altcineva nu o poate citi, nici măcar noi.",
   "str_only{0}availableforthesedates": "Doar {0} disponibile pentru aceste date.",
   "str_only{0}instockhere": "Doar {0} disponibile pe stoc aici.",
+  "str_only{0}lefttoreturn": "Au mai rămas doar {0} de returnat.",
   "str_onorder": "La comandă",
   "str_onphotossendrightaway": "Activat: fotografiile se trimit imediat",
   "str_onreceipt": "Pe chitanță",

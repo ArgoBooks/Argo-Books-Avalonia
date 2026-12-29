@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "มีเพียงคอมพิวเตอร์และโทรศัพท์ของคุณที่มีกุญแจของบัญชีคุณ ไม่มีใครอ่านได้ แม้แต่เรา",
   "str_only{0}availableforthesedates": "มีเฉพาะ{0}เท่านั้นที่ว่างสําหรับวันเหล่านี้",
   "str_only{0}instockhere": "มีแค่{0}ในสต็อกที่นี่",
+  "str_only{0}lefttoreturn": "เหลือให้คืนได้เพียง {0}",
   "str_onorder": "อยู่ระหว่างสั่งซื้อ",
   "str_onphotossendrightaway": "เปิด: ส่งรูปภาพทันที",
   "str_onreceipt": "ในใบเสร็จ",

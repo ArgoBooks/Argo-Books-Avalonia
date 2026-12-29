@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Aðeins tölvan þín og síminn hafa lykilinn að bókhaldinu. Enginn annar getur lesið það, ekki einu sinni við.",
   "str_only{0}availableforthesedates": "Aðeins {0} í boði á þessum dagsetningum.",
   "str_only{0}instockhere": "Aðeins {0} til á lager hér.",
+  "str_only{0}lefttoreturn": "Aðeins {0} eftir til að skila.",
   "str_onorder": "Í pöntun",
   "str_onphotossendrightaway": "Kveikt: myndir sendast strax",
   "str_onreceipt": "Við móttöku",

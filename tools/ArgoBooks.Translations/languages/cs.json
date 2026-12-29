@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Klíč k vašemu účetnictví má jen váš počítač a váš telefon. Nikdo jiný ho nemůže číst, ani my.",
   "str_only{0}availableforthesedates": "Pouze {0} dostupné pro tyto termíny.",
   "str_only{0}instockhere": "Pouze {0} skladem tady.",
+  "str_only{0}lefttoreturn": "K vrácení zbývá jen {0}.",
   "str_onorder": "Objednáno",
   "str_onphotossendrightaway": "Zapnuto: fotky se odesílají hned",
   "str_onreceipt": "Při převzetí",

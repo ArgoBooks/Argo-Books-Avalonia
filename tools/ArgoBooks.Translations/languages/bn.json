@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "শুধু আপনার কম্পিউটার ও আপনার ফোনের কাছে আপনার হিসাবের চাবি আছে। অন্য কেউ এগুলো পড়তে পারে না, এমনকি আমরাও না।",
   "str_only{0}availableforthesedates": "এই তারিখগুলির জন্য কেবলমাত্র {0} সুলভ।",
   "str_only{0}instockhere": "এখানে শুধু {0} স্টক আছে।",
+  "str_only{0}lefttoreturn": "ফেরত দেওয়ার জন্য মাত্র {0} বাকি আছে।",
   "str_onorder": "অর্ডারে আছে",
   "str_onphotossendrightaway": "চালু: ছবি সঙ্গে সঙ্গে পাঠানো হয়",
   "str_onreceipt": "প্রাপ্তির সময়",

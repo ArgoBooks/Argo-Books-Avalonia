@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Vain tietokoneellasi ja puhelimellasi on kirjanpitosi avain. Kukaan muu ei voi lukea sitä, emme edes me.",
   "str_only{0}availableforthesedates": "Vain {0} saatavilla näinä päivinä.",
   "str_only{0}instockhere": "Täällä on vain {0} varastossa.",
+  "str_only{0}lefttoreturn": "Palautettavaa on jäljellä vain {0}.",
   "str_onorder": "Tilauksessa",
   "str_onphotossendrightaway": "Päällä: kuvat lähtevät heti",
   "str_onreceipt": "Kuitissa",

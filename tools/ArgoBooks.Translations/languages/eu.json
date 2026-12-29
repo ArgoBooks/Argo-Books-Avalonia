@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Zure ordenagailuak eta telefonoak bakarrik dute zure kontabilitatearen gakoa. Beste inork ezin du irakurri, ezta guk ere.",
   "str_only{0}availableforthesedates": "Data hauetarako {0} bakarrik daude.",
   "str_only{0}instockhere": "Hemen {0} bakarrik daude.",
+  "str_only{0}lefttoreturn": "{0} bakarrik geratzen dira itzultzeko.",
   "str_onorder": "Eskatuta",
   "str_onphotossendrightaway": "Aktibatuta: argazkiak berehala bidaltzen dira",
   "str_onreceipt": "Ordainagirian",

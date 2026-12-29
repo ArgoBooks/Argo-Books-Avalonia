@@ -495,7 +495,8 @@ public partial class ReturnsModalsViewModel : ViewModelBase
         ShowReturnRestocking = restocking != 0;
         ReturnRestockingText = $"-{Money(restocking)}";
         ReturnRefundTotalText = Money(amounts.Total - restocking);
-        CanRecordReturn = RecordReturnDateError == null && (quantities.Count > 0 || (RefundShipping && ShowRefundShipping) || (RefundFee && ShowRefundFee));
+        CanRecordReturn = RecordReturnDateError == null && ReturnLines.All(r => !r.HasQuantityError)
+                          && (quantities.Count > 0 || (RefundShipping && ShowRefundShipping) || (RefundFee && ShowRefundFee));
     }
 
     [RelayCommand]
@@ -568,10 +569,19 @@ public partial class ReturnLineRow : ObservableObject
         : "{0} sold".TranslateFormat(StockUnits.Format(Line.Sold, Line.Item.Unit));
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(QuantityError))]
+    [NotifyPropertyChangedFor(nameof(HasQuantityError))]
     private decimal? _quantity;
 
     [ObservableProperty]
     private string _amountText = string.Empty;
+
+    /// <summary>The red label under the quantity when it is more than is left to return, or null.</summary>
+    public string? QuantityError => Quantity > Line.Remaining
+        ? "Only {0} left to return.".TranslateFormat(StockUnits.Format(Line.Remaining, Line.Item.Unit))
+        : null;
+
+    public bool HasQuantityError => QuantityError != null;
 
     /// <summary>The quantity chosen, kept between none and what is left.</summary>
     public decimal ChosenQuantity => Math.Clamp(Quantity ?? 0m, 0m, Line.Remaining);

@@ -3978,5 +3978,6 @@
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Organizatat bamirëse dorëzojnë deklaratën e tyre, si për shembull një CT1 nëse janë kompani, përveç nëse përjashtohen. Argo Books nuk i përgatit këto, por kontabilisti juaj mund të përdorë pasqyrën e të ardhurave.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} në muaj, të tarifuara në monedhën tuaj me kursin e Stripe, plus çdo taksë shitjeje",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} në vit, të tarifuara në monedhën tuaj me kursin e Stripe, plus çdo taksë shitjeje",
-  "GST included": "Përfshirë GST"
+  "GST included": "Përfshirë GST",
+  "Only {0} left to return.": "Kanë mbetur vetëm {0} për t'u kthyer."
 }

@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Chỉ máy tính và điện thoại của bạn giữ khóa sổ sách. Không ai khác đọc được, kể cả chúng tôi.",
   "str_only{0}availableforthesedates": "Chỉ có {0} trống cho những ngày này.",
   "str_only{0}instockhere": "Chỉ có {0} hàng ở đây.",
+  "str_only{0}lefttoreturn": "Chỉ còn {0} để trả lại.",
   "str_onorder": "Đang đặt hàng",
   "str_onphotossendrightaway": "Bật: ảnh được gửi ngay",
   "str_onreceipt": "Theo biên lai",

@@ -3980,5 +3980,6 @@
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Hyväntekeväisyysjärjestöt antavat oman veroilmoituksensa, kuten yhtiömuotoiset järjestöt CT1-veroilmoituksen, elleivät ne ole verovapaita. Argo Books ei laadi niitä, mutta kirjanpitäjäsi voi käyttää tuloslaskelmaa.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} kuukaudessa, veloitetaan valuutassasi Stripen kurssilla, lisäksi mahdollinen myyntivero",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} vuodessa, veloitetaan valuutassasi Stripen kurssilla, lisäksi mahdollinen myyntivero",
-  "GST included": "Sisältää GST:n"
+  "GST included": "Sisältää GST:n",
+  "Only {0} left to return.": "Palautettavaa on jäljellä vain {0}."
 }

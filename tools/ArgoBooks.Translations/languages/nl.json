@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Alleen je computer en je telefoon hebben de sleutel van je administratie. Niemand anders kan die lezen, zelfs wij niet.",
   "str_only{0}availableforthesedates": "Alleen {0} beschikbaar voor deze data.",
   "str_only{0}instockhere": "Hier {0} alleen op voorraad.",
+  "str_only{0}lefttoreturn": "Er zijn nog maar {0} over om te retourneren.",
   "str_onorder": "In bestelling",
   "str_onphotossendrightaway": "Aan: foto's worden direct verzonden",
   "str_onreceipt": "Bij ontvangst",

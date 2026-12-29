@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "只有你的电脑和手机持有你账目的密钥。其他人都无法读取，包括我们。",
   "str_only{0}availableforthesedates": "这些日期只有{0}有空。",
   "str_only{0}instockhere": "这里只有{0}有货。",
+  "str_only{0}lefttoreturn": "仅剩 {0} 可退回。",
   "str_onorder": "在途订单",
   "str_onphotossendrightaway": "开：照片立即发送",
   "str_onreceipt": "按收据",

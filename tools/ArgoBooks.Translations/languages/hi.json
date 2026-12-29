@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "आपके खातों की चाबी केवल आपके कंप्यूटर और आपके फ़ोन के पास है। कोई और उन्हें नहीं पढ़ सकता, हम भी नहीं।",
   "str_only{0}availableforthesedates": "केवल इन तिथियों के लिए उपलब्ध {0}।",
   "str_only{0}instockhere": "यहां केवल स्टॉक में {0}।",
+  "str_only{0}lefttoreturn": "लौटाने के लिए केवल {0} बचे हैं।",
   "str_onorder": "आदेश पर",
   "str_onphotossendrightaway": "चालू: फ़ोटो तुरंत भेजी जाती हैं",
   "str_onreceipt": "प्राप्ति पर",

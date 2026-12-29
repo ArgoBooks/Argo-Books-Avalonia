@@ -3976,5 +3976,6 @@
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Labdarības organizācijas, kas nav atbrīvotas, iesniedz savu deklarāciju, piemēram, CT1, ja tās ir uzņēmumi. Argo Books tās nesagatavo, taču jūsu grāmatvedis var izmantot peļņas vai zaudējumu aprēķinu.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} mēnesī, iekasē jūsu valūtā pēc Stripe kursa, plus piemērojamais pārdošanas nodoklis",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} gadā, iekasē jūsu valūtā pēc Stripe kursa, plus piemērojamais pārdošanas nodoklis",
-  "GST included": "Ieskaitot GST"
+  "GST included": "Ieskaitot GST",
+  "Only {0} left to return.": "Atgriešanai atlicis tikai {0}."
 }

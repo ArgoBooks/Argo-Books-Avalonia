@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "장부의 키는 내 컴퓨터와 휴대폰만 가지고 있습니다. 저희를 포함해 다른 누구도 읽을 수 없습니다.",
   "str_only{0}availableforthesedates": "이 날짜들에만 {0} 제공됩니다.",
   "str_only{0}instockhere": "여기 재고는 {0} 있습니다.",
+  "str_only{0}lefttoreturn": "반품할 수 있는 수량은 {0}뿐입니다.",
   "str_onorder": "주문 중",
   "str_onphotossendrightaway": "켬: 사진을 바로 전송",
   "str_onreceipt": "수령 시",

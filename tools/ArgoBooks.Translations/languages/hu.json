@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Csak a számítógépének és a telefonjának van kulcsa a könyveléséhez. Senki más nem olvashatja, még mi sem.",
   "str_only{0}availableforthesedates": "Ezekre az időpontokra csak {0} elérhető.",
   "str_only{0}instockhere": "Csak {0} van készleten.",
+  "str_only{0}lefttoreturn": "Csak {0} maradt visszaküldésre.",
   "str_onorder": "Megrendelve",
   "str_onphotossendrightaway": "Be: a fotók azonnal elmennek",
   "str_onreceipt": "Átvételkor",

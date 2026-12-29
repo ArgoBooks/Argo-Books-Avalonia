@@ -195,32 +195,39 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:ReturnLineRow">
-                                            <Grid ColumnDefinitions="*,90,100">
-                                                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,12,0">
-                                                    <TextBlock Text="{Binding Description}"
+                                            <StackPanel Spacing="4">
+                                                <Grid ColumnDefinitions="*,90,100">
+                                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                        <TextBlock Text="{Binding Description}"
+                                                                   FontSize="14"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   ToolTip.Tip="{Binding Description}" />
+                                                        <TextBlock Text="{Binding Detail}"
+                                                                   FontSize="12"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                    <TextBox Grid.Column="1"
+                                                             Text="{Binding Quantity, Mode=TwoWay, Converter={x:Static local:NullableDecimalConverter.Instance}, ConverterParameter=0.###}"
+                                                             IsEnabled="{Binding CanReturn}"
+                                                             Classes="form-input"
+                                                             BorderBrush="{Binding HasQuantityError, Converter={x:Static local:BoolConverters.ToErrorBorderBrush}}"
+                                                             behaviors:NumericInputBehavior.IsDecimalOnly="True"
+                                                             MaxLength="10"
+                                                             VerticalAlignment="Center"
+                                                             Margin="0,0,8,0" />
+                                                    <TextBlock Grid.Column="2"
+                                                               Text="{Binding AmountText}"
                                                                FontSize="14"
-                                                               Foreground="{DynamicResource TextPrimaryBrush}"
-                                                               TextTrimming="CharacterEllipsis"
-                                                               ToolTip.Tip="{Binding Description}" />
-                                                    <TextBlock Text="{Binding Detail}"
-                                                               FontSize="12"
-                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
-                                                </StackPanel>
-                                                <TextBox Grid.Column="1"
-                                                         Text="{Binding Quantity, Mode=TwoWay, Converter={x:Static local:NullableDecimalConverter.Instance}, ConverterParameter=0.###}"
-                                                         IsEnabled="{Binding CanReturn}"
-                                                         Classes="form-input"
-                                                         behaviors:NumericInputBehavior.IsDecimalOnly="True"
-                                                         MaxLength="10"
-                                                         VerticalAlignment="Center"
-                                                         Margin="0,0,8,0" />
-                                                <TextBlock Grid.Column="2"
-                                                           Text="{Binding AmountText}"
-                                                           FontSize="14"
-                                                           HorizontalAlignment="Right"
-                                                           VerticalAlignment="Center"
-                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
-                                            </Grid>
+                                                               HorizontalAlignment="Right"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                </Grid>
+                                                <TextBlock TextWrapping="Wrap" Text="{Binding QuantityError}"
+                                                           IsVisible="{Binding HasQuantityError}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource ErrorBrush}" />
+                                            </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

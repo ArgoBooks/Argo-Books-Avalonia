@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Seuls votre ordinateur et votre téléphone détiennent la clé de vos comptes. Personne d’autre ne peut les lire, pas même nous.",
   "str_only{0}availableforthesedates": "Seuls {0} disponibles pour ces dates.",
   "str_only{0}instockhere": "Il n’y a que {0} en stock ici.",
+  "str_only{0}lefttoreturn": "Il n’en reste que {0} à retourner.",
   "str_onorder": "En commande",
   "str_onphotossendrightaway": "Activé : les photos partent tout de suite",
   "str_onreceipt": "Sur le reçu",

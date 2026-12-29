@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Само вашиот компјутер и вашиот телефон го имаат клучот за вашите книги. Никој друг не може да ги прочита, дури ни ние.",
   "str_only{0}availableforthesedates": "Само {0} достапни за овие датуми.",
   "str_only{0}instockhere": "Само {0} на залиха овде.",
+  "str_only{0}lefttoreturn": "Останаа само {0} за враќање.",
   "str_onorder": "На нарачка",
   "str_onphotossendrightaway": "Вклучено: фотографиите се испраќаат веднаш",
   "str_onreceipt": "При прием",

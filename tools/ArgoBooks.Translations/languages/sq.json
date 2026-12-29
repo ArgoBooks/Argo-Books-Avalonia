@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Vetëm kompjuteri dhe telefoni juaj kanë çelësin e librave tuaj. Askush tjetër nuk mund t'i lexojë, as ne.",
   "str_only{0}availableforthesedates": "Vetëm {0} në dispozicion për këto data.",
   "str_only{0}instockhere": "Vetëm {0} në stok këtu.",
+  "str_only{0}lefttoreturn": "Kanë mbetur vetëm {0} për t'u kthyer.",
   "str_onorder": "Të porositura",
   "str_onphotossendrightaway": "Aktive: fotot dërgohen menjëherë",
   "str_onreceipt": "Në dëftesë",

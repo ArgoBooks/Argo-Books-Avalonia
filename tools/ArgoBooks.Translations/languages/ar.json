@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "الكمبيوتر والهاتف فقط يملكان مفتاح دفاترك. لا يمكن لأحد غيرك قراءتها، ولا حتى نحن.",
   "str_only{0}availableforthesedates": "{0} متاحة فقط لهذه التواريخ.",
   "str_only{0}instockhere": "{0} فقط متوفر هنا.",
+  "str_only{0}lefttoreturn": "يتبقى {0} فقط للإرجاع.",
   "str_onorder": "قيد الطلب",
   "str_onphotossendrightaway": "مفعّل: تُرسَل الصور فورًا",
   "str_onreceipt": "عند الاستلام",

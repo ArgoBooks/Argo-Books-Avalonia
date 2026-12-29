@@ -3111,6 +3111,7 @@
   "str_onlyyourcomputerandyourphoneholdthekeytoyourbooksn": "Samo vaš računar i vaš telefon imaju ključ vaših knjiga. Niko drugi ih ne može čitati, čak ni mi.",
   "str_only{0}availableforthesedates": "Samo {0} dostupni za ove datume.",
   "str_only{0}instockhere": "Samo {0} ovdje na stanju.",
+  "str_only{0}lefttoreturn": "Za povrat je preostalo samo {0}.",
   "str_onorder": "Naručeno",
   "str_onphotossendrightaway": "Uključeno: fotografije se šalju odmah",
   "str_onreceipt": "Po prijemu",
