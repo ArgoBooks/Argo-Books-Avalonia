@@ -22,6 +22,8 @@ public static partial class IndiaPayrollRateValidator
             problems.Add("revision must not be negative.");
         }
 
+        CheckIncomeTax(table.IncomeTax, problems);
+
         Match id = EditionIdPattern().Match(table.EditionId);
         if (!id.Success)
         {

@@ -40,21 +40,24 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
 
         foreach (var employee in data.Employees.Where(e => !e.IsArchived && (only == null || only.Contains(e.Id))))
         {
-            run.Lines.Add(new PayRunLine
-            {
-                EmployeeId = employee.Id,
-                EmployeeName = employee.Name,
-                Province = employee.Province,
-                PayPeriodsPerYear = employee.PayFrequency.PeriodsPerYear(),
-                BasePay = employee.GrossPerPeriod(),
-                India = new IndiaPayLine(),
-            });
+            run.Lines.Add(NewLine(employee));
         }
 
         Recalculate(data, run);
         MileagePayback.FillPayRun(data, run);
         return run;
     }
+
+    /// <summary>A line for the employee's full month with nothing entered, as a draft starts; salary TDS also works out the months still to come on one.</summary>
+    public static PayRunLine NewLine(Employee employee) => new()
+    {
+        EmployeeId = employee.Id,
+        EmployeeName = employee.Name,
+        Province = employee.Province,
+        PayPeriodsPerYear = employee.PayFrequency.PeriodsPerYear(),
+        BasePay = employee.GrossPerPeriod(),
+        India = new IndiaPayLine(),
+    };
 
     /// <summary>Works every line out again from its inputs. Only a draft changes.</summary>
     public void Recalculate(CompanyData data, PayRun run)

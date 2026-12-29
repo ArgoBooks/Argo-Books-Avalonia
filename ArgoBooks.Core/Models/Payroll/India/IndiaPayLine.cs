@@ -7,6 +7,11 @@ public class IndiaPayLine
     [JsonPropertyName("statutory")]
     public List<IndiaStatutoryLine> Statutory { get; set; } = [];
 
+    /// <summary>The year's income tax as it stood on the pay date, which the payslip prints.</summary>
+    [JsonPropertyName("incomeTax")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IndiaTaxWorking? IncomeTax { get; set; }
+
     /// <summary>Everything owed to government for the line, the employee's and the employer's.</summary>
     [JsonIgnore]
     public decimal TotalStatutory => Statutory.Sum(s => s.Employee + s.Employer);
