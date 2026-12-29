@@ -42,4 +42,15 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
 
         RecalculateWidths();
     }
+
+    /// <summary>Makes room in the actions column for the Credit note and Debit note buttons, which only a GST-registered company in India has.</summary>
+    public void ShowNoteButtons(bool show)
+    {
+        var width = ActionsWidth(show ? 9 : 7);
+        var actions = Columns["Actions"];
+        if (actions.FixedWidth == width) return;
+        actions.FixedWidth = width;
+        actions.MinWidth = width;
+        RecalculateWidths();
+    }
 }

@@ -312,6 +312,7 @@
         <modals:InvoiceModals DataContext="{Binding InvoiceModalsViewModel}" />
         <modals:QuotesModals DataContext="{Binding QuotesModalsViewModel}" />
         <modals:RefundModals DataContext="{Binding RefundModalsViewModel}" />
+        <modals:GstNoteModal DataContext="{Binding GstNoteModalViewModel}" />
         <modals:InvoiceTemplateDesignerModal DataContext="{Binding InvoiceTemplateDesignerViewModel}" />
         <modals:TransactionModals DataContext="{Binding ExpenseModalsViewModel}" />
         <modals:TransactionModals DataContext="{Binding RevenueModalsViewModel}" />

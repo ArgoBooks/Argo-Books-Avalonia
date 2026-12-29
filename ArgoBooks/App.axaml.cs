@@ -113,6 +113,8 @@ public partial class App : Application
     /// </summary>
     public static RefundModalsViewModel? RefundModalsViewModel => _appShellViewModel?.RefundModalsViewModel;
 
+    public static GstNoteModalViewModel? GstNoteModalViewModel => _appShellViewModel?.GstNoteModalViewModel;
+
     /// <summary>
     /// The Company-details editor. Exposed so the portal email sync can tell
     /// whether the owner email is being hand-edited and avoid clobbering an

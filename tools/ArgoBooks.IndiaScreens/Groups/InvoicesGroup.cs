@@ -5,10 +5,16 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.India;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.India;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Modals;
 using ArgoBooks.ViewModels;
+using ArgoBooks.Views;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -45,13 +51,11 @@ internal sealed class InvoicesGroup : IScreenGroup
             return ShowInvoiceEditorAsync(context);
         });
 
-        screens.Add("S9-credit-note-editor", "Credit note CN/26-27/0009 in the editor", context => ShowNoteEditorAsync(context));
+        screens.Add("S9-credit-note-editor", "Credit note CN/26-27/0009 in the editor", context => ShowNoteEditorAsync(context, debit: false));
 
-        screens.Add("S9-debit-note-editor", "Debit note DN/26-27/0001 in the editor", context =>
-        {
-            context.Sample.ShowDebitNote();
-            return ShowNoteEditorAsync(context);
-        });
+        screens.Add("S9-debit-note-editor", "Debit note DN/26-27/0001 in the editor", context => ShowNoteEditorAsync(context, debit: true));
+
+        screens.Add("S9-credit-notes-tab", "The Credit notes tab with CN/26-27/0009 and a draft DN/26-27/0001", ShowCreditNotesTabAsync);
 
         screens.Add("S10-reverse-charge-expense", "December's shop rent, with the reverse charge card", ShowReverseChargeExpenseAsync);
 
@@ -172,16 +176,119 @@ internal sealed class InvoicesGroup : IScreenGroup
         };
     }
 
-    private static async Task ShowNoteEditorAsync(ScreenContext context)
+    private static async Task ShowNoteEditorAsync(ScreenContext context, bool debit)
     {
-        var sample = context.Sample;
-        var (body, sidebar) = await OpenEditorAsync(context, sample.NoteTitle, sample.IsDebitNote ? "igst-18" : "cgst-sgst-18");
+        var data = App.CompanyManager!.CompanyData!;
+        var (kothari, goa) = AddNoteBooks(context, data);
+        // The chairs are kept in stock, so the sidebar offers to put the returned ones back.
+        var chair = data.Products.First(p => p.Name == IndiaSampleViewModel.KothariInvoiceLines[0].Description);
+        var stock = new InventoryItem { Id = "INV-ITM-IN-CHAIR", ProductId = chair.Id, InStock = 40 };
+        chair.TrackInventory = true;
+        data.Inventory.Add(stock);
+        context.OnDone(() => data.Inventory.Remove(stock));
+        context.ShowAppPage("Invoices");
+        var notes = context.Shell.GstNoteModalViewModel;
+        notes.OpenNew(debit ? goa.Id : kothari.Id, debit ? IndiaDocumentKind.DebitNote : IndiaDocumentKind.CreditNote);
+        notes.NoteDate = new DateTimeOffset(debit ? IndiaSampleViewModel.DebitNoteDate : IndiaSampleViewModel.CreditNoteDate);
+        if (debit)
+        {
+            notes.NoteReason = notes.NoteReasons.First(r => r.Reason == GstNoteReason.Mistake);
+            notes.ApplyPaperEdit("quantity", 1, "2");
+        }
+        else
+        {
+            notes.ApplyPaperEdit("quantity", 0, "2");
+            notes.ApplyPaperEdit("amount", 1, "5200");
+            notes.PutBackInStock = true;
+        }
+        notes.RedrawPaper();
+        context.OnDone(() => notes.CloseCommand.Execute(null));
+        await context.WaitAsync(500);
 
-        var scroller = (ScrollViewer)sidebar.Parent!;
-        scroller.Content = new IndiaNoteSidebar { DataContext = sample };
-        context.OnDone(() => scroller.Content = sidebar);
+        var preview = context.Window.GetVisualDescendants().OfType<InvoicePreviewControl>().First(p => p.Name == "NotePaper");
+        await CoverPaperAsync(context, (Grid)preview.Parent!, notes.PreviewHtml, isNote: true);
+    }
 
-        await CoverPaperAsync(context, body, sample.DocumentHtml(sample.NoteDocument, editable: true), isNote: true);
+    private static async Task ShowCreditNotesTabAsync(ScreenContext context)
+    {
+        var data = App.CompanyManager!.CompanyData!;
+        var (kothari, goa) = AddNoteBooks(context, data);
+        var credit = GstNotes.Start(data, kothari, IndiaDocumentKind.CreditNote, IndiaSampleViewModel.CreditNoteDate);
+        credit.Lines[0].Quantity = 2;
+        credit.Lines[0].Taxable = 12_800m;
+        credit.Lines[1].Taxable = 5_200m;
+        GstNotes.Figure(data, kothari, credit, roundToRupees: true);
+        GstNotes.Issue(data, kothari, credit).Note.SentAt = IndiaSampleViewModel.CreditNoteDate;
+        var debit = GstNotes.Start(data, goa, IndiaDocumentKind.DebitNote, IndiaSampleViewModel.DebitNoteDate);
+        debit.Reason = GstNoteReason.Mistake;
+        debit.Lines[1].Quantity = 2;
+        debit.Lines[1].Taxable = 9_000m;
+        GstNotes.Figure(data, goa, debit, roundToRupees: true);
+        GstNotes.AddDraft(data, debit);
+
+        context.ShowAppPage("Invoices");
+        await context.WaitAsync(300);
+        var page = context.All<InvoicesPage>().First();
+        ((InvoicesPageViewModel)page.DataContext!).SelectedTabIndex = 4;
+        await context.WaitAsync(300);
+    }
+
+    /// <summary>The two invoices section 3 corrects, INV/26-27/0412 to Kothari Developers and INV/26-27/0445 to Goa Coastal Resorts, sent, with the note series moved on to the design's numbers.</summary>
+    private static (Invoice Kothari, Invoice Goa) AddNoteBooks(ScreenContext context, CompanyData data)
+    {
+        AddSampleBooks(context, data);
+        var customers = new List<Customer>
+        {
+            SampleCustomer("CUS-IN-KOTHARI", "Kothari Developers LLP", "Survey 112, Baner Road", "Pune", "411045"),
+            SampleCustomer("CUS-IN-GOA", "Goa Coastal Resorts Pvt Ltd", "Candolim Beach Road, Candolim", "Bardez", "403515")
+        };
+        data.Customers.AddRange(customers);
+        var (invoices, payments, revenues, returns) = (data.Invoices.ToList(), data.Payments.ToList(), data.Revenues.ToList(), data.Returns.ToList());
+        var (series, notes) = (data.Settings.DocumentSeries, data.GstNotes);
+        data.Settings.DocumentSeries = null;
+        data.GstNotes = null;
+        context.OnDone(() =>
+        {
+            data.Customers.RemoveAll(customers.Contains);
+            data.Invoices.RemoveAll(i => !invoices.Contains(i));
+            data.Payments.RemoveAll(p => !payments.Contains(p));
+            data.Revenues.RemoveAll(r => !revenues.Contains(r));
+            data.Returns.RemoveAll(r => !returns.Contains(r));
+            data.Settings.DocumentSeries = series;
+            data.GstNotes = notes;
+        });
+
+        var numbering = new DocumentNumbering(data);
+        numbering.SetNextNumber(IndiaDocumentKind.CreditNote, IndiaSampleViewModel.CreditNoteDate, 9);
+        numbering.SetNextNumber(IndiaDocumentKind.DebitNote, IndiaSampleViewModel.DebitNoteDate, 1);
+        return (Sent(data, IndiaSampleViewModel.CreditedInvoice, IndiaSampleViewModel.KothariInvoiceDate, customers[0], "cgst-sgst-18", IndiaSampleViewModel.KothariInvoiceLines),
+            Sent(data, IndiaSampleViewModel.GoaInvoice, IndiaSampleViewModel.GoaInvoiceDate, customers[1], "igst-18", IndiaSampleViewModel.GoaInvoiceLines));
+    }
+
+    private static Invoice Sent(CompanyData data, string number, DateTime date, Customer customer, string code, IReadOnlyList<IndiaSampleLine> lines)
+    {
+        var items = lines.Select(l =>
+        {
+            var product = data.Products.First(p => p.Name == l.Description);
+            return new LineItem
+            {
+                ProductId = product.Id, Description = l.Description, Quantity = l.Quantity, UnitPrice = l.Rate, TaxCodeId = $"IN:{code}",
+                HsnCode = l.Hsn, GstUnit = l.Unit, GstRate = l.GstRate
+            };
+        }).ToList();
+        var taxable = items.Sum(i => i.Subtotal);
+        var parts = TaxPartMath.Compute(new TaxCodeCatalog(data, SalesTaxRulesService.Shared).Resolve($"IN:{code}", date)!, taxable, amountIncludesTax: false);
+        var tax = TaxPartMath.Tax(parts);
+        var invoice = new Invoice
+        {
+            Id = number, InvoiceNumber = number, CustomerId = customer.Id, IssueDate = date, DueDate = date.AddDays(30), LineItems = items,
+            Subtotal = taxable, TaxAmount = tax, TaxParts = parts, Total = taxable + tax, Balance = taxable + tax, OriginalCurrency = "INR",
+            Status = InvoiceStatus.Sent, Series = new SeriesNumber { Kind = IndiaDocumentKind.TaxInvoice, Year = 2026, Number = int.Parse(number[^4..]) },
+            India = new InvoiceIndia { Kind = IndiaDocumentKind.TaxInvoice }
+        };
+        data.Invoices.Add(invoice);
+        InvoiceSendService.BookRevenue(invoice, data);
+        return invoice;
     }
 
     private static async Task ShowReverseChargeExpenseAsync(ScreenContext context)

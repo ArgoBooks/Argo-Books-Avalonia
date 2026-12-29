@@ -73,6 +73,11 @@ public class CompanyData
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<Models.SalesTax.GstFiledReturn>? GstFiledReturns { get; set; }
 
+    /// <summary>The GST credit and debit notes the business has made. Null until the first one is.</summary>
+    [JsonPropertyName("gstNotes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Models.Invoices.GstNote>? GstNotes { get; set; }
+
     /// <summary>
     /// All categories (revenue, expense, rental).
     /// </summary>

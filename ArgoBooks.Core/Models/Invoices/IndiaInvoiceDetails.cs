@@ -83,5 +83,8 @@ public sealed record IndiaInvoiceDetails
 
     public string? Reason { get; init; }
 
+    /// <summary>True for a credit note that can no longer reduce GST, which prints no tax.</summary>
+    public bool WithoutGst { get; init; }
+
     public string? PaymentMethod { get; init; }
 }

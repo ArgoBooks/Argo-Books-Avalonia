@@ -31,6 +31,7 @@ public partial class AppShellViewModel : ViewModelBase
     private InvoiceModalsViewModel? _invoiceModalsViewModel;
     private QuotesModalsViewModel? _quotesModalsViewModel;
     private RefundModalsViewModel? _refundModalsViewModel;
+    private GstNoteModalViewModel? _gstNoteModalViewModel;
     private InvoiceTemplateDesignerViewModel? _invoiceTemplateDesignerViewModel;
     private ExpenseModalsViewModel? _expenseModalsViewModel;
     private RevenueModalsViewModel? _revenueModalsViewModel;
@@ -308,6 +309,20 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _refundModalsViewModel;
+        }
+    }
+
+    /// <summary>The credit and debit note editor, opened from the Invoices page.</summary>
+    public GstNoteModalViewModel GstNoteModalViewModel
+    {
+        get
+        {
+            if (_gstNoteModalViewModel == null)
+            {
+                _gstNoteModalViewModel = new GstNoteModalViewModel();
+                OnPropertyChanged();
+            }
+            return _gstNoteModalViewModel;
         }
     }
 
