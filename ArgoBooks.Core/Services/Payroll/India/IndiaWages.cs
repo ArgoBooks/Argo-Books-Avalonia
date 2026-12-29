@@ -41,7 +41,7 @@ public sealed record IndiaCodeWages(decimal Total, decimal Included, decimal Lef
 /// <param name="MonthlyCodeWages">Code wages on the full monthly salary in force at the end of the period, which ESI coverage and the overtime rate go by.</param>
 public sealed record IndiaWageBreakdown(
     DateTime WageMonth,
-    int DaysInPeriod,
+    int DaysInMonth,
     int DaysEmployed,
     decimal DaysPaid,
     IReadOnlyList<IndiaEarning> Earnings,
@@ -71,9 +71,13 @@ public static class IndiaWages
 
         DateTime start = input.PeriodStart.Date;
         DateTime end = input.PeriodEnd.Date;
-        int daysInPeriod = (end - start).Days + 1;
-        if (daysInPeriod < 1)
-            throw new IndiaPayrollNotSupportedException("The pay period ends before it starts.");
+        if (end < start)
+            throw new IndiaPayrollNotSupportedException("the pay period ends before it starts");
+
+        // A period inside one month, such as a final settlement for 1 to 15 January, pays its days out of the whole month's.
+        int daysInMonth = start.Year == end.Year && start.Month == end.Month
+            ? DateTime.DaysInMonth(end.Year, end.Month)
+            : (end - start).Days + 1;
 
         DateTime from = input.Employee.StartDate?.Date is { } joined && joined > start ? joined : start;
         DateTime to = input.Employee.EndDate?.Date is { } left && left < end ? left : end;
@@ -87,7 +91,7 @@ public static class IndiaWages
         IReadOnlyList<IndiaComponentAmount> salaryAtEnd = SalaryOn(input, employed > 0 ? to : end);
         if (employed > 0)
         {
-            AddMonthlyEarnings(input, setup, earnings, salaryAtEnd, from, employed, daysInPeriod, unpaid);
+            AddMonthlyEarnings(input, setup, earnings, salaryAtEnd, from, employed, daysInMonth, unpaid);
         }
 
         IndiaCodeWages monthly = IndiaCodeWages.Of(
@@ -112,12 +116,12 @@ public static class IndiaWages
         }
 
         IndiaCodeWages codeWages = IndiaCodeWages.Of(earnings.Select(e => (e.CodeWages, e.Amount)), rules.ExcludedShareLimit);
-        return new IndiaWageBreakdown(new DateTime(end.Year, end.Month, 1), daysInPeriod, employed, employed - unpaid, earnings, codeWages, monthly);
+        return new IndiaWageBreakdown(new DateTime(end.Year, end.Month, 1), daysInMonth, employed, employed - unpaid, earnings, codeWages, monthly);
     }
 
     // A salary change inside the period pays each day at the salary in force that day.
     private static void AddMonthlyEarnings(IndiaPayInput input, IndiaPayrollSetup setup, List<IndiaEarning> earnings,
-        IReadOnlyList<IndiaComponentAmount> salaryAtEnd, DateTime from, int employed, int daysInPeriod, decimal unpaid)
+        IReadOnlyList<IndiaComponentAmount> salaryAtEnd, DateTime from, int employed, int daysInMonth, decimal unpaid)
     {
         var dayTotals = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         var order = salaryAtEnd.Select(a => a.ComponentId).ToList();
@@ -135,13 +139,13 @@ public static class IndiaWages
         {
             IndiaUnpaidDayBasis.Thirty => 30m,
             IndiaUnpaidDayBasis.TwentySix => 26m,
-            _ => daysInPeriod,
+            _ => daysInMonth,
         };
 
         foreach (string id in order)
         {
             decimal dayTotal = dayTotals.GetValueOrDefault(id);
-            decimal earned = dayTotal / daysInPeriod - dayTotal / employed * unpaid / divisor;
+            decimal earned = dayTotal / daysInMonth - dayTotal / employed * unpaid / divisor;
             decimal rate = salaryAtEnd.Where(a => string.Equals(a.ComponentId, id, StringComparison.OrdinalIgnoreCase)).Sum(a => a.Amount);
             earnings.Add(Earning(Component(setup, id), rate, Rupees(Math.Max(0m, earned))));
         }

@@ -119,7 +119,7 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
             if (result.Wages is { } wages)
             {
                 india.WageMonth = wages.WageMonth;
-                india.DaysInPeriod = wages.DaysInPeriod;
+                india.DaysInMonth = wages.DaysInMonth;
                 india.DaysPaid = wages.DaysPaid;
                 india.Earnings = [.. wages.Earnings];
                 india.CodeWages = wages.CodeWages.Wages;
@@ -185,7 +185,7 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
         OvertimeHours = india.OvertimeHours,
         OneOffs = india.OneOffs.Select(o => new IndiaComponentAmount { ComponentId = o.ComponentId, Amount = -o.Amount }).ToList(),
         WageMonth = india.WageMonth,
-        DaysInPeriod = india.DaysInPeriod,
+        DaysInMonth = india.DaysInMonth,
         DaysPaid = india.DaysPaid,
         Earnings = india.Earnings.Select(e => new IndiaEarning
         {

@@ -42,9 +42,9 @@ public class IndiaPayLine
     [JsonPropertyName("wageMonth")]
     public DateTime WageMonth { get; set; }
 
-    /// <summary>Days in the pay period, which monthly amounts are divided by for each day.</summary>
-    [JsonPropertyName("daysInPeriod")]
-    public int DaysInPeriod { get; set; }
+    /// <summary>Days in the month the wages are for, which a monthly amount is divided by for each day.</summary>
+    [JsonPropertyName("daysInMonth")]
+    public int DaysInMonth { get; set; }
 
     /// <summary>Days employed in the period less days without pay.</summary>
     [JsonPropertyName("daysPaid")]
