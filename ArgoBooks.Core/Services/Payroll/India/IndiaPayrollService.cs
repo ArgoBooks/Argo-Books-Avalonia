@@ -96,6 +96,7 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
     private void Recalculate(CompanyData data, PayRun run, IndiaPayrollRateTable table)
     {
         IndiaPayrollSetup setup = data.Settings.Company.IndiaPayroll ?? new IndiaPayrollSetup();
+        Dictionary<string, int> staff = IndiaStateLevyRun.StaffByState(data, run.PeriodEnd);
         foreach (var line in run.Lines)
         {
             var employee = data.Employees.FirstOrDefault(e => e.Id == line.EmployeeId);
@@ -107,7 +108,7 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
             try
             {
                 result = _calculator.Calculate(new IndiaPayInput(employee, line, run.PayDate, run.PeriodStart, run.PeriodEnd, table,
-                    EarlierThisTaxYear(data, employee.Id, run)) { Setup = setup });
+                    EarlierThisTaxYear(data, employee.Id, run)) { Setup = setup, StaffByState = staff });
             }
             catch (IndiaPayrollNotSupportedException ex)
             {
@@ -129,9 +130,13 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
                 india.LeftOut = wages.CodeWages.LeftOut;
                 india.AddedBack = wages.CodeWages.AddedBack;
             }
+
+            IndiaStateLevyRun.AddCatchUp(data, run, line, employee, table, setup);
         }
 
-        _calculator.SettleRun(run, EarlierThisWageMonth(data, run), table);
+        List<PayRunLine> earlierThisMonth = EarlierThisWageMonth(data, run);
+        IndiaStateLevyRun.AddTopUps(run, earlierThisMonth, table);
+        _calculator.SettleRun(run, earlierThisMonth, table);
     }
 
     /// <summary>Every line of the other recorded runs for the same wage month as this run, the month its period ends in.</summary>
@@ -183,6 +188,9 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
             Employee = -s.Employee,
             Employer = -s.Employer,
             Wages = -s.Wages,
+            CatchUpEmployee = -s.CatchUpEmployee,
+            CatchUpEmployer = -s.CatchUpEmployer,
+            TopUp = -s.TopUp,
         }).ToList(),
         DaysWithoutPay = india.DaysWithoutPay,
         OvertimeHours = india.OvertimeHours,

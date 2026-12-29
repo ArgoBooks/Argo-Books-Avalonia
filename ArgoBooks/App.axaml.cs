@@ -249,6 +249,7 @@ public partial class App : Application
     public static IndiaEmployeeModalViewModel? IndiaEmployeeModalViewModel => _appShellViewModel?.IndiaEmployeeModalViewModel;
     public static IndiaPayrollSetupModalViewModel? IndiaPayrollSetupModalViewModel => _appShellViewModel?.IndiaPayrollSetupModalViewModel;
     public static IndiaSalaryComponentsModalViewModel? IndiaSalaryComponentsModalViewModel => _appShellViewModel?.IndiaSalaryComponentsModalViewModel;
+    public static IndiaPayRunModalViewModel? IndiaPayRunModalViewModel => _appShellViewModel?.IndiaPayRunModalViewModel;
     public static UsPayrollSetupModalViewModel? UsPayrollSetupModalViewModel => _appShellViewModel?.UsPayrollSetupModalViewModel;
     public static UsRemittanceModalViewModel? UsRemittanceModalViewModel => _appShellViewModel?.UsRemittanceModalViewModel;
     public static UsYearEndModalViewModel? UsYearEndModalViewModel => _appShellViewModel?.UsYearEndModalViewModel;
@@ -6034,7 +6035,9 @@ public partial class App : Application
             _payRunsPageViewModel.HasPayroll = HasPayrollFeatures;
             _payRunsPageViewModel.PlanCoversCanadaOnly = PayrollCoversCanadaOnly;
             _payRunsPageViewModel.Load();
-            return new PayRunsPage { DataContext = _payRunsPageViewModel };
+            return _payRunsPageViewModel.IsIndia
+                ? new IndiaPayRunsPage { DataContext = _payRunsPageViewModel }
+                : new PayRunsPage { DataContext = _payRunsPageViewModel };
         });
 
         // Contacts Section

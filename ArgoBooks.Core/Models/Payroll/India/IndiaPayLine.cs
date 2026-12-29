@@ -132,4 +132,19 @@ public class IndiaStatutoryLine
     /// <summary>The wages the amount was worked out on, which the PF and ESI returns report.</summary>
     [JsonPropertyName("wages")]
     public decimal Wages { get; set; }
+
+    /// <summary>The part of <see cref="Employee"/> that makes good earlier months, as when Haryana publishes a higher cap after months were paid; kept so no later run takes it again.</summary>
+    [JsonPropertyName("catchUpEmployee")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal CatchUpEmployee { get; set; }
+
+    /// <summary>The part of <see cref="Employer"/> that makes good earlier months.</summary>
+    [JsonPropertyName("catchUpEmployer")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal CatchUpEmployer { get; set; }
+
+    /// <summary>The part of <see cref="Employer"/> the business adds so the welfare fund receives the state's least amount for the establishment, shared over the run's members.</summary>
+    [JsonPropertyName("topUp")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal TopUp { get; set; }
 }

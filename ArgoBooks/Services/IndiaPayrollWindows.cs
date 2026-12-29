@@ -26,7 +26,10 @@ public static class IndiaPayrollWindows
     }
 
     /// <summary>The India pay run window: attendance, pay and review.</summary>
-    public static void OpenRunPayroll()
+    public static void OpenRunPayroll() => App.IndiaPayRunModalViewModel?.Open();
+
+    /// <summary>The bonus and gratuity window: the year's statutory bonus and gratuity owed to each employee.</summary>
+    public static void OpenBonusAndGratuity()
     {
     }
 

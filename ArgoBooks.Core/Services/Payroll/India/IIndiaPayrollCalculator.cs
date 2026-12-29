@@ -18,6 +18,9 @@ public record IndiaPayInput(
 {
     /// <summary>The employer's payroll setup: its programs, salary components and how days without pay are taken off.</summary>
     public IndiaPayrollSetup Setup { get; init; } = new();
+
+    /// <summary>The most people the business employed in each state in any month of the twelve to this one, for the welfare funds' headcount tests.</summary>
+    public IReadOnlyDictionary<string, int> StaffByState { get; init; } = new Dictionary<string, int>();
 }
 
 /// <summary>What one employee's month works out to.</summary>

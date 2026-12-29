@@ -158,6 +158,7 @@ public static class IndiaStateLevies
             CustomBands = setup.ProfessionalTaxCustomBands.ToDictionary(p => p.Key, p => (IReadOnlyList<IndiaPtBand>)p.Value, StringComparer.OrdinalIgnoreCase),
             LocalBodies = setup.ProfessionalTaxLocalBodies,
             WelfareFunds = setup.WelfareFunds,
+            StaffByState = input.StaffByState,
             EstablishmentKind = setup.EstablishmentKind,
             MicroEnterprise = setup.MicroEnterprise,
             BusinessKind = setup.BusinessKind,

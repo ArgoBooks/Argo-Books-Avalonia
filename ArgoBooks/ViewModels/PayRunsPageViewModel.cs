@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Services.Payroll.India;
 using ArgoBooks.Core.Services.Payroll.India.Rates;
@@ -90,6 +92,14 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private bool _hasRemittanceOwing;
 
+    /// <summary>The bodies an India company still owes, such as "PF, ESI, PT".</summary>
+    [ObservableProperty]
+    private string _owedToGovernmentFor = string.Empty;
+
+    /// <summary>Who the next India payment goes to and by when, such as "PF and ESI by 15 Jan".</summary>
+    [ObservableProperty]
+    private string _dueNextFor = string.Empty;
+
     #endregion
 
     [ObservableProperty]
@@ -150,6 +160,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             remittances.Recorded += OnPayRunChanged;
         }
 
+        if (App.IndiaPayRunModalViewModel is { } india)
+        {
+            india.PayRunChanged += OnPayRunChanged;
+        }
+
         App.PlanStatusChanged += OnPlanStatusChanged;
     }
 
@@ -165,6 +180,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         if (App.UsRemittanceModalViewModel is { } remittances)
         {
             remittances.Recorded -= OnPayRunChanged;
+        }
+
+        if (App.IndiaPayRunModalViewModel is { } india)
+        {
+            india.PayRunChanged -= OnPayRunChanged;
         }
 
         App.PlanStatusChanged -= OnPlanStatusChanged;
@@ -345,6 +365,22 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 return;
         }
     }
+
+    /// <summary>The window for an India company's statutory bonus and gratuity, which needs the payroll plan like running a payroll does.</summary>
+    [RelayCommand]
+    private void OpenBonusAndGratuity()
+    {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        IndiaPayrollWindows.OpenBonusAndGratuity();
+    }
+
+    [RelayCommand]
+    private void OpenDueDates() => App.DueDatesModalViewModel?.Open(DueDateKind.Payroll);
 
     /// <summary>
     /// Records paying the remittance owed for every pay run paid by today, as one expense per agency, so the
@@ -787,6 +823,12 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     /// </summary>
     private void PopulateSampleData()
     {
+        if (IsIndia)
+        {
+            PopulateIndiaSampleData();
+            return;
+        }
+
         ApprovedCount = 3;
         YearToDateGross = CurrencyService.Format(54000m);
         YearToDateRemittance = CurrencyService.Format(14850m);
@@ -812,6 +854,49 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
         NotifyPaginationChanged();
     }
+
+    /// <summary>The teaser's figures for a company in India: three monthly runs in round rupees, marked Sample like the rest.</summary>
+    private void PopulateIndiaSampleData()
+    {
+        ApprovedCount = 3;
+        YearToDateGross = IndiaPayText.Rupees(7_50_000m);
+        YearToDateRemittance = IndiaPayText.Rupees(38_000m);
+        OwedToGovernmentFor = "PF, ESI, PT".Translate();
+        RemittanceDue = IndiaPayText.Rupees(29_000m);
+        RemittanceDueLabel = "Due next".Translate();
+        RemittanceDueQuebec = null;
+        var firstOfMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        DueNextFor = "{0} by {1}".TranslateFormat("PF and ESI".Translate(), firstOfMonth.AddDays(14).ToString("d MMM", CultureInfo.InvariantCulture));
+
+        PayRuns.Clear();
+        for (int back = 1; back <= 3; back++)
+        {
+            DateTime month = firstOfMonth.AddMonths(-back);
+            DateTime end = month.AddMonths(1).AddDays(-1);
+            PayRuns.Add(new PayRunDisplayItem
+            {
+                Id = string.Empty,
+                PayDate = IndiaPayText.Date(end),
+                Period = IndiaPeriod(month, end),
+                Employees = "6",
+                Gross = IndiaPayText.Amount(2_50_000m),
+                Net = IndiaPayText.Amount(2_28_000m),
+                Status = "Sample",
+                IsApproved = false,
+            });
+        }
+
+        TotalPages = 1;
+        CurrentPage = 1;
+        PaginationText = PaginationTextHelper.FormatPaginationText(PayRuns.Count, 1, PageSize, 1, "pay run", "pay runs");
+        NotifyPaginationChanged();
+    }
+
+    /// <summary>A period as the India page shows it: "1–31 Dec 2026" inside one month, otherwise both dates.</summary>
+    internal static string IndiaPeriod(DateTime start, DateTime end) =>
+        start.Year == end.Year && start.Month == end.Month
+            ? $"{start.Day}–{end.Day} {end.ToString("MMM yyyy", CultureInfo.InvariantCulture)}"
+            : $"{start.ToString("d MMM yyyy", CultureInfo.InvariantCulture)} – {end.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}";
 
     private static PayRunDisplayItem SampleRun(
         DateTime payDate, DateTime periodStart, DateTime periodEnd, decimal gross, decimal net) => new()
@@ -895,10 +980,23 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             + "has you on a different schedule.";
     }
 
+    /// <summary>The India rate editions the due dates are read from; tests swap in their own.</summary>
+    public IndiaPayrollRateService IndiaRates { get; set; } = IndiaPayrollRateService.Shared;
+
+    /// <summary>The day the India cards are counted on, today unless tests and screens pick another.</summary>
+    public DateTime? IndiaAsOf { get; set; }
+
+    // The India rate service whose first read the page is waiting on, so a second Load doesn't start a second wait.
+    private IndiaPayrollRateService? _awaitedIndiaRates;
+
+    /// <summary>The wait for the first read of the India rates, which ends once the due figures are filled in.</summary>
+    internal Task IndiaRatesLoaded { get; private set; } = Task.CompletedTask;
+
     /// <summary>The cards for a company in India, whose payroll year starts in April and whose dues go to several bodies at once.</summary>
     private void UpdateIndiaStatistics(CompanyData data)
     {
-        DateTime taxYear = IndiaTaxYear.Start(DateTime.Today);
+        DateTime today = (IndiaAsOf ?? DateTime.Today).Date;
+        DateTime taxYear = IndiaTaxYear.Start(today);
 
         // Money totals include voided runs, because their reversals are included too and the pair cancels to zero.
         List<PayRun> thisYear = _all
@@ -907,15 +1005,71 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
         ApprovedCount = thisYear.Count(r => r.Status == PayRunStatus.Approved
                                             && r.VoidsPayRunId is not { Length: > 0 });
-        YearToDateGross = CurrencyService.Format(thisYear.Sum(r => r.TotalGross));
+        YearToDateGross = IndiaPayText.Rupees(thisYear.Sum(r => r.TotalGross));
 
-        decimal owed = PayrollBooks.OwingAsOf(data, DateTime.Today).Sum(o => o.Amount);
-        YearToDateRemittance = CurrencyService.Format(owed);
+        decimal owed = PayrollBooks.OwingAsOf(data, today).Sum(o => o.Amount);
+        YearToDateRemittance = IndiaPayText.Rupees(owed);
         HasRemittanceOwing = owed > 0;
         RemittanceDueLabel = "Due next".Translate();
-        RemittanceDue = string.Empty;
         RemittanceDueQuebec = null;
         RemittanceScheduleHint = string.Empty;
+
+        if (!IndiaRates.IsLoaded && _awaitedIndiaRates != IndiaRates)
+        {
+            _awaitedIndiaRates = IndiaRates;
+            IndiaRatesLoaded = UpdateWhenIndiaRatesLoadAsync(IndiaRates);
+        }
+
+        // A void and its reversal are owed on the same day to the same body, so adding them up cancels both.
+        List<IndiaRunDue> unpaid = data.PayRuns
+            .Where(r => r.Status != PayRunStatus.Draft && r.PayDate.Date <= today && r.Lines.Any(l => l.India != null))
+            .SelectMany(r => IndiaPayrollDues.For(data, r, IndiaRates.IsLoaded ? IndiaRates.GetForDate(r.PayDate) : null)
+                .Where(d => !IndiaPaid(data, r, d.AgencyId, today)))
+            .GroupBy(d => (d.AgencyId, d.Due))
+            .Select(g => g.First() with { Amount = g.Sum(d => d.Amount) })
+            .Where(d => d.Amount > 0m)
+            .ToList();
+
+        OwedToGovernmentFor = IndiaPayRunModalViewModel.OwedTo(unpaid.Select(d => d.Code));
+        if (unpaid.Where(d => d.Due != null).Select(d => d.Due!.Value).DefaultIfEmpty().Min() is var next && next != default)
+        {
+            RemittanceDue = IndiaPayText.Rupees(unpaid.Where(d => d.Due == next).Sum(d => d.Amount));
+            DueNextFor = IndiaPayRunModalViewModel.DueNextNote(unpaid, next);
+        }
+        else
+        {
+            RemittanceDue = IndiaPayText.Rupees(0m);
+            DueNextFor = string.Empty;
+        }
+    }
+
+    private static bool IndiaPaid(CompanyData data, PayRun run, string agencyId, DateTime date) =>
+        run.IndiaRemittanceExpenseIds?.GetValueOrDefault(agencyId) is { Length: > 0 } id
+        && data.Expenses.FirstOrDefault(e => e.Id == id) is { } expense
+        && expense.Date.Date <= date.Date;
+
+    /// <summary>Fills in the India due dates once the first read of the rates finishes.</summary>
+    private async Task UpdateWhenIndiaRatesLoadAsync(IndiaPayrollRateService rates)
+    {
+        try
+        {
+            await rates.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.UI, "Payroll.LoadIndiaRates");
+        }
+
+        if (_awaitedIndiaRates != rates)
+        {
+            return;
+        }
+
+        _awaitedIndiaRates = null;
+        if (rates.IsLoaded && !ShowTeaser && App.CompanyManager?.CompanyData is { } data && PayrollCountry.IsIndia(data))
+        {
+            UpdateIndiaStatistics(data);
+        }
     }
 
     /// <summary>Fills in the US due figures once the first read of the rates finishes.</summary>
@@ -1016,7 +1170,9 @@ public partial class PayRunDisplayItem : ObservableObject
 
     public string VoidTip => LockedTooltip ?? "Void".Translate();
 
-    public static PayRunDisplayItem From(PayRun run, CompanyData? data) => new()
+    public static PayRunDisplayItem From(PayRun run, CompanyData? data) => run.RateEditionId.StartsWith("IN-", StringComparison.Ordinal)
+        ? FromIndia(run, data)
+        : new PayRunDisplayItem
     {
         Id = run.Id,
         PayDate = run.PayDate.ToString("yyyy-MM-dd"),
@@ -1030,6 +1186,25 @@ public partial class PayRunDisplayItem : ObservableObject
             PayRunStatus.Draft => "Draft",
             PayRunStatus.Void => "Void",
             _ => run.VoidsPayRunId is { Length: > 0 } ? "Reversal" : "Approved",
+        },
+        IsApproved = run.Status == PayRunStatus.Approved && run.VoidsPayRunId is not { Length: > 0 },
+        LockedTooltip = FiledPeriodText.Tooltip(data, run.PayDate),
+    };
+
+    /// <summary>An India run in the page's own style: dates as Indian documents print them, the period as a month, and rupee amounts under the rupee column headings.</summary>
+    private static PayRunDisplayItem FromIndia(PayRun run, CompanyData? data) => new()
+    {
+        Id = run.Id,
+        PayDate = IndiaPayText.Date(run.PayDate),
+        Period = PayRunsPageViewModel.IndiaPeriod(run.PeriodStart, run.PeriodEnd),
+        Employees = run.Lines.Count.ToString(CultureInfo.InvariantCulture),
+        Gross = IndiaPayText.Amount(run.TotalGross),
+        Net = IndiaPayText.Amount(run.TotalNetPay + run.TotalMileage),
+        Status = run.Status switch
+        {
+            PayRunStatus.Draft => "Draft",
+            PayRunStatus.Void => "Void",
+            _ => run.VoidsPayRunId is { Length: > 0 } ? "Reversal" : "Paid",
         },
         IsApproved = run.Status == PayRunStatus.Approved && run.VoidsPayRunId is not { Length: > 0 },
         LockedTooltip = FiledPeriodText.Tooltip(data, run.PayDate),
