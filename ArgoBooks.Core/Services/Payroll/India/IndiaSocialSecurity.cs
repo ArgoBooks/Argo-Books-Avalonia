@@ -25,8 +25,9 @@ public static class IndiaSocialSecurity
         if (input.Setup.ProvidentFund && employee.PfMember)
         {
             RequireProvidentFund(input.Rates);
-            IndiaPfMonth pf = IndiaProvidentFund.For(employee, wages.CodeWages.Wages, wages.BasicPay, input.PeriodStart, input.PeriodEnd,
-                input.Rates.ProvidentFund);
+            // The ceiling and pension age go by the days actually worked, so a September joiner after the 17th has only the new ceiling.
+            (DateTime from, DateTime to) = IndiaWages.Employed(input);
+            IndiaPfMonth pf = IndiaProvidentFund.For(employee, wages.CodeWages.Wages, wages.BasicPay, from, to, input.Rates.ProvidentFund);
             lines.Add(Line(IndiaStatutoryCodes.ProvidentFund, PfName, pf.Employee + pf.Voluntary, pf.EmployerPf, pf.PfWages));
             lines.Add(Line(IndiaStatutoryCodes.Pension, PensionName, 0m, pf.Pension, pf.PensionWages));
             lines.Add(Line(IndiaStatutoryCodes.Edli, EdliName, 0m, pf.Edli, pf.EdliWages));

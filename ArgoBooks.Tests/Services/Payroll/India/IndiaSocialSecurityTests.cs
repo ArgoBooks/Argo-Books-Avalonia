@@ -214,6 +214,34 @@ public class IndiaSocialSecurityTests : IDisposable
     }
 
     [Fact]
+    public void ASeptemberJoinerAfterTheSeventeenthHasTheNewPfCeilingOnAllTheirWages()
+    {
+        CompanyData data = IndiaSampleStaff.Company();
+        data.Employees.Add(IndiaSampleStaff.Person("EMP-007", "Kiran Rao", new DateTime(2026, 9, 20), pension: false,
+            IndiaSampleStaff.Salary(new DateTime(2026, 9, 20), ("basic", 30_000m), ("hra", 12_000m), ("special", 18_000m))));
+
+        PayRun september = Service().CreateDraft(data, new DateTime(2026, 9, 30), new DateTime(2026, 9, 1), new DateTime(2026, 9, 30))!;
+        PayRunLine line = september.Lines.Single(l => l.EmployeeId == "EMP-007");
+
+        Assert.Equal(17_600m, line.India!.CodeWages);
+        Assert.Equal(17_600m, line.India.Statutory.Single(s => s.Code == IndiaStatutoryCodes.ProvidentFund).Wages);
+        Assert.Equal(2_112m, Employee(line, IndiaStatutoryCodes.ProvidentFund));
+    }
+
+    [Fact]
+    public void ASeptemberLeaverBeforeTheSeventeenthKeepsTheOldPfCeiling()
+    {
+        CompanyData data = IndiaSampleStaff.Company();
+        data.Employees.Single(e => e.Id == "EMP-002").EndDate = new DateTime(2026, 9, 10);
+
+        PayRun september = Service().CreateDraft(data, new DateTime(2026, 9, 30), new DateTime(2026, 9, 1), new DateTime(2026, 9, 30))!;
+        PayRunLine line = september.Lines.Single(l => l.EmployeeId == "EMP-002");
+
+        Assert.Equal(15_000m, line.India!.Statutory.Single(s => s.Code == IndiaStatutoryCodes.ProvidentFund).Wages);
+        Assert.Equal(1_800m, Employee(line, IndiaStatutoryCodes.ProvidentFund));
+    }
+
+    [Fact]
     public void WagesAboveTheEsiCeilingAtTheStartOfAPeriodAreNotCovered()
     {
         CompanyData data = IndiaSampleStaff.Company();
