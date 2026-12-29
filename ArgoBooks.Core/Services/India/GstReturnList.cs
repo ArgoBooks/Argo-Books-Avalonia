@@ -127,10 +127,11 @@ public static class GstReturnList
 
         // A return filed for a period the schedule no longer gives, such as after a change from monthly to quarterly, still shows.
         var file = rules.For(reg.Country);
-        foreach (GstFiledReturn filed in GstFilings.Of(data, reg).Where(f => f.PeriodStart >= yearStart && f.PeriodEnd <= yearEnd))
+        foreach (GstFiledReturn filed in GstFilings.Of(data, reg).Where(f => f.PeriodEnd <= yearEnd && f.PeriodStart >= yearStart.AddYears(-1)))
         {
             if (listed.Any(r => r.Rule.Id == filed.ReturnId && r.PeriodStart == filed.PeriodStart.Date && r.PeriodEnd == filed.PeriodEnd.Date)
-                || file?.Agency(reg.AgencyId)?.Returns?.FirstOrDefault(r => r.Id == filed.ReturnId) is not { } rule)
+                || file?.Agency(reg.AgencyId)?.Returns?.FirstOrDefault(r => r.Id == filed.ReturnId) is not { } rule
+                || (rule.Due.Frequency != SalesTaxFrequency.Yearly && filed.PeriodStart < yearStart))
             {
                 continue;
             }

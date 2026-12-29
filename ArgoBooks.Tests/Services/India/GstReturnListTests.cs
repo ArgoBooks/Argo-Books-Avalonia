@@ -337,6 +337,26 @@ public class GstReturnListTests
         Assert.Equal(("gstr-4", GstReturnStatus.Open, new DateTime(2027, 6, 30)), (gstr4.Return.Rule.Id, gstr4.Status, gstr4.Return.Due));
     }
 
+    [Fact(DisplayName = "S14: last year's filed GSTR-9 shows in the annual band, while a filed month of last year stays in last year")]
+    public void AFiledAnnualReturnOfTheYearBefore_ShowsInTheAnnualBand()
+    {
+        var data = December();
+        data.GstFiledReturns =
+        [
+            new GstFiledReturn { Id = "GST-001", ReturnId = "gstr-9", Name = "GSTR-9", RegistrationId = "in", PeriodStart = new DateTime(2025, 4, 1),
+                PeriodEnd = new DateTime(2026, 3, 31), DueDate = new DateTime(2026, 12, 31), FiledOn = new DateTime(2026, 12, 22) },
+            new GstFiledReturn { Id = "GST-002", ReturnId = "gstr-1", Name = "GSTR-1", RegistrationId = "in", PeriodStart = new DateTime(2026, 3, 1),
+                PeriodEnd = new DateTime(2026, 3, 31), DueDate = new DateTime(2026, 4, 11), FiledOn = new DateTime(2026, 4, 10) },
+        ];
+
+        var annual = GstReturnList.Groups(List(data), Reg(data))[^1];
+
+        Assert.True(annual.IsAnnual);
+        var gstr9 = Assert.Single(annual.Entries);
+        Assert.Equal(("gstr-9", GstReturnStatus.Filed, new DateTime(2025, 4, 1)), (gstr9.Return.Rule.Id, gstr9.Status, gstr9.Return.PeriodStart));
+        Assert.DoesNotContain(List(data), e => e.Return.Rule.Id == "gstr-1" && e.Return.PeriodStart.Year == 2026 && e.Return.PeriodStart.Month == 3);
+    }
+
     [Fact]
     public void Years_FromTheFirstRecordToToday_NewestFirst()
     {

@@ -210,7 +210,7 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
     /// <summary>Tells every open GST Returns page that a filing changed.</summary>
     public static void RaiseFilingsChanged() => FilingsChanged?.Invoke(null, EventArgs.Empty);
 
-    private static bool CanOpen(string name) => Openers.ContainsKey(name);
+    internal static bool CanOpen(string name) => Openers.ContainsKey(name);
 
     #region Bound state
 
