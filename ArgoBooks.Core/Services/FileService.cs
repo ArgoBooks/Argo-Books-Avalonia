@@ -27,6 +27,7 @@ public class FileService(
     : IFileService
 {
     private const string UsFiledFormsFile = "usFiledForms.json";
+    private const string GstFiledReturnsFile = "gstFiledReturns.json";
     internal const string PhoneSyncFile = "phoneSync.json";
 
     internal static readonly JsonSerializerOptions JsonOptions = new()
@@ -505,6 +506,7 @@ public class FileService(
 
         // Written only once a US form is filed, so a missing file leaves the list null.
         var usFiledFormsTask      = ReadJsonAsync<List<Models.Payroll.Us.UsFiledForm>>(tempDirectory, UsFiledFormsFile, cancellationToken);
+        var gstFiledReturnsTask   = ReadJsonAsync<List<Models.SalesTax.GstFiledReturn>>(tempDirectory, GstFiledReturnsFile, cancellationToken);
 
         // The version is checked before the rest is awaited, because a file from a newer build may hold enum values this one cannot deserialise.
         Task[] otherReads =
@@ -519,7 +521,7 @@ public class FileService(
             forecastRecordsTask, bankImportSessionsTask,
             employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, taxCodesTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
-            pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask
+            pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask, gstFiledReturnsTask
         ];
 
         var settings = await settingsTask;
@@ -585,7 +587,8 @@ public class FileService(
             PairedDevices = pairedDevicesTask.Result ?? [],
             IngestedScanUids = ingestedScanUidsTask.Result ?? [],
             PhoneSync = phoneSyncTask.Result ?? new Models.Tracking.PhoneSyncState(),
-            UsFiledForms = usFiledFormsTask.Result
+            UsFiledForms = usFiledFormsTask.Result,
+            GstFiledReturns = gstFiledReturnsTask.Result
         };
     }
 
@@ -669,6 +672,8 @@ public class FileService(
         Add(PhoneSyncFile, data.PhoneSync);
         if (data.UsFiledForms != null)
             Add(UsFiledFormsFile, data.UsFiledForms);
+        if (data.GstFiledReturns != null)
+            Add(GstFiledReturnsFile, data.GstFiledReturns);
 
         // Write directly to the provided company directory - caller is responsible for providing the correct path
         await Task.Run(() =>
@@ -682,6 +687,8 @@ public class FileService(
             // The directory is reused between saves, so a list undone back to null must not leave the last save's file behind.
             if (data.UsFiledForms == null)
                 File.Delete(Path.Combine(companyDirectory, UsFiledFormsFile));
+            if (data.GstFiledReturns == null)
+                File.Delete(Path.Combine(companyDirectory, GstFiledReturnsFile));
         }, cancellationToken);
 
         // Deliberately does not mark the data saved, because this only stages JSON into the temp directory and nothing is durable until the caller commits.

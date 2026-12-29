@@ -1,0 +1,95 @@
+using System.Text.Json.Serialization;
+
+namespace ArgoBooks.Core.Models.SalesTax;
+
+/// <summary>An Indian GST return, payment or annual return the business filed on the GST portal, with a copy of the figures it filed so later changes to the books show.</summary>
+public class GstFiledReturn
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>The return's id in India's rules file, such as gstr-1 or gstr-3b.</summary>
+    [JsonPropertyName("returnId")]
+    public string ReturnId { get; set; } = string.Empty;
+
+    /// <summary>The return's own name when it was filed, such as GSTR-3B.</summary>
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("registrationId")]
+    public string RegistrationId { get; set; } = string.Empty;
+
+    [JsonPropertyName("periodStart")]
+    public DateTime PeriodStart { get; set; }
+
+    [JsonPropertyName("periodEnd")]
+    public DateTime PeriodEnd { get; set; }
+
+    [JsonPropertyName("dueDate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? DueDate { get; set; }
+
+    [JsonPropertyName("filedOn")]
+    public DateTime FiledOn { get; set; }
+
+    /// <summary>The acknowledgement reference number the portal gave for the return.</summary>
+    [JsonPropertyName("arn")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Arn { get; set; }
+
+    /// <summary>The challan number (CPIN) of the payment made with it.</summary>
+    [JsonPropertyName("challan")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Challan { get; set; }
+
+    /// <summary>True when it was filed as a nil return.</summary>
+    [JsonPropertyName("nil")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Nil { get; set; }
+
+    [JsonPropertyName("bySms")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BySms { get; set; }
+
+    /// <summary>What was paid in cash with it, or the tax on sales it reported for a sales return; null when it has no amount.</summary>
+    [JsonPropertyName("amount")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? Amount { get; set; }
+
+    /// <summary>The figures it was filed with.</summary>
+    [JsonPropertyName("lines")]
+    public List<GstFiledLine> Lines { get; set; } = [];
+
+    /// <summary>The sales tax payment recorded with a GSTR-3B or CMP-08, which keeps the period's records locked and can be matched to a bank line.</summary>
+    [JsonPropertyName("salesTaxFilingId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SalesTaxFilingId { get; set; }
+
+    [JsonPropertyName("createdAt")]
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>One figure of a filed GST return: a total such as the IGST on sales, or one document on it.</summary>
+public class GstFiledLine
+{
+    /// <summary>Names the figure the same way each time the return is worked out, such as sales.igst or doc:REV-012.</summary>
+    [JsonPropertyName("key")]
+    public string Key { get; set; } = string.Empty;
+
+    /// <summary>What the figure is, in English, or a document's number.</summary>
+    [JsonPropertyName("label")]
+    public string Label { get; set; } = string.Empty;
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
+
+    /// <summary>For a document, the value before tax it was reported with.</summary>
+    [JsonPropertyName("taxable")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? Taxable { get; set; }
+
+    /// <summary>True for a document, such as an invoice or credit note, rather than a total.</summary>
+    [JsonPropertyName("document")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Document { get; set; }
+}
