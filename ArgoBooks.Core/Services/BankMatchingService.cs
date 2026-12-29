@@ -48,7 +48,8 @@ public class BankMatchingService
         var records = new RecordsByAmount(UnmatchedRecordRefs(data, options.Scope));
 
         // A UTR names one payment, so lines carrying one are settled before amounts can hand their records to other lines.
-        var byUtr = RecordsByUtr(data);
+        // Only Indian books carry UPI references; elsewhere a 12-digit number on a bank line is usually a policy or account number.
+        var byUtr = India.IndiaCompany.Is(data) ? RecordsByUtr(data) : [];
         foreach (var line in result.Lines)
         {
             if (line.MatchStatus is BankLineMatchStatus.Matched or BankLineMatchStatus.Ignored || byUtr.Count == 0)
