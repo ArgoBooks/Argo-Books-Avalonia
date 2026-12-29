@@ -254,6 +254,7 @@ public partial class App : Application
     public static ContractorSlipsModalViewModel? ContractorSlipsModalViewModel => _appShellViewModel?.ContractorSlipsModalViewModel;
     public static TaxSummaryModalViewModel? TaxSummaryModalViewModel => _appShellViewModel?.TaxSummaryModalViewModel;
     public static DueDatesModalViewModel? DueDatesModalViewModel => _appShellViewModel?.DueDatesModalViewModel;
+    public static DocumentNumbersModalViewModel? DocumentNumbersModalViewModel => _appShellViewModel?.DocumentNumbersModalViewModel;
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
 
     /// <summary>

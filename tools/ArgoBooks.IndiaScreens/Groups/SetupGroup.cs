@@ -125,15 +125,17 @@ internal sealed class SetupGroup : IScreenGroup
 
         screens.Add("S6-document-numbers", "Document numbers, one series for each kind of document", context =>
         {
-            context.AddModals(new DocumentNumbersModal { DataContext = context.Sample });
-            context.Sample.IsDocumentNumbersOpen = true;
+            OpenDocumentNumbers(context);
         });
 
         screens.Add("S6-document-numbers-too-long", "Document numbers, a pattern longer than GST allows", context =>
         {
-            context.Sample.ShowTooLongPattern();
-            context.AddModals(new DocumentNumbersModal { DataContext = context.Sample });
-            context.Sample.IsDocumentNumbersOpen = true;
+            OpenDocumentNumbers(context).Rows[0].Pattern = "INVOICE/{FY}/{0000}";
+        });
+
+        screens.Add("S6-document-numbers-used", "Document numbers, a next number already used this year", context =>
+        {
+            OpenDocumentNumbers(context).Rows[0].NextText = "INV/26-27/0461";
         });
 
         screens.Add("S13-record-payment-upi", "Record Payment, paid by UPI with its reference", async context =>
@@ -163,6 +165,15 @@ internal sealed class SetupGroup : IScreenGroup
             var form = await OpenFormAsync<PaymentModals>(context, "Reference Number".Translate());
             form.Replace(form.Row("Reference Number".Translate()), new UpiReferenceField { DataContext = context.Sample });
         });
+    }
+
+    /// <summary>The real Document numbers window on the shop's numbered documents, as it stands on 15 January 2027.</summary>
+    private static DocumentNumbersEditor OpenDocumentNumbers(ScreenContext context)
+    {
+        var numbers = new DocumentNumbersModalViewModel(() => IndiaSampleViewModel.Today);
+        context.AddModals(new DocumentNumbersModal { DataContext = numbers });
+        numbers.Open(SampleDocumentNumbers.Company());
+        return numbers.Editor!;
     }
 
     /// <summary>The app's own Edit Company window for the shop, with the India section between the opening balance and Sales Tax.</summary>

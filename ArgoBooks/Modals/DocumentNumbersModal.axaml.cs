@@ -1,4 +1,6 @@
+using ArgoBooks.ViewModels;
 using Avalonia.Controls;
+using Avalonia.Input;
 
 namespace ArgoBooks.Modals;
 
@@ -8,5 +10,11 @@ public partial class DocumentNumbersModal : UserControl
     public DocumentNumbersModal()
     {
         InitializeComponent();
+    }
+
+    private void OnNextNumberLostFocus(object? sender, FocusChangedEventArgs e)
+    {
+        if (sender is Control { DataContext: DocumentSeriesRow row })
+            row.ShowNextInFull();
     }
 }

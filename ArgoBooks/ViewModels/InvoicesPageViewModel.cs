@@ -600,6 +600,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         CheckPortalConfiguration();
 
         var companyData = App.CompanyManager?.CompanyData;
+        UsesDocumentSeries = companyData != null && DocumentNumbering.UsesSeries(companyData);
         if (companyData?.Invoices == null)
             return;
 
@@ -1188,6 +1189,13 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
     {
         App.InvoiceTemplateDesignerViewModel?.OpenTemplateList();
     }
+
+    /// <summary>True for a company whose invoices are numbered from series, which an Indian business's are.</summary>
+    [ObservableProperty]
+    private bool _usesDocumentSeries;
+
+    [RelayCommand]
+    private void OpenDocumentNumbers() => App.DocumentNumbersModalViewModel?.Open();
 
     #region Payment Portal
 
