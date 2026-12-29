@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using ArgoBooks.Controls;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.SalesTax;
@@ -95,7 +96,20 @@ internal sealed class AppSession
             registration.Number = IndiaSampleViewModel.Gstin;
             registration.Frequency = SalesTaxFrequency.Monthly;
             registration.YearStartMonth = 4;
+            registration.India = new GstRegistrationDetails
+            {
+                LegalName = IndiaSampleViewModel.Owner,
+                TradeName = IndiaSampleViewModel.CompanyName,
+                RegisteredFrom = new DateTime(2019, 7, 1)
+            };
         }
+        company.India = new CompanyIndia
+        {
+            Pan = IndiaSampleViewModel.Pan,
+            Tan = IndiaSampleViewModel.Tan,
+            TurnoverLastYear = IndiaSampleViewModel.TurnoverLastYear,
+            UpiId = IndiaSampleViewModel.UpiId
+        };
 
         data.Settings.Localization.Currency = "INR";
         data.Settings.Localization.DateFormat = "DD/MM/YYYY";

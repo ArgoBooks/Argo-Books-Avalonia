@@ -7,10 +7,10 @@
              xmlns:icons="using:ArgoBooks"
              mc:Ignorable="d" d:DesignWidth="502" d:DesignHeight="600"
              x:Class="ArgoBooks.Controls.IndiaSupplierFields"
-             x:DataType="vm:IndiaSampleViewModel">
+             x:DataType="vm:IndiaSupplierFieldsViewModel">
 
     <Design.DataContext>
-        <vm:IndiaSampleViewModel />
+        <vm:IndiaSupplierFieldsViewModel />
     </Design.DataContext>
 
     <UserControl.Styles>
@@ -30,6 +30,11 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
         </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
     </UserControl.Styles>
 
     <!-- Takes the place of the contractor section, which Canada, the United States and Australia use -->
@@ -39,22 +44,29 @@
         <Grid ColumnDefinitions="*,16,*">
             <StackPanel Grid.Column="0" Spacing="6">
                 <TextBlock Classes="field-label" Text="{loc:Loc 'GST status'}" />
-                <ComboBox ItemsSource="{Binding SupplierGstStatuses}" SelectedItem="{Binding SupplierGstStatus}"
+                <ComboBox ItemsSource="{Binding Statuses}" SelectedItem="{Binding SelectedStatus}"
                           Classes="form-combobox" HorizontalAlignment="Stretch" />
             </StackPanel>
-            <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowSupplierGstin}">
+            <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowGstin}">
                 <TextBlock Classes="field-label" Text="{loc:Loc GSTIN}" />
-                <TextBox Classes="form-input" Text="{Binding SupplierGstin, Mode=TwoWay}" MaxLength="15" />
+                <TextBox Classes="form-input" Text="{Binding Gstin, Mode=TwoWay}" MaxLength="15" />
+                <StackPanel Orientation="Horizontal" Spacing="6"
+                            IsVisible="{Binding GstinCheck, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="13" Height="13" Foreground="{DynamicResource SuccessBrush}" />
+                    <TextBlock Text="{Binding GstinCheck}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+                <TextBlock Classes="error" Text="{Binding GstinError}"
+                           IsVisible="{Binding GstinError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
         </Grid>
 
         <StackPanel Spacing="8">
-            <CheckBox IsChecked="{Binding SupplierReverseCharge, Mode=TwoWay}">
+            <CheckBox IsChecked="{Binding ReverseCharge, Mode=TwoWay}">
                 <TextBlock Text="{loc:Loc 'You pay the GST on what they supply (reverse charge)'}" TextWrapping="Wrap" />
             </CheckBox>
-            <StackPanel Spacing="6" Margin="28,0,0,0" IsVisible="{Binding SupplierReverseCharge}">
+            <StackPanel Spacing="6" Margin="28,0,0,0" IsVisible="{Binding ReverseCharge}">
                 <TextBlock Classes="field-label" Text="{loc:Loc 'What they supply'}" />
-                <ComboBox ItemsSource="{Binding ReverseChargeKinds}" SelectedItem="{Binding ReverseChargeKind}"
+                <ComboBox ItemsSource="{Binding ReverseChargeKinds}" SelectedItem="{Binding SelectedReverseCharge}"
                           Classes="form-combobox" HorizontalAlignment="Stretch" />
                 <TextBlock Classes="help"
                            Text="{loc:Loc 'For these, the law makes you pay the GST instead of the supplier. Argo Books adds it to your return and gives you the credit back.'}" />
@@ -65,14 +77,16 @@
 
         <StackPanel Spacing="6">
             <TextBlock Classes="field-label" Text="{loc:Loc PAN}" />
-            <TextBox Classes="form-input" Text="{Binding SupplierPan, Mode=TwoWay}" MaxLength="10">
+            <TextBox Classes="form-input" Text="{Binding Pan, Mode=TwoWay}" MaxLength="10">
                 <TextBox.InnerRightContent>
                     <Border Classes="tag-chip" Margin="0,0,8,0"
-                            IsVisible="{Binding SupplierPanHolder, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                        <TextBlock Text="{Binding SupplierPanHolder}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            IsVisible="{Binding PanHolder, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding PanHolder}" Foreground="{DynamicResource TextSecondaryBrush}" />
                     </Border>
                 </TextBox.InnerRightContent>
             </TextBox>
+            <TextBlock Classes="error" Text="{Binding PanError}"
+                       IsVisible="{Binding PanError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
 
         <TextBlock Classes="help" FontSize="13" IsVisible="{Binding !ShowTdsChoice}"
@@ -84,18 +98,18 @@
             <StackPanel Spacing="16" IsVisible="{Binding ShowTdsDetails}">
                 <StackPanel Spacing="6">
                     <TextBlock Classes="field-label" Text="{loc:Loc 'You pay them for'}" />
-                    <ComboBox ItemsSource="{Binding TdsPaymentKinds}" SelectedItem="{Binding TdsPaymentKind}"
+                    <ComboBox ItemsSource="{Binding Payments}" SelectedItem="{Binding SelectedPayment}"
                               Classes="form-combobox" HorizontalAlignment="Stretch" />
                 </StackPanel>
 
                 <StackPanel Spacing="4">
                     <TextBlock Classes="field-label" Text="{loc:Loc Rate}" />
-                    <TextBlock Text="{Binding TdsRateText}" FontSize="14" TextWrapping="Wrap"
+                    <TextBlock Text="{Binding RateText}" FontSize="14" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextPrimaryBrush}" />
                 </StackPanel>
 
                 <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8"
-                        IsVisible="{Binding SupplierPan, Converter={x:Static StringConverters.IsNullOrEmpty}}">
+                        IsVisible="{Binding ShowNoPanWarning}">
                     <Grid ColumnDefinitions="Auto,8,*">
                         <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="14" Height="14"
                                   VerticalAlignment="Top" Margin="0,1,0,0" Foreground="{DynamicResource WarningNoticeTextBrush}" />
@@ -104,8 +118,61 @@
                     </Grid>
                 </Border>
 
-                <CheckBox IsChecked="{Binding HasLowerRateCertificate, Mode=TwoWay}"
-                          Content="{loc:Loc 'They gave you a certificate for a lower rate'}" />
+                <StackPanel Spacing="12">
+                    <CheckBox IsChecked="{Binding HasLowerRate, Mode=TwoWay}"
+                              Content="{loc:Loc 'They gave you a certificate for a lower rate'}" />
+
+                    <StackPanel Spacing="16" Margin="28,0,0,0" IsVisible="{Binding HasLowerRate}">
+                        <Grid ColumnDefinitions="*,16,*">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Classes="field-label" Text="{loc:Loc 'Certificate number'}" />
+                                <TextBox Classes="form-input" Text="{Binding CertificateNumber, Mode=TwoWay}" MaxLength="30" />
+                                <TextBlock Classes="error" Text="{Binding CertificateNumberError}"
+                                           IsVisible="{Binding CertificateNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Classes="field-label" Text="{loc:Loc Rate}" />
+                                <TextBox Classes="form-input" Text="{Binding CertificateRateText, Mode=TwoWay}" MaxLength="6">
+                                    <TextBox.InnerRightContent>
+                                        <TextBlock Text="%" FontSize="14" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </TextBox.InnerRightContent>
+                                </TextBox>
+                                <TextBlock Classes="error" Text="{Binding CertificateRateError}"
+                                           IsVisible="{Binding CertificateRateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,16,*">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Classes="field-label" Text="{loc:Loc 'Valid from'}" />
+                                <DatePicker SelectedDate="{Binding ValidFrom}" Classes="form-datepicker"
+                                            MinWidth="0" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Classes="field-label" Text="{loc:Loc 'Valid to'}" />
+                                <DatePicker SelectedDate="{Binding ValidTo}" Classes="form-datepicker"
+                                            MinWidth="0" HorizontalAlignment="Stretch" />
+                                <TextBlock Classes="error" Text="{Binding ValidToError}"
+                                           IsVisible="{Binding ValidToError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,16,*">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Classes="field-label" Text="{loc:Loc 'Up to amount'}" />
+                                <TextBox Classes="form-input" Text="{Binding UpToText, Mode=TwoWay}" MaxLength="16">
+                                    <TextBox.InnerLeftContent>
+                                        <TextBlock Text="₹" FontSize="14" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </TextBox.InnerLeftContent>
+                                </TextBox>
+                                <TextBlock Classes="error" Text="{Binding UpToError}"
+                                           IsVisible="{Binding UpToError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
             </StackPanel>
         </StackPanel>
     </StackPanel>

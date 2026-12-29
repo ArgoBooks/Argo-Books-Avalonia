@@ -274,10 +274,20 @@ public class CompanyInfo
     [JsonPropertyName("postalCode")]
     public string? PostalCode { get; set; }
 
+    /// <summary>An Indian company's PAN, TAN, turnover last year, UPI ID and the facts Indian tax rules depend on. Null outside India until set.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public India.CompanyIndia? India { get; set; }
+
     /// <summary>The employer's US payroll accounts. Null until they are set up.</summary>
     [JsonPropertyName("usPayroll")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public UsPayrollSetup? UsPayroll { get; set; }
+
+    /// <summary>The employer's Indian payroll setup. Null until it is set up, when a pay run uses the default setup.</summary>
+    [JsonPropertyName("indiaPayroll")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Payroll.India.IndiaPayrollSetup? IndiaPayroll { get; set; }
 
     /// <summary>
     /// How often the business files sales tax. Null until it is chosen on the Sales Tax page, and only then

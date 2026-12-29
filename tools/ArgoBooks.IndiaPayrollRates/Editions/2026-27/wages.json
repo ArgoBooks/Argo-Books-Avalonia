@@ -1,0 +1,23 @@
+{
+  "excludedShareLimit": 0.5,
+  "overtimeMultiplier": 2,
+  "overtimeDaysPerMonth": 26,
+  "overtimeHoursPerDay": 8,
+  "sources": [
+    {
+      "covers": "Left-out items above half of all pay count as wages (Code on Social Security 2020, section 2(88))",
+      "url": "https://egazette.gov.in/WriteReadData/2020/222111.pdf",
+      "checked": true
+    },
+    {
+      "covers": "Overtime at no less than twice the normal rate of wages (Code on Wages 2019, section 14)",
+      "url": "https://egazette.gov.in/WriteReadData/2019/210356.pdf",
+      "checked": true
+    },
+    {
+      "covers": "Normal hourly rate as a month's Code wages divided by 26 days and 8 hours (central Wages Rules 2026, rules 3(2) and 6(4)); the state's own rules not yet read",
+      "url": "https://egazette.gov.in/WriteReadData/2026/272365.pdf",
+      "checked": false
+    }
+  ]
+}

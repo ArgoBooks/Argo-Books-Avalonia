@@ -22,6 +22,8 @@ public static partial class IndiaPayrollRateValidator
             problems.Add("revision must not be negative.");
         }
 
+        CheckIncomeTax(table.IncomeTax, problems);
+
         Match id = EditionIdPattern().Match(table.EditionId);
         if (!id.Success)
         {
@@ -39,6 +41,8 @@ public static partial class IndiaPayrollRateValidator
                 problems.Add($"{table.EditionId} must run from 1 April {start} to 31 March {start + 1}.");
             }
         }
+
+        CheckSocialSecurity(table, problems);
 
         foreach ((string state, List<IndiaProfessionalTaxRates> versions) in table.ProfessionalTax)
         {

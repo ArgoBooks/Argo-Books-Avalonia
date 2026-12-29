@@ -73,6 +73,11 @@ public class Product : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? TaxKind { get; set; }
 
+    /// <summary>The HSN or SAC code, GST unit, GST rate and TCS kind of a product sold by an Indian company.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public India.ProductIndia? India { get; set; }
+
     /// <summary>
     /// Whether to track inventory for this product.
     /// </summary>

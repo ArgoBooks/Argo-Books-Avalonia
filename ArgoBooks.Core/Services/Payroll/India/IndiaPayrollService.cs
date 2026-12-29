@@ -40,21 +40,24 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
 
         foreach (var employee in data.Employees.Where(e => !e.IsArchived && (only == null || only.Contains(e.Id))))
         {
-            run.Lines.Add(new PayRunLine
-            {
-                EmployeeId = employee.Id,
-                EmployeeName = employee.Name,
-                Province = employee.Province,
-                PayPeriodsPerYear = employee.PayFrequency.PeriodsPerYear(),
-                BasePay = employee.GrossPerPeriod(),
-                India = new IndiaPayLine(),
-            });
+            run.Lines.Add(NewLine(employee));
         }
 
         Recalculate(data, run);
         MileagePayback.FillPayRun(data, run);
         return run;
     }
+
+    /// <summary>A line for the employee's full month with nothing entered, as a draft starts; salary TDS also works out the months still to come on one.</summary>
+    public static PayRunLine NewLine(Employee employee) => new()
+    {
+        EmployeeId = employee.Id,
+        EmployeeName = employee.Name,
+        Province = employee.Province,
+        PayPeriodsPerYear = employee.PayFrequency.PeriodsPerYear(),
+        BasePay = employee.GrossPerPeriod(),
+        India = new IndiaPayLine(),
+    };
 
     /// <summary>Works every line out again from its inputs. Only a draft changes.</summary>
     public void Recalculate(CompanyData data, PayRun run)
@@ -92,6 +95,7 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
 
     private void Recalculate(CompanyData data, PayRun run, IndiaPayrollRateTable table)
     {
+        IndiaPayrollSetup setup = data.Settings.Company.IndiaPayroll ?? new IndiaPayrollSetup();
         foreach (var line in run.Lines)
         {
             var employee = data.Employees.FirstOrDefault(e => e.Id == line.EmployeeId);
@@ -103,7 +107,7 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
             try
             {
                 result = _calculator.Calculate(new IndiaPayInput(employee, line, run.PayDate, run.PeriodStart, run.PeriodEnd, table,
-                    EarlierThisTaxYear(data, employee.Id, run)));
+                    EarlierThisTaxYear(data, employee.Id, run)) { Setup = setup });
             }
             catch (IndiaPayrollNotSupportedException ex)
             {
@@ -114,8 +118,29 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
             line.GrossPay = result.GrossPay;
             line.NetPay = result.NetPay;
             india.Statutory = [.. result.Statutory];
+            india.EsiCovered = result.Statutory.Any(s => s.Code == IndiaStatutoryCodes.Esi);
+            if (result.Wages is { } wages)
+            {
+                india.WageMonth = wages.WageMonth;
+                india.DaysInMonth = wages.DaysInMonth;
+                india.DaysPaid = wages.DaysPaid;
+                india.Earnings = [.. wages.Earnings];
+                india.CodeWages = wages.CodeWages.Wages;
+                india.LeftOut = wages.CodeWages.LeftOut;
+                india.AddedBack = wages.CodeWages.AddedBack;
+            }
         }
+
+        _calculator.SettleRun(run, EarlierThisWageMonth(data, run), table);
     }
+
+    /// <summary>Every line of the other recorded runs for the same wage month as this run, the month its period ends in.</summary>
+    public static List<PayRunLine> EarlierThisWageMonth(CompanyData data, PayRun run) =>
+        data.PayRuns
+            .Where(r => r.Id != run.Id && r.Status != PayRunStatus.Draft
+                        && r.PeriodEnd.Year == run.PeriodEnd.Year && r.PeriodEnd.Month == run.PeriodEnd.Month)
+            .SelectMany(r => r.Lines)
+            .ToList();
 
     /// <summary>The employee's lines from the other recorded runs paid in the same tax year on or before this run's pay date.</summary>
     public static List<PayRunLine> EarlierThisTaxYear(CompanyData data, string employeeId, PayRun run)
@@ -159,5 +184,25 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
             Employer = -s.Employer,
             Wages = -s.Wages,
         }).ToList(),
+        DaysWithoutPay = india.DaysWithoutPay,
+        OvertimeHours = india.OvertimeHours,
+        OneOffs = india.OneOffs.Select(o => new IndiaComponentAmount { ComponentId = o.ComponentId, Amount = -o.Amount }).ToList(),
+        WageMonth = india.WageMonth,
+        DaysInMonth = india.DaysInMonth,
+        DaysPaid = india.DaysPaid,
+        Earnings = india.Earnings.Select(e => new IndiaEarning
+        {
+            ComponentId = e.ComponentId,
+            Name = e.Name,
+            CodeWages = e.CodeWages,
+            Taxable = e.Taxable,
+            PaidAs = e.PaidAs,
+            MonthlyRate = e.MonthlyRate,
+            Amount = -e.Amount,
+        }).ToList(),
+        CodeWages = -india.CodeWages,
+        LeftOut = -india.LeftOut,
+        AddedBack = -india.AddedBack,
+        EsiCovered = india.EsiCovered,
     };
 }

@@ -254,6 +254,7 @@ public partial class App : Application
     public static ContractorSlipsModalViewModel? ContractorSlipsModalViewModel => _appShellViewModel?.ContractorSlipsModalViewModel;
     public static TaxSummaryModalViewModel? TaxSummaryModalViewModel => _appShellViewModel?.TaxSummaryModalViewModel;
     public static DueDatesModalViewModel? DueDatesModalViewModel => _appShellViewModel?.DueDatesModalViewModel;
+    public static DocumentNumbersModalViewModel? DocumentNumbersModalViewModel => _appShellViewModel?.DocumentNumbersModalViewModel;
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
 
     /// <summary>
@@ -3322,7 +3323,10 @@ public partial class App : Application
             CompanyManager.CompanyData.Settings.Company.SalesTaxRegistrations,
             CompanyManager.CompanyData.SalesTaxFilings.SelectMany(f => f.RegistrationIds),
             FinancialYear.Stored(CompanyManager.CompanyData.Settings.Company),
-            CompanyManager.CompanyData.Settings.Company.CorporationFromBefore);
+            CompanyManager.CompanyData.Settings.Company.CorporationFromBefore,
+            CompanyManager.CompanyData.Settings.Company.India,
+            Core.Services.India.IndiaCompany.BooksTurnover(CompanyManager.CompanyData,
+                Core.Services.India.DocumentNumbering.FinancialYearOf(DateTime.Today) - 1));
     }
 
     /// <summary>

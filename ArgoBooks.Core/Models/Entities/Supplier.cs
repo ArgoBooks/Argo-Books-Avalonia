@@ -68,6 +68,11 @@ public class Supplier : BaseEntity, IAvatarOwner
     [JsonPropertyName("taxNumber")]
     public string TaxNumber { get; set; } = string.Empty;
 
+    /// <summary>An Indian company's supplier's GST status, GSTIN, reverse-charge supply, PAN and TDS.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public India.SupplierIndia? India { get; set; }
+
     /// <summary>
     /// Relative path (within the company temp directory) to the supplier's avatar image,
     /// or null if no avatar is set. May be a user-uploaded file or a favicon auto-fetched

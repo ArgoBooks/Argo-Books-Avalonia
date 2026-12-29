@@ -1,0 +1,149 @@
+namespace ArgoBooks.Core.Models.Payroll.India;
+
+/// <summary>The employer's Indian payroll setup, kept on the company information.</summary>
+public class IndiaPayrollSetup
+{
+    /// <summary>Whether the business is registered with the EPFO; each employee's own PF membership is on their record.</summary>
+    [JsonPropertyName("providentFund")]
+    public bool ProvidentFund { get; set; } = true;
+
+    /// <summary>Whether the business is registered with ESIC; who is covered is worked out from each employee's wages.</summary>
+    [JsonPropertyName("esi")]
+    public bool Esi { get; set; } = true;
+
+    [JsonPropertyName("unpaidDayBasis")]
+    public IndiaUnpaidDayBasis UnpaidDayBasis { get; set; } = IndiaUnpaidDayBasis.DaysInMonth;
+
+    /// <summary>The parts pay is made of, which say how the Labour Codes and income tax treat each one.</summary>
+    [JsonPropertyName("components")]
+    public List<IndiaSalaryComponent> Components { get; set; } = IndiaSalaryComponent.Defaults();
+
+    /// <summary>The component with the id, or null when the setup no longer has it.</summary>
+    public IndiaSalaryComponent? Component(string id) =>
+        Components.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.OrdinalIgnoreCase));
+}
+
+/// <summary>What one day without pay takes off a monthly amount.</summary>
+public enum IndiaUnpaidDayBasis
+{
+    /// <summary>1 ÷ the days in the month, so 1/31 in December.</summary>
+    DaysInMonth,
+
+    Thirty,
+
+    /// <summary>1 ÷ 26 working days.</summary>
+    TwentySix,
+}
+
+/// <summary>One part of pay, such as Basic or House rent allowance, and how the law treats it.</summary>
+public class IndiaSalaryComponent
+{
+    /// <summary>Basic pay, which every salary has and which "Basic only" PF is worked out on.</summary>
+    public const string BasicId = "basic";
+
+    public const string OvertimeId = "overtime";
+
+    /// <summary>The component a pay run's bonus is paid under.</summary>
+    public const string BonusId = "bonus";
+
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("paidAs")]
+    public IndiaComponentPaidAs PaidAs { get; set; }
+
+    [JsonPropertyName("codeWages")]
+    public IndiaCodeWagesTreatment CodeWages { get; set; }
+
+    [JsonPropertyName("taxable")]
+    public IndiaTaxTreatment Taxable { get; set; }
+
+    /// <summary>The components a new Indian payroll starts with, as the salary components window lists them.</summary>
+    public static List<IndiaSalaryComponent> Defaults() =>
+    [
+        new() { Id = BasicId, Name = "Basic", CodeWages = IndiaCodeWagesTreatment.Basic },
+        new() { Id = "da", Name = "Dearness allowance", CodeWages = IndiaCodeWagesTreatment.DearnessAllowance },
+        new() { Id = "hra", Name = "House rent allowance", CodeWages = IndiaCodeWagesTreatment.HouseRentAllowance, Taxable = IndiaTaxTreatment.HraOldRegime },
+        new() { Id = "conveyance", Name = "Conveyance allowance", CodeWages = IndiaCodeWagesTreatment.Conveyance },
+        new() { Id = "special", Name = "Special allowance", CodeWages = IndiaCodeWagesTreatment.Wages },
+        new() { Id = OvertimeId, Name = "Overtime", PaidAs = IndiaComponentPaidAs.OvertimeHours, CodeWages = IndiaCodeWagesTreatment.Overtime },
+        new() { Id = BonusId, Name = "Bonus", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.Bonus },
+        new() { Id = "commission", Name = "Commission", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.Commission },
+    ];
+}
+
+public enum IndiaComponentPaidAs
+{
+    /// <summary>A monthly amount on the employee's salary, cut down for days not paid.</summary>
+    Monthly,
+
+    /// <summary>Overtime hours entered on the pay run, at the overtime rate.</summary>
+    OvertimeHours,
+
+    /// <summary>An amount entered on one pay run.</summary>
+    OneOff,
+}
+
+/// <summary>
+/// Whether a component counts as wages under the Labour Codes, which PF, ESI, gratuity and bonus are worked out on.
+/// Basic, dearness allowance and retaining allowance always count; the excluded kinds are the law's list.
+/// </summary>
+public enum IndiaCodeWagesTreatment
+{
+    /// <summary>Counts as wages, like a special allowance.</summary>
+    Wages,
+
+    Basic,
+
+    DearnessAllowance,
+
+    RetainingAllowance,
+
+    HouseRentAllowance,
+
+    Conveyance,
+
+    Overtime,
+
+    Bonus,
+
+    Commission,
+
+    EmployerPfOrPension,
+
+    /// <summary>Gratuity on leaving, which is left out of wages and out of the half-of-pay test as well.</summary>
+    Gratuity,
+
+    /// <summary>Another item the law leaves out, such as an amenity or a sum for special expenses.</summary>
+    OtherExcluded,
+}
+
+/// <summary>How income tax treats a component.</summary>
+public enum IndiaTaxTreatment
+{
+    Taxable,
+
+    /// <summary>House rent allowance, partly exempt under the old regime depending on rent paid.</summary>
+    HraOldRegime,
+
+    Exempt,
+}
+
+public static class IndiaCodeWagesTreatmentExtensions
+{
+    /// <summary>True for the kinds that always count as wages.</summary>
+    public static bool IsIncluded(this IndiaCodeWagesTreatment treatment) => treatment is
+        IndiaCodeWagesTreatment.Wages or IndiaCodeWagesTreatment.Basic
+        or IndiaCodeWagesTreatment.DearnessAllowance or IndiaCodeWagesTreatment.RetainingAllowance;
+
+    /// <summary>True for basic pay, dearness allowance and retaining allowance, which a "Basic only" PF basis is worked out on.</summary>
+    public static bool IsBasicPay(this IndiaCodeWagesTreatment treatment) => treatment is
+        IndiaCodeWagesTreatment.Basic or IndiaCodeWagesTreatment.DearnessAllowance or IndiaCodeWagesTreatment.RetainingAllowance;
+
+    /// <summary>True for the left-out items whose total above half of pay is added back to wages; gratuity is outside that test.</summary>
+    public static bool CountsTowardsHalf(this IndiaCodeWagesTreatment treatment) =>
+        !treatment.IsIncluded() && treatment != IndiaCodeWagesTreatment.Gratuity;
+}

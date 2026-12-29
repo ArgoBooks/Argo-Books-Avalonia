@@ -14,6 +14,10 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.India;
+using ArgoBooks.Core.Services.India;
+using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Validation;
 
 namespace ArgoBooks.ViewModels;
 
@@ -194,6 +198,20 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     public YearStart? FinancialYearStartToSave =>
         SelectedFinancialYearOption is { } option && option.Value != FinancialYear.DefaultFor(Country, BusinessType) ? option.Value : null;
 
+    /// <summary>Whether the company's country is India, which shows the India section and the GST registration window.</summary>
+    public bool IsIndia => CraFormat.IsIndia(Country);
+
+    /// <summary>India's financial year always runs from April, so the choice is greyed.</summary>
+    public bool IsFinancialYearFixed => IsIndia;
+
+    /// <summary>Edit Company's India section.</summary>
+    public IndiaCompanyFieldsViewModel India { get; } = new();
+
+    /// <summary>The GST registration window, opened in place of the general one for an Indian company's GST registration.</summary>
+    public GstRegistrationModalViewModel GstRegistrationModal { get; } = new();
+
+    private CompanyIndia? _originalIndia;
+
     public static string FinancialYearLabel(YearStart start) =>
         start.Day == 1 ? TaxRegistrationText.Month(start.Month) : "6 April".Translate();
 
@@ -201,9 +219,11 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     {
         if (FinancialYearOptions.Count == 0)
             return;
-        var wanted = stored ?? (_financialYearChosen && SelectedFinancialYearOption is { } kept
-            ? kept.Value
-            : FinancialYear.DefaultFor(Country, BusinessType));
+        var wanted = IsFinancialYearFixed
+            ? FinancialYear.DefaultFor(Country, BusinessType)
+            : stored ?? (_financialYearChosen && SelectedFinancialYearOption is { } kept
+                ? kept.Value
+                : FinancialYear.DefaultFor(Country, BusinessType));
         _showingFinancialYear = true;
         SelectedFinancialYearOption = FinancialYearOptions.FirstOrDefault(o => o.Value == wanted);
         _showingFinancialYear = false;
@@ -282,7 +302,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         !StrEq(SelectedCurrency, _originalCurrency) ||
         !StrEq(OpeningBalanceText, _originalOpeningBalanceText) ||
         _registrationsEdited ||
-        SuggestedRegistrations.Any(r => r.IsIncluded);
+        SuggestedRegistrations.Any(r => r.IsIncluded) ||
+        (IsIndia && India.HasChanges);
 
     // Treats null and empty as equal: clearing a field that was originally empty (null) leaves a "" behind, which must NOT count as a change.
     private static bool StrEq(string? a, string? b) =>
@@ -313,6 +334,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         _rules = rules ?? SalesTaxRulesService.Shared;
         RegistrationModal = new TaxRegistrationModalViewModel(_rules);
         RegistrationModal.Saved += OnRegistrationSaved;
+        GstRegistrationModal.Saved += OnRegistrationSaved;
+        India.PropertyChanged += (_, _) => OnPropertyChanged(nameof(HasChanges));
     }
 
     #region Sales Tax Registrations
@@ -343,6 +366,12 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     {
         RegistrationError = null;
         _editingRow = null;
+        // One company file holds one GSTIN, so a second registration in India is one abroad and uses the general window.
+        if (IsIndia && Registrations.All(r => r.Registration.AgencyId != IndiaCompany.GstAgencyId))
+        {
+            GstRegistrationModal.OpenAdd(India.Pan, CompanyName, India.TurnoverLastYear);
+            return;
+        }
         RegistrationModal.OpenAdd(Country, ProvinceState, Registrations.Select(r => r.Registration.AgencyId));
     }
 
@@ -352,6 +381,11 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         if (row == null) return;
         RegistrationError = null;
         _editingRow = row;
+        if (row.Registration.AgencyId == IndiaCompany.GstAgencyId)
+        {
+            GstRegistrationModal.OpenEdit(row.Registration, India.Pan, CompanyName, India.TurnoverLastYear);
+            return;
+        }
         RegistrationModal.OpenEdit(row.Registration, Country, ProvinceState, _filedRegistrationIds.Contains(row.Registration.Id),
             Registrations.Where(r => r != row).Select(r => r.Registration.AgencyId));
     }
@@ -374,6 +408,8 @@ public partial class EditCompanyModalViewModel : ViewModelBase
 
     private void OnRegistrationSaved(object? sender, TaxRegistration registration)
     {
+        if (registration.AgencyId == IndiaCompany.GstAgencyId)
+            India.FillPanFrom(IndianIds.CheckGstin(registration.Number).Pan);
         var row = new TaxRegistrationRow(registration, _rules);
         var index = _editingRow == null ? -1 : Registrations.IndexOf(_editingRow);
         if (index >= 0)
@@ -463,7 +499,9 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         IEnumerable<TaxRegistration>? registrations = null,
         IEnumerable<string>? filedRegistrationIds = null,
         YearStart? financialYearStart = null,
-        bool corporationFromBefore = false)
+        bool corporationFromBefore = false,
+        CompanyIndia? india = null,
+        decimal? booksTurnoverLastYear = null)
     {
         _opening = true;
         _corporationFromBefore = corporationFromBefore;
@@ -477,6 +515,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(OpeningBalanceActionText));
         OnPropertyChanged(nameof(OpeningBalanceHint));
         OnPropertyChanged(nameof(OpeningBalanceLabel));
+        ShowDocumentNumbers();
         _originalCompanyName = companyName;
         _originalBusinessType = businessType;
         _originalIndustry = industry;
@@ -561,6 +600,9 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         _originalFinancialYearStart = financialYearStart;
         _financialYearChosen = financialYearStart != null;
         ShowFinancialYear(financialYearStart);
+
+        _originalIndia = india;
+        India.Load(india, booksTurnoverLastYear);
 
         RegistrationError = null;
         _registrationsEdited = false;
@@ -759,6 +801,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     private async Task SaveAsync(bool skipCurrencyValidation)
     {
         if (!CanSave) return;
+        if (IsIndia && !India.Validate()) return;
 
         // Warn (but allow) when the chosen currency doesn't match the country.
         if (!skipCurrencyValidation &&
@@ -878,7 +921,9 @@ public partial class EditCompanyModalViewModel : ViewModelBase
             Address = Address,
             ProvinceState = ProvinceState,
             OpeningBalance = openingBalance,
-            SalesTaxRegistrations = RegistrationsToSave()
+            SalesTaxRegistrations = RegistrationsToSave(),
+            // A company that moves away from India keeps its Indian details in case it moves back.
+            India = IsIndia ? India.ToSave() : _originalIndia
         });
 
         IsOpen = false;
@@ -1028,7 +1073,9 @@ public partial class EditCompanyModalViewModel : ViewModelBase
 
     partial void OnIsOpenChanged(bool value)
     {
-        if (!value) RegistrationModal.IsOpen = false;
+        if (value) return;
+        RegistrationModal.IsOpen = false;
+        GstRegistrationModal.IsOpen = false;
     }
 
     partial void OnBusinessTypeChanged(string? value)
@@ -1046,6 +1093,9 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     partial void OnSelectedPhoneCountryChanged(CountryDialCode? value) => OnPropertyChanged(nameof(HasChanges));
     partial void OnCountryChanged(string? value)
     {
+        ShowDocumentNumbers();
+        OnPropertyChanged(nameof(IsIndia));
+        OnPropertyChanged(nameof(IsFinancialYearFixed));
         OnPropertyChanged(nameof(IsProvinceRequired));
         OnPropertyChanged(nameof(CanSave));
         OnPropertyChanged(nameof(HasChanges));
@@ -1067,7 +1117,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     {
         Id = r.Id, Country = r.Country, AgencyId = r.AgencyId, Frequency = r.Frequency, YearStartMonth = r.YearStartMonth,
         FilingMethodId = r.FilingMethodId, CashBasis = r.CashBasis, SchemeOption = r.SchemeOption, SurchargeOption = r.SurchargeOption, SchemeStart = r.SchemeStart,
-        Number = r.Number, IsHome = r.IsHome, IsOss = r.IsOss, DueExtended = r.DueExtended, Options = r.Options?.ToList(),
+        Number = r.Number, IsHome = r.IsHome, IsOss = r.IsOss, DueExtended = r.DueExtended, Options = r.Options?.ToList(), India = r.India?.Copy(),
         Advances = r.Advances?.Select(a => new SalesTaxAdvance { Year = a.Year, Amount = a.Amount }).ToList()
     };
     partial void OnEmailChanged(string value) => OnPropertyChanged(nameof(HasChanges));
@@ -1120,4 +1170,7 @@ public class CompanyEditedEventArgs : EventArgs
     public string? ProvinceState { get; set; }
     public OpeningBalance? OpeningBalance { get; set; }
     public List<TaxRegistration> SalesTaxRegistrations { get; set; } = [];
+
+    /// <summary>The company's India details as they are to be saved.</summary>
+    public CompanyIndia? India { get; set; }
 }
