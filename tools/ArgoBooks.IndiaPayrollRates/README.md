@@ -4,7 +4,7 @@ Builds the Indian payroll rate edition for one tax year (1 April to 31 March) fr
 
 - `edition.json` holds `editionId` (`IN-2026-27`), `revision`, `effectiveFrom` and `effectiveTo`.
 - `income-tax.json`, `provident-fund.json` and `esi.json` hold the central figures.
-- `states/{ST}.json` holds one state's Professional Tax and Labour Welfare Fund figures, named by the state's two-letter code such as `MH`. A file is a list of dated versions, or a single object when nothing changes during the year.
+- `professional-tax/{ST}.json` and `labour-welfare-fund/{ST}.json` hold one state's Professional Tax and one state's Labour Welfare Fund, named by the state's two-letter code such as `MH`. A file is a list of dated versions, or a single object when nothing changes. A state with no file has no such levy; a file with `"levied": false` records that it is known to have none. Every version names its sources and says whether its figures were read on an official page (`checked`); unchecked figures make the app ask the owner to confirm them before paying.
 - Files are read strictly: an unknown field stops the tool.
 
 Run from anywhere inside the repository:

@@ -37,8 +37,8 @@ public static class IndiaEditionAssembler
         }
     }
 
-    // A state file is a list of dated versions, or a single object when the state's figures don't change during the year.
-    private static List<T> ReadState<T>(string file) where T : IndiaStateRates
+    /// <summary>Reads one state's file for a levy: a list of dated versions, or a single object when the state's figures don't change during the year.</summary>
+    public static List<T> ReadState<T>(string file) where T : IndiaStateRates
     {
         string text = File.ReadAllText(file);
         List<T> versions = text.TrimStart().StartsWith('[')

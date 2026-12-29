@@ -109,7 +109,7 @@ public static class IndiaStateLevies
     {
         context ??= new IndiaStateLevyContext();
         IndiaEmployee india = input.Employee.India ?? new IndiaEmployee();
-        if (india.StateLevies.ProfessionalTaxExempt || ExemptByAge(pt, india, input, grossPay)
+        if (Exempt(pt, india, input, grossPay) || ExemptByAge(pt, india, input, grossPay)
             || (pt.IncomeTaxPayersOnly is { } test && !test.Liable(ProjectedYearly(input, grossPay, l => l.GrossPay), india.TaxRegime, AgeAtTaxYearEnd(india, input))))
         {
             return 0m;
@@ -372,6 +372,29 @@ public static class IndiaStateLevies
 
     // April is 0 and March is 11.
     private static int MonthIndex(int month) => (month + 8) % 12;
+
+    // A ticked reason exempts only if the version in force accepts it, and some only while the employee owes no income tax.
+    private static bool Exempt(IndiaProfessionalTaxRates pt, IndiaEmployee india, IndiaPayInput input, decimal grossPay)
+    {
+        IndiaStateLevyChoices choices = india.StateLevies;
+        if (!choices.ProfessionalTaxExempt)
+        {
+            return false;
+        }
+
+        if (choices.ProfessionalTaxExemptReason is not { } reason)
+        {
+            return true;
+        }
+
+        if (pt.ExemptionReasons.Count > 0 && !pt.ExemptionReasons.Contains(reason))
+        {
+            return false;
+        }
+
+        return !pt.ReasonsNeedNoIncomeTax.Contains(reason) || pt.NoIncomeTaxTest is not { } test
+               || !test.Liable(ProjectedYearly(input, grossPay, l => l.GrossPay), india.TaxRegime, AgeAtTaxYearEnd(india, input));
+    }
 
     private static bool ExemptByAge(IndiaProfessionalTaxRates pt, IndiaEmployee india, IndiaPayInput input, decimal grossPay)
     {

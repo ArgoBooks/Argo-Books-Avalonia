@@ -244,18 +244,13 @@ public static partial class IndiaPayrollRateValidator
             problems.Add($"{where} catchUpMonth must be a month from 1 to 12, and applies only to the flat shape.");
         }
 
-        if (pt.IncomeTaxPayersOnly is { } test)
+        if (pt.ReasonsNeedNoIncomeTax.Count > 0 && pt.NoIncomeTaxTest == null)
         {
-            if (test.NewRegimeNilSlab <= 0 || test.NewRegimeStandardDeduction < 0 || test.OldRegimeStandardDeduction < 0
-                || test.OldRegimeNilSlabs.Count == 0 || test.OldRegimeNilSlabs[0].FromAge != 0 || test.OldRegimeNilSlabs.Any(s => s.NilSlab <= 0)
-                || test.OldRegimeNilSlabs.Zip(test.OldRegimeNilSlabs.Skip(1)).Any(p => p.Second.FromAge <= p.First.FromAge))
-            {
-                problems.Add($"{where} incomeTaxPayersOnly needs nil slabs above zero, standard deductions not negative, and old-regime slabs by rising age from 0.");
-            }
-
-            CheckSources($"{where} incomeTaxPayersOnly", test.Sources, problems);
+            problems.Add($"{where} reasonsNeedNoIncomeTax needs a noIncomeTaxTest saying where income tax starts.");
         }
 
+        CheckIncomeTest($"{where} incomeTaxPayersOnly", pt.IncomeTaxPayersOnly, problems);
+        CheckIncomeTest($"{where} noIncomeTaxTest", pt.NoIncomeTaxTest, problems);
         if (pt.LumpSum is { } lump)
         {
             bool perBand = AllBands(pt).Any(b => b.LumpSum != null);
@@ -290,6 +285,23 @@ public static partial class IndiaPayrollRateValidator
             CheckSources($"{where} businessOwnTax", business.Sources, problems);
             CheckDue($"{where} businessOwnTax due", business.Due, problems);
         }
+    }
+
+    private static void CheckIncomeTest(string where, IndiaPtIncomeTest? test, List<string> problems)
+    {
+        if (test == null)
+        {
+            return;
+        }
+
+        if (test.NewRegimeNilSlab <= 0 || test.NewRegimeStandardDeduction < 0 || test.OldRegimeStandardDeduction < 0
+            || test.OldRegimeNilSlabs.Count == 0 || test.OldRegimeNilSlabs[0].FromAge != 0 || test.OldRegimeNilSlabs.Any(s => s.NilSlab <= 0)
+            || test.OldRegimeNilSlabs.Zip(test.OldRegimeNilSlabs.Skip(1)).Any(p => p.Second.FromAge <= p.First.FromAge))
+        {
+            problems.Add($"{where} needs nil slabs above zero, standard deductions not negative, and old-regime slabs by rising age from 0.");
+        }
+
+        CheckSources(where, test.Sources, problems);
     }
 
     // Bands may be left out at the state's level where its local bodies set them.

@@ -67,9 +67,17 @@ public class IndiaProfessionalTaxRates : IndiaStateRates
     [JsonPropertyName("incomeTaxPayersOnly")]
     public IndiaPtIncomeTest? IncomeTaxPayersOnly { get; set; }
 
-    /// <summary>The reasons the employee window offers under Exempt for this state; empty offers every reason.</summary>
+    /// <summary>The reasons the employee window offers under Exempt for this state, and the only ones that exempt; empty offers and honours every reason.</summary>
     [JsonPropertyName("exemptionReasons")]
     public List<IndiaPtExemptReason> ExemptionReasons { get; set; } = [];
+
+    /// <summary>Reasons that exempt only while the employee owes no income tax, as West Bengal's disability exemption, judged by <see cref="NoIncomeTaxTest"/>.</summary>
+    [JsonPropertyName("reasonsNeedNoIncomeTax")]
+    public List<IndiaPtExemptReason> ReasonsNeedNoIncomeTax { get; set; } = [];
+
+    /// <summary>Where income tax starts for <see cref="ReasonsNeedNoIncomeTax"/>: taxable salary over the nil slab owes tax, so a state that counts the rebate writes the rebate's limit as the slab.</summary>
+    [JsonPropertyName("noIncomeTaxTest")]
+    public IndiaPtIncomeTest? NoIncomeTaxTest { get; set; }
 
     /// <summary>The local bodies or work locations with their own bands, way of charging or collector; an employee is charged at theirs, or the default one.</summary>
     [JsonPropertyName("localBodies")]
