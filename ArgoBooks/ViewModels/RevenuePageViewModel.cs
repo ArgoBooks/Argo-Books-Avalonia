@@ -583,6 +583,9 @@ public RevenuePageViewModel()
                 DiscountUSD = revenue.DiscountUSD > 0 ? revenue.DiscountUSD : revenue.Discount,
                 UnitPriceUSD = revenue.EffectiveUnitPriceUSD,
                 StatusDisplay = statusDisplay,
+                HasReturn = returned.ContainsKey(revenue.Id),
+                HasLeft = companyData == null || (!returned.ContainsKey(revenue.Id) && !lostDamagedIds.Contains(revenue.Id))
+                          || TransactionReturns.HasLeft(companyData, revenue),
                 Paid = RevenueAggregator.IsCollected(revenue),
                 Notes = revenue.Notes,
                 CustomerId = revenue.CustomerId,
@@ -1342,11 +1345,16 @@ public partial class RevenueDisplayItem : ObservableObject, ISelectableRow
     public bool IsLostDamaged => StatusDisplay == "Lost / Damaged";
     public bool IsRefunded => StatusDisplay == "Refunded" || StatusDisplay == "Partially Refunded";
 
+    /// <summary>Whether the sale has a return, which its status doesn't show once some of it is lost.</summary>
+    public bool HasReturn { get; init; }
+
+    /// <summary>Whether some of it is neither returned nor lost yet, so more of it can be returned or marked lost.</summary>
+    public bool HasLeft { get; init; } = true;
+
     // Hide Lost/Returned controls for refunded rows, refund is its own
     // terminal state and shouldn't be intermixed with returns/loss tracking.
-    public bool HasReturn => IsReturned || IsPartialReturn;
-    public bool CanMarkAsReturned => !IsReturned && !IsLostDamaged && !IsRefunded;
-    public bool CanMarkAsLostDamaged => !HasReturn && !IsLostDamaged && !IsRefunded;
+    public bool CanMarkAsReturned => HasLeft && !IsRefunded;
+    public bool CanMarkAsLostDamaged => HasLeft && !IsRefunded;
 
     /// <summary>A sale with a return keeps its lines as they were, since the return points at them.</summary>
     public bool CanEdit => !IsFromPortal && !HasReturn;

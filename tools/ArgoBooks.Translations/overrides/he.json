@@ -3973,5 +3973,9 @@
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "ארגוני צדקה מגישים דוח משלהם, כגון CT1 אם הם חברה, אלא אם הם פטורים. Argo Books אינו מכין אותם, אבל רואה החשבון שלך יכול להשתמש בדוח רווח והפסד.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} לחודש, בחיוב במטבע שלך לפי השער של Stripe, בתוספת מס מכירה אם חל",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} לשנה, בחיוב במטבע שלך לפי השער של Stripe, בתוספת מס מכירה אם חל",
-  "GST included": "כולל GST"
+  "GST included": "כולל GST",
+  "Only {0} left to return.": "נותרו רק {0} להחזרה.",
+  "Only {0} left to mark as lost or damaged.": "נותרו רק {0} לסימון כאבודים או פגומים.",
+  "{0} of {1} returned or lost already": "{0} מתוך {1} כבר הוחזרו או אבדו",
+  "{0} bought": "{0} נקנו"
 }

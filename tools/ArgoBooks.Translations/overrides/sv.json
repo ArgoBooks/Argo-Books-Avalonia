@@ -4553,5 +4553,9 @@
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Välgörenhetsorganisationer lämnar en egen deklaration, till exempel en CT1 om de är ett bolag, såvida de inte är undantagna. Argo Books tar inte fram dem, men din revisor kan använda resultaträkningen.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} i månaden, debiteras i din valuta till Stripes kurs, plus eventuell moms",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} om året, debiteras i din valuta till Stripes kurs, plus eventuell moms",
-  "GST included": "Inkl. GST"
+  "GST included": "Inkl. GST",
+  "Only {0} left to return.": "Bara {0} kvar att returnera.",
+  "Only {0} left to mark as lost or damaged.": "Bara {0} kvar att markera som förlorade eller skadade.",
+  "{0} of {1} returned or lost already": "{0} av {1} redan returnerade eller förlorade",
+  "{0} bought": "{0} köpta"
 }

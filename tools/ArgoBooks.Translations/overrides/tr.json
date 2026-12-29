@@ -4557,5 +4557,9 @@
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Hayır kurumları, muaf olmadıkları sürece kendi beyannamelerini verir; örneğin şirket iseler CT1 verirler. Argo Books bunları hazırlamaz, ancak muhasebeciniz Gelir Tablosu'nu kullanabilir.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "Aylık {0}, Stripe kuruyla kendi para biriminizde tahsil edilir, varsa satış vergisi eklenir",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "Yıllık {0}, Stripe kuruyla kendi para biriminizde tahsil edilir, varsa satış vergisi eklenir",
-  "GST included": "GST dahil"
+  "GST included": "GST dahil",
+  "Only {0} left to return.": "İade edilecek yalnızca {0} kaldı.",
+  "Only {0} left to mark as lost or damaged.": "Kayıp veya hasarlı olarak işaretlenecek yalnızca {0} kaldı.",
+  "{0} of {1} returned or lost already": "{1} içinden {0} zaten iade edildi veya kayboldu",
+  "{0} bought": "{0} satın alındı"
 }

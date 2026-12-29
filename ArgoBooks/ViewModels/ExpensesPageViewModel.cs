@@ -575,6 +575,9 @@ public ExpensesPageViewModel()
                 HasReceipt = hasReceipt,
                 ReceiptFilePath = receiptFilePath,
                 StatusDisplay = statusDisplay,
+                HasReturn = returned.ContainsKey(purchase.Id),
+                HasLeft = companyData == null || (!returned.ContainsKey(purchase.Id) && !lostDamagedIds.Contains(purchase.Id))
+                          || TransactionReturns.HasLeft(companyData, purchase),
                 Notes = purchase.Notes,
                 SupplierId = purchase.SupplierId,
                 CategoryId = categoryId,
@@ -982,9 +985,14 @@ public partial class ExpenseDisplayItem : ObservableObject, ISelectableRow
             0 => "Due today".Translate(),
             var d => "Due in {0} days ({1})".TranslateFormat(d, DateFormatService.Format(due))
         };
-    public bool HasReturn => IsReturned || IsPartialReturn;
-    public bool CanMarkAsReturned => !IsReturned && !IsLostDamaged;
-    public bool CanMarkAsLostDamaged => !HasReturn && !IsLostDamaged;
+    /// <summary>Whether the purchase has a return, which its status doesn't show once some of it is lost.</summary>
+    public bool HasReturn { get; init; }
+
+    /// <summary>Whether some of it is neither returned nor lost yet, so more of it can be returned or marked lost.</summary>
+    public bool HasLeft { get; init; } = true;
+
+    public bool CanMarkAsReturned => HasLeft;
+    public bool CanMarkAsLostDamaged => HasLeft;
 
     /// <summary>A purchase with a return keeps its lines as they were, since the return points at them.</summary>
     public bool CanEdit => !HasReturn;

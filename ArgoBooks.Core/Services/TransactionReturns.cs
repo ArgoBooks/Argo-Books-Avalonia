@@ -14,10 +14,14 @@ namespace ArgoBooks.Core.Services;
 /// </summary>
 public static class TransactionReturns
 {
-    /// <summary>A line of the transaction, with how much of it has come back already.</summary>
-    public sealed record Line(int Index, LineItem Item, decimal Sold, decimal AlreadyReturned)
+    /// <summary>A line of the transaction, with how much of it has come back already and how much was lost or damaged.</summary>
+    public sealed record Line(int Index, LineItem Item, decimal Sold, decimal AlreadyReturned, decimal AlreadyLost = 0m)
     {
+        /// <summary>What has not come back.</summary>
         public decimal Remaining => Math.Max(0m, Sold - AlreadyReturned);
+
+        /// <summary>What can still be returned or marked lost: neither returned nor lost or damaged yet.</summary>
+        public decimal Left => Math.Max(0m, Remaining - AlreadyLost);
     }
 
     /// <summary>What a return refunds, each part in the transaction's own currency.</summary>
@@ -80,6 +84,22 @@ public static class TransactionReturns
     public static List<Line> LinesOf(CompanyData data, Transaction transaction)
     {
         var items = ItemsOf(transaction);
+        // A loss that names no line was marked before a loss could be part of a line, so it took everything.
+        var lost = new decimal[items.Count];
+        var losses = data.LostDamaged.Any(ld => ld.InventoryItemId == transaction.Id)
+            ? data.LostDamagedFor(transaction.Id, transaction is Expense)
+            : [];
+        foreach (var loss in losses)
+        {
+            if (loss.LineIndex is not { } lineIndex)
+            {
+                for (var i = 0; i < items.Count; i++)
+                    lost[i] = items[i].Quantity;
+            }
+            else if (lineIndex >= 0 && lineIndex < items.Count)
+                lost[lineIndex] += loss.Quantity;
+        }
+
         var returned = new decimal[items.Count];
         foreach (var record in data.Returns.Where(r => r.OriginalTransactionId == transaction.Id && r.Status != ReturnStatus.Rejected))
         {
@@ -97,7 +117,11 @@ public static class TransactionReturns
             }
         }
 
-        return items.Select((item, i) => new Line(i, item, item.Quantity, Math.Min(returned[i], item.Quantity))).ToList();
+        return items.Select((item, i) =>
+        {
+            var alreadyReturned = Math.Min(returned[i], item.Quantity);
+            return new Line(i, item, item.Quantity, alreadyReturned, Math.Min(lost[i], item.Quantity - alreadyReturned));
+        }).ToList();
     }
 
     /// <summary>Whether the return says which lines came back, as every return <see cref="Record"/> makes does.</summary>
@@ -124,6 +148,10 @@ public static class TransactionReturns
             .Where(t => withReturns.Contains(t.Id))
             .ToDictionary(t => t.Id, t => LinesOf(data, t).All(l => l.Remaining == 0));
     }
+
+    /// <summary>Whether any of the transaction is neither returned nor lost yet, so more of it can be returned or marked lost.</summary>
+    public static bool HasLeft(CompanyData data, Transaction transaction) =>
+        LinesOf(data, transaction).Any(l => l.Left > 0);
 
     /// <summary>The most recent return of the transaction, which the row's undo takes back.</summary>
     public static Return? LatestFor(CompanyData data, string transactionId) =>
@@ -172,7 +200,7 @@ public static class TransactionReturns
         var lines = LinesOf(data, transaction);
         var chosen = request.Quantities
             .Where(kv => kv.Value > 0 && kv.Key >= 0 && kv.Key < lines.Count)
-            .Select(kv => (Line: lines[kv.Key], Quantity: Math.Min(kv.Value, lines[kv.Key].Remaining)))
+            .Select(kv => (Line: lines[kv.Key], Quantity: Math.Min(kv.Value, lines[kv.Key].Left)))
             .Where(c => c.Quantity > 0)
             .OrderBy(c => c.Line.Index)
             .ToList();

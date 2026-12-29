@@ -3980,5 +3980,9 @@
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Les entitats benèfiques presenten la seva pròpia declaració, com ara un CT1 si són una societat, tret que estiguin exemptes. Argo Books no les prepara, però el teu comptable pot fer servir el compte de resultats.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} al mes, cobrats en la teva moneda al tipus de canvi de Stripe, més els impostos sobre vendes aplicables",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} l'any, cobrats en la teva moneda al tipus de canvi de Stripe, més els impostos sobre vendes aplicables",
-  "GST included": "GST inclòs"
+  "GST included": "GST inclòs",
+  "Only {0} left to return.": "Només en queden {0} per retornar.",
+  "Only {0} left to mark as lost or damaged.": "Només en queden {0} per marcar com a perduts o malmesos.",
+  "{0} of {1} returned or lost already": "{0} de {1} ja retornats o perduts",
+  "{0} bought": "{0} comprats"
 }

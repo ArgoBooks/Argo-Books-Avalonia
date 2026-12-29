@@ -3977,5 +3977,9 @@
   "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.": "Badan amal memfailkan penyatanya sendiri, seperti CT1 jika ia syarikat, kecuali jika dikecualikan. Argo Books tidak menyediakannya, tetapi akauntan anda boleh menggunakan Penyata Pendapatan.",
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} sebulan, dicaj dalam mata wang anda pada kadar Stripe, serta sebarang cukai jualan",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} setahun, dicaj dalam mata wang anda pada kadar Stripe, serta sebarang cukai jualan",
-  "GST included": "Termasuk GST"
+  "GST included": "Termasuk GST",
+  "Only {0} left to return.": "Hanya tinggal {0} untuk dipulangkan.",
+  "Only {0} left to mark as lost or damaged.": "Hanya tinggal {0} untuk ditanda sebagai hilang atau rosak.",
+  "{0} of {1} returned or lost already": "{0} daripada {1} sudah dipulangkan atau hilang",
+  "{0} bought": "{0} dibeli"
 }
