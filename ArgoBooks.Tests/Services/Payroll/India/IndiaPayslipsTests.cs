@@ -57,4 +57,20 @@ public class IndiaPayslipsTests
         Assert.False(slip.NewTaxRegime);
         Assert.Contains(new IndiaPayslipLine("Income tax (TDS)", 8_125m, 16_250m), slip.Deductions);
     }
+
+    [Fact]
+    public void ThePayslipPrintsTheYearsTaxAsItStoodOnThePayDate()
+    {
+        (CompanyData data, PayRun december) = WithNovemberAndDecember();
+        PayRunLine priya = december.Lines.Single(l => l.EmployeeId == "EMP-002");
+        priya.India!.IncomeTax = new IndiaTaxWorking { Regime = IndiaTaxRegime.New, TaxForYear = 97_500m, TakenBefore = 65_000m, ThisMonth = 8_125m };
+        data.Employees.Single(e => e.Id == "EMP-002").India!.TaxRegime = IndiaTaxRegime.Old;
+
+        IndiaPayslip slip = IndiaPayslips.For(data, december, priya);
+
+        Assert.True(slip.NewTaxRegime);
+        Assert.Equal(97_500m, slip.TaxForYear);
+        Assert.Equal(73_125m, slip.TaxTakenSoFar);
+        Assert.Null(IndiaPayslips.For(data, december, december.Lines.Single(l => l.EmployeeId == "EMP-003")).TaxForYear);
+    }
 }

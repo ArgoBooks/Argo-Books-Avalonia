@@ -53,7 +53,9 @@ public static class IndiaPayslips
             Deductions = deductions,
             EmployerCosts = employerCosts,
             TaxYear = IndiaTaxYear.Label(run.PayDate),
-            NewTaxRegime = employee?.India?.TaxRegime != IndiaTaxRegime.Old,
+            NewTaxRegime = (line.India?.IncomeTax?.Regime ?? employee?.India?.TaxRegime) != IndiaTaxRegime.Old,
+            TaxForYear = line.India?.IncomeTax is { TaxForYear: > 0m } tax ? tax.TaxForYear : null,
+            TaxTakenSoFar = line.India?.IncomeTax?.TakenSoFar ?? 0m,
             RateEdition = run.RateEditionId,
         };
     }

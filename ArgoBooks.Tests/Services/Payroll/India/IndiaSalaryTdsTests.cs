@@ -39,6 +39,18 @@ public class IndiaSalaryTdsTests
     }
 
     [Fact]
+    public void TheEngineAddsTheTdsLineToTheMonth()
+    {
+        Employee priya = IndiaTaxTestData.Priya();
+        IndiaPayInput input = IndiaTaxTestData.Input(priya, December, PaidEachMonthBefore(priya, December, 1_25_000m, 8_125m));
+
+        IndiaPayResult result = new IndiaPayrollEngine().Calculate(input);
+
+        Assert.Equal(8_125m, Assert.Single(result.Statutory, s => s.Code == IndiaStatutoryCodes.Tds).Employee);
+        Assert.Equal(97_500m, input.Line.India!.IncomeTax!.TaxForYear);
+    }
+
+    [Fact]
     public void PriyasDecemberWorkingIsKeptOnTheLineForHerPayslip()
     {
         Employee priya = IndiaTaxTestData.Priya();
