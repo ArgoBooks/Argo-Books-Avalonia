@@ -62,7 +62,7 @@ public class DocumentNumbersEditorTests
 
         Assert.Equal("INVOICE/26-27/0462 would be 18 characters. GST allows 16.", editor.Rows[0].Error);
         Assert.False(editor.CanSave);
-        Assert.False(editor.Save());
+        Assert.Null(editor.Save());
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public class DocumentNumbersEditorTests
         editor.Rows[0].Pattern = "DH/{FY}/{0000}";
         editor.Rows[0].Next = 500;
 
-        Assert.True(editor.Save());
+        Assert.NotNull(editor.Save());
 
         var numbering = new DocumentNumbering(data);
         Assert.Equal("DH/{FY}/{0000}", numbering.PatternOf(IndiaDocumentKind.TaxInvoice));
@@ -123,7 +123,153 @@ public class DocumentNumbersEditorTests
     {
         var data = Sample();
 
-        Assert.False(new DocumentNumbersEditor(data, Today).Save());
+        Assert.Null(new DocumentNumbersEditor(data, Today).Save());
         Assert.Null(data.Settings.DocumentSeries);
+    }
+
+    [Fact]
+    public void TheIntro_FollowsTheAprilChoice()
+    {
+        var editor = new DocumentNumbersEditor(Sample(), Today);
+        Assert.Equal("Each kind of document has its own series. Numbers start again at 1 every April.", editor.Intro);
+
+        editor.RestartEachApril = false;
+
+        Assert.Equal("Each kind of document has its own series. Numbers carry on from one year to the next.", editor.Intro);
+    }
+
+    [Fact]
+    public void TheNextNumberBox_ShowsTheNumberInFull()
+    {
+        var editor = new DocumentNumbersEditor(Sample(), Today);
+
+        Assert.Equal("INV/26-27/0462", editor.Rows[0].NextText);
+    }
+
+    [Fact]
+    public void TypingTheWholeNextNumber_MovesTheSeriesOn()
+    {
+        var editor = new DocumentNumbersEditor(Sample(), Today);
+
+        editor.Rows[0].NextText = "INV/26-27/0500";
+
+        Assert.Equal(500, editor.Rows[0].Next);
+        Assert.Equal("INV/26-27/0500", editor.Rows[0].NextNumber);
+        Assert.True(editor.CanSave);
+    }
+
+    [Fact]
+    public void TypingOnlyTheRunningNumber_ShowsTheWholeNumberOnceTheBoxIsLeft()
+    {
+        var editor = new DocumentNumbersEditor(Sample(), Today);
+        var row = editor.Rows[0];
+
+        row.NextText = "500";
+        Assert.Equal("500", row.NextText);
+
+        row.ShowNextInFull();
+
+        Assert.Equal(500, row.Next);
+        Assert.Equal("INV/26-27/0500", row.NextText);
+    }
+
+    [Fact]
+    public void TypingSomethingThatIsNotANumber_AsksForOne()
+    {
+        var editor = new DocumentNumbersEditor(Sample(), Today);
+        var row = editor.Rows[0];
+
+        row.NextText = "INV-500";
+        row.ShowNextInFull();
+
+        Assert.Equal("INV-500", row.NextText);
+        Assert.Equal("Type the next number like INV/26-27/0462, or only its running number.", row.Error);
+        Assert.True(row.NextHasError);
+        Assert.False(row.PatternHasError);
+        Assert.False(editor.CanSave);
+    }
+
+    [Fact]
+    public void ANextNumberAlreadyUsed_MarksTheNextNumberBox()
+    {
+        var editor = new DocumentNumbersEditor(Sample(), Today);
+
+        editor.Rows[0].NextText = "461";
+
+        Assert.Equal("INV/26-27/0461 is already used.", editor.Rows[0].Error);
+        Assert.True(editor.Rows[0].NextHasError);
+        Assert.False(editor.Rows[0].PatternHasError);
+    }
+
+    [Fact]
+    public void APatternProblem_MarksThePatternBox()
+    {
+        var editor = new DocumentNumbersEditor(Sample(), Today);
+
+        editor.Rows[0].Pattern = "INVOICE/{FY}/{0000}";
+
+        Assert.True(editor.Rows[0].PatternHasError);
+        Assert.False(editor.Rows[0].NextHasError);
+    }
+
+    [Fact]
+    public void ChangingThePattern_ShowsTheNextNumberInIt()
+    {
+        var editor = new DocumentNumbersEditor(Sample(), Today);
+        editor.Rows[0].NextText = "nonsense";
+
+        editor.Rows[0].Pattern = "TI/{FY}/{0000}";
+
+        Assert.Equal("TI/26-27/0462", editor.Rows[0].NextText);
+        Assert.Null(editor.Rows[0].Error);
+    }
+
+    [Fact]
+    public void UndoingASave_PutsThePatternAndTheNextNumberBack()
+    {
+        var data = Sample();
+        var editor = new DocumentNumbersEditor(data, Today);
+        editor.Rows[0].Pattern = "DH/{FY}/{0000}";
+        editor.Rows[0].Next = 500;
+        editor.RestartEachApril = false;
+        editor.Rows[3].Pattern = "DN-{0000}";
+        var change = editor.Save()!;
+
+        change.Undo();
+
+        var numbering = new DocumentNumbering(data);
+        Assert.Equal("INV/{FY}/{0000}", numbering.PatternOf(IndiaDocumentKind.TaxInvoice));
+        Assert.Equal("INV/26-27/0462", numbering.Peek(IndiaDocumentKind.TaxInvoice, Today));
+        Assert.Equal("DN/{FY}/{0000}", numbering.PatternOf(IndiaDocumentKind.DebitNote));
+        Assert.True(numbering.RestartEachApril);
+    }
+
+    [Fact]
+    public void RedoingASave_MakesTheChangeAgain()
+    {
+        var data = Sample();
+        var editor = new DocumentNumbersEditor(data, Today);
+        editor.Rows[0].Pattern = "DH/{FY}/{0000}";
+        editor.Rows[0].Next = 500;
+        var change = editor.Save()!;
+        change.Undo();
+
+        change.Redo();
+
+        Assert.Equal("DH/26-27/0500", new DocumentNumbering(data).Peek(IndiaDocumentKind.TaxInvoice, Today));
+    }
+
+    [Fact]
+    public void UndoingASave_KeepsTheSeriesPlace_WhenItHasNumberedADocumentSince()
+    {
+        var data = Sample();
+        var editor = new DocumentNumbersEditor(data, Today);
+        editor.Rows[0].Next = 500;
+        var change = editor.Save()!;
+        new DocumentNumbering(data).Claim(IndiaDocumentKind.TaxInvoice, Today);
+
+        change.Undo();
+
+        Assert.Equal("INV/26-27/0501", new DocumentNumbering(data).Peek(IndiaDocumentKind.TaxInvoice, Today));
     }
 }

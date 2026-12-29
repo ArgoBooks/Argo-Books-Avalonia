@@ -122,7 +122,7 @@
                                                Foreground="{DynamicResource WarningBrush}" />
                                 </Border>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="12">
+                            <StackPanel Orientation="Horizontal" Spacing="{Binding $parent[table:ArgoTable].HeaderSpacing}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <PathIcon Data="{x:Static icons:Icons.Clock}"
                                               Width="14" Height="14"
@@ -334,20 +334,35 @@
                     </Border>
                 </table:ArgoTable.HeaderInfoContent>
 
-                <!-- Extra Buttons Content (Template Designer) -->
+                <!-- Extra Buttons Content (Template Designer, and document numbers for a company numbering from series) -->
                 <table:ArgoTable.ExtraButtonsContent>
-                    <Button Classes="secondary-button"
-                            Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
-                            Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
-                            Command="{Binding OpenTemplateDesignerCommand}"
-                            ToolTip.Tip="{loc:Loc 'Invoice Templates'}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <PathIcon Data="{x:Static icons:Icons.DocumentList}"
-                                      Width="16" Height="16" />
-                            <TextBlock Text="{loc:Loc Templates}"
-                                       IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
-                        </StackPanel>
-                    </Button>
+                    <StackPanel Orientation="Horizontal" Spacing="{Binding $parent[table:ArgoTable].HeaderSpacing}">
+                        <Button Classes="secondary-button"
+                                Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                                Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                                Command="{Binding OpenDocumentNumbersCommand}"
+                                IsVisible="{Binding UsesDocumentSeries}"
+                                ToolTip.Tip="{loc:Loc 'Document numbers'}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Data="{x:Static icons:Icons.Settings}"
+                                          Width="16" Height="16" />
+                                <TextBlock Text="{loc:Loc 'Document numbers'}"
+                                           IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary-button"
+                                Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                                Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                                Command="{Binding OpenTemplateDesignerCommand}"
+                                ToolTip.Tip="{loc:Loc 'Invoice Templates'}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Data="{x:Static icons:Icons.DocumentList}"
+                                          Width="16" Height="16" />
+                                <TextBlock Text="{loc:Loc Templates}"
+                                           IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </table:ArgoTable.ExtraButtonsContent>
 
                 <!-- Table Header Content - Using ArgoTableHeader for reduced boilerplate -->

@@ -606,4 +606,15 @@ public class EditCompanyModalViewModelTests
     }
 
     #endregion
+
+    [Fact]
+    public void DocumentNumbers_ShowForAnIndianCompany()
+    {
+        _viewModel.Open("Test Company", country: "Canada");
+        Assert.False(_viewModel.ShowsDocumentNumbers);
+
+        _viewModel.Country = "India";
+
+        Assert.True(_viewModel.ShowsDocumentNumbers);
+    }
 }

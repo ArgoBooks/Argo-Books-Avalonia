@@ -349,6 +349,9 @@
         <!-- The invoice modal opens this one, so it is declared after it and draws on top. -->
         <modals:EditCompanyModal DataContext="{Binding EditCompanyModalViewModel}" />
 
+        <!-- Edit Company opens this one, so it is declared after it and draws on top. -->
+        <modals:DocumentNumbersModal DataContext="{Binding DocumentNumbersModalViewModel}" />
+
         <!-- Unsaved Changes Dialog -->
         <modals:UnsavedChangesDialog DataContext="{Binding UnsavedChangesDialogViewModel}" />
 

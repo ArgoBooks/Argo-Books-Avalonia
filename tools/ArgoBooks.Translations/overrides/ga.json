@@ -4089,5 +4089,16 @@
   "CMP-08: quarterly GST payment": "CMP-08: quarterly GST payment",
   "PMT-06: monthly GST payment": "PMT-06: monthly GST payment",
   "{0} returns and payments are due within {1} days or overdue.": "{0} returns and payments are due within {1} days or overdue.",
-  "Overdue since {0}": "Overdue since {0}"
+  "Overdue since {0}": "Overdue since {0}",
+  "Document numbers": "Document numbers",
+  "Document": "Document",
+  "Next number": "Next number",
+  "Start again at 1 each April": "Start again at 1 each April",
+  "GST allows up to 16 characters: letters, digits, / and -.": "GST allows up to 16 characters: letters, digits, / and -.",
+  "Each kind of document has its own series. Numbers start again at 1 every April.": "Each kind of document has its own series. Numbers start again at 1 every April.",
+  "Each kind of document has its own series. Numbers carry on from one year to the next.": "Each kind of document has its own series. Numbers carry on from one year to the next.",
+  "Type the next number like {0}, or only its running number.": "Type the next number like {0}, or only its running number.",
+  "Type the number the next one should have, or only its running number.": "Type the number the next one should have, or only its running number.",
+  "Change document numbers": "Change document numbers",
+  "Next invoice: {0}": "Next invoice: {0}"
 }

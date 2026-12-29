@@ -477,6 +477,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(OpeningBalanceActionText));
         OnPropertyChanged(nameof(OpeningBalanceHint));
         OnPropertyChanged(nameof(OpeningBalanceLabel));
+        ShowDocumentNumbers();
         _originalCompanyName = companyName;
         _originalBusinessType = businessType;
         _originalIndustry = industry;
@@ -1046,6 +1047,7 @@ public partial class EditCompanyModalViewModel : ViewModelBase
     partial void OnSelectedPhoneCountryChanged(CountryDialCode? value) => OnPropertyChanged(nameof(HasChanges));
     partial void OnCountryChanged(string? value)
     {
+        ShowDocumentNumbers();
         OnPropertyChanged(nameof(IsProvinceRequired));
         OnPropertyChanged(nameof(CanSave));
         OnPropertyChanged(nameof(HasChanges));
