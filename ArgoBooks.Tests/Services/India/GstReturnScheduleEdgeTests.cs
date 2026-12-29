@@ -99,4 +99,21 @@ public class GstReturnScheduleEdgeTests
         Assert.Equal(18_000m, Sum("sales."));
         Assert.Equal(figures.Amount, Sum("sales.") + Sum("reverse.") - Sum("paid.credit"));
     }
+
+    [Fact]
+    public void ReturnsStartFromTheRegistrationDate_NotTheFirstRecord()
+    {
+        var data = Shop();
+        Reg(data).India = new GstRegistrationDetails { RegisteredFrom = new DateTime(2026, 11, 16) };
+        Sale(data, new DateTime(2026, 6, 3), 10_000m);
+        Sale(data, new DateTime(2026, 11, 20), 10_000m);
+
+        var list = List(data, Today);
+
+        Assert.DoesNotContain(list, e => e.Return.PeriodStart < new DateTime(2026, 11, 1));
+        Assert.Contains(list, e => e.Return.Rule.Id == "gstr-3b" && e.Return.PeriodStart == new DateTime(2026, 11, 1));
+        Assert.DoesNotContain(DueDates(data, Today), r => r.Status == DueDateStatus.Overdue && r.Date < new DateTime(2026, 12, 1));
+        Assert.DoesNotContain(GstReturnList.StillToFile(data, Reg(data), Today, Rules, new GstReturnBooks()),
+            e => e.Return.PeriodStart < new DateTime(2026, 11, 1));
+    }
 }

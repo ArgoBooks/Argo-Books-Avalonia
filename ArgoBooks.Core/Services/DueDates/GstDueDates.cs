@@ -18,12 +18,12 @@ public sealed class GstDueDates(SalesTaxRulesService? rules = null, GstReturnBoo
         var data = query.Data;
         var service = rules ?? SalesTaxRulesService.Shared;
         DateTime today = query.Today.Date;
-        // The same span the Sales Tax page lists: from the first sale or purchase, no more than two years back.
-        DateTime from = GstReturnList.FirstRecord(data) ?? today;
-        if (from < today.AddYears(-2)) from = today.AddYears(-2);
 
         foreach (var reg in GstReturnList.RegistrationsOf(data))
         {
+            // The same span the GST Returns page lists: from the first sale or purchase, or the registration's start, no more than two years back.
+            DateTime from = GstReturnList.StartOf(data, reg, today);
+            if (from < today.AddYears(-2)) from = today.AddYears(-2);
             var turnovers = new GstTurnovers(data, reg, service, today);
             foreach (ScheduledReturn ret in SalesTaxReturnSchedule.EndingBetween(data, reg, from, query.Until, service, turnovers.ForFloor))
             {

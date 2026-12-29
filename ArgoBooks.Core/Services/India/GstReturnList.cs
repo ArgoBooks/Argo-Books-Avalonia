@@ -116,7 +116,7 @@ public static class GstReturnList
         books ??= GstReturnBooks.Shared;
         today = today.Date;
         DateTime yearEnd = yearStart.AddYears(1).AddDays(-1);
-        DateTime from = FirstRecord(data) ?? today;
+        DateTime from = StartOf(data, reg, today);
         var turnover = new GstTurnovers(data, reg, rules, today);
 
         var listed = SalesTaxReturnSchedule.EndingBetween(data, reg, yearStart.AddYears(-1), yearEnd, rules, turnover.ForFloor)
@@ -263,6 +263,13 @@ public static class GstReturnList
     {
         var dates = data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date)).ToList();
         return dates.Count > 0 ? dates.Min().Date : null;
+    }
+
+    /// <summary>The first day the registration owes returns for: its first sale or purchase, or the day it was registered when that is later.</summary>
+    internal static DateTime StartOf(CompanyData data, TaxRegistration reg, DateTime today)
+    {
+        DateTime first = FirstRecord(data) ?? today.Date;
+        return reg.India?.RegisteredFrom?.Date is { } registered && registered > first ? registered : first;
     }
 }
 
