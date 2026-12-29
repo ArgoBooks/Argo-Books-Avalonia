@@ -15,6 +15,8 @@ public static partial class IndiaPayrollRateValidator
         Rate("providentFund.adminRate", pf.AdminRate, problems);
         if (pf.PensionRate > pf.EmployerRate)
             problems.Add("providentFund.pensionRate must not be more than employerRate, since the pension share comes out of it.");
+        if (pf.PensionEndAge is < 50 or > 70)
+            problems.Add("providentFund.pensionEndAge must be an age from 50 to 70, such as 58.");
         if (pf.AdminMinimum < 0m)
             problems.Add("providentFund.adminMinimum must not be negative.");
 

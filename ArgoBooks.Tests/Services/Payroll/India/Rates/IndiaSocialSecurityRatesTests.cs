@@ -78,6 +78,7 @@ public class IndiaSocialSecurityRatesTests : IDisposable
         Assert.Equal(25_000m, table.ProvidentFund.CeilingOn(new DateTime(2026, 9, 17)));
         Assert.Equal(0.0833m, table.ProvidentFund.PensionRate);
         Assert.Equal(500m, table.ProvidentFund.AdminMinimum);
+        Assert.Equal(58, table.ProvidentFund.PensionEndAge);
         Assert.Equal(21_000m, table.Esi.WageCeiling);
         Assert.Equal(176m, table.Esi.NoEmployeeShareDailyWage);
         Assert.Equal(new[] { 4, 10 }, table.Esi.PeriodStartMonths);

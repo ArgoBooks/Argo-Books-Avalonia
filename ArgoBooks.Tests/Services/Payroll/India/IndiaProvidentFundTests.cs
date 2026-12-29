@@ -107,6 +107,22 @@ public class IndiaProvidentFundTests
         Assert.Equal(1_250m, pf.Pension);
     }
 
+    [Fact]
+    public void PensionStopsOnTheMembersFiftyEighthBirthday()
+    {
+        IndiaPfMonth turning = IndiaProvidentFund.For(new IndiaEmployee { PfMember = true, InPensionScheme = true, DateOfBirth = new DateTime(1968, 10, 15) },
+            20_000m, 0m, OctoberStart, OctoberEnd, Rates);
+        IndiaPfMonth after = IndiaProvidentFund.For(new IndiaEmployee { PfMember = true, InPensionScheme = true, DateOfBirth = new DateTime(1968, 5, 1) },
+            20_000m, 0m, OctoberStart, OctoberEnd, Rates);
+
+        Assert.Equal(9_032m, turning.PensionWages);
+        Assert.Equal(752m, turning.Pension);
+        Assert.Equal(1_648m, turning.EmployerPf);
+        Assert.Equal(0m, after.Pension);
+        Assert.Equal(2_400m, after.EmployerPf);
+        Assert.Equal(20_000m, after.EdliWages);
+    }
+
     [Theory]
     [InlineData(25_000, "2026-12-01", true)]
     [InlineData(25_001, "2026-12-01", false)]

@@ -25,6 +25,11 @@ public class IndiaEmployee
     [JsonPropertyName("uan")]
     public string Uan { get; set; } = string.Empty;
 
+    /// <summary>Pension contributions stop when the employee turns 58, so the engine needs it; null when not entered.</summary>
+    [JsonPropertyName("dateOfBirth")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? DateOfBirth { get; set; }
+
     /// <summary>In the Employees' Pension Scheme. Someone whose wages were over the ceiling when they joined is not.</summary>
     [JsonPropertyName("inPensionScheme")]
     public bool InPensionScheme { get; set; }

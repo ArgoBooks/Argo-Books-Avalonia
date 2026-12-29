@@ -22,7 +22,7 @@ public static class IndiaProvidentFund
         decimal basis = member.PfWageBasis == IndiaPfWageBasis.BasicUpToCeiling ? basicPay : codeWages;
         decimal capped = UpToCeiling(basis, periodStart, periodEnd, rates);
         decimal pfWages = member.PfWageBasis == IndiaPfWageBasis.AllCodeWages ? codeWages : capped;
-        decimal pensionWages = member.InPensionScheme ? capped : 0m;
+        decimal pensionWages = member.InPensionScheme ? capped * PensionShare(member, periodStart, periodEnd, rates) : 0m;
 
         decimal employee = IndiaWages.Rupees(rates.EmployeeRate * pfWages);
         decimal employer = IndiaWages.Rupees(rates.EmployerRate * pfWages);
@@ -35,6 +35,21 @@ public static class IndiaProvidentFund
             pension,
             IndiaWages.Rupees(rates.EdliRate * capped),
             IndiaWages.Rupees(rates.AdminRate * pfWages));
+    }
+
+    /// <summary>The share of the period before the member reaches the pension scheme's end age: all of it, none, or the days before the birthday.</summary>
+    public static decimal PensionShare(IndiaEmployee member, DateTime periodStart, DateTime periodEnd, IndiaProvidentFundRates rates)
+    {
+        if (member.DateOfBirth is not { } born || rates.PensionEndAge <= 0)
+            return 1m;
+
+        DateTime ends = born.Date.AddYears(rates.PensionEndAge);
+        DateTime start = periodStart.Date, end = periodEnd.Date;
+        if (ends <= start)
+            return 0m;
+        if (ends > end)
+            return 1m;
+        return (decimal)(ends - start).Days / ((end - start).Days + 1);
     }
 
     /// <summary>

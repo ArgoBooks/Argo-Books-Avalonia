@@ -3,7 +3,8 @@
 Builds the Indian payroll rate edition for one tax year (1 April to 31 March) from the source files under `Editions/{fileId}/`, where `fileId` is the tax year, such as `2026-27`.
 
 - `edition.json` holds `editionId` (`IN-2026-27`), `revision`, `effectiveFrom` and `effectiveTo`.
-- `income-tax.json`, `provident-fund.json` and `esi.json` hold the central figures.
+- `income-tax.json`, `provident-fund.json`, `esi.json` and `wages.json` hold the central figures. `wages.json` has the Labour Codes' half-of-pay limit and the overtime rate.
+- The PF, ESI and wages files list their `sources`, each with what it `covers`, its `url` and `checked`. `checked` is true only for a figure read on a government page; the pay run asks the user to confirm the rest before paying.
 - `states/{ST}.json` holds one state's Professional Tax and Labour Welfare Fund figures, named by the state's two-letter code such as `MH`. A file is a list of dated versions, or a single object when nothing changes during the year.
 - Files are read strictly: an unknown field stops the tool.
 

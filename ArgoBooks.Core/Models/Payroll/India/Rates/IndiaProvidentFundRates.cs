@@ -25,6 +25,10 @@ public class IndiaProvidentFundRates
     [JsonPropertyName("adminMinimum")]
     public decimal AdminMinimum { get; set; }
 
+    /// <summary>The age pension contributions stop at, 58, after which the employer's whole share goes to PF.</summary>
+    [JsonPropertyName("pensionEndAge")]
+    public int PensionEndAge { get; set; }
+
     /// <summary>The monthly wage ceiling from each date; it can change in the middle of a tax year, as it did on 17 September 2026.</summary>
     [JsonPropertyName("wageCeilings")]
     public List<IndiaDatedAmount> WageCeilings { get; set; } = [];

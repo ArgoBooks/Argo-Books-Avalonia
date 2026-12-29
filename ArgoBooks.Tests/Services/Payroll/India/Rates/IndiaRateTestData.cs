@@ -36,6 +36,7 @@ internal static class IndiaRateTestData
         EdliRate = 0.005m,
         AdminRate = 0.005m,
         AdminMinimum = 500m,
+        PensionEndAge = 58,
         WageCeilings =
         [
             new IndiaDatedAmount { From = new DateTime(start, 4, 1), Amount = 15_000m },
