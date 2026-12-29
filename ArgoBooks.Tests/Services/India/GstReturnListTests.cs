@@ -14,12 +14,12 @@ namespace ArgoBooks.Tests.Services.India;
 [Collection("ExchangeRateSingleton")]
 public class GstReturnListTests
 {
-    private static readonly SalesTaxRulesService Rules = SalesTaxTestRules.Service("IN");
-    private static readonly DateTime Today = new(2027, 1, 15);
+    internal static readonly SalesTaxRulesService Rules = SalesTaxTestRules.Service("IN");
+    internal static readonly DateTime Today = new(2027, 1, 15);
     private static readonly DateTime Year = new(2026, 4, 1);
     private const string Gstin = "27AKXPD4821M1ZM";
 
-    private static CompanyData Shop(SalesTaxFrequency frequency = SalesTaxFrequency.Monthly, string method = "regular")
+    internal static CompanyData Shop(SalesTaxFrequency frequency = SalesTaxFrequency.Monthly, string method = "regular")
     {
         var data = new CompanyData();
         data.Settings.Company.Country = "India";
@@ -33,12 +33,12 @@ public class GstReturnListTests
         return data;
     }
 
-    private static TaxRegistration Reg(CompanyData data) => data.Settings.Company.SalesTaxRegistrations[0];
+    internal static TaxRegistration Reg(CompanyData data) => data.Settings.Company.SalesTaxRegistrations[0];
 
     private static List<RecordedTaxPart> Parts(CompanyData data, string codeId, decimal amount, DateTime date) =>
         TaxPartMath.Compute(new TaxCodeCatalog(data, Rules).Resolve(codeId, date)!, amount, amountIncludesTax: false);
 
-    private static Revenue Sale(CompanyData data, DateTime date, decimal amount, string codeId = "IN:cgst-sgst-18")
+    internal static Revenue Sale(CompanyData data, DateTime date, decimal amount, string codeId = "IN:cgst-sgst-18")
     {
         List<RecordedTaxPart> parts = Parts(data, codeId, amount, date);
         decimal tax = TaxPartMath.Tax(parts);
@@ -51,7 +51,7 @@ public class GstReturnListTests
         return sale;
     }
 
-    private static void Purchase(CompanyData data, DateTime date, decimal amount, string codeId)
+    internal static void Purchase(CompanyData data, DateTime date, decimal amount, string codeId)
     {
         List<RecordedTaxPart> parts = Parts(data, codeId, amount, date);
         decimal tax = TaxPartMath.Tax(parts);
@@ -63,7 +63,7 @@ public class GstReturnListTests
     }
 
     /// <summary>December 2026 as section 3 gives it: ₹47,160 IGST and ₹84,445 each of CGST and SGST on sales; ₹99,108 of credit with ₹10,800 of reverse charge.</summary>
-    private static CompanyData December()
+    internal static CompanyData December()
     {
         var data = Shop();
         Sale(data, new DateTime(2026, 12, 4), 8_00_000m);

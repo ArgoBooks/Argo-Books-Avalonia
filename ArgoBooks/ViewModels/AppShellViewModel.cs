@@ -52,6 +52,8 @@ public partial class AppShellViewModel : ViewModelBase
     private ContractorSlipsModalViewModel? _contractorSlipsModalViewModel;
     private TaxSummaryModalViewModel? _taxSummaryModalViewModel;
     private DueDatesModalViewModel? _dueDatesModalViewModel;
+    private GstFileModalViewModel? _gstFileModalViewModel;
+    private NilReturnSmsModalViewModel? _nilReturnSmsModalViewModel;
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
     private StockAdjustmentsModalsViewModel? _stockAdjustmentsModalsViewModel;
     private BankMatchingModalsViewModel? _bankMatchingModalsViewModel;
@@ -635,6 +637,32 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _dueDatesModalViewModel;
+        }
+    }
+
+    public GstFileModalViewModel GstFileModalViewModel
+    {
+        get
+        {
+            if (_gstFileModalViewModel == null)
+            {
+                _gstFileModalViewModel = new GstFileModalViewModel();
+                OnPropertyChanged();
+            }
+            return _gstFileModalViewModel;
+        }
+    }
+
+    public NilReturnSmsModalViewModel NilReturnSmsModalViewModel
+    {
+        get
+        {
+            if (_nilReturnSmsModalViewModel == null)
+            {
+                _nilReturnSmsModalViewModel = new NilReturnSmsModalViewModel();
+                OnPropertyChanged();
+            }
+            return _nilReturnSmsModalViewModel;
         }
     }
 
@@ -1289,6 +1317,10 @@ public partial class AppShellViewModel : ViewModelBase
             showInventory: visible.Inventory,
             showRentals: visible.Rentals,
             showPayroll: visible.Payroll);
+
+        // An Indian company with a GST registration files GST returns, so its Sales Tax page is the GST Returns page.
+        if (SidebarViewModel.MainItems.FirstOrDefault(i => i.PageName == PageNames.SalesTax) is { } salesTax)
+            salesTax.Text = GstReturnsPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? "GST Returns" : "Sales Tax";
 
         RefreshPayrollAccess(settings);
     }

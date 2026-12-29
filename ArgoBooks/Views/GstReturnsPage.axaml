@@ -10,11 +10,7 @@
              xmlns:icons="using:ArgoBooks"
              mc:Ignorable="d" d:DesignWidth="1300" d:DesignHeight="800"
              x:Class="ArgoBooks.Views.GstReturnsPage"
-             x:DataType="vm:IndiaSampleViewModel">
-
-    <Design.DataContext>
-        <vm:IndiaSampleViewModel />
-    </Design.DataContext>
+             x:DataType="vm:GstReturnsPageViewModel">
 
     <UserControl.Styles>
         <Style Selector="TextBlock.cell">
@@ -31,21 +27,22 @@
     <Grid RowDefinitions="Auto,*">
         <!-- A composition dealer has no purchase matching, which would leave a bar with one tab. -->
         <Border Grid.Row="0"
-                IsVisible="{Binding !IsCompositionShop}"
+                IsVisible="{Binding ShowsTabs}"
                 Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="*,Auto">
                 <TabControl Grid.Column="0" Classes="page-tabs" Margin="0"
-                            SelectedIndex="{Binding GstReturnsTab}">
+                            SelectedIndex="{Binding SelectedTab}">
                     <TabItem Header="{loc:Loc Returns}" />
-                    <TabItem Header="{loc:Loc 'Purchase matching'}" IsVisible="{Binding !IsCompositionShop}" />
+                    <TabItem Header="{loc:Loc 'Purchase matching'}" />
                 </TabControl>
 
                 <!-- The month decides every figure on the matching tab, so it sits above the cards rather than in the table. -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="0,8,24,8"
+                <Panel Grid.Column="1" IsVisible="{Binding IsMatchingTab}">
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,8,24,8"
                             VerticalAlignment="Center"
-                            IsVisible="{Binding IsMatchingTab}">
+                            DataContext="{Binding Matching}" x:DataType="vm:IndiaSampleViewModel">
                     <TextBlock Text="{loc:Loc Month}" FontSize="14" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
                     <ComboBox Classes="form-combobox" Width="190"
@@ -58,6 +55,7 @@
                         </StackPanel>
                     </Button>
                 </StackPanel>
+                </Panel>
             </Grid>
         </Border>
 
@@ -79,52 +77,59 @@
                                    SecondaryText="{Binding ThirdCardDetail}"
                                    Icon="{x:Static icons:Icons.Inbox}"
                                    IconColor="Success"
-                                   IsVisible="{Binding !IsCompositionShop}" />
+                                   IsVisible="{Binding !IsComposition}" />
                 <controls:StatCard Label="{loc:Loc 'Purchases to check'}"
                                    Value="{Binding FourthCardValue}"
                                    SecondaryText="{Binding FourthCardDetail}"
                                    Icon="{x:Static icons:Icons.SwapType}"
                                    IconColor="Primary"
-                                   IsVisible="{Binding !IsCompositionShop}" />
+                                   IsVisible="{Binding ShowsCreditCards}" />
                 <!-- A composition dealer claims no credit, so its last two cards watch the turnover limit instead. -->
                 <controls:StatCard Label="{loc:Loc 'Sales this year'}"
                                    Value="{Binding ThirdCardValue}"
                                    SecondaryText="{Binding ThirdCardDetail}"
                                    Icon="{x:Static icons:Icons.TrendUp}"
                                    IconColor="Success"
-                                   IsVisible="{Binding IsCompositionShop}" />
+                                   IsVisible="{Binding IsComposition}" />
                 <controls:StatCard Label="{loc:Loc 'Composition rate'}"
                                    Value="{Binding FourthCardValue}"
                                    SecondaryText="{Binding FourthCardDetail}"
                                    Icon="{x:Static icons:Icons.Percent}"
                                    IconColor="Primary"
-                                   IsVisible="{Binding IsCompositionShop}" />
+                                   IsVisible="{Binding IsComposition}" />
             </controls:StatCardsRow>
 
             <table:ArgoTable Grid.Row="1"
                              Title="{loc:Loc Returns}"
-                             ItemsSource="{Binding GstReturnRows}"
+                             ItemsSource="{Binding Rows}"
                              ShowSearch="False"
                              ShowFilterButton="False"
                              ShowAddButton="False"
                              ShowPagination="False"
                              EmptyIcon="{x:Static icons:Icons.SalesTax}"
                              EmptyTitle="{loc:Loc 'Nothing to file yet'}"
-                             EmptyMessage="{loc:Loc 'Each GST return shows here once its period starts.'}">
+                             EmptyMessage="{loc:Loc 'Each GST return shows here once its period ends.'}">
                 <table:ArgoTable.ExtraButtonsContent>
                     <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="GSTIN" FontSize="14" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   IsVisible="{Binding HasManyRegistrations}" />
+                        <ComboBox Classes="form-combobox" Width="190" Margin="0,0,6,0"
+                                  ItemsSource="{Binding RegistrationNames}"
+                                  SelectedIndex="{Binding RegistrationIndex, Mode=TwoWay}"
+                                  IsVisible="{Binding HasManyRegistrations}" />
                         <TextBlock Text="{loc:Loc Year}" FontSize="14" VerticalAlignment="Center"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                         <ComboBox Classes="form-combobox" Width="130" Margin="0,0,6,0"
-                                  ItemsSource="{Binding GstReturnYears}"
-                                  SelectedItem="{Binding GstReturnYear, Mode=TwoWay}" />
-                        <Button Classes="secondary-button" IsVisible="{Binding !IsCompositionShop}">
+                                  ItemsSource="{Binding Years}"
+                                  SelectedIndex="{Binding YearIndex, Mode=TwoWay}" />
+                        <Button Classes="secondary-button" IsVisible="{Binding CanImportGstr2b}" Command="{Binding ImportGstr2bCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <PathIcon Data="{x:Static icons:Icons.CloudUpload}" Width="16" Height="16" />
                                 <TextBlock Text="{loc:Loc 'Import GSTR-2B'}" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="secondary-button">
+                        <Button Classes="secondary-button" Command="{Binding OpenDueDatesCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <PathIcon Data="{x:Static icons:Icons.Calendar}" Width="16" Height="16" />
                                 <TextBlock Text="{loc:Loc 'Due dates'}" />
@@ -146,9 +151,9 @@
                 </table:ArgoTable.HeaderContent>
 
                 <table:ArgoTable.RowsContent>
-                    <ItemsControl Classes="table-rows" ItemsSource="{Binding GstReturnRows}">
+                    <ItemsControl Classes="table-rows" ItemsSource="{Binding Rows}">
                         <ItemsControl.DataTemplates>
-                            <DataTemplate DataType="vm:GstReturnGroupRow">
+                            <DataTemplate DataType="vm:GstReturnGroupItem">
                                 <Border Padding="24,10"
                                         Background="{DynamicResource SurfaceAltBrush}"
                                         BorderBrush="{DynamicResource BorderBrush}"
@@ -158,7 +163,7 @@
                                 </Border>
                             </DataTemplate>
 
-                            <DataTemplate DataType="vm:GstReturnRow">
+                            <DataTemplate DataType="vm:GstReturnRowItem">
                                 <Border Padding="24,0,0,0" MinHeight="56"
                                         BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                                     <StackPanel Orientation="Horizontal" MinHeight="56">
@@ -181,12 +186,15 @@
                                                         <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="Medium"
                                                                    Foreground="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
                                                     </Border>
-                                                    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasNote}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding NoteIsWarningShown}"
+                                                                ToolTip.Tip="{Binding NoteTip}">
                                                         <PathIcon Data="{x:Static icons:Icons.WarningCircle}" Width="12" Height="12"
                                                                   Foreground="{DynamicResource WarningBrush}" />
-                                                        <TextBlock Text="{Binding Note}" FontSize="12"
+                                                        <TextBlock Text="{Binding Note}" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="170"
                                                                    Foreground="{DynamicResource WarningBrush}" />
                                                     </StackPanel>
+                                                    <TextBlock Classes="cell-detail" Text="{Binding Note}" IsVisible="{Binding NoteIsPlain}"
+                                                               TextWrapping="Wrap" MaxWidth="180" ToolTip.Tip="{Binding NoteTip}" />
                                                 </StackPanel>
                                             </table:ArgoTableCell.CellContent>
                                         </table:ArgoTableCell>
@@ -195,22 +203,28 @@
                                         <table:ArgoTableCell ColumnWidth="180" ShowSeparator="False">
                                             <table:ArgoTableCell.CellContent>
                                                 <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'See the return'}" IsVisible="{Binding CanSee}">
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'See the return'}" IsVisible="{Binding CanSee}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:GstReturnsPageViewModel)DataContext).SeeReturnCommand}" CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.DocumentText}" Width="16" Height="16" />
                                                     </Button>
-                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Changes after filing'}" IsVisible="{Binding CanSeeChanges}">
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Changes after filing'}" IsVisible="{Binding CanSeeChanges}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:GstReturnsPageViewModel)DataContext).SeeChangesCommand}" CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.History}" Width="16" Height="16" />
                                                     </Button>
-                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Match purchases'}" IsVisible="{Binding CanMatch}">
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Match purchases'}" IsVisible="{Binding CanMatch}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:GstReturnsPageViewModel)DataContext).MatchPurchasesCommand}" CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.SwapType}" Width="16" Height="16" />
                                                     </Button>
-                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'File by SMS'}" IsVisible="{Binding CanFileBySms}">
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'File by SMS'}" IsVisible="{Binding CanFileBySms}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:GstReturnsPageViewModel)DataContext).FileBySmsCommand}" CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Phone}" Width="16" Height="16" />
                                                     </Button>
-                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Mark as filed'}" IsVisible="{Binding CanMarkFiled}">
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Mark as filed'}" IsVisible="{Binding CanMarkFiled}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:GstReturnsPageViewModel)DataContext).MarkFiledCommand}" CommandParameter="{Binding}">
                                                         <PathIcon Classes="success" Data="{x:Static icons:Icons.Check}" Width="16" Height="16" />
                                                     </Button>
-                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Undo filing'}" IsVisible="{Binding CanUndoFiling}">
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Undo filing'}" IsVisible="{Binding CanUndoFiling}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:GstReturnsPageViewModel)DataContext).UndoFilingCommand}" CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Undo}" Width="16" Height="16" />
                                                     </Button>
                                                 </StackPanel>
@@ -225,8 +239,9 @@
             </table:ArgoTable>
         </Grid>
 
-        <!-- Purchase matching -->
-        <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*" Margin="24" IsVisible="{Binding IsMatchingTab}">
+        <!-- Purchase matching, drawn from the matching tab's own view model once GSTR-2B matching is wired -->
+        <Panel Grid.Row="1" IsVisible="{Binding IsMatchingTab}">
+        <Grid RowDefinitions="Auto,Auto,*" Margin="24" DataContext="{Binding Matching}" x:DataType="vm:IndiaSampleViewModel">
             <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,20">
                 <controls:StatCard Label="{loc:Loc 'In GSTR-2B'}"
                                    Value="{Binding InGstr2bCount}"
@@ -403,5 +418,6 @@
                 </table:ArgoTable.RowsContent>
             </table:ArgoTable>
         </Grid>
+        </Panel>
     </Grid>
 </UserControl>

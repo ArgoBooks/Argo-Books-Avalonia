@@ -103,13 +103,41 @@ public sealed class GstReturnBooks
 {
     public static GstReturnBooks Shared { get; } = new();
 
-    private readonly Dictionary<string, Func<GstReturnQuery, GstReturnFigures?>> _builders = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Func<GstReturnQuery, GstReturnFigures?>> _builders;
+    private readonly Dictionary<(string, string, DateTime, DateTime), GstReturnFigures>? _known;
+
+    public GstReturnBooks() : this(new Dictionary<string, Func<GstReturnQuery, GstReturnFigures?>>(StringComparer.OrdinalIgnoreCase), false)
+    {
+    }
+
+    private GstReturnBooks(Dictionary<string, Func<GstReturnQuery, GstReturnFigures?>> builders, bool remember)
+    {
+        _builders = builders;
+        _known = remember ? [] : null;
+    }
 
     /// <summary>Gives a return its own builder; one returning null leaves the figures worked out here.</summary>
     public void Register(string returnId, Func<GstReturnQuery, GstReturnFigures?> builder) => _builders[returnId] = builder;
 
-    public GstReturnFigures For(GstReturnQuery query) =>
-        (_builders.TryGetValue(query.Return.Rule.Id, out var builder) ? builder(query) : null) ?? Baseline(query);
+    /// <summary>A copy with the same builders that works each return out once, for a screen that draws several lists from the same books.</summary>
+    public GstReturnBooks Remembering() => new(_builders, true);
+
+    public GstReturnFigures For(GstReturnQuery query)
+    {
+        var key = (query.Registration.Id, query.Return.Rule.Id, query.Return.PeriodStart, query.Return.PeriodEnd);
+        if (_known != null && _known.TryGetValue(key, out var known))
+        {
+            return known;
+        }
+
+        var figures = (_builders.TryGetValue(query.Return.Rule.Id, out var builder) ? builder(query) : null) ?? Baseline(query);
+        if (_known != null)
+        {
+            _known[key] = figures;
+        }
+
+        return figures;
+    }
 
     /// <summary>The figures worked out here, without any registered builder.</summary>
     public static GstReturnFigures Baseline(GstReturnQuery query) => query.Return.Rule.Id switch
