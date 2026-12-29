@@ -1,5 +1,10 @@
 using ArgoBooks.Controls;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.India;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.Payroll.India;
 using ArgoBooks.Modals;
 using ArgoBooks.Services;
@@ -44,11 +49,12 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
 
         screens.Add("T1-tds-on-bill", "TDS on Shree Ganesh Interiors' December bill", async context =>
         {
+            var supplierId = AddContractor(context);
             context.ShowAppPage(PageNames.Expenses);
             var expenses = context.Shell.ExpenseModalsViewModel;
             expenses.OpenAddModal();
             expenses.ModalDate = new DateTimeOffset(new DateTime(2026, 12, 22));
-            expenses.CounterpartyText = context.Sample.TdsBillSupplier;
+            expenses.SelectedSupplier = expenses.SupplierOptions.First(s => s.Id == supplierId);
             expenses.SelectedPaymentMethod = "Bank Transfer";
             expenses.ModalBillPaid = false;
             var line = expenses.LineItems[0];
@@ -56,17 +62,11 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
             line.CategoryText = "Contractors";
             line.Quantity = 1;
             line.UnitPrice = 38_000m;
-            await context.WaitAsync(500);
+            // Shree Ganesh Interiors isn't registered for GST, so the bill carries none.
+            expenses.ModalTaxCodeId = "IN:none";
+            await context.WaitAsync(800);
 
-            // The card goes under the line items, where the India expense window shows it.
-            var lines = context.Window.GetVisualDescendants().OfType<StackPanel>()
-                .First(p => p.Name == "LineItemsSection" && p.DataContext == expenses);
-            var form = (StackPanel)lines.Parent!;
-            var card = new TdsOnBillCard { DataContext = context.Sample };
-            form.Children.Insert(form.Children.IndexOf(lines) + 1, card);
-            context.OnDone(() => form.Children.Remove(card));
-            await context.WaitAsync(300);
-
+            var card = context.Window.GetVisualDescendants().OfType<TdsOnBillCard>().First(c => c.IsEffectivelyVisible);
             var scroller = card.FindAncestorOfType<ScrollViewer>()!;
             var cardBottom = card.TranslatePoint(new Point(0, card.Bounds.Height), scroller)!.Value.Y;
             scroller.Offset = new Vector(0, Math.Max(0, scroller.Offset.Y + cardBottom + 16 - scroller.Viewport.Height));
@@ -83,6 +83,49 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         AddIncomeTax(screens, "I1-tax-summary-itr3", "Tax Return Summary without the presumptive scheme (ITR-3)", 0, presumptive: false, scrollTo: null);
         AddIncomeTax(screens, "I1-tax-summary-itr3-profit", "Tax Return Summary on ITR-3, the profit and loss", 0, presumptive: false, scrollTo: "Profit and loss");
         AddIncomeTax(screens, "I2-advance-tax", "Advance tax for 2026-27", 2, presumptive: true, scrollTo: null);
+    }
+
+    /// <summary>Adds Shree Ganesh Interiors and their October and November bills to the books for one screen, and returns the supplier's id.</summary>
+    private static string AddContractor(ScreenContext context)
+    {
+        var data = App.CompanyManager!.CompanyData!;
+        var ganesh = new Supplier
+        {
+            Id = "SUP-901",
+            Name = context.Sample.TdsBillSupplier,
+            India = new SupplierIndia { Pan = IndiaSampleViewModel.Suppliers[5].Pan, DeductTds = true, TdsPayment = TdsPayment.ContractWork }
+        };
+        data.Suppliers.Add(ganesh);
+        data.InvalidateLookupCaches();
+
+        var bills = IndiaSampleViewModel.ContractorBills.Take(2).Select((bill, i) => new Expense
+        {
+            Id = $"PUR-90{i + 1}",
+            Date = bill.Date,
+            DueDate = bill.Date.AddDays(30),
+            PaidDate = bill.Date.AddDays(14),
+            SupplierId = ganesh.Id,
+            Description = "Carpentry and fitting",
+            LineItems = [new LineItem { Description = "Carpentry and fitting", Quantity = 1, UnitPrice = bill.Amount }],
+            Amount = bill.Amount,
+            Total = bill.Amount,
+            OriginalCurrency = "INR",
+            CreatedAt = bill.Date
+        }).ToList();
+        foreach (var bill in bills)
+        {
+            bill.Tds = SupplierTds.DeductionFor(data, bill);
+            data.Expenses.Add(bill);
+        }
+
+        context.OnDone(() =>
+        {
+            foreach (var bill in bills)
+                data.Expenses.Remove(bill);
+            data.Suppliers.Remove(ganesh);
+            data.InvalidateLookupCaches();
+        });
+        return ganesh.Id;
     }
 
     private static void AddFilings(ScreenList screens, string name, string description, int tab) =>

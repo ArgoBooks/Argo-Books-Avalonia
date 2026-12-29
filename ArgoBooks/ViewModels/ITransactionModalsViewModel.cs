@@ -72,6 +72,9 @@ public interface ITransactionModalsViewModel
     IAsyncRelayCommand AttachReceiptCommand { get; }
     IRelayCommand<TransactionAttachment?> RemoveAttachmentCommand { get; }
 
+    /// <summary>The TDS card of an Indian company's expense, or null on a sale.</summary>
+    SupplierTdsCardViewModel? TdsCard { get; }
+
     bool ModalPaid { get; set; }
     bool ModalIsAsset { get; set; }
     bool ModalBillPaid { get; set; }

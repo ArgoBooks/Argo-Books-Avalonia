@@ -617,8 +617,8 @@ public class BankMatchingService
             var interestIds = LoanBook.InterestExpenseIds(data);
             refs.AddRange(data.Expenses.Where(e => !interestIds.Contains(e.Id ?? string.Empty)).Select(e => (new BookRecordRef
             {
-                // A bill's money leaves when it is paid, or around its due date while it is owed.
-                Type = BookRecordType.Expense, Id = e.Id, Description = e.Description, Date = e.CashDate ?? e.DueDate ?? e.Date, Amount = -e.Total
+                // A bill's money leaves when it is paid, or around its due date while it is owed. The supplier gets it less any TDS, which is paid to the government apart.
+                Type = BookRecordType.Expense, Id = e.Id, Description = e.Description, Date = e.CashDate ?? e.DueDate ?? e.Date, Amount = -India.SupplierTds.PaidToSupplier(e)
             }, matched[e.Id ?? string.Empty])));
         }
 

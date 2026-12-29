@@ -68,6 +68,12 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         StatusFilterOptions.Insert(3, "Overdue");
         IndiaExpense = new IndiaExpenseViewModel(FormExpense);
         PropertyChanged += OnIndiaFieldsChanged;
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(Total) or nameof(TaxAmount) or nameof(ModalDate) or nameof(SelectedCounterparty)
+                or nameof(IsAddEditModalOpen) or nameof(IsEditMode))
+                RefreshTds();
+        };
     }
 
     #region India
@@ -118,6 +124,28 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         };
         ApplyBillChoice(expense);
         return expense;
+    }
+
+    #endregion
+
+    #region TDS
+
+    public override SupplierTdsCardViewModel TdsCard { get; } = new();
+
+    /// <summary>Works the TDS card out again from the supplier, date and amounts on the form.</summary>
+    private void RefreshTds()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null || !IsAddEditModalOpen)
+        {
+            TdsCard.Working = null;
+            return;
+        }
+
+        var editing = IsEditMode ? data.Expenses.FirstOrDefault(e => e.Id == EditingTransactionId) : null;
+        var date = (ModalDate ?? DateTimeOffset.Now).DateTime;
+        var bill = new TdsBill(editing?.Id, date, editing?.CreatedAt ?? DateTime.UtcNow, Total - TaxAmount, Total);
+        TdsCard.Working = SupplierTds.Work(data, SelectedSupplier?.Id, bill, FormCurrencyCode);
     }
 
     #endregion
@@ -598,6 +626,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         ApplyBillChoice(expense);
         expense.Gst = IndiaExpense.GstToSave(null);
         ReverseChargePurchases.Issue(companyData, expense);
+        expense.Tds = SupplierTds.DeductionFor(companyData, expense);
 
         var (addedReceipts, _) = ApplyAttachments(companyData, expense, "Expense", SelectedSupplier?.Name ?? "");
 
@@ -691,6 +720,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         ApplyBillChoice(expense);
         expense.Gst = IndiaExpense.GstToSave(expense.Gst);
         ReverseChargePurchases.Issue(companyData, expense);
+        expense.Tds = SupplierTds.DeductionFor(companyData, expense);
         UsdConversion.Apply(companyData, expense, SaveRate);
         var editedQueued = UsdConversion.Snapshot(companyData, [queueKey]);
 
@@ -845,6 +875,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         state.PaidByBankLineId = expense.PaidByBankLineId;
         state.StockCostAfterDiscount = expense.StockCostAfterDiscount;
         state.Gst = expense.Gst;
+        state.Tds = expense.Tds?.Copy();
         return state;
     }
 
@@ -857,6 +888,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         expense.PaidByBankLineId = state.PaidByBankLineId;
         expense.StockCostAfterDiscount = state.StockCostAfterDiscount;
         expense.Gst = state.Gst;
+        expense.Tds = state.Tds?.Copy();
     }
 
     #endregion
@@ -920,6 +952,7 @@ internal class TransactionState
     public string? PaidByBankLineId { get; set; }
     public bool StockCostAfterDiscount { get; set; }
     public ExpenseGst? Gst { get; set; }
+    public SupplierTdsDeduction? Tds { get; set; }
 
     /// <summary>The fields an edit can change that every transaction has. The caller adds anything of its own.</summary>
     public static TransactionState Capture(Transaction transaction, string? counterpartyId) => new()

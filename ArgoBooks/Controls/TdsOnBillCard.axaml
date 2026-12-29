@@ -6,11 +6,7 @@
              xmlns:loc="using:ArgoBooks.Localization"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="320"
              x:Class="ArgoBooks.Controls.TdsOnBillCard"
-             x:DataType="vm:IndiaSampleViewModel">
-
-    <Design.DataContext>
-        <vm:IndiaSampleViewModel />
-    </Design.DataContext>
+             x:DataType="vm:SupplierTdsCardViewModel">
 
     <UserControl.Styles>
         <Style Selector="TextBlock.label">
@@ -42,27 +38,32 @@
                 <TextBlock Text="{Binding TdsBillKind}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
             </StackPanel>
 
+            <TextBlock Text="{Binding NoTdsLine}" IsVisible="{Binding ShowNoTdsLine}" Classes="note" />
+
             <!-- Each figure has its limit beside it, so it is clear why TDS applies to this bill. -->
-            <Grid ColumnDefinitions="230,110,20,*" RowDefinitions="Auto,6,Auto,6,Auto,6,Auto">
+            <Grid ColumnDefinitions="230,110,20,*" RowDefinitions="Auto,6,Auto,6,Auto,Auto" IsVisible="{Binding TakesTds}">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc 'This bill'}" Classes="label" />
                 <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding TdsThisBill}" Classes="figure" />
                 <TextBlock Grid.Row="0" Grid.Column="3" Text="{Binding TdsThisBillLimit}" Classes="note" />
 
-                <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc 'This year with this supplier'}" Classes="label" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding TdsPeriodLabel}" Classes="label" />
                 <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding TdsThisYear}" Classes="figure" />
                 <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding TdsThisYearLimit}" Classes="note" />
 
                 <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Loc 'TDS on this bill'}" Classes="label" />
                 <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding TdsOnThisBill}" Classes="figure" />
+                <TextBlock Grid.Row="4" Grid.Column="3" Text="{Binding TdsOnThisBillNote}" Classes="note" />
 
-                <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:Loc 'TDS on earlier bills'}" Classes="label" />
-                <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding TdsOnEarlierBills}" Classes="figure" />
-                <TextBlock Grid.Row="6" Grid.Column="3" Text="{Binding TdsEarlierBillNote}" Classes="note" />
+                <Grid Grid.Row="5" Grid.ColumnSpan="4" ColumnDefinitions="230,110,20,*" Margin="0,6,0,0" IsVisible="{Binding HasEarlierBills}">
+                    <TextBlock Grid.Column="0" Text="{loc:Loc 'TDS on earlier bills'}" Classes="label" />
+                    <TextBlock Grid.Column="1" Text="{Binding TdsOnEarlierBills}" Classes="figure" />
+                    <TextBlock Grid.Column="3" Text="{Binding TdsEarlierBillNote}" Classes="note" />
+                </Grid>
             </Grid>
 
-            <Border Height="1" Background="{DynamicResource BorderBrush}" />
+            <Border Height="1" Background="{DynamicResource BorderBrush}" IsVisible="{Binding TakesTds}" />
 
-            <Grid ColumnDefinitions="230,110,20,*" RowDefinitions="Auto,6,Auto">
+            <Grid ColumnDefinitions="230,110,20,*" RowDefinitions="Auto,6,Auto" IsVisible="{Binding TakesTds}">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc 'TDS to take'}" Classes="result" />
                 <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding TdsToTake}" Classes="result" HorizontalAlignment="Right" />
 
@@ -70,7 +71,7 @@
                 <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding TdsPaySupplier}" Classes="result" HorizontalAlignment="Right" />
             </Grid>
 
-            <TextBlock Text="{Binding TdsDepositNote}" FontSize="12" TextWrapping="Wrap"
+            <TextBlock Text="{Binding TdsDepositNote}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding ShowDepositNote}"
                        Foreground="{DynamicResource TextTertiaryBrush}" />
         </StackPanel>
     </Border>

@@ -124,6 +124,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     /// <summary>True on the revenue form, which adds a customer and a paid flag and shows money coming in.</summary>
     public bool IsRevenue => CategoryTypeFilter == CategoryType.Revenue;
 
+    /// <summary>The TDS card, which only the expense form has.</summary>
+    public virtual SupplierTdsCardViewModel? TdsCard => null;
+
     /// <summary>Whether the sale is paid. Only the revenue form offers it.</summary>
     [ObservableProperty]
     private bool _modalPaid = true;
