@@ -796,6 +796,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         var pagedRows = Paginate(rows, "invoice");
 
         var refundsByPayment = payments.Where(p => p.IsRefund).ToLookup(p => p.RefundedFromPaymentId);
+        var sharesOnWhatsApp = ShareOnWhatsAppViewModel.Offers(companyData);
+        ColumnWidths.ShowWhatsApp(sharesOnWhatsApp);
         var pagedInvoices = pagedRows.Select(row =>
         {
             var invoice = row.Invoice;
@@ -835,7 +837,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                     && ComputeCanRefund(invoice, paymentsByInvoice[invoice.Id], refundsByPayment),
                 CanWriteOff = BadDebts.CanWriteOff(invoice),
                 LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice) ?? CancelledNumberTooltip(invoice),
-                CancelsInsteadOfDeleting = DocumentNumbering.CancelsInsteadOfDeleting(invoice)
+                CancelsInsteadOfDeleting = DocumentNumbering.CancelsInsteadOfDeleting(invoice),
+                SharesOnWhatsApp = sharesOnWhatsApp
             };
         }).ToList();
 
@@ -1361,6 +1364,13 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
     /// <summary>Held so a cancelled modal's subscription can be detached on the next open.</summary>
     private EventHandler? _paymentSavedHandler;
 
+    [RelayCommand]
+    private void ShareOnWhatsApp(InvoiceDisplayItem? item)
+    {
+        if (item != null)
+            App.ShareOnWhatsAppViewModel?.Open(item.Id);
+    }
+
     /// <summary>
     /// Records a payment against this invoice, with the invoice already chosen.
     /// </summary>
@@ -1476,7 +1486,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         LoadInvoices();
 
         // Same success screen the original send shows, rather than a toast.
-        App.InvoiceModalsViewModel?.ShowSentSuccess(customer?.Name ?? item.CustomerName, customerEmail);
+        App.InvoiceModalsViewModel?.ShowSentSuccess(customer?.Name ?? item.CustomerName, customerEmail, invoice.Id);
     }
 
 
@@ -1497,6 +1507,11 @@ public partial class InvoiceDisplayItem : ObservableObject
     public bool CancelsInsteadOfDeleting { get; init; }
 
     public string DeleteTip => LockedTooltip ?? (CancelsInsteadOfDeleting ? "Cancel invoice".Translate() : "Delete".Translate());
+
+    /// <summary>True when the company shares invoices on WhatsApp.</summary>
+    public bool SharesOnWhatsApp { get; init; }
+
+    public bool CanShareOnWhatsApp => SharesOnWhatsApp && CanSend;
 
     [ObservableProperty]
     private string _id = string.Empty;

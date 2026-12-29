@@ -30,7 +30,10 @@ public enum PaymentMethod
     Square,
 
     /// <summary>Other payment method.</summary>
-    Other
+    Other,
+
+    /// <summary>A payment through India's Unified Payments Interface, whose reference is the 12-digit UTR.</summary>
+    Upi
 }
 
 /// <summary>
@@ -46,6 +49,7 @@ public static class PaymentMethodExtensions
             PaymentMethod.CreditCard => "Credit Card",
             PaymentMethod.DebitCard => "Debit Card",
             PaymentMethod.Stripe => "Stripe",
+            PaymentMethod.Upi => "UPI",
             _ => method.ToString()
         };
     }
@@ -64,23 +68,37 @@ public static class PaymentMethodExtensions
     }
 
     /// <summary>Sets a form's options to the common ones plus the method the form is showing, since a dropdown saves a method it doesn't list as Cash.</summary>
-    public static void ListWith(IList<string> options, string current)
+    /// <param name="upi">True for an Indian company, whose forms offer UPI.</param>
+    public static void ListWith(IList<string> options, string current, bool upi = false)
     {
-        var common = GetCommonOptions();
-        foreach (var extra in options.Where(o => !common.Contains(o) && o != current).ToList())
+        var wanted = GetCommonOptions(upi).ToList();
+        if (!wanted.Contains(current))
+            wanted.Add(current);
+        foreach (var extra in options.Where(o => !wanted.Contains(o)).ToList())
             options.Remove(extra);
-        if (!options.Contains(current))
-            options.Add(current);
+
+        // Missing options are slotted in around the ones already listed, because moving the chosen one would clear the form's selection.
+        var at = 0;
+        foreach (var option in wanted)
+        {
+            var found = options.IndexOf(option);
+            if (found < 0)
+                options.Insert(at++, option);
+            else
+                at = found + 1;
+        }
     }
 
     /// <summary>
     /// Gets the common payment method options for transaction forms.
     /// </summary>
-    public static string[] GetCommonOptions()
+    /// <param name="upi">True for an Indian company, whose customers mostly pay by UPI.</param>
+    public static string[] GetCommonOptions(bool upi = false)
     {
         return
         [
             PaymentMethod.Cash.GetDisplayName(),
+            .. upi ? [PaymentMethod.Upi.GetDisplayName()] : Array.Empty<string>(),
             PaymentMethod.CreditCard.GetDisplayName(),
             PaymentMethod.DebitCard.GetDisplayName(),
             PaymentMethod.BankTransfer.GetDisplayName(),

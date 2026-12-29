@@ -19,5 +19,8 @@ public enum MatchReason
     AiSuggested,
 
     /// <summary>Chosen manually by the user from the full list of records.</summary>
-    Manual
+    Manual,
+
+    /// <summary>The line carries the 12-digit UTR the record's UPI payment was recorded with.</summary>
+    UpiReference
 }

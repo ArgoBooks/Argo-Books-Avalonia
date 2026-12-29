@@ -101,11 +101,18 @@
                     <DoubleTransition Property="Opacity" Duration="0:0:0.3" Easing="CubicEaseOut" />
                 </Transitions>
             </Panel.Transitions>
-            <Button Classes="primary-button"
-                    Content="{Binding ContinueButtonText, RelativeSource={RelativeSource AncestorType=controls:SuccessAnimation}}"
-                    Command="{Binding ContinueCommand, RelativeSource={RelativeSource AncestorType=controls:SuccessAnimation}}"
-                    HorizontalAlignment="Center"
-                    Padding="32,12" />
+            <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                <Button Classes="secondary-button"
+                        Content="{Binding SecondaryButtonText, RelativeSource={RelativeSource AncestorType=controls:SuccessAnimation}}"
+                        Command="{Binding SecondaryCommand, RelativeSource={RelativeSource AncestorType=controls:SuccessAnimation}}"
+                        IsVisible="{Binding SecondaryButtonText, RelativeSource={RelativeSource AncestorType=controls:SuccessAnimation}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Padding="24,12" />
+                <Button Classes="primary-button"
+                        Content="{Binding ContinueButtonText, RelativeSource={RelativeSource AncestorType=controls:SuccessAnimation}}"
+                        Command="{Binding ContinueCommand, RelativeSource={RelativeSource AncestorType=controls:SuccessAnimation}}"
+                        HorizontalAlignment="Center"
+                        Padding="32,12" />
+            </StackPanel>
         </Panel>
     </StackPanel>
 </UserControl>

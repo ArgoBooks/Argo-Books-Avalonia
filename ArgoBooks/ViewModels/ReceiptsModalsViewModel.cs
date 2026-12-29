@@ -3467,6 +3467,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         LineItems.Clear();
         SelectedSupplier = null;
         SelectedPaymentMethod = "Cash";
+        PaymentMethodExtensions.ListWith(PaymentMethodOptions, SelectedPaymentMethod, Core.Services.India.IndiaCompany.Is(App.CompanyManager?.CompanyData));
         Notes = string.Empty;
         IsRevenue = false;
         HasValidationMessage = false;

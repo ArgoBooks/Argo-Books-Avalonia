@@ -27,6 +27,12 @@ public partial class SuccessAnimation : UserControl
     public static readonly StyledProperty<ICommand?> ContinueCommandProperty =
         AvaloniaProperty.Register<SuccessAnimation, ICommand?>(nameof(ContinueCommand));
 
+    public static readonly StyledProperty<string?> SecondaryButtonTextProperty =
+        AvaloniaProperty.Register<SuccessAnimation, string?>(nameof(SecondaryButtonText));
+
+    public static readonly StyledProperty<ICommand?> SecondaryCommandProperty =
+        AvaloniaProperty.Register<SuccessAnimation, ICommand?>(nameof(SecondaryCommand));
+
     public static readonly StyledProperty<bool> IsPlayingProperty =
         AvaloniaProperty.Register<SuccessAnimation, bool>(nameof(IsPlaying));
 
@@ -65,6 +71,19 @@ public partial class SuccessAnimation : UserControl
     {
         get => GetValue(ContinueCommandProperty);
         set => SetValue(ContinueCommandProperty, value);
+    }
+
+    /// <summary>A second action offered beside the continue button; the button shows only when this has text.</summary>
+    public string? SecondaryButtonText
+    {
+        get => GetValue(SecondaryButtonTextProperty);
+        set => SetValue(SecondaryButtonTextProperty, value);
+    }
+
+    public ICommand? SecondaryCommand
+    {
+        get => GetValue(SecondaryCommandProperty);
+        set => SetValue(SecondaryCommandProperty, value);
     }
 
     public bool IsPlaying

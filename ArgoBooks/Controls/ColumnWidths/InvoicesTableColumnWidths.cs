@@ -42,4 +42,16 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
 
         RecalculateWidths();
     }
+
+    /// <summary>Makes room for the Share on WhatsApp button, which only an Indian company's invoices have.</summary>
+    public void ShowWhatsApp(bool show)
+    {
+        var actions = Columns["Actions"];
+        var width = ActionsWidth(show ? 8 : 7);
+        if (actions.FixedWidth == width)
+            return;
+        actions.FixedWidth = width;
+        actions.MinWidth = width;
+        RecalculateWidths();
+    }
 }

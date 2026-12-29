@@ -274,6 +274,11 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonPropertyName("history")]
     public List<InvoiceHistoryEntry> History { get; set; } = [];
 
+    /// <summary>Where the customer views and pays the invoice on the payment portal, kept from its last publish so a WhatsApp message can carry it.</summary>
+    [JsonPropertyName("portalUrl")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PortalUrl { get; set; }
+
     /// <summary>
     /// When the record was created.
     /// </summary>

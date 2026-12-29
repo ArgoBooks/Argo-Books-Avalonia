@@ -8,32 +8,35 @@
              xmlns:loc="using:ArgoBooks.Localization"
              mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="700"
              x:Class="ArgoBooks.Modals.ShareOnWhatsAppModal"
-             x:DataType="vm:IndiaSampleViewModel">
+             x:DataType="vm:ShareOnWhatsAppViewModel">
 
     <Design.DataContext>
-        <vm:IndiaSampleViewModel />
+        <vm:ShareOnWhatsAppViewModel />
     </Design.DataContext>
 
     <Panel>
-        <controls:ModalOverlay IsOpen="{Binding IsWhatsAppOpen}" ClosingCommand="{Binding CloseWhatsAppCommand}">
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
             <controls:ModalOverlay.ModalContent>
                 <Border Classes="modal-card" Width="480">
                     <Grid RowDefinitions="Auto,Auto,Auto">
                         <controls:ModalHeader Grid.Row="0"
                                               Title="{loc:Loc 'Share on WhatsApp'}"
-                                              CloseCommand="{Binding CloseWhatsAppCommand}" />
+                                              CloseCommand="{Binding CloseCommand}" />
 
                         <StackPanel Grid.Row="1" Margin="24,20,24,20" Spacing="16">
                             <StackPanel Spacing="6">
                                 <TextBlock Text="{loc:Loc 'Mobile number'}" FontSize="13" FontWeight="Medium"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <TextBox Text="{Binding WhatsAppNumber}" Classes="form-input" />
+                                <TextBox Text="{Binding Number}" Classes="form-input" MaxLength="25" />
+                                <TextBlock Text="{Binding NumberError}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding NumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
 
                             <StackPanel Spacing="6">
                                 <TextBlock Text="{loc:Loc 'Message'}" FontSize="13" FontWeight="Medium"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <TextBox Text="{Binding WhatsAppMessage}" Classes="form-input" Height="196"
+                                <TextBox Text="{Binding Message}" Classes="form-input" Height="196"
                                          AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
                                          ScrollViewer.VerticalScrollBarVisibility="Auto" />
                             </StackPanel>
@@ -50,8 +53,9 @@
                         <Border Classes="modal-footer" Grid.Row="2">
                             <StackPanel Classes="modal-actions">
                                 <Button Classes="secondary-button" Content="{loc:Loc Cancel}"
-                                        Command="{Binding CloseWhatsAppCommand}" />
-                                <Button Classes="primary-button" Content="{loc:Loc 'Save PDF and open WhatsApp'}" />
+                                        Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Save PDF and open WhatsApp'}"
+                                        Command="{Binding ShareCommand}" />
                             </StackPanel>
                         </Border>
                     </Grid>

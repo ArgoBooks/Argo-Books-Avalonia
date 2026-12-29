@@ -159,18 +159,10 @@ internal sealed class SetupGroup : IScreenGroup
             vm.SelectedInvoice = invoice;
             vm.ModalAmount = IndiaSampleViewModel.Amount(IndiaSampleViewModel.SampleInvoiceTotal);
             vm.ModalDate = new DateTimeOffset(IndiaSampleViewModel.UpiPaymentDate);
-            var addedUpi = !vm.ModalPaymentMethodOptions.Contains("UPI");
-            if (addedUpi)
-                vm.ModalPaymentMethodOptions.Add("UPI");
             vm.ModalPaymentMethod = "UPI";
-            context.OnDone(() =>
-            {
-                vm.InvoiceOptions.Remove(invoice);
-                if (addedUpi)
-                    vm.ModalPaymentMethodOptions.Remove("UPI");
-            });
-            var form = await OpenFormAsync<PaymentModals>(context, "Reference Number".Translate());
-            form.Replace(form.Row("Reference Number".Translate()), new UpiReferenceField { DataContext = context.Sample });
+            vm.ModalReferenceNumber = context.Sample.UpiReference;
+            context.OnDone(() => vm.InvoiceOptions.Remove(invoice));
+            await OpenFormAsync<PaymentModals>(context, "UPI reference".Translate());
         });
     }
 

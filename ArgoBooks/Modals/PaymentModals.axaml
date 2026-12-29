@@ -147,13 +147,28 @@
                             </StackPanel>
 
                             <!-- Reference Number, hidden for portal payments -->
-                            <StackPanel Spacing="6" IsVisible="{Binding !IsPortalPayment}">
+                            <StackPanel Spacing="6">
+                                <StackPanel.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="!IsPortalPayment" />
+                                        <Binding Path="!IsUpiPayment" />
+                                    </MultiBinding>
+                                </StackPanel.IsVisible>
                                 <TextBlock Text="{loc:Loc 'Reference Number'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <TextBox Text="{Binding ModalReferenceNumber, Mode=TwoWay}"
                                          Classes="form-input"
                                          PlaceholderText="{loc:Loc 'Check number, transaction ID, etc.'}"
                                          MaxLength="50" />
                             </StackPanel>
+
+                            <controls:UpiReferenceField>
+                                <controls:UpiReferenceField.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="!IsPortalPayment" />
+                                        <Binding Path="IsUpiPayment" />
+                                    </MultiBinding>
+                                </controls:UpiReferenceField.IsVisible>
+                            </controls:UpiReferenceField>
 
                             <!-- Notes -->
                             <StackPanel Spacing="6">

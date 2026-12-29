@@ -1220,7 +1220,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         // GetDisplayName, not ToString: the dropdown holds display names, and only a value
         // that is in that list can be selected.
         var paymentMethod = transaction.PaymentMethod.GetDisplayName();
-        PaymentMethodExtensions.ListWith(PaymentMethodOptions, paymentMethod);
+        PaymentMethodExtensions.ListWith(PaymentMethodOptions, paymentMethod, Core.Services.India.IndiaCompany.Is(App.CompanyManager?.CompanyData));
         SelectedPaymentMethod = paymentMethod;
         ModalNotes = transaction.Notes;
 
@@ -1955,7 +1955,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ModalDiscount = 0;
         ModalFee = 0;
         SelectedPaymentMethod = "Cash";
-        PaymentMethodExtensions.ListWith(PaymentMethodOptions, SelectedPaymentMethod);
+        PaymentMethodExtensions.ListWith(PaymentMethodOptions, SelectedPaymentMethod, Core.Services.India.IndiaCompany.Is(App.CompanyManager?.CompanyData));
         ModalNotes = string.Empty;
         PrepareAssetTypes();
         ModalIsAsset = false;
