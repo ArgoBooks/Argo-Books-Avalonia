@@ -93,6 +93,11 @@
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </Border>
 
+                                <Border Classes="empty-state" Padding="16,32" IsVisible="{Binding ShowsMissingRules}">
+                                    <TextBlock Text="{Binding MissingRulesText}" FontSize="14" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </Border>
+
                                 <StackPanel Spacing="16" IsVisible="{Binding ShowsFigures}">
 
                                     <!-- Summary -->

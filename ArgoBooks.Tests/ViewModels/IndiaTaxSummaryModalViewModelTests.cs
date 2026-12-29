@@ -117,6 +117,21 @@ public class IndiaTaxSummaryModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public async Task AYearTheRulesDontCoverYet_SaysSoInsteadOfShowingAnEmptyWindow()
+    {
+        UseNoExchangeRates();
+        var data = TaxSummaryIndiaTests.Deshmukh();
+        await TaxSummaryIndiaTests.UseRatesAsync(data, 2027);
+        var window = new IndiaTaxSummaryModalViewModel(() => data, () => new DateTime(2027, 4, 10));
+
+        window.Open();
+
+        Assert.False(window.ShowsFigures);
+        Assert.True(window.ShowsMissingRules);
+        Assert.Equal("India's income tax rules for 2027-28 aren't in Argo Books yet. Update Argo Books to see this year.", window.MissingRulesText);
+    }
+
+    [Fact]
     public async Task Pdf_PrintsTheSoFarFiguresAndTheYearsTax()
     {
         var (_, data) = await OpenAsync();
