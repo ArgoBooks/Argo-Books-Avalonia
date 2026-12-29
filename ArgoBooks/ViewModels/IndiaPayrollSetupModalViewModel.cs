@@ -172,6 +172,8 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
     private bool _loading;
     private string _snapshot = string.Empty;
     private int _openRequests;
+    private IndiaPayrollRateTable? _table;
+    private Dictionary<string, int> _staff = [];
 
     public IndiaPayrollSetupModalViewModel(IndiaPayrollRateService? rates = null, DateTime? asOf = null)
     {
@@ -240,6 +242,70 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _minimumWageError = string.Empty;
+
+    /// <summary>The kinds of business, in the order of <see cref="IndiaBusinessKind"/>.</summary>
+    public IReadOnlyList<string> BusinessKindChoices { get; } =
+    [
+        "Company".Translate(), "Partnership firm or LLP".Translate(), "Trader registered for GST".Translate(),
+        "Shop or other establishment".Translate(), "Factory".Translate(), "Other profession or trade".Translate(),
+    ];
+
+    /// <summary>The kind of business as a place in <see cref="BusinessKindChoices"/>; -1 until chosen.</summary>
+    [ObservableProperty]
+    private int _businessKindIndex = -1;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBusinessQuestions))]
+    private bool _showsBusinessKind;
+
+    [ObservableProperty]
+    private string _businessKindNote = string.Empty;
+
+    [ObservableProperty]
+    private string _turnover = string.Empty;
+
+    [ObservableProperty]
+    private string _turnoverError = string.Empty;
+
+    [ObservableProperty]
+    private string _turnoverLabel = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBusinessQuestions))]
+    private bool _showsTurnover;
+
+    [ObservableProperty]
+    private string _turnoverNote = string.Empty;
+
+    /// <summary>What the business runs, in the order of <see cref="IndiaEstablishmentKind"/>.</summary>
+    public IReadOnlyList<string> EstablishmentKindChoices { get; } =
+    [
+        "Shop or office".Translate(), "Factory".Translate(), "Motor transport".Translate(), "Tramway".Translate(),
+        "Plantation".Translate(), "Workshop".Translate(), "Society or trust".Translate(),
+    ];
+
+    [ObservableProperty]
+    private int _establishmentKindIndex;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBusinessQuestions))]
+    private bool _showsEstablishmentKind;
+
+    [ObservableProperty]
+    private string _establishmentKindNote = string.Empty;
+
+    [ObservableProperty]
+    private bool _microEnterprise;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBusinessQuestions))]
+    private bool _showsMicroEnterprise;
+
+    [ObservableProperty]
+    private string _microEnterpriseNote = string.Empty;
+
+    /// <summary>True when the rules of a state the business has staff in read any of the questions about the business.</summary>
+    public bool HasBusinessQuestions => ShowsBusinessKind || ShowsTurnover || ShowsEstablishmentKind || ShowsMicroEnterprise;
 
     public ObservableCollection<IndiaSetupProgram> Programs { get; } = [];
 
@@ -315,11 +381,20 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
             PayDayIndex = (int)setup.PayDay;
             UnpaidDayIndex = (int)setup.UnpaidDayBasis;
             MinimumWage = setup.MinimumWage is { } wage ? IndiaFieldText.Rupees(wage) : string.Empty;
-            PfCodeError = EsiCodeError = MinimumWageError = string.Empty;
+            PfCodeError = EsiCodeError = MinimumWageError = TurnoverError = string.Empty;
 
-            List<string> states = WorkStates(data);
-            Dictionary<string, int> staff = StaffByState(data);
+            // Edit Company's business type and last year's turnover answer the questions until payroll setup records its own answers.
+            IndiaStateLevySetup levies = setup.StateLevies;
+            BusinessKindIndex = (levies.BusinessKind ?? KindOf(data?.Settings.Company.BusinessType)) is { } kind ? (int)kind : -1;
+            Turnover = (levies.Turnover ?? data?.Settings.Company.India?.TurnoverLastYear) is { } turnover ? IndiaFieldText.Rupees(turnover) : string.Empty;
+            EstablishmentKindIndex = (int)levies.EstablishmentKind;
+            MicroEnterprise = levies.MicroEnterprise;
+
+            List<string> states = IndiaWorkStates.Of(data);
+            Dictionary<string, int> staff = IndiaWorkStates.Staff(data);
             int total = staff.Values.Sum();
+            _table = rates;
+            _staff = staff;
 
             Registrations.Clear();
             Programs.Clear();
@@ -334,7 +409,7 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
             foreach (string state in states)
                 AddProfessionalTax(data, setup, rates, state);
             foreach (string state in states)
-                AddWelfareFund(setup, rates, state, staff.GetValueOrDefault(state));
+                AddWelfareFund(setup, rates, state);
 
             AddProgram(IndiaProgramKind.Gratuity, string.Empty, "Gratuity".Translate(), setup.Gratuity, true, Threshold(total, GratuityStaff));
             IndiaSetupProgram bonus = AddProgram(IndiaProgramKind.Bonus, string.Empty, "Bonus".Translate(), setup.Bonus, true, Threshold(total, BonusStaff));
@@ -424,7 +499,7 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
         }
     }
 
-    private void AddWelfareFund(IndiaPayrollSetup setup, IndiaPayrollRateTable? rates, string state, int staff)
+    private void AddWelfareFund(IndiaPayrollSetup setup, IndiaPayrollRateTable? rates, string state)
     {
         IndiaStateLevySetup levies = setup.StateLevies;
         string stateName = RegionCodes.NameOf("India", state).Translate();
@@ -448,11 +523,6 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
         var program = new IndiaSetupProgram(IndiaProgramKind.WelfareFund, state, "Labour Welfare Fund, {0}".TranslateFormat(stateName),
             !levies.WelfareFundOff.Contains(state, StringComparer.OrdinalIgnoreCase), true, Refresh)
         {
-            Note = lwf.MinimumEmployees is { } minimum
-                ? staff >= minimum
-                    ? "Required at {0} employees.".TranslateFormat(minimum)
-                    : "Not required until you have {0} employees in {1}.".TranslateFormat(minimum, stateName)
-                : "Required.".Translate(),
             FundIds = funds,
         };
         Programs.Add(program);
@@ -508,22 +578,13 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
             .Sum(s => s.Employee) ?? 0m;
     }
 
-    /// <summary>The states where active employees work, or the company's own state before anyone is added.</summary>
-    private static List<string> WorkStates(CompanyData? data)
+    /// <summary>The kind of business Edit Company's business type settles, or null for one that could be several, such as a sole proprietor.</summary>
+    private static IndiaBusinessKind? KindOf(string? businessType) => businessType switch
     {
-        var states = StaffByState(data).Keys.OrderBy(s => s, StringComparer.Ordinal).ToList();
-        if (states.Count == 0 && RegionCodes.Known("India", data?.Settings.Company.ProvinceState ?? string.Empty) is { } own)
-            states.Add(own);
-        return states;
-    }
-
-    private static Dictionary<string, int> StaffByState(CompanyData? data) =>
-        (data?.Employees ?? [])
-            .Where(e => !e.IsArchived)
-            .Select(e => RegionCodes.Known("India", e.Province) ?? e.Province.Trim().ToUpperInvariant())
-            .Where(s => s.Length > 0)
-            .GroupBy(s => s, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+        CompanyInfo.LimitedCompany or CompanyInfo.Corporation => IndiaBusinessKind.Company,
+        CompanyInfo.Partnership or CompanyInfo.Llp => IndiaBusinessKind.Firm,
+        _ => null,
+    };
 
     #endregion
 
@@ -532,6 +593,16 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
     partial void OnPfCodeChanged(string value) => Refresh();
 
     partial void OnEsiCodeChanged(string value) => Refresh();
+
+    partial void OnBusinessKindIndexChanged(int value) => Refresh();
+
+    partial void OnEstablishmentKindIndexChanged(int value) => Refresh();
+
+    partial void OnMicroEnterpriseChanged(bool value) => Refresh();
+
+    private IndiaBusinessKind? ChosenKind => BusinessKindIndex >= 0 && BusinessKindIndex < BusinessKindChoices.Count ? (IndiaBusinessKind)BusinessKindIndex : null;
+
+    private IndiaEstablishmentKind ChosenEstablishment => (IndiaEstablishmentKind)Math.Clamp(EstablishmentKindIndex, 0, EstablishmentKindChoices.Count - 1);
 
     /// <summary>Updates the list of what's still needed and which choices show, as the form changes.</summary>
     private void Refresh()
@@ -545,6 +616,8 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
             program.ShowsBands = program.IsOn && body != null && body.Index >= 0 && body.Index < program.LocalBodyIds.Count
                                  && program.LocalBodyIds[body.Index] == IndiaProfessionalTaxRates.CustomLocalBodyId;
         }
+
+        RefreshBusinessQuestions();
 
         var missing = new List<string>();
         if (Data?.Settings.Company.India?.Tan is not { Length: > 0 })
@@ -573,8 +646,67 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
 
     private bool IsOn(IndiaProgramKind kind) => Programs.Any(p => p.Kind == kind && p.IsOn);
 
+    /// <summary>Shows each question about the business where a state that is switched on reads it, and the welfare fund notes for the answers.</summary>
+    private void RefreshBusinessQuestions()
+    {
+        IndiaBusinessKind? kind = ChosenKind;
+        List<string> byKind = [], byTurnover = [], byEstablishment = [], micro = [];
+        foreach (IndiaSetupProgram program in Programs.Where(p => p.CanTurnOn && p.State.Length > 0))
+        {
+            string stateName = RegionCodes.NameOf("India", program.State).Translate();
+            if (program.Kind == IndiaProgramKind.ProfessionalTax && program.IsOn
+                && _table?.ProfessionalTaxFor(program.State, Today)?.BusinessOwnTax is { } business)
+            {
+                if (business.Entries.Any(e => e.Kinds.Count > 0))
+                    byKind.Add(stateName);
+                if (business.Entries.Any(e => e.ByTurnover.Count > 0 && (kind is not { } known || e.Kinds.Count == 0 || e.Kinds.Contains(known))))
+                    byTurnover.Add(stateName);
+            }
+            else if (program.Kind == IndiaProgramKind.WelfareFund && WelfareFundOf(program) is { } lwf)
+            {
+                program.Note = WelfareFundNote(lwf, program.State, stateName);
+                if (!program.IsOn)
+                    continue;
+                if (lwf.MinimumEmployeesByKind.Count > 0 || lwf.FactoriesAlwaysCovered)
+                    byEstablishment.Add(stateName);
+                if (lwf.ExcludesMicroEnterprises)
+                    micro.Add(stateName);
+            }
+        }
+
+        ShowsBusinessKind = byKind.Count > 0;
+        BusinessKindNote = "Sets your business's own Professional Tax in {0}.".TranslateFormat(IndiaPayText.List(byKind));
+        ShowsTurnover = byTurnover.Count > 0;
+        TurnoverLabel = kind == IndiaBusinessKind.Other ? "Yearly gross income".Translate() : "Yearly turnover".Translate();
+        TurnoverNote = "Bands your business's own Professional Tax in {0}.".TranslateFormat(IndiaPayText.List(byTurnover));
+        ShowsEstablishmentKind = byEstablishment.Count > 0;
+        EstablishmentKindNote = "Sets how many staff bring you into the Labour Welfare Fund in {0}.".TranslateFormat(IndiaPayText.List(byEstablishment));
+        ShowsMicroEnterprise = micro.Count > 0;
+        MicroEnterpriseNote = "The Labour Welfare Fund leaves out micro enterprises in {0}.".TranslateFormat(IndiaPayText.List(micro));
+    }
+
+    /// <summary>The welfare fund the row's state charges, the one picked where the state has more than one.</summary>
+    private IndiaLabourWelfareFundRates? WelfareFundOf(IndiaSetupProgram program)
+    {
+        IndiaProgramChoice? choice = program.Choice("fund");
+        string? fund = choice != null && choice.Index >= 0 && choice.Index < program.FundIds.Count ? program.FundIds[choice.Index] : program.FundIds.FirstOrDefault();
+        return _table?.LabourWelfareFundFor(program.State, Today, fund);
+    }
+
+    /// <summary>Whether the business has to join the state's welfare fund, from its staff there, what it runs and whether it is a micro enterprise.</summary>
+    private string WelfareFundNote(IndiaLabourWelfareFundRates lwf, string state, string stateName)
+    {
+        if (MicroEnterprise && lwf.ExcludesMicroEnterprises)
+            return "Not required: micro enterprises are left out.".Translate();
+        if (lwf.MinimumEmployeesFor(ChosenEstablishment) is not { } minimum || minimum <= 0)
+            return "Required.".Translate();
+        return _staff.GetValueOrDefault(state) >= minimum
+            ? "Required at {0} employees.".TranslateFormat(minimum)
+            : "Not required until you have {0} employees in {1}.".TranslateFormat(minimum, stateName);
+    }
+
     private string FormSnapshot() => string.Join('\u001f',
-        PfCode, EsiCode, WorkingDaysIndex, PayDayIndex, UnpaidDayIndex, MinimumWage,
+        PfCode, EsiCode, WorkingDaysIndex, PayDayIndex, UnpaidDayIndex, MinimumWage, BusinessKindIndex, Turnover, EstablishmentKindIndex, MicroEnterprise,
         string.Join(';', Registrations.Select(r => r.Text)),
         string.Join(';', Programs.Select(p => $"{p.IsOn}:{p.Rate}:{string.Join(',', p.Choices.Select(c => c.Index))}:{string.Join(',', p.Bands.Select(b => b.UpTo + "/" + b.Amount))}")));
 
@@ -582,9 +714,10 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
 
     #region Saving
 
-    private bool Validate(out decimal? minimumWage, out decimal bonusPercent, out Dictionary<string, List<IndiaPtBand>> bands)
+    private bool Validate(out decimal? minimumWage, out decimal? turnover, out decimal bonusPercent, out Dictionary<string, List<IndiaPtBand>> bands)
     {
         minimumWage = null;
+        turnover = null;
         bonusPercent = 0m;
         bands = new Dictionary<string, List<IndiaPtBand>>(StringComparer.OrdinalIgnoreCase);
         bool ok = true;
@@ -603,6 +736,18 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
             else
             {
                 MinimumWageError = "Enter the monthly minimum wage, like 13,450.".Translate();
+                ok = false;
+            }
+        }
+
+        TurnoverError = string.Empty;
+        if (ShowsTurnover && Turnover.Trim().Length > 0)
+        {
+            if (IndiaFieldText.ParseRupees(Turnover) is { } amount)
+                turnover = amount;
+            else
+            {
+                TurnoverError = "Enter the yearly amount in rupees, like 25,00,000.".Translate();
                 ok = false;
             }
         }
@@ -666,7 +811,7 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
     {
         if (IsLoadingRates || !IsOpen || Data is not { } data)
             return;
-        if (!Validate(out decimal? minimumWage, out decimal bonusPercent, out Dictionary<string, List<IndiaPtBand>> bands))
+        if (!Validate(out decimal? minimumWage, out decimal? turnover, out decimal bonusPercent, out Dictionary<string, List<IndiaPtBand>> bands))
             return;
 
         IndiaPayrollSetup setup = data.Settings.Company.IndiaPayroll ??= new IndiaPayrollSetup();
@@ -678,6 +823,14 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
         setup.PayDay = (IndiaPayDay)Math.Clamp(PayDayIndex, 0, 2);
         setup.UnpaidDayBasis = (IndiaUnpaidDayBasis)Math.Clamp(UnpaidDayIndex, 0, 2);
         setup.MinimumWage = minimumWage;
+
+        // An answer only counts once the window shows its question, so one filled in from Edit Company isn't saved unseen.
+        if (ShowsBusinessKind)
+            setup.StateLevies.BusinessKind = ChosenKind;
+        if (ShowsTurnover)
+            setup.StateLevies.Turnover = turnover;
+        setup.StateLevies.EstablishmentKind = ChosenEstablishment;
+        setup.StateLevies.MicroEnterprise = MicroEnterprise;
         foreach (IndiaSetupProgram program in Programs)
             Apply(setup, program, bonusPercent, bands);
         foreach (IndiaRegistrationRow row in Registrations)

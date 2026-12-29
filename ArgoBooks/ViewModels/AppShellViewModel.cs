@@ -601,6 +601,7 @@ public partial class AppShellViewModel : ViewModelBase
             if (_indiaPayrollSetupModalViewModel == null)
             {
                 _indiaPayrollSetupModalViewModel = new IndiaPayrollSetupModalViewModel();
+                DueDatesModalViewModel.RegisterOpener(IndiaBusinessProfessionalTaxDueDates.Opens, _ => _indiaPayrollSetupModalViewModel.Open());
                 OnPropertyChanged();
             }
             return _indiaPayrollSetupModalViewModel;

@@ -147,6 +147,18 @@ public class IndiaEmployeeWindowsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void AStateWhoseFiguresNobodyHasCheckedAsksYouToConfirmThem()
+    {
+        Employee sneha = Staff("Sneha Joshi");
+        sneha.Province = "ML";
+        var window = Window();
+        window.OpenEdit(sneha);
+
+        Assert.Equal("Argo Books hasn't checked Meghalaya's Professional Tax figures on an official page yet. Confirm them before you pay.",
+            window.ProfessionalTaxWarning);
+    }
+
+    [Fact]
     public void RahulPaysProfessionalTaxButIsOutsideTheWelfareFund()
     {
         var window = Window();
