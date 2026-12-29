@@ -1,4 +1,6 @@
 using ArgoBooks.Controls;
+using ArgoBooks.Core.Models.India;
+using ArgoBooks.Data;
 using ArgoBooks.Localization;
 using ArgoBooks.Modals;
 using ArgoBooks.ViewModels;
@@ -17,17 +19,14 @@ internal sealed class SetupGroup : IScreenGroup
     {
         screens.Add("S1-edit-company-details", "Edit Company for India, with the financial year fixed at April", async context =>
         {
-            var form = await OpenEditCompanyAsync(context);
-            var year = (Visual)AppForm.Label(form.Body, "Financial year starts".Translate()).GetVisualParent()!;
-            form.Override(year.GetVisualDescendants().OfType<ComboBox>().First(), InputElement.IsEnabledProperty, false);
-            form.Override(year.GetVisualDescendants().OfType<TextBlock>().Last(), TextBlock.TextProperty, IndiaSampleViewModel.FinancialYearFixedHelp);
+            await OpenEditCompanyAsync(context);
         });
 
         screens.Add("S1-edit-company-india", "Edit Company, the India section", async context =>
         {
             var form = await OpenEditCompanyAsync(context);
             // A little more space above the section pushes half a line of the registration below it out of view.
-            await form.ScrollToAsync(form.Added[0], 20);
+            await form.ScrollToAsync(form.Body.GetVisualDescendants().OfType<IndiaCompanyFields>().First(), 20);
         });
 
         screens.Add("S1-edit-company-registrations", "Edit Company, the India section above the GST registration", async context =>
@@ -44,16 +43,16 @@ internal sealed class SetupGroup : IScreenGroup
 
         screens.Add("S2-gst-registration-quarterly", "GST registration, quarterly with the monthly payment choice", async context =>
         {
-            context.Sample.ShowQuarterlyFiling();
-            await OpenGstRegistrationAsync(context);
+            var gst = await OpenGstRegistrationAsync(context);
+            gst.FilesQuarterly = true;
             var form = await OpenFormAsync<GstRegistrationModal>(context, "Scheme".Translate());
             await form.ScrollToAsync(form.Row("Scheme".Translate()));
         });
 
         screens.Add("S2-gst-registration-composition", "GST registration under composition", async context =>
         {
-            context.Sample.ShowCompositionScheme();
-            await OpenGstRegistrationAsync(context);
+            var gst = await OpenGstRegistrationAsync(context);
+            gst.IsCompositionScheme = true;
         });
 
         screens.Add("S3-product-goods", "Product window, Office chair with its HSN code and GST unit", async context =>
@@ -71,7 +70,6 @@ internal sealed class SetupGroup : IScreenGroup
         screens.Add("S4-customer-registered", "Customer window, Café Mocha as a registered business", async context =>
         {
             var customer = IndiaSampleViewModel.Customers[1];
-            context.Sample.ShowSampleCustomer(customer);
             var vm = context.Shell.CustomerModalsViewModel;
             vm.OpenAddModal();
             vm.IsEditMode = true;
@@ -83,16 +81,16 @@ internal sealed class SetupGroup : IScreenGroup
             vm.ModalPostalCode = "411001";
             vm.ModalCountry = "India";
             vm.ModalStateProvince = customer.State.Name;
-            var form = await OpenFormAsync<CustomerModals>(context, "Tax number (VAT, GST or similar)".Translate());
+            vm.India.SelectedStatus = vm.India.Statuses.First(s => s.Value == GstStatus.Registered);
+            vm.India.Gstin = customer.Gstin!;
+            var form = await OpenFormAsync<CustomerModals>(context, "GST status".Translate());
             form.Phone(customer.Mobile!);
-            form.Replace(form.Row("Tax number (VAT, GST or similar)".Translate()), new IndiaCustomerFields { DataContext = context.Sample });
             await form.ScrollToAsync(form.Row("Company".Translate()));
         });
 
         screens.Add("S4-customer-consumer", "Customer window, Ravi Menon as a consumer in Karnataka", async context =>
         {
             var customer = IndiaSampleViewModel.Customers[3];
-            context.Sample.ShowSampleCustomer(customer);
             var vm = context.Shell.CustomerModalsViewModel;
             vm.OpenAddModal();
             vm.IsEditMode = true;
@@ -104,23 +102,32 @@ internal sealed class SetupGroup : IScreenGroup
             vm.ModalPostalCode = "560038";
             vm.ModalCountry = "India";
             vm.ModalStateProvince = customer.State.Name;
-            var form = await OpenFormAsync<CustomerModals>(context, "Tax number (VAT, GST or similar)".Translate());
+            vm.India.SelectedStatus = vm.India.Statuses.First(s => s.Value == GstStatus.Unregistered);
+            var form = await OpenFormAsync<CustomerModals>(context, "GST status".Translate());
             form.Phone("+91 98450 21734");
-            var fields = new IndiaCustomerFields { DataContext = context.Sample };
-            form.Replace(form.Row("Tax number (VAT, GST or similar)".Translate()), fields);
-            await form.ScrollToAsync(fields);
+            await form.ScrollToAsync(form.Body.GetVisualDescendants().OfType<IndiaCustomerFields>().First());
         });
 
         screens.Add("S5-supplier-tds", "Supplier window, Shree Ganesh Interiors with TDS on contract work", async context =>
         {
-            context.Sample.ShowSampleContractor();
-            await OpenSupplierAsync(context, "SUP-006", "Shree Ganesh Interiors", "+91 98230 55412", "Shop 7, Sinhagad Road", "411051");
+            await OpenSupplierAsync(context, "SUP-006", "Shree Ganesh Interiors", "+91 98230 55412", "Shop 7, Sinhagad Road", "411051", india =>
+            {
+                india.SelectedStatus = india.Statuses.First(s => s.Value == GstStatus.Unregistered);
+                india.Pan = IndiaSampleViewModel.Suppliers[5].Pan!;
+                india.DeductTds = true;
+                india.SelectedPayment = india.Payments.First(p => p.Value == TdsPayment.ContractWork);
+            });
         });
 
         screens.Add("S5-supplier-reverse-charge", "Supplier window, the landlord with GST under reverse charge", async context =>
         {
-            context.Sample.ShowSampleLandlord();
-            await OpenSupplierAsync(context, "SUP-007", "Suresh Bhosale", "+91 98220 63190", "Bhosale House, 18 Prabhat Road, Erandwane", "411004");
+            await OpenSupplierAsync(context, "SUP-007", "Suresh Bhosale", "+91 98220 63190", "Bhosale House, 18 Prabhat Road, Erandwane", "411004", india =>
+            {
+                india.SelectedStatus = india.Statuses.First(s => s.Value == GstStatus.Unregistered);
+                india.ReverseCharge = true;
+                india.SelectedReverseCharge = india.ReverseChargeKinds.First(k => k.Value == ReverseChargeSupply.ShopRent);
+                india.Pan = IndiaSampleViewModel.Suppliers[6].Pan!;
+            });
         });
 
         screens.Add("S6-document-numbers", "Document numbers, one series for each kind of document", context =>
@@ -176,22 +183,22 @@ internal sealed class SetupGroup : IScreenGroup
         company.LogoSource = null;
         company.HasLogo = false;
         var form = await OpenFormAsync<EditCompanyModal>(context, "Sales Tax".Translate());
-        form.InsertBefore(form.Row("Sales Tax".Translate()), new IndiaCompanyFields { DataContext = context.Sample });
         await context.WaitAsync(300);
         return form;
     }
 
-    private static async Task OpenGstRegistrationAsync(ScreenContext context)
+    /// <summary>The app's own GST registration window, opened from Edit Company's registration row.</summary>
+    private static async Task<GstRegistrationModalViewModel> OpenGstRegistrationAsync(ScreenContext context)
     {
         var form = await OpenEditCompanyAsync(context);
         await form.ScrollToAsync(form.Row("Sales Tax".Translate()));
-        context.AddModals(new GstRegistrationModal { DataContext = context.Sample });
-        context.Sample.IsGstRegistrationOpen = true;
+        var company = context.Shell.EditCompanyModalViewModel;
+        company.EditRegistrationCommand.Execute(company.Registrations.First());
+        return company.GstRegistrationModal;
     }
 
     private static async Task OpenProductAsync(ScreenContext context, IndiaSampleProduct product, string id, string category, string description)
     {
-        context.Sample.ShowSampleProduct(product);
         var vm = context.Shell.ProductModalsViewModel;
         vm.OpenAddModal(isExpensesTab: false);
         vm.IsEditMode = true;
@@ -204,8 +211,11 @@ internal sealed class SetupGroup : IScreenGroup
         vm.ModalCategoryId = categoryItem.Id;
         context.OnDone(() => vm.CategoryItems.Remove(categoryItem));
         vm.ModalUnitPrice = product.Price > 0 ? IndiaSampleViewModel.Amount(product.Price) : "";
-        var form = await OpenFormAsync<ProductModals>(context, "Tax type".Translate());
-        form.Replace(form.Row("Tax type".Translate()), new IndiaProductFields { DataContext = context.Sample });
+        vm.India.SelectedGstRate = vm.India.GstRates.First(r => r.Value == product.GstRate);
+        vm.India.HsnCode = product.Hsn;
+        if (product.GstUnit != null)
+            vm.India.SelectedGstUnit = GstUnitOptions.For(vm.India.GstUnits, product.GstUnit);
+        var form = await OpenFormAsync<ProductModals>(context, "GST rate".Translate());
         // Each window stops between two rows at both edges, not partway through one.
         if (product.IsService)
             await form.ScrollToAsync(form.Row("Description".Translate()), 8);
@@ -213,7 +223,8 @@ internal sealed class SetupGroup : IScreenGroup
             await form.ScrollToAsync(form.Row("Item Type".Translate()), 15);
     }
 
-    private static async Task OpenSupplierAsync(ScreenContext context, string id, string name, string phone, string street, string postalCode)
+    private static async Task OpenSupplierAsync(ScreenContext context, string id, string name, string phone, string street, string postalCode,
+        Action<IndiaSupplierFieldsViewModel> fill)
     {
         var vm = context.Shell.SupplierModalsViewModel;
         vm.OpenAddModal();
@@ -225,13 +236,11 @@ internal sealed class SetupGroup : IScreenGroup
         vm.ModalPostalCode = postalCode;
         vm.ModalCountry = "India";
         vm.ModalStateProvince = IndiaSampleViewModel.State.Name;
+        fill(vm.India);
         var form = await OpenFormAsync<SupplierModals>(context, "Notes".Translate());
         form.Phone(phone);
-        var address = form.Body.Children.OfType<AddressFields>().First();
-        var supplierFields = new IndiaSupplierFields { DataContext = context.Sample };
-        form.InsertBefore(form.Body.Children[form.Body.Children.IndexOf(address) + 1], supplierFields);
         await context.WaitAsync(300);
-        await form.ScrollToAsync(supplierFields);
+        await form.ScrollToAsync(form.Body.GetVisualDescendants().OfType<IndiaSupplierFields>().First());
     }
 
     /// <summary>Waits for one of the app's own windows to open, then finds the scrolling form that holds <paramref name="anchor"/>.</summary>

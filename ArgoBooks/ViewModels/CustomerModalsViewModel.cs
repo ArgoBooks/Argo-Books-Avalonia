@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Data;
 using ArgoBooks.Controls;
 using ArgoBooks.Services;
 using ArgoBooks.Localization;
@@ -240,7 +241,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(ModalCountry))
             ModalCountry = "India";
         if (string.IsNullOrWhiteSpace(ModalStateProvince) && Core.Services.Payroll.CraFormat.IsIndia(ModalCountry))
-            ModalStateProvince = state.IsoCode!;
+            ModalStateProvince = Regions.India.FirstOrDefault(r => r.IsoCode == state.IsoCode)?.Code ?? state.Name;
     }
 
     private void RefreshIsIndia() => IsIndia = IndiaCompany.Is(App.CompanyManager?.CompanyData);

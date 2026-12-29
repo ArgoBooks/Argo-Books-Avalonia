@@ -98,7 +98,7 @@ public class IndiaCompanyTests
     [InlineData(TdsPayment.BuyingGoods, "AAFFJ6610B", 0.1)]
     public void Tds_Rates(TdsPayment payment, string pan, double rate)
     {
-        Assert.Equal((decimal)rate, IndiaTds.RateFor(payment, pan));
+        Assert.Equal(rate, (double)IndiaTds.RateFor(payment, pan));
         Assert.Equal(20m, IndiaTds.NoPanRate);
     }
 

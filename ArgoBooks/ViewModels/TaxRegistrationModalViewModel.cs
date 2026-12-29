@@ -538,6 +538,13 @@ public static class TaxRegistrationText
     /// <summary>Country, frequency, tax year start, filing method and number in one line.</summary>
     public static string Details(TaxRegistration registration, SalesTaxRulesService rules)
     {
+        // A GST registration leads with its GSTIN, the way Indian businesses name it.
+        if (registration.AgencyId == ArgoBooks.Core.Services.India.IndiaCompany.GstAgencyId)
+        {
+            var scheme = ArgoBooks.Core.Services.India.IndiaCompany.IsComposition(registration) ? "Composition".Translate() : "Regular".Translate();
+            return string.Join(" · ", new[] { registration.Number, scheme, Frequency(registration.Frequency) }.Where(p => !string.IsNullOrWhiteSpace(p)));
+        }
+
         var method = registration.IsOss ? null : rules.For(registration.Country)?.FilingMethods.FirstOrDefault(m => m.Id == registration.FilingMethodId)?.Name;
         var parts = new List<string>
         {

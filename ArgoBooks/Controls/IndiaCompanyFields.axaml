@@ -7,10 +7,10 @@
              xmlns:icons="using:ArgoBooks"
              mc:Ignorable="d" d:DesignWidth="572" d:DesignHeight="500"
              x:Class="ArgoBooks.Controls.IndiaCompanyFields"
-             x:DataType="vm:IndiaSampleViewModel">
+             x:DataType="vm:IndiaCompanyFieldsViewModel">
 
     <Design.DataContext>
-        <vm:IndiaSampleViewModel />
+        <vm:IndiaCompanyFieldsViewModel />
     </Design.DataContext>
 
     <UserControl.Styles>
@@ -18,6 +18,11 @@
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
         </Style>
         <Style Selector="TextBlock.help">
             <Setter Property="FontSize" Value="12" />
@@ -35,19 +40,23 @@
         <Grid ColumnDefinitions="*,16,*">
             <StackPanel Grid.Column="0" Spacing="6">
                 <TextBlock Classes="field-label" Text="{loc:Loc PAN}" />
-                <TextBox Classes="form-input" Text="{Binding CompanyPan, Mode=TwoWay}" MaxLength="10">
+                <TextBox Classes="form-input" Text="{Binding Pan, Mode=TwoWay}" MaxLength="10">
                     <TextBox.InnerRightContent>
                         <Border Classes="tag-chip" Margin="0,0,8,0"
-                                IsVisible="{Binding CompanyPanHolder, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                            <TextBlock Text="{Binding CompanyPanHolder}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                IsVisible="{Binding PanHolder, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding PanHolder}" Foreground="{DynamicResource TextSecondaryBrush}" />
                         </Border>
                     </TextBox.InnerRightContent>
                 </TextBox>
+                <TextBlock Classes="error" Text="{Binding PanError}"
+                           IsVisible="{Binding PanError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <TextBlock Classes="help" Text="{loc:Loc 'Your Permanent Account Number. For a sole proprietor this is the owner\'s PAN.'}" />
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="6">
                 <TextBlock Classes="field-label" Text="{loc:Loc TAN}" />
-                <TextBox Classes="form-input" Text="{Binding CompanyTan, Mode=TwoWay}" MaxLength="10" />
+                <TextBox Classes="form-input" Text="{Binding Tan, Mode=TwoWay}" MaxLength="10" />
+                <TextBlock Classes="error" Text="{Binding TanError}"
+                           IsVisible="{Binding TanError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <TextBlock Classes="help" Text="{loc:Loc 'Needed only if you deduct TDS from salaries or supplier payments. Argo Books tells you when you need one.'}" />
             </StackPanel>
         </Grid>
@@ -66,17 +75,21 @@
         <Grid ColumnDefinitions="*,16,*">
             <StackPanel Grid.Column="0" Spacing="6">
                 <TextBlock Classes="field-label" Text="{loc:Loc 'Turnover last year'}" />
-                <TextBox Classes="form-input" Text="{Binding TurnoverLastYearText, Mode=TwoWay}" MaxLength="16">
+                <TextBox Classes="form-input" Text="{Binding TurnoverText, Mode=TwoWay}" MaxLength="16">
                     <TextBox.InnerLeftContent>
                         <TextBlock Text="₹" FontSize="14" VerticalAlignment="Center" Margin="12,0,0,0"
                                    Foreground="{DynamicResource TextTertiaryBrush}" />
                     </TextBox.InnerLeftContent>
                 </TextBox>
-                <TextBlock Classes="help" Text="{loc:Loc 'From your books for 2025-26. Change it if your books started partway through the year.'}" />
+                <TextBlock Classes="error" Text="{Binding TurnoverError}"
+                           IsVisible="{Binding TurnoverError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="help" Text="{Binding TurnoverHelp}" />
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="6">
                 <TextBlock Classes="field-label" Text="{loc:Loc 'UPI ID'}" />
-                <TextBox Classes="form-input" Text="{Binding CompanyUpiId, Mode=TwoWay}" PlaceholderText="{loc:Loc 'name@bank'}" MaxLength="60" />
+                <TextBox Classes="form-input" Text="{Binding UpiId, Mode=TwoWay}" PlaceholderText="{loc:Loc 'name@bank'}" MaxLength="60" />
+                <TextBlock Classes="error" Text="{Binding UpiIdError}"
+                           IsVisible="{Binding UpiIdError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <TextBlock Classes="help" Text="{loc:Loc 'Customers can scan a QR code on your invoices and pay this UPI ID from any UPI app.'}" />
             </StackPanel>
         </Grid>

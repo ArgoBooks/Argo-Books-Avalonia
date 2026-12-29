@@ -164,10 +164,15 @@
                                 <ComboBox ItemsSource="{Binding FinancialYearOptions}"
                                           SelectedItem="{Binding SelectedFinancialYearOption}"
                                           DisplayMemberBinding="{Binding Label}"
+                                          IsEnabled="{Binding !IsFinancialYearFixed}"
                                           Classes="form-combobox"
                                           HorizontalAlignment="Stretch" />
                                 <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"
+                                           IsVisible="{Binding !IsFinancialYearFixed}"
                                            Text="{loc:Loc 'Reports use it for This Year and Last Year.'}" />
+                                <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"
+                                           IsVisible="{Binding IsFinancialYearFixed}"
+                                           Text="{loc:Loc 'India\'s financial year runs from April to March.'}" />
                             </StackPanel>
 
                             <!-- City -->
@@ -301,6 +306,10 @@
                             </StackPanel>
                         </Grid>
 
+                        <Panel IsVisible="{Binding IsIndia}">
+                            <controls:IndiaCompanyFields DataContext="{Binding India}" />
+                        </Panel>
+
                         <!-- Sales tax registrations -->
                         <StackPanel Spacing="10">
                             <Grid ColumnDefinitions="*,Auto">
@@ -431,6 +440,7 @@
 
     <!-- Opened from the Sales Tax section, so it draws on top of this modal. -->
     <modals:TaxRegistrationModal DataContext="{Binding RegistrationModal}" />
+    <modals:GstRegistrationModal DataContext="{Binding GstRegistrationModal}" />
 
     <!-- Currency Loading Modal (progress bar + cancel) -->
     <modals:CurrencyLoadingModal />

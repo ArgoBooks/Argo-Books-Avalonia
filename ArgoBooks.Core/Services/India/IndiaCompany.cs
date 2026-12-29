@@ -38,6 +38,26 @@ public static class IndiaCompany
     /// <summary>Whether last year's turnover puts the company over the e-invoice line, which Argo Books doesn't handle.</summary>
     public static bool OverEInvoiceLine(decimal? turnoverLastYear) => turnoverLastYear > EInvoiceTurnover;
 
+    /// <summary>
+    /// What the books show as sales before tax in the financial year starting in April of <paramref name="year"/>, in rupees,
+    /// or null when they have no sales then or one can't be converted to rupees.
+    /// </summary>
+    public static decimal? BooksTurnover(CompanyData data, int year)
+    {
+        var start = new DateTime(year, 4, 1);
+        var end = start.AddYears(1);
+        var total = 0m;
+        var any = false;
+        foreach (var revenue in data.Revenues.Where(r => r.Date >= start && r.Date < end))
+        {
+            if (DisplayCurrency.FromNative(revenue.Total - revenue.TaxAmount, revenue.OriginalCurrency, "INR", revenue.Date) is not { } rupees)
+                return null;
+            total += rupees;
+            any = true;
+        }
+        return any ? Math.Round(total, 0) : null;
+    }
+
     /// <summary>The LUT ARN that covers an export on the date, or null when none was entered for its financial year.</summary>
     public static string? LutFor(TaxRegistration registration, DateTime date) =>
         registration.India?.Luts?.FirstOrDefault(l => l.Year == DocumentNumbering.FinancialYearOf(date))?.Arn is { Length: > 0 } arn ? arn : null;

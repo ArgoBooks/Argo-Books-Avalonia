@@ -125,7 +125,7 @@ public class IndiaCustomerModalTests : ModalViewModelTestBase
 
         Assert.True(vm.IsIndia);
         Assert.Equal("India", vm.ModalCountry);
-        Assert.Equal("MH", vm.ModalStateProvince);
+        Assert.Equal("Maharashtra", vm.ModalStateProvince);
 
         await vm.SaveNewCustomerAsync();
 
