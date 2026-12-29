@@ -1,0 +1,16 @@
+{
+  "state": "JH",
+  "levied": false,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Jharkhand Labour Department, Shramadhan portal: Acts it administers (Shops and Establishments, Beedi and Cigar Workers, Building and Other Construction Workers, Unorganised Workers' Social Security, Contract Labour, Inter-State Migrant Workmen, Boilers, Motor Transport Workers), no Labour Welfare Fund Act",
+      "url": "https://shramadhan.jharkhand.gov.in/actDashboard.action"
+    },
+    {
+      "title": "India Code, Jharkhand collection: no Labour Welfare Fund Act; the only welfare fund Acts are the Advocates' and Advocates' Clerks' funds",
+      "url": "https://indiacode.gov.in/"
+    }
+  ],
+  "note": "Jharkhand has no Labour Welfare Fund. The 'Jharkhand Welfare Fund' in the Professional Tax Act is where PT proceeds go, with no contribution of its own; the construction workers' fund is financed by the central BOCW cess, not by payroll."
+}

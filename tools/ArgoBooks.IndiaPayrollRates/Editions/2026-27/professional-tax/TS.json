@@ -1,0 +1,73 @@
+{
+  "state": "TS",
+  "name": "Professional Tax",
+  "agencyName": "Telangana Professional Tax",
+  "shape": "MonthlyBands",
+  "bands": [
+    { "upTo": 15000, "amount": 0 },
+    { "upTo": 20000, "amount": 150 },
+    { "amount": 200 }
+  ],
+  "wageExcludes": [ "Bonus", "Gratuity" ],
+  "exemptionReasons": [ "Disability", "PaysTheTaxThemselves", "Other" ],
+  "checked": true,
+  "sources": [
+    {
+      "title": "Telangana Commercial Taxes Department: Telangana Tax on Professions, Trades, Callings and Employments Act, 1987, First Schedule (as amended up to date), entry 1 and entry 39",
+      "url": "https://www.tgct.gov.in/tgportal/AllActs/APPT/APPTSchedule.aspx"
+    },
+    {
+      "title": "India Code: Telangana Tax on Professions, Trades, Callings and Employments Act, 1987 (Act 22 of 1987), First Schedule substituted by Act 12 of 2013, sections 2, 5, 31 and 32",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/72f3e5d5-02b7-4f57-a412-878f3f73b3fa/content"
+    },
+    {
+      "title": "Telangana Commercial Taxes Department, PT G.O.s: G.O.Ms.No.82, Revenue (CT-IV), 04-02-2013, substituting the First Schedule; G.O.Ms.No.1063, 02-08-2007, and G.O.Ms.No.32, 13-01-1988, disability and blindness exemptions",
+      "url": "https://www.tgct.gov.in/tgportal/AllActs/APPT/Gos_Notifications.aspx"
+    }
+  ],
+  "note": "One table since the 2013 Schedule (G.O.Ms.No.82), adapted for Telangana by G.O.Ms.No.169 of 18-09-2015 from 2 June 2014. Local bodies may not levy PT (s.32), so there is no local-body variation. Salary excludes bonus and gratuity (s.2). Exempt: 40% or more disability and the totally blind (entry 39, G.O.Ms.No.1063 and No.32); an employee with a second employer or a higher entry who gives Form III or IV pays the tax himself (s.5 second proviso, rule 10). Other covers named office holders (Governor, ministers, High Court judges, ICRISAT). No exemption for age, women, armed forces or parents of a disabled child. Entry 39's trades are exempt only when self-employed. The business's own enrolment tax depends on its kind and turnover (company with turnover of 10 lakh or more, or a paid director, 2,500; dealer or factory owner nil under 10 lakh, 1,250 up to 50 lakh, 2,500 above; each paid partner 1,250), which the format cannot hold, so it ships as 2,500 unchecked.",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "Form V",
+      "periodEndMonths": [],
+      "monthsAfter": 1,
+      "day": 10,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Telangana Commercial Taxes Department, PT G.O.s: G.O.Ms.No.1629, Revenue (CT-IV), 17-08-2011, rule 12(1): Form V with the tax due on or before the 10th of the following month; carried into Telangana by G.O.Ms.No.170 of 18-09-2015",
+          "url": "https://www.tgct.gov.in/tgportal/AllActs/APPT/Gos_Notifications.aspx"
+        },
+        {
+          "title": "Telangana Commercial Taxes Department: Form V, return of tax payable for the month (rule 12)",
+          "url": "https://www.tgct.gov.in/tgportal/AllActs/APPT/forms/form5.html"
+        }
+      ]
+    }
+  ],
+  "businessOwnTax": {
+    "name": "Professional Tax enrolment",
+    "yearlyAmount": 2500,
+    "due": {
+      "task": "Pay",
+      "periodEndMonths": [ 6 ],
+      "monthsAfter": 0,
+      "day": 29,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Telangana Commercial Taxes Department: PT Act section 10, enrolled persons pay before 30th June",
+          "url": "https://www.tgct.gov.in/tgportal/AllActs/APPT/APPTAct/10Payment.html"
+        }
+      ]
+    },
+    "checked": false,
+    "sources": [
+      {
+        "title": "Telangana Commercial Taxes Department: PT First Schedule entries 5, 8, 20, 21 and 40",
+        "url": "https://www.tgct.gov.in/tgportal/AllActs/APPT/APPTSchedule.aspx"
+      }
+    ]
+  }
+}

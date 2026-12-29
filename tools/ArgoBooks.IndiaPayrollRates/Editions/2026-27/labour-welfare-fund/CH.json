@@ -1,0 +1,64 @@
+{
+  "state": "CH",
+  "name": "Labour Welfare Fund",
+  "agencyName": "Chandigarh Labour Welfare Board",
+  "shape": "MonthlyFlat",
+  "employee": 5,
+  "employer": 20,
+  "minimumEmployees": 21,
+  "factoriesAlwaysCovered": true,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Gazette of India Extraordinary No. 226, 10 April 2018, G.S.R. 353(E): Punjab Labour Welfare Fund (Amendment) Act, 2014 extended to Chandigarh, section 9-A(1) amounts become five rupees and twenty rupees",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/4763d595-3b9e-4dae-bd36-9b4c7350d511/content"
+    },
+    {
+      "title": "Gazette of India, 28 May 2009, G.S.R. 364(E): section 9-A as extended to Chandigarh, a contribution every month for each employee on the register on the last working day of the month",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/adb47a99-ed4e-4466-8408-5c3e34c319cd/content"
+    },
+    {
+      "title": "India Code, Chandigarh: Punjab Labour Welfare Fund Act, 1965, section 2(4): factories, motor omnibus services, and other establishments employing more than twenty persons",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/e9180cc1-d16c-4440-993c-a18bd1c24161/content"
+    },
+    {
+      "title": "Chandigarh Labour Department, Deposit of Labour Welfare Fund Contribution: Rs 5 and Rs 20 a month from April 2018 (archived 21 April 2025)",
+      "url": "http://web.archive.org/web/20250421073849/http://labour.chd.gov.in/PublicPages/deposit-of-labour-welfare-fund.aspx"
+    }
+  ],
+  "note": "Unchanged since 10 April 2018 (Rs 1 / Rs 2 from May 2009, Rs 2 / Rs 4 from December 2012). Punjab's 2025 rise to Rs 10 / Rs 40 reaches Chandigarh only through a new Home Ministry notification under section 87 of the Punjab Reorganisation Act, and none was found. Motor omnibus services are covered at any size, which no field expresses. No wage ceiling and no manager or supervisor exclusion. Fines and wages left unpaid for three years go to the Board quarterly by 1 May, 1 August, 1 November and 1 February (Rules 1966 rule 3(3)); that applies only when there are such sums, so it is not a due here.",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "Online deposit form",
+      "periodEndMonths": [ 9, 3 ],
+      "monthsAfter": 1,
+      "day": 14,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Gazette of India, 28 May 2009, G.S.R. 364(E): section 9-A(2), both shares paid before the fifteenth day of October for April to September and before the fifteenth day of April for October to March",
+          "url": "https://indiacode.gov.in/server/api/core/bitstreams/adb47a99-ed4e-4466-8408-5c3e34c319cd/content"
+        },
+        {
+          "title": "Chandigarh Labour Welfare Board, online deposit user manual: the Deposit of Labour Welfare Fund Contribution form on ServicePlus, one row per month with the number of employees (archived 3 March 2022)",
+          "url": "http://web.archive.org/web/20220303083939/http://labour.chd.gov.in/pdf/LWB.pdf"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form B extract",
+      "periodEndMonths": [ 12 ],
+      "monthsAfter": 1,
+      "day": 31,
+      "checked": true,
+      "sources": [
+        {
+          "title": "India Code, Chandigarh: Punjab Labour Welfare Fund Rules, 1966, rule 22(2): a copy of the extract from the Form B register of unclaimed wages and fines for the previous year, sent to the Welfare Commissioner by 31 January",
+          "url": "https://indiacode.gov.in/server/api/core/bitstreams/b5fee841-3703-4cd9-8b1e-6c5fde66c51d/content"
+        }
+      ]
+    }
+  ]
+}

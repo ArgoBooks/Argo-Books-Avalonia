@@ -1,0 +1,153 @@
+{
+  "state": "AP",
+  "cases": [
+    {
+      "name": "A1 Anitha at 15,000 all year: no tax, welfare fund in December",
+      "source": "Research worked example A1: First Schedule entry 1 (up to 15,000 nil); LWF Act s.10(1) and rule 6",
+      "company": { "staff": 28 },
+      "employees": [
+        { "name": "Anitha", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-11", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 15000, "pt": 0, "lwf": 30, "lwfEmployer": 70, "lwfAgency": "lwf:AP" },
+            { "month": "2027-01", "through": "2027-03", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "A2 Bhaskar: 150 to September, 200 from the October raise, September bonus left out",
+      "source": "Research worked example A2: entry 1 bands; s.2(m) leaves bonus out of salary",
+      "company": { "staff": 28 },
+      "employees": [
+        { "name": "Bhaskar", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-08", "gross": 18000, "pt": 150, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:AP" },
+            { "month": "2026-09", "gross": 28000, "payByKind": { "Bonus": 10000 }, "pt": 150, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2026-11", "gross": 21000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 21000, "pt": 200, "lwf": 30, "lwfEmployer": 70 },
+            { "month": "2027-01", "through": "2027-03", "gross": 21000, "pt": 200, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "A3 Chaitanya, team lead at 85,000: top band, and supervisors stay in the welfare fund",
+      "source": "Research worked example A3: entry 1 above 20,000 is 200; LWF Act s.2(2)(b) omitted by Act 7 of 2015",
+      "company": { "staff": 28 },
+      "employees": [
+        { "name": "Chaitanya", "joined": "2024-04-01", "lwfRole": "Supervisor",
+          "months": [
+            { "month": "2026-04", "through": "2026-11", "gross": 85000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 85000, "pt": 200, "lwf": 30, "lwfEmployer": 70 },
+            { "month": "2027-01", "through": "2027-03", "gross": 85000, "pt": 200, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "A4 Durga, 45% disability at 32,000: no tax, still pays the welfare fund",
+      "source": "Research worked example A4: entry 39 and G.O.Ms.No.1063 of 2007; the LWF Act has no disability exemption",
+      "company": { "staff": 28 },
+      "employees": [
+        { "name": "Durga", "joined": "2024-04-01", "ptExemptReason": "Disability",
+          "months": [
+            { "month": "2026-04", "through": "2026-11", "gross": 32000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 32000, "pt": 0, "lwf": 30, "lwfEmployer": 70 },
+            { "month": "2027-01", "through": "2027-03", "gross": 32000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "A5 Eswar, general manager at 1,50,000: top band, managers are out of the welfare fund",
+      "source": "Research worked example A5: entry 1; LWF Act s.2(2)(a)",
+      "company": { "staff": 28 },
+      "employees": [
+        { "name": "Eswar", "joined": "2024-04-01", "lwfRole": "Manager",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Band edges",
+      "source": "First Schedule entry 1: up to 15,000 nil, 15,001 to 20,000 150, above 20,000 200",
+      "employees": [
+        { "name": "At 15,000", "months": [ { "month": "2026-12", "gross": 15000, "pt": 0 } ] },
+        { "name": "At 15,000.50", "months": [ { "month": "2026-12", "gross": 15000.50, "pt": 150 } ] },
+        { "name": "At 15,001", "months": [ { "month": "2026-12", "gross": 15001, "pt": 150 } ] },
+        { "name": "At 20,000 in February", "months": [ { "month": "2027-02", "gross": 20000, "pt": 150 } ] },
+        { "name": "At 20,001 in February", "months": [ { "month": "2027-02", "gross": 20001, "pt": 200 } ] }
+      ]
+    },
+    {
+      "name": "Joiner and leaver around the 31 December register",
+      "source": "Research edge cases: rule 6 register preceding 31 December; LWF Act s.2(2) thirty days in twelve months",
+      "company": { "staff": 28 },
+      "employees": [
+        { "name": "Geetha joins 1 January", "joined": "2027-01-01",
+          "months": [ { "month": "2027-01", "through": "2027-03", "gross": 25000, "pt": 200, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Ravi leaves 30 November", "joined": "2024-04-01", "left": "2026-11-30",
+          "months": [ { "month": "2026-04", "through": "2026-11", "gross": 22000, "pt": 200, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Suresh joins 10 December, 22 days by the register", "joined": "2026-12-10",
+          "months": [
+            { "month": "2026-12", "gross": 17742, "pt": 150, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-01", "through": "2027-03", "gross": 25000, "pt": 200, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Joined 1 December, 31 days by the register", "joined": "2026-12-01",
+          "months": [ { "month": "2026-12", "gross": 25000, "pt": 200, "lwf": 30, "lwfEmployer": 70 } ] }
+      ]
+    },
+    {
+      "name": "Employees outside one levy: apprentice, Form III director, casual worker",
+      "source": "Research edge cases: LWF Act s.2(2)(c); PT Act s.5 second proviso and rule 10; PT Act s.2(j)",
+      "company": { "staff": 28 },
+      "employees": [
+        { "name": "Apprentice", "joined": "2024-04-01", "lwfExempt": true,
+          "months": [ { "month": "2026-12", "gross": 18000, "pt": 150, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Director with a Form III certificate", "joined": "2024-04-01", "ptExemptReason": "PaysTheTaxThemselves", "lwfRole": "Manager",
+          "months": [ { "month": "2026-12", "gross": 100000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Director without a certificate", "joined": "2024-04-01", "lwfRole": "Manager",
+          "months": [ { "month": "2026-12", "gross": 100000, "pt": 200, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Casual worker on the register since April", "joined": "2026-04-01", "ptExemptReason": "CasualWorker",
+          "months": [ { "month": "2026-12", "gross": 21000, "pt": 0, "lwf": 30, "lwfEmployer": 70 } ] }
+      ]
+    },
+    {
+      "name": "Exemptions AP does not give: armed forces and age",
+      "source": "Research P23 to P25: no such notification on the AP Commercial Taxes Department G.O. list",
+      "employees": [
+        { "name": "Armed forces ticked", "ptExemptReason": "ArmedForces",
+          "months": [ { "month": "2026-12", "gross": 40000, "pt": 200 } ] },
+        { "name": "Aged 70", "dateOfBirth": "1956-06-01",
+          "months": [ { "month": "2026-12", "gross": 40000, "pt": 200 } ] }
+      ]
+    },
+    {
+      "name": "A shop of 12 pays no welfare fund",
+      "source": "LWF Act s.2(4)(iii): other establishments with twenty or more persons",
+      "company": { "staff": 12 },
+      "employees": [
+        { "name": "Shop worker", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 21000, "pt": 200, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "A factory of 8 pays the welfare fund",
+      "source": "LWF Act s.2(4)(i): factories at any size",
+      "company": { "staff": 8, "factory": true },
+      "employees": [
+        { "name": "Factory worker", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 16000, "pt": 150, "lwf": 30, "lwfEmployer": 70 } ] }
+      ]
+    },
+    {
+      "name": "Due dates",
+      "source": "G.O.Ms.No.1629 of 2011 (Form V by the 10th); LWF Rules 1988 rules 4(2) and 6 (31 January); Combined Returns Act 2015 Form B (30 June)",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-04", "task": "PayAndFile", "form": "Form V", "due": "2026-05-10" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "PayAndFile", "form": "Form V", "due": "2027-04-10" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form F", "due": "2027-01-31" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "File", "form": "Form E", "due": "2027-01-31" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "File", "form": "Form B (combined annual return)", "due": "2027-06-30" }
+      ]
+    }
+  ]
+}

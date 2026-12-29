@@ -1,0 +1,92 @@
+{
+  "state": "DL",
+  "cases": [
+    {
+      "name": "Five employees over the year: no professional tax, welfare fund in June and December",
+      "source": "Delhi research worked examples; Bombay Labour Welfare Fund Act as extended to Delhi s.2(2) and s.6BB; 2004 notification",
+      "company": { "staff": 8 },
+      "employees": [
+        { "name": "Asha, part-time assistant at 9,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 9000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 9000, "pt": 0, "lwf": 0.75, "lwfEmployer": 2.25, "lwfAgency": "lwf:DL" },
+            { "month": "2026-07", "through": "2026-11", "gross": 9000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 9000, "pt": 0, "lwf": 0.75, "lwfEmployer": 2.25 },
+            { "month": "2027-01", "through": "2027-03", "gross": 9000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Rohan, senior engineer at 3,00,000", "joined": "2024-04-01", "lwfRole": "Worker",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 300000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 300000, "pt": 0, "lwf": 0.75, "lwfEmployer": 2.25 },
+            { "month": "2026-07", "through": "2026-11", "gross": 300000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 300000, "pt": 0, "lwf": 0.75, "lwfEmployer": 2.25 },
+            { "month": "2027-01", "through": "2027-03", "gross": 300000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Sunita, floor supervisor at 48,000", "joined": "2024-04-01", "lwfRole": "Supervisor",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 48000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Neha, joined 10 August at 25,000", "joined": "2026-08-10",
+          "months": [
+            { "month": "2026-08", "gross": 17742, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-09", "through": "2026-11", "gross": 25000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 25000, "pt": 0, "lwf": 0.75, "lwfEmployer": 2.25 },
+            { "month": "2027-01", "through": "2027-03", "gross": 25000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Arjun, driver at 20,000, left 31 October", "joined": "2024-04-01", "left": "2026-10-31",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 20000, "pt": 0, "lwf": 0.75, "lwfEmployer": 2.25 },
+            { "month": "2026-07", "through": "2026-10", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Managers are outside the welfare fund at any pay",
+      "source": "Act s.2(2)(a)",
+      "company": { "staff": 8 },
+      "employees": [
+        { "name": "General manager at 2,50,000", "lwfRole": "Manager", "joined": "2024-04-01",
+          "months": [ { "month": "2026-06", "gross": 250000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }, { "month": "2026-12", "gross": 250000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "Supervisors over the Act's 1,600 limit are outside the welfare fund",
+      "source": "Act s.2(2)(b): supervisors drawing over Rs 1,600 a month",
+      "company": { "staff": 8 },
+      "employees": [
+        { "name": "Supervisor at 1,600", "lwfRole": "Supervisor", "months": [ { "month": "2026-12", "gross": 1600, "lwf": 0.75, "lwfEmployer": 2.25 } ] },
+        { "name": "Supervisor at 1,601", "lwfRole": "Supervisor", "months": [ { "month": "2026-12", "gross": 1601, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "The welfare fund follows the register on 30 June",
+      "source": "Act s.6BB(2): only employees on the register on 30 June and 31 December",
+      "company": { "staff": 8 },
+      "employees": [
+        { "name": "Left on 15 June", "joined": "2024-04-01", "left": "2026-06-15",
+          "months": [ { "month": "2026-06", "gross": 10000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Joined on 30 June", "joined": "2026-06-30",
+          "months": [ { "month": "2026-06", "gross": 700, "pt": 0, "lwf": 0.75, "lwfEmployer": 2.25 } ] }
+      ]
+    },
+    {
+      "name": "A business of four persons pays no welfare fund",
+      "source": "Act s.2(4)(iii): five or more persons",
+      "company": { "staff": 4 },
+      "employees": [
+        { "name": "Worker", "months": [ { "month": "2026-12", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "Due dates: pay before the 15th, Form A by the 31st",
+      "source": "Act s.6BB(3); Delhi Labour Welfare Fund Rules 1997 r.3(4)",
+      "dues": [
+        { "levy": "lwf", "wageMonth": "2026-06", "task": "Pay", "due": "2026-07-14" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "Pay", "due": "2027-01-14" },
+        { "levy": "lwf", "wageMonth": "2026-06", "task": "File", "form": "Form A", "due": "2026-07-31" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "File", "form": "Form A", "due": "2027-01-31" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "state": "MN",
+  "cases": [
+    {
+      "name": "Whole year in each band: nil, 150 a month, and 208 with 212 in March",
+      "source": "Research section 4, employees A to D: Schedule entry 1 of the 2020 Act; s.11(1) equal monthly instalments; s.2(h) leaves house rent allowance out",
+      "company": { "staff": 4 },
+      "employees": [
+        { "name": "Anjali", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 7500, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-05", "through": "2027-03", "gross": 7500, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Bikash", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 12000, "pt": 150, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:MN" },
+            { "month": "2026-05", "through": "2027-03", "gross": 12000, "pt": 150, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Chaoba", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 16666, "pt": 150, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Dhanabir", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-02", "gross": 60000, "payByKind": { "HouseRentAllowance": 15000 }, "pt": 208, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-03", "gross": 60000, "payByKind": { "HouseRentAllowance": 15000 }, "pt": 212, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "House rent allowance is left out of the banded wage",
+      "source": "Act s.2(h): total gross income excludes house rent allowance, conveyance and overtime",
+      "employees": [
+        { "name": "18,000 gross of which 10,000 is house rent allowance: wage 8,000, nil", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "gross": 18000, "payByKind": { "HouseRentAllowance": 10000 }, "pt": 0 } ] },
+        { "name": "18,000 gross with 4,000 conveyance and 1,000 overtime: wage 13,000, the 1,800 band", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "gross": 18000, "payByKind": { "Conveyance": 4000, "Overtime": 1000 }, "pt": 150 } ] }
+      ]
+    },
+    {
+      "name": "Band edges on a level monthly wage",
+      "source": "Research section 1.1 boundary rule: up to 1,00,000 nil, up to 2,00,000 is 1,800, above that 2,500",
+      "employees": [
+        { "name": "8,333 a month, 99,996 a year", "joined": "2024-04-01", "months": [ { "month": "2026-04", "gross": 8333, "pt": 0 } ] },
+        { "name": "8,334 a month, 1,00,008 a year", "joined": "2024-04-01", "months": [ { "month": "2026-04", "gross": 8334, "pt": 150 } ] },
+        { "name": "16,666 a month, 1,99,992 a year", "joined": "2024-04-01", "months": [ { "month": "2026-04", "gross": 16666, "pt": 150 } ] },
+        { "name": "16,667 a month, 2,00,004 a year", "joined": "2024-04-01", "months": [ { "month": "2026-04", "gross": 16667, "pt": 208 } ] }
+      ]
+    },
+    {
+      "name": "Casual workers employed 180 days or fewer in the year pay nothing",
+      "source": "Research section 4, employee E: Act s.2(d) and Explanation I (casual basis is employment of not more than 180 days in a year)",
+      "employees": [
+        { "name": "Ibomcha, 1 June to 30 September, 122 days", "joined": "2026-06-01", "left": "2026-09-30",
+          "months": [ { "month": "2026-06", "through": "2026-09", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Joined 3 October, 180 days to 31 March", "joined": "2026-10-03",
+          "months": [ { "month": "2026-10", "through": "2027-03", "gross": 30000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "Exemptions: armed forces and Form XV, but not disability",
+      "source": "Act s.5(1); s.3A second proviso and Form XV; no disability exemption in the Act",
+      "employees": [
+        { "name": "Armed forces member", "joined": "2024-04-01", "ptExemptReason": "ArmedForces",
+          "months": [ { "month": "2026-04", "gross": 50000, "pt": 0 } ] },
+        { "name": "Gave Form XV, pays the tax himself", "joined": "2024-04-01", "ptExemptReason": "PaysTheTaxThemselves",
+          "months": [ { "month": "2026-04", "gross": 50000, "pt": 0 } ] },
+        { "name": "Disability ticked, still taxed", "joined": "2024-04-01", "ptExemptReason": "Disability",
+          "months": [ { "month": "2026-04", "gross": 50000, "pt": 208 } ] }
+      ]
+    },
+    {
+      "name": "Due dates and the business's own tax",
+      "source": "Form XII (monthly return and tax by the last day of the next month), Act s.19(3) (within thirty days of deduction), s.19(5) (enrolled persons by 30 September)",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-04", "task": "PayAndFile", "form": "Monthly return", "due": "2026-05-30" },
+        { "levy": "pt", "wageMonth": "2027-01", "task": "PayAndFile", "form": "Monthly return", "due": "2027-02-28" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "PayAndFile", "form": "Monthly return", "due": "2027-04-30" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "due": "2026-09-30" }
+      ],
+      "businessOwnTax": [ { "staff": 3, "amount": 2500 } ]
+    }
+  ]
+}

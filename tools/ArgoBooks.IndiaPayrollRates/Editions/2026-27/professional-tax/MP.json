@@ -1,0 +1,88 @@
+{
+  "state": "MP",
+  "name": "Professional Tax",
+  "agencyName": "Madhya Pradesh Commercial Tax Department",
+  "shape": "YearlyBandsTakenMonthly",
+  "bands": [
+    { "upTo": 225000, "amount": 0 },
+    { "upTo": 300000, "amount": 1500 },
+    { "upTo": 400000, "amount": 2000 },
+    { "amount": 2500 }
+  ],
+  "spread": "EvenOverYear",
+  "wageExcludes": [ "Bonus", "Gratuity" ],
+  "exemptionReasons": [ "CasualWorker", "PaysTheTaxThemselves", "Other" ],
+  "checked": false,
+  "sources": [
+    {
+      "title": "Madhya Pradesh Vritti Kar (Sanshodhan) Adhiniyam, 2018 (Act 20 of 2018, gazette 18 July 2018, in force from 1 April 2018): Schedule entry 1, annual salary bands, 166 for eleven months and 174 for the twelfth, 208 and 212",
+      "url": "https://mptax.mp.gov.in/mpvatweb/download/act/pdf/PT-Amendment-Act-2018.pdf"
+    },
+    {
+      "title": "MP Commercial Tax Department: Profession Tax Act and Rules, 1995, sections 2(f), 2(h), 4 and 12(2), rules 11 and 13",
+      "url": "https://mptax.mp.gov.in/mpvatweb/download/act/pdf/PTACTRules.pdf"
+    },
+    {
+      "title": "MP Commercial Tax Department: registration checklist and Profession Tax rates",
+      "url": "https://mptax.mp.gov.in/mpvatweb/download/home/MPCTD_Registration_Checklist&_Rates.pdf"
+    }
+  ],
+  "note": "Every amount is confirmed; checked is false only because the engine bands a joiner or leaver on the pay actually earned in the year, while the Schedule's Explanation keeps the band and reduces the year's tax by the period employed (a leaver at 40,000 from April to July owes 208 a month). Salary leaves out bonus, gratuity and pension (s.2(h)); casual earners are not persons under s.2(f). The disability exemption (notification of 15 February 2011, extended to 31 March 2020) has no extension on the department's notification list, so Disability is not offered; Other covers a certificate the owner holds. An employer may ask in Form 8 to file one yearly return instead of Form 7. The business's own 2,500 applies only above Rs 20 lakh turnover, which the format cannot test, so it ships unchecked.",
+  "dues": [
+    {
+      "task": "Pay",
+      "periodEndMonths": [],
+      "monthsAfter": 1,
+      "day": 10,
+      "checked": true,
+      "sources": [
+        {
+          "title": "MP Vritti Kar Adhiniyam, 1995, section 12(2): paid by challan within ten days of the end of the month of deduction",
+          "url": "https://mptax.mp.gov.in/mpvatweb/download/act/pdf/PTACTRules.pdf"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form 7",
+      "periodEndMonths": [ 6, 9, 12, 3 ],
+      "monthsAfter": 1,
+      "day": 15,
+      "checked": true,
+      "sources": [
+        {
+          "title": "MP Vritti Kar Niyam, 1995, rule 11(1) and (2): Form 7 for each quarter on or before the fifteenth of the following month, nil returns included",
+          "url": "https://mptax.mp.gov.in/mpvatweb/download/act/pdf/PTACTRules.pdf"
+        },
+        {
+          "title": "MP Commercial Tax Department: user manual for the employer's quarterly Form 7 e-return",
+          "url": "https://mptax.mp.gov.in/mpvatweb/download/UserManual/UserManual_e-Return_EPT.pdf"
+        }
+      ]
+    }
+  ],
+  "businessOwnTax": {
+    "name": "Business PT (turnover over Rs 20 lakh)",
+    "yearlyAmount": 2500,
+    "due": {
+      "task": "Pay",
+      "periodEndMonths": [ 9 ],
+      "monthsAfter": 0,
+      "day": 29,
+      "checked": true,
+      "sources": [
+        {
+          "title": "MP Vritti Kar Adhiniyam, 1995, section 12(3)(a): paid before 30th September of the year",
+          "url": "https://mptax.mp.gov.in/mpvatweb/download/act/pdf/PTACTRules.pdf"
+        }
+      ]
+    },
+    "checked": false,
+    "sources": [
+      {
+        "title": "Madhya Pradesh Vritti Kar (Sanshodhan) Adhiniyam, 2018: Schedule entries 2 and 3, 2,500 a year for a person with turnover over Rs 20 lakh, nil up to it",
+        "url": "https://mptax.mp.gov.in/mpvatweb/download/act/pdf/PT-Amendment-Act-2018.pdf"
+      }
+    ]
+  }
+}

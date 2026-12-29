@@ -1,0 +1,243 @@
+{
+  "state": "MZ",
+  "name": "Professional Tax",
+  "agencyName": "Mizoram Taxation Department",
+  "shape": "MonthlyBands",
+  "bands": [
+    { "upTo": 5000, "amount": 0 },
+    { "upTo": 8000, "amount": 75, "lumpSum": 900 },
+    { "upTo": 10000, "amount": 120, "lumpSum": 1440 },
+    { "upTo": 12000, "amount": 150, "lumpSum": 1800 },
+    { "upTo": 15000, "amount": 180, "lumpSum": 2160 },
+    { "upTo": 20000, "amount": 195, "lumpSum": 2340 },
+    { "amount": 208, "lumpSum": 2500 }
+  ],
+  "exemptionReasons": [ "ArmedForces" ],
+  "localBodies": [
+    {
+      "id": "state",
+      "name": "Rest of Mizoram (Taxation Department): Aizawl, Lunglei, Champhai, Kolasib, Serchhip, Mamit, Khawzawl, Saitual, Hnahthial and areas outside the district councils"
+    },
+    {
+      "id": "lai",
+      "name": "Lai Autonomous District Council area (Lawngtlai)",
+      "payee": "Lai Autonomous District Council",
+      "shape": "YearlyBandsTakenMonthly",
+      "deductionMonths": [ 6 ],
+      "spread": "AllOwedEachDeductionMonth",
+      "bands": [
+        { "below": 15000, "amount": 0 },
+        { "upTo": 20000, "amount": 150 },
+        { "upTo": 25000, "amount": 200 },
+        { "upTo": 35000, "amount": 250 },
+        { "upTo": 50000, "amount": 350 },
+        { "upTo": 75000, "amount": 500 },
+        { "upTo": 100000, "amount": 750 },
+        { "upTo": 150000, "amount": 1000 },
+        { "upTo": 200000, "amount": 1500 },
+        { "upTo": 250000, "amount": 2000 },
+        { "amount": 2500 }
+      ],
+      "checked": false,
+      "sources": [
+        {
+          "title": "Lai Autonomous District Council, Acts, Rules and Regulations compilation vol. 3: PT Regulation 2000, Schedule entry 1 (yearly salary bands), s.3 proviso (armed forces), s.17(3) (pay within 30 days of deduction); PT Rules 2002, rule 5 (one instalment by 30 June, Form IV within 30 days after)",
+          "url": "https://ladc.mizoram.gov.in/uploads/attachments/23ff1e18167d7b2aad096fed7e3be630/ladc-act-rules-and-regulations-compilation-vol-3.pdf"
+        },
+        {
+          "title": "Lai Autonomous District Council, list of Acts and Rules (archived 30 April 2025; the live site refuses automated visits)",
+          "url": "https://web.archive.org/web/20250430075843/https://ladc.mizoram.gov.in/page/list-of-acts-rules-under-ladc"
+        },
+        {
+          "title": "Lai Autonomous District Council, Taxation Department page: collects Professional Tax on business and salary under the Regulation of 2000, ceiling 2,500 (archived 3 April 2025)",
+          "url": "https://web.archive.org/web/20250403061358/https://ladc.mizoram.gov.in/page/TAXATION%20DEPARTMENT-16-04-06"
+        }
+      ],
+      "dues": [
+        {
+          "task": "Pay",
+          "periodEndMonths": [ 6 ],
+          "monthsAfter": 1,
+          "day": 30,
+          "checked": false,
+          "sources": [
+            {
+              "title": "LADC PT Regulation 2000, s.17(3): paid into the District Council Fund within 30 days of deduction; date assumes the tax is taken from June's pay on 30 June",
+              "url": "https://ladc.mizoram.gov.in/uploads/attachments/23ff1e18167d7b2aad096fed7e3be630/ladc-act-rules-and-regulations-compilation-vol-3.pdf"
+            }
+          ]
+        },
+        {
+          "task": "File",
+          "form": "Form IV",
+          "periodEndMonths": [ 6 ],
+          "monthsAfter": 1,
+          "day": 30,
+          "checked": false,
+          "sources": [
+            {
+              "title": "LADC PT Rules 2002, rule 5(3): employer's return in Form IV within 30 days after 30 June",
+              "url": "https://ladc.mizoram.gov.in/uploads/attachments/23ff1e18167d7b2aad096fed7e3be630/ladc-act-rules-and-regulations-compilation-vol-3.pdf"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chakma",
+      "name": "Chakma Autonomous District Council area (Kamalanagar, western Lawngtlai)",
+      "payee": "Chakma Autonomous District Council",
+      "shape": "YearlyBandsTakenMonthly",
+      "deductionMonths": [ 6 ],
+      "spread": "AllOwedEachDeductionMonth",
+      "bands": [
+        { "upTo": 15000, "amount": 0 },
+        { "upTo": 20000, "amount": 100 },
+        { "upTo": 25000, "amount": 150 },
+        { "upTo": 30000, "amount": 200 },
+        { "upTo": 35000, "amount": 250 },
+        { "upTo": 50000, "amount": 300 },
+        { "upTo": 75000, "amount": 500 },
+        { "upTo": 100000, "amount": 750 },
+        { "upTo": 150000, "amount": 1000 },
+        { "upTo": 200000, "amount": 1500 },
+        { "upTo": 250000, "amount": 2000 },
+        { "amount": 2500 }
+      ],
+      "checked": false,
+      "sources": [
+        {
+          "title": "Mizoram Gazette Extraordinary No. 109 of 1998: Chakma Autonomous District Council (Professions, Trades, Callings and Employments Taxation) Regulation, 1995, notification C.31018/3/90-DCA(C) of 6 May 1998, Schedule A (yearly salary bands), s.3 proviso (armed forces), s.17(3) (pay within 45 days of deduction)",
+          "url": "https://mizoramassembly.in/storage/Assembly/Gazette/EO/GZEO27_ISS109.pdf"
+        }
+      ],
+      "dues": [
+        {
+          "task": "Pay",
+          "periodEndMonths": [ 6 ],
+          "monthsAfter": 2,
+          "day": 14,
+          "checked": false,
+          "sources": [
+            {
+              "title": "CADC PT Regulation 1995, s.17(3): paid into the District Council Fund within 45 days of deduction; date assumes the tax is taken from June's pay on 30 June",
+              "url": "https://mizoramassembly.in/storage/Assembly/Gazette/EO/GZEO27_ISS109.pdf"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mara",
+      "name": "Mara Autonomous District Council area (Siaha)",
+      "payee": "Mara Autonomous District Council",
+      "bands": [
+        { "amount": 0 }
+      ],
+      "checked": false,
+      "sources": [
+        {
+          "title": "Mizoram Professions, Trades, Callings and Employments Taxation Act 1995, s.1(2): the Act does not extend to the Lai, Mara and Chakma Autonomous District Council areas",
+          "url": "https://zotax.nic.in/files/act/TheMizoramProfessionsTradesCallingsandEmploymentsTaxationAct1995.pdf"
+        }
+      ],
+      "dues": []
+    }
+  ],
+  "defaultLocalBody": "state",
+  "lumpSum": {
+    "month": 6,
+    "checked": true,
+    "sources": [
+      {
+        "title": "Finance (Taxation) notification J.17011/1/2017-TAX, 11 July 2024, Schedule entry 1: each band's amount per month or per annum in lump sum",
+        "url": "https://zotax.nic.in/files/tax_schedules/Final%20Profession%20Tax%20Slab%202024.pdf"
+      },
+      {
+        "title": "Mizoram PTCE Taxation Rules 1996, rules 3 and 5(1): the employer deducts the year's tax in one instalment by 30 June unless more are authorised",
+        "url": "https://zotax.nic.in/files/rules/The%20Mizoram%20Professions,%20Trades,%20Callings%20and%20Employments%20Taxation%20Rules,%201996.pdf"
+      }
+    ],
+    "dues": [
+      {
+        "task": "Pay",
+        "periodEndMonths": [ 6 ],
+        "monthsAfter": 1,
+        "day": 30,
+        "checked": false,
+        "sources": [
+          {
+            "title": "Mizoram PTCE Taxation Act 1995, s.18(3): paid within 30 days of deduction; date assumes the lump sum is taken from June's pay on 30 June",
+            "url": "https://zotax.nic.in/files/act/TheMizoramProfessionsTradesCallingsandEmploymentsTaxationAct1995.pdf"
+          }
+        ]
+      },
+      {
+        "task": "File",
+        "form": "Form IV",
+        "periodEndMonths": [ 6 ],
+        "monthsAfter": 1,
+        "day": 30,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Mizoram PTCE Taxation Rules 1996, rule 5(3) and Form IV: employer's return within 30 days after the rule 3 period ending 30 June, with the challans",
+            "url": "https://zotax.nic.in/files/rules/The%20Mizoram%20Professions,%20Trades,%20Callings%20and%20Employments%20Taxation%20Rules,%201996.pdf"
+          }
+        ]
+      }
+    ]
+  },
+  "checked": true,
+  "sources": [
+    {
+      "title": "Finance (Taxation) notification J.17011/1/2017-TAX, 11 July 2024, Schedule entry 1: salary bands on total gross monthly income, re-issued unchanged",
+      "url": "https://zotax.nic.in/files/tax_schedules/Final%20Profession%20Tax%20Slab%202024.pdf"
+    },
+    {
+      "title": "Finance (Taxation) notification J.17011/1/96-TAX, 24 May 2013: the seven salary bands from assessment year 2013-14",
+      "url": "https://zotax.nic.in/files/tax_schedules/PT%20Schedule%20w.e.f.%202013-14.pdf"
+    },
+    {
+      "title": "Mizoram Professions, Trades, Callings and Employments Taxation Act 1995: s.1(2) district council areas excluded, s.4 yearly cap, s.5 proviso armed forces, s.11 deduction by the employer, s.18(3) payment within 30 days of deduction",
+      "url": "https://zotax.nic.in/files/act/TheMizoramProfessionsTradesCallingsandEmploymentsTaxationAct1995.pdf"
+    },
+    {
+      "title": "Mizoram PTCE Taxation Rules 1996: rule 5 instalments and Form IV, rule 9 and Form VI challan (head 0028-107)",
+      "url": "https://zotax.nic.in/files/rules/The%20Mizoram%20Professions,%20Trades,%20Callings%20and%20Employments%20Taxation%20Rules,%201996.pdf"
+    }
+  ],
+  "note": "Bands unchanged since assessment year 2013-14; payroll sites still showing 208 from 15,001 have the 2011 schedule. Upper edges are inclusive ('exceeds X but does not exceed Y'). The Rules' default is the year's tax in one instalment by 30 June, which is the lump-sum option (per band, 2,500 in the top band against 12 x 208 = 2,496); monthly deduction at the band's monthly rate is the payroll practice. The Act and Rules have no employer registration and no interest; online payment on zotax.nic.in needs a Taxation Department TIN. Only armed forces members are exempt by law; the age and disability exemptions on payroll sites are Maharashtra's. The Lai, Mara and Chakma council areas are outside the Act and their councils levy yearly bands of their own on last year's income, taken by 30 June; the app projects this year's pay instead. Lai's edge at 2,50,000 is in both its 2,000 and 2,500 bands and is read as 2,000. Chakma's schedule stops at 3,00,000, so 2,500 is kept above it. The Mara council's rates were not found and nothing is taken there until they are.",
+  "dues": [
+    {
+      "task": "Pay",
+      "monthsAfter": 1,
+      "day": 30,
+      "checked": false,
+      "sources": [
+        {
+          "title": "Mizoram PTCE Taxation Act 1995, s.18(3): paid within 30 days of deduction; date assumes each month's tax is taken from pay on the month's last day",
+          "url": "https://zotax.nic.in/files/act/TheMizoramProfessionsTradesCallingsandEmploymentsTaxationAct1995.pdf"
+        },
+        {
+          "title": "Mizoram Taxation Department, e-payment procedure: pay on zotax.nic.in with the TIN through SBI net banking, monthly, quarterly or on demand",
+          "url": "https://zoramtax.nic.in/mizoepay/docs/Procedure_epay.pdf"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form IV",
+      "periodEndMonths": [ 6 ],
+      "monthsAfter": 1,
+      "day": 30,
+      "checked": false,
+      "sources": [
+        {
+          "title": "Mizoram PTCE Taxation Rules 1996, rule 5(3) and Form IV: yearly employer return within 30 days after 30 June; which monthly deductions it reports is not stated, so each return is read as covering those up to 30 June",
+          "url": "https://zotax.nic.in/files/rules/The%20Mizoram%20Professions,%20Trades,%20Callings%20and%20Employments%20Taxation%20Rules,%201996.pdf"
+        }
+      ]
+    }
+  ]
+}

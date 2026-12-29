@@ -1,0 +1,43 @@
+{
+  "state": "CG",
+  "name": "Labour Welfare Fund",
+  "agencyName": "Chhattisgarh Shram Kalyan Mandal",
+  "shape": "HalfYearlyFlat",
+  "employee": 15,
+  "employer": 45,
+  "deductionMonths": [ 6, 12 ],
+  "minimumEmployees": 10,
+  "factoriesAlwaysCovered": true,
+  "excludesManagers": true,
+  "excludesSupervisors": true,
+  "supervisorWageLimit": 1600,
+  "employerMinimum": 1500,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Chhattisgarh Shram Kalyan Mandal: Chhattisgarh Shram Kalyan Nidhi Adhiniyam, 1982 and Rules, 1984 (Labour Department portal), section 9(2): Rs 15 from each employee and Rs 45 from the employer per half-year for employees on the register on 30 June and 31 December, employer's contribution at least Rs 1,500 every six months (notification F 10-1/2011/16, 21 March 2012); section 2(3) and 2(5)",
+      "url": "https://shramevjayate.cg.gov.in/ShramKalyanMandal/C.G.L.W.B.pdf"
+    },
+    {
+      "title": "Chhattisgarh Labour Department, Shram Kalyan Mandal contribution page (archived 13 September 2024): Rs 15 per worker, Rs 45 from the employer, minimum Rs 1,500, collected in January and July, establishments with more than 9 beneficiaries",
+      "url": "http://web.archive.org/web/20240913210155/https://cglabour.nic.in/ShramKalyanMandal/abhidayrashi.aspx"
+    }
+  ],
+  "note": "Covers every factory, and other business establishments with more than 9 persons (notification M-14-3-94-XVI-B, 4 May 1995). Leaves out managerial and administrative staff and supervisors paid over Rs 1,600 a month (s.2(3)). Taken only from June and December wages (s.9(4)). The State adds an amount equal to the employer's share (s.9(8)), not a cost to the employer. CG Act 1 of 2026 changed only the s.31 penalties.",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "Form A",
+      "periodEndMonths": [ 6, 12 ],
+      "monthsAfter": 1,
+      "day": 14,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Chhattisgarh Shram Kalyan Nidhi Adhiniyam, 1982, section 9(3): both contributions paid to the Board every year before the 15th day of July and 15th day of January; Rules, 1984, rule 3(5): Form A statement sent with the payment",
+          "url": "https://shramevjayate.cg.gov.in/ShramKalyanMandal/C.G.L.W.B.pdf"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "state": "KA",
+  "name": "Professional Tax",
+  "agencyName": "Karnataka Professional Tax",
+  "shape": "MonthlyBands",
+  "bands": [
+    { "below": 25000, "amount": 0 },
+    { "amount": 200, "february": 300 }
+  ],
+  "wageExcludes": [ "Bonus" ],
+  "minimumDaysEmployed": 121,
+  "exemptFromAge": 60,
+  "exemptionReasons": [ "Disability", "ArmedForces", "SeniorCitizen", "Other" ],
+  "checked": true,
+  "sources": [
+    {
+      "title": "Karnataka Gazette Extraordinary No. 232, 15 April 2025: Karnataka Act 33 of 2025, Schedule entry 1, Rs 200 a month except February, Rs 300 for February, from 1 April 2025",
+      "url": "https://dpal.karnataka.gov.in/uploads/media_to_upload1751017993.pdf"
+    },
+    {
+      "title": "Karnataka Gazette Extraordinary No. 113, 14 March 2023: Karnataka Act 14 of 2023, Schedule entry 1, salary of Rs 25,000 and above a month",
+      "url": "https://dpal.karnataka.gov.in/storage/pdf-files/14of2023(E)Taxprofession.pdf"
+    },
+    {
+      "title": "Karnataka Tax on Professions, Trades, Callings and Employments Act, 1976, with the gazette pages of Acts 6 of 2018, 14 of 2023 and 33 of 2025 (sections 2(j), 3(2) provisos, 30) (PRS copy)",
+      "url": "https://prsindia.org/files/bills_acts/acts_states/karnataka/1976/1976KR35.pdf"
+    },
+    {
+      "title": "Karnataka Gazette Extraordinary No. 321, 13 July 2023: Notification-2 No. FD 09 CPT 2023, exemptions under section 29 (copy)",
+      "url": "https://www.datocms-assets.com/40521/1689832577-exemptions-under-the-karnataka-tax-on-professions-trades-callings-and-employments-act-1976.pdf"
+    }
+  ],
+  "note": "No local body may levy PT (s.30), so one statewide table. Age 60 from Act 6 of 2018. 'No tax if employed 120 days or less in the year' is the third proviso to s.3(2). Notification FD 09 CPT 2023 exempts: 40% permanent locomotor disability of both upper and lower extremities (orthopaedic certificate), blind or deaf and dumb salary earners, a parent of a single child after sterilisation, armed forces, Central Para-Military Force personnel and foreign technicians for two years (tick Other for the last three and sterilisation). Salaried ex-servicemen are not exempt. Bonus is spread over twelve months (s.2(j) Explanation), which the format cannot do; leaving bonus out of the banded wage is the nearest rule. Act 14 of 2023 version (Rs 200 every month including February) ran 1 April 2023 to 31 March 2025 and is not in force in this edition.",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "Form 5-A",
+      "periodEndMonths": [],
+      "monthsAfter": 1,
+      "day": 20,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Karnataka Tax on Professions Act, 1976, section 6A(1) and (2): statement and tax within twenty days of the end of each month; quarterly proviso omitted by Act 18 of 2012 (PRS copy)",
+          "url": "https://prsindia.org/files/bills_acts/acts_states/karnataka/1976/1976KR35.pdf"
+        },
+        {
+          "title": "Karnataka Professional Tax portal, employer FAQ: file the month's return, pay online, download Form 5-A",
+          "url": "https://ptax.karnataka.gov.in/ptemployer/FAQ"
+        }
+      ]
+    },
+    {
+      "task": "PayAndFile",
+      "form": "Form 5",
+      "periodEndMonths": [ 3 ],
+      "monthsAfter": 2,
+      "day": 30,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Karnataka Tax on Professions Act, 1976, section 6(1) and (2): yearly return within sixty days of the end of the year, any balance paid first (PRS copy)",
+          "url": "https://prsindia.org/files/bills_acts/acts_states/karnataka/1976/1976KR35.pdf"
+        },
+        {
+          "title": "Karnataka Tax on Professions Rules, 1976, rule 11(1): the return under section 6(1) in Form-5",
+          "url": "https://gst.karnataka.gov.in/Othertaxlaws/PTRULES27012020ason31032019.pdf"
+        }
+      ]
+    }
+  ],
+  "businessOwnTax": {
+    "name": "PT enrolment",
+    "yearlyAmount": 2500,
+    "due": {
+      "task": "Pay",
+      "periodEndMonths": [ 4 ],
+      "monthsAfter": 0,
+      "day": 29,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Karnataka Tax on Professions Act, 1976, section 10(2)(a): enrolled persons pay before 30th April of the year (PRS copy)",
+          "url": "https://prsindia.org/files/bills_acts/acts_states/karnataka/1976/1976KR35.pdf"
+        }
+      ]
+    },
+    "checked": true,
+    "sources": [
+      {
+        "title": "Karnataka Act 14 of 2023, Schedule entries 2 (GST-registered persons), 6 (Shops Act establishments with more than five employees) and 10 (companies), Rs 2,500 a year (PRS copy)",
+        "url": "https://prsindia.org/files/bills_acts/acts_states/karnataka/1976/1976KR35.pdf"
+      }
+    ]
+  }
+}

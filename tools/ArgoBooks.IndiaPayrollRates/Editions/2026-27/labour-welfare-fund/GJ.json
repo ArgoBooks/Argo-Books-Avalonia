@@ -1,0 +1,59 @@
+{
+  "state": "GJ",
+  "name": "Labour Welfare Fund",
+  "agencyName": "Gujarat Labour Welfare Board",
+  "shape": "HalfYearlyFlat",
+  "employee": 6,
+  "employer": 12,
+  "deductionMonths": [ 6, 12 ],
+  "minimumEmployees": 10,
+  "factoriesAlwaysCovered": true,
+  "excludesManagers": true,
+  "excludesSupervisors": true,
+  "supervisorWageLimit": 3500,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Gujarat Labour Welfare Board: Amendment in Labour Welfare Fund, employee Rs 6 and employer Rs 12 from the December 2016 contribution",
+      "url": "https://glwb.gujarat.gov.in/labour-welfare-fund.htm"
+    },
+    {
+      "title": "India Code: Gujarat Labour Welfare Fund Act, 1953, as modified up to 31 October 2012, sections 2(2), 2(4) and 6B (employee rate raisable to Rs 6, employer twice that)",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/9f8cbbf7-a09e-4728-b668-a4f1680320bd/content"
+    }
+  ],
+  "note": "Rs 6 and Rs 12 are the most section 6B allows; the Board's notice was read through a search excerpt because glwb.gujarat.gov.in refused connections, and the gazette notification was not found. Covers factories at any size, tramway and motor omnibus services at any size (no field for these; tick factory), and shops and establishments with ten or more persons on any working day in the last twelve months, which stay covered until they have had fewer than ten for three months running. Leaves out managers and supervisors paid over Rs 3,500 a month. Taken only from June and December wages; the Act charges everyone on the register 'in the month of June', the engine charges those on it on the month's last day, as rule 3B's statement does.",
+  "dues": [
+    {
+      "task": "Pay",
+      "periodEndMonths": [ 6, 12 ],
+      "monthsAfter": 1,
+      "day": 14,
+      "checked": true,
+      "sources": [
+        {
+          "title": "India Code: Gujarat Labour Welfare Fund Act, 1953, section 6B(3), paid before the 15th day of July and the 15th day of January",
+          "url": "https://indiacode.gov.in/server/api/core/bitstreams/9f8cbbf7-a09e-4728-b668-a4f1680320bd/content"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form A-1",
+      "periodEndMonths": [ 6, 12 ],
+      "monthsAfter": 1,
+      "day": 31,
+      "checked": false,
+      "sources": [
+        {
+          "title": "Labour Welfare Fund (Gujarat) Rules, 1962, rule 3B, Form A-1 by 31 July and 31 January (compliance site's copy)",
+          "url": "https://www.comply360.in/labor-law-library/wp-content/uploads/2024/02/THE-LABOUR-WELFARE-FUND-GUJARAT-RULES-1962.pdf"
+        },
+        {
+          "title": "Gujarat Labour Welfare Board: application forms, Form A-1",
+          "url": "https://glwb.gujarat.gov.in/application-forms.htm"
+        }
+      ]
+    }
+  ]
+}

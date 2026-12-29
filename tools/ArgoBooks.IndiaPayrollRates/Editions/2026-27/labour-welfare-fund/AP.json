@@ -1,0 +1,70 @@
+{
+  "state": "AP",
+  "name": "Labour Welfare Fund",
+  "agencyName": "Andhra Pradesh Labour Welfare Board",
+  "covers": "Factories and motor transport of any size; shops, offices, societies and trusts with 20 or more persons",
+  "shape": "YearlyFlat",
+  "employee": 30,
+  "employer": 70,
+  "deductionMonths": [ 12 ],
+  "minimumDaysEmployed": 30,
+  "minimumEmployees": 20,
+  "factoriesAlwaysCovered": true,
+  "excludesManagers": true,
+  "checked": true,
+  "sources": [
+    {
+      "title": "India Code: Andhra Pradesh Labour Welfare Fund Act, 1987 (Act 34 of 1987), consolidated to Act 7 of 2015: section 10(1) Rs 30 a year from each employee and Rs 70 from the employer; sections 2(2) and 2(4)",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/2d3f5af9-1af6-438f-aaf7-c09b3ea839e2/content"
+    },
+    {
+      "title": "India Code: Labour Welfare Fund Rules, 1988 (G.O.Ms.No.131 of 25 June 1988) as adopted by Telangana with only the state's name changed, rule 6 and Form F",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/f71c3eaa-a51e-4451-a8c2-000b7af8ff72/content"
+    }
+  ],
+  "note": "Rs 30 and Rs 70 since Act 7 of 2015 (in force 23 April 2015 per secondary sources). Covers employees on the register on 31 December who worked 30 days in the 12 months; managers, apprentices and part-timers are out (apprentices and part-timers are the lwfExempt tick); supervisors are in, since Act 7 of 2015 omitted the supervisor wage limit. Motor transport undertakings are covered at any size, like factories: tick factory for them. Deducting from December pay is secondary only; rule 6 sets just the 31 December register and the 31 January payment. Paid online only (G.O.Ms.No.9 of 2020, secondary).",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "Form F",
+      "periodEndMonths": [ 12 ],
+      "monthsAfter": 1,
+      "day": 31,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Labour Welfare Fund Rules, 1988, rule 6: both shares for employees on the register preceding 31 December, by 31 January with a statement in Form F (India Code, as adopted by Telangana)",
+          "url": "https://indiacode.gov.in/server/api/core/bitstreams/f71c3eaa-a51e-4451-a8c2-000b7af8ff72/content"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form E",
+      "periodEndMonths": [ 12 ],
+      "monthsAfter": 1,
+      "day": 31,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Labour Welfare Fund Rules, 1988, rule 4(2): extract of the register of fines and unclaimed wages in Form E for the previous year by 31 January (India Code, as adopted by Telangana)",
+          "url": "https://indiacode.gov.in/server/api/core/bitstreams/f71c3eaa-a51e-4451-a8c2-000b7af8ff72/content"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form B (combined annual return)",
+      "periodEndMonths": [ 3 ],
+      "monthsAfter": 3,
+      "day": 30,
+      "checked": true,
+      "sources": [
+        {
+          "title": "India Code: AP (Issuance of Integrated Registration and Furnishing of Combined Returns under various Labour Laws by certain Establishments) Act, 2015, section 4(6), First Schedule item 11 and Form B item 21: combined annual return for the year ending 31 March, online before 30 June",
+          "url": "https://indiacode.gov.in/server/api/core/bitstreams/80c0ae91-1c03-401a-9614-49129e167bd3/content"
+        }
+      ]
+    }
+  ]
+}

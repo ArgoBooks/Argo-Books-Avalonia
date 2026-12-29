@@ -1,0 +1,90 @@
+{
+  "state": "JH",
+  "name": "Professional Tax",
+  "agencyName": "Jharkhand Professional Tax",
+  "shape": "YearlyBandsTakenMonthly",
+  "bands": [
+    { "upTo": 300000, "amount": 0 },
+    { "upTo": 500000, "amount": 1200 },
+    { "upTo": 800000, "amount": 1800 },
+    { "upTo": 1000000, "amount": 2100 },
+    { "amount": 2500 }
+  ],
+  "spread": "EvenOverEachQuarter",
+  "wageExcludes": [ "Bonus", "Gratuity" ],
+  "minimumDaysEmployed": 120,
+  "exemptionReasons": [ "ArmedForces", "PaysTheTaxThemselves", "CasualWorker" ],
+  "checked": true,
+  "sources": [
+    {
+      "title": "Jharkhand Gazette (Extraordinary), 1 February 2012: Jharkhand Tax on Professions, Trades, Callings and Employments Act, 2011 (Jharkhand Act 02 of 2012), Schedule entry 1, sections 2(l), 2(p), 2(w), 3(1), 3(3), 5 and 6 (India Code copy)",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/e47a82ac-fde0-4ec4-b0a8-940dcf19192f/content"
+    },
+    {
+      "title": "Jharkhand Gazette (Extraordinary) No. 364, 29 June 2012: S.O. 7, appointing 30 January 2012 as the day the Act took effect",
+      "url": "https://ctax.jharkhand.gov.in/documents/10231/18275/Appointed+Day+for+implementation+of+Professional+Tax/8b435a4d-8064-475f-a406-e21767897f8d?version=1.0"
+    },
+    {
+      "title": "Jharkhand Gazette (Extraordinary) No. 276, 19 June 2020: S.O. 31, adding Schedule entries 8A and 8B and leaving entry 1 unchanged",
+      "url": "https://ctax.jharkhand.gov.in/documents/10231/104270445/Professional+Tax+Notification/bb0ff82b-0d45-4632-bf45-ea835e1f56db"
+    }
+  ],
+  "note": "Entry 1 bands annual salary and is unchanged since 2012. The Act charges the tax monthly and the employer deposits it quarterly, so 2,500 is taken as 208, 208, 209 each quarter. Salary leaves out bonus, gratuity and pension (s.2(p)). Liable only after at least 120 days' employment in the year (s.3(1)). Exempt: up to 15,000 a month (s.3(3)(i), inside the nil band), staff of the Union Ministries of Defence and Home Affairs and the BSF (s.3(3)(ii), ArmedForces), anyone who gives the employer the s.5 certificate that they pay it themselves (Form JPT 105 under rule 10), and casual wage earners (s.2(l)). No age, disability or women's exemption. The ctax 'Act' PDF is the Bill text; this file follows the enacted Act.",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "JPT-03",
+      "periodEndMonths": [ 6, 9, 12, 3 ],
+      "monthsAfter": 1,
+      "day": 15,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Jharkhand Tax on Professions Act, 2011, section 5(1): deposit within fifteen days after the end of the quarter, and section 6 Explanation: paid by the fifteenth day of the month after the quarter (India Code copy)",
+          "url": "https://indiacode.gov.in/server/api/core/bitstreams/e47a82ac-fde0-4ec4-b0a8-940dcf19192f/content"
+        },
+        {
+          "title": "Jharkhand Gazette (Extraordinary) No. 457, 24 September 2020: S.O. 79, rules 13 and 14 substituted: quarterly online payment in Form JPT-03, the return in Form JPT-04 generated on payment and deemed filed",
+          "url": "https://ctax.jharkhand.gov.in/documents/10231/104268700/S.O.+No.+79++dated+22nd+September,+2020+PT+RULES+AMENDMENT/e54be38b-0789-408c-8801-8d937f670354?version=1.0"
+        }
+      ]
+    }
+  ],
+  "businessOwnTax": {
+    "name": "Professional Tax on the business",
+    "byStaff": [
+      { "upToStaff": 5, "amount": 500 },
+      { "upToStaff": 10, "amount": 1000 },
+      { "upToStaff": 20, "amount": 2000 },
+      { "amount": 2500 }
+    ],
+    "due": {
+      "task": "Pay",
+      "periodEndMonths": [ 6 ],
+      "monthsAfter": 0,
+      "day": 29,
+      "checked": false,
+      "sources": [
+        {
+          "title": "Jharkhand Tax on Professions Act, 2011, section 6(a): paid before 30 June by an assessee enrolled before the year began or by 31 May (India Code copy)",
+          "url": "https://indiacode.gov.in/server/api/core/bitstreams/e47a82ac-fde0-4ec4-b0a8-940dcf19192f/content"
+        },
+        {
+          "title": "S.O. 79 of 22 September 2020, rule 13(1) proviso: the year's tax may be paid at once in the first quarter",
+          "url": "https://ctax.jharkhand.gov.in/documents/10231/104268700/S.O.+No.+79++dated+22nd+September,+2020+PT+RULES+AMENDMENT/e54be38b-0789-408c-8801-8d937f670354?version=1.0"
+        }
+      ]
+    },
+    "checked": false,
+    "sources": [
+      {
+        "title": "Jharkhand Tax on Professions Act, 2011, Schedule entry 10 (employers of establishments by staff), entry 18 (companies 2,500), entry 6 (directors) and Explanation II (the highest entry applies) (India Code copy)",
+        "url": "https://indiacode.gov.in/server/api/core/bitstreams/e47a82ac-fde0-4ec4-b0a8-940dcf19192f/content"
+      },
+      {
+        "title": "S.O. 31 of 19 June 2020: Schedule entry 8A, GST-registered businesses by turnover, nil to 2,500",
+        "url": "https://ctax.jharkhand.gov.in/documents/10231/104270445/Professional+Tax+Notification/bb0ff82b-0d45-4632-bf45-ea835e1f56db"
+      }
+    ]
+  }
+}

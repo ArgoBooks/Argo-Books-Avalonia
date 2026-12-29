@@ -1,0 +1,24 @@
+{
+  "state": "DL",
+  "levied": false,
+  "checked": false,
+  "sources": [
+    {
+      "title": "Government of NCT of Delhi, Department of Trade and Taxes, About us: the Acts it administers are the DGST, CGST, IGST, Delhi VAT and CST Acts, with no profession tax Act",
+      "url": "https://delhitradetax.delhi.gov.in/dvat/about-us"
+    },
+    {
+      "title": "Delhi Municipal Corporation Act, 1957 (PRS copy), sections 113(2)(c) and 150: a tax on professions is optional and needs a Corporation resolution, Government sanction and a second resolution setting rates",
+      "url": "https://prsindia.org/files/bills_acts/bills_parliament/2022/The%20Delhi%20Municipal%20Corporation%20Act,%201957.pdf"
+    },
+    {
+      "title": "Tribune, 6 December 2025: MCD 2026-27 budget, no new tax proposed",
+      "url": "https://www.tribuneindia.com/news/delhi/mcd-chief-presents-16530-cr-budget-4-7k-cr-for-sanitation"
+    },
+    {
+      "title": "Lakshmikumaran & Sridharan, Professional Tax (last verified 11 May 2026): PT is not levied in the NCT of Delhi",
+      "url": "https://employmentlaw.lkslaw.com/professional-tax"
+    }
+  ],
+  "note": "Delhi has no profession tax law. MCD (DMC Act s.113(2)(c)) and NDMC (NDMC Act s.60(2)) may levy one by sanctioned resolution, but none has ever been sanctioned; SDMC's 2020 resolution was never approved, and the 2026-27 and 2027-28 MCD budgets proposed no new tax. That last part is from news and a law firm only, so this file is unchecked."
+}

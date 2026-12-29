@@ -1,0 +1,66 @@
+{
+  "state": "TN",
+  "name": "Labour Welfare Fund",
+  "agencyName": "Tamil Nadu Labour Welfare Board",
+  "covers": "Factories, plantations and motor transport of any size; shops, catering and other establishments with five or more persons",
+  "shape": "YearlyFlat",
+  "employee": 20,
+  "employer": 40,
+  "deductionMonths": [ 12 ],
+  "minimumDaysEmployed": 30,
+  "minimumEmployees": 5,
+  "factoriesAlwaysCovered": true,
+  "excludesManagers": true,
+  "excludesSupervisors": true,
+  "supervisorWageLimit": 15000,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Tamil Nadu Government Gazette Extraordinary No. 538, 2 December 2022: G.O. Ms. No. 161, Labour Welfare and Skill Development (G2), rule 11-A raised to Rs 20 from each employee and Rs 40 from the employer",
+      "url": "https://www.lwb.tn.gov.in/gos/Gazette_538.pdf"
+    },
+    {
+      "title": "Tamil Nadu Labour Welfare Fund Rules, 1973 (Board's copy), rule 12: December wages of those on the 31 December register, paid before 31 January with Form A",
+      "url": "https://www.lwb.tn.gov.in/forms/Tamil%20Nadu%20Labour%20Welfare%20Board%20Rules%20-%201973.pdf"
+    },
+    {
+      "title": "Tamil Nadu Labour Welfare Fund Act, 1972 (Board's copy), sections 2(b) and 2(d): employees, establishments, five or more persons, supervisors over Rs 15,000 a month out (Act 8 of 2018)",
+      "url": "https://www.lwb.tn.gov.in/forms/Tamil%20Nadu%20Labour%20Welfare%20Board%20Act%20-1972.pdf"
+    },
+    {
+      "title": "Labour Welfare and Skill Development Department, Policy Note 2025-26, paragraph 1.4.1: Rs 20 employee, Rs 40 employer, Rs 20 Government per worker per year",
+      "url": "https://labour.tn.gov.in/pdf/policy_note_lwsd_e_pn_2025_26.pdf"
+    }
+  ],
+  "note": "Rs 20 and Rs 40 for calendar years from 2022 (G.O. 161, in force 2 December 2022). Factories, plantations and motor transport undertakings are covered at any size: tick factory for all three. Non-factory Central or State Government establishments are not covered. Managers, supervisors paid over Rs 15,000 a month, apprentices and part-timers are out (apprentices and part-timers are the lwfExempt tick); other employees are covered at any wage. Rule 12(1) also recovers Rs 20 from the last wages of someone who left during the year after 30 days, but its proviso allows only December wages; only those on the 31 December register are charged here. The Board's lwb.tn.gov.in pages were read through Wayback Machine snapshots.",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "Form A",
+      "periodEndMonths": [ 12 ],
+      "monthsAfter": 1,
+      "day": 30,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Tamil Nadu Labour Welfare Fund Rules, 1973, rule 12(1) and (4): both shares before 31 January of the following year, with Form A",
+          "url": "https://www.lwb.tn.gov.in/forms/Tamil%20Nadu%20Labour%20Welfare%20Board%20Rules%20-%201973.pdf"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form B extract",
+      "periodEndMonths": [ 12 ],
+      "monthsAfter": 1,
+      "day": 31,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Tamil Nadu Labour Welfare Fund Rules, 1973, rule 29(4): a copy of the Form B register extract for the previous year by 31 January",
+          "url": "https://www.lwb.tn.gov.in/forms/Tamil%20Nadu%20Labour%20Welfare%20Board%20Rules%20-%201973.pdf"
+        }
+      ]
+    }
+  ]
+}

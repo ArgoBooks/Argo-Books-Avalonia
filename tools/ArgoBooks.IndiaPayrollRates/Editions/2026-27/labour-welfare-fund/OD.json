@@ -1,0 +1,48 @@
+{
+  "state": "OD",
+  "name": "Labour Welfare Fund",
+  "agencyName": "Odisha Labour Welfare Fund",
+  "shape": "HalfYearlyFlat",
+  "employee": 10,
+  "employer": 20,
+  "deductionMonths": [ 6, 12 ],
+  "minimumEmployees": 20,
+  "minimumDaysEmployed": 30,
+  "excludesManagers": true,
+  "checked": false,
+  "sources": [
+    {
+      "title": "Odisha Gazette Extraordinary No. 224, 28 January 2016: Odisha Labour Welfare Fund Rules, 2015 (S.R.O. 73/2016), rule 6(1) Rs 20 a year from each employee and Rs 40 a year from the employer for each, rule 6(2) paid before 15 January and 15 July for those on the register on 31 December and 30 June (Board's copy, archived)",
+      "url": "http://web.archive.org/web/20240615065832/https://olwboard.labdirodisha.gov.in/sites/default/files/acts/Odisha%20Labour%20Welfare%20Fund%20Rules.pdf"
+    },
+    {
+      "title": "Orissa Labour Welfare Fund Act, 1996 (Orissa Act 14 of 2005): s.2(b) employee (thirty days in twelve months; managers, managerial supervisors, apprentices and part-timers out), s.2(d) twenty or more persons (Board's copy, archived)",
+      "url": "http://web.archive.org/web/20240615070049/https://olwboard.labdirodisha.gov.in/sites/default/files/acts/Odisha%20Labour%20Welfare%20Fund%20Act.pdf"
+    },
+    {
+      "title": "Labour & ESI Department, Odisha: OLWF Act service page, Form F fee calculation 'Total no. Of employees * 20/- in half yearly' (archived)",
+      "url": "http://web.archive.org/web/20240609023617/https://pareshram-labour.odisha.gov.in/en/node/167"
+    },
+    {
+      "title": "Simpliance, Odisha Labour Welfare Fund: Rs 10 employee and Rs 20 employer, deducted 30 June and 31 December (secondary)",
+      "url": "https://www.simpliance.in/labour-welfare-fund-detail/odisha"
+    }
+  ],
+  "note": "Unchecked because the Rules give Rs 20 and Rs 40 a year but never the half-yearly instalment, and name no deduction month; Rs 10 / Rs 20 from June and December wages is from secondary sites. Supervisors are covered unless their work is mainly managerial, so tick those as managers. Apprentices and part-timers are out: tick them exempt. The Labour Department applies the twenty-person test to factories too.",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "Form F",
+      "periodEndMonths": [ 6, 12 ],
+      "monthsAfter": 1,
+      "day": 14,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Odisha Labour Welfare Fund Rules, 2015, rule 6(2) and Form F: paid with the half-yearly statement before the 15th day of January and the 15th day of July (Board's copy, archived)",
+          "url": "http://web.archive.org/web/20240615065832/https://olwboard.labdirodisha.gov.in/sites/default/files/acts/Odisha%20Labour%20Welfare%20Fund%20Rules.pdf"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+[
+  {
+    "state": "PB",
+    "name": "Labour Welfare Fund",
+    "agencyName": "Punjab Labour Welfare Fund",
+    "covers": "Factories, motor omnibus services, and other businesses, societies and trusts with more than 20 persons",
+    "shape": "MonthlyFlat",
+    "employee": 5,
+    "employer": 20,
+    "deductionMonths": [],
+    "minimumEmployees": 21,
+    "checked": true,
+    "sources": [
+      {
+        "title": "Punjab Vidhan Sabha Bill No. 15-PLA-2025 (published in the Punjab Gazette (Extraordinary), 10 July 2025), clause 7: section 9-A(1) of the 1965 Act reads 'five rupees' and 'twenty rupees' until amended",
+        "url": "https://prsindia.org/files/bills_acts/bills_states/punjab/2025/Bill15of205PB.pdf"
+      },
+      {
+        "title": "Punjab Labour Welfare Fund (Amendment) Act, 2014 (Punjab Act 32 of 2014), as extended to Chandigarh by G.S.R. 353(E): 'two rupees' and 'four rupees' become 'five rupees' and 'twenty rupees' (copy)",
+        "url": "https://www.latestlaws.com/mobile/app/bare-acts/91756"
+      },
+      {
+        "title": "Punjab Labour Welfare Fund Act, 1965, sections 2(2) and 2(4): employee and establishment (more than twenty persons) (code reprint)",
+        "url": "https://prsindia.org/files/bills_acts/acts_states/punjab/1965/Act%20No.%2017%20of%201965%20Haryana.pdf"
+      }
+    ],
+    "note": "Amounts confirmed through the 2025 Bill's quotation of the words in force; the history, the more-than-20-persons coverage (minimumEmployees 21, no checked flag of its own), the register rule and the half-yearly dates are secondary only (Punjab.md L1, L2, L8, L9, L11). Charged for every month the employee is on the register on the month's last working day (s.9-A(1) Explanation); the engine uses the month's last day. Deducted only from wages, monthly (s.9-A(3)). No wage ceiling and no manager or supervisor exclusion.",
+    "dues": [
+      {
+        "task": "Pay",
+        "periodEndMonths": [ 9, 3 ],
+        "monthsAfter": 1,
+        "day": 14,
+        "checked": false,
+        "sources": [
+          {
+            "title": "Punjab Labour Welfare Fund (Amendment) Act, 2005, section 9-A(2): both shares paid before 15 October (April to September) and before 15 April (October to March) (copy)",
+            "url": "https://www.latestlaws.com/mobile/app/bare-acts/91755"
+          },
+          {
+            "title": "Punjab Vidhan Sabha Bill No. 15-PLA-2025, clause 7: the same two dates in the substituted section 9-A(2)",
+            "url": "https://prsindia.org/files/bills_acts/bills_states/punjab/2025/Bill15of205PB.pdf"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "state": "PB",
+    "pending": true,
+    "name": "Labour Welfare Fund",
+    "agencyName": "Punjab Labour Welfare Fund",
+    "covers": "Every factory; motor transport with 10 or more employees; shops and establishments with 20 or more; societies and trusts with more than 20; contractors",
+    "shape": "MonthlyFlat",
+    "employee": 10,
+    "employer": 40,
+    "deductionMonths": [],
+    "minimumEmployees": 20,
+    "factoriesAlwaysCovered": true,
+    "checked": false,
+    "sources": [
+      {
+        "title": "Punjab Vidhan Sabha Bill No. 15-PLA-2025, Punjab Labour Welfare Fund (Amendment) Bill, 2025, clauses 3 and 7: ten and forty rupees, new establishment definition, in force from gazette publication",
+        "url": "https://prsindia.org/files/bills_acts/bills_states/punjab/2025/Bill15of205PB.pdf"
+      },
+      {
+        "title": "Punjab Vidhan Sabha Secretariat letter No. 24-LA-2025/15206, 28 October 2025: the Bill is among those passed",
+        "url": "https://cms.neva.gov.in/NeVA/PB/FileStructures//Notices/0ec48fd6-7ae8-4600-af9e-f9ff303fb450.pdf"
+      }
+    ],
+    "note": "Passed by the Vidhan Sabha in July 2025; no gazette publication found by 29 December 2026 (Punjab.md L6). Read from the Bill as introduced; the passed text was not seen, so unchecked. When the Act is published, set effectiveFrom to the first month whose last working day is on or after the gazette date. Motor transport's 10-employee test and societies' more-than-20 test cannot be written beside the shops' 20; minimumEmployees holds the shops' figure.",
+    "dues": [
+      {
+        "task": "PayAndFile",
+        "form": "Return to the Welfare Commissioner",
+        "periodEndMonths": [ 9, 3 ],
+        "monthsAfter": 1,
+        "day": 14,
+        "checked": false,
+        "sources": [
+          {
+            "title": "Punjab Vidhan Sabha Bill No. 15-PLA-2025, clause 7: pay both shares and submit the return as the Welfare Commissioner specifies before 15 October and before 15 April",
+            "url": "https://prsindia.org/files/bills_acts/bills_states/punjab/2025/Bill15of205PB.pdf"
+          }
+        ]
+      }
+    ]
+  }
+]

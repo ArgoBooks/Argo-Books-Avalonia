@@ -1,0 +1,16 @@
+{
+  "state": "AS",
+  "levied": false,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Assam Legislative Assembly digital library, search for 'welfare fund': 15 records, none a general labour welfare fund (only advocates, handicraft artisans, mobile theatre artists, tea plantations and the central Mica Mines fund)",
+      "url": "https://aladigitallibrary.in/simple-search?query=welfare+fund&rpp=100"
+    },
+    {
+      "title": "Assam Act III of 1991 (Assam Gazette Extraordinary No. 107, 27 June 1991): Assam Tea Plantations Employees' Welfare Fund, section 3A contributions",
+      "url": "https://aladigitallibrary.in/bitstream/123456789/1402/1/The%20Assam%20Tea%20Plantations%20Employees%20Welfare%20Fund%20%28Amendment%29%20Act%2c%201991._0.pdf"
+    }
+  ],
+  "note": "Assam has no Labour Welfare Fund for shops, offices or factories. The only payroll-style fund is the Assam Tea Plantations Employees' Welfare Fund (Act XVI of 1960), for tea estates registered under the Tea Act, 1953: Rs 2 a year from the employer and Rs 1 from the employee for each employee on the rolls on 30 June, paid by 15 July. Its wage ceiling (Rs 1,600 a month from 1994) has been set by notification since Act XXVI of 2018, and no such notification was found, so the tea fund is left out."
+}

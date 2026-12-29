@@ -1,0 +1,93 @@
+{
+  "state": "TR",
+  "name": "Professional Tax",
+  "agencyName": "Tripura Professional Tax",
+  "shape": "MonthlyBands",
+  "bands": [
+    { "upTo": 7500, "amount": 0 },
+    { "upTo": 15000, "amount": 150 },
+    { "amount": 208 }
+  ],
+  "exemptionReasons": [ "ArmedForces", "PaysTheTaxThemselves", "CasualWorker" ],
+  "checked": true,
+  "sources": [
+    {
+      "title": "Tripura Gazette Extraordinary No. 443, 25 July 2018: Finance Department (Taxes & Excise) notification F.II-1(7)-TAX/99(P-I), Schedule entry 1 (salary and wage earners), in force from publication",
+      "url": "https://taxes.tripura.gov.in/sites/default/files/2024-04/PTAX_NOTF_2_up.pdf"
+    },
+    {
+      "title": "Tripura Gazette Extraordinary No. 1031, 30 October 2018: corrigendum to F.II-1(7)-TAX/99(P-I), entry 1(ii) reads Rs 7,501 and above and up to Rs 15,000",
+      "url": "https://taxes.tripura.gov.in/sites/default/files/2024-04/PTAX_NOTF_3_up.pdf"
+    },
+    {
+      "title": "Tripura Professions, Trades, Callings and Employments Taxation Act, 1997 (Tripura High Court copy): s.2(f) casual wage earners, s.2(j) salary, s.4 employer deducts and the Form V certificate proviso, s.27(1) armed forces",
+      "url": "https://thc.nic.in/Tripura%20State%20Lagislation%20Acts/Professions,%20Trades,%20Callings%20and%20Employments%20Taxation%20Act,%20Tripura,%201997.pdf"
+    }
+  ],
+  "note": "One state-wide table since 25 July 2018; 12 x 208 = 2,496 a year, so there is no February top-up. Exempt: armed forces serving in Tripura (s.27(1)), casual wage earners (s.2(f)), and employees who give a Form V or VI certificate and pay the tax themselves (s.4, rule 10). Age, disability and parent-of-a-disabled-child exemptions appear only on payroll sites with no s.27(2) notification behind them, so they are left out. A one-off bonus may fall outside 'remuneration received on a regular basis' (s.2(j)), but that is not settled, so bonus is not excluded.",
+  "dues": [
+    {
+      "task": "Pay",
+      "periodEndMonths": [],
+      "monthsAfter": 1,
+      "day": 31,
+      "checked": false,
+      "sources": [
+        {
+          "title": "Tripura Gazette Extraordinary No. 88, 11 January 2021: PT (Amendment) Rules, 2021, rule 12 substituted; tax paid before the annual return, monthly interest lines in Form VII, no monthly date stated",
+          "url": "https://taxes.tripura.gov.in/sites/default/files/2024-04/2_1.pdf"
+        },
+        {
+          "title": "Tripura PT Rules, 1998, rule 12(1) before 2021: monthly return and payment on or before the last day of the following month",
+          "url": "https://www.thc.nic.in/Tripura%20State%20Lagislation%20Rules/Professions,%20Trades,%20Callings%20and%20Employments%20Taxation%20Rules,%20Tripura,%201998.pdf"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form VII",
+      "periodEndMonths": [ 3 ],
+      "monthsAfter": 1,
+      "day": 30,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Tripura Gazette Extraordinary No. 88, 11 January 2021: PT (Amendment) Rules, 2021, rule 12(1), annual return in Form VII on or before 30 April after the financial year",
+          "url": "https://taxes.tripura.gov.in/sites/default/files/2024-04/2_1.pdf"
+        }
+      ]
+    }
+  ],
+  "businessOwnTax": {
+    "name": "PT enrolment",
+    "yearlyAmount": 2500,
+    "due": {
+      "task": "Pay",
+      "periodEndMonths": [ 9 ],
+      "monthsAfter": 0,
+      "day": 30,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Tripura PT Act, 1997, s.8(2): enrolled persons pay before 30 September, or within one month of enrolment after 31 August",
+          "url": "https://thc.nic.in/Tripura%20State%20Lagislation%20Acts/Professions,%20Trades,%20Callings%20and%20Employments%20Taxation%20Act,%20Tripura,%201997.pdf"
+        },
+        {
+          "title": "Tripura Profession Tax portal FAQ, 8 March 2019, questions 6 and 9",
+          "url": "https://ptax.tripura.gov.in/Files/FAQ_PTax_08032019.pdf"
+        }
+      ]
+    },
+    "checked": true,
+    "sources": [
+      {
+        "title": "Tripura Gazette Extraordinary No. 443, 25 July 2018: Schedule entries 5 (directors), 8 (shops and establishments employers), 14 (companies) and 15 (partnership firms), Rs 2,500 a year",
+        "url": "https://taxes.tripura.gov.in/sites/default/files/2024-04/PTAX_NOTF_2_up.pdf"
+      },
+      {
+        "title": "Tripura Gazette Extraordinary No. 1031, 30 October 2018: corrigendum, entry 15 applies above Rs 5 lakh annual gross turnover",
+        "url": "https://taxes.tripura.gov.in/sites/default/files/2024-04/PTAX_NOTF_3_up.pdf"
+      }
+    ]
+  }
+}

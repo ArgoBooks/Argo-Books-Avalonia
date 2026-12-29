@@ -1,0 +1,97 @@
+[
+  {
+    "state": "KL",
+    "fund": "shops",
+    "covers": "Shops, offices and other commercial establishments",
+    "name": "Shops Welfare Fund",
+    "agencyName": "Kerala Shops and Commercial Establishments Workers Welfare Fund Board",
+    "shape": "MonthlyFlat",
+    "employee": 50,
+    "employer": 50,
+    "deductionMonths": [],
+    "checked": false,
+    "sources": [
+      {
+        "title": "S.R.O. No. 495/2022 (G.O.(P) No. 41/2022/LBR, Kerala Gazette Extraordinary No. 1624, 19 May 2022) and the Board's notice: Rs 50 from the worker and Rs 50 from the employer a month from 1 September 2022 (third-party copy)",
+        "url": "https://sgcservicesblog.com/wp-content/uploads/2022/08/Notification-for-Kerala.pdf"
+      },
+      {
+        "title": "Kerala Shops and Commercial Establishments Workers Welfare Fund Act, 2006, sections 2(g), 3A, 4 and 12 (LegitQuest)",
+        "url": "https://www.legitquest.com/act/kerala-shops-and-commercial-establishments-workers-welfare-fund-act-2006/33C1"
+      },
+      {
+        "title": "CalcGuru: Kerala Labour Welfare Fund, shops fund contribution and due date",
+        "url": "https://calcguru.in/labour-welfare-fund-kerala/"
+      }
+    ],
+    "note": "Every figure here is from copies, not an official page. Before 1 September 2022 it was Rs 20 and Rs 20. Workers in factories and plantations are outside this fund, and a 1975 fund member in a shop moves to it (section 3A). Membership is said to run from age 18 to under 55 after three months' service; the format has no age limit, so it is not applied. IT-sector employers have their own scheme, not covered here.",
+    "dues": [
+      {
+        "task": "Pay",
+        "periodEndMonths": [],
+        "monthsAfter": 1,
+        "day": 5,
+        "checked": false,
+        "sources": [
+          {
+            "title": "Kerala Shops and Commercial Establishments Workers Welfare Fund Act, 2006, section 12(1): on or before the fifth day of each succeeding month (LegitQuest)",
+            "url": "https://www.legitquest.com/act/kerala-shops-and-commercial-establishments-workers-welfare-fund-act-2006/33C1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "state": "KL",
+    "fund": "factories",
+    "covers": "Factories, plantations, motor transport, banks, and societies or trusts with more than 20 staff",
+    "name": "Labour Welfare Fund",
+    "agencyName": "Kerala Labour Welfare Fund Board",
+    "shape": "HalfYearlyFlat",
+    "employee": 45,
+    "employer": 45,
+    "deductionMonths": [ 6, 12 ],
+    "minimumDaysEmployed": 30,
+    "excludesManagers": true,
+    "checked": true,
+    "sources": [
+      {
+        "title": "Kerala Labour Welfare Fund Board, About Us: Rs 45 from each employee and Rs 45 from the employer each half-year, paid before 15 July and 15 January",
+        "url": "https://labourwelfarefund.in/about_us"
+      },
+      {
+        "title": "Kerala Labour Welfare Fund (Amendment) Ordinance No. 8 of 2020, Kerala Gazette Extraordinary, 16 January 2020 (Board's copy)",
+        "url": "https://labourwelfarefund.in/downloads/8.pdf"
+      },
+      {
+        "title": "Kerala Labour Welfare Fund Act, 1975, with Act 27 of 2021 (sections 2(f), 2(g), 15), PRS copy of the Kerala Gazette",
+        "url": "https://prsindia.org/files/bills_acts/acts_states/kerala/1977/1977KERALA11.pdf"
+      },
+      {
+        "title": "Kerala Labour Welfare Fund Rules, 1977, rule 11 (employees on the register on 30 June or 31 December, from June or December wages; Form A)",
+        "url": "https://labourwelfarefund.in/fund_rules"
+      }
+    ],
+    "note": "In force from 16 January 2020 (Ordinance 8 of 2020, made permanent by Act 27 of 2021). Half-years are January to June and July to December. Covers employees with 30 days' service in the last 12 months; anyone employed mainly as a manager is out, and apprentices and part-timers are a tick on the employee. No wage ceiling. Plantations need 10 or more persons and societies or trusts more than 20. The Kerala State Electricity Board is exempt.",
+    "dues": [
+      {
+        "task": "PayAndFile",
+        "form": "Form A",
+        "periodEndMonths": [ 6, 12 ],
+        "monthsAfter": 1,
+        "day": 14,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Kerala Labour Welfare Fund Act, 1975, section 15(2): paid before the 15th of July and the 15th of January (Board, About Us)",
+            "url": "https://labourwelfarefund.in/about_us"
+          },
+          {
+            "title": "Kerala Labour Welfare Fund Rules, 1977, rule 11(4): Form A with the names of the employees with each payment",
+            "url": "https://labourwelfarefund.in/fund_rules"
+          }
+        ]
+      }
+    ]
+  }
+]

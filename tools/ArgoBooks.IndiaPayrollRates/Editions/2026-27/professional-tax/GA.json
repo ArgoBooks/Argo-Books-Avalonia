@@ -1,0 +1,24 @@
+{
+  "state": "GA",
+  "levied": false,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Goa Legislative Assembly, Fifth Assembly bills: Bill No. 29 of 2009, the Goa Tax on Profession Trade Callings and Employment Bill, shown as introduced only, never passed or assented",
+      "url": "https://goabudget.gov.in/FifthAssembly.html"
+    },
+    {
+      "title": "Government of Goa, Estimates of Receipts 2026-27: no head 0028 (Taxes on Professions, Trades, Callings and Employments) among the State's tax receipts",
+      "url": "https://goabudget.gov.in/assets/documents/2026-27/Receipts/Receipts.pdf"
+    },
+    {
+      "title": "Government of Goa, Consolidated Abstract of Receipts 2025-26: head 0028 Rs 0.00 for 2023-24 actuals to the 2025-26 budget",
+      "url": "https://goabudget.gov.in/assets/documents/2026-27/Receipts/SummaryReceipts.pdf"
+    },
+    {
+      "title": "City of Panaji Corporation Act, 2002, section 104(2)(f): the Corporation may not levy a tax on professions, trades, callings and employments",
+      "url": "https://dip.goa.gov.in/wp-content/uploads/2021/02/act.pdf"
+    }
+  ],
+  "note": "Goa has no state profession tax. The 2009 Bill lapsed with the Fifth Assembly in 2012. Municipal councils (Municipalities Act s.101(1)(b)) and panchayats (Panchayat Raj Act s.153(3)(k)) tax professions and trades as a licence fee billed to the business, never deducted from salaries. Payroll sites that print Goa PT slabs under a 1975 Act are copying Maharashtra's bands."
+}

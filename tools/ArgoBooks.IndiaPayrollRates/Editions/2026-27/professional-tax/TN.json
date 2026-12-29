@@ -1,0 +1,117 @@
+{
+  "state": "TN",
+  "name": "Professional Tax",
+  "agencyName": "Tamil Nadu local body",
+  "shape": "HalfYearlyByLocalBody",
+  "bands": [
+    { "upTo": 21000, "amount": 0 },
+    { "upTo": 30000, "amount": 135 },
+    { "upTo": 45000, "amount": 315 },
+    { "upTo": 60000, "amount": 690 },
+    { "upTo": 75000, "amount": 1025 },
+    { "amount": 1250 }
+  ],
+  "deductionMonths": [ 8, 1 ],
+  "wageExcludes": [ "Bonus", "Gratuity" ],
+  "employedOnPeriodStart": true,
+  "exemptionReasons": [ "ArmedForces", "Disability", "CasualWorker", "Other" ],
+  "localBodies": [
+    {
+      "id": "rule-275",
+      "name": "Other corporation, municipality or town panchayat (statutory table)",
+      "checked": false,
+      "sources": [
+        {
+          "title": "Tamil Nadu Government Gazette Extraordinary No. 124, 12 April 2023: Tamil Nadu Urban Local Bodies Rules, 2023 (G.O. Ms. No. 45, MAWS (Election)), rule 275(2) table, in force until the council's next general revision",
+          "url": "https://tnurbantree.tn.gov.in/sivagangai/wp-content/uploads/sites/38/2023/07/2023-Service-Rules-404-pages.pdf"
+        },
+        {
+          "title": "tnurbanepay.tn.gov.in: Profession Tax procedure for urban local bodies outside Chennai (the council's assessment order gives its rates)",
+          "url": "https://tnurbanepay.tn.gov.in/Prof-UG-2024.pdf"
+        }
+      ]
+    },
+    {
+      "id": "chennai",
+      "name": "Greater Chennai Corporation",
+      "payee": "Greater Chennai Corporation",
+      "bands": [
+        { "upTo": 21000, "amount": 0 },
+        { "upTo": 30000, "amount": 180 },
+        { "upTo": 45000, "amount": 425 },
+        { "upTo": 60000, "amount": 930 },
+        { "upTo": 75000, "amount": 1025 },
+        { "amount": 1250 }
+      ],
+      "checked": true,
+      "sources": [
+        {
+          "title": "Greater Chennai Corporation, Revenue Department: half-yearly Profession Tax w.e.f. II/2024-2025 (from 1 October 2024)",
+          "url": "https://chennaicorporation.gov.in/gcc/department/revenue/"
+        },
+        {
+          "title": "Greater Chennai Corporation press release R.D. PT C.No/3555/2026, 4 August 2026: section 117-C, rule 277(2) and (3), rates from II/2024-2025",
+          "url": "https://chennaicorporation.gov.in/gcc/pdf/PT_Press_Release.pdf"
+        }
+      ]
+    },
+    {
+      "id": "coimbatore",
+      "name": "Coimbatore City Municipal Corporation",
+      "payee": "Coimbatore City Municipal Corporation",
+      "bands": [
+        { "upTo": 21000, "amount": 0 },
+        { "upTo": 30000, "amount": 171 },
+        { "upTo": 45000, "amount": 428 },
+        { "upTo": 60000, "amount": 856 },
+        { "upTo": 75000, "amount": 1250 },
+        { "amount": 1250 }
+      ],
+      "checked": false,
+      "sources": [
+        {
+          "title": "Coimbatore City Municipal Corporation, Revenue: Profession Tax tariff from 1 October 2018, Council Resolution No. 158 of 6 August 2018",
+          "url": "https://ccmc.gov.in/index.php/cat-department/revenue"
+        }
+      ]
+    }
+  ],
+  "defaultLocalBody": "rule-275",
+  "customBandsAllowed": true,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Tamil Nadu Government Gazette Extraordinary No. 124, 12 April 2023: Tamil Nadu Urban Local Bodies Rules, 2023, rules 274 to 286 and Forms 14 and 15",
+      "url": "https://tnurbantree.tn.gov.in/sivagangai/wp-content/uploads/sites/38/2023/07/2023-Service-Rules-404-pages.pdf"
+    },
+    {
+      "title": "Tamil Nadu Urban Local Bodies Act, 1998, Chapter VI-A (sections 117-A to 117-H) as amended by Act 35 of 2022: half-years, first day of the half-year, Rs 2,500 a year cap, exemptions (gazette copies, PRS)",
+      "url": "https://prsindia.org/files/bills_acts/acts_states/tamil-nadu/1999/1999TN9.pdf"
+    },
+    {
+      "title": "Greater Chennai Corporation press release, 4 August 2026: deduction from August and January pay bills",
+      "url": "https://chennaicorporation.gov.in/gcc/pdf/PT_Press_Release.pdf"
+    }
+  ],
+  "note": "Each urban local body sets its own half-yearly bands; the state bands are the rule 275(2) table, which applies until a council's five-yearly general revision. The rule-275 body is unchecked because a council may have revised since April 2023; Coimbatore's 2018 table is unchecked because whether rule 275(2) replaced it is unsettled. Village panchayats (Panchayats Act 1994, Chapter IX-A) set their own rates: use the employer's own table. Section 117-B(2) charges only those engaged on the first day of the half-year. Salary excludes bonus and gratuity (rule 274(e)). Exempt: Armed Forces, CRPF and CISF members (Other), benchmark disability, casual workers (section 117-A(e)); no age exemption. Due dates: rule 277(3) says by 30 September and 31 March, rule 284 says before them, so the 29th is used. Pay not drawn in August or January is deducted when next drawn and remitted within 15 days (rule 277(5)).",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "Forms 14 and 15",
+      "periodEndMonths": [ 9, 3 ],
+      "monthsAfter": 0,
+      "day": 29,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Tamil Nadu Urban Local Bodies Rules, 2023, rules 277(3) and 284: half-yearly tax paid by (rule 284: before) 30 September and 31 March with Form 14",
+          "url": "https://tnurbantree.tn.gov.in/sivagangai/wp-content/uploads/sites/38/2023/07/2023-Service-Rules-404-pages.pdf"
+        },
+        {
+          "title": "Greater Chennai Corporation press release, 4 August 2026: August 2026 deductions remitted on or before 30 September 2026 with Form-14; employee list in Form-15",
+          "url": "https://chennaicorporation.gov.in/gcc/pdf/PT_Press_Release.pdf"
+        }
+      ]
+    }
+  ]
+}

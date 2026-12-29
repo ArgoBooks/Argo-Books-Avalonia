@@ -1,0 +1,79 @@
+{
+  "state": "SK",
+  "cases": [
+    {
+      "name": "Worked year for five employees, April 2026 to March 2027",
+      "source": "Sikkim research section 4; Act 5 of 2006 Schedule entry 1, s.2(m), s.6 proviso; Rules Form 21",
+      "company": { "staff": 5 },
+      "employees": [
+        { "name": "Asha, under the lowest band", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 18000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-05", "through": "2027-03", "gross": 18000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Bikash, festival bonus in October", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 25000, "pt": 125, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:SK" },
+            { "month": "2026-05", "through": "2026-09", "gross": 25000, "pt": 125, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "gross": 35000, "payByKind": { "Bonus": 10000 }, "pt": 125, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-11", "through": "2027-03", "gross": 25000, "pt": 125, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Chhiring, 30,000 then 40,000 from October", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 30000, "pt": 125, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2027-03", "gross": 40000, "pt": 150, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Diki, top band including February", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-01", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-02", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-03", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Farhan, gave the employer Form 21", "joined": "2024-04-01", "ptExemptReason": "PaysTheTaxThemselves",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 60000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Band edges, with pay rounded to whole rupees",
+      "source": "Act 5 of 2006 Schedule entry 1; Rules Form 5 Part I",
+      "employees": [
+        { "name": "At 20,000", "months": [ { "month": "2026-12", "gross": 20000, "pt": 0 } ] },
+        { "name": "At 20,000.40", "months": [ { "month": "2026-12", "gross": 20000.40, "pt": 0 } ] },
+        { "name": "At 20,000.50", "months": [ { "month": "2026-12", "gross": 20000.50, "pt": 125 } ] },
+        { "name": "At 20,001", "months": [ { "month": "2026-12", "gross": 20001, "pt": 125 } ] },
+        { "name": "At 30,000", "months": [ { "month": "2026-12", "gross": 30000, "pt": 125 } ] },
+        { "name": "At 30,001", "months": [ { "month": "2026-12", "gross": 30001, "pt": 150 } ] },
+        { "name": "At 40,000", "months": [ { "month": "2026-12", "gross": 40000, "pt": 150 } ] },
+        { "name": "At 40,001", "months": [ { "month": "2026-12", "gross": 40001, "pt": 200 } ] }
+      ]
+    },
+    {
+      "name": "Exempt: armed forces, casual workers and Form 21 only; age and disability still pay",
+      "source": "Act 5 of 2006 s.2(h), s.6 proviso, s.33(1); no notification under s.33(2) found",
+      "employees": [
+        { "name": "Armed forces", "ptExemptReason": "ArmedForces", "months": [ { "month": "2026-12", "gross": 50000, "pt": 0 } ] },
+        { "name": "Casual wage earner", "ptExemptReason": "CasualWorker", "months": [ { "month": "2026-12", "gross": 25000, "pt": 0 } ] },
+        { "name": "Pays the tax himself", "ptExemptReason": "PaysTheTaxThemselves", "months": [ { "month": "2026-12", "gross": 50000, "pt": 0 } ] },
+        { "name": "Aged 76", "dateOfBirth": "1950-06-01", "months": [ { "month": "2026-12", "gross": 25000, "pt": 125 } ] },
+        { "name": "Disability ticked", "ptExemptReason": "Disability", "months": [ { "month": "2026-12", "gross": 25000, "pt": 125 } ] },
+        { "name": "Senior citizen ticked", "ptExemptReason": "SeniorCitizen", "months": [ { "month": "2026-12", "gross": 50000, "pt": 200 } ] },
+        { "name": "Woman", "gender": "Female", "months": [ { "month": "2026-12", "gross": 25000, "pt": 125 } ] }
+      ]
+    },
+    {
+      "name": "Due dates: pay by the 15th, Form 5 by the end of the month after the quarter",
+      "source": "Rules 12(1) and 13(1); Act s.9(1)",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-04", "task": "Pay", "due": "2026-05-15" },
+        { "levy": "pt", "wageMonth": "2027-01", "task": "Pay", "due": "2027-02-15" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "Pay", "due": "2027-04-15" },
+        { "levy": "pt", "wageMonth": "2026-05", "task": "File", "form": "Form 5", "due": "2026-07-31" },
+        { "levy": "pt", "wageMonth": "2026-08", "task": "File", "form": "Form 5", "due": "2026-10-31" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "File", "form": "Form 5", "due": "2027-01-31" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "File", "form": "Form 5", "due": "2027-04-30" }
+      ]
+    }
+  ]
+}

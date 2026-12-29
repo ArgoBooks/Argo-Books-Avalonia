@@ -1,0 +1,164 @@
+[
+  {
+    "state": "AS",
+    "name": "Professional Tax",
+    "agencyName": "Assam Professional Tax",
+    "shape": "MonthlyBands",
+    "bands": [
+      { "upTo": 10000, "amount": 0 },
+      { "below": 15000, "amount": 150 },
+      { "below": 25000, "amount": 180 },
+      { "amount": 208 }
+    ],
+    "exemptFromAge": 60,
+    "exemptFromAgeUpToYearlyPay": 500000,
+    "exemptionReasons": [ "ArmedForces", "PaysTheTaxThemselves", "CasualWorker", "Other" ],
+    "checked": true,
+    "sources": [
+      {
+        "title": "Assam Gazette Extraordinary No. 224, 15 October 2014: notification FTX.72/2012/33, Schedule entry 1 (salary and wage earners), in force on publication",
+        "url": "https://tax.assam.gov.in/circular/circular/apt/notification/aptce/FTX_72_2012_33.pdf"
+      },
+      {
+        "title": "Assam Gazette Extraordinary No. 257, 10 November 2006: notification FTX.76/2006/2, persons above 60 with gross income up to Rs 5 lakh a year exempt from 1 April 2006",
+        "url": "https://tax.assam.gov.in/circular/circular/apt/notification/aptce/FTX.76_2006_2_20001_aptce.pdf"
+      },
+      {
+        "title": "Commissionerate of Taxes, Assam: Professions Tax Act, 1947, chapter I, sections 3 (armed forces), 5 (employer deducts; Form IIB/IIC certificate) and 5A",
+        "url": "https://tax.assam.gov.in/circular/circular/apt/act/ch1.pdf"
+      }
+    ],
+    "note": "The 2014 table, in force until Gazette No. 139 was published on 2 April 2025. Exemptions: armed forces serving or posted in Assam (s.3, Explanation from Act XXVIII of 2021); an employee who gives Form IIB or IIC and pays the tax himself (s.5 second proviso); casual wage earners employed 180 days or fewer in a year (s.2(f) Explanation I, as amended in 2001; its commencement is inferred from the 2009 Act amending it); recipients of a cultural, literary or sports pension (Schedule entry 2 proviso), offered as Other. The age test is the 2006 notification: above 60 and gross income not over Rs 5,00,000 in the year.",
+    "dues": [
+      {
+        "task": "PayAndFile",
+        "form": "Form III",
+        "periodEndMonths": [],
+        "monthsAfter": 1,
+        "day": 31,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Assam Professions Tax Rules, 1947, rule 12(1) and (2): Form III on or before the last day of every month for the month before, tax paid into the treasury first",
+            "url": "https://tax.assam.gov.in/circular/circular/apt/rules/apt.pdf"
+          },
+          {
+            "title": "Assam Professions Tax Act, 1947, section 7(2): a return without proof of payment is not duly filed",
+            "url": "https://tax.assam.gov.in/circular/circular/apt/act/ch3.pdf"
+          }
+        ]
+      }
+    ],
+    "businessOwnTax": {
+      "name": "Professional Tax (employer of a shop or establishment)",
+      "byStaff": [
+        { "upToStaff": 5, "amount": 300 },
+        { "upToStaff": 10, "amount": 1500 },
+        { "amount": 2500 }
+      ],
+      "due": {
+        "task": "Pay",
+        "periodEndMonths": [ 9 ],
+        "monthsAfter": 0,
+        "day": 29,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Assam Professions Tax Act, 1947, section 12(1)(a): enrolled persons pay before the 30th day of September of the year",
+            "url": "https://tax.assam.gov.in/circular/circular/apt/act/ch5.pdf"
+          }
+        ]
+      },
+      "checked": true,
+      "sources": [
+        {
+          "title": "Commissionerate of Taxes, Assam: rate of tax under the Professions Tax Act, 1947, Schedule entry 8 (employers of shops and establishments)",
+          "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/PROFESSION_TAX-Schedule.pdf"
+        }
+      ]
+    }
+  },
+  {
+    "state": "AS",
+    "effectiveFrom": "2025-04-02",
+    "name": "Professional Tax",
+    "agencyName": "Assam Professional Tax",
+    "shape": "MonthlyBands",
+    "bands": [
+      { "upTo": 15000, "amount": 0 },
+      { "below": 25000, "amount": 180 },
+      { "amount": 208 }
+    ],
+    "exemptFromAge": 60,
+    "exemptFromAgeUpToYearlyPay": 500000,
+    "exemptionReasons": [ "ArmedForces", "PaysTheTaxThemselves", "CasualWorker", "Other" ],
+    "checked": true,
+    "sources": [
+      {
+        "title": "Assam Gazette Extraordinary No. 139, 2 April 2025: notification eCF No.169350/124 of 1 April 2025, Schedule entry 1 substituted, in force on publication",
+        "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/No.%20139%20169350-124%20Dated%2001-04-25.pdf"
+      },
+      {
+        "title": "Assam Gazette Extraordinary No. 257, 10 November 2006: notification FTX.76/2006/2, persons above 60 with gross income up to Rs 5 lakh a year exempt from 1 April 2006",
+        "url": "https://tax.assam.gov.in/circular/circular/apt/notification/aptce/FTX.76_2006_2_20001_aptce.pdf"
+      },
+      {
+        "title": "Commissionerate of Taxes, Assam: Professions Tax Act, 1947, chapter I, sections 3 (armed forces), 5 (employer deducts; Form IIB/IIC certificate) and 5A",
+        "url": "https://tax.assam.gov.in/circular/circular/apt/act/ch1.pdf"
+      },
+      {
+        "title": "Assam Gazette Extraordinary No. 419, 16 September 2021: Assam Act XXVIII of 2021, armed forces explanation and deemed registration (s.5B)",
+        "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/APTC%20(Amendment)%20Act,%202021.pdf"
+      }
+    ],
+    "note": "Up to Rs 15,000.00 nil; Rs 15,001.00 or more but less than Rs 25,000.00 Rs 180; Rs 25,000.00 and more Rs 208, every month, no February top-up. Pay between 15,000 and 15,001 falls in the 180 band. Exemptions as in the 2014 version. The age test counts only pay in Argo Books, while the notification says gross income; the engine exempts from the month of the 60th birthday, while the notification says only 'above the age of 60'. The Rules allow quarterly, half-yearly or yearly Form III with the officer's permission (Form IIIA, advance payment within 30 days of the period's start); that option is not modelled. Payroll calendars give the 28th as the monthly date; no official basis was found, so the Rules' last day is used. Assam has no local body variation. The business's own tax is Schedule entry 8 (shop and establishment employers by headcount); companies and registered firms pay Rs 2,500 under entries 15 and 16 whatever their size, and dealers pay by turnover under entry 6. Someone enrolled after 31 August pays within a month of enrolment.",
+    "dues": [
+      {
+        "task": "PayAndFile",
+        "form": "Form III",
+        "periodEndMonths": [],
+        "monthsAfter": 1,
+        "day": 31,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Assam Professions Tax Rules, 1947, rule 12(1) and (2): Form III on or before the last day of every month for the month before, tax paid into the treasury first",
+            "url": "https://tax.assam.gov.in/circular/circular/apt/rules/apt.pdf"
+          },
+          {
+            "title": "Assam Professions Tax Act, 1947, section 7(2): a return without proof of payment is not duly filed",
+            "url": "https://tax.assam.gov.in/circular/circular/apt/act/ch3.pdf"
+          }
+        ]
+      }
+    ],
+    "businessOwnTax": {
+      "name": "Professional Tax (employer of a shop or establishment)",
+      "byStaff": [
+        { "upToStaff": 5, "amount": 300 },
+        { "upToStaff": 10, "amount": 1500 },
+        { "amount": 2500 }
+      ],
+      "due": {
+        "task": "Pay",
+        "periodEndMonths": [ 9 ],
+        "monthsAfter": 0,
+        "day": 29,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Assam Professions Tax Act, 1947, section 12(1)(a): enrolled persons pay before the 30th day of September of the year",
+            "url": "https://tax.assam.gov.in/circular/circular/apt/act/ch5.pdf"
+          }
+        ]
+      },
+      "checked": true,
+      "sources": [
+        {
+          "title": "Commissionerate of Taxes, Assam: rate of tax under the Professions Tax Act, 1947, Schedule entry 8 (employers of shops and establishments)",
+          "url": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/PROFESSION_TAX-Schedule.pdf"
+        }
+      ]
+    }
+  }
+]

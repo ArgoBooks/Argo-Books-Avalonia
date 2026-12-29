@@ -1,0 +1,175 @@
+{
+  "state": "TS",
+  "cases": [
+    {
+      "name": "E1 helper under the lowest band: no PT, welfare fund in December",
+      "source": "Telangana research E1; PT First Schedule entry 1; LWF Act s.10(1), Rules r.6",
+      "company": { "staff": 24 },
+      "employees": [
+        { "name": "Anil", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-11", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 12000, "pt": 0, "lwf": 2, "lwfEmployer": 5, "lwfAgency": "lwf:TS" },
+            { "month": "2027-01", "through": "2027-03", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "E2 billing clerk in the middle band: 150 every month",
+      "source": "Telangana research E2; PT First Schedule entry 1(ii)",
+      "company": { "staff": 24 },
+      "employees": [
+        { "name": "Bhavana", "gender": "Female", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 18000, "pt": 150, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:TS" },
+            { "month": "2026-05", "through": "2026-11", "gross": 18000, "pt": 150, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 18000, "pt": 150, "lwf": 2, "lwfEmployer": 5 },
+            { "month": "2027-01", "through": "2027-03", "gross": 18000, "pt": 150, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "E3 store manager in the top band: 200 every month with no February top-up, no welfare fund",
+      "source": "Telangana research E3; PT First Schedule entry 1(iii); LWF Act s.2(2)(a)",
+      "company": { "staff": 24 },
+      "employees": [
+        { "name": "Chandrashekar", "joined": "2024-04-01", "lwfRole": "Manager",
+          "months": [
+            { "month": "2026-04", "through": "2027-01", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-02", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-03", "gross": 150000, "pt": 200, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "E4 accountant with a 60 percent disability: no PT, still pays the welfare fund",
+      "source": "Telangana research E4; PT First Schedule entry 39, G.O.Ms.No.1063 of 2007",
+      "company": { "staff": 24 },
+      "employees": [
+        { "name": "Deepa", "gender": "Female", "joined": "2024-04-01", "ptExemptReason": "Disability",
+          "months": [
+            { "month": "2026-04", "through": "2026-11", "gross": 45000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 45000, "pt": 0, "lwf": 2, "lwfEmployer": 5 },
+            { "month": "2027-01", "through": "2027-03", "gross": 45000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "E5 sales associate moves from 150 to 200 with an October raise",
+      "source": "Telangana research E5; PT First Schedule entry 1",
+      "company": { "staff": 24 },
+      "employees": [
+        { "name": "Farhan", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 19500, "pt": 150, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2026-11", "gross": 21000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 21000, "pt": 200, "lwf": 2, "lwfEmployer": 5 },
+            { "month": "2027-01", "through": "2027-03", "gross": 21000, "pt": 200, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Band edges at 15,000 and 20,000",
+      "source": "PT First Schedule entry 1: up to 15,000 nil; 15,001 to 20,000 150; above 20,000 200",
+      "employees": [
+        { "name": "At 15,000", "months": [ { "month": "2026-12", "gross": 15000, "pt": 0 } ] },
+        { "name": "At 15,001", "months": [ { "month": "2026-12", "gross": 15001, "pt": 150 } ] },
+        { "name": "At 20,000 in February", "months": [ { "month": "2027-02", "gross": 20000, "pt": 150 } ] },
+        { "name": "At 20,001", "months": [ { "month": "2026-12", "gross": 20001, "pt": 200 } ] }
+      ]
+    },
+    {
+      "name": "Bonus is left out of the banded salary",
+      "source": "PT Act s.2: salary or wages does not include bonus in any form or gratuity",
+      "employees": [
+        { "name": "Bonus month", "months": [ { "month": "2026-10", "gross": 25000, "payByKind": { "Bonus": 6000 }, "pt": 150 } ] }
+      ]
+    },
+    {
+      "name": "Exemption reasons: only those Telangana grants take effect",
+      "source": "PT entry 39 and s.5 second proviso (Form III or IV); no armed forces, age or parent exemption in Telangana",
+      "employees": [
+        { "name": "Second employer, Form III given", "ptExemptReason": "PaysTheTaxThemselves",
+          "months": [ { "month": "2026-12", "gross": 30000, "pt": 0 } ] },
+        { "name": "Armed forces ticked", "ptExemptReason": "ArmedForces",
+          "months": [ { "month": "2026-12", "gross": 30000, "pt": 200 } ] },
+        { "name": "Aged 70", "dateOfBirth": "1956-05-01",
+          "months": [ { "month": "2026-12", "gross": 30000, "pt": 200 } ] }
+      ]
+    },
+    {
+      "name": "Welfare fund follows the register on 31 December and 30 days of service",
+      "source": "LWF Rules r.6 (register on 31 December); LWF Act s.2(2) (thirty days in twelve months)",
+      "company": { "staff": 24 },
+      "employees": [
+        { "name": "Left on 15 December", "joined": "2024-04-01", "left": "2026-12-15",
+          "months": [ { "month": "2026-12", "gross": 11000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Joined 10 December, 22 days by the register day", "joined": "2026-12-10",
+          "months": [
+            { "month": "2026-12", "gross": 11355, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-01", "through": "2027-03", "gross": 16000, "pt": 150, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Joined 1 November", "joined": "2026-11-01",
+          "months": [
+            { "month": "2026-11", "gross": 16000, "pt": 150, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 16000, "pt": 150, "lwf": 2, "lwfEmployer": 5 }
+          ] },
+        { "name": "Joined 1 January", "joined": "2027-01-01",
+          "months": [ { "month": "2027-01", "through": "2027-03", "gross": 25000, "pt": 200, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "Supervisors over 1,600, apprentices and part-timers are outside the welfare fund",
+      "source": "LWF Act s.2(2)(b) and (c)",
+      "company": { "staff": 24 },
+      "employees": [
+        { "name": "Supervisor at 1,600", "joined": "2024-04-01", "lwfRole": "Supervisor",
+          "months": [ { "month": "2026-12", "gross": 1600, "pt": 0, "lwf": 2, "lwfEmployer": 5 } ] },
+        { "name": "Floor supervisor at 28,000", "joined": "2024-04-01", "lwfRole": "Supervisor",
+          "months": [ { "month": "2026-12", "gross": 28000, "pt": 200, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Apprentice", "joined": "2024-04-01", "lwfExempt": true,
+          "months": [ { "month": "2026-12", "gross": 16000, "pt": 150, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "A shop of 19 persons pays no welfare fund",
+      "source": "LWF Act s.2(4)(iii): other establishments with twenty or more persons",
+      "company": { "staff": 19 },
+      "employees": [
+        { "name": "Shop worker", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 16000, "pt": 150, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "A shop of 20 persons pays the welfare fund",
+      "source": "LWF Act s.2(4)(iii): other establishments with twenty or more persons",
+      "company": { "staff": 20 },
+      "employees": [
+        { "name": "Shop worker", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 16000, "pt": 150, "lwf": 2, "lwfEmployer": 5 } ] }
+      ]
+    },
+    {
+      "name": "A factory of 8 workers pays the welfare fund",
+      "source": "LWF Act s.2(4)(i): a factory is an establishment at any size",
+      "company": { "staff": 8, "factory": true },
+      "employees": [
+        { "name": "Factory worker", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 16000, "pt": 150, "lwf": 2, "lwfEmployer": 5 } ] }
+      ]
+    },
+    {
+      "name": "Due dates and the business's own enrolment tax",
+      "source": "PT rule 12(1) as amended by G.O.Ms.No.1629 of 2011; PT Act s.10; LWF Rules r.4(2) and r.6",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-04", "task": "PayAndFile", "form": "Form V", "due": "2026-05-10" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form V", "due": "2027-01-10" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "PayAndFile", "form": "Form V", "due": "2027-04-10" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form F", "due": "2027-01-31" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "File", "form": "Form E", "due": "2027-01-31" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-04", "task": "Pay", "due": "2026-06-29" }
+      ],
+      "businessOwnTax": [ { "staff": 24, "amount": 2500 } ]
+    }
+  ]
+}

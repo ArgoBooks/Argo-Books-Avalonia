@@ -1,0 +1,206 @@
+{
+  "state": "CG",
+  "cases": [
+    {
+      "name": "Raipur shop's year: no Professional Tax, welfare fund in June and December, employer topped up to 1,500",
+      "source": "Chhattisgarh research section 3; Chhattisgarh Shram Kalyan Nidhi Adhiniyam s.2(3), s.9(2) and its proviso; PT exemption F-10/22/2011/CT/V(22)",
+      "company": {"staff": 12},
+      "employees": [
+        {"name": "Kavita Sahu, shop helper", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2026-05", "gross": 10500, "pt": 0, "lwf": 0, "lwfEmployer": 0},
+            {"month": "2026-06", "gross": 10500, "pt": 0, "lwf": 15, "lwfEmployer": 45, "lwfAgency": "lwf:CG"},
+            {"month": "2026-07", "through": "2026-11", "gross": 10500, "pt": 0, "lwf": 0, "lwfEmployer": 0},
+            {"month": "2026-12", "gross": 10500, "pt": 0, "lwf": 15, "lwfEmployer": 45},
+            {"month": "2027-01", "through": "2027-03", "gross": 10500, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Rahul Verma, developer", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2026-05", "gross": 250000, "pt": 0, "lwf": 0, "lwfEmployer": 0},
+            {"month": "2026-06", "gross": 250000, "pt": 0, "lwf": 15, "lwfEmployer": 45},
+            {"month": "2026-07", "through": "2026-11", "gross": 250000, "pt": 0, "lwf": 0, "lwfEmployer": 0},
+            {"month": "2026-12", "gross": 250000, "pt": 0, "lwf": 15, "lwfEmployer": 45},
+            {"month": "2027-01", "through": "2027-03", "gross": 250000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Anil Dewangan, store manager", "joined": "2024-04-01", "lwfRole": "Manager", "months": [
+            {"month": "2026-04", "through": "2026-05", "gross": 65000, "pt": 0, "lwf": 0, "lwfEmployer": 0},
+            {"month": "2026-06", "gross": 65000, "pt": 0, "lwf": 0, "lwfEmployer": 0},
+            {"month": "2026-07", "through": "2026-11", "gross": 65000, "pt": 0, "lwf": 0, "lwfEmployer": 0},
+            {"month": "2026-12", "gross": 65000, "pt": 0, "lwf": 0, "lwfEmployer": 0},
+            {"month": "2027-01", "through": "2027-03", "gross": 65000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Priya Patel, joined 1 August", "joined": "2026-08-01", "months": [
+            {"month": "2026-08", "through": "2026-11", "gross": 18000, "pt": 0, "lwf": 0, "lwfEmployer": 0},
+            {"month": "2026-12", "gross": 18000, "pt": 0, "lwf": 15, "lwfEmployer": 45},
+            {"month": "2027-01", "through": "2027-03", "gross": 18000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Sanjay Yadav, left 30 September", "joined": "2024-04-01", "left": "2026-09-30", "months": [
+            {"month": "2026-04", "through": "2026-05", "gross": 22000, "pt": 0, "lwf": 0, "lwfEmployer": 0},
+            {"month": "2026-06", "gross": 22000, "pt": 0, "lwf": 15, "lwfEmployer": 45},
+            {"month": "2026-07", "through": "2026-09", "gross": 22000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Other worker 1", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 12000, "pt": 0, "lwf": 15, "lwfEmployer": 45}, {"month": "2026-12", "gross": 12000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Other worker 2", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 12000, "pt": 0, "lwf": 15, "lwfEmployer": 45}, {"month": "2026-12", "gross": 12000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Other worker 3", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 12000, "pt": 0, "lwf": 15, "lwfEmployer": 45}, {"month": "2026-12", "gross": 12000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Other worker 4", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 12000, "pt": 0, "lwf": 15, "lwfEmployer": 45}, {"month": "2026-12", "gross": 12000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Other worker 5", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 12000, "pt": 0, "lwf": 15, "lwfEmployer": 45}, {"month": "2026-12", "gross": 12000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Other worker 6", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 12000, "pt": 0, "lwf": 15, "lwfEmployer": 45}, {"month": "2026-12", "gross": 12000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Other worker 7", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 12000, "pt": 0, "lwf": 15, "lwfEmployer": 45}, {"month": "2026-12", "gross": 12000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]}
+      ],
+      "topUps": [
+        {"month": "2026-06", "amount": 1050},
+        {"month": "2026-07", "amount": 0},
+        {"month": "2026-12", "amount": 1050},
+        {"month": "2027-01", "amount": 0}
+      ]
+    },
+    {
+      "name": "33 covered employees: employer's 1,485 topped up by 15",
+      "source": "Shram Kalyan Nidhi Adhiniyam s.9(2) proviso: employer's contribution every six months at least Rs 1,500",
+      "company": {"staff": 33},
+      "employees": [
+        {"name": "Worker 1", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 2", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 3", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 4", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 5", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 6", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 7", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 8", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 9", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 10", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 11", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 12", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 13", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 14", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 15", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 16", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 17", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 18", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 19", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 20", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 21", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 22", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 23", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 24", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 25", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 26", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 27", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 28", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 29", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 30", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 31", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 32", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 33", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]}
+      ],
+      "topUps": [
+        {"month": "2026-12", "amount": 15}
+      ]
+    },
+    {
+      "name": "34 covered employees: employer's 1,530 needs no top-up",
+      "source": "Shram Kalyan Nidhi Adhiniyam s.9(2) proviso",
+      "company": {"staff": 34},
+      "employees": [
+        {"name": "Worker 1", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 2", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 3", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 4", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 5", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 6", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 7", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 8", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 9", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 10", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 11", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 12", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 13", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 14", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 15", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 16", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 17", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 18", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 19", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 20", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 21", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 22", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 23", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 24", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 25", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 26", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 27", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 28", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 29", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 30", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 31", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 32", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 33", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Worker 34", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 15000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]}
+      ],
+      "topUps": [
+        {"month": "2026-06", "amount": 0}
+      ]
+    },
+    {
+      "name": "A shop of nine persons is outside the welfare fund",
+      "source": "Shram Kalyan Nidhi Adhiniyam s.2(5)(ii); notification M-14-3-94-XVI-B of 4 May 1995: more than 9 persons",
+      "company": {"staff": 9},
+      "employees": [
+        {"name": "Worker", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0}, {"month": "2026-12", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0}]}
+      ],
+      "topUps": [
+        {"month": "2026-06", "amount": 0}
+      ]
+    },
+    {
+      "name": "A shop of ten persons is inside the welfare fund",
+      "source": "Shram Kalyan Nidhi Adhiniyam s.2(5)(ii); notification M-14-3-94-XVI-B of 4 May 1995",
+      "company": {"staff": 10},
+      "employees": [
+        {"name": "Worker", "joined": "2024-04-01", "months": [{"month": "2026-12", "gross": 20000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]}
+      ]
+    },
+    {
+      "name": "A factory of five pays at any size, topped up to 1,500",
+      "source": "Shram Kalyan Nidhi Adhiniyam s.2(5)(i); notification 14-1-84-XVI-B of 11 November 1987 (all factories); s.9(2) proviso",
+      "company": {"staff": 5, "factory": true},
+      "employees": [
+        {"name": "Factory worker 1", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 14000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Factory worker 2", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 14000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Factory worker 3", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 14000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Factory worker 4", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 14000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Factory worker 5", "joined": "2024-04-01", "months": [{"month": "2026-06", "gross": 14000, "pt": 0, "lwf": 15, "lwfEmployer": 45}]}
+      ],
+      "topUps": [
+        {"month": "2026-06", "amount": 1275}
+      ]
+    },
+    {
+      "name": "Supervisors paid over 1,600 and managers are left out",
+      "source": "Shram Kalyan Nidhi Adhiniyam s.2(3)(a) and (b)",
+      "company": {"staff": 12},
+      "employees": [
+        {"name": "Floor supervisor at 30,000", "joined": "2024-04-01", "lwfRole": "Supervisor", "months": [{"month": "2026-06", "gross": 30000, "pt": 0, "lwf": 0, "lwfEmployer": 0}]},
+        {"name": "Supervisor at 1,600", "joined": "2024-04-01", "lwfRole": "Supervisor", "months": [{"month": "2026-06", "gross": 1600, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Supervisor at 1,601", "joined": "2024-04-01", "lwfRole": "Supervisor", "months": [{"month": "2026-06", "gross": 1601, "pt": 0, "lwf": 0, "lwfEmployer": 0}]},
+        {"name": "General manager", "joined": "2024-04-01", "lwfRole": "Manager", "months": [{"month": "2026-12", "gross": 120000, "pt": 0, "lwf": 0, "lwfEmployer": 0}]}
+      ]
+    },
+    {
+      "name": "Welfare fund follows the register on 30 June and 31 December",
+      "source": "Shram Kalyan Nidhi Adhiniyam s.9(2) and s.9(4) proviso",
+      "company": {"staff": 12},
+      "employees": [
+        {"name": "Left on 15 December", "joined": "2024-04-01", "left": "2026-12-15", "months": [{"month": "2026-12", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0}]},
+        {"name": "Joined on 31 December", "joined": "2026-12-31", "months": [{"month": "2026-12", "gross": 400, "pt": 0, "lwf": 15, "lwfEmployer": 45}]},
+        {"name": "Joined 1 July, left 20 November", "joined": "2026-07-01", "left": "2026-11-20", "months": [{"month": "2026-07", "through": "2026-11", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0}]}
+      ]
+    },
+    {
+      "name": "Payment and Form A before the 15th of July and January",
+      "source": "Shram Kalyan Nidhi Adhiniyam s.9(3); Shram Kalyan Nidhi Rules r.3(5)",
+      "dues": [
+        {"levy": "lwf", "wageMonth": "2026-06", "task": "PayAndFile", "form": "Form A", "due": "2026-07-14"},
+        {"levy": "lwf", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form A", "due": "2027-01-14"}
+      ]
+    }
+  ]
+}

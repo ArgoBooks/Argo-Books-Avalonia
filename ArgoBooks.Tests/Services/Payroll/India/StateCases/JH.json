@@ -1,0 +1,121 @@
+{
+  "state": "JH",
+  "cases": [
+    {
+      "name": "Worked year: nil band, 1,200 with a bonus left out, 2,100, the top band and a self-payer",
+      "source": "Jharkhand research section 3; Act Schedule entry 1, s.2(p), s.5 second proviso and s.6 Explanation",
+      "employees": [
+        { "name": "A at 22,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 22000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "B at 35,000 with a 50,000 bonus in October", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 35000, "pt": 100, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:JH" },
+            { "month": "2026-05", "through": "2026-09", "gross": 35000, "pt": 100, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "gross": 85000, "payByKind": { "Bonus": 50000 }, "pt": 100, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-11", "through": "2027-03", "gross": 35000, "pt": 100, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "C at 75,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 75000, "pt": 175, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "D at 1,50,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 150000, "pt": 208, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 150000, "pt": 209, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-07", "through": "2026-08", "gross": 150000, "pt": 208, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-09", "gross": 150000, "pt": 209, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2026-11", "gross": 150000, "pt": 208, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 150000, "pt": 209, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-01", "through": "2027-02", "gross": 150000, "pt": 208, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-03", "gross": 150000, "pt": 209, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "E at 90,000 who gave the certificate to pay it himself", "joined": "2024-04-01", "ptExemptReason": "PaysTheTaxThemselves",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 90000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Band edges on the year's pay",
+      "source": "Act Schedule entry 1: up to 3,00,000 nil; 3,00,001 to 5,00,000; 5,00,001 to 8,00,000; 8,00,001 to 10,00,000; above 10,00,000",
+      "employees": [
+        { "name": "25,000 is 3,00,000 a year", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 25000, "pt": 0 } ] },
+        { "name": "25,001 is 3,00,012 a year", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 25001, "pt": 100 } ] },
+        { "name": "41,666 is 4,99,992 a year", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 41666, "pt": 100 } ] },
+        { "name": "41,667 is 5,00,004 a year", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 41667, "pt": 150 } ] },
+        { "name": "60,000 is 7,20,000 a year", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 60000, "pt": 150 } ] },
+        { "name": "66,666 is 7,99,992 a year", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 66666, "pt": 150 } ] },
+        { "name": "66,667 is 8,00,004 a year", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 66667, "pt": 175 } ] },
+        { "name": "83,333 is 9,99,996 a year", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 83333, "pt": 175 } ] },
+        { "name": "83,334 is 10,00,008 a year", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 83334, "pt": 208 },
+            { "month": "2026-06", "gross": 83334, "pt": 209 },
+            { "month": "2026-07", "through": "2026-08", "gross": 83334, "pt": 208 },
+            { "month": "2026-09", "gross": 83334, "pt": 209 },
+            { "month": "2026-10", "through": "2026-11", "gross": 83334, "pt": 208 },
+            { "month": "2026-12", "gross": 83334, "pt": 209 },
+            { "month": "2027-01", "through": "2027-02", "gross": 83334, "pt": 208 },
+            { "month": "2027-03", "gross": 83334, "pt": 209 }
+          ] }
+      ]
+    },
+    {
+      "name": "Exemptions: defence and home affairs staff and casual workers pay nothing; disability and age exempt nobody",
+      "source": "Act s.3(3)(ii) and s.2(l); the Act and Rules have no disability, age or women's exemption",
+      "employees": [
+        { "name": "Union Ministry of Defence employee at 90,000", "joined": "2024-04-01", "ptExemptReason": "ArmedForces",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 90000, "pt": 0 } ] },
+        { "name": "Casual worker at 30,000", "joined": "2024-04-01", "ptExemptReason": "CasualWorker",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 30000, "pt": 0 } ] },
+        { "name": "Disability ticked at 35,000", "joined": "2024-04-01", "ptExemptReason": "Disability",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 35000, "pt": 100 } ] },
+        { "name": "Aged 71 at 35,000", "joined": "2024-04-01", "dateOfBirth": "1955-06-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 35000, "pt": 100 } ] },
+        { "name": "Woman at 35,000", "gender": "Female", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 35000, "pt": 100 } ] }
+      ]
+    },
+    {
+      "name": "Fewer than 120 days in the year pay nothing",
+      "source": "Act s.3(1): levied on employees engaged for a minimum of 120 days in a year",
+      "employees": [
+        { "name": "Joined 3 December 2026, 119 days to 31 March", "joined": "2026-12-03",
+          "months": [ { "month": "2026-12", "through": "2027-03", "gross": 150000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Joined 1 April, left 28 July 2026 after 119 days", "joined": "2026-04-01", "left": "2026-07-28",
+          "months": [ { "month": "2026-04", "through": "2026-07", "gross": 150000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "Quarterly deposits and the business's own tax",
+      "source": "Act s.5(1) and s.6; S.O. 79 rules 13 and 14; Schedule entry 10",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-04", "task": "PayAndFile", "form": "JPT-03", "due": "2026-07-15" },
+        { "levy": "pt", "wageMonth": "2026-06", "task": "PayAndFile", "form": "JPT-03", "due": "2026-07-15" },
+        { "levy": "pt", "wageMonth": "2026-09", "task": "PayAndFile", "form": "JPT-03", "due": "2026-10-15" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "PayAndFile", "form": "JPT-03", "due": "2027-01-15" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "PayAndFile", "form": "JPT-03", "due": "2027-04-15" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-04", "task": "Pay", "due": "2026-06-29" }
+      ],
+      "businessOwnTax": [
+        { "staff": 1, "amount": 500 },
+        { "staff": 5, "amount": 500 },
+        { "staff": 6, "amount": 1000 },
+        { "staff": 10, "amount": 1000 },
+        { "staff": 11, "amount": 2000 },
+        { "staff": 20, "amount": 2000 },
+        { "staff": 21, "amount": 2500 }
+      ]
+    }
+  ]
+}

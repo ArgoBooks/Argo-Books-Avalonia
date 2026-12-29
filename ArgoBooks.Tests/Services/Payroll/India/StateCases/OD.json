@@ -1,0 +1,127 @@
+{
+  "state": "OD",
+  "cases": [
+    {
+      "name": "Bhubaneswar shop of 25, April 2026 to March 2027: no Professional Tax, welfare fund from June and December wages",
+      "source": "Odisha research section 3: PT repealed from 1 April 2026 (Ordinance 02 of 2026); LWF Rules 2015 r.6, Rs 10 and Rs 20 a half-year; Act s.2(b) managers out",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "A. Ananya Mohanty", "joined": "2023-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 12000, "pt": 0, "lwf": 10, "lwfEmployer": 20, "lwfAgency": "lwf:OD" },
+            { "month": "2026-07", "through": "2026-11", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 12000, "pt": 0, "lwf": 10, "lwfEmployer": 20 },
+            { "month": "2027-01", "through": "2027-03", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "B. Bikash Patnaik", "joined": "2023-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 80000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 80000, "pt": 0, "lwf": 10, "lwfEmployer": 20 },
+            { "month": "2026-07", "through": "2026-11", "gross": 80000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 80000, "pt": 0, "lwf": 10, "lwfEmployer": 20 },
+            { "month": "2027-01", "through": "2027-03", "gross": 80000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "C. Chitra Sahoo, store manager", "lwfRole": "Manager", "joined": "2023-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 60000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "D. Debasis Nayak, joined 17 August", "joined": "2026-08-17",
+          "months": [
+            { "month": "2026-08", "through": "2026-11", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 20000, "pt": 0, "lwf": 10, "lwfEmployer": 20 },
+            { "month": "2027-01", "through": "2027-03", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "E. Elina Das, left 30 September", "joined": "2024-01-01", "left": "2026-09-30",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 15000, "pt": 0, "lwf": 10, "lwfEmployer": 20 },
+            { "month": "2026-07", "through": "2026-09", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ],
+      "dues": [
+        { "levy": "lwf", "wageMonth": "2026-06", "task": "PayAndFile", "form": "Form F", "due": "2026-07-14" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form F", "due": "2027-01-14" }
+      ]
+    },
+    {
+      "name": "Twenty persons: nineteen pay nothing, twenty are covered",
+      "source": "Act s.2(d)(iii): twenty or more persons on any working day of the past twelve months",
+      "company": { "staff": 19 },
+      "employees": [
+        { "name": "Worker in a shop of 19", "joined": "2024-04-01",
+          "months": [ { "month": "2026-06", "gross": 18000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "Twenty persons exactly",
+      "source": "Act s.2(d)(iii)",
+      "company": { "staff": 20 },
+      "employees": [
+        { "name": "Worker in a shop of 20", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 18000, "pt": 0, "lwf": 10, "lwfEmployer": 20 } ] }
+      ]
+    },
+    {
+      "name": "Part-timer ticked exempt, and a supervisor whose work is not mainly managerial",
+      "source": "Act s.2(b): apprentices and part-timers out; supervisors out only when their functions are mainly managerial, with no wage limit",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Part-time cleaner", "lwfExempt": true, "joined": "2024-04-01",
+          "months": [ { "month": "2026-06", "gross": 6000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Floor supervisor", "lwfRole": "Supervisor", "joined": "2024-04-01",
+          "months": [ { "month": "2026-06", "gross": 30000, "pt": 0, "lwf": 10, "lwfEmployer": 20 } ] }
+      ]
+    },
+    {
+      "name": "Thirty days of employment by the register day",
+      "source": "Act s.2(b): employed for thirty days during twelve months, counted to 30 June",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Joined 15 June", "joined": "2026-06-15",
+          "months": [
+            { "month": "2026-06", "gross": 9000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 18000, "pt": 0, "lwf": 10, "lwfEmployer": 20 }
+          ] },
+        { "name": "Joined 1 June", "joined": "2026-06-01",
+          "months": [ { "month": "2026-06", "gross": 18000, "pt": 0, "lwf": 10, "lwfEmployer": 20 } ] }
+      ]
+    },
+    {
+      "name": "Professional Tax under the 2010 table in 2025-26, nothing from April 2026",
+      "source": "S.R.O. 318/2010 Schedule entry 1 (Rs 200 a month and Rs 300 in the 12th month, February wages); Repeal Ordinance 02 of 2026. March 2026 wages are left out: whether they carry PT is unsettled.",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Accountant at 80,000", "joined": "2023-04-01",
+          "months": [
+            { "month": "2025-04", "through": "2025-05", "gross": 80000, "pt": 200, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:OD" },
+            { "month": "2025-06", "gross": 80000, "pt": 200, "lwf": 10, "lwfEmployer": 20 },
+            { "month": "2025-07", "through": "2025-11", "gross": 80000, "pt": 200, "lwf": 0 },
+            { "month": "2025-12", "gross": 80000, "pt": 200, "lwf": 10, "lwfEmployer": 20 },
+            { "month": "2026-01", "gross": 80000, "pt": 200 },
+            { "month": "2026-02", "gross": 80000, "pt": 300 },
+            { "month": "2026-04", "through": "2027-03", "gross": 80000, "pt": 0 }
+          ] },
+        { "name": "Clerk at 20,000", "joined": "2023-04-01",
+          "months": [
+            { "month": "2025-04", "through": "2026-02", "gross": 20000, "pt": 125 },
+            { "month": "2026-04", "gross": 20000, "pt": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Band edges and the armed forces under the 2010 table",
+      "source": "S.R.O. 318/2010: annual salary not exceeding Rs 1,60,000 nil, not exceeding Rs 3,00,000 Rs 125; Act s.28(1) armed forces",
+      "employees": [
+        { "name": "At 13,333 a month", "months": [ { "month": "2025-12", "gross": 13333, "pt": 0 } ] },
+        { "name": "At 13,334 a month", "months": [ { "month": "2025-12", "gross": 13334, "pt": 125 } ] },
+        { "name": "At 25,000 a month", "months": [ { "month": "2025-12", "gross": 25000, "pt": 125 } ] },
+        { "name": "At 25,001 a month", "months": [ { "month": "2025-12", "gross": 25001, "pt": 200 } ] },
+        { "name": "At 25,001 in February", "months": [ { "month": "2026-02", "gross": 25001, "pt": 300 } ] },
+        { "name": "Armed forces at 80,000", "ptExemptReason": "ArmedForces", "months": [ { "month": "2025-12", "gross": 80000, "pt": 0 } ] },
+        { "name": "Casual worker at 30,000", "ptExemptReason": "CasualWorker", "months": [ { "month": "2025-12", "gross": 30000, "pt": 0 } ] },
+        { "name": "Disability ticked, not an Odisha exemption", "ptExemptReason": "Disability", "months": [ { "month": "2025-12", "gross": 30000, "pt": 200 } ] }
+      ]
+    }
+  ]
+}

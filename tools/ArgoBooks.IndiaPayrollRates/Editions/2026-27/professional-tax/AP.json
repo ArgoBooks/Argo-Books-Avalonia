@@ -1,0 +1,49 @@
+{
+  "state": "AP",
+  "name": "Professional Tax",
+  "agencyName": "Andhra Pradesh Commercial Taxes Department",
+  "shape": "MonthlyBands",
+  "bands": [
+    { "upTo": 15000, "amount": 0 },
+    { "upTo": 20000, "amount": 150 },
+    { "amount": 200 }
+  ],
+  "wageExcludes": [ "Bonus", "Gratuity" ],
+  "exemptionReasons": [ "Disability", "PaysTheTaxThemselves", "CasualWorker", "Other" ],
+  "checked": true,
+  "sources": [
+    {
+      "title": "India Code: Andhra Pradesh Tax on Professions, Trades, Callings and Employments Act, 1987 (Act 22 of 1987), consolidated to Act 42 of 2020: First Schedule entry 1, entry 39, sections 2(j), 2(m), 5 and 31",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/18924406-a7b4-4407-aefd-530796f1c9f3/content"
+    },
+    {
+      "title": "AP Commercial Taxes Department: First Schedule \"(As amended upto date)\", entry 1 (archived 23 June 2022)",
+      "url": "https://web.archive.org/web/20220623183430/https://apct.gov.in/apportal/AllActs/APPT/APPTSchedule.aspx"
+    },
+    {
+      "title": "AP Commercial Taxes Department: PT G.O. list, G.O.Ms.No.82 of 04-02-2013 (First Schedule substituted) and G.O.Ms.No.1063 of 02-08-2007 (40% disability exemption) (archived 4 October 2022)",
+      "url": "https://web.archive.org/web/20221004165736/https://apct.gov.in/apportal/AllActs/APPT/Gos_Notifications.aspx"
+    }
+  ],
+  "note": "Salary table from G.O.Ms.No.82 of 2013 (Act 12 of 2013), unchanged by Acts 3 and 42 of 2020. One statewide table: s.32 bars local bodies; since 1 April 2025 the Commercial Taxes Department also collects in Visakhapatnam and Vijayawada (G.O.Ms.No.63 of 2025, secondary only). Salary leaves out bonus and gratuity (s.2(m)); casual wage earners are not a 'person' (s.2(j)). Exempt: 40% or more disability (entry 39, G.O.Ms.No.1063), totally blind (G.O.Ms.No.32 of 1988), Governor, Ministers, MLAs and High Court judges (Other), and an employee who gives Form III or IV and enrols himself (s.5). No exemption for age, women, armed forces or parents of a disabled child. Business's own tax (entries 5, 8, 20, 21, 40: up to Rs 2,500 by 30 June, s.10) depends on turnover and is left out.",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "Form V",
+      "periodEndMonths": [],
+      "monthsAfter": 1,
+      "day": 10,
+      "checked": true,
+      "sources": [
+        {
+          "title": "G.O.Ms.No.1629, Revenue (CT-IV), 17-08-2011: rule 12(1) return in Form V along with the payment of tax due on or before the 10th of the following month (listed on the AP Commercial Taxes Department G.O. list, archived 4 October 2022)",
+          "url": "https://web.archive.org/web/20221004165736/https://apct.gov.in/apportal/AllActs/APPT/Gos_Notifications.aspx"
+        },
+        {
+          "title": "AP Commercial Taxes Department: Form V, return of tax payable for the month (archived 6 July 2022)",
+          "url": "https://web.archive.org/web/20220706042952/https://apct.gov.in/apportal/AllActs/APPT/forms/form5.html"
+        }
+      ]
+    }
+  ]
+}

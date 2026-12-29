@@ -1,0 +1,120 @@
+{
+  "state": "ML",
+  "cases": [
+    {
+      "name": "Five staff for the year: nil, nil at the edge, a rise into the next band, 125 a month, the top band",
+      "source": "Research Meghalaya.md section 3: yearly bands nil to 1,80,000, then 500, 1,000, 1,500 and 2,500, split evenly with March taking the rest; no welfare fund",
+      "employees": [
+        { "name": "A under the lowest band", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-05", "through": "2027-03", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "B exactly 1,80,000 a year", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "C raised in October from the 500 band to the 1,000 band", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 24000, "pt": 41, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2027-02", "gross": 30000, "pt": 83, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-03", "gross": 30000, "pt": 339, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "D 6,00,000 a year", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 50000, "pt": 125, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:ML" },
+            { "month": "2026-05", "through": "2027-03", "gross": 50000, "pt": 125, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "E top band", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-02", "gross": 80000, "pt": 208, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-03", "gross": 80000, "pt": 212, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ],
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-05", "task": "Pay", "due": "2026-07-31" },
+        { "levy": "pt", "wageMonth": "2026-08", "task": "Pay", "due": "2026-10-31" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "Pay", "due": "2027-01-31" },
+        { "levy": "pt", "wageMonth": "2027-02", "task": "Pay", "due": "2027-04-30" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "File", "form": "Form IV", "due": "2027-04-30" }
+      ]
+    },
+    {
+      "name": "Band edges: each upper edge is in its band",
+      "source": "Research Meghalaya.md section 1.1, boundary rule; monthly split table in section 1.4",
+      "employees": [
+        { "name": "Just over 1,80,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-02", "gross": 15001, "pt": 41 },
+            { "month": "2027-03", "gross": 15001, "pt": 49 }
+          ] },
+        { "name": "Exactly 3,00,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-02", "gross": 25000, "pt": 41 },
+            { "month": "2027-03", "gross": 25000, "pt": 49 }
+          ] },
+        { "name": "Just over 3,00,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-02", "gross": 25001, "pt": 83 },
+            { "month": "2027-03", "gross": 25001, "pt": 87 }
+          ] },
+        { "name": "Exactly 7,50,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 62500, "pt": 125 }
+          ] },
+        { "name": "Just over 7,50,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-02", "gross": 62501, "pt": 208 },
+            { "month": "2027-03", "gross": 62501, "pt": 212 }
+          ] }
+      ]
+    },
+    {
+      "name": "October joiners are banded on their pay from this employer, not a full year",
+      "source": "Research Meghalaya.md sections 1.4 and 3: the band is on the year's gross from this employer, not annualised",
+      "employees": [
+        { "name": "Joiner at 25,000, 1,50,000 for the year", "joined": "2026-10-01",
+          "months": [
+            { "month": "2026-10", "through": "2027-03", "gross": 25000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Joiner at 80,000, 4,80,000 for the year", "joined": "2026-10-01",
+          "months": [
+            { "month": "2026-10", "through": "2027-02", "gross": 80000, "pt": 166 },
+            { "month": "2027-03", "gross": 80000, "pt": 170 }
+          ] }
+      ]
+    },
+    {
+      "name": "District council collects: same amounts, paid to the council",
+      "source": "Rules amendment 2023, rule 9(1)(b): separate registration with each collecting authority; KHADC notification of 23 April 2024",
+      "company": { "localBody": "khadc" },
+      "employees": [
+        { "name": "Shillong office worker", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 50000, "pt": 125, "ptAgency": "pt:ML/khadc" },
+            { "month": "2026-05", "through": "2027-03", "gross": 50000, "pt": 125 }
+          ] },
+        { "name": "Tura branch worker", "joined": "2024-04-01", "localBody": "ghadc",
+          "months": [
+            { "month": "2026-04", "gross": 80000, "pt": 208, "ptAgency": "pt:ML/ghadc" },
+            { "month": "2026-05", "through": "2027-02", "gross": 80000, "pt": 208 },
+            { "month": "2027-03", "gross": 80000, "pt": 212, "ptAgency": "pt:ML/ghadc" }
+          ] }
+      ],
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-06", "task": "Pay", "localBody": "khadc", "due": "2026-07-31" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "File", "form": "Form IV", "localBody": "ghadc", "due": "2027-04-30" }
+      ]
+    },
+    {
+      "name": "Someone who pays the tax themselves has nothing taken",
+      "source": "Act s.3A(3), inserted by Act 15 of 2022: Indian staff of a foreign diplomatic or consular office enrol and pay the tax themselves",
+      "employees": [
+        { "name": "Consulate employee", "joined": "2024-04-01", "ptExempt": true, "ptExemptReason": "PaysTheTaxThemselves",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 80000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    }
+  ]
+}

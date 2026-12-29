@@ -1,0 +1,316 @@
+{
+  "state": "TN",
+  "cases": [
+    {
+      "name": "Chennai shop of eight: a whole year",
+      "source": "Research section 4: GCC bands from 1 October 2024 on half-yearly income (monthly pay times six), deducted from August and January pay; LWF Rs 20 and Rs 40 from December wages; managers out; benchmark disability exempt (s.117-H(c))",
+      "company": { "staff": 8, "localBody": "chennai" },
+      "employees": [
+        { "name": "Kavya at 3,500 (21,000 a half-year)", "gender": "Female", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-11", "gross": 3500, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 3500, "pt": 0, "lwf": 20, "lwfEmployer": 40, "lwfAgency": "lwf:TN" },
+            { "month": "2027-01", "through": "2027-03", "gross": 3500, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Arun at 5,000 (30,000 a half-year)", "gender": "Male", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 5000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-08", "gross": 5000, "pt": 180, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:TN/chennai" },
+            { "month": "2026-09", "through": "2026-11", "gross": 5000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 5000, "pt": 0, "lwf": 20, "lwfEmployer": 40, "lwfAgency": "lwf:TN" },
+            { "month": "2027-01", "gross": 5000, "pt": 180, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:TN/chennai" },
+            { "month": "2027-02", "through": "2027-03", "gross": 5000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Meena, 7,500 then 10,500 from October", "gender": "Female", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 7500, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-08", "gross": 7500, "pt": 425, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:TN/chennai" },
+            { "month": "2026-09", "gross": 7500, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2026-11", "gross": 10500, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 10500, "pt": 0, "lwf": 20, "lwfEmployer": 40 },
+            { "month": "2027-01", "gross": 10500, "pt": 1025, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:TN/chennai" },
+            { "month": "2027-02", "through": "2027-03", "gross": 10500, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Rahul, manager at 52,000", "gender": "Male", "lwfRole": "Manager", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 52000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-08", "gross": 52000, "pt": 1250, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:TN/chennai" },
+            { "month": "2026-09", "through": "2026-12", "gross": 52000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-01", "gross": 52000, "pt": 1250, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:TN/chennai" },
+            { "month": "2027-02", "through": "2027-03", "gross": 52000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Selvi, benchmark disability, at 28,000", "gender": "Female", "ptExemptReason": "Disability", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-11", "gross": 28000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 28000, "pt": 0, "lwf": 20, "lwfEmployer": 40 },
+            { "month": "2027-01", "through": "2027-03", "gross": 28000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ],
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-08", "task": "PayAndFile", "form": "Forms 14 and 15", "due": "2026-09-29" },
+        { "levy": "pt", "wageMonth": "2027-01", "task": "PayAndFile", "form": "Forms 14 and 15", "due": "2027-03-29" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form A", "due": "2027-01-30" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "File", "form": "Form B extract", "due": "2027-01-31" }
+      ]
+    },
+    {
+      "name": "Coimbatore shop: the corporation's 2018 table",
+      "source": "Research P20: Coimbatore City Municipal Corporation from 1 October 2018 (Council Resolution 158 of 6 August 2018), nil, 171, 428, 856, 1,250, 1,250",
+      "company": { "staff": 8, "localBody": "coimbatore" },
+      "employees": [
+        { "name": "Kavya at 3,500", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 3500, "pt": 0 }
+          ] },
+        { "name": "Arun at 5,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 5000, "pt": 0 },
+            { "month": "2026-08", "gross": 5000, "pt": 171, "ptAgency": "pt:TN/coimbatore" },
+            { "month": "2026-09", "through": "2026-12", "gross": 5000, "pt": 0 },
+            { "month": "2027-01", "gross": 5000, "pt": 171, "ptAgency": "pt:TN/coimbatore" },
+            { "month": "2027-02", "through": "2027-03", "gross": 5000, "pt": 0 }
+          ] },
+        { "name": "Meena, 7,500 then 10,500 from October", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 7500, "pt": 0 },
+            { "month": "2026-08", "gross": 7500, "pt": 428 },
+            { "month": "2026-09", "gross": 7500, "pt": 0 },
+            { "month": "2026-10", "through": "2026-12", "gross": 10500, "pt": 0 },
+            { "month": "2027-01", "gross": 10500, "pt": 1250 },
+            { "month": "2027-02", "through": "2027-03", "gross": 10500, "pt": 0 }
+          ] },
+        { "name": "Rahul at 52,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 52000, "pt": 0 },
+            { "month": "2026-08", "gross": 52000, "pt": 1250 },
+            { "month": "2026-09", "through": "2026-12", "gross": 52000, "pt": 0 },
+            { "month": "2027-01", "gross": 52000, "pt": 1250 },
+            { "month": "2027-02", "through": "2027-03", "gross": 52000, "pt": 0 }
+          ] },
+        { "name": "Pay of 8,000 (48,000 a half-year)", "joined": "2024-04-01",
+          "months": [ { "month": "2026-08", "gross": 8000, "pt": 856 } ] }
+      ],
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-08", "task": "PayAndFile", "form": "Forms 14 and 15", "due": "2026-09-29" },
+        { "levy": "pt", "wageMonth": "2027-01", "task": "PayAndFile", "form": "Forms 14 and 15", "due": "2027-03-29" }
+      ]
+    },
+    {
+      "name": "No local body chosen: the rule 275(2) table",
+      "source": "Tamil Nadu Urban Local Bodies Rules, 2023, rule 275(2): nil, 135, 315, 690, 1,025, 1,250 per half-year until a council's general revision",
+      "company": { "staff": 8 },
+      "employees": [
+        { "name": "Arun at 5,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 5000, "pt": 0 },
+            { "month": "2026-08", "gross": 5000, "pt": 135, "ptAgency": "pt:TN" },
+            { "month": "2026-09", "through": "2026-12", "gross": 5000, "pt": 0 },
+            { "month": "2027-01", "gross": 5000, "pt": 135, "ptAgency": "pt:TN" },
+            { "month": "2027-02", "through": "2027-03", "gross": 5000, "pt": 0 }
+          ] },
+        { "name": "Meena, 7,500 then 10,500 from October", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 7500, "pt": 0 },
+            { "month": "2026-08", "gross": 7500, "pt": 315 },
+            { "month": "2026-09", "gross": 7500, "pt": 0 },
+            { "month": "2026-10", "through": "2026-12", "gross": 10500, "pt": 0 },
+            { "month": "2027-01", "gross": 10500, "pt": 1025 },
+            { "month": "2027-02", "through": "2027-03", "gross": 10500, "pt": 0 }
+          ] },
+        { "name": "Pay of 8,000 (48,000 a half-year)", "joined": "2024-04-01",
+          "months": [ { "month": "2026-08", "gross": 8000, "pt": 690 } ] },
+        { "name": "Rahul at 52,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-08", "gross": 52000, "pt": 1250 },
+            { "month": "2027-01", "gross": 52000, "pt": 1250 }
+          ] }
+      ]
+    },
+    {
+      "name": "Chennai head office with one employee at the Coimbatore branch",
+      "source": "Each local body taxes those employed in its area (s.117-B); the employee's own local body overrides the company's",
+      "company": { "staff": 8, "localBody": "chennai" },
+      "employees": [
+        { "name": "Branch clerk at 5,000", "localBody": "coimbatore", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-08", "gross": 5000, "pt": 171, "ptAgency": "pt:TN/coimbatore" },
+            { "month": "2027-01", "gross": 5000, "pt": 171, "ptAgency": "pt:TN/coimbatore" }
+          ] },
+        { "name": "Head office clerk at 5,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-08", "gross": 5000, "pt": 180, "ptAgency": "pt:TN/chennai" },
+            { "month": "2027-01", "gross": 5000, "pt": 180, "ptAgency": "pt:TN/chennai" }
+          ] }
+      ]
+    },
+    {
+      "name": "Chennai band edges",
+      "source": "GCC bands on half-yearly income: up to 21,000 nil, 21,001 to 30,000 Rs 180, 30,001 to 45,000 Rs 425, 45,001 to 60,000 Rs 930, 60,001 to 75,000 Rs 1,025, 75,001 and above Rs 1,250",
+      "company": { "staff": 8, "localBody": "chennai" },
+      "employees": [
+        { "name": "At 3,500 (21,000)", "joined": "2024-04-01", "months": [ { "month": "2026-08", "gross": 3500, "pt": 0 } ] },
+        { "name": "At 3,501 (21,006)", "joined": "2024-04-01", "months": [ { "month": "2026-08", "gross": 3501, "pt": 180 } ] },
+        { "name": "At 5,001 (30,006)", "joined": "2024-04-01", "months": [ { "month": "2026-08", "gross": 5001, "pt": 425 } ] },
+        { "name": "At 7,501 (45,006)", "joined": "2024-04-01", "months": [ { "month": "2026-08", "gross": 7501, "pt": 930 } ] },
+        { "name": "At 10,000 (60,000)", "joined": "2024-04-01", "months": [ { "month": "2027-01", "gross": 10000, "pt": 930 } ] },
+        { "name": "At 10,001 (60,006)", "joined": "2024-04-01", "months": [ { "month": "2027-01", "gross": 10001, "pt": 1025 } ] },
+        { "name": "At 12,500 (75,000)", "joined": "2024-04-01", "months": [ { "month": "2027-01", "gross": 12500, "pt": 1025 } ] },
+        { "name": "At 12,501 (75,006)", "joined": "2024-04-01", "months": [ { "month": "2027-01", "gross": 12501, "pt": 1250 } ] }
+      ]
+    },
+    {
+      "name": "Joiners: on the first day of the half-year or not at all",
+      "source": "s.117-B(2): only those engaged on the first day of the half-year are charged for it",
+      "company": { "staff": 8, "localBody": "chennai" },
+      "employees": [
+        { "name": "Joined 15 May 2026 at 25,000", "joined": "2026-05-15",
+          "months": [
+            { "month": "2026-05", "through": "2026-07", "gross": 25000, "pt": 0 },
+            { "month": "2026-08", "gross": 25000, "pt": 0 },
+            { "month": "2026-09", "through": "2026-12", "gross": 25000, "pt": 0 },
+            { "month": "2027-01", "gross": 25000, "pt": 1250 },
+            { "month": "2027-02", "through": "2027-03", "gross": 25000, "pt": 0 }
+          ] },
+        { "name": "Joined 1 October 2026 at 25,000", "joined": "2026-10-01",
+          "months": [ { "month": "2027-01", "gross": 25000, "pt": 1250 } ] },
+        { "name": "Joined 2 October 2026 at 25,000", "joined": "2026-10-02",
+          "months": [ { "month": "2027-01", "gross": 25000, "pt": 0 } ] }
+      ]
+    },
+    {
+      "name": "Welfare fund: thirty days by 31 December",
+      "source": "LWF Rules rule 11-A and 12(1): employees on the register on 31 December who were employed at least 30 days in the year",
+      "company": { "staff": 8, "localBody": "chennai" },
+      "employees": [
+        { "name": "Joined 2 December 2026 (30 days)", "joined": "2026-12-02",
+          "months": [
+            { "month": "2026-12", "gross": 20000, "pt": 0, "lwf": 20, "lwfEmployer": 40, "lwfAgency": "lwf:TN" },
+            { "month": "2027-01", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Joined 3 December 2026 (29 days)", "joined": "2026-12-03",
+          "months": [
+            { "month": "2026-12", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-01", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Supervisors and part-timers",
+      "source": "LWF Act s.2(b): supervisors paid over Rs 15,000 a month, apprentices and part-timers are not employees; Professional Tax still applies to them",
+      "company": { "staff": 8, "localBody": "chennai" },
+      "employees": [
+        { "name": "Supervisor at 15,000", "lwfRole": "Supervisor", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-08", "gross": 15000, "pt": 1250, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 15000, "pt": 0, "lwf": 20, "lwfEmployer": 40 }
+          ] },
+        { "name": "Supervisor at 15,001", "lwfRole": "Supervisor", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 15001, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Supervisor at 18,000", "lwfRole": "Supervisor", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-12", "gross": 18000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-01", "gross": 18000, "pt": 1250, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Part-timer at 8,000", "lwfExempt": true, "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-08", "gross": 8000, "pt": 930, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 8000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-01", "gross": 8000, "pt": 930, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Worker at 2,00,000", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 200000, "pt": 0, "lwf": 20, "lwfEmployer": 40 } ] }
+      ]
+    },
+    {
+      "name": "A shop of four pays no welfare fund",
+      "source": "LWF Act s.2(d)(iv): establishments other than factories, plantations and motor transport need five or more persons",
+      "company": { "staff": 4, "localBody": "chennai" },
+      "employees": [
+        { "name": "Clerk at 20,000", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "A shop of five pays the welfare fund",
+      "source": "LWF Act s.2(d)(iv): five or more persons",
+      "company": { "staff": 5, "localBody": "chennai" },
+      "employees": [
+        { "name": "Clerk at 20,000", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 20000, "pt": 0, "lwf": 20, "lwfEmployer": 40 } ] }
+      ]
+    },
+    {
+      "name": "A factory of two pays the welfare fund",
+      "source": "LWF Act s.2(d)(i) to (iii): factories, motor transport undertakings and plantations are covered at any size",
+      "company": { "staff": 2, "factory": true, "localBody": "chennai" },
+      "employees": [
+        { "name": "Machinist at 20,000", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 20000, "pt": 0, "lwf": 20, "lwfEmployer": 40 } ] }
+      ]
+    },
+    {
+      "name": "Exemptions Tamil Nadu gives and does not give",
+      "source": "s.117-H: armed forces, CRPF and CISF (Other), benchmark disability; casual workers are outside s.117-A(e); no age or women's exemption",
+      "company": { "staff": 8, "localBody": "chennai" },
+      "employees": [
+        { "name": "Armed forces ticked", "ptExemptReason": "ArmedForces", "joined": "2024-04-01",
+          "months": [ { "month": "2026-08", "gross": 40000, "pt": 0 } ] },
+        { "name": "CISF member (Other)", "ptExemptReason": "Other", "joined": "2024-04-01",
+          "months": [ { "month": "2026-08", "gross": 40000, "pt": 0 } ] },
+        { "name": "Casual worker", "ptExemptReason": "CasualWorker", "joined": "2024-04-01",
+          "months": [ { "month": "2026-08", "gross": 40000, "pt": 0 } ] },
+        { "name": "Senior citizen aged 70 ticked", "ptExemptReason": "SeniorCitizen", "dateOfBirth": "1956-06-01", "joined": "2024-04-01",
+          "months": [ { "month": "2026-08", "gross": 40000, "pt": 1250 } ] },
+        { "name": "Aged 70, nothing ticked", "dateOfBirth": "1956-06-01", "joined": "2024-04-01",
+          "months": [ { "month": "2027-01", "gross": 40000, "pt": 1250 } ] },
+        { "name": "Woman at 40,000", "gender": "Female", "joined": "2024-04-01",
+          "months": [ { "month": "2026-08", "gross": 40000, "pt": 1250 } ] }
+      ]
+    },
+    {
+      "name": "Bonus is left out of the half-year's salary",
+      "source": "ULB Rules rule 274(e): salary excludes bonus and gratuity",
+      "company": { "staff": 8, "localBody": "chennai" },
+      "employees": [
+        { "name": "Arun at 5,000 with a 10,000 bonus in August", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 5000, "pt": 0 },
+            { "month": "2026-08", "gross": 15000, "payByKind": { "Bonus": 10000 }, "pt": 180 },
+            { "month": "2026-09", "through": "2026-12", "gross": 5000, "pt": 0 },
+            { "month": "2027-01", "gross": 5000, "pt": 180 },
+            { "month": "2027-02", "through": "2027-03", "gross": 5000, "pt": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "A village panchayat's own table typed in",
+      "source": "Panchayats Act s.198-B(2) table (nil, 60, 150, 300, 450, 600 per half-year) typed as the employer's own bands; each panchayat revises its own",
+      "company": {
+        "staff": 8,
+        "localBody": "custom",
+        "customBands": [
+          { "upTo": 21000, "amount": 0 },
+          { "upTo": 30000, "amount": 60 },
+          { "upTo": 45000, "amount": 150 },
+          { "upTo": 60000, "amount": 300 },
+          { "upTo": 75000, "amount": 450 },
+          { "amount": 600 }
+        ]
+      },
+      "employees": [
+        { "name": "Arun at 5,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-08", "gross": 5000, "pt": 60 },
+            { "month": "2027-01", "gross": 5000, "pt": 60 }
+          ] },
+        { "name": "Meena at 7,500", "joined": "2024-04-01",
+          "months": [ { "month": "2026-08", "gross": 7500, "pt": 150 } ] },
+        { "name": "Rahul at 52,000", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-08", "gross": 52000, "pt": 600 },
+            { "month": "2027-01", "gross": 52000, "pt": 600 }
+          ] }
+      ]
+    }
+  ]
+}
