@@ -22,9 +22,59 @@ public class IndiaPayrollSetup
     [JsonPropertyName("stateLevies")]
     public IndiaStateLevySetup StateLevies { get; set; } = new();
 
+    /// <summary>The EPFO's establishment code, such as MHPUN0123456000, which the PF return carries.</summary>
+    [JsonPropertyName("pfEstablishmentCode")]
+    public string PfEstablishmentCode { get; set; } = string.Empty;
+
+    /// <summary>The 17-digit ESIC employer code, which the ESI return carries.</summary>
+    [JsonPropertyName("esiEmployerCode")]
+    public string EsiEmployerCode { get; set; } = string.Empty;
+
+    /// <summary>New PF members contribute on all of their Code wages rather than on wages up to the ceiling.</summary>
+    [JsonPropertyName("pfAboveCeiling")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PfAboveCeiling { get; set; }
+
+    [JsonPropertyName("workingDays")]
+    public IndiaWorkingDays WorkingDays { get; set; } = IndiaWorkingDays.MondayToSaturday;
+
+    [JsonPropertyName("payDay")]
+    public IndiaPayDay PayDay { get; set; }
+
+    /// <summary>The lowest monthly minimum wage for the business's staff, from the state's notice, which a pay run checks pay against; null when not entered.</summary>
+    [JsonPropertyName("minimumWage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? MinimumWage { get; set; }
+
+    [JsonPropertyName("gratuity")]
+    public bool Gratuity { get; set; } = true;
+
+    [JsonPropertyName("bonus")]
+    public bool Bonus { get; set; } = true;
+
+    /// <summary>The statutory bonus as a percentage of the year's bonus wages, from 8.33 to 20.</summary>
+    [JsonPropertyName("bonusPercent")]
+    public decimal BonusPercent { get; set; } = 8.33m;
+
     /// <summary>The component with the id, or null when the setup no longer has it.</summary>
     public IndiaSalaryComponent? Component(string id) =>
         Components.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.OrdinalIgnoreCase));
+}
+
+/// <summary>The days of the week the business works.</summary>
+public enum IndiaWorkingDays
+{
+    MondayToFriday,
+    MondayToSaturday,
+    EveryDay,
+}
+
+/// <summary>When salaries are paid.</summary>
+public enum IndiaPayDay
+{
+    LastWorkingDay,
+    LastDay,
+    SeventhOfNextMonth,
 }
 
 /// <summary>What one day without pay takes off a monthly amount.</summary>
@@ -123,6 +173,12 @@ public enum IndiaCodeWagesTreatment
 
     /// <summary>Another item the law leaves out, such as an amenity or a sum for special expenses.</summary>
     OtherExcluded,
+
+    /// <summary>A medical allowance, which counts as wages but which some states leave out of the Professional Tax wage.</summary>
+    MedicalAllowance,
+
+    /// <summary>A travelling allowance, which the Code on Wages leaves out with conveyance.</summary>
+    TravellingAllowance,
 }
 
 /// <summary>How income tax treats a component.</summary>
@@ -141,7 +197,8 @@ public static class IndiaCodeWagesTreatmentExtensions
     /// <summary>True for the kinds that always count as wages.</summary>
     public static bool IsIncluded(this IndiaCodeWagesTreatment treatment) => treatment is
         IndiaCodeWagesTreatment.Wages or IndiaCodeWagesTreatment.Basic
-        or IndiaCodeWagesTreatment.DearnessAllowance or IndiaCodeWagesTreatment.RetainingAllowance;
+        or IndiaCodeWagesTreatment.DearnessAllowance or IndiaCodeWagesTreatment.RetainingAllowance
+        or IndiaCodeWagesTreatment.MedicalAllowance;
 
     /// <summary>True for basic pay, dearness allowance and retaining allowance, which a "Basic only" PF basis is worked out on.</summary>
     public static bool IsBasicPay(this IndiaCodeWagesTreatment treatment) => treatment is

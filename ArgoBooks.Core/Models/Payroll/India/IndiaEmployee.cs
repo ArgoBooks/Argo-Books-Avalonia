@@ -61,6 +61,39 @@ public class IndiaEmployee
     [JsonPropertyName("stateLevies")]
     public IndiaStateLevyChoices StateLevies { get; set; } = new();
 
+    /// <summary>Printed on the payslip, as the wage slip rules ask for the father's or spouse's name.</summary>
+    [JsonPropertyName("fatherOrSpouse")]
+    public string FatherOrSpouseName { get; set; } = string.Empty;
+
+    [JsonPropertyName("jobTitle")]
+    public string JobTitle { get; set; } = string.Empty;
+
+    [JsonPropertyName("employment")]
+    public IndiaEmploymentKind Employment { get; set; }
+
+    /// <summary>The last day of a fixed-term contract; null for anyone else.</summary>
+    [JsonPropertyName("contractEnds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? ContractEnds { get; set; }
+
+    [JsonPropertyName("email")]
+    public string Email { get; set; } = string.Empty;
+
+    [JsonPropertyName("mobile")]
+    public string Mobile { get; set; } = string.Empty;
+
+    /// <summary>The account salary is paid into, which the payslip and the ESI and PF returns can carry.</summary>
+    [JsonPropertyName("bankAccount")]
+    public string BankAccount { get; set; } = string.Empty;
+
+    [JsonPropertyName("ifsc")]
+    public string Ifsc { get; set; } = string.Empty;
+
+    /// <summary>Paid leave earned and not taken, in days, which a final settlement pays out.</summary>
+    [JsonPropertyName("unusedLeaveDays")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal UnusedLeaveDays { get; set; }
+
     /// <summary>The salary in force on the day, or the first salary for a day before any starts; null when there is none.</summary>
     public IndiaSalary? SalaryOn(DateTime day) =>
         Salaries.Where(s => s.From.Date <= day.Date).MaxBy(s => s.From) ?? Salaries.MinBy(s => s.From);
@@ -72,6 +105,14 @@ public enum IndiaGender
     Male,
     Female,
     Transgender,
+}
+
+/// <summary>How someone is employed. A fixed-term employee earns gratuity after one year instead of five.</summary>
+public enum IndiaEmploymentKind
+{
+    Permanent,
+    FixedTerm,
+    Apprentice,
 }
 
 /// <summary>The income tax regime an employee chose for the year. The new regime is the default.</summary>

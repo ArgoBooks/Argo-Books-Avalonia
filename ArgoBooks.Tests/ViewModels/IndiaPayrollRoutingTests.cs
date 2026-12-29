@@ -37,6 +37,7 @@ public class IndiaPayrollRoutingTests : ModalViewModelTestBase
 
             Assert.False(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
             Assert.False(shell.UsEmployeeModalViewModel.IsOpen);
+            Assert.True(shell.IndiaEmployeeModalViewModel.IsOpen);
             Assert.Equal(PayrollRegion.India, page.Region);
             Assert.True(page.IsIndia);
             Assert.False(page.IsCanada);

@@ -244,6 +244,9 @@ public partial class App : Application
     public static SalesTaxModalsViewModel? SalesTaxModalsViewModel => _appShellViewModel?.SalesTaxModalsViewModel;
     public static PayrollModalsViewModel? PayrollModalsViewModel => _appShellViewModel?.PayrollModalsViewModel;
     public static UsEmployeeModalViewModel? UsEmployeeModalViewModel => _appShellViewModel?.UsEmployeeModalViewModel;
+    public static IndiaEmployeeModalViewModel? IndiaEmployeeModalViewModel => _appShellViewModel?.IndiaEmployeeModalViewModel;
+    public static IndiaPayrollSetupModalViewModel? IndiaPayrollSetupModalViewModel => _appShellViewModel?.IndiaPayrollSetupModalViewModel;
+    public static IndiaSalaryComponentsModalViewModel? IndiaSalaryComponentsModalViewModel => _appShellViewModel?.IndiaSalaryComponentsModalViewModel;
     public static UsPayrollSetupModalViewModel? UsPayrollSetupModalViewModel => _appShellViewModel?.UsPayrollSetupModalViewModel;
     public static UsRemittanceModalViewModel? UsRemittanceModalViewModel => _appShellViewModel?.UsRemittanceModalViewModel;
     public static UsYearEndModalViewModel? UsYearEndModalViewModel => _appShellViewModel?.UsYearEndModalViewModel;
@@ -6002,7 +6005,9 @@ public partial class App : Application
             _employeesPageViewModel.HasPayroll = HasPayrollFeatures;
             _employeesPageViewModel.PlanCoversCanadaOnly = PayrollCoversCanadaOnly;
             _employeesPageViewModel.Load();
-            return new EmployeesPage { DataContext = _employeesPageViewModel };
+            return _employeesPageViewModel.IsIndia
+                ? new IndiaEmployeesPage { DataContext = _employeesPageViewModel }
+                : new EmployeesPage { DataContext = _employeesPageViewModel };
         });
 
         navigationService.RegisterPage("PayRuns", _ =>

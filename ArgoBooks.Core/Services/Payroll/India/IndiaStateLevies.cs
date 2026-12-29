@@ -14,6 +14,12 @@ public record IndiaStateLevyContext
     /// <summary>The states whose Professional Tax the employer chose to pay as the yearly lump sum.</summary>
     public IReadOnlyCollection<string> LumpSumStates { get; init; } = [];
 
+    /// <summary>The states whose Professional Tax payroll setup has switched off.</summary>
+    public IReadOnlyCollection<string> ProfessionalTaxOff { get; init; } = [];
+
+    /// <summary>The states whose welfare fund payroll setup has switched off.</summary>
+    public IReadOnlyCollection<string> WelfareFundOff { get; init; } = [];
+
     /// <summary>The employer's own Professional Tax bands by state, typed in from its local body's assessment order.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<IndiaPtBand>> CustomBands { get; init; } = new Dictionary<string, IReadOnlyList<IndiaPtBand>>();
 
@@ -41,7 +47,8 @@ public static class IndiaStateLevies
         var lines = new List<IndiaStatutoryLine>();
 
         // The figures in force are the ones for the wage period, so September's pay paid in October stays on September's rates.
-        if (ProfessionalTaxRatesFor(input.Rates, state, input.PeriodEnd, input.Employee, context) is { Levied: true } pt)
+        if (!context.ProfessionalTaxOff.Contains(state, StringComparer.OrdinalIgnoreCase)
+            && ProfessionalTaxRatesFor(input.Rates, state, input.PeriodEnd, input.Employee, context) is { Levied: true } pt)
         {
             decimal wage = ProfessionalTaxWage(pt, grossPay, context);
             decimal tax = ProfessionalTax(pt, input, grossPay, context);
@@ -59,7 +66,8 @@ public static class IndiaStateLevies
             }
         }
 
-        if (input.Rates.LabourWelfareFundFor(state, input.PeriodEnd, context.WelfareFunds.GetValueOrDefault(state)) is { Levied: true } lwf
+        if (!context.WelfareFundOff.Contains(state, StringComparer.OrdinalIgnoreCase)
+            && input.Rates.LabourWelfareFundFor(state, input.PeriodEnd, context.WelfareFunds.GetValueOrDefault(state)) is { Levied: true } lwf
             && Covered(lwf, state, context)
             && LabourWelfareFund(lwf, input, grossPay) is var (employee, employer) && employee + employer > 0)
         {
@@ -93,6 +101,8 @@ public static class IndiaStateLevies
         return new IndiaStateLevyContext
         {
             PayByKind = payByKind,
+            ProfessionalTaxOff = setup.ProfessionalTaxOff,
+            WelfareFundOff = setup.WelfareFundOff,
             LumpSumStates = setup.ProfessionalTaxLumpSumStates,
             CustomBands = setup.ProfessionalTaxCustomBands.ToDictionary(p => p.Key, p => (IReadOnlyList<IndiaPtBand>)p.Value, StringComparer.OrdinalIgnoreCase),
             LocalBodies = setup.ProfessionalTaxLocalBodies,
@@ -107,6 +117,8 @@ public static class IndiaStateLevies
     {
         IndiaCodeWagesTreatment.HouseRentAllowance => IndiaPayKind.HouseRentAllowance,
         IndiaCodeWagesTreatment.Conveyance => IndiaPayKind.Conveyance,
+        IndiaCodeWagesTreatment.TravellingAllowance => IndiaPayKind.Travelling,
+        IndiaCodeWagesTreatment.MedicalAllowance => IndiaPayKind.Medical,
         IndiaCodeWagesTreatment.Overtime => IndiaPayKind.Overtime,
         IndiaCodeWagesTreatment.Bonus => IndiaPayKind.Bonus,
         IndiaCodeWagesTreatment.Commission => IndiaPayKind.Commission,
