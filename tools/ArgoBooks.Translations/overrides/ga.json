@@ -3978,5 +3978,8 @@
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} sa mhí, á ghearradh i d'airgeadra féin de réir ráta Stripe, móide aon cháin díolacháin",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} sa bhliain, á ghearradh i d'airgeadra féin de réir ráta Stripe, móide aon cháin díolacháin",
   "GST included": "GST san áireamh",
-  "Only {0} left to return.": "Níl ach {0} fágtha le filleadh."
+  "Only {0} left to return.": "Níl ach {0} fágtha le filleadh.",
+  "Only {0} left to mark as lost or damaged.": "Níl ach {0} fágtha le marcáil mar caillte nó damáistithe.",
+  "{0} of {1} returned or lost already": "{0} as {1} fillte nó caillte cheana",
+  "{0} bought": "{0} ceannaithe"
 }

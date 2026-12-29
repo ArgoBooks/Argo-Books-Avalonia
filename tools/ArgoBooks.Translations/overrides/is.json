@@ -3980,5 +3980,8 @@
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} á mánuði, innheimt í þínum gjaldmiðli á gengi Stripe, auk söluskatts ef við á",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} á ári, innheimt í þínum gjaldmiðli á gengi Stripe, auk söluskatts ef við á",
   "GST included": "GST innifalið",
-  "Only {0} left to return.": "Aðeins {0} eftir til að skila."
+  "Only {0} left to return.": "Aðeins {0} eftir til að skila.",
+  "Only {0} left to mark as lost or damaged.": "Aðeins {0} eftir til að merkja sem týnt eða skemmt.",
+  "{0} of {1} returned or lost already": "{0} af {1} þegar skilað eða týnt",
+  "{0} bought": "{0} keypt"
 }

@@ -3978,5 +3978,8 @@
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} месечно, наплатено во вашата валута по курсот на Stripe, плус евентуален данок на промет",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} годишно, наплатено во вашата валута по курсот на Stripe, плус евентуален данок на промет",
   "GST included": "Со вклучен GST",
-  "Only {0} left to return.": "Останаа само {0} за враќање."
+  "Only {0} left to return.": "Останаа само {0} за враќање.",
+  "Only {0} left to mark as lost or damaged.": "Останаа само {0} за означување како изгубени или оштетени.",
+  "{0} of {1} returned or lost already": "{0} од {1} веќе се вратени или изгубени",
+  "{0} bought": "{0} купени"
 }

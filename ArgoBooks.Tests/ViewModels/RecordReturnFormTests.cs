@@ -175,7 +175,7 @@ public class RecordReturnFormTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void ReturnedSale_CannotBeEdited_OrMarkedLost()
+    public void ReturnedSale_CannotBeEdited_ButWhatIsLeftCanBeMarkedLost()
     {
         var sale = Sale();
         ReturnPartOf(sale);
@@ -187,7 +187,7 @@ public class RecordReturnFormTests : ModalViewModelTestBase
 
         Assert.True(row.IsPartialReturn);
         Assert.False(row.CanEdit);
-        Assert.False(row.CanMarkAsLostDamaged);
+        Assert.True(row.CanMarkAsLostDamaged);
         Assert.True(row.CanMarkAsReturned);
         Assert.False(modals.IsAddEditModalOpen);
         page.Cleanup();

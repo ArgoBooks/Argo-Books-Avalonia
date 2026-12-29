@@ -3975,5 +3975,8 @@
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} om måneden, opkrævet i din valuta til Stripes kurs, plus eventuel moms",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} om året, opkrævet i din valuta til Stripes kurs, plus eventuel moms",
   "GST included": "Inkl. GST",
-  "Only {0} left to return.": "Kun {0} tilbage at returnere."
+  "Only {0} left to return.": "Kun {0} tilbage at returnere.",
+  "Only {0} left to mark as lost or damaged.": "Kun {0} tilbage at markere som mistet eller beskadiget.",
+  "{0} of {1} returned or lost already": "{0} af {1} allerede returneret eller mistet",
+  "{0} bought": "{0} købt"
 }

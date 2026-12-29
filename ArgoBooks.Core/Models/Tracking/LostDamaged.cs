@@ -27,6 +27,13 @@ public class LostDamaged : IRecord
     public string? InventoryItemId { get; set; }
 
     /// <summary>
+    /// The line of the sale or purchase that was lost, or null for a record that covers all of it.
+    /// </summary>
+    [JsonPropertyName("lineIndex")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? LineIndex { get; set; }
+
+    /// <summary>
     /// Quantity lost or damaged.
     /// </summary>
     [JsonPropertyName("quantity")]

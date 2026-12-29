@@ -3969,5 +3969,8 @@
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} fix-xahar, mitlub bil-munita tiegħek bir-rata ta' Stripe, flimkien ma' kwalunkwe taxxa fuq il-bejgħ",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} fis-sena, mitlub bil-munita tiegħek bir-rata ta' Stripe, flimkien ma' kwalunkwe taxxa fuq il-bejgħ",
   "GST included": "GST inkluża",
-  "Only {0} left to return.": "Fadal biss {0} biex jintraddu lura."
+  "Only {0} left to return.": "Fadal biss {0} biex jintraddu lura.",
+  "Only {0} left to mark as lost or damaged.": "Fadal biss {0} biex jiġu mmarkati bħala mitlufa jew bil-ħsara.",
+  "{0} of {1} returned or lost already": "{0} minn {1} diġà rritornati jew mitlufa",
+  "{0} bought": "{0} mixtrija"
 }

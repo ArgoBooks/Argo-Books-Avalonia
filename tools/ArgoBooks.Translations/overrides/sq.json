@@ -3979,5 +3979,8 @@
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} në muaj, të tarifuara në monedhën tuaj me kursin e Stripe, plus çdo taksë shitjeje",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} në vit, të tarifuara në monedhën tuaj me kursin e Stripe, plus çdo taksë shitjeje",
   "GST included": "Përfshirë GST",
-  "Only {0} left to return.": "Kanë mbetur vetëm {0} për t'u kthyer."
+  "Only {0} left to return.": "Kanë mbetur vetëm {0} për t'u kthyer.",
+  "Only {0} left to mark as lost or damaged.": "Kanë mbetur vetëm {0} për t'u shënuar si të humbura ose të dëmtuara.",
+  "{0} of {1} returned or lost already": "{0} nga {1} tashmë të kthyera ose të humbura",
+  "{0} bought": "{0} të blera"
 }

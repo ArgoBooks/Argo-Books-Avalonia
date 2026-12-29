@@ -3977,5 +3977,8 @@
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "মাসে {0}, Stripe-এর হারে আপনার মুদ্রায় নেওয়া হয়, সঙ্গে প্রযোজ্য বিক্রয় কর",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "বছরে {0}, Stripe-এর হারে আপনার মুদ্রায় নেওয়া হয়, সঙ্গে প্রযোজ্য বিক্রয় কর",
   "GST included": "GST সহ",
-  "Only {0} left to return.": "ফেরত দেওয়ার জন্য মাত্র {0} বাকি আছে।"
+  "Only {0} left to return.": "ফেরত দেওয়ার জন্য মাত্র {0} বাকি আছে।",
+  "Only {0} left to mark as lost or damaged.": "হারানো বা ক্ষতিগ্রস্ত হিসেবে চিহ্নিত করার জন্য মাত্র {0} বাকি আছে।",
+  "{0} of {1} returned or lost already": "{1} এর মধ্যে {0} ইতিমধ্যে ফেরত দেওয়া বা হারানো হয়েছে",
+  "{0} bought": "{0} কেনা হয়েছে"
 }

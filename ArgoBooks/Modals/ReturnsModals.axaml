@@ -209,7 +209,7 @@
                                                     </StackPanel>
                                                     <TextBox Grid.Column="1"
                                                              Text="{Binding Quantity, Mode=TwoWay, Converter={x:Static local:NullableDecimalConverter.Instance}, ConverterParameter=0.###}"
-                                                             IsEnabled="{Binding CanReturn}"
+                                                             IsEnabled="{Binding HasLeft}"
                                                              Classes="form-input"
                                                              BorderBrush="{Binding HasQuantityError, Converter={x:Static local:BoolConverters.ToErrorBorderBrush}}"
                                                              behaviors:NumericInputBehavior.IsDecimalOnly="True"

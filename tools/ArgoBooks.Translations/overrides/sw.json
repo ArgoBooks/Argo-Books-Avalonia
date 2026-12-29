@@ -4560,5 +4560,8 @@
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} kwa mwezi, hutozwa kwa sarafu yako kwa kiwango cha Stripe, pamoja na kodi yoyote ya mauzo",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} kwa mwaka, hutozwa kwa sarafu yako kwa kiwango cha Stripe, pamoja na kodi yoyote ya mauzo",
   "GST included": "GST imejumuishwa",
-  "Only {0} left to return.": "Zimebaki {0} tu za kurejesha."
+  "Only {0} left to return.": "Zimebaki {0} tu za kurejesha.",
+  "Only {0} left to mark as lost or damaged.": "Zimebaki {0} tu za kuweka alama kama zilizopotea au kuharibika.",
+  "{0} of {1} returned or lost already": "{0} kati ya {1} tayari zimerejeshwa au kupotea",
+  "{0} bought": "{0} zimenunuliwa"
 }

@@ -3978,5 +3978,8 @@
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "月額{0}。Stripeの為替レートでお客様の通貨で請求され、売上税がかかる場合は別途加算されます",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "年額{0}。Stripeの為替レートでお客様の通貨で請求され、売上税がかかる場合は別途加算されます",
   "GST included": "GST込み",
-  "Only {0} left to return.": "返品できるのは残り{0}のみです。"
+  "Only {0} left to return.": "返品できるのは残り{0}のみです。",
+  "Only {0} left to mark as lost or damaged.": "紛失または破損として記録できるのは残り{0}のみです。",
+  "{0} of {1} returned or lost already": "{1}のうち{0}は返品済みまたは紛失済み",
+  "{0} bought": "{0}購入済み"
 }

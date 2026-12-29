@@ -1,15 +1,14 @@
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.ViewModels;
 using Xunit;
 
 namespace ArgoBooks.Tests.ViewModels;
 
-/// <summary>
-/// Escape and a click beside the dialog close it without its Cancel button, so opening it again
-/// has to start without the last attempt's "Please select a reason".
-/// </summary>
+/// <summary>The Lost / Damaged form the Expenses and Revenue pages open, where some or all of a row is marked lost or damaged.</summary>
 public class ItemStatusModalTests : ModalViewModelTestBase
 {
+    // Escape closes the form without its Cancel button, so opening it again must start without the last reason error.
     [Fact]
     public void ReopeningAfterEscape_ShowsNoReasonError()
     {
@@ -60,5 +59,123 @@ public class ItemStatusModalTests : ModalViewModelTestBase
         var loss = Assert.Single(Company.LostDamaged);
         Assert.Equal(50m, loss.ValueLost);
         Assert.Equal(2.5m, loss.Quantity);
+    }
+
+    // Five chairs at 50 and two boxes of paper at 10, plus 13% tax.
+    private Expense Chairs()
+    {
+        var purchase = new Expense
+        {
+            Id = "PUR-2026-00001", Date = DateTime.Today, OriginalCurrency = "USD",
+            Amount = 270m, TaxAmount = 35.10m, Total = 305.10m, TotalUSD = 305.10m,
+            LineItems =
+            [
+                new LineItem { Description = "Chair", Quantity = 5, UnitPrice = 50m },
+                new LineItem { Description = "Paper", Quantity = 2, UnitPrice = 10m }
+            ]
+        };
+        Company.Expenses.Add(purchase);
+        return purchase;
+    }
+
+    private static ExpenseModalsViewModel OpenLost(Expense purchase)
+    {
+        var vm = new ExpenseModalsViewModel();
+        vm.OpenMarkAsLostDamagedModal(new ExpenseDisplayItem { Id = purchase.Id });
+        vm.SelectedItemStatusReason = "Damaged in transit";
+        return vm;
+    }
+
+    [Fact]
+    public void Opening_ListsEachLine_WithAllThatIsLeftChosen()
+    {
+        var purchase = Chairs();
+        var vm = OpenLost(purchase);
+
+        Assert.Equal([5m, 2m], vm.LostLines.Select(l => l.Quantity!.Value));
+        Assert.Equal("5 bought", vm.LostLines[0].Detail);
+
+        vm.CloseItemStatusModalCommand.Execute(null);
+        vm.OpenUndoLostDamagedModal(new ExpenseDisplayItem { Id = purchase.Id });
+        Assert.Empty(vm.LostLines);
+    }
+
+    [Fact]
+    public void MarkingOneChairOfFive_RecordsThatPart_AndLeavesTheRestToReturn()
+    {
+        var purchase = Chairs();
+        var vm = OpenLost(purchase);
+        vm.LostLines[0].Quantity = 1;
+        vm.LostLines[1].Quantity = 0;
+
+        vm.ConfirmItemStatusCommand.Execute(null);
+
+        var loss = Assert.Single(Company.LostDamaged);
+        Assert.Equal((1m, 50m, 0), (loss.Quantity, loss.ValueLost, loss.LineIndex));
+        Assert.False(vm.IsItemStatusModalOpen);
+
+        var page = new ExpensesPageViewModel();
+        var row = page.Expenses.Single();
+        Assert.True(row.IsLostDamaged);
+        Assert.True(row.CanMarkAsReturned);
+        Assert.True(row.CanMarkAsLostDamaged);
+        page.Cleanup();
+
+        var returns = new ReturnsModalsViewModel();
+        returns.OpenRecordReturnModal(purchase, ["Defective"]);
+        Assert.Equal([4m, 2m], returns.ReturnLines.Select(l => l.Quantity!.Value));
+        Assert.Equal("1 of 5 returned or lost already", returns.ReturnLines[0].Detail);
+
+        Undo();
+        Assert.Empty(Company.LostDamaged);
+        Redo();
+        Assert.Same(loss, Assert.Single(Company.LostDamaged));
+    }
+
+    [Fact]
+    public void AQuantityAboveWhatIsLeft_ShowsTheLimit_AndRecordsNothing()
+    {
+        var vm = OpenLost(Chairs());
+        vm.LostLines[0].Quantity = 6;
+
+        Assert.Equal("Only 5 left to mark as lost or damaged.", vm.LostLines[0].QuantityError);
+        vm.ConfirmItemStatusCommand.Execute(null);
+
+        Assert.Empty(Company.LostDamaged);
+        Assert.True(vm.IsItemStatusModalOpen);
+    }
+
+    [Fact]
+    public void NoQuantity_AsksForOne_AndRecordsNothing()
+    {
+        var vm = OpenLost(Chairs());
+        vm.LostLines[0].Quantity = 0;
+        vm.LostLines[1].Quantity = null;
+
+        vm.ConfirmItemStatusCommand.Execute(null);
+
+        Assert.NotNull(vm.LostQuantityError);
+        Assert.Empty(Company.LostDamaged);
+    }
+
+    [Fact]
+    public void UndoingTheStatus_TakesBackEveryLossOfTheRow_AndUndoPutsThemBack()
+    {
+        var purchase = Chairs();
+        var vm = OpenLost(purchase);
+        vm.LostLines[0].Quantity = 1;
+        vm.ConfirmItemStatusCommand.Execute(null);
+        vm = OpenLost(purchase);
+        vm.LostLines[0].Quantity = 1;
+        vm.ConfirmItemStatusCommand.Execute(null);
+        Assert.Equal(3, Company.LostDamaged.Count);
+
+        vm.OpenUndoLostDamagedModal(new ExpenseDisplayItem { Id = purchase.Id });
+        vm.SelectedItemStatusReason = "Item found";
+        vm.ConfirmItemStatusCommand.Execute(null);
+        Assert.Empty(Company.LostDamaged);
+
+        Undo();
+        Assert.Equal(3, Company.LostDamaged.Count);
     }
 }

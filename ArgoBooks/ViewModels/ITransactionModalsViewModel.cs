@@ -129,6 +129,9 @@ public interface ITransactionModalsViewModel
     bool HasItemStatusReasonError { get; }
     string ItemStatusReasonErrorMessage { get; }
     string ItemStatusNotes { get; set; }
+    bool IsUndoAction { get; }
+    ObservableCollection<ReturnLineRow> LostLines { get; }
+    string? LostQuantityError { get; }
     string ItemStatusSaveButtonText { get; }
     IRelayCommand CloseItemStatusModalCommand { get; }
     IRelayCommand ConfirmItemStatusCommand { get; }

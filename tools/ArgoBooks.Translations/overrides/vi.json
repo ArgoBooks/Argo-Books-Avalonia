@@ -4549,5 +4549,8 @@
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} mỗi tháng, thu bằng đơn vị tiền tệ của bạn theo tỷ giá của Stripe, cộng thuế bán hàng nếu có",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} mỗi năm, thu bằng đơn vị tiền tệ của bạn theo tỷ giá của Stripe, cộng thuế bán hàng nếu có",
   "GST included": "Đã gồm GST",
-  "Only {0} left to return.": "Chỉ còn {0} để trả lại."
+  "Only {0} left to return.": "Chỉ còn {0} để trả lại.",
+  "Only {0} left to mark as lost or damaged.": "Chỉ còn {0} để đánh dấu là bị mất hoặc hư hỏng.",
+  "{0} of {1} returned or lost already": "Đã trả lại hoặc bị mất {0}/{1}",
+  "{0} bought": "{0} đã mua"
 }

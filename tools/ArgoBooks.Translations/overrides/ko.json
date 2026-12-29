@@ -3975,5 +3975,8 @@
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "월 {0}, Stripe 환율로 사용하시는 통화로 청구되며 판매세가 있으면 추가됩니다",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "연 {0}, Stripe 환율로 사용하시는 통화로 청구되며 판매세가 있으면 추가됩니다",
   "GST included": "GST 포함",
-  "Only {0} left to return.": "반품할 수 있는 수량은 {0}뿐입니다."
+  "Only {0} left to return.": "반품할 수 있는 수량은 {0}뿐입니다.",
+  "Only {0} left to mark as lost or damaged.": "분실 또는 파손으로 표시할 수 있는 수량은 {0}뿐입니다.",
+  "{0} of {1} returned or lost already": "{1} 중 {0} 이미 반품 또는 분실됨",
+  "{0} bought": "{0} 구매됨"
 }

@@ -3979,5 +3979,8 @@
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} pro Monat, abgerechnet in Ihrer Währung zum Kurs von Stripe, zuzüglich etwaiger Umsatzsteuer",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} pro Jahr, abgerechnet in Ihrer Währung zum Kurs von Stripe, zuzüglich etwaiger Umsatzsteuer",
   "GST included": "Inkl. GST",
-  "Only {0} left to return.": "Es können nur noch {0} zurückgegeben werden."
+  "Only {0} left to return.": "Es können nur noch {0} zurückgegeben werden.",
+  "Only {0} left to mark as lost or damaged.": "Es können nur noch {0} als verloren oder beschädigt markiert werden.",
+  "{0} of {1} returned or lost already": "{0} von {1} bereits zurückgegeben oder verloren",
+  "{0} bought": "{0} gekauft"
 }

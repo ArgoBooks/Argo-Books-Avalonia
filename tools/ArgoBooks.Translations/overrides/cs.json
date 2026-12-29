@@ -3976,5 +3976,8 @@
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} měsíčně, účtováno ve vaší měně podle kurzu Stripe, plus případná daň z prodeje",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} ročně, účtováno ve vaší měně podle kurzu Stripe, plus případná daň z prodeje",
   "GST included": "Včetně GST",
-  "Only {0} left to return.": "K vrácení zbývá jen {0}."
+  "Only {0} left to return.": "K vrácení zbývá jen {0}.",
+  "Only {0} left to mark as lost or damaged.": "K označení jako ztracené nebo poškozené zbývá jen {0}.",
+  "{0} of {1} returned or lost already": "{0} z {1} již vráceno nebo ztraceno",
+  "{0} bought": "Nakoupeno: {0}"
 }

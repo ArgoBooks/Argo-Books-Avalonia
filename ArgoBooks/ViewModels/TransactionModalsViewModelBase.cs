@@ -283,6 +283,15 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     [ObservableProperty]
     private ObservableCollection<string> _currentReasonOptions = [];
 
+    /// <summary>The lines of the sale or purchase being marked lost or damaged, each with how much of it is left.</summary>
+    public ObservableCollection<ReturnLineRow> LostLines { get; } = [];
+
+    /// <summary>The red label under the lines when none of them has a quantity, or null.</summary>
+    [ObservableProperty]
+    private string? _lostQuantityError;
+
+    private Transaction? _losing;
+
     #endregion
 
     #region Add/Edit Modal Fields
@@ -1375,6 +1384,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ItemStatusNotes = string.Empty;
         HasItemStatusReasonError = false;
         ItemStatusReasonErrorMessage = string.Empty;
+        FillLostLines(isUndo ? null : (item as ISelectableRow)?.Id);
         IsItemStatusModalOpen = true;
     }
 
@@ -1390,10 +1400,121 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ItemStatusNotes = string.Empty;
         HasItemStatusReasonError = false;
         ItemStatusReasonErrorMessage = string.Empty;
+        FillLostLines(null);
     }
 
+    private void FillLostLines(string? transactionId)
+    {
+        foreach (var row in LostLines)
+            row.PropertyChanged -= OnLostLineChanged;
+        LostLines.Clear();
+        LostQuantityError = null;
+        _losing = null;
+
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null || transactionId == null || BulkRecords(data).FirstOrDefault(t => t.Id == transactionId) is not { } transaction)
+            return;
+
+        _losing = transaction;
+        foreach (var line in TransactionReturns.LinesOf(data, transaction))
+        {
+            var row = new ReturnLineRow(line, transaction.OriginalCurrency, transaction is Expense,
+                left => "Only {0} left to mark as lost or damaged.".TranslateFormat(left));
+            row.SetAmount(ReturnLossAmounts.LostValue(transaction, line.Index, row.ChosenQuantity));
+            row.PropertyChanged += OnLostLineChanged;
+            LostLines.Add(row);
+        }
+    }
+
+    private void OnLostLineChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(ReturnLineRow.Quantity) || sender is not ReturnLineRow row || _losing == null)
+            return;
+        row.SetAmount(ReturnLossAmounts.LostValue(_losing, row.Line.Index, row.ChosenQuantity));
+        LostQuantityError = null;
+    }
+
+    /// <summary>Marks the chosen part of the row lost or damaged, or takes back all its losses; a loss changes no money or tax (Calculations.md §10).</summary>
     [RelayCommand]
-    protected abstract void ConfirmItemStatus();
+    protected void ConfirmItemStatus()
+    {
+        if (ItemStatusItem == null)
+        {
+            CloseItemStatusModal();
+            return;
+        }
+
+        var reasonMissing = string.IsNullOrEmpty(SelectedItemStatusReason);
+        HasItemStatusReasonError = reasonMissing;
+        ItemStatusReasonErrorMessage = reasonMissing ? "Please select a reason".Translate() : string.Empty;
+
+        var quantities = LostLines.Where(r => r.ChosenQuantity > 0).ToDictionary(r => r.Line.Index, r => r.ChosenQuantity);
+        var overLimit = LostLines.Any(r => r.HasQuantityError);
+        LostQuantityError = LostLines.Count > 0 && quantities.Count == 0 && !overLimit
+            ? "Enter a quantity above zero.".Translate()
+            : null;
+        if (reasonMissing || overLimit || LostQuantityError != null)
+            return;
+
+        var companyData = App.CompanyManager?.CompanyData;
+        var transaction = companyData == null ? null : BulkRecords(companyData).FirstOrDefault(t => t.Id == (ItemStatusItem as ISelectableRow)?.Id);
+        if (companyData == null || transaction == null
+            || !Enum.TryParse<ArgoBooks.Core.Enums.ItemStatusAction>(ItemStatusAction, out var action))
+        {
+            CloseItemStatusModal();
+            return;
+        }
+
+        var noun = TransactionTypeName.ToLowerInvariant();
+        List<LostDamaged> records;
+        if (action == ArgoBooks.Core.Enums.ItemStatusAction.LostDamaged)
+        {
+            var source = transaction is Expense ? "purchase" : "revenue";
+            records = TransactionLosses.Record(companyData, transaction, quantities, MapToLostDamagedReason(SelectedItemStatusReason!),
+                $"From {source} {transaction.Id}. {ItemStatusNotes}".Trim(), DateTime.Now);
+            if (records.Count > 0)
+            {
+                _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.LostDamagedRecorded);
+                App.UndoRedoManager.RecordAction(new DelegateAction(
+                    $"Mark {noun} '{transaction.Id}' as lost/damaged",
+                    () => SwapLosses(companyData, records, putBack: false),
+                    () => SwapLosses(companyData, records, putBack: true)));
+            }
+        }
+        else
+        {
+            records = action == ArgoBooks.Core.Enums.ItemStatusAction.UndoLostDamaged
+                ? companyData.LostDamagedFor(transaction.Id, IsExpenseForm)
+                : [];
+            foreach (var record in records)
+                companyData.LostDamaged.RemoveRecord(record);
+            if (records.Count > 0)
+            {
+                RecordStatusUndo(new DelegateAction(
+                    $"Undo lost/damaged status for {noun} '{transaction.Id}'",
+                    () => SwapLosses(companyData, records, putBack: true),
+                    () => SwapLosses(companyData, records, putBack: false)));
+            }
+        }
+
+        if (records.Count > 0)
+            App.CompanyManager?.MarkAsChanged();
+        CloseItemStatusModal();
+        RaiseTransactionSaved();
+    }
+
+    private void SwapLosses(CompanyData data, List<LostDamaged> records, bool putBack)
+    {
+        foreach (var record in records)
+        {
+            if (putBack)
+                data.LostDamaged.RestoreRecord(record);
+            else
+                data.LostDamaged.RemoveRecord(record);
+        }
+        data.MarkAsModified();
+        RaiseTransactionSaved();
+    }
 
     /// <summary>
     /// Records the step that takes back a returned or lost status, with the reason and note from

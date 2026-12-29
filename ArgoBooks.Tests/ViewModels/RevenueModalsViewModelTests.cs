@@ -277,7 +277,7 @@ public class RevenueModalsTaxCodeTests : ModalViewModelTestBase
         var revenue = Assert.Single(Company.Revenues);
         Assert.Equal("CA:hst-on", revenue.TaxCodeId);
         Assert.Equal((113.00m, 113.00m, 13.00m, 113.00m), (revenue.Amount, revenue.Subtotal, revenue.TaxAmount, revenue.Total));
-        Assert.Equal(100.00m, ReturnLossAmounts.LostValue(revenue));
+        Assert.Equal(100.00m, ReturnLossAmounts.LostValue(revenue, 0, revenue.LineItems[0].Quantity));
         Assert.Equal(113.00m, ReturnLossAmounts.RefundFor(revenue, ReturnRefunds.SaleItems(revenue)));
         var page = new RevenuePageViewModel();
         var row = page.Revenue.Single(r => r.Id == revenue.Id);

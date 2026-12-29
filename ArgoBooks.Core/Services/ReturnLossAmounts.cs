@@ -19,9 +19,9 @@ public static class ReturnLossAmounts
     public static decimal RefundFor(Transaction transaction, decimal itemsAmount) =>
         Math.Max(0m, transaction.BeforeTax(itemsAmount - transaction.Discount) + transaction.TaxAmount);
 
-    /// <summary>The value of the goods a sale or purchase lost: its items before tax, without the shipping and fees paid with them.</summary>
-    public static decimal LostValue(Transaction transaction) =>
-        transaction.BeforeTax(transaction is Revenue { Subtotal: > 0 } sale ? sale.Subtotal : transaction.Amount);
+    /// <summary>What <paramref name="quantity"/> of a line lost or damaged is worth: that share of the line before tax, without shipping and fees.</summary>
+    public static decimal LostValue(Transaction transaction, int lineIndex, decimal quantity) =>
+        TransactionReturns.AmountsFor(transaction, new Dictionary<int, decimal> { [lineIndex] = quantity }, false, false).Items;
 
     /// <summary>The currency a return's <see cref="Return.RefundAmount"/> is recorded in.</summary>
     public static string CurrencyOf(CompanyData data, Return returnRecord) =>

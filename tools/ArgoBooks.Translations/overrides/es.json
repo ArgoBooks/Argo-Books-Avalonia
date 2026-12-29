@@ -3982,5 +3982,8 @@
   "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} al mes, cobrados en tu moneda al tipo de cambio de Stripe, más los impuestos sobre las ventas que correspondan",
   "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} al año, cobrados en tu moneda al tipo de cambio de Stripe, más los impuestos sobre las ventas que correspondan",
   "GST included": "GST incluido",
-  "Only {0} left to return.": "Solo quedan {0} por devolver."
+  "Only {0} left to return.": "Solo quedan {0} por devolver.",
+  "Only {0} left to mark as lost or damaged.": "Solo quedan {0} por marcar como perdidos o dañados.",
+  "{0} of {1} returned or lost already": "{0} de {1} ya devueltos o perdidos",
+  "{0} bought": "{0} comprados"
 }
