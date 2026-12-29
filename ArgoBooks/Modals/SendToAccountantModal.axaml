@@ -34,6 +34,11 @@
                                     <ComboBox ItemsSource="{Binding Periods}"
                                               SelectedItem="{Binding SelectedPeriod, Mode=TwoWay}"
                                               Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    <TextBlock Text="{Binding PeriodError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding PeriodError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
 
                                 <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IsCustomRange}">
@@ -42,6 +47,11 @@
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                         <DatePicker SelectedDate="{Binding CustomStart, Mode=TwoWay}"
                                                     Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                        <TextBlock Text="{Binding RangeError}"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                   IsVisible="{Binding RangeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="6">
                                         <TextBlock Text="{loc:Loc 'To'}" FontSize="12"
@@ -68,6 +78,11 @@
                                         <TextBlock Text="{Binding SizeText}" FontSize="12" TextWrapping="Wrap" Margin="28,0,0,0"
                                                    Foreground="{DynamicResource TextTertiaryBrush}"
                                                    IsVisible="{Binding SizeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Text="{Binding IncludeError}"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                   IsVisible="{Binding IncludeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     </StackPanel>
                                 </Border>
 

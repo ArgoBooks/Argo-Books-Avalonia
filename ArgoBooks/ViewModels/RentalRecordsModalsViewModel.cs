@@ -667,6 +667,12 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
 
     public void SaveEditedRecord()
     {
+        if (_editingRecord != null && !HasEditModalChanges)
+        {
+            CloseEditModal();
+            return;
+        }
+
         if (_editingRecord == null || ModalCustomer == null || !ValidateModal())
             return;
 

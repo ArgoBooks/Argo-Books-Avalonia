@@ -241,6 +241,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     [ObservableProperty]
     private decimal? _modalAssetUsefulLife;
 
+    [ObservableProperty]
+    private string? _modalAssetUsefulLifeError;
+
     public bool ModalAssetIsLand => ModalAssetType?.Type == AssetType.Land;
 
     #endregion
@@ -1592,6 +1595,13 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     [RelayCommand]
     protected async Task SaveTransactionAsync()
     {
+        // Saving an edit that changes nothing would put a step in the undo history that does nothing.
+        if (IsEditMode && !HasEditModalChanges)
+        {
+            CloseAddEditModal();
+            return;
+        }
+
         RefreshModalDateError();
         if (ModalDateError != null) return;
 
@@ -1657,8 +1667,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
         if (!IsRevenue && ModalIsAsset && ShowAssetUsefulLife && ModalAssetUsefulLife is not > 0)
         {
-            ValidationMessage = "Enter how many years the asset will be used for.".Translate();
-            HasValidationMessage = true;
+            ModalAssetUsefulLifeError = "Enter how many years the asset will be used for.".Translate();
             return;
         }
 
@@ -2121,6 +2130,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         HasCategoryError = false;
         HasDescriptionError = false;
         HasUnitPriceError = false;
+        ModalAssetUsefulLifeError = null;
         ValidationMessage = string.Empty;
         HasValidationMessage = false;
         HasSaveError = false;

@@ -205,6 +205,13 @@
                                                  HorizontalAlignment="Right"
                                                  MaxLength="13" />
                                     </Grid>
+                                    <TextBlock Text="{Binding ShippingCostError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               TextAlignment="Right"
+                                               HorizontalAlignment="Right"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding ShippingCostError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,4" />
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Grid.Column="0" Text="{loc:Loc 'Total'}" FontWeight="SemiBold" FontSize="16" />

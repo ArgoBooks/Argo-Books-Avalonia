@@ -53,6 +53,10 @@
                                              Background="{DynamicResource SurfaceAltBrush}"
                                              MaxLength="20"
                                              IsVisible="{Binding IsEditMode}" />
+                                    <TextBlock TextWrapping="Wrap" Text="{Binding ModalCodeError}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding ModalCodeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                             </Grid>
 
@@ -90,12 +94,6 @@
                                          PlaceholderText="{loc:Loc 'Enter notes'}"
                                          MaxLength="500" />
                             </StackPanel>
-
-                            <!-- Error Message -->
-                            <TextBlock TextWrapping="Wrap" Text="{Binding ModalError}"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource ErrorBrush}"
-                                       IsVisible="{Binding ModalError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
                     </ScrollViewer>
 

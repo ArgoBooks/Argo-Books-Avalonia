@@ -71,6 +71,15 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
     private string? _emailError;
 
     [ObservableProperty]
+    private string? _periodError;
+
+    [ObservableProperty]
+    private string? _rangeError;
+
+    [ObservableProperty]
+    private string? _includeError;
+
+    [ObservableProperty]
     private string? _errorMessage;
 
     [ObservableProperty]
@@ -117,6 +126,9 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
         AccountantEmail = data.Settings.Company.AccountantEmail ?? string.Empty;
         Note = string.Empty;
         EmailError = null;
+        PeriodError = null;
+        RangeError = null;
+        IncludeError = null;
         ErrorMessage = null;
         StatusMessage = null;
 
@@ -203,24 +215,27 @@ public partial class SendToAccountantModalViewModel : ViewModelBase
 
     private bool TryGetRange(out (DateTime Start, DateTime End) range)
     {
+        PeriodError = null;
+        RangeError = null;
+        IncludeError = null;
         ErrorMessage = null;
         StatusMessage = null;
         range = default;
 
         if (Range() is not { } chosen)
         {
-            ErrorMessage = "Choose a start date on or before the end date.".Translate();
+            RangeError = "Choose a start date on or before the end date.".Translate();
             return false;
         }
         if (!IncludeReports && !IncludeTransactions && !IncludeReceipts)
         {
-            ErrorMessage = "Choose at least one thing to include.".Translate();
+            IncludeError = "Choose at least one thing to include.".Translate();
             return false;
         }
 
         if (App.CompanyManager?.CompanyData is { } data && !AccountantPack.HasDataInRange(data, chosen.Start, chosen.End))
         {
-            ErrorMessage = "Nothing was recorded in {0}, so there is nothing to send. Choose another period."
+            PeriodError = "Nothing was recorded in {0}, so there is nothing to send. Choose another period."
                 .TranslateFormat(AccountantPack.PeriodLabel(chosen.Start, chosen.End));
             return false;
         }

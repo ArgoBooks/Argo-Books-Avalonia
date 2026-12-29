@@ -383,7 +383,13 @@ public partial class SettingsModalViewModel : ViewModelBase
     private string _currentPassword = string.Empty;
 
     [ObservableProperty]
-    private string? _passwordError;
+    private string? _currentPasswordError;
+
+    [ObservableProperty]
+    private string? _newPasswordError;
+
+    [ObservableProperty]
+    private string? _confirmPasswordError;
 
     [ObservableProperty]
     private bool _isNewPasswordVisible;
@@ -4168,15 +4174,16 @@ public partial class SettingsModalViewModel : ViewModelBase
     [RelayCommand]
     private void ConfirmAddPassword()
     {
+        ClearPasswordErrors();
         var validationError = Core.Security.PasswordValidator.GetValidationError(NewPassword);
         if (validationError != null)
         {
-            PasswordError = validationError;
+            NewPasswordError = validationError;
             return;
         }
         if (NewPassword != ConfirmPassword)
         {
-            PasswordError = "Passwords do not match".Translate();
+            ConfirmPasswordError = "Passwords do not match".Translate();
             return;
         }
 
@@ -4192,20 +4199,21 @@ public partial class SettingsModalViewModel : ViewModelBase
     [RelayCommand]
     private void ConfirmChangePassword()
     {
+        ClearPasswordErrors();
         if (string.IsNullOrWhiteSpace(CurrentPassword))
         {
-            PasswordError = "Current password is required".Translate();
+            CurrentPasswordError = "Current password is required".Translate();
             return;
         }
-        var newPasswordError = Core.Security.PasswordValidator.GetValidationError(NewPassword);
-        if (newPasswordError != null)
+        var validationError = Core.Security.PasswordValidator.GetValidationError(NewPassword);
+        if (validationError != null)
         {
-            PasswordError = newPasswordError;
+            NewPasswordError = validationError;
             return;
         }
         if (NewPassword != ConfirmPassword)
         {
-            PasswordError = "Passwords do not match".Translate();
+            ConfirmPasswordError = "Passwords do not match".Translate();
             return;
         }
 
@@ -4228,9 +4236,10 @@ public partial class SettingsModalViewModel : ViewModelBase
     [RelayCommand]
     private void ConfirmRemovePassword()
     {
+        ClearPasswordErrors();
         if (string.IsNullOrWhiteSpace(CurrentPassword))
         {
-            PasswordError = "Current password is required".Translate();
+            CurrentPasswordError = "Current password is required".Translate();
             return;
         }
 
@@ -4253,7 +4262,7 @@ public partial class SettingsModalViewModel : ViewModelBase
     /// </summary>
     public void OnPasswordVerificationFailed()
     {
-        PasswordError = "Incorrect password".Translate();
+        CurrentPasswordError = "Incorrect password".Translate();
         CurrentPassword = string.Empty;
 
         // Request focus on the current password textbox
@@ -4265,10 +4274,17 @@ public partial class SettingsModalViewModel : ViewModelBase
         NewPassword = string.Empty;
         ConfirmPassword = string.Empty;
         CurrentPassword = string.Empty;
-        PasswordError = null;
+        ClearPasswordErrors();
         IsNewPasswordVisible = false;
         IsConfirmPasswordVisible = false;
         IsCurrentPasswordVisible = false;
+    }
+
+    private void ClearPasswordErrors()
+    {
+        CurrentPasswordError = null;
+        NewPasswordError = null;
+        ConfirmPasswordError = null;
     }
 
     /// <summary>

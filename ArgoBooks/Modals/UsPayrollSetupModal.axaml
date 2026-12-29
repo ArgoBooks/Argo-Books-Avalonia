@@ -48,6 +48,11 @@
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                     <TextBox Text="{Binding Ein, Mode=TwoWay}" Classes="form-input"
                                              PlaceholderText="12-3456789" behaviors:EinBehavior.IsEin="True" />
+                                    <TextBlock Text="{Binding EinError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding EinError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
 
                                 <StackPanel Spacing="8">
@@ -106,6 +111,11 @@
                                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                                                 <TextBox Text="{Binding UnemploymentRate, Mode=TwoWay}" Classes="form-input"
                                                                          PlaceholderText="{loc:Loc 'New employers usually start at 2.7%'}" MaxLength="8" />
+                                                                <TextBlock Text="{Binding UnemploymentRateError}"
+                                                                           FontSize="12"
+                                                                           TextWrapping="Wrap"
+                                                                           Foreground="{DynamicResource ErrorBrush}"
+                                                                           IsVisible="{Binding UnemploymentRateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                                             </StackPanel>
                                                         </Grid>
                                                         <StackPanel Spacing="6" IsVisible="{Binding HasIncomeTax}">
@@ -123,18 +133,33 @@
                                                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                                                                             <TextBox Text="{Binding Amount, Mode=TwoWay}" Classes="form-input"
                                                                                      PlaceholderText="{loc:Loc 'Employee amount each pay'}" MaxLength="12" />
+                                                                            <TextBlock Text="{Binding AmountError}"
+                                                                                       FontSize="12"
+                                                                                       TextWrapping="Wrap"
+                                                                                       Foreground="{DynamicResource ErrorBrush}"
+                                                                                       IsVisible="{Binding AmountError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                                                         </StackPanel>
                                                                         <StackPanel Grid.Column="0" Spacing="6" IsVisible="{Binding ShowShare}">
                                                                             <TextBlock Text="{Binding ShareLabel}" FontSize="12" TextWrapping="Wrap"
                                                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                                                                             <TextBox Text="{Binding Share, Mode=TwoWay}" Classes="form-input"
                                                                                      PlaceholderText="{Binding SharePlaceholder}" MaxLength="8" />
+                                                                            <TextBlock Text="{Binding ShareError}"
+                                                                                       FontSize="12"
+                                                                                       TextWrapping="Wrap"
+                                                                                       Foreground="{DynamicResource ErrorBrush}"
+                                                                                       IsVisible="{Binding ShareError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                                                         </StackPanel>
                                                                         <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowRate}">
                                                                             <TextBlock Text="{Binding Name}" FontSize="12" TextWrapping="Wrap"
                                                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
                                                                             <TextBox Text="{Binding Rate, Mode=TwoWay}" Classes="form-input"
                                                                                      PlaceholderText="{Binding RatePlaceholder}" MaxLength="8" />
+                                                                            <TextBlock Text="{Binding RateError}"
+                                                                                       FontSize="12"
+                                                                                       TextWrapping="Wrap"
+                                                                                       Foreground="{DynamicResource ErrorBrush}"
+                                                                                       IsVisible="{Binding RateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                                                             <TextBlock Text="{Binding RateNote}" IsVisible="{Binding HasRateNote}" FontSize="12"
                                                                                        TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                                                                         </StackPanel>
@@ -165,9 +190,6 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </StackPanel>
-
-                                <TextBlock TextWrapping="Wrap" Text="{Binding Error}" FontSize="12" Foreground="{DynamicResource ErrorBrush}"
-                                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
                         </ScrollViewer>
 
