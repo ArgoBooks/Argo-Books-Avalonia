@@ -11,7 +11,7 @@ namespace ArgoBooks.Core.Services.India;
 public static class IndiaCompany
 {
     /// <summary>The GST agency's id in the India rules file.</summary>
-    public const string GstAgencyId = "in-gst";
+    public const string GstAgencyId = DocumentNumbering.GstAgencyId;
 
     /// <summary>The composition scheme's filing method id in the India rules file.</summary>
     public const string CompositionMethodId = "composition";
@@ -38,11 +38,8 @@ public static class IndiaCompany
     /// <summary>Whether last year's turnover puts the company over the e-invoice line, which Argo Books doesn't handle.</summary>
     public static bool OverEInvoiceLine(decimal? turnoverLastYear) => turnoverLastYear > EInvoiceTurnover;
 
-    /// <summary>The year an Indian financial year containing the date starts in: 2026 for any day from 1 April 2026 to 31 March 2027.</summary>
-    public static int FinancialYearOf(DateTime date) => date.Month >= 4 ? date.Year : date.Year - 1;
-
     /// <summary>The LUT ARN that covers an export on the date, or null when none was entered for its financial year.</summary>
     public static string? LutFor(TaxRegistration registration, DateTime date) =>
-        registration.India?.Luts?.FirstOrDefault(l => l.Year == FinancialYearOf(date))?.Arn is { Length: > 0 } arn ? arn : null;
+        registration.India?.Luts?.FirstOrDefault(l => l.Year == DocumentNumbering.FinancialYearOf(date))?.Arn is { Length: > 0 } arn ? arn : null;
 }
 

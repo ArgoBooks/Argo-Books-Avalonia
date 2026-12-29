@@ -288,10 +288,10 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         return null;
     }
 
-    /// <summary>The code for the product's own rate at the place, where the business is registered for it.</summary>
+    /// <summary>The code for the product's own rate at the place, where the business is registered for it. The rate is one of the home country's, so it says nothing abroad.</summary>
     private (TaxCodeRule Rule, ResolvedTaxCode Code)? RateCode(SalesTaxRules file, SupplyPlace place, DateTime date, SoldItem item, TaxRegistration? oss)
     {
-        if (item.RateCodeIds is not { Count: > 0 } ids)
+        if (item.RateCodeIds is not { Count: > 0 } ids || !SameCountry(file.Country, HomeFile?.Country))
         {
             return null;
         }
