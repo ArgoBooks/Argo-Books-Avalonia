@@ -301,7 +301,7 @@ public class SupplierTdsTests
         Assert.Null(bill.Tds);
     }
 
-    [Fact(DisplayName = "A sole proprietor under ₹1 crore last year deducts no TDS, and a supplier with TDS off has none")]
+    [Fact(DisplayName = "A sole proprietor under ₹1 crore last year takes no TDS on a ₹45,000 contract bill, and a supplier with TDS off has none")]
     public void NotDeducting()
     {
         var small = Deshmukh(turnover: 80_00_000m);
@@ -309,7 +309,7 @@ public class SupplierTdsTests
         var data = Deshmukh();
         AddSupplier(data, "SUP-060", TdsPayment.ContractWork, GaneshPan, deduct: false);
 
-        Assert.Null(Enter(small, Ganesh, new DateTime(2026, 10, 18), 45_000m).Tds);
+        Assert.Equal(0m, Enter(small, Ganesh, new DateTime(2026, 10, 18), 45_000m).Tds!.Total);
         Assert.Null(Enter(data, "SUP-060", new DateTime(2026, 10, 18), 45_000m).Tds);
     }
 
@@ -382,6 +382,85 @@ public class SupplierTdsTests
         Assert.Equal(20m, IndiaTds.NoPanRateFor(TdsPayment.ProfessionalFees));
         Assert.Equal(20m, IndiaTds.NoPanRateFor(TdsPayment.ContractWork));
         Assert.Equal(5m, IndiaTds.NoPanRateFor(TdsPayment.BuyingGoods));
+    }
+
+    [Fact(DisplayName = "Raising November's bill to ₹32,000 after December caught it up takes 1% only on the ₹7,000 December didn't cover")]
+    public void EditingACaughtUpBill_TakesOnlyTheRest()
+    {
+        var (data, _, november) = GaneshToNovember();
+        Enter(data, Ganesh, new DateTime(2026, 12, 22), 38_000m);
+
+        november.Amount = november.Total = 32_000m;
+        november.Tds = SupplierTds.DeductionFor(data, november);
+
+        Assert.Equal(70m, november.Tds!.Total);
+        Assert.Equal(7_000m, Assert.Single(november.Tds.Rows).Base);
+        Assert.Equal(1_150m, data.Expenses.Sum(e => e.Tds?.Total ?? 0m));
+    }
+
+    [Fact(DisplayName = "Editing November's bill without changing its amount takes nothing more, and its working says December took its TDS")]
+    public void EditingACaughtUpBill_Unchanged()
+    {
+        var (data, _, november) = GaneshToNovember();
+        Enter(data, Ganesh, new DateTime(2026, 12, 22), 38_000m);
+
+        var working = SupplierTds.ForExpense(data, november)!;
+        november.Tds = working.ToDeduction();
+
+        Assert.Equal(SupplierTdsState.TakesTds, working.State);
+        Assert.Equal(0m, working.ToTake);
+        Assert.Equal(250m, working.TakenOnLaterBills);
+        Assert.Equal(new DateTime(2026, 12, 22), working.LaterBillDate);
+        Assert.Empty(november.Tds!.Rows);
+        Assert.Equal(1_080m, data.Expenses.Sum(e => e.Tds?.Total ?? 0m));
+    }
+
+    [Fact(DisplayName = "Raising a caught-up bill while it stays under ₹30,000 still takes 1% on the part December didn't cover, since the year is past ₹1,00,000")]
+    public void EditingACaughtUpBill_UnderTheBillLimit()
+    {
+        var (data, _, november) = GaneshToNovember();
+        Enter(data, Ganesh, new DateTime(2026, 12, 22), 38_000m);
+
+        november.Amount = november.Total = 28_000m;
+        november.Tds = SupplierTds.DeductionFor(data, november);
+
+        Assert.Equal(30m, november.Tds!.Total);
+    }
+
+    [Fact(DisplayName = "Section 393(1) item 6(ii): a proprietor under ₹1 crore who pays one contractor over ₹50 lakh in a year takes 2% on the year's bills, paid with Form 141 within 30 days of the month end")]
+    public void SmallPayer_Form141()
+    {
+        var small = Deshmukh(turnover: 80_00_000m);
+        AddSupplier(small, Ganesh, TdsPayment.ContractWork, GaneshPan);
+
+        var june = Enter(small, Ganesh, new DateTime(2026, 6, 10), 30_00_000m);
+        var september = Enter(small, Ganesh, new DateTime(2026, 9, 15), 25_00_000m);
+        var working = SupplierTds.ForExpense(small, september)!;
+
+        Assert.True(june.Tds!.Form141);
+        Assert.Empty(june.Tds.Rows);
+        Assert.True(september.Tds!.Form141);
+        Assert.Equal(50_000m, september.Tds.OnThisBill);
+        Assert.Equal(60_000m, september.Tds.OnEarlierBills);
+        Assert.All(september.Tds.Rows, r => Assert.Equal(2m, r.Rate));
+        Assert.True(working.Form141);
+        Assert.Equal(50_00_000m, working.PeriodLimit);
+        Assert.Null(working.BillLimit);
+        Assert.Equal(new DateTime(2026, 10, 30), working.DepositDue);
+    }
+
+    [Fact(DisplayName = "Item 6(ii) covers contract work, professional fees and commission only; a small payer's technical fees and rent take no TDS here")]
+    public void SmallPayer_OtherPayments()
+    {
+        var small = Deshmukh(turnover: 80_00_000m);
+        AddSupplier(small, "SUP-070", TdsPayment.ProfessionalFees, "AAFFJ6610B");
+        AddSupplier(small, "SUP-071", TdsPayment.TechnicalServices, "AAFFJ6610B");
+        AddSupplier(small, "SUP-072", TdsPayment.RentOfProperty, "ALQPB3306H");
+
+        Assert.True(Enter(small, "SUP-070", new DateTime(2026, 10, 1), 40_000m).Tds!.Form141);
+        Assert.Null(Enter(small, "SUP-071", new DateTime(2026, 10, 1), 60_000m).Tds);
+        Assert.Null(Enter(small, "SUP-072", new DateTime(2026, 10, 1), 60_000m).Tds);
+        Assert.Equal(20m, IndiaTds.NoPanRateFor(TdsPayment.ContractWork, form141: true));
     }
 
     [Fact(DisplayName = "Renaming a bill that a later bill caught up keeps the catch-up pointing at it")]

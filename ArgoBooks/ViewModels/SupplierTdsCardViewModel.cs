@@ -44,10 +44,15 @@ public partial class SupplierTdsCardViewModel : ObservableObject
 
     public string TdsOnThisBill => Working is { } w ? Amount(w.OnThisBill) : "";
 
-    /// <summary>For goods, which part of the bill the TDS is on, since only purchases over ₹50 lakh in the year take it.</summary>
-    public string? TdsOnThisBillNote => Working is { Payment: TdsPayment.BuyingGoods, State: SupplierTdsState.TakesTds } w
-        ? "on {0}, the part over {1}".TranslateFormat(RupeesWhole(w.TaxedOnThisBill), RupeesWhole(w.PeriodLimit))
-        : null;
+    /// <summary>For goods, which part of the bill the TDS is on, since only purchases over ₹50 lakh in the year take it; for a bill a later one caught up, where that TDS was taken.</summary>
+    public string? TdsOnThisBillNote => Working switch
+    {
+        { TakenOnLaterBills: > 0, LaterBillDate: { } later } w =>
+            "{0} taken on the bill of {1}".TranslateFormat(RupeesWhole(w.TakenOnLaterBills), later.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)),
+        { Payment: TdsPayment.BuyingGoods, State: SupplierTdsState.TakesTds } w =>
+            "on {0}, the part over {1}".TranslateFormat(RupeesWhole(w.TaxedOnThisBill), RupeesWhole(w.PeriodLimit)),
+        _ => null
+    };
 
     public string TdsOnEarlierBills => Working is { } w ? Amount(w.OnEarlierBills) : "";
 
@@ -76,9 +81,12 @@ public partial class SupplierTdsCardViewModel : ObservableObject
 
     public string TdsPaySupplier => Working is { } w ? Amount(w.PayTheSupplier) : "";
 
-    public string? TdsDepositNote => Working is { ToTake: > 0 } w
-        ? "Pay the {0} to the government by {1}.".TranslateFormat(RupeesWhole(w.ToTake), w.DepositDue.ToString("d MMMM yyyy"))
-        : null;
+    public string? TdsDepositNote => Working switch
+    {
+        { ToTake: > 0, Form141: true } => "You don't need a TAN for this. Pay it with Form 141 within 30 days of the month end.".Translate(),
+        { ToTake: > 0 } w => "Pay the {0} to the government by {1}.".TranslateFormat(RupeesWhole(w.ToTake), w.DepositDue.ToString("d MMMM yyyy")),
+        _ => null
+    };
 
     /// <summary>The one line the card shows while no TDS is taken.</summary>
     public string? NoTdsLine => Working switch
@@ -101,7 +109,7 @@ public partial class SupplierTdsCardViewModel : ObservableObject
             return "{0} under certificate {1}".TranslateFormat(rate, certificate);
         if (working.NoPan)
             return "{0}, no PAN".TranslateFormat(rate);
-        if (working.Payment != TdsPayment.ContractWork)
+        if (working.Payment != TdsPayment.ContractWork || working.Form141)
             return rate;
         return IndianIds.PanHolder(working.Pan) switch
         {

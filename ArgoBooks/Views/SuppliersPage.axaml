@@ -65,7 +65,7 @@
                                 EmptyMessage="{loc:Loc 'Add your first supplier to track vendors and manage your supply chain.'}">
 
                 <table:ArgoTable.ExtraButtonsContent>
-                    <!-- Only one of the two shows, since a company is in one country. -->
+                    <!-- Only one of these shows, since a company is in one country. -->
                     <Panel>
                         <Button Classes="secondary-button"
                                 Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
@@ -87,6 +87,17 @@
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <PathIcon Data="{x:Static icons:Icons.DocumentText}" Width="16" Height="16" />
                                 <TextBlock Text="{loc:Loc 'Taxable Payments'}" IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary-button"
+                                Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                                Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                                Command="{Binding OpenTdsCommand}"
+                                IsVisible="{Binding ShowTds}"
+                                ToolTip.Tip="{loc:Loc 'TDS taken from supplier bills, its deposits and returns'}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Data="{x:Static icons:Icons.DocumentText}" Width="16" Height="16" />
+                                <TextBlock Text="{loc:Loc TDS}" IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
                             </StackPanel>
                         </Button>
                     </Panel>

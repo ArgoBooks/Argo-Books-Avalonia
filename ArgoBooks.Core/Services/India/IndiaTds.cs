@@ -51,8 +51,18 @@ public static class IndiaTds
     /// <summary>Whether last year's turnover makes the company a buyer that deducts TDS on goods, whatever kind of business it is.</summary>
     public static bool IsGoodsBuyer(CompanyInfo company) => (company.India?.TurnoverLastYear ?? 0) > GoodsBuyerTurnoverLine;
 
-    /// <summary>The rate in percent for a payment to a supplier with a PAN. Contract work is 1% for a person or HUF and 2% for anyone else.</summary>
-    public static decimal RateFor(TdsPayment payment, string? pan) => payment switch
+    /// <summary>A payer under the turnover line takes TDS under item 6(ii) only once one supplier's contract work, professional fees or commission pass this in a year.</summary>
+    public const decimal SmallPayerYearLimit = 50_00_000m;
+
+    /// <summary>The item 6(ii) rate for a payer under the turnover line.</summary>
+    public const decimal SmallPayerRate = 2m;
+
+    /// <summary>Whether a payer under the turnover line still takes TDS on the payment under item 6(ii), paid with Form 141.</summary>
+    public static bool IsSmallPayerPayment(TdsPayment payment) =>
+        payment is TdsPayment.ContractWork or TdsPayment.ProfessionalFees or TdsPayment.Commission;
+
+    /// <summary>The rate in percent for a payment to a supplier with a PAN. Contract work is 1% for a person or HUF and 2% for anyone else; item 6(ii) is 2% on all three kinds.</summary>
+    public static decimal RateFor(TdsPayment payment, string? pan, bool form141 = false) => form141 ? SmallPayerRate : payment switch
     {
         TdsPayment.ContractWork => IsPersonOrHuf(pan) ? 1m : 2m,
         TdsPayment.ProfessionalFees => 10m,
@@ -64,8 +74,8 @@ public static class IndiaTds
     };
 
     /// <summary>The rate for a supplier without a valid PAN: the higher of the usual rate and 20%, or 5% on goods.</summary>
-    public static decimal NoPanRateFor(TdsPayment payment) =>
-        Math.Max(RateFor(payment, null), payment == TdsPayment.BuyingGoods ? NoPanGoodsRate : NoPanRate);
+    public static decimal NoPanRateFor(TdsPayment payment, bool form141 = false) =>
+        Math.Max(RateFor(payment, null, form141), payment == TdsPayment.BuyingGoods ? NoPanGoodsRate : NoPanRate);
 
     /// <summary>Whether the PAN belongs to a person or a Hindu undivided family, from its fourth character.</summary>
     public static bool IsPersonOrHuf(string? pan) => IndianIds.PanHolder(pan) is "Individual" or "HUF";
@@ -86,10 +96,10 @@ public static class IndiaTds
     public static bool IsMonthly(TdsPayment payment) => payment is TdsPayment.RentOfProperty or TdsPayment.RentOfMachinery;
 
     /// <summary>The most one bill can be before it takes TDS on its own, or null when only the yearly or monthly total counts.</summary>
-    public static decimal? BillLimit(TdsPayment payment) => payment == TdsPayment.ContractWork ? ContractBillLimit : null;
+    public static decimal? BillLimit(TdsPayment payment, bool form141 = false) => payment == TdsPayment.ContractWork && !form141 ? ContractBillLimit : null;
 
     /// <summary>The most a supplier can be paid in the year, or in the month for rent, before TDS applies.</summary>
-    public static decimal PeriodLimit(TdsPayment payment) => payment switch
+    public static decimal PeriodLimit(TdsPayment payment, bool form141 = false) => form141 ? SmallPayerYearLimit : payment switch
     {
         TdsPayment.ContractWork => ContractYearLimit,
         TdsPayment.ProfessionalFees or TdsPayment.TechnicalServices => FeesYearLimit,
@@ -104,4 +114,18 @@ public static class IndiaTds
         var month = new DateTime(deductedOn.Year, deductedOn.Month, 1);
         return month.Month == 3 ? new DateTime(month.Year, 4, 30) : month.AddMonths(1).AddDays(6);
     }
+
+    /// <summary>The day Form 141 for TDS taken on <paramref name="deductedOn"/> is due: thirty days after the month ends, under rules 218(3) and 219(5).</summary>
+    public static DateTime Form141Due(DateTime deductedOn) =>
+        new DateTime(deductedOn.Year, deductedOn.Month, 1).AddMonths(1).AddDays(29);
+
+    /// <summary>The day the TDS reaches the government: with Form 141, or with the monthly challan.</summary>
+    public static DateTime DepositDue(DateTime deductedOn, bool form141) => form141 ? Form141Due(deductedOn) : DepositDue(deductedOn);
+
+    /// <summary>The day the Form 140 statement for a quarter is due under rule 219(4), from the quarter's first day: the last day of the month after it, or 31 May for January to March.</summary>
+    public static DateTime Form140Due(DateTime quarterStart) =>
+        quarterStart.Month == 1 ? new DateTime(quarterStart.Year, 5, 31) : quarterStart.AddMonths(4).AddDays(-1);
+
+    /// <summary>The day each supplier's Form 131 certificate for a quarter is due under rule 215: fifteen days after the statement's due date.</summary>
+    public static DateTime Form131Due(DateTime quarterStart) => Form140Due(quarterStart).AddDays(15);
 }

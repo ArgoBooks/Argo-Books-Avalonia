@@ -432,6 +432,10 @@ public static class RecurringTransactionService
         {
             purchase.Gst = null;
             India.ReverseChargePurchases.Issue(data, purchase);
+
+            // Each occurrence takes the TDS the supplier's bills so far call for, not the template's.
+            purchase.Tds = null;
+            purchase.Tds = India.SupplierTds.DeductionFor(data, purchase);
         }
 
         // The template was priced at the schedule's start date. Each occurrence falls on a

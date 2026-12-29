@@ -53,6 +53,7 @@ public partial class AppShellViewModel : ViewModelBase
     private ContractorSlipsModalViewModel? _contractorSlipsModalViewModel;
     private TaxSummaryModalViewModel? _taxSummaryModalViewModel;
     private IndiaTaxSummaryModalViewModel? _indiaTaxSummaryModalViewModel;
+    private SupplierTdsModalViewModel? _supplierTdsModalViewModel;
     private DueDatesModalViewModel? _dueDatesModalViewModel;
     private DocumentNumbersModalViewModel? _documentNumbersModalViewModel;
     private GstFileModalViewModel? _gstFileModalViewModel;
@@ -641,6 +642,20 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _indiaTaxSummaryModalViewModel;
+        }
+    }
+
+    public SupplierTdsModalViewModel SupplierTdsModalViewModel
+    {
+        get
+        {
+            if (_supplierTdsModalViewModel == null)
+            {
+                _supplierTdsModalViewModel = new SupplierTdsModalViewModel();
+                DueDatesModalViewModel.RegisterOpener(SupplierTdsDueDates.Opens, _supplierTdsModalViewModel.OpenFor);
+                OnPropertyChanged();
+            }
+            return _supplierTdsModalViewModel;
         }
     }
 

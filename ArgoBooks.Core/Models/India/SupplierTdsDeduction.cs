@@ -19,6 +19,11 @@ public sealed record SupplierTdsDeduction
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool NoPan { get; set; }
 
+    /// <summary>True when the business is under the turnover line and takes this under item 6(ii), paid with Form 141 rather than reported in Form 140.</summary>
+    [JsonPropertyName("form141")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Form141 { get; set; }
+
     /// <summary>What was taken: on this bill, and on each earlier bill it caught up. Empty while the supplier is under every limit.</summary>
     [JsonPropertyName("rows")]
     public List<SupplierTdsRow> Rows { get; set; } = [];

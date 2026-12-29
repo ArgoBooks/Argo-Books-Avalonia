@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+using ArgoBooks.Core.Validation;
 
 namespace ArgoBooks.Core.Services.Tds;
 
@@ -69,21 +69,12 @@ public enum TdsProblem
 public sealed record TdsStatementProblem(TdsProblem Kind, int? Challan = null, int? Deductee = null);
 
 /// <summary>The rules of the file format that the validation utility checks and that the statement's own figures can break.</summary>
-internal static partial class TdsStatementCheck
+internal static class TdsStatementCheck
 {
     /// <summary>The words the format takes in place of a deductee's PAN: applied for, not sure of its format, and not given.</summary>
     public static readonly string[] PanPlaceholders = ["PANAPPLIED", "PANINVALID", "PANNOTAVBL"];
 
     public const string PanNotRequired = "PANNOTREQD";
-
-    [GeneratedRegex("^[A-Z]{5}[0-9]{4}[A-Z]$")]
-    private static partial Regex PanPattern();
-
-    [GeneratedRegex("^[A-Z]{4}[0-9]{5}[A-Z]$")]
-    private static partial Regex TanPattern();
-
-    [GeneratedRegex("^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")]
-    private static partial Regex GstinPattern();
 
     public static IReadOnlyList<TdsStatementProblem> Run(TdsStatement statement, DateOnly createdOn)
     {
@@ -106,12 +97,12 @@ internal static partial class TdsStatementCheck
     {
         var deductor = statement.Deductor;
         var person = statement.ResponsiblePerson;
-        if (!TanPattern().IsMatch(Upper(deductor.Tan))) yield return TdsProblem.DeductorTan;
-        if (!IsPan(deductor.Pan) && Upper(deductor.Pan) != PanNotRequired) yield return TdsProblem.DeductorPan;
+        if (!IndianIds.IsTan(deductor.Tan)) yield return TdsProblem.DeductorTan;
+        if (!IsPan(deductor.Pan) && IndianIds.Clean(deductor.Pan) != PanNotRequired) yield return TdsProblem.DeductorPan;
         if (!TdsText.HasText(deductor.Name)) yield return TdsProblem.DeductorName;
         if (!IsAddress(deductor.Address)) yield return TdsProblem.DeductorAddress;
         if (!IsPhone(deductor.Phone)) yield return TdsProblem.DeductorPhone;
-        if (!string.IsNullOrWhiteSpace(deductor.Gstin) && !GstinPattern().IsMatch(Upper(deductor.Gstin))) yield return TdsProblem.DeductorGstin;
+        if (!string.IsNullOrWhiteSpace(deductor.Gstin) && !IndianIds.CheckGstin(deductor.Gstin).IsValid) yield return TdsProblem.DeductorGstin;
         if (!TdsText.HasText(person.Name) || !TdsText.HasText(person.Designation)) yield return TdsProblem.ResponsibleName;
         if (!IsPan(person.Pan)) yield return TdsProblem.ResponsiblePan;
         if (!IsAddress(person.Address)) yield return TdsProblem.ResponsibleAddress;
@@ -146,7 +137,7 @@ internal static partial class TdsStatementCheck
         var layout = TdsStatementLayout.Find(statement.Form, statement.Quarter);
         var quarterStart = TdsQuarters.Start(statement.TaxYear, statement.Quarter);
         var quarterEnd = TdsQuarters.End(statement.TaxYear, statement.Quarter);
-        var placeholder = PanPlaceholders.Contains(Upper(deductee.Pan));
+        var placeholder = PanPlaceholders.Contains(IndianIds.Clean(deductee.Pan));
         var remark = deductee.Remark is { } r ? char.ToUpperInvariant(r) : (char?)null;
 
         // Remark C reports a deductee who gave no PAN, while remarks A and T are only valid with one.
@@ -180,9 +171,7 @@ internal static partial class TdsStatementCheck
         }
     }
 
-    public static bool IsPan(string? pan) => PanPattern().IsMatch(Upper(pan));
-
-    private static string Upper(string? value) => Trimmed(value).ToUpperInvariant();
+    public static bool IsPan(string? pan) => IndianIds.IsPan(pan);
 
     private static string Trimmed(string? value) => (value ?? string.Empty).Trim();
 

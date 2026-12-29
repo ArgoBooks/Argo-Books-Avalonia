@@ -9,10 +9,10 @@
              xmlns:loc="using:ArgoBooks.Localization"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
              x:Class="ArgoBooks.Modals.TdsModal"
-             x:DataType="vm:IndiaSampleViewModel">
+             x:DataType="vm:SupplierTdsModalViewModel">
 
     <Design.DataContext>
-        <vm:IndiaSampleViewModel />
+        <vm:SupplierTdsModalViewModel />
     </Design.DataContext>
 
     <UserControl.Styles>
@@ -42,21 +42,39 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
         </Style>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="Border.form-card">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="Margin" Value="24,0" />
+        </Style>
     </UserControl.Styles>
 
     <Panel>
-        <controls:ModalOverlay IsOpen="{Binding IsTdsOpen}" ClosingCommand="{Binding CloseTdsCommand}">
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
             <controls:ModalOverlay.ModalContent>
                 <Border Classes="modal-card" Width="900" MaxHeight="780">
                     <Grid RowDefinitions="Auto,Auto,*,Auto">
 
                         <controls:ModalHeader Grid.Row="0"
                                               Title="{loc:Loc 'TDS on payments'}"
-                                              CloseCommand="{Binding CloseTdsCommand}">
+                                              CloseCommand="{Binding CloseCommand}">
                             <TextBlock FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}">
                                 <Run Text="{loc:Loc 'Tax you take from supplier bills and pay to the government.'}" />
                                 <Run Text=" " />
-                                <Run Text="{Binding TdsTan}" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <Run Text="{Binding TanText}" FontWeight="Medium" Foreground="{DynamicResource TextPrimaryBrush}" />
                             </TextBlock>
                         </controls:ModalHeader>
 
@@ -65,31 +83,31 @@
                                 <TextBlock Text="{loc:Loc 'Tax year'}" FontSize="14"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <ComboBox ItemsSource="{Binding TaxYears}"
-                                          SelectedItem="{Binding PayrollTaxYear, Mode=TwoWay}"
+                                          SelectedIndex="{Binding TaxYearIndex, Mode=TwoWay}"
                                           Classes="form-combobox" HorizontalAlignment="Stretch" />
                             </StackPanel>
-                            <StackPanel Grid.Column="2" Spacing="6" MinWidth="150" IsVisible="{Binding IsTdsDeductedTab}">
+                            <StackPanel Grid.Column="2" Spacing="6" MinWidth="150" IsVisible="{Binding IsDeductedTab}">
                                 <TextBlock Text="{loc:Loc Quarter}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <ComboBox ItemsSource="{Binding TdsQuarters}" SelectedItem="{Binding TdsQuarter, Mode=TwoWay}"
+                                <ComboBox ItemsSource="{Binding Quarters}" SelectedIndex="{Binding QuarterIndex, Mode=TwoWay}"
                                           Classes="form-combobox" HorizontalAlignment="Stretch" />
                             </StackPanel>
                             <TabControl Grid.Column="3" Classes="page-tabs"
                                         HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                         Margin="0" Padding="0"
-                                        SelectedIndex="{Binding TdsTab}">
+                                        SelectedIndex="{Binding Tab}">
                                 <TabItem Header="{loc:Loc Deducted}" />
                                 <TabItem Header="{loc:Loc Deposits}" />
                                 <TabItem Header="{loc:Loc 'Quarterly returns'}" />
                                 <TabItem Header="{loc:Loc Certificates}" />
-                                <TabItem Header="{loc:Loc TCS}" IsVisible="{Binding SellsTcsGoods}" />
+                                <TabItem Header="{loc:Loc TCS}" IsVisible="{Binding ShowsTcsTab}" />
                             </TabControl>
                         </Grid>
 
                         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Margin="0,20,0,20">
+                            <StackPanel Margin="0,20,0,20" Spacing="12">
 
                                 <!-- Deducted: every bill TDS was worked out on -->
-                                <StackPanel Spacing="16" IsVisible="{Binding IsTdsDeductedTab}">
+                                <StackPanel Spacing="16" IsVisible="{Binding IsDeductedTab}">
                                     <StackPanel>
                                         <Border Classes="table-head">
                                             <StackPanel Orientation="Horizontal">
@@ -102,9 +120,9 @@
                                                 <table:ArgoTableHeader Header="{loc:Loc 'Paid to govt'}" ColumnName="Paid" ColumnWidth="170" IsSortable="False" IsResizable="False" ShowSeparator="False" />
                                             </StackPanel>
                                         </Border>
-                                        <ItemsControl ItemsSource="{Binding TdsDeductions}">
+                                        <ItemsControl ItemsSource="{Binding Bills}">
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:IndiaTdsDeduction">
+                                                <DataTemplate x:DataType="vm:SupplierTdsBillRow">
                                                     <Border Classes="table-row">
                                                         <StackPanel Orientation="Horizontal">
                                                             <table:ArgoTableCell Text="{Binding Date}" ColumnWidth="100" />
@@ -127,18 +145,20 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                        <Border Classes="table-row">
+                                        <Border Classes="table-row" IsVisible="{Binding HasBills}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Width="500" Margin="8,0" Text="{loc:Loc Total}" Classes="total" />
-                                                <TextBlock Width="88" Margin="8,0" Text="{Binding TdsDeductedBills}" Classes="total" />
-                                                <TextBlock Margin="8,0" Text="{Binding TdsDeductedTotal}" Classes="total" />
+                                                <TextBlock Width="88" Margin="8,0" Text="{Binding BillsTotal}" Classes="total" />
+                                                <TextBlock Margin="8,0" Text="{Binding TdsTotal}" Classes="total" />
                                             </StackPanel>
                                         </Border>
+                                        <TextBlock Margin="24,16,24,0" Classes="note" IsVisible="{Binding HasNoBills}"
+                                                   Text="{loc:Loc 'No bills from suppliers you take TDS from in this quarter.'}" />
                                     </StackPanel>
                                 </StackPanel>
 
-                                <!-- Deposits: each month's challan -->
-                                <StackPanel Spacing="16" IsVisible="{Binding IsTdsDepositsTab}">
+                                <!-- Deposits: each month's challan, and any Form 141 -->
+                                <StackPanel Spacing="16" IsVisible="{Binding IsDepositsTab}">
                                     <StackPanel>
                                         <Border Classes="table-head">
                                             <StackPanel Orientation="Horizontal">
@@ -151,12 +171,20 @@
                                                 <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" ColumnWidth="172" IsSortable="False" IsResizable="False" ShowSeparator="False" />
                                             </StackPanel>
                                         </Border>
-                                        <ItemsControl ItemsSource="{Binding TdsDeposits}">
+                                        <ItemsControl ItemsSource="{Binding Months}">
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:IndiaTdsDeposit">
+                                                <DataTemplate x:DataType="vm:SupplierTdsMonthRow">
                                                     <Border Classes="table-row">
                                                         <StackPanel Orientation="Horizontal">
-                                                            <table:ArgoTableCell Text="{Binding Month}" ColumnWidth="150" />
+                                                            <table:ArgoTableCell ColumnWidth="150">
+                                                                <table:ArgoTableCell.CellContent>
+                                                                    <StackPanel Margin="0,8" Spacing="2" VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding Month}" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                        <TextBlock Text="{Binding Form141Line}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                                                                   Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding HasForm141Line}" />
+                                                                    </StackPanel>
+                                                                </table:ArgoTableCell.CellContent>
+                                                            </table:ArgoTableCell>
                                                             <table:ArgoTableCell Text="{Binding Tds}" ColumnWidth="100" />
                                                             <table:ArgoTableCell Text="{Binding Due}" NullValue="" ColumnWidth="116" />
                                                             <table:ArgoTableCell Text="{Binding PaidOn}" NullValue="" ColumnWidth="116" />
@@ -177,12 +205,72 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                     </StackPanel>
-                                    <TextBlock Margin="24,0" Classes="note"
-                                               Text="{loc:Loc 'Pay with challan 281N on the income tax e-filing portal under e-Pay Tax, choosing TDS on payments other than salary. Enter the challan details here so they go in the return.'}" />
+
+                                    <!-- The challan's BSR code and serial number are what the return uses to find the payment. -->
+                                    <Border Classes="form-card" IsVisible="{Binding CanRecordPayment}">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{loc:Loc 'Record a payment'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <Grid ColumnDefinitions="*,10,190,10,130,10,110" RowDefinitions="Auto,10,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc For}" Classes="field-label" />
+                                                    <ComboBox ItemsSource="{Binding DepositChoices}" SelectedItem="{Binding DepositChoice, Mode=TwoWay}"
+                                                              Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Paid on'}" Classes="field-label" />
+                                                    <DatePicker SelectedDate="{Binding PaymentDate, Mode=TwoWay}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="4" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc TDS}" Classes="field-label" />
+                                                    <TextBox Text="{Binding PaymentTax, Mode=TwoWay}" Classes="form-input" MaxLength="14" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="6" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc Interest}" Classes="field-label" />
+                                                    <TextBox Text="{Binding PaymentInterest, Mode=TwoWay}" Classes="form-input" MaxLength="12" PlaceholderText="0" />
+                                                </StackPanel>
+                                                <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" ColumnDefinitions="140,10,120,*">
+                                                    <StackPanel Grid.Column="0" Spacing="4">
+                                                        <TextBlock Text="{loc:Loc 'BSR code'}" Classes="field-label" />
+                                                        <TextBox Text="{Binding BsrCode, Mode=TwoWay}" Classes="form-input" MaxLength="7" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" Spacing="4">
+                                                        <TextBlock Text="{loc:Loc 'Challan no.'}" Classes="field-label" />
+                                                        <TextBox Text="{Binding ChallanNumber, Mode=TwoWay}" Classes="form-input" MaxLength="5" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <Button Grid.Row="2" Grid.Column="4" Grid.ColumnSpan="3" Classes="primary-button" VerticalAlignment="Bottom"
+                                                        HorizontalAlignment="Right" Content="{loc:Loc Record}" Command="{Binding RecordPaymentCommand}" />
+                                            </Grid>
+                                            <TextBlock Text="{Binding PaymentError}" Classes="error" IsVisible="{Binding HasPaymentError}" />
+                                            <ItemsControl ItemsSource="{Binding Payments}" IsVisible="{Binding HasPayments}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:SupplierTdsPaymentRow">
+                                                        <Border Padding="0,6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                                                            <Grid ColumnDefinitions="*,Auto">
+                                                                <TextBlock Grid.Column="0" Text="{Binding Text}" FontSize="13" TextWrapping="Wrap"
+                                                                           VerticalAlignment="Center" Margin="0,0,12,0"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <Button Grid.Column="1" Classes="secondary-button compact" Content="{loc:Loc Remove}"
+                                                                        VerticalAlignment="Center" Command="{Binding RemoveCommand}" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <StackPanel Margin="24,0" Spacing="6">
+                                        <TextBlock Classes="note"
+                                                   Text="{loc:Loc 'Pay with challan 281N on the income tax e-filing portal: e-File › e-Pay Tax, choose Income Tax Act 2025, then New Payment › Pay TDS/TCS. Enter the challan details here so they go in the return.'}" />
+                                        <TextBlock Classes="note" IsVisible="{Binding HasForm141}"
+                                                   Text="{loc:Loc 'Pay a Form 141 from the PAN login: e-File › e-Pay Tax › New Payment › Form 141.'}" />
+                                    </StackPanel>
                                 </StackPanel>
 
                                 <!-- Quarterly returns: Form 140 -->
-                                <StackPanel Spacing="12" IsVisible="{Binding IsTdsReturnsTab}">
+                                <StackPanel Spacing="12" IsVisible="{Binding IsReturnsTab}">
                                     <TextBlock Margin="24,0" Text="{loc:Loc 'Form 140 (was 26Q): TDS on payments other than salary'}" FontSize="15" FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
                                     <StackPanel>
@@ -195,25 +283,33 @@
                                                 <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" ColumnWidth="414" IsSortable="False" IsResizable="False" ShowSeparator="False" />
                                             </StackPanel>
                                         </Border>
-                                        <ItemsControl ItemsSource="{Binding SupplierTdsQuarters}">
+                                        <ItemsControl ItemsSource="{Binding Returns}">
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:IndiaQuarterlyTdsRow">
+                                                <DataTemplate x:DataType="vm:SupplierTdsQuarterRow">
                                                     <Border Classes="table-row" MinHeight="52">
                                                         <StackPanel Orientation="Horizontal">
                                                             <table:ArgoTableCell Text="{Binding Quarter}" ColumnWidth="110" />
                                                             <table:ArgoTableCell Text="{Binding Due}" ColumnWidth="120" />
                                                             <table:ArgoTableCell Text="{Binding Payments}" NullValue="" ColumnWidth="110" />
-                                                            <table:ArgoTableCell Text="{Binding Taken}" NullValue="" ColumnWidth="120" />
+                                                            <table:ArgoTableCell Text="{Binding Tds}" NullValue="" ColumnWidth="120" />
                                                             <table:ArgoTableCell ColumnWidth="414" ShowSeparator="False">
                                                                 <table:ArgoTableCell.CellContent>
-                                                                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6">
-                                                                        <Border VerticalAlignment="Center" Padding="8,4" CornerRadius="4"
-                                                                                Background="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneBackground}}">
-                                                                            <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="Medium"
-                                                                                       Foreground="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
-                                                                        </Border>
-                                                                        <Button Classes="secondary-button medium" Content="{loc:Loc 'Create file'}" IsVisible="{Binding IsReady}" />
-                                                                        <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as filed'}" IsVisible="{Binding IsReady}" />
+                                                                    <StackPanel Margin="0,6" Spacing="4">
+                                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                            <Border VerticalAlignment="Center" Padding="8,4" CornerRadius="4"
+                                                                                    Background="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneBackground}}">
+                                                                                <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="Medium"
+                                                                                           Foreground="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
+                                                                            </Border>
+                                                                            <Button Classes="secondary-button medium" Content="{loc:Loc 'Create file'}" IsVisible="{Binding CanCreateFile}"
+                                                                                    Command="{Binding CreateFileCommand}" />
+                                                                            <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as filed'}" IsVisible="{Binding CanMarkFiled}"
+                                                                                    Command="{Binding MarkFiledCommand}" />
+                                                                            <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as not filed'}" IsVisible="{Binding IsFiled}"
+                                                                                    Command="{Binding UnmarkFiledCommand}" />
+                                                                        </StackPanel>
+                                                                        <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                                   IsVisible="{Binding HasDetail}" />
                                                                     </StackPanel>
                                                                 </table:ArgoTableCell.CellContent>
                                                             </table:ArgoTableCell>
@@ -223,18 +319,90 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                     </StackPanel>
+
+                                    <Border Classes="form-card" IsVisible="{Binding IsMarkingFiled}">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{Binding MarkingFiledTitle}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <Grid ColumnDefinitions="220,12,*,12,Auto,8,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Filed on'}" Classes="field-label" />
+                                                    <DatePicker SelectedDate="{Binding FiledOn, Mode=TwoWay}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Token number'}" Classes="field-label" />
+                                                    <TextBox Text="{Binding Token, Mode=TwoWay}" Classes="form-input" MaxLength="20" />
+                                                </StackPanel>
+                                                <Button Grid.Column="4" Classes="secondary-button" VerticalAlignment="Bottom" Content="{loc:Loc Cancel}"
+                                                        Command="{Binding CancelFiledCommand}" />
+                                                <Button Grid.Column="6" Classes="primary-button" VerticalAlignment="Bottom" Content="{loc:Loc Save}"
+                                                        Command="{Binding SaveFiledCommand}" />
+                                            </Grid>
+                                            <TextBlock Text="{Binding FilingError}" Classes="error" IsVisible="{Binding HasFilingError}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Classes="form-card" IsVisible="{Binding HasFilingProblems}">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Fix these before filing'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <ItemsControl ItemsSource="{Binding FilingProblems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <TextBlock Text="{Binding}" FontSize="13" TextWrapping="Wrap" Margin="0,2"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Classes="form-card">
+                                        <StackPanel Spacing="10">
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding !IsEditingResponsible}">
+                                                <TextBlock Grid.Column="0" Text="{Binding ResponsibleText}" FontSize="13" TextWrapping="Wrap"
+                                                           VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <Button Grid.Column="1" Classes="secondary-button compact" Content="{loc:Loc Change}"
+                                                        Command="{Binding EditResponsibleCommand}" />
+                                            </Grid>
+                                            <StackPanel Spacing="10" IsVisible="{Binding IsEditingResponsible}">
+                                                <TextBlock Text="{loc:Loc 'Person responsible for TDS'}" FontSize="14" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <Grid ColumnDefinitions="*,12,180,12,150,12,Auto,8,Auto">
+                                                    <StackPanel Grid.Column="0" Spacing="4">
+                                                        <TextBlock Text="{loc:Loc Name}" Classes="field-label" />
+                                                        <TextBox Text="{Binding ResponsibleName, Mode=TwoWay}" Classes="form-input" MaxLength="75" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" Spacing="4">
+                                                        <TextBlock Text="{loc:Loc Position}" Classes="field-label" />
+                                                        <TextBox Text="{Binding ResponsibleDesignation, Mode=TwoWay}" Classes="form-input" MaxLength="20" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="4" Spacing="4">
+                                                        <TextBlock Text="{loc:Loc PAN}" Classes="field-label" />
+                                                        <TextBox Text="{Binding ResponsiblePan, Mode=TwoWay}" Classes="form-input" MaxLength="10" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="6" Classes="secondary-button" VerticalAlignment="Bottom" Content="{loc:Loc Cancel}"
+                                                            Command="{Binding CancelResponsibleCommand}" />
+                                                    <Button Grid.Column="8" Classes="primary-button" VerticalAlignment="Bottom" Content="{loc:Loc Save}"
+                                                            Command="{Binding SaveResponsibleCommand}" />
+                                                </Grid>
+                                                <TextBlock Text="{Binding ResponsibleError}" Classes="error" IsVisible="{Binding HasResponsibleError}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
                                     <Border Margin="24,4,24,0" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
                                         <StackPanel Spacing="6">
                                             <TextBlock Text="{loc:Loc 'How to file'}" FontSize="14" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
                                             <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
-                                                       Text="{loc:Loc 'Create the file, check it with the File Validation Utility from the Protean TIN website, upload the .fvu file on the e-filing portal (e-File › Income Tax Forms › File TDS), then enter the token number here.'}" />
+                                                       Text="{loc:Loc 'Create the file and check it with the File Validation Utility from the Protean TIN website. Then on the e-filing portal go to e-File › Income Tax Forms › File Income Tax Forms, choose Form 140 and upload the .fvu file in a .zip. Enter the token number here once the return is accepted.'}" />
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
 
                                 <!-- Certificates: Form 131 for each supplier -->
-                                <StackPanel Spacing="12" IsVisible="{Binding IsTdsCertificatesTab}">
+                                <StackPanel Spacing="12" IsVisible="{Binding IsCertificatesTab}">
                                     <TextBlock Margin="24,0" Text="{loc:Loc 'Form 131 (was 16A): give each supplier their TDS certificate every quarter.'}" FontSize="15" FontWeight="SemiBold"
                                                TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
                                     <StackPanel>
@@ -243,20 +411,20 @@
                                                 <table:ArgoTableHeader Header="{loc:Loc Quarter}" ColumnName="Quarter" ColumnWidth="110" IsSortable="False" IsResizable="False" />
                                                 <table:ArgoTableHeader Header="{loc:Loc Supplier}" ColumnName="Supplier" ColumnWidth="220" IsSortable="False" IsResizable="False" />
                                                 <table:ArgoTableHeader Header="{loc:Loc TDS}" ColumnName="Tds" ColumnWidth="110" IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc 'Ready on TRACES'}" ColumnName="ReadyOn" ColumnWidth="170" IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" ColumnWidth="264" IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                                                <table:ArgoTableHeader Header="{loc:Loc 'Give by'}" ColumnName="GiveBy" ColumnWidth="130" IsSortable="False" IsResizable="False" />
+                                                <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" ColumnWidth="304" IsSortable="False" IsResizable="False" ShowSeparator="False" />
                                             </StackPanel>
                                         </Border>
-                                        <ItemsControl ItemsSource="{Binding TdsCertificates}">
+                                        <ItemsControl ItemsSource="{Binding Certificates}">
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:IndiaTdsCertificate">
+                                                <DataTemplate x:DataType="vm:SupplierTdsCertificateRowViewModel">
                                                     <Border Classes="table-row" MinHeight="52">
                                                         <StackPanel Orientation="Horizontal">
                                                             <table:ArgoTableCell Text="{Binding Quarter}" ColumnWidth="110" />
                                                             <table:ArgoTableCell Text="{Binding Supplier}" ColumnWidth="220" />
                                                             <table:ArgoTableCell Text="{Binding Tds}" ColumnWidth="110" />
-                                                            <table:ArgoTableCell Text="{Binding ReadyOn}" ColumnWidth="170" />
-                                                            <table:ArgoTableCell ColumnWidth="264" ShowSeparator="False">
+                                                            <table:ArgoTableCell Text="{Binding GiveBy}" ColumnWidth="130" />
+                                                            <table:ArgoTableCell ColumnWidth="304" ShowSeparator="False">
                                                                 <table:ArgoTableCell.CellContent>
                                                                     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6">
                                                                         <Border VerticalAlignment="Center" Padding="8,4" CornerRadius="4"
@@ -264,7 +432,10 @@
                                                                             <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="Medium"
                                                                                        Foreground="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
                                                                         </Border>
-                                                                        <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as sent'}" />
+                                                                        <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as sent'}" IsVisible="{Binding CanMarkSent}"
+                                                                                Command="{Binding MarkSentCommand}" />
+                                                                        <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as not sent'}" IsVisible="{Binding IsSent}"
+                                                                                Command="{Binding UnmarkSentCommand}" />
                                                                     </StackPanel>
                                                                 </table:ArgoTableCell.CellContent>
                                                             </table:ArgoTableCell>
@@ -273,102 +444,115 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
+                                        <TextBlock Margin="24,16,24,0" Classes="note" IsVisible="{Binding HasNoCertificates}"
+                                                   Text="{loc:Loc 'Certificates show here once a quarter that took TDS has ended.'}" />
                                     </StackPanel>
                                     <TextBlock Margin="24,0" Classes="note"
                                                Text="{loc:Loc 'Download it from TRACES (Downloads › Form 131), then send it to the supplier.'}" />
                                 </StackPanel>
 
-                                <!-- TCS: tax collected on sales of goods such as scrap -->
-                                <StackPanel Spacing="16" IsVisible="{Binding IsTcsTab}">
-                                    <TextBlock Margin="24,0" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
-                                               Text="{loc:Loc 'TCS (tax collected at source) is tax you add to a sale of goods such as scrap, then pay to the government.'}" />
-                                    <StackPanel>
-                                        <Border Classes="table-head">
-                                            <StackPanel Orientation="Horizontal">
-                                                <table:ArgoTableHeader Header="{loc:Loc Date}" ColumnName="Date" ColumnWidth="104" IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc Customer}" ColumnName="Customer" ColumnWidth="200" IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc PAN}" ColumnName="Pan" ColumnWidth="120" IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc Goods}" ColumnName="Goods" ColumnWidth="96" IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc Sale}" ColumnName="Sale" ColumnWidth="120" IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc TCS}" ColumnName="Tcs" ColumnWidth="96" IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc 'Paid to govt'}" ColumnName="Paid" ColumnWidth="138" IsSortable="False" IsResizable="False" ShowSeparator="False" />
-                                            </StackPanel>
-                                        </Border>
-                                        <ItemsControl ItemsSource="{Binding TcsSales}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:IndiaTcsSale">
-                                                    <Border Classes="table-row">
+                                <!-- TCS: tax collected on sales, shown by the view TCS on sales gives -->
+                                <ContentControl Content="{Binding TcsContent}" IsVisible="{Binding IsTcsTab}">
+                                    <ContentControl.DataTemplates>
+                                        <DataTemplate x:DataType="vm:IndiaSampleViewModel">
+                                            <StackPanel Spacing="16">
+                                                <TextBlock Margin="24,0" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           Text="{loc:Loc 'TCS (tax collected at source) is tax you add to a sale of goods such as scrap, then pay to the government.'}" />
+                                                <StackPanel>
+                                                    <Border Classes="table-head">
                                                         <StackPanel Orientation="Horizontal">
-                                                            <table:ArgoTableCell Text="{Binding Date}" ColumnWidth="104" />
-                                                            <table:ArgoTableCell Text="{Binding Customer}" ColumnWidth="200" />
-                                                            <table:ArgoTableCell Text="{Binding Pan}" ColumnWidth="120" />
-                                                            <table:ArgoTableCell Text="{Binding Goods}" ColumnWidth="96" />
-                                                            <table:ArgoTableCell Text="{Binding Sale}" ColumnWidth="120" />
-                                                            <table:ArgoTableCell Text="{Binding Tcs}" ColumnWidth="96" />
-                                                            <table:ArgoTableCell Text="{Binding PaidToGovernment}" ColumnWidth="138" ShowSeparator="False" />
+                                                            <table:ArgoTableHeader Header="{loc:Loc Date}" ColumnName="Date" ColumnWidth="104" IsSortable="False" IsResizable="False" />
+                                                            <table:ArgoTableHeader Header="{loc:Loc Customer}" ColumnName="Customer" ColumnWidth="200" IsSortable="False" IsResizable="False" />
+                                                            <table:ArgoTableHeader Header="{loc:Loc PAN}" ColumnName="Pan" ColumnWidth="120" IsSortable="False" IsResizable="False" />
+                                                            <table:ArgoTableHeader Header="{loc:Loc Goods}" ColumnName="Goods" ColumnWidth="96" IsSortable="False" IsResizable="False" />
+                                                            <table:ArgoTableHeader Header="{loc:Loc Sale}" ColumnName="Sale" ColumnWidth="120" IsSortable="False" IsResizable="False" />
+                                                            <table:ArgoTableHeader Header="{loc:Loc TCS}" ColumnName="Tcs" ColumnWidth="96" IsSortable="False" IsResizable="False" />
+                                                            <table:ArgoTableHeader Header="{loc:Loc 'Paid to govt'}" ColumnName="Paid" ColumnWidth="138" IsSortable="False" IsResizable="False" ShowSeparator="False" />
                                                         </StackPanel>
                                                     </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-
-                                    <Grid Margin="24,0" ColumnDefinitions="*,16,320">
-                                        <Border Grid.Column="0" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                                CornerRadius="8" Padding="16">
-                                            <StackPanel Spacing="10">
-                                                <TextBlock Text="{Binding TcsFormLine}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
-                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                <TextBlock Classes="note"
-                                                           Text="{loc:Loc 'Pay with challan 281N under e-Pay Tax, then create the return file, check it with the File Validation Utility and upload it on the e-filing portal.'}" />
-                                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                                    <Border VerticalAlignment="Center" Padding="8,4" CornerRadius="4"
-                                                            Background="{Binding TcsReturnTone, Converter={x:Static local:StatusConverters.IndiaToneBackground}}">
-                                                        <TextBlock Text="{Binding TcsReturnStatus}" FontSize="12" FontWeight="Medium"
-                                                                   Foreground="{Binding TcsReturnTone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
-                                                    </Border>
-                                                    <Button Classes="secondary-button medium" Content="{loc:Loc 'Create file'}" />
-                                                    <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as filed'}" />
+                                                    <ItemsControl ItemsSource="{Binding TcsSales}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:IndiaTcsSale">
+                                                                <Border Classes="table-row">
+                                                                    <StackPanel Orientation="Horizontal">
+                                                                        <table:ArgoTableCell Text="{Binding Date}" ColumnWidth="104" />
+                                                                        <table:ArgoTableCell Text="{Binding Customer}" ColumnWidth="200" />
+                                                                        <table:ArgoTableCell Text="{Binding Pan}" ColumnWidth="120" />
+                                                                        <table:ArgoTableCell Text="{Binding Goods}" ColumnWidth="96" />
+                                                                        <table:ArgoTableCell Text="{Binding Sale}" ColumnWidth="120" />
+                                                                        <table:ArgoTableCell Text="{Binding Tcs}" ColumnWidth="96" />
+                                                                        <table:ArgoTableCell Text="{Binding PaidToGovernment}" ColumnWidth="138" ShowSeparator="False" />
+                                                                    </StackPanel>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
                                                 </StackPanel>
-                                            </StackPanel>
-                                        </Border>
 
-                                        <!-- The same totals block the invoice prints, so the TCS row is seen where the customer sees it. -->
-                                        <Border Grid.Column="2" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                                CornerRadius="8" Padding="16">
-                                            <StackPanel Spacing="6">
-                                                <TextBlock FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
-                                                           Text="{loc:Loc 'On the invoice'}" />
-                                                <TextBlock Text="{Binding TcsInvoiceCustomer}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
-                                                <ItemsControl ItemsSource="{Binding TcsInvoiceTotals}" Margin="0,4,0,0">
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate x:DataType="vm:IndiaAmountLine">
-                                                            <StackPanel>
-                                                                <Border Height="1" Margin="0,4" Background="{DynamicResource BorderBrush}" IsVisible="{Binding IsTotal}" />
-                                                                <Grid ColumnDefinitions="*,Auto" Margin="0,2">
-                                                                    <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13"
-                                                                               Classes.strong="{Binding IsTotal}"
-                                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                                    <TextBlock Grid.Column="1" Text="{Binding Amount}" FontSize="13"
-                                                                               Classes.strong="{Binding IsTotal}"
-                                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                                </Grid>
+                                                <Grid Margin="24,0" ColumnDefinitions="*,16,320">
+                                                    <Border Grid.Column="0" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                            CornerRadius="8" Padding="16">
+                                                        <StackPanel Spacing="10">
+                                                            <TextBlock Text="{Binding TcsFormLine}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Classes="note"
+                                                                       Text="{loc:Loc 'Pay with challan 281N under e-Pay Tax, then create the return file, check it with the File Validation Utility and upload it on the e-filing portal.'}" />
+                                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                <Border VerticalAlignment="Center" Padding="8,4" CornerRadius="4"
+                                                                        Background="{Binding TcsReturnTone, Converter={x:Static local:StatusConverters.IndiaToneBackground}}">
+                                                                    <TextBlock Text="{Binding TcsReturnStatus}" FontSize="12" FontWeight="Medium"
+                                                                               Foreground="{Binding TcsReturnTone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
+                                                                </Border>
+                                                                <Button Classes="secondary-button medium" Content="{loc:Loc 'Create file'}" />
+                                                                <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as filed'}" />
                                                             </StackPanel>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
+                                                        </StackPanel>
+                                                    </Border>
+
+                                                    <!-- The same totals block the invoice prints, so the TCS row is seen where the customer sees it. -->
+                                                    <Border Grid.Column="2" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                            CornerRadius="8" Padding="16">
+                                                        <StackPanel Spacing="6">
+                                                            <TextBlock FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                       Text="{loc:Loc 'On the invoice'}" />
+                                                            <TextBlock Text="{Binding TcsInvoiceCustomer}" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                            <ItemsControl ItemsSource="{Binding TcsInvoiceTotals}" Margin="0,4,0,0">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate x:DataType="vm:IndiaAmountLine">
+                                                                        <StackPanel>
+                                                                            <Border Height="1" Margin="0,4" Background="{DynamicResource BorderBrush}" IsVisible="{Binding IsTotal}" />
+                                                                            <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                                                                                <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13"
+                                                                                           Classes.strong="{Binding IsTotal}"
+                                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                                <TextBlock Grid.Column="1" Text="{Binding Amount}" FontSize="13"
+                                                                                           Classes.strong="{Binding IsTotal}"
+                                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                            </Grid>
+                                                                        </StackPanel>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Grid>
                                             </StackPanel>
-                                        </Border>
-                                    </Grid>
-                                </StackPanel>
+                                        </DataTemplate>
+                                    </ContentControl.DataTemplates>
+                                </ContentControl>
+
+                                <TextBlock Margin="24,0" Text="{Binding StatusMessage}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
                         </ScrollViewer>
 
                         <Border Classes="modal-footer" Grid.Row="3">
                             <Grid ColumnDefinitions="*,Auto">
-                                <Button Grid.Column="0" Classes="secondary-button" HorizontalAlignment="Left" Content="{loc:Loc 'Due dates'}" />
+                                <Button Grid.Column="0" Classes="secondary-button" HorizontalAlignment="Left" Content="{loc:Loc 'Due dates'}"
+                                        Command="{Binding OpenDueDatesCommand}" />
                                 <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc Close}"
-                                        Command="{Binding CloseTdsCommand}" />
+                                        Command="{Binding CloseCommand}" />
                             </Grid>
                         </Border>
                     </Grid>

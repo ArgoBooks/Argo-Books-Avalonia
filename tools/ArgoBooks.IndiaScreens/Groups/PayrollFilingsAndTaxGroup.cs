@@ -85,8 +85,8 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         AddIncomeTax(screens, "I2-advance-tax", "Advance tax for 2026-27", 2, presumptive: true, scrollTo: null);
     }
 
-    /// <summary>Adds Shree Ganesh Interiors and their October and November bills to the books for one screen, and returns the supplier's id.</summary>
-    private static string AddContractor(ScreenContext context)
+    /// <summary>Adds Shree Ganesh Interiors and their October and November bills, and December's when asked, to the books for one screen, and returns the supplier's id.</summary>
+    private static string AddContractor(ScreenContext context, bool december = false)
     {
         var data = App.CompanyManager!.CompanyData!;
         var ganesh = new Supplier
@@ -98,7 +98,7 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         data.Suppliers.Add(ganesh);
         data.InvalidateLookupCaches();
 
-        var bills = IndiaSampleViewModel.ContractorBills.Take(2).Select((bill, i) => new Expense
+        var bills = IndiaSampleViewModel.ContractorBills.Take(december ? 3 : 2).Select((bill, i) => new Expense
         {
             Id = $"PUR-90{i + 1}",
             Date = bill.Date,
@@ -146,14 +146,35 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
             context.Sample.IsBonusGratuityOpen = true;
         });
 
+    /// <summary>The TDS window on the books, with section 3's three bills and the October and December challans; the TCS tab shows the sample's sale.</summary>
     private static void AddTds(ScreenList screens, string name, string description, int tab) =>
         screens.Add(name, description, context =>
         {
             context.ShowAppPage(PageNames.Suppliers);
-            context.Sample.SellsTcsGoods = tab == 4;
-            context.Sample.TdsTab = tab;
-            context.AddModals(new TdsModal { DataContext = context.Sample });
-            context.Sample.IsTdsOpen = true;
+            AddContractor(context, december: true);
+            var data = App.CompanyManager!.CompanyData!;
+            var postalCode = data.Settings.Company.PostalCode;
+            data.Settings.Company.PostalCode = "411004";
+            SupplierTdsBook.AddDeposit(data, new SupplierTdsDeposit
+            {
+                Month = new DateTime(2026, 10, 1), PaidOn = new DateTime(2026, 11, 6), Tax = 450m, BsrCode = "0510308", ChallanNumber = "00287"
+            });
+            SupplierTdsBook.AddDeposit(data, new SupplierTdsDeposit
+            {
+                Month = new DateTime(2026, 12, 1), PaidOn = new DateTime(2027, 1, 6), Tax = 630m, BsrCode = "0510308", ChallanNumber = "00413"
+            });
+            context.OnDone(() =>
+            {
+                data.SupplierTds = null;
+                data.Settings.Company.PostalCode = postalCode;
+            });
+
+            var window = new SupplierTdsModalViewModel(() => data, () => IndiaSampleViewModel.Today, () => true);
+            if (tab == 4)
+                window.TcsContent = context.Sample;
+            context.AddModals(new TdsModal { DataContext = window });
+            window.Open();
+            window.Tab = tab;
         });
 
     private static void AddIncomeTax(ScreenList screens, string name, string description, int tab, bool presumptive, string? scrollTo) =>
