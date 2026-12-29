@@ -231,6 +231,20 @@ public class SupplierTdsBookTests
     }
 
     [Fact]
+    public void RenamingASupplier_KeepsTheirCertificatesSent_AndTheirForm141Payments()
+    {
+        var data = Sample();
+        SupplierTdsBook.MarkFiled(data, 2026, TdsQuarter.Q3, new DateTime(2027, 1, 20), "123456789012345");
+        SupplierTdsBook.MarkSent(data, 2026, TdsQuarter.Q3, Ganesh, new DateTime(2027, 2, 1));
+        SupplierTdsBook.AddDeposit(data, new SupplierTdsDeposit { Month = new DateTime(2026, 9, 1), PaidOn = new DateTime(2026, 10, 20), Tax = 1_000m, Form141Supplier = Ganesh });
+
+        ArgoBooks.Core.Services.CompanyManager.CreateForTesting(data).ChangeSupplierId(data.GetSupplier(Ganesh)!, "SUP-900");
+
+        Assert.Equal(TdsCertificateState.Sent, Assert.Single(SupplierTdsBook.Certificates(data, 2026, Today)).State);
+        Assert.Equal("SUP-900", Assert.Single(data.SupplierTds!.Deposits, d => d.IsForm141).Form141Supplier);
+    }
+
+    [Fact]
     public void AMonthWhoseBillsTookNothing_GoesInAsANilChallan()
     {
         var data = Deshmukh();
