@@ -1,5 +1,5 @@
 using ArgoBooks.Modals;
-using ArgoBooks.Views;
+using ArgoBooks.ViewModels;
 
 namespace ArgoBooks.IndiaScreens;
 
@@ -8,24 +8,19 @@ internal sealed class PayrollRunsGroup : IScreenGroup
 {
     public void Register(ScreenList screens)
     {
-        screens.Add("P1-pay-runs", "Pay Runs page", context =>
-        {
-            ShowPayRuns(context);
-        });
+        screens.Add("P1-pay-runs", "Pay Runs page", context => SamplePayroll.ShowPayRunsAsync(context));
 
         screens.Add("P1-employees", "Employees page", SamplePayroll.ShowEmployeesAsync);
 
         screens.Add("P2-payroll-setup", "Payroll setup, the employer's codes", async context =>
         {
-            await SamplePayroll.UseAsync(context);
-            ShowPayRuns(context);
+            await SamplePayroll.ShowPayRunsAsync(context);
             context.Shell.IndiaPayrollSetupModalViewModel.Open();
         });
 
         screens.Add("P2-payroll-setup-programs", "Payroll setup, the programs", async context =>
         {
-            await SamplePayroll.UseAsync(context);
-            ShowPayRuns(context);
+            await SamplePayroll.ShowPayRunsAsync(context);
             context.Shell.IndiaPayrollSetupModalViewModel.Open();
             await context.WaitAsync(700);
             context.ScrollToEnd(context.All<IndiaPayrollSetupModal>().Last());
@@ -33,16 +28,14 @@ internal sealed class PayrollRunsGroup : IScreenGroup
 
         screens.Add("P2-payroll-setup-missing", "Payroll setup with the ESI code still to add", async context =>
         {
-            await SamplePayroll.UseAsync(context);
-            ShowPayRuns(context);
+            await SamplePayroll.ShowPayRunsAsync(context);
             context.Shell.IndiaPayrollSetupModalViewModel.Open();
             context.Shell.IndiaPayrollSetupModalViewModel.EsiCode = "";
         });
 
         screens.Add("P3-salary-components", "Salary components", async context =>
         {
-            await SamplePayroll.UseAsync(context);
-            ShowPayRuns(context);
+            await SamplePayroll.ShowPayRunsAsync(context);
             context.Shell.IndiaSalaryComponentsModalViewModel.Open();
         });
 
@@ -55,32 +48,33 @@ internal sealed class PayrollRunsGroup : IScreenGroup
         AddEmployeeTab(screens, "P4-employee-income-tax-card", "Employee window, Income tax scrolled to the tax card", "Priya Kulkarni", 3, scrolled: true);
         AddEmployeeTab(screens, "P4-employee-earlier", "Employee window, Earlier this year: Priya Kulkarni", "Priya Kulkarni", 4, scrolled: false);
 
-        screens.Add("P5-pay-run-attendance", "Run payroll, step 2: attendance and pay", context =>
-        {
-            ShowPayRuns(context);
-            context.AddModals(new IndiaPayRunModal { DataContext = context.Sample });
-            context.Sample.OpenRunPayroll(2);
-        });
+        screens.Add("P5-pay-run-attendance", "Run payroll, step 2: attendance and pay", context => RunDecemberAsync(context, 2));
 
-        screens.Add("P6-pay-run-review", "Run payroll, step 3: review, with Vikas More opened", context =>
-        {
-            ShowPayRuns(context);
-            context.AddModals(new IndiaPayRunModal { DataContext = context.Sample });
-            context.Sample.OpenRunPayroll(3);
-        });
+        screens.Add("P6-pay-run-review", "Run payroll, step 3: review, with Vikas More opened", context => RunDecemberAsync(context, 3));
 
         screens.Add("P6-pay-run-review-totals", "Run payroll, step 3: review scrolled to the totals", async context =>
         {
-            ShowPayRuns(context);
-            var modal = context.AddModals(new IndiaPayRunModal { DataContext = context.Sample });
-            context.Sample.OpenRunPayroll(3);
+            await RunDecemberAsync(context, 3);
             await context.WaitAsync(700);
-            context.ScrollToEnd(modal);
+            context.ScrollToEnd(context.All<IndiaPayRunModal>().Last());
         });
     }
 
-    private static void ShowPayRuns(ScreenContext context) =>
-        context.ShowPage(new IndiaPayRunsPage { DataContext = context.Sample }, "PayRuns");
+    /// <summary>Runs December's payroll in the app's own window up to the step, with section 3's overtime and day without pay typed in.</summary>
+    private static async Task RunDecemberAsync(ScreenContext context, int step)
+    {
+        await SamplePayroll.ShowPayRunsAsync(context, withDecember: false);
+        IndiaPayRunModalViewModel window = context.Shell.IndiaPayRunModalViewModel;
+        window.Open();
+        await window.RatesLoaded;
+        window.NextCommand.Execute(null);
+        window.Attendance.Single(r => r.Name == "Amit Shinde").OvertimeHours = "6";
+        window.Attendance.Single(r => r.Name == "Vikas More").DaysWithoutPay = "1";
+        if (step < 3)
+            return;
+        window.NextCommand.Execute(null);
+        window.ReviewEmployees.Single(e => e.Name == "Vikas More").IsExpanded = true;
+    }
 
     private static void AddEmployeeTab(ScreenList screens, string name, string description, string employee, int tab, bool scrolled) =>
         screens.Add(name, description, async context =>

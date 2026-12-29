@@ -124,7 +124,7 @@ public static class IndiaPayslipPdfRenderer
         slip.Sections.Add(new Section(t.Translate("EARNINGS"), earnings));
 
         var deductions = p.Deductions
-            .Select(d => new Row(d.Name, Current: Money(d.ThisMonth), Ytd: Money(d.YearToDate)))
+            .Select(d => new Row(t.Translate(d.Name), Current: Money(d.ThisMonth), Ytd: Money(d.YearToDate)))
             .ToList();
         deductions.Add(new Row(t.Translate("Total deductions"), Current: Money(p.TotalDeductions),
             Ytd: Money(p.Deductions.Sum(d => d.YearToDate)), Bold: true));
@@ -143,7 +143,7 @@ public static class IndiaPayslipPdfRenderer
             : string.Format(t.Translate("Paid on {0}"), Date(p.PayDate));
 
         slip.EmployerTitle = t.Translate("PAID BY YOUR EMPLOYER, NOT TAKEN FROM YOUR PAY");
-        slip.EmployerCosts = string.Join("  ·  ", p.EmployerCosts.Where(c => c.Amount != 0).Select(c => $"{c.Name} {Money(c.Amount)}"));
+        slip.EmployerCosts = string.Join("  ·  ", p.EmployerCosts.Where(c => c.Amount != 0).Select(c => $"{t.Translate(c.Name)} {Money(c.Amount)}"));
 
         slip.Footer = string.Format(t.Translate("Wage slip under the Code on Wages, 2019 (Form V). Rates {0}."), p.RateEdition);
 

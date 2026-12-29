@@ -1,9 +1,12 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Payroll.India;
 using ArgoBooks.Core.Services.Payroll.India.Rates;
 using ArgoBooks.ViewModels;
+using ArgoBooks.Views;
 
 namespace ArgoBooks.IndiaScreens;
 
@@ -15,6 +18,7 @@ internal static class SamplePayroll
     {
         ["Priya Kulkarni"] = ("Suresh Kulkarni", new DateTime(1994, 4, 12), "BQKPK7723L", "priya.k@example.in", "+91 98810 22334", "50100023456789", "", 9),
         ["Sneha Joshi"] = ("Ramesh Joshi", new DateTime(2001, 9, 22), "DQRPJ4417K", "sneha.j@example.in", "+91 97650 11872", "50100034567812", "3415678901", 6),
+        ["Vikas More"] = ("Shankar More", new DateTime(1996, 3, 8), "AMQPM4410C", "vikas.m@example.in", "+91 98220 45671", "50100012344521", "3412345678", 4),
     };
 
     private static readonly Dictionary<string, string> ComponentIds = new()
@@ -23,12 +27,13 @@ internal static class SamplePayroll
     };
 
     /// <summary>Fills the company with the sample payroll for one screen, and puts the company's own back when the screen is done.</summary>
-    public static async Task UseAsync(ScreenContext context)
+    public static async Task UseAsync(ScreenContext context, bool withDecember = true)
     {
         var data = App.CompanyManager!.CompanyData!;
         var company = data.Settings.Company;
         var employees = data.Employees.ToList();
         var runs = data.PayRuns.ToList();
+        var expenses = data.Expenses.ToList();
         var setup = company.IndiaPayroll;
         var plan = context.Shell.SidebarViewModel.Plan;
         context.OnDone(() =>
@@ -37,11 +42,37 @@ internal static class SamplePayroll
             data.Employees.AddRange(employees);
             data.PayRuns.Clear();
             data.PayRuns.AddRange(runs);
+            data.Expenses.Clear();
+            data.Expenses.AddRange(expenses);
             company.IndiaPayroll = setup;
             context.Shell.SidebarViewModel.Plan = plan;
         });
 
         context.Shell.SidebarViewModel.Plan = PlanTier.PremiumPayroll;
+        await FillAsync(data, withDecember);
+
+        context.Shell.IndiaEmployeeModalViewModel.AsOf = IndiaSampleViewModel.Today;
+        context.Shell.IndiaPayrollSetupModalViewModel.AsOf = IndiaSampleViewModel.Today;
+        context.Shell.IndiaSalaryComponentsModalViewModel.AsOf = IndiaSampleViewModel.Today;
+        context.Shell.IndiaPayRunModalViewModel.AsOf = IndiaSampleViewModel.DecemberPayDate.AddDays(-2);
+    }
+
+    /// <summary>The December payslip the app prints for one of the sample staff, from a copy of the company so the open one is left alone.</summary>
+    public static async Task<IndiaPayslip> DecemberPayslipAsync(string name)
+    {
+        var open = App.CompanyManager!.CompanyData!.Settings.Company;
+        var data = new CompanyData();
+        var company = data.Settings.Company;
+        (company.Name, company.Address, company.City, company.ProvinceState, company.PostalCode, company.Country) =
+            (open.Name, open.Address, open.City, open.ProvinceState, open.PostalCode, open.Country);
+        await FillAsync(data, withDecember: true);
+        var run = data.PayRuns.Single(r => r.PeriodEnd.Month == 12);
+        return IndiaPayslips.For(data, run, run.Lines.Single(l => l.EmployeeName == name));
+    }
+
+    private static async Task FillAsync(CompanyData data, bool withDecember)
+    {
+        var company = data.Settings.Company;
         company.IndiaPayroll = new IndiaPayrollSetup
         {
             PfEstablishmentCode = "MHPUN0123456000",
@@ -57,17 +88,63 @@ internal static class SamplePayroll
 
         await IndiaPayrollRateService.Shared.LoadAsync();
         var service = new IndiaPayrollService();
-        for (var month = new DateTime(2026, 4, 1); month < new DateTime(2027, 1, 1); month = month.AddMonths(1))
+        var stop = withDecember ? new DateTime(2027, 1, 1) : new DateTime(2026, 12, 1);
+        for (var month = new DateTime(2026, 4, 1); month < stop; month = month.AddMonths(1))
         {
             var end = month.AddMonths(1).AddDays(-1);
             var run = service.CreateDraft(data, end, month, end) ?? throw new InvalidOperationException($"No India rates for {end:d MMMM yyyy}.");
+            if (month.Month == 12)
+            {
+                EnterDecember(run);
+                service.Recalculate(data, run);
+            }
             run.Status = PayRunStatus.Approved;
             data.PayRuns.Add(run);
         }
+        PayDues(data);
+    }
 
-        context.Shell.IndiaEmployeeModalViewModel.AsOf = IndiaSampleViewModel.Today;
-        context.Shell.IndiaPayrollSetupModalViewModel.AsOf = IndiaSampleViewModel.Today;
-        context.Shell.IndiaSalaryComponentsModalViewModel.AsOf = IndiaSampleViewModel.Today;
+    /// <summary>Section 3's December: Amit Shinde worked 6 hours of overtime and Vikas More took a day without pay.</summary>
+    public static void EnterDecember(PayRun run)
+    {
+        run.Lines.Single(l => l.EmployeeName == "Amit Shinde").India!.OvertimeHours = 6m;
+        run.Lines.Single(l => l.EmployeeName == "Vikas More").India!.DaysWithoutPay = 1m;
+    }
+
+    /// <summary>The app's own Pay Runs page on the sample's pay runs, with its cards counted on the sample's day.</summary>
+    public static async Task ShowPayRunsAsync(ScreenContext context, bool withDecember = true)
+    {
+        await UseAsync(context, withDecember);
+        context.ShowAppPage("PayRuns");
+        await context.WaitAsync(300);
+        if (context.All<IndiaPayRunsPage>().FirstOrDefault()?.DataContext is not PayRunsPageViewModel page)
+            return;
+        page.IndiaAsOf = IndiaSampleViewModel.Today;
+        context.OnDone(() => page.IndiaAsOf = null);
+        page.Load();
+        await page.IndiaRatesLoaded;
+        await context.WaitAsync(200);
+    }
+
+    // Every month before December is paid in full, and of December only the TDS (6 January) and the welfare fund (12 January) by the sample's day.
+    private static void PayDues(CompanyData data)
+    {
+        var next = 1;
+        foreach (var run in data.PayRuns)
+        {
+            foreach (var due in IndiaPayrollDues.For(data, run, IndiaPayrollRateService.Shared.GetForDate(run.PayDate)))
+            {
+                DateTime? paid = run.PeriodEnd.Month != 12 ? run.PayDate.AddDays(10)
+                    : due.AgencyId == IndiaStatutoryCodes.IncomeTax ? new DateTime(2027, 1, 6)
+                    : due.AgencyId.StartsWith(IndiaStatutoryCodes.LabourWelfareFundPrefix, StringComparison.Ordinal) ? new DateTime(2027, 1, 12)
+                    : null;
+                if (paid == null)
+                    continue;
+                var expense = new Expense { Id = $"EXP-IN-{next++:000}", Date = paid.Value };
+                data.Expenses.Add(expense);
+                (run.IndiaRemittanceExpenseIds ??= [])[due.AgencyId] = expense.Id;
+            }
+        }
     }
 
     /// <summary>The app's own Employees page on the sample staff.</summary>
@@ -100,6 +177,8 @@ internal static class SamplePayroll
         };
         if (sample.Name == "Sneha Joshi")
             india.Uan = "101876543210";
+        if (sample.Name == "Vikas More")
+            india.Uan = "100987654321";
         if (sample.Name == "Rahul Patil")
             india.StateLevies.Role = IndiaLwfRole.Manager;
 

@@ -48,6 +48,7 @@ public partial class AppShellViewModel : ViewModelBase
     private IndiaEmployeeModalViewModel? _indiaEmployeeModalViewModel;
     private IndiaPayrollSetupModalViewModel? _indiaPayrollSetupModalViewModel;
     private IndiaSalaryComponentsModalViewModel? _indiaSalaryComponentsModalViewModel;
+    private IndiaPayRunModalViewModel? _indiaPayRunModalViewModel;
     private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
     private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
     private UsYearEndModalViewModel? _usYearEndModalViewModel;
@@ -614,6 +615,20 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _indiaSalaryComponentsModalViewModel;
+        }
+    }
+
+    public IndiaPayRunModalViewModel IndiaPayRunModalViewModel
+    {
+        get
+        {
+            if (_indiaPayRunModalViewModel == null)
+            {
+                _indiaPayRunModalViewModel = new IndiaPayRunModalViewModel();
+                IndiaEmployeeModalViewModel.EmployeeSaved += (_, _) => _indiaPayRunModalViewModel.EmployeeChanged();
+                OnPropertyChanged();
+            }
+            return _indiaPayRunModalViewModel;
         }
     }
 

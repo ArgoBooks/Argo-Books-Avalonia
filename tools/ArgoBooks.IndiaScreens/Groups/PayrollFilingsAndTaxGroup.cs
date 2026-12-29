@@ -20,15 +20,15 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
 {
     public void Register(ScreenList screens)
     {
-        screens.AddDocument("P7-payslip", "Vikas More's December payslip (Form V)", context =>
-            context.SavePdfAsync(IndiaPayslipPdfRenderer.Render(context.Sample.VikasPayslip(), TranslationProvider())));
+        screens.AddDocument("P7-payslip", "Vikas More's December payslip (Form V)", async context =>
+            await context.SavePdfAsync(IndiaPayslipPdfRenderer.Render(await SamplePayroll.DecemberPayslipAsync("Vikas More"), TranslationProvider())));
 
-        screens.AddDocument("P7-payslip-tds", "Priya Kulkarni's December payslip, with her tax for the year", context =>
-            context.SavePdfAsync(IndiaPayslipPdfRenderer.Render(context.Sample.PriyaPayslip(), TranslationProvider())));
+        screens.AddDocument("P7-payslip-tds", "Priya Kulkarni's December payslip, with her tax for the year", async context =>
+            await context.SavePdfAsync(IndiaPayslipPdfRenderer.Render(await SamplePayroll.DecemberPayslipAsync("Priya Kulkarni"), TranslationProvider())));
 
-        screens.Add("P8-record-payments", "Record what you paid after December's pay run", context =>
+        screens.Add("P8-record-payments", "Record what you paid after December's pay run", async context =>
         {
-            ShowPayrollPage(context, "IndiaPayRunsPage", "PayRuns");
+            await SamplePayroll.ShowPayRunsAsync(context);
             context.AddModals(new IndiaRemittanceModal { DataContext = context.Sample });
             context.Sample.IsPayDuesOpen = true;
         });
@@ -129,18 +129,18 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
     }
 
     private static void AddFilings(ScreenList screens, string name, string description, int tab) =>
-        screens.Add(name, description, context =>
+        screens.Add(name, description, async context =>
         {
-            ShowPayrollPage(context, "IndiaPayRunsPage", "PayRuns");
+            await SamplePayroll.ShowPayRunsAsync(context);
             context.Sample.PayrollFilingsTab = tab;
             context.AddModals(new IndiaPayrollFilingsModal { DataContext = context.Sample });
             context.Sample.IsPayrollFilingsOpen = true;
         });
 
     private static void AddBonusGratuity(ScreenList screens, string name, string description, int tab) =>
-        screens.Add(name, description, context =>
+        screens.Add(name, description, async context =>
         {
-            ShowPayrollPage(context, "IndiaPayRunsPage", "PayRuns");
+            await SamplePayroll.ShowPayRunsAsync(context);
             context.Sample.BonusGratuityTab = tab;
             context.AddModals(new IndiaBonusGratuityModal { DataContext = context.Sample });
             context.Sample.IsBonusGratuityOpen = true;
@@ -173,19 +173,6 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
             await context.WaitAsync(600);
             context.ScrollTo(scrollTo);
         });
-
-    // The India pay runs and employees pages belong to the PayrollRuns group, so they are found by name and this group still builds on its own.
-    private static void ShowPayrollPage(ScreenContext context, string pageType, string sidebarPage)
-    {
-        if (typeof(IndiaSampleViewModel).Assembly.GetType($"ArgoBooks.Views.{pageType}") is not { } type)
-        {
-            context.ShowAppPage(PageNames.Dashboard);
-            return;
-        }
-        var page = (Control)Activator.CreateInstance(type)!;
-        page.DataContext = context.Sample;
-        context.ShowPage(page, sidebarPage);
-    }
 
     private static ITranslationProvider TranslationProvider() => LanguageServiceTranslationProvider.Instance;
 }

@@ -39,10 +39,10 @@ public class IndiaPayslipsTests
         Assert.Equal(31, slip.DaysInMonth);
         Assert.Equal(new IndiaPayslipLine("Salary", 19_500m, 39_000m), slip.Earnings[0]);
         Assert.Equal(
-            new IndiaPayslipLine[] { new("Provident Fund", 1_860m, 3_720m), new("ESI", 117m, 234m), new("Labour Welfare Fund", 25m, 50m) },
+            new IndiaPayslipLine[] { new("Provident Fund", 1_860m, 3_720m), new("ESI", 117m, 234m), new("Labour Welfare Fund", 25m, 50m), new("Income tax (TDS)", 0m, 0m) },
             slip.Deductions);
         Assert.Equal(
-            new IndiaEmployerCost[] { new("Provident Fund", 569m), new("Pension (EPS)", 1_291m), new("EDLI", 77m), new("PF admin charge", 77m), new("ESI", 506m), new("Labour Welfare Fund", 75m) },
+            new IndiaEmployerCost[] { new("PF pension", 1_291m), new("PF", 569m), new("EDLI", 77m), new("ESI", 506m), new("LWF", 75m) },
             slip.EmployerCosts);
     }
 
