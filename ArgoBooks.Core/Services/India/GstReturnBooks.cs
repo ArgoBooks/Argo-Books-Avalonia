@@ -335,16 +335,55 @@ public sealed class GstReturnBooks
     {
         var form = SalesTaxFormBooks.For(query.Data, query.Registration, query.Period, query.Rules);
         var parts = form.Returns.Parts;
-        GstSettlement settled = GstSettlement.Settle(Heads(parts, p => p.Collected - p.Refunded), Heads(parts, p => p.ClaimedBack));
-        decimal cash = settled.Cash.Total + Heads(parts, p => p.ReverseCharge).Total;
+        GstHeads owed = Heads(parts, p => p.Collected - p.Refunded);
+        GstHeads reverse = Heads(parts, p => p.ReverseCharge);
+        GstSettlement settled = GstSettlement.Settle(owed, Heads(parts, p => p.ClaimedBack));
+        decimal cash = Round(settled.Cash.Total + reverse.Total);
+        List<GstReturnLine> lines =
+        [
+            .. HeadLines("sales", "on sales", owed),
+            .. HeadLines("reverse", "on reverse charge", reverse),
+            new GstReturnLine("paid.credit", "Paid with credit", settled.CreditUsed.Total),
+            new GstReturnLine("paid.cash", "Paid in cash", cash),
+        ];
+
+        // A month whose credit covers its tax needs no payment; otherwise a business on the portal's fixed sum pays a share of what its last GSTR-3B paid in cash.
+        if (cash != 0 && query.Registration.India?.PaysSelfAssessed != true && FixedSum(query) is { } fixedSum)
+        {
+            cash = fixedSum;
+            lines = [new GstReturnLine("paid.cash", "Paid in cash", cash)];
+        }
+
         return new GstReturnFigures
         {
-            Lines = [new GstReturnLine("paid.credit", "Paid with credit", settled.CreditUsed.Total), new GstReturnLine("paid.cash", "Paid in cash", cash)],
-            Amount = Round(cash),
+            Lines = lines,
+            Amount = cash,
             AmountKind = GstAmountKind.ToPay,
-            IsNil = Round(cash) == 0,
+            IsNil = cash == 0,
             Problems = ProblemsOf(form.Pending)
         };
+    }
+
+    /// <summary>The portal's fixed sum for a month of a quarter: 35% of the cash the quarter before's GSTR-3B paid, or all of it when that return was for one month; null until that return is marked filed, as the portal offers the sum only then.</summary>
+    private static decimal? FixedSum(GstReturnQuery query)
+    {
+        DateTime quarterStart = SalesTaxPeriods.Containing(query.Period.Start, Enums.SalesTaxFrequency.Quarterly, 4).Start;
+        GstFiledReturn? last = GstFilings.Of(query.Data, query.Registration)
+            .Where(f => f.ReturnId == "gstr-3b" && f.PeriodEnd.Date == quarterStart.AddDays(-1))
+            .MinBy(f => f.PeriodStart);
+        if (last == null)
+        {
+            return null;
+        }
+
+        bool quarterly = last.PeriodStart.Date < new DateTime(last.PeriodEnd.Year, last.PeriodEnd.Month, 1);
+        if ((quarterly ? query.Return.Rule.FixedSumPercent : query.Return.Rule.FixedSumPercentAfterMonthly) is not { } percent)
+        {
+            return null;
+        }
+
+        decimal paid = last.Lines.FirstOrDefault(l => l.Key == "paid.cash")?.Amount ?? last.Amount ?? 0m;
+        return Math.Round(paid * percent / 100m, 0, MidpointRounding.AwayFromZero);
     }
 
     private static GstReturnFigures Composition(GstReturnQuery query)

@@ -116,13 +116,14 @@ public static class GstReturnList
         books ??= GstReturnBooks.Shared;
         today = today.Date;
         DateTime yearEnd = yearStart.AddYears(1).AddDays(-1);
-        DateTime from = FirstRecord(data) ?? today;
+        DateTime from = StartOf(data, reg, today);
         var turnover = new GstTurnovers(data, reg, rules, today);
 
         var listed = SalesTaxReturnSchedule.EndingBetween(data, reg, yearStart.AddYears(-1), yearEnd, rules, turnover.ForFloor)
             .Where(r => r.Rule.Due.Frequency == SalesTaxFrequency.Yearly
                 ? r.PeriodEnd >= from && r.PeriodStart >= yearStart.AddYears(-1)
                 : r.PeriodStart >= yearStart && r.PeriodEnd < today && r.PeriodEnd >= from)
+            .Where(r => !FiledAtAnotherFrequency(data, reg, r))
             .ToList();
 
         // A return filed for a period the schedule no longer gives, such as after a change from monthly to quarterly, still shows.
@@ -130,7 +131,7 @@ public static class GstReturnList
         foreach (GstFiledReturn filed in GstFilings.Of(data, reg).Where(f => f.PeriodEnd <= yearEnd && f.PeriodStart >= yearStart.AddYears(-1)))
         {
             if (listed.Any(r => r.Rule.Id == filed.ReturnId && r.PeriodStart == filed.PeriodStart.Date && r.PeriodEnd == filed.PeriodEnd.Date)
-                || file?.Agency(reg.AgencyId)?.Returns?.FirstOrDefault(r => r.Id == filed.ReturnId) is not { } rule
+                || file?.Agency(reg.AgencyId)?.Returns?.Where(r => r.Id == filed.ReturnId).OrderBy(r => r.Due.Frequency == FrequencyOf(filed) ? 0 : 1).FirstOrDefault() is not { } rule
                 || (rule.Due.Frequency != SalesTaxFrequency.Yearly && filed.PeriodStart < yearStart))
             {
                 continue;
@@ -167,6 +168,8 @@ public static class GstReturnList
         DateTime year = IndiaFinancialYear.StartOf(today);
         var entries = For(data, reg, year.AddYears(-1), today, rules, books).Concat(For(data, reg, year, today, rules, books))
             .Where(e => !e.IsFiled && !e.IsStatement && e.Status != GstReturnStatus.NotFiled && e.Return.PeriodEnd < today)
+            // An optional return or a payment with nothing in it is nothing to do, as the Due dates window treats it.
+            .Where(e => !((e.Return.Rule.Optional || e.Return.Rule.Kind == ReturnRule.KindPayment) && e.Figures.IsNil))
             .GroupBy(e => (e.Return.Rule.Id, e.Return.PeriodStart))
             .Select(g => g.First())
             .ToList();
@@ -263,6 +266,33 @@ public static class GstReturnList
     {
         var dates = data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date)).ToList();
         return dates.Count > 0 ? dates.Min().Date : null;
+    }
+
+    /// <summary>The first day the registration owes returns for: its first sale or purchase, or the day it was registered when that is later.</summary>
+    internal static DateTime StartOf(CompanyData data, TaxRegistration reg, DateTime today)
+    {
+        DateTime first = FirstRecord(data) ?? today.Date;
+        return reg.India?.RegisteredFrom?.Date is { } registered && registered > first ? registered : first;
+    }
+
+    /// <summary>True when a period was already filed at the registration's other frequency, such as months filed monthly before a switch to quarterly returns.</summary>
+    internal static bool FiledAtAnotherFrequency(CompanyData data, TaxRegistration reg, ScheduledReturn ret)
+    {
+        string family = ret.Rule.Id switch { "iff" => "gstr-1", "pmt-06" or "gstr-2b" => "gstr-3b", _ => ret.Rule.Id };
+        if (ret.Rule.Due.Frequency == SalesTaxFrequency.Yearly || family is not ("gstr-1" or "gstr-3b"))
+        {
+            return false;
+        }
+
+        var frequency = reg.Frequency == SalesTaxFrequency.Quarterly ? SalesTaxFrequency.Quarterly : SalesTaxFrequency.Monthly;
+        return GstFilings.Of(data, reg).Any(f => f.ReturnId == family
+            && f.PeriodStart.Date <= ret.PeriodEnd && f.PeriodEnd.Date >= ret.PeriodStart && FrequencyOf(f) != frequency);
+    }
+
+    private static SalesTaxFrequency FrequencyOf(GstFiledReturn filed)
+    {
+        int months = (filed.PeriodEnd.Year - filed.PeriodStart.Year) * 12 + filed.PeriodEnd.Month - filed.PeriodStart.Month + 1;
+        return months switch { >= 12 => SalesTaxFrequency.Yearly, >= 3 => SalesTaxFrequency.Quarterly, _ => SalesTaxFrequency.Monthly };
     }
 }
 
