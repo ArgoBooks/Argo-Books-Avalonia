@@ -46,6 +46,7 @@ public static class TaxSummaryService
             "AU" => TaxForm.BpiSchedule,
             "NZ" => TaxForm.IR3B,
             "IE" => TaxForm.Form11,
+            "IN" => TaxForm.Itr4,
             _ => null
         };
 
@@ -95,6 +96,10 @@ public static class TaxSummaryService
             "IE" => Is(CompanyInfo.Partnership) ? OtherTaxReturn.IePartnership
                 : IsCompany() ? OtherTaxReturn.IeCompany
                 : Is(CompanyInfo.Charity) || Is(CompanyInfo.NonProfit) ? OtherTaxReturn.IeCharity
+                : null,
+            "IN" => Is(CompanyInfo.Partnership) || Is(CompanyInfo.Llp) ? OtherTaxReturn.IndiaFirm
+                : IsCompany() ? OtherTaxReturn.IndiaCompany
+                : Is(CompanyInfo.NonProfit) || Is(CompanyInfo.Trust) || Is(CompanyInfo.Charity) ? OtherTaxReturn.IndiaNonProfit
                 : null,
             _ => null
         };
@@ -151,7 +156,10 @@ public static class TaxSummaryService
             HomePercent = earlier?.HomePercent ?? 0m,
             HomeSquareFeet = earlier?.HomeSquareFeet ?? 0m,
             BusinessSquareFeet = earlier?.BusinessSquareFeet ?? 0m,
-            UseStandardMileageRate = earlier?.UseStandardMileageRate ?? false
+            UseStandardMileageRate = earlier?.UseStandardMileageRate ?? false,
+            // Leaving India's presumptive scheme bars it for the next five years, and a business owner's regime choice carries on, so both follow the year before.
+            IndiaPresumptive = earlier?.IndiaPresumptive,
+            IndiaOldRegime = earlier?.IndiaOldRegime ?? false
         };
     }
 
@@ -176,6 +184,9 @@ public static class TaxSummaryService
     {
         if (FormFor(data) is not { } form)
             return null;
+        // ITR-4 has no expense lines, so the books' figures go on ITR-3's.
+        if (form == TaxForm.Itr4)
+            return Build(data, TaxForm.Itr3, year, rules);
 
         var summary = Build(data, form, year, rules);
         return form == TaxForm.SA103S && summary is { NeedsRates: false, Turnover: >= UkShortPagesLimit }
@@ -183,12 +194,15 @@ public static class TaxSummaryService
             : summary;
     }
 
-    public static TaxSummary Build(CompanyData data, TaxForm form, int year, SalesTaxRulesService? rules = null)
+    /// <param name="through">The last day to count, for a year still running; null counts the whole year.</param>
+    public static TaxSummary Build(CompanyData data, TaxForm form, int year, SalesTaxRulesService? rules = null, DateTime? through = null)
     {
         var profile = TaxFormProfile.For(form);
         var currency = profile.Currency;
         var inputs = InputsFor(data, year);
         var (start, end) = Period(data, year);
+        if (through is { } last && last.Date < end)
+            end = last.Date;
         var service = new AccountingReportDataService(data, new ReportFilters { StartDate = start, EndDate = end })
         {
             SalesTaxRules = rules
@@ -202,7 +216,7 @@ public static class TaxSummaryService
         var balance = profile.BalanceSheet
             ? new AccountingReportDataService(data, new ReportFilters { EndDate = ClosingDate(end) }) { SalesTaxRules = rules }.BalanceSheetFiguresIn(currency)
             : null;
-        return new Builder(data, profile, year, inputs, figures, waiting, mileage, balance).Build();
+        return new Builder(data, profile, year, inputs, figures, waiting, mileage, balance, end).Build();
     }
 
     /// <summary>The day closing figures are valued at: the year's end, or today while the year is still running.</summary>
@@ -252,7 +266,7 @@ public static class TaxSummaryService
 
     private sealed class Builder(
         CompanyData data, TaxFormProfile profile, int year, TaxSummaryYear inputs, IncomeStatementFigures figures, int waiting, MileageSummary mileage,
-        BalanceSheetFigures? balance)
+        BalanceSheetFigures? balance, DateTime end)
     {
         private readonly TaxForm form = profile.Form;
         private readonly string currency = profile.Currency;
@@ -272,7 +286,7 @@ public static class TaxSummaryService
 
         private DateTime YearStart => Period(data, year).Start;
 
-        private DateTime YearEnd => Period(data, year).End;
+        private DateTime YearEnd => end;
 
         private DateTime ClosingDate => TaxSummaryService.ClosingDate(YearEnd);
 
@@ -324,6 +338,7 @@ public static class TaxSummaryService
                 { Form: TaxForm.BpiSchedule } => BpiTotals(costShown, cost, costPending),
                 { Form: TaxForm.IR3B } => Ir3bTotals(costShown, cost, costPending),
                 { Form: TaxForm.Form11 } => Form11Totals(costShown, cost, costPending),
+                { Form: TaxForm.Itr3 or TaxForm.Itr4 } => IndiaTotals(costShown, cost, costPending),
                 _ => ScheduleCTotals(costShown, cost, costPending)
             };
 
@@ -690,7 +705,7 @@ public static class TaxSummaryService
             if (total != null)
                 Set(total, cost, figures.CostPending);
 
-            var openValue = InventoryAt(YearEnd.AddYears(-1));
+            var openValue = InventoryAt(YearStart.AddDays(-1));
             var closeValue = InventoryAt(ClosingDate);
             decimal? bought = openValue is { } o && closeValue is { } c && !figures.CostPending ? books - o + c : null;
 
@@ -763,6 +778,9 @@ public static class TaxSummaryService
                     break;
                 case AssetClaim.WearAndTear:
                     AddWearAndTear();
+                    break;
+                case AssetClaim.EnteredSchedule:
+                    AddEnteredDepreciation();
                     break;
                 default:
                     AddDepreciation(profile.AssetLine, scaleVehicles: true);
@@ -840,6 +858,20 @@ public static class TaxSummaryService
             else if (withoutCca.Count > 1)
                 _notes.Add($"Line 9936 leaves out {string.Join(", ", withoutCca)} because they don't follow a CCA class. Choose their CCA classes on the Assets page.");
             return work;
+        }
+
+        /// <summary>Claims the depreciation the owner enters from the tax depreciation schedule, whose rates differ from the books', keeping the books' figures as its sources; it waits for the figure while the books have any.</summary>
+        private void AddEnteredDepreciation()
+        {
+            var books = AddDepreciation(profile.AssetLine, scaleVehicles: false);
+            if (inputs.IndiaDepreciation is { } entered)
+            {
+                var work = books ?? At(profile.AssetLine);
+                work.Amount = entered;
+                work.Pending = false;
+            }
+            else if (books != null)
+                books.Pending = true;
         }
 
         /// <summary>Keeps the books' depreciation in the accounts and adds it back, then claims wear and tear: an eighth of each asset's cost a year for eight years, starting with the year it was bought.</summary>
@@ -1190,6 +1222,21 @@ public static class TaxSummaryService
             return adjusted - (allowances?.Amount ?? 0m);
         }
 
+        /// <summary>India's ITR-3: sales less the cost of goods is the gross profit, and the gross profit less the expenses is the net profit.</summary>
+        private decimal IndiaTotals(bool costShown, decimal cost, bool costPending)
+        {
+            var sales = Round(figures.Sales) - Round(figures.Refunds);
+            Set("INsales", sales, false);
+            var grossPending = costShown && costPending;
+            var gross = sales - (costShown ? cost : 0m);
+            Set("INgross", gross, grossPending);
+
+            var (expenses, expensesPending) = Expenses();
+            var net = gross - expenses;
+            Set("INnet", net, grossPending || expensesPending);
+            return net;
+        }
+
         /// <summary>Form 11's capital account and balance sheet lines, from the Balance Sheet on the year's last day.</summary>
         private void AddBalanceSheet()
         {
@@ -1231,7 +1278,7 @@ public static class TaxSummaryService
             if (costShown || profile.CostOfGoodsAlways)
                 sections.Add(Section(profile.CostOfGoodsTitle, catalogue.Where(l => costOfGoods.Contains(l.Code))));
             // T2125's 3A and 3B are given in line 8000's detail rather than as lines of their own.
-            sections.Add(Section("Expenses", catalogue.Where(l => l.Parent == null && !income.Contains(l.Code) && !costOfGoods.Contains(l.Code)
+            sections.Add(Section(profile.ExpensesTitle, catalogue.Where(l => l.Parent == null && !income.Contains(l.Code) && !costOfGoods.Contains(l.Code)
                                                                 && !later.Contains(l.Code) && l.Kind != TaxLineKind.Income)));
             foreach (var (title, lines) in profile.LaterSections)
                 sections.Add(Section(title, catalogue.Where(l => lines.Contains(l.Code))));
