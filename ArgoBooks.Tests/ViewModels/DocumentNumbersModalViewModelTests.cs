@@ -113,4 +113,17 @@ public class DocumentNumbersModalViewModelTests : ModalViewModelTestBase
         Assert.False(window.IsOpen);
         Assert.Equal("INV/26-27/0462", NextInvoice);
     }
+
+    [Fact]
+    public void TheInvoicesPage_OffersTheWindowToAnIndianCompanyOnly()
+    {
+        var page = new InvoicesPageViewModel();
+        Assert.True(page.UsesDocumentSeries);
+        page.Cleanup();
+
+        Company.Settings.Company.Country = "Canada";
+        page = new InvoicesPageViewModel();
+        Assert.False(page.UsesDocumentSeries);
+        page.Cleanup();
+    }
 }
