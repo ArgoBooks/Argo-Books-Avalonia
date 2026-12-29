@@ -1462,6 +1462,13 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     [RelayCommand]
     protected async Task SaveTransactionAsync()
     {
+        // Saving an edit that changes nothing would put a step in the undo history that does nothing.
+        if (IsEditMode && !HasEditModalChanges)
+        {
+            CloseAddEditModal();
+            return;
+        }
+
         RefreshModalDateError();
         if (ModalDateError != null) return;
 

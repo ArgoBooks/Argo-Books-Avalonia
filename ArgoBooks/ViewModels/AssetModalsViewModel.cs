@@ -342,6 +342,11 @@ public partial class AssetModalsViewModel : ViewModelBase
     private void SaveForm()
     {
         var data = Data;
+        if (IsEditMode && Capture() == _original)
+        {
+            IsFormOpen = false;
+            return;
+        }
         if (data == null || !ValidateForm())
             return;
 

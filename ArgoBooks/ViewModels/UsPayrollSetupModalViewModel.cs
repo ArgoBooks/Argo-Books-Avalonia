@@ -574,25 +574,29 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
         string? newEin = ein.Length == 0 ? null : ein;
         string newSetupJson = JsonSerializer.Serialize(setup);
 
-        company.UsPayroll = setup;
-        company.Ein = newEin;
+        if (newSetupJson != oldSetupJson || newEin != oldEin)
+        {
+            company.UsPayroll = setup;
+            company.Ein = newEin;
 
-        App.UndoRedoManager.RecordAction(new DelegateAction(
-            "Change payroll setup".Translate(),
-            () =>
-            {
-                company.UsPayroll = oldSetupJson == null ? null : JsonSerializer.Deserialize<UsPayrollSetup>(oldSetupJson);
-                company.Ein = oldEin;
-                App.CompanyManager?.MarkAsChanged();
-            },
-            () =>
-            {
-                company.UsPayroll = JsonSerializer.Deserialize<UsPayrollSetup>(newSetupJson);
-                company.Ein = newEin;
-                App.CompanyManager?.MarkAsChanged();
-            }));
+            App.UndoRedoManager.RecordAction(new DelegateAction(
+                "Change payroll setup".Translate(),
+                () =>
+                {
+                    company.UsPayroll = oldSetupJson == null ? null : JsonSerializer.Deserialize<UsPayrollSetup>(oldSetupJson);
+                    company.Ein = oldEin;
+                    App.CompanyManager?.MarkAsChanged();
+                },
+                () =>
+                {
+                    company.UsPayroll = JsonSerializer.Deserialize<UsPayrollSetup>(newSetupJson);
+                    company.Ein = newEin;
+                    App.CompanyManager?.MarkAsChanged();
+                }));
 
-        App.CompanyManager?.MarkAsChanged();
+            App.CompanyManager?.MarkAsChanged();
+        }
+
         IsOpen = false;
 
         if (_thenRunPayroll && !HasMissing)

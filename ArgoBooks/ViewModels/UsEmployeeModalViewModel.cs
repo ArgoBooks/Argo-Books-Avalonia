@@ -2458,6 +2458,12 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             return;
         }
 
+        if (_editing != null && !HasChanges)
+        {
+            Close();
+            return;
+        }
+
         decimal rate = Parse(PayRate);
 
         NameError = string.IsNullOrWhiteSpace(Name) ? "Enter a name.".Translate() : string.Empty;

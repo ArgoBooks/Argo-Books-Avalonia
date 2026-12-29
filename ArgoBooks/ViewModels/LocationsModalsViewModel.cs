@@ -380,6 +380,12 @@ public partial class LocationsModalsViewModel : ViewModelBase
     /// </summary>
     private void SaveEditedLocation()
     {
+        if (!HasEditModalChanges)
+        {
+            CloseEditModal();
+            return;
+        }
+
         if (!ValidateModal() || _editingLocation == null)
             return;
 

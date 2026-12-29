@@ -617,6 +617,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
     {
         var order = companyData.PurchaseOrders.FirstOrDefault(o => o.Id == EditingOrderId);
         if (order == null) return null;
+        if (!HasEditModalChanges) return order.Id;
 
         // Store old values for undo
         var oldSupplierId = order.SupplierId;

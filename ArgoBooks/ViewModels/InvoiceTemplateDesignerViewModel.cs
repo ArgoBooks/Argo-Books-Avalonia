@@ -523,6 +523,12 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
     [RelayCommand]
     private async Task Save()
     {
+        if (IsEditMode && !HasUnsavedChanges)
+        {
+            OpenTemplateList();
+            return;
+        }
+
         // Validation
         if (string.IsNullOrWhiteSpace(TemplateName))
         {

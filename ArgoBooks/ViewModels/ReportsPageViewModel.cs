@@ -1430,6 +1430,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
     private void BringToFront()
     {
         if (SelectedElement == null) return;
+        if (Configuration.Elements.All(e => e == SelectedElement || e.ZOrder < SelectedElement.ZOrder)) return;
 
         var oldZOrders = Configuration.Elements.ToDictionary(e => e.Id, e => e.ZOrder);
         var maxZ = Configuration.Elements.Max(e => e.ZOrder);
@@ -1444,6 +1445,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
     private void SendToBack()
     {
         if (SelectedElement == null) return;
+        if (Configuration.Elements.All(e => e == SelectedElement || e.ZOrder > SelectedElement.ZOrder)) return;
 
         var oldZOrders = Configuration.Elements.ToDictionary(e => e.Id, e => e.ZOrder);
         var minZ = Configuration.Elements.Min(e => e.ZOrder);
@@ -1524,6 +1526,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         }
 
         var newBounds = SelectedElements.ToDictionary(e => e.Id, e => e.BoundsWithPage);
+        if (newBounds.All(b => b.Value == oldBounds[b.Key])) return;
         UndoRedoManager.RecordAction(new BatchMoveResizeAction(Configuration, oldBounds, newBounds, "Align {0}".TranslateFormat(alignment)));
         OnPropertyChanged(nameof(Configuration));
     }
@@ -1569,6 +1572,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         }
 
         var newBounds = SelectedElements.ToDictionary(e => e.Id, e => e.BoundsWithPage);
+        if (newBounds.All(b => b.Value == oldBounds[b.Key])) return;
         UndoRedoManager.RecordAction(new BatchMoveResizeAction(Configuration, oldBounds, newBounds, "Distribute {0}".TranslateFormat(direction.ToString())));
         OnPropertyChanged(nameof(Configuration));
     }
@@ -1599,6 +1603,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         }
 
         var newBounds = SelectedElements.ToDictionary(e => e.Id, e => e.BoundsWithPage);
+        if (newBounds.All(b => b.Value == oldBounds[b.Key])) return;
         UndoRedoManager.RecordAction(new BatchMoveResizeAction(Configuration, oldBounds, newBounds, "Match {0}".TranslateFormat(mode.ToString())));
         OnPropertyChanged(nameof(Configuration));
     }

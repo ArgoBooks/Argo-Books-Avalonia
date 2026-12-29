@@ -260,9 +260,12 @@ public partial class LoanModalsViewModel : ViewModelBase
             Note(changes, "Lender", loan.Lender, edited.Lender);
             Note(changes, "Rate", RateString(loan.AnnualRatePercent), RateString(edited.AnnualRatePercent));
             Note(changes, "Notes", loan.Notes, edited.Notes);
-            if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
 
-            Record($"Edit loan '{loan.Id}'", LoanBook.UpdateLoan(data, loan, edited));
+            if (changes.Count > 0)
+            {
+                App.EventLogService?.SetPendingChanges(changes);
+                Record($"Edit loan '{loan.Id}'", LoanBook.UpdateLoan(data, loan, edited));
+            }
         }
         else
         {
@@ -637,9 +640,12 @@ public partial class LoanModalsViewModel : ViewModelBase
             Note(changes, "Interest", entry.Interest.ToString(CultureInfo.InvariantCulture), interest.ToString(CultureInfo.InvariantCulture));
             Note(changes, "Description", entry.Description, description);
             Note(changes, "Notes", entry.Notes, notes);
-            if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
 
-            Record($"Edit loan entry '{entry.Id}'", LoanBook.UpdateEntry(data, entry, edited));
+            if (changes.Count > 0)
+            {
+                App.EventLogService?.SetPendingChanges(changes);
+                Record($"Edit loan entry '{entry.Id}'", LoanBook.UpdateEntry(data, entry, edited));
+            }
         }
         else
         {

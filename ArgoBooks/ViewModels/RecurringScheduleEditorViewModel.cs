@@ -417,6 +417,12 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
         var data = App.CompanyManager?.CompanyData;
         if (data == null) return;
 
+        if (_editingId != null && !IsDirty)
+        {
+            IsOpen = false;
+            return;
+        }
+
         AmountError = null;
         CounterpartyError = null;
         StartDateError = _filedLabel;

@@ -582,6 +582,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
     {
         var quote = companyData.Quotes.FirstOrDefault(q => q.Id == _editingQuoteId);
         if (quote == null) return null;
+        if (!HasEditorChanges) return quote.Id;
 
         var before = Snapshot(quote);
 

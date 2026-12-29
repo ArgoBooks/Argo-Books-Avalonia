@@ -445,6 +445,12 @@ public partial class PayrollModalsViewModel : ViewModelBase
     [RelayCommand]
     private void SaveEmployee()
     {
+        if (_editing != null && !HasEmployeeModalChanges)
+        {
+            CloseEmployeeModal();
+            return;
+        }
+
         decimal rate = Parse(PayRate);
 
         // The name goes on the T4 as typed, and CRA accepts a narrow set of characters in it.

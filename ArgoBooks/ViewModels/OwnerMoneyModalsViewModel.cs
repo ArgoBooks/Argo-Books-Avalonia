@@ -181,16 +181,19 @@ public partial class OwnerMoneyModalsViewModel : ViewModelBase
             Note("Amount", before.Amount.ToString(CultureInfo.InvariantCulture), amount.ToString(CultureInfo.InvariantCulture));
             Note("Description", before.Description, description);
             Note("Notes", before.Notes, notes);
-            if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
 
-            entry.Direction = FormDirection;
-            entry.Date = date;
-            entry.Amount = amount;
-            entry.Description = description;
-            entry.Notes = notes;
-            entry.UpdatedAt = DateTime.UtcNow;
-            var after = entry.Clone();
-            Record($"Edit owner money '{entry.Id}'", () => entry.CopyFrom(before), () => entry.CopyFrom(after));
+            if (changes.Count > 0)
+            {
+                App.EventLogService?.SetPendingChanges(changes);
+                entry.Direction = FormDirection;
+                entry.Date = date;
+                entry.Amount = amount;
+                entry.Description = description;
+                entry.Notes = notes;
+                entry.UpdatedAt = DateTime.UtcNow;
+                var after = entry.Clone();
+                Record($"Edit owner money '{entry.Id}'", () => entry.CopyFrom(before), () => entry.CopyFrom(after));
+            }
         }
         else
         {
