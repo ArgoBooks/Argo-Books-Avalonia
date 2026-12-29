@@ -150,7 +150,7 @@ public static class IndiaSalaryTds
 
             IndiaPayInput month = basis with { Line = line, PayDate = date, PeriodStart = FirstOf(date), PeriodEnd = LastOf(date) };
             IndiaWageBreakdown wages = IndiaWages.For(month);
-            var statutory = IndiaSocialSecurity.Calculate(month, wages).Concat(IndiaStateLevies.Calculate(month, wages.Gross)).ToList();
+            var statutory = IndiaSocialSecurity.Calculate(month, wages).Concat(IndiaStateLevies.Calculate(month, wages.Gross, IndiaStateLevies.ContextFor(month, wages))).ToList();
             coming += Pay.Of(wages.Earnings);
             comingGross += wages.Gross;
             aheadPf += EmployeeAmount(statutory, IsProvidentFund);

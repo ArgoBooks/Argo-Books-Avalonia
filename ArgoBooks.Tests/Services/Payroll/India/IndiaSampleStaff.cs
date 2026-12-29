@@ -45,6 +45,11 @@ internal static class IndiaSampleStaff
             Salary(new DateTime(2021, 8, 5), ("basic", 11_000m), ("hra", 4_400m), ("special", 6_600m))));
         data.Employees.Add(Person("EMP-006", "Meena Gaikwad", new DateTime(2026, 4, 1), pension: true,
             Salary(new DateTime(2026, 4, 1), ("basic", 9_000m), ("hra", 2_500m), ("special", 2_500m))));
+
+        // Section 3's women start Maharashtra Professional Tax above 25,000, and its manager is outside the welfare fund.
+        foreach (string id in new[] { "EMP-002", "EMP-003", "EMP-006" })
+            data.Employees.Single(e => e.Id == id).India!.Gender = IndiaGender.Female;
+        data.Employees.Single(e => e.Id == "EMP-001").India!.StateLevies.Role = IndiaLwfRole.Manager;
         return data;
     }
 

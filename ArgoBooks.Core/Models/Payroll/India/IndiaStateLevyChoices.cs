@@ -1,3 +1,5 @@
+using ArgoBooks.Core.Models.Payroll.India.Rates;
+
 namespace ArgoBooks.Core.Models.Payroll.India;
 
 /// <summary>What the employee window records about one employee for their work state's Professional Tax and Labour Welfare Fund.</summary>
@@ -25,6 +27,34 @@ public class IndiaStateLevyChoices
     /// <summary>The numbers a state's portal needs for the employee, keyed by the levy's code, such as the Samagra ID under "lwf:MP".</summary>
     [JsonPropertyName("stateIds")]
     public Dictionary<string, string> StateIds { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+/// <summary>What payroll setup records about the business for each state's Professional Tax and Labour Welfare Fund, keyed by the state's code.</summary>
+public class IndiaStateLevySetup
+{
+    /// <summary>States whose Professional Tax the business chose to pay as the yearly lump sum, such as Punjab's 2,200.</summary>
+    [JsonPropertyName("ptLumpSumStates")]
+    public List<string> ProfessionalTaxLumpSumStates { get; set; } = [];
+
+    /// <summary>The business's own Professional Tax bands by state, typed in from its local body's assessment order.</summary>
+    [JsonPropertyName("ptCustomBands")]
+    public Dictionary<string, List<IndiaPtBand>> ProfessionalTaxCustomBands { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The local body or collecting authority by state, for employees without one of their own, such as a Meghalaya district council.</summary>
+    [JsonPropertyName("ptLocalBodies")]
+    public Dictionary<string, string> ProfessionalTaxLocalBodies { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The welfare fund the business is in by state, for a state with more than one, such as Kerala's shops fund.</summary>
+    [JsonPropertyName("lwfFunds")]
+    public Dictionary<string, string> WelfareFunds { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A factory, which some welfare funds cover at any size.</summary>
+    [JsonPropertyName("factory")]
+    public bool Factory { get; set; }
+
+    /// <summary>A micro enterprise, which some welfare funds leave out.</summary>
+    [JsonPropertyName("microEnterprise")]
+    public bool MicroEnterprise { get; set; }
 }
 
 /// <summary>An employee's place in the Labour Welfare Fund's manager and supervisor exclusions.</summary>

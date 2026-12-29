@@ -293,6 +293,43 @@ public class IndiaStateLeviesTests
         Assert.Single(IndiaStateLevies.Unchecked(table, "ML", new DateTime(2026, 12, 31)));
     }
 
+    [Fact]
+    public void TheContextTakesPayKindsFromTheComponentsAndChoicesFromTheSetup()
+    {
+        var codeWages = new IndiaCodeWages(0m, 0m, 0m, 0m);
+        var wages = new IndiaWageBreakdown(new DateTime(2026, 12, 1), 31, 31, 31m,
+        [
+            new IndiaEarning { CodeWages = IndiaCodeWagesTreatment.Basic, Amount = 30_000m },
+            new IndiaEarning { CodeWages = IndiaCodeWagesTreatment.HouseRentAllowance, Amount = 12_000m },
+            new IndiaEarning { CodeWages = IndiaCodeWagesTreatment.Conveyance, Amount = 2_000m },
+        ], codeWages, codeWages);
+        var setup = new IndiaPayrollSetup();
+        setup.StateLevies.WelfareFunds["KL"] = "shops";
+        setup.StateLevies.ProfessionalTaxLumpSumStates.Add("PB");
+        var input = new IndiaPayInput(Person("KL"), new PayRunLine(), new DateTime(2026, 12, 31), new DateTime(2026, 12, 1), new DateTime(2026, 12, 31),
+            Table(), []) { Setup = setup };
+
+        IndiaStateLevyContext context = IndiaStateLevies.ContextFor(input, wages);
+
+        Assert.Equal(12_000m, context.PayByKind[IndiaPayKind.HouseRentAllowance]);
+        Assert.Equal(2_000m, context.PayByKind[IndiaPayKind.Conveyance]);
+        Assert.Equal(2, context.PayByKind.Count);
+        Assert.Equal("shops", context.WelfareFunds["KL"]);
+        Assert.Contains("PB", context.LumpSumStates);
+    }
+
+    [Fact]
+    public void ADisabilityRecordedForEsiExemptsWhereTheStateListsIt()
+    {
+        var listed = Rates("MH", IndiaPtShape.MonthlyBands, Bands(10_000m, 0m, null, 200m));
+        listed.ExemptionReasons = [IndiaPtExemptReason.Disability];
+        Employee disabled = Person("MH");
+        disabled.India!.HasDisability = true;
+
+        Assert.Equal(0m, Month(Table(listed), disabled, new DateTime(2026, 12, 1), 20_000m).Pt);
+        Assert.Equal(200m, Month(Table(Rates("MH", IndiaPtShape.MonthlyBands, Bands(10_000m, 0m, null, 200m))), disabled, new DateTime(2026, 12, 1), 20_000m).Pt);
+    }
+
     private static IndiaPayrollRateTable Table(IndiaProfessionalTaxRates? pt = null, IndiaLabourWelfareFundRates? lwf = null)
     {
         IndiaPayrollRateTable table = IndiaRateTestData.Table("IN-2026-27");

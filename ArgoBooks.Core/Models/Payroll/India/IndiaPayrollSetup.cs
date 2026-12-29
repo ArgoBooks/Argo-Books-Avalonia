@@ -18,6 +18,10 @@ public class IndiaPayrollSetup
     [JsonPropertyName("components")]
     public List<IndiaSalaryComponent> Components { get; set; } = IndiaSalaryComponent.Defaults();
 
+    /// <summary>The business's choices for each state's Professional Tax and Labour Welfare Fund.</summary>
+    [JsonPropertyName("stateLevies")]
+    public IndiaStateLevySetup StateLevies { get; set; } = new();
+
     /// <summary>The component with the id, or null when the setup no longer has it.</summary>
     public IndiaSalaryComponent? Component(string id) =>
         Components.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.OrdinalIgnoreCase));

@@ -227,8 +227,9 @@ public class IndiaSocialSecurityTests : IDisposable
 
         PayRun run = December(data);
 
-        Assert.All(run.Lines, l => Assert.Empty(l.India!.Statutory));
-        Assert.Equal(2_50_505m, run.TotalNetPay);
+        Assert.All(run.Lines, l => Assert.DoesNotContain(l.India!.Statutory, s => s.AgencyId is IndiaStatutoryCodes.Epfo or IndiaStatutoryCodes.Esic));
+        Assert.Equal(800m, run.Lines.SelectMany(l => l.India!.Statutory).Where(s => s.Code == "pt:MH").Sum(s => s.Employee));
+        Assert.Equal(2_50_505m - run.Lines.Sum(l => l.India!.Statutory.Sum(s => s.Employee)), run.TotalNetPay);
     }
 
     [Fact]

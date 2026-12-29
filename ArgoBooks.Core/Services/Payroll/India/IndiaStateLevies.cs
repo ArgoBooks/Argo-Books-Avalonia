@@ -77,6 +77,43 @@ public static class IndiaStateLevies
         return lines;
     }
 
+    /// <summary>The context for a month from the business's payroll setup and the month's pay by component.</summary>
+    public static IndiaStateLevyContext ContextFor(IndiaPayInput input, IndiaWageBreakdown? wages)
+    {
+        IndiaStateLevySetup setup = input.Setup.StateLevies;
+        var payByKind = new Dictionary<IndiaPayKind, decimal>();
+        foreach (IndiaEarning earning in wages?.Earnings ?? [])
+        {
+            if (PayKindOf(earning.CodeWages) is { } kind)
+            {
+                payByKind[kind] = payByKind.GetValueOrDefault(kind) + earning.Amount;
+            }
+        }
+
+        return new IndiaStateLevyContext
+        {
+            PayByKind = payByKind,
+            LumpSumStates = setup.ProfessionalTaxLumpSumStates,
+            CustomBands = setup.ProfessionalTaxCustomBands.ToDictionary(p => p.Key, p => (IReadOnlyList<IndiaPtBand>)p.Value, StringComparer.OrdinalIgnoreCase),
+            LocalBodies = setup.ProfessionalTaxLocalBodies,
+            WelfareFunds = setup.WelfareFunds,
+            Factory = setup.Factory,
+            MicroEnterprise = setup.MicroEnterprise,
+        };
+    }
+
+    /// <summary>The kind of pay a state can leave out of its Professional Tax wage, from how the salary component counts under the Labour Codes; null for pay every state bands.</summary>
+    public static IndiaPayKind? PayKindOf(IndiaCodeWagesTreatment treatment) => treatment switch
+    {
+        IndiaCodeWagesTreatment.HouseRentAllowance => IndiaPayKind.HouseRentAllowance,
+        IndiaCodeWagesTreatment.Conveyance => IndiaPayKind.Conveyance,
+        IndiaCodeWagesTreatment.Overtime => IndiaPayKind.Overtime,
+        IndiaCodeWagesTreatment.Bonus => IndiaPayKind.Bonus,
+        IndiaCodeWagesTreatment.Commission => IndiaPayKind.Commission,
+        IndiaCodeWagesTreatment.Gratuity => IndiaPayKind.Gratuity,
+        _ => null,
+    };
+
     /// <summary>The work state's code from the pay run line, or the employee's when the line has none.</summary>
     public static string WorkState(IndiaPayInput input)
     {
@@ -377,12 +414,22 @@ public static class IndiaStateLevies
     private static bool Exempt(IndiaProfessionalTaxRates pt, IndiaEmployee india, IndiaPayInput input, decimal grossPay)
     {
         IndiaStateLevyChoices choices = india.StateLevies;
-        if (!choices.ProfessionalTaxExempt)
+        bool ticked = choices.ProfessionalTaxExempt;
+        IndiaPtExemptReason? given = ticked ? choices.ProfessionalTaxExemptReason : null;
+
+        // A disability recorded for ESI counts too, but only where the state lists disability as a reason.
+        if (!ticked && india.HasDisability && pt.ExemptionReasons.Contains(IndiaPtExemptReason.Disability))
+        {
+            ticked = true;
+            given = IndiaPtExemptReason.Disability;
+        }
+
+        if (!ticked)
         {
             return false;
         }
 
-        if (choices.ProfessionalTaxExemptReason is not { } reason)
+        if (given is not { } reason)
         {
             return true;
         }
