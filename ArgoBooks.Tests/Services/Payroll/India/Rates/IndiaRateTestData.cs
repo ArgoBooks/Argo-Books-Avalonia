@@ -15,6 +15,7 @@ internal static class IndiaRateTestData
             FormatVersion = IndiaPayrollRateTable.CurrentFormatVersion,
             EffectiveFrom = new DateTime(start, 4, 1),
             EffectiveTo = new DateTime(start + 1, 3, 31),
+            IncomeTax = IndiaTaxTestData.IncomeTax(),
         };
         foreach (string state in states)
         {
