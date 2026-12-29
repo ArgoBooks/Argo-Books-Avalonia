@@ -1,5 +1,9 @@
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -156,6 +160,50 @@ public class ItemStatusModalTests : ModalViewModelTestBase
 
         Assert.NotNull(vm.LostQuantityError);
         Assert.Empty(Company.LostDamaged);
+    }
+
+    // Some countries take back the tax claimed on stolen goods only, so theft is a reason of its own.
+    [Fact]
+    public void Stolen_IsAReason_AndIsRecordedAsTheft()
+    {
+        var purchase = Chairs();
+        var vm = OpenLost(purchase);
+        Assert.Contains("Stolen", vm.LostDamagedReasonOptions);
+        vm.SelectedItemStatusReason = "Stolen";
+
+        vm.ConfirmItemStatusCommand.Execute(null);
+
+        Assert.All(Company.LostDamaged, l => Assert.Equal(LostDamagedReason.Stolen, l.Reason));
+    }
+
+    [Fact]
+    public void LosingBoughtStock_TakesItOut_AndUndoAndRedoMoveItWithTheLoss()
+    {
+        Company.Products.Add(new Product { Id = "PRD-1", Name = "Chair", TrackInventory = true });
+        Company.Locations.Add(new Location { Id = "LOC-1", Name = "Main" });
+        var chairs = new InventoryItem { Id = "INV-ITM-001", ProductId = "PRD-1", LocationId = "LOC-1" };
+        Company.Inventory.Add(chairs);
+        var purchase = Chairs();
+        purchase.LineItems[0].ProductId = "PRD-1";
+        InventoryStockService.Apply(Company, purchase.LineItems, purchase, isPurchase: true);
+        var vm = OpenLost(purchase);
+        vm.LostLines[0].Quantity = 2;
+        vm.LostLines[1].Quantity = 0;
+
+        vm.ConfirmItemStatusCommand.Execute(null);
+        Assert.Equal(3m, chairs.InStock);
+
+        Undo();
+        Assert.Equal(5m, chairs.InStock);
+        Redo();
+        Assert.Equal(3m, chairs.InStock);
+
+        vm.OpenUndoLostDamagedModal(new ExpenseDisplayItem { Id = purchase.Id });
+        vm.SelectedItemStatusReason = "Item found";
+        vm.ConfirmItemStatusCommand.Execute(null);
+        Assert.Equal(5m, chairs.InStock);
+        Undo();
+        Assert.Equal(3m, chairs.InStock);
     }
 
     [Fact]

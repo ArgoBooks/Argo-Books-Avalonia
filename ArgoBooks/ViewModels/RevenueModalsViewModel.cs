@@ -104,6 +104,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         "Damaged in transit",
         "Defective product",
         "Lost in warehouse",
+        "Stolen",
         "Damaged during storage",
         "Customer damaged",
         "Other"

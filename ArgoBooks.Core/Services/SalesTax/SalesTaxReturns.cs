@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.InvoiceTemplates;
 
@@ -8,7 +9,10 @@ namespace ArgoBooks.Core.Services.SalesTax;
 /// <summary>One tax part's amounts on a return. A negative net is owed back to the business.</summary>
 public record PartAmounts(string AgencyId, string PartId, string Name, decimal Collected, decimal Refunded, decimal ClaimedBack, decimal ReverseCharge)
 {
-    public decimal Net => Collected + ReverseCharge - Refunded - ClaimedBack;
+    /// <summary>Tax claimed back on bought goods later lost that the agency takes back in this period (<see cref="LossReversalRule"/>).</summary>
+    public decimal Reversed { get; init; }
+
+    public decimal Net => Collected + ReverseCharge - Refunded - ClaimedBack + Reversed;
 }
 
 /// <summary>What one registration owes for a period, in the currency it files in; Kept is tax a simplified scheme lets the business keep.</summary>
@@ -47,7 +51,7 @@ public record SchemeAmounts(decimal Remittance, decimal Credit);
 /// <summary>What each registration owes for a period, worked out from the tax parts on its records (docs/Calculations.md Rule 1).</summary>
 public static class SalesTaxReturns
 {
-    /// <summary>The registration's parts on sales in the period, less refunds and what purchases claim back, in its currency or <paramref name="currency"/>; under a simplified scheme the sales owe what the scheme sets.</summary>
+    /// <summary>The registration's parts on sales in the period, less refunds and what purchases claim back, plus the claim lost goods take back, in its currency or <paramref name="currency"/>; under a simplified scheme the sales owe what the scheme sets.</summary>
     public static RegistrationAmounts For(CompanyData data, TaxRegistration reg, SalesTaxPeriods.Period period, bool toCents = true,
         SalesTaxRulesService? rules = null, string? currency = null)
     {
@@ -60,12 +64,15 @@ public static class SalesTaxReturns
         if (!reg.IsOss)
         {
             Func<Expense, DateTime?> countedOn = UsesCashBasis(reg, rules) ? e => e.CashDate : e => e.Date;
-            CountPurchases(data, tally, countedOn, period, PurchaseTax.RuleFor(data, rules));
+            PurchaseTaxRule purchaseRule = PurchaseTax.RuleFor(data, rules);
+            CountPurchases(data, tally, countedOn, period, purchaseRule);
+            CountLosses(data, tally, countedOn, period, purchaseRule);
         }
 
         decimal Cents(decimal amount) => toCents ? TaxPartMath.Round(amount) : amount;
         List<PartAmounts> parts = tally.Parts
-            .Select(p => new PartAmounts(p.AgencyId, p.PartId, p.Name, Cents(p.Collected), Cents(p.Refunded), Cents(p.ClaimedBack), Cents(p.ReverseCharge)))
+            .Select(p => new PartAmounts(p.AgencyId, p.PartId, p.Name, Cents(p.Collected), Cents(p.Refunded), Cents(p.ClaimedBack), Cents(p.ReverseCharge))
+                { Reversed = Cents(p.Reversed) })
             .ToList();
 
         decimal owed = parts.Sum(p => p.Net);
@@ -74,7 +81,7 @@ public static class SalesTaxReturns
         if (SalesTaxSchemes.MethodOf(reg, rules) is { Base: FilingMethodRule.Turnover } levy)
         {
             scheme = new SchemeAmounts(Cents(TurnoverLevy(data, reg, levy, period, tally)), 0m);
-            owed = scheme.Remittance + parts.Sum(p => p.ReverseCharge - p.ClaimedBack);
+            owed = scheme.Remittance + parts.Sum(p => p.ReverseCharge - p.ClaimedBack + p.Reversed);
         }
         else if (SalesTaxSchemes.MethodOf(reg, rules) is { } method)
         {
@@ -84,7 +91,7 @@ public static class SalesTaxReturns
                 InCurrency(amount, filesIn, e.Pending, e.UsdPerUnit, e.Date, tally.Currency) is { } shown ? shown : tally.Wait();
             scheme = new SchemeAmounts(Cents(entries.Sum(e => Converted(e, e.Remittance))), Cents(entries.Sum(e => Converted(e, e.Credit))));
             decimal schemeOwed = scheme.Remittance - scheme.Credit;
-            owed = schemeOwed + parts.Sum(p => p.ReverseCharge - p.ClaimedBack);
+            owed = schemeOwed + parts.Sum(p => p.ReverseCharge - p.ClaimedBack + p.Reversed);
             kept = parts.Sum(p => p.Collected - p.Refunded) - schemeOwed;
         }
 
@@ -273,7 +280,7 @@ public static class SalesTaxReturns
             Parts = amounts.Parts.Select(p => new FiledTaxPart
             {
                 AgencyId = p.AgencyId, PartId = p.PartId, Name = p.Name,
-                Collected = p.Collected, Refunded = p.Refunded, ClaimedBack = p.ClaimedBack, ReverseCharge = p.ReverseCharge
+                Collected = p.Collected, Refunded = p.Refunded, ClaimedBack = p.ClaimedBack, ReverseCharge = p.ReverseCharge, Reversed = p.Reversed
             }).ToList(),
             Collected = amounts.Parts.Sum(p => p.Collected) + loose.Collected,
             Refunded = amounts.Parts.Sum(p => p.Refunded) + loose.Refunded,
@@ -737,6 +744,30 @@ public static class SalesTaxReturns
         }
     }
 
+    /// <summary>
+    /// Adds back the claim on bought goods found lost in the period, part by part as each loss fixed it, where the purchase's own
+    /// claim counts; on cash basis a loss counts once its purchase is paid, on the later of the two days.
+    /// </summary>
+    private static void CountLosses(CompanyData data, Tally tally, Func<Expense, DateTime?> countedOn, SalesTaxPeriods.Period period, PurchaseTaxRule rule)
+    {
+        foreach (LostDamaged loss in data.LostDamaged.Where(l => l.ReversedTax is { Count: > 0 }))
+        {
+            if (data.Expenses.FirstOrDefault(e => e.Id == loss.InventoryItemId) is not { } purchase || countedOn(purchase) is not { } paid
+                || !InPeriod(paid > loss.DateDiscovered.Date ? paid : loss.DateDiscovered, period))
+            {
+                continue;
+            }
+
+            foreach (RecordedTaxPart part in loss.ReversedTax!.Where(p => rule.Claims(p.AgencyId, purchase, p.ReverseCharge)))
+            {
+                // Converted as the purchase's claim was, so the share taken back matches the share claimed.
+                tally.Add(part, purchase.Date, purchase.OriginalCurrency, purchase.IsPendingConversion,
+                    part.ReverseCharge ? UsdPerUnit(purchase) : TaxUsdPerUnit(purchase),
+                    (t, amount) => t.Reversed += TaxPartMath.Claimed(amount, part.ClaimableShare));
+            }
+        }
+    }
+
     private static bool InPeriod(DateTime date, SalesTaxPeriods.Period period) => date.Date >= period.Start && date.Date <= period.End;
 
     /// <summary>Which parts the registration files: its own agency's, or for a One Stop Shop registration those of the other member countries it isn't registered in directly.</summary>
@@ -878,5 +909,6 @@ public static class SalesTaxReturns
         public decimal Refunded { get; set; }
         public decimal ClaimedBack { get; set; }
         public decimal ReverseCharge { get; set; }
+        public decimal Reversed { get; set; }
     }
 }

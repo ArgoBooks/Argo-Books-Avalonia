@@ -36,4 +36,9 @@ public class FiledTaxPart
 
     [JsonPropertyName("reverseCharge")]
     public decimal ReverseCharge { get; set; }
+
+    /// <summary>Tax claimed back on goods later lost that the return paid back (<see cref="LossReversalRule"/>).</summary>
+    [JsonPropertyName("reversed")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal Reversed { get; set; }
 }

@@ -108,6 +108,26 @@ public class TaxAgencyRule
     [JsonPropertyName("homeCurrencyTax")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public HomeCurrencyTaxRule? HomeCurrencyTax { get; set; }
+
+    /// <summary>Set when the agency takes back the tax claimed on bought goods later lost, stolen or written off, such as India's; null when the claim is kept.</summary>
+    [JsonPropertyName("lossReversal")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LossReversalRule? LossReversal { get; set; }
+}
+
+/// <summary>When a loss of bought goods takes back the purchase tax claimed on them: from a date, for the reasons the law names.</summary>
+public class LossReversalRule
+{
+    /// <summary>The first day a loss is discovered on that the rule applies to.</summary>
+    [JsonPropertyName("from")]
+    public DateTime From { get; set; }
+
+    /// <summary>The reasons a loss is marked with that take the tax back; any other reason keeps the claim, as China keeps it for goods lost to a natural disaster.</summary>
+    [JsonPropertyName("reasons")]
+    public List<LostDamagedReason> Reasons { get; set; } = [];
+
+    /// <summary>Whether a loss for <paramref name="reason"/> discovered on <paramref name="discovered"/> takes the claim back.</summary>
+    public bool Applies(LostDamagedReason reason, DateTime discovered) => discovered.Date >= From.Date && Reasons.Contains(reason);
 }
 
 /// <summary>Which day's exchange rate converts an invoice's tax into the agency's currency.</summary>

@@ -104,6 +104,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         "Damaged in transit",
         "Defective product",
         "Lost in warehouse",
+        "Stolen",
         "Damaged during storage",
         "Expired",
         "Other"

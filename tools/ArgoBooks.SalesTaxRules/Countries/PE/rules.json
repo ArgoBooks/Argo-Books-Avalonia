@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "PE",
   "name": "Peru",
-  "revision": 2,
+  "revision": 3,
   "currency": "PEN",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -17,7 +17,8 @@
       "due": [
         { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 15 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular" ],
+      "lossReversal": { "from": "1999-01-01", "reasons": [ "Lost", "Other" ] }
     }
   ],
   "parts": [
@@ -93,6 +94,7 @@
     { "title": "Ley 31556, texto consolidado (8% IGV for MYPE restaurants and hotels from the month after publication on 12 August 2022)", "edition": "Congreso, consolidated text", "url": "https://leyes.congreso.gob.pe/Documentos/2021_2026/ADLP/Texto_Consolidado/31556-TXM.pdf", "file": "PE/ley-31556-texto-consolidado.pdf" },
     { "title": "Ley 32219, article 4 (8% to 31 December 2026, 12% in 2027)", "edition": "Promulgated 2024-12-28", "url": "https://busquedas.elperuano.pe/dispositivo/NL/2357993-3", "file": "PE/ley-32219-art-4.txt" },
     { "title": "RS 000294-2024/SUNAT (sellers abroad of digital services collect IGV under art. 49-A)", "edition": "2024-12-23", "url": "https://www.sunat.gob.pe/legislacion/superin/2024/000294-2024.pdf", "file": "PE/sunat-rs-294-2024.pdf" },
-    { "title": "SUNAT: 12. Utilizacion de servicios prestados por No Domiciliados", "edition": "from 2026-07-01", "url": "https://orientacion.sunat.gob.pe/12-utilizacion-de-servicios-prestados-por-no-domiciliados", "file": "PE/orient-igv-12-no-domiciliados.html" }
+    { "title": "SUNAT: 12. Utilizacion de servicios prestados por No Domiciliados", "edition": "from 2026-07-01", "url": "https://orientacion.sunat.gob.pe/12-utilizacion-de-servicios-prestados-por-no-domiciliados", "file": "PE/orient-igv-12-no-domiciliados.html" },
+    { "title": "TUO Ley del IGV e ISC (DS 055-99-EF), Capítulo VI art 22 (pérdida del crédito fiscal por desaparición, destrucción o pérdida de bienes)", "edition": "SUNAT text", "url": "https://www.sunat.gob.pe/legislacion/igv/ley/capitul6.pdf", "file": "PE/igv-capitul6.pdf" }
   ]
 }
