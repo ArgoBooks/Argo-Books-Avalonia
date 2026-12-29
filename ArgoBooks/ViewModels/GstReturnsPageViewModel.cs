@@ -37,7 +37,7 @@ public sealed class GstReturnRowItem
         (Note, NoteTip, NoteIsWarning) = NoteOf(entry, currency);
 
         CanSee = !entry.IsStatement && canOpen("see:" + id);
-        CanSeeChanges = entry.IsFiled && canOpen("changes:" + id);
+        CanSeeChanges = entry.IsFiled && entry.ChangeCount > 0 && canOpen("changes:" + id);
         CanMatch = entry.IsStatement && canOpen("match");
         CanFileBySms = entry.CanFileBySms;
         CanMarkFiled = entry.CanMarkFiled;
