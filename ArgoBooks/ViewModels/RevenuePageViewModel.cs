@@ -387,7 +387,7 @@ public RevenuePageViewModel()
             ActiveFilterCount = modals.ActiveFilterCount;
         }
         CurrentPage = 1;
-        FilterRevenue();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.RevenueModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -405,7 +405,7 @@ public RevenuePageViewModel()
         FilterDateTo = null;
         SearchQuery = null;
         CurrentPage = 1;
-        FilterRevenue();
+        RefreshShowingLoading();
     }
 
     #endregion

@@ -43,6 +43,7 @@
             <table:ArgoTable Grid.Row="1"
                                 Title="{loc:Loc 'Lost &amp; Damaged Inventory'}"
                                 ItemsSource="{Binding Items}"
+                                IsLoading="{Binding IsTableLoading}"
                                 SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
                                 SearchPlaceholder="{loc:Loc 'Search products...'}"
                                 ShowAddButton="False"

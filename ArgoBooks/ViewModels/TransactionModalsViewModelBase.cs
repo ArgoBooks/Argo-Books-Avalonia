@@ -1091,7 +1091,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     protected void LoadCounterpartyOptionsForFilter() =>
         OptionLoader.Fill(CounterpartyOptions, GetCounterpartyOptions(),
-            new CounterpartyOption { Name = $"All {CounterpartyName}s" });
+            new CounterpartyOption { Name = CounterpartyName == "Supplier" ? "All suppliers".Translate() : "All customers".Translate() });
 
     protected void LoadCategoryOptionsForFilter() =>
         OptionLoader.Fill(CategoryOptions,

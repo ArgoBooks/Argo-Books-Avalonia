@@ -120,7 +120,7 @@ public partial class OwnerMoneyPageViewModel : SortablePageViewModelBase
     {
         ActiveFilterCount = _modals?.ActiveFilterCount ?? 0;
         CurrentPage = 1;
-        FilterEntries();
+        RefreshShowingLoading();
     }
 
     private void OnFiltersCleared(object? sender, EventArgs e)
@@ -128,7 +128,7 @@ public partial class OwnerMoneyPageViewModel : SortablePageViewModelBase
         ActiveFilterCount = 0;
         SearchQuery = null;
         CurrentPage = 1;
-        FilterEntries();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => _modals?.ClearFiltersCommand.Execute(null);

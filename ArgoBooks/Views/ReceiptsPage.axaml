@@ -103,6 +103,7 @@
             <table:ArgoTable Grid.Row="2"
                                 Title="{loc:Loc 'Receipt Archive'}"
                                 ItemsSource="{Binding Receipts}"
+                                IsLoading="{Binding IsTableLoading}"
                                 SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
                                 SearchPlaceholder="{loc:Loc 'Search receipts...'}"
                                 FilterCommand="{Binding OpenFilterModalCommand}"

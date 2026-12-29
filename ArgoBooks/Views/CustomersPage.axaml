@@ -39,6 +39,7 @@
             <table:ArgoTable Grid.Row="1"
                                 Title="{loc:Loc Customers}"
                                 ItemsSource="{Binding Customers}"
+                                IsLoading="{Binding IsTableLoading}"
                                 SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
                                 SearchPlaceholder="{loc:Loc 'Search customers...'}"
                                 FilterCommand="{Binding OpenFilterModalCommand}"

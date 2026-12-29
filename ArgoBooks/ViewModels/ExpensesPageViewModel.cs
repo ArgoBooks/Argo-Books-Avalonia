@@ -371,7 +371,7 @@ public ExpensesPageViewModel()
             ActiveFilterCount = modals.ActiveFilterCount;
         }
         CurrentPage = 1;
-        FilterExpenses();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.ExpenseModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -390,7 +390,7 @@ public ExpensesPageViewModel()
         FilterReceiptStatus = "All";
         SearchQuery = null;
         CurrentPage = 1;
-        FilterExpenses();
+        RefreshShowingLoading();
     }
 
     #endregion
