@@ -133,6 +133,11 @@ internal sealed class SetupGroup : IScreenGroup
             OpenDocumentNumbers(context).Rows[0].Pattern = "INVOICE/{FY}/{0000}";
         });
 
+        screens.Add("S6-document-numbers-used", "Document numbers, a next number already used this year", context =>
+        {
+            OpenDocumentNumbers(context).Rows[0].NextText = "INV/26-27/0461";
+        });
+
         screens.Add("S13-record-payment-upi", "Record Payment, paid by UPI with its reference", async context =>
         {
             var vm = context.Shell.PaymentModalsViewModel;

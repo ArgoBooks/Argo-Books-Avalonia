@@ -69,7 +69,7 @@
                                                 <table:ArgoTableCell ColumnWidth="158" ShowSeparator="False">
                                                     <table:ArgoTableCell.CellContent>
                                                         <TextBox Classes="form-input next-number" Text="{Binding NextText, Mode=TwoWay}"
-                                                                 Padding="4,10" Margin="-5,8,0,8" MaxLength="30"
+                                                                 Padding="4,10" Margin="-5,8,-6,8" MaxLength="30"
                                                                  ToolTip.Tip="{loc:Loc 'Type the number the next one should have, or only its running number.'}"
                                                                  Classes.error="{Binding NextHasError}"
                                                                  LostFocus="OnNextNumberLostFocus" />
