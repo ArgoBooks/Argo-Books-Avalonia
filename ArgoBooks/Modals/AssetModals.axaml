@@ -65,6 +65,11 @@
                                              Classes="form-input"
                                              PlaceholderText="{loc:Loc 'Enter asset name'}"
                                              MaxLength="100" />
+                                    <TextBlock Text="{Binding ModalNameError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding ModalNameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Spacing="6">
                                     <TextBlock Classes="field-label" Text="{loc:Loc Type}" />
@@ -90,6 +95,11 @@
                                     <DatePicker SelectedDate="{Binding ModalPurchaseDate}"
                                                 Classes="form-datepicker"
                                                 HorizontalAlignment="Stretch" />
+                                    <TextBlock Text="{Binding ModalPurchaseDateError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding ModalPurchaseDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Spacing="6">
                                     <TextBlock Classes="field-label">
@@ -100,6 +110,11 @@
                                              PlaceholderText="0.00"
                                              behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                              MaxLength="13" />
+                                    <TextBlock Text="{Binding ModalCostError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding ModalCostError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                             </Grid>
 
@@ -158,6 +173,11 @@
                                                      PlaceholderText="{loc:Loc 'e.g. 5'}"
                                                      behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                                      MaxLength="5" />
+                                            <TextBlock Text="{Binding ModalUsefulLifeError}"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource ErrorBrush}"
+                                                       IsVisible="{Binding ModalUsefulLifeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding !IsStraightLine}">
@@ -167,6 +187,11 @@
                                                      PlaceholderText="{loc:Loc 'e.g. 30'}"
                                                      behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                                      MaxLength="6" />
+                                            <TextBlock Text="{Binding ModalRateError}"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource ErrorBrush}"
+                                                       IsVisible="{Binding ModalRateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         </StackPanel>
                                     </Grid>
 
@@ -178,6 +203,11 @@
                                                      PlaceholderText="0.00"
                                                      behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                                      MaxLength="13" />
+                                            <TextBlock Text="{Binding ModalEndValueError}"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource ErrorBrush}"
+                                                       IsVisible="{Binding ModalEndValueError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                             <TextBlock Classes="hint" Text="{loc:Loc 'What you expect to sell it for when you are done with it.'}" />
                                         </StackPanel>
 
@@ -188,6 +218,11 @@
                                                      PlaceholderText="0.00"
                                                      behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                                      MaxLength="13" />
+                                            <TextBlock Text="{Binding ModalPriorDepreciationError}"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource ErrorBrush}"
+                                                       IsVisible="{Binding ModalPriorDepreciationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                             <TextBlock Classes="hint" Text="{loc:Loc 'The total from your earlier books or tax returns.'}" />
                                         </StackPanel>
                                     </Grid>
@@ -253,12 +288,6 @@
                                          PlaceholderText="{loc:Loc 'Enter notes'}"
                                          MaxLength="500" />
                             </StackPanel>
-
-                            <TextBlock Text="{Binding ModalError}"
-                                       FontSize="12"
-                                       TextWrapping="Wrap"
-                                       Foreground="{DynamicResource ErrorBrush}"
-                                       IsVisible="{Binding ModalError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -313,6 +342,11 @@
                             <DatePicker SelectedDate="{Binding DisposeDate}"
                                         Classes="form-datepicker"
                                         HorizontalAlignment="Stretch" />
+                            <TextBlock Text="{Binding DisposeDateError}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       IsVisible="{Binding DisposeDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
 
                         <StackPanel Spacing="6" IsVisible="{Binding IsSale}">
@@ -322,6 +356,11 @@
                                      PlaceholderText="0.00"
                                      behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                      MaxLength="13" />
+                            <TextBlock Text="{Binding DisposeSalePriceError}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       IsVisible="{Binding DisposeSalePriceError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
 
                         <Border Background="{DynamicResource SurfaceAltBrush}"
@@ -340,12 +379,6 @@
                         <TextBlock Classes="hint"
                                    IsVisible="{Binding IsSale}"
                                    Text="{loc:Loc 'The sale price counts as money coming in, so there is no need to also record this sale as revenue.'}" />
-
-                        <TextBlock Text="{Binding DisposeError}"
-                                   FontSize="12"
-                                   TextWrapping="Wrap"
-                                   Foreground="{DynamicResource ErrorBrush}"
-                                   IsVisible="{Binding DisposeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
 
                     <Border Classes="modal-footer" Grid.Row="2">

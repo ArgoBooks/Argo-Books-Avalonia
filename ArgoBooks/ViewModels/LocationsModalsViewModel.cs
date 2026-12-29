@@ -130,7 +130,7 @@ public partial class LocationsModalsViewModel : ViewModelBase
     private string? _modalNameError;
 
     [ObservableProperty]
-    private string? _modalError;
+    private string? _modalCodeError;
 
     /// <summary>
     /// The location being edited (null for add).
@@ -268,7 +268,7 @@ public partial class LocationsModalsViewModel : ViewModelBase
         // Check for duplicate ID
         if (companyData.Locations.Any(l => l.Id == newId))
         {
-            ModalError = "A location with this code already exists.".Translate();
+            ModalCodeError = "A location with this code already exists.".Translate();
             return;
         }
 
@@ -344,7 +344,7 @@ public partial class LocationsModalsViewModel : ViewModelBase
         ModalCountry = location.Address.Country;
         ModalNotes = string.Empty;
         ModalNameError = null;
-        ModalError = null;
+        ModalCodeError = null;
 
         _original = Capture();
 
@@ -571,13 +571,13 @@ public partial class LocationsModalsViewModel : ViewModelBase
         ModalCountry = string.Empty;
         ModalNotes = string.Empty;
         ModalNameError = null;
-        ModalError = null;
+        ModalCodeError = null;
     }
 
     private bool ValidateModal()
     {
         ModalNameError = null;
-        ModalError = null;
+        ModalCodeError = null;
         var isValid = true;
 
         // Validate name (required)

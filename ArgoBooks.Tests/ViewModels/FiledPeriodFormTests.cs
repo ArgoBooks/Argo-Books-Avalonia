@@ -256,13 +256,13 @@ public class FiledPeriodFormTests : ModalViewModelTestBase
         Company.Suppliers.Add(new Supplier { Id = "SUP-001", Name = "Landlord" });
         var vm = new RecurringScheduleEditorViewModel();
         vm.ShowNew(CategoryType.Expense);
-        Assert.Equal(string.Empty, vm.ErrorMessage);
+        Assert.Null(vm.StartDateError);
 
         vm.StartDate = At(3, 15);
-        Assert.Contains("Q1 2026 is filed", vm.ErrorMessage);
+        Assert.Contains("Q1 2026 is filed", vm.StartDateError);
 
         vm.StartDate = At(5, 15);
-        Assert.Equal(string.Empty, vm.ErrorMessage);
+        Assert.Null(vm.StartDateError);
     }
 
     [Fact]
@@ -279,7 +279,7 @@ public class FiledPeriodFormTests : ModalViewModelTestBase
 
         await vm.SaveCommand.ExecuteAsync(null);
 
-        Assert.Contains("Q1 2026 is filed", vm.ErrorMessage);
+        Assert.Contains("Q1 2026 is filed", vm.StartDateError);
         Assert.Empty(Company.RecurringTransactions);
         Assert.Empty(Company.Expenses);
     }
@@ -336,7 +336,7 @@ public class FiledPeriodFormTests : ModalViewModelTestBase
 
         await vm.SaveCommand.ExecuteAsync(null);
 
-        Assert.DoesNotContain("is filed", vm.ErrorMessage);
+        Assert.Null(vm.StartDateError);
         Assert.False(vm.IsOpen);
     }
 }

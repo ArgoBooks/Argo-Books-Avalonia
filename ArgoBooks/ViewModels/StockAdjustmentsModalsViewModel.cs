@@ -57,13 +57,10 @@ public partial class StockAdjustmentsModalsViewModel : ViewModelBase
     private string _referenceNumber = string.Empty;
 
     [ObservableProperty]
-    private string? _addModalError;
-
-    [ObservableProperty]
     private bool _hasInventoryError;
 
     [ObservableProperty]
-    private bool _hasQuantityError;
+    private string? _quantityError;
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -117,7 +114,7 @@ public partial class StockAdjustmentsModalsViewModel : ViewModelBase
         // Clear error when user starts typing
         if (!string.IsNullOrEmpty(value))
         {
-            HasQuantityError = false;
+            QuantityError = null;
         }
     }
     partial void OnAdjustmentTypeChanged(string value) => OnPropertyChanged(nameof(CalculatedNewStock));
@@ -223,9 +220,8 @@ public partial class StockAdjustmentsModalsViewModel : ViewModelBase
     [RelayCommand]
     private void SaveAdjustment()
     {
-        AddModalError = null;
         HasInventoryError = false;
-        HasQuantityError = false;
+        QuantityError = null;
 
         // Validate all fields before returning
         var hasErrors = false;
@@ -238,7 +234,7 @@ public partial class StockAdjustmentsModalsViewModel : ViewModelBase
 
         if (!decimal.TryParse(AdjustmentQuantity, out var quantity) || quantity < 0)
         {
-            HasQuantityError = true;
+            QuantityError = "Please enter a valid quantity.".Translate();
             hasErrors = true;
         }
 
@@ -272,8 +268,7 @@ public partial class StockAdjustmentsModalsViewModel : ViewModelBase
 
         if (newStock < 0)
         {
-            AddModalError = "Cannot remove {0} items. Only {1} in stock.".TranslateFormat(quantity, inventoryItem.InStock);
-            HasQuantityError = true;
+            QuantityError = "Cannot remove {0} items. Only {1} in stock.".TranslateFormat(quantity, inventoryItem.InStock);
             return;
         }
 
@@ -375,9 +370,8 @@ public partial class StockAdjustmentsModalsViewModel : ViewModelBase
         AdjustmentQuantity = string.Empty;
         AdjustmentReason = string.Empty;
         ReferenceNumber = string.Empty;
-        AddModalError = null;
         HasInventoryError = false;
-        HasQuantityError = false;
+        QuantityError = null;
     }
 
     #endregion

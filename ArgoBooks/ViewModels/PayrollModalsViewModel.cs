@@ -231,6 +231,9 @@ public partial class PayrollModalsViewModel : ViewModelBase
     [ObservableProperty]
     private string _earlierError = string.Empty;
 
+    [ObservableProperty]
+    private string _earlierPaidUpToError = string.Empty;
+
     private string[] EarlierBoxes() =>
     [
         EarlierGrossPay, EarlierPensionable, EarlierInsurable, EarlierCpp, EarlierCpp2, EarlierEi,
@@ -247,6 +250,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
     private void ValidateEarlier()
     {
         EarlierError = string.Empty;
+        EarlierPaidUpToError = string.Empty;
         if (EarlierIsEmpty())
         {
             return;
@@ -258,7 +262,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
         }
         else if (EarlierPaidUpTo == null)
         {
-            EarlierError = "Enter the date they were paid up to.".Translate();
+            EarlierPaidUpToError = "Enter the date they were paid up to.".Translate();
         }
     }
 
@@ -298,6 +302,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
         EarlierFederalTax = Money(e?.FederalTax ?? 0m);
         EarlierProvincialTax = Money(e?.ProvincialTax ?? 0m);
         EarlierError = string.Empty;
+        EarlierPaidUpToError = string.Empty;
     }
 
     #endregion
@@ -471,7 +476,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
 
         if (NameError.Length > 0 || PayRateError.Length > 0 || EndDateError.Length > 0
             || SinError.Length > 0 || AddressError.Length > 0 || AddressProvinceError.Length > 0
-            || AddressPostalCodeError.Length > 0 || EarlierError.Length > 0)
+            || AddressPostalCodeError.Length > 0 || EarlierError.Length > 0 || EarlierPaidUpToError.Length > 0)
         {
             return;
         }

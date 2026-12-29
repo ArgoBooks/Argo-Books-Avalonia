@@ -50,6 +50,7 @@
                                                                  SearchMemberPath="Id"
                                                                  Placeholder="{Binding CounterpartyPlaceholder}"
                                                                  HasError="{Binding HasCounterpartyError}"
+                                                                 ErrorMessage="{Binding CounterpartyError}"
                                                                  ShowAddNew="True"
                                                                  AddNewText="{Binding CounterpartyAddNewText}"
                                                                  AddNewCommand="{Binding CreateCounterpartyCommand}"
@@ -67,6 +68,11 @@
                                              PlaceholderText="0.00"
                                              behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                              MaxLength="13" />
+                                    <TextBlock Text="{Binding AmountError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding AmountError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
 
                                 <!-- Each occurrence works its tax out with this code on its own date. -->
@@ -98,6 +104,11 @@
                                                 Classes="form-datepicker"
                                                 MinWidth="0"
                                                 HorizontalAlignment="Stretch" />
+                                    <TextBlock Text="{Binding StartDateError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding StartDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
 
                                 <StackPanel Spacing="6">
@@ -107,13 +118,12 @@
                                                 Classes="form-datepicker"
                                                 MinWidth="0"
                                                 HorizontalAlignment="Stretch" />
+                                    <TextBlock Text="{Binding EndDateError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding EndDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
-
-                                <TextBlock Text="{Binding ErrorMessage}"
-                                           IsVisible="{Binding HasError}"
-                                           Foreground="{DynamicResource ErrorBrush}"
-                                           TextWrapping="Wrap"
-                                           FontSize="13" />
                             </StackPanel>
                         </ScrollViewer>
 

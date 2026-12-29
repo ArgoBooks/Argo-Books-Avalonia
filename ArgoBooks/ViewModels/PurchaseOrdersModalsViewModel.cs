@@ -87,6 +87,9 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
     private string? _addModalError;
 
     [ObservableProperty]
+    private string? _shippingCostError;
+
+    [ObservableProperty]
     private bool _hasSupplierError;
 
     private sealed record LineState(string ProductId, string Quantity, string UnitCost);
@@ -459,6 +462,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
     private async Task<string?> TrySaveOrder()
     {
         AddModalError = null;
+        ShippingCostError = null;
         HasSupplierError = false;
 
         foreach (var li in LineItems)
@@ -503,7 +507,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
 
         if (!decimal.TryParse(ShippingCost, out var shipping) || shipping < 0)
         {
-            AddModalError = "Please enter a valid shipping cost.".Translate();
+            ShippingCostError = "Please enter a valid shipping cost.".Translate();
             hasErrors = true;
         }
 
@@ -728,6 +732,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         ShippingCost = "0";
         Notes = string.Empty;
         AddModalError = null;
+        ShippingCostError = null;
         HasSupplierError = false;
         _orderCurrency = null;
         foreach (var li in LineItems)

@@ -88,10 +88,11 @@
                                              PlaceholderText="{loc:Loc 'Enter quantity'}"
                                              behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                              MaxLength="7" />
-                                    <TextBlock Text="{loc:Loc 'Please enter a valid quantity.'}"
+                                    <TextBlock Text="{Binding QuantityError}"
                                                FontSize="12"
+                                               TextWrapping="Wrap"
                                                Foreground="{DynamicResource ErrorBrush}"
-                                               IsVisible="{Binding HasQuantityError}" />
+                                               IsVisible="{Binding QuantityError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
 
                                 <!-- New Stock Level -->
@@ -129,12 +130,6 @@
                                          PlaceholderText="{loc:Loc 'Enter reason for adjustment...'}"
                                          MaxLength="500" />
                             </StackPanel>
-
-                            <!-- Error Message -->
-                            <TextBlock TextWrapping="Wrap" Text="{Binding AddModalError}"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource ErrorBrush}"
-                                       IsVisible="{Binding AddModalError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
                     </ScrollViewer>
 

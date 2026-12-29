@@ -83,6 +83,7 @@ public interface ITransactionModalsViewModel
     bool IsBillOverdue { get; }
     Services.AssetTypeOption? ModalAssetType { get; set; }
     decimal? ModalAssetUsefulLife { get; set; }
+    string? ModalAssetUsefulLifeError { get; }
     bool ModalAssetIsLand { get; }
     bool ShowAssetUsefulLife { get; }
     bool ShowAssetUsesRateHint { get; }

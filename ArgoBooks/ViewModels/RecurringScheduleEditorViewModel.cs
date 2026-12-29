@@ -173,14 +173,21 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
     private string _productAddNewText = string.Empty;
 
     [ObservableProperty]
-    private string _errorMessage = string.Empty;
+    private string? _amountError;
 
-    public bool HasError => ErrorMessage.Length > 0;
+    [ObservableProperty]
+    private string? _counterpartyError;
 
-    partial void OnErrorMessageChanged(string value) => OnPropertyChanged(nameof(HasError));
+    [ObservableProperty]
+    private string? _startDateError;
+
+    [ObservableProperty]
+    private string? _endDateError;
 
     partial void OnStartDateChanged(DateTimeOffset? value)
     {
+        if (value != null)
+            StartDateError = null;
         RefreshFiledLabel();
         if (IsOpen) TaxPicker.Refresh();
     }
@@ -205,9 +212,9 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
         }
 
         if (label != null)
-            ErrorMessage = label;
-        else if (_filedLabel != null && ErrorMessage == _filedLabel)
-            ErrorMessage = string.Empty;
+            StartDateError = label;
+        else if (_filedLabel != null && StartDateError == _filedLabel)
+            StartDateError = null;
         _filedLabel = label;
     }
 
@@ -227,7 +234,10 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
         FrequencyIndex = (int)Frequency.Monthly;
         StartDate = DateTimeOffset.Now;
         EndDate = null;
-        ErrorMessage = string.Empty;
+        AmountError = null;
+        CounterpartyError = null;
+        StartDateError = null;
+        EndDateError = null;
         LoadCounterparties(side);
         LoadProducts(side);
         SelectedCounterparty = null;
@@ -253,7 +263,10 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
         FrequencyIndex = (int)schedule.Frequency;
         StartDate = new DateTimeOffset(schedule.StartDate);
         EndDate = schedule.EndDate == null ? null : new DateTimeOffset(schedule.EndDate.Value);
-        ErrorMessage = string.Empty;
+        AmountError = null;
+        CounterpartyError = null;
+        StartDateError = null;
+        EndDateError = null;
         LoadCounterparties(schedule.Type);
         var currentId = schedule.Type == CategoryType.Revenue
             ? (schedule.RevenueTemplate?.CustomerId)
@@ -404,22 +417,27 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
         var data = App.CompanyManager?.CompanyData;
         if (data == null) return;
 
+        AmountError = null;
+        CounterpartyError = null;
+        StartDateError = _filedLabel;
+        EndDateError = null;
+
         if (!decimal.TryParse(Amount, out var amount) || amount <= 0)
         {
-            ErrorMessage = "Enter an amount greater than zero.".Translate();
+            AmountError = "Enter an amount greater than zero.".Translate();
             return;
         }
 
         if (StartDate == null)
         {
-            ErrorMessage = "Choose a start date.".Translate();
+            StartDateError = "Choose a start date.".Translate();
             return;
         }
 
         if (SelectedCounterparty?.Id == null)
         {
             HasCounterpartyError = true;
-            ErrorMessage = "Choose a {0}.".TranslateFormat(CounterpartyLabel.ToLowerInvariant());
+            CounterpartyError = "Choose a {0}.".TranslateFormat(CounterpartyLabel.ToLowerInvariant());
             return;
         }
 
@@ -430,7 +448,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
 
         if (end != null && end < start)
         {
-            ErrorMessage = "The end date is before the start date.".Translate();
+            EndDateError = "The end date is before the start date.".Translate();
             return;
         }
 
@@ -440,7 +458,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
 
         if (FirstLockedCatchUp(data, existing, start, end) is { } lockedDate)
         {
-            ErrorMessage = FiledPeriodText.FormError(data, new DateTimeOffset(lockedDate)) ?? string.Empty;
+            StartDateError = FiledPeriodText.FormError(data, new DateTimeOffset(lockedDate));
             return;
         }
 

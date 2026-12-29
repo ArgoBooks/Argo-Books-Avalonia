@@ -293,6 +293,11 @@
                                                 <TextBlock Text="{loc:Loc 'Paid up to'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
                                                 <DatePicker SelectedDate="{Binding EarlierPaidUpTo, Mode=TwoWay}"
                                                             Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                                <TextBlock Text="{Binding EarlierPaidUpToError}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource ErrorBrush}"
+                                                           IsVisible="{Binding EarlierPaidUpToError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" Spacing="4">
                                                 <TextBlock Text="{loc:Loc 'Gross pay'}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />

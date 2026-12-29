@@ -99,6 +99,15 @@ public partial class UsProgramSetupRow : ObservableObject
     [ObservableProperty]
     private string _share;
 
+    [ObservableProperty]
+    private string? _amountError;
+
+    [ObservableProperty]
+    private string? _rateError;
+
+    [ObservableProperty]
+    private string? _shareError;
+
     partial void OnRateChanged(string value) => _changed?.Invoke();
 
     /// <summary>The amount, or null when empty; false when the text is not an amount of 0 or more.</summary>
@@ -229,6 +238,9 @@ public partial class UsStateAccountRow : ObservableObject
     private string _unemploymentRate;
 
     [ObservableProperty]
+    private string? _unemploymentRateError;
+
+    [ObservableProperty]
     private int _frequencyIndex;
 
     partial void OnUnemploymentRateChanged(string value) => _changed();
@@ -322,7 +334,7 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
     private int _kindOfEmployerIndex;
 
     [ObservableProperty]
-    private string _error = string.Empty;
+    private string? _einError;
 
     /// <summary>What still has to be filled in before the first pay run.</summary>
     public IReadOnlyList<string> MissingForPayRun => UsPayrollSetupCheck.Missing(Ein, StateRows);
@@ -376,7 +388,7 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
         IrsScheduleIndex = setup?.IrsDepositSchedule == UsIrsDepositSchedule.Semiweekly ? 1 : 0;
         FilesForm944 = setup?.FilesForm944 ?? false;
         KindOfEmployerIndex = Math.Max(0, KindsOfEmployer.ToList().FindIndex(k => k.Kind == (setup?.KindOfEmployer ?? UsKindOfEmployer.None)));
-        Error = string.Empty;
+        EinError = null;
 
         var active = data.Employees.Where(e => !e.IsArchived).ToList();
 
@@ -422,6 +434,21 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
     [RelayCommand]
     private void Close() => IsOpen = false;
 
+    private void ClearErrors()
+    {
+        EinError = null;
+        foreach (UsStateAccountRow row in StateRows)
+        {
+            row.UnemploymentRateError = null;
+            foreach (UsProgramSetupRow program in row.Programs)
+            {
+                program.AmountError = null;
+                program.RateError = null;
+                program.ShareError = null;
+            }
+        }
+    }
+
     [RelayCommand]
     private void Save()
     {
@@ -431,16 +458,18 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
             return;
         }
 
+        ClearErrors();
+
         string ein = Digits(Ein);
         if (ein.Length != 0 && ein.Length != 9)
         {
-            Error = "Enter the EIN as 9 digits, such as 12-3456789.".Translate();
+            EinError = "Enter the EIN as 9 digits, such as 12-3456789.".Translate();
             return;
         }
 
         if (ein.Length != 0 && !Efw2Input.IsValidEin(ein))
         {
-            Error = "An EIN never starts with {0}. Check it against the IRS letter that gave you the number.".TranslateFormat(ein[..2]);
+            EinError = "An EIN never starts with {0}. Check it against the IRS letter that gave you the number.".TranslateFormat(ein[..2]);
             return;
         }
 
@@ -448,7 +477,7 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
         {
             if (row.ShowUnemployment && !row.TryGetRate(out _))
             {
-                Error = $"{row.StateName}: {"enter an unemployment rate from 0 to 100.".Translate()}";
+                row.UnemploymentRateError = $"{row.StateName}: {"enter an unemployment rate from 0 to 100.".Translate()}";
                 return;
             }
 
@@ -456,26 +485,24 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
             {
                 if (!program.TryGetAmount(out _))
                 {
-                    Error = $"{row.StateName}, {program.Name}: {"enter an amount of 0 or more.".Translate()}";
+                    program.AmountError = $"{row.StateName}, {program.Name}: {"enter an amount of 0 or more.".Translate()}";
                     return;
                 }
 
                 if (!program.TryGetRate(out _))
                 {
-                    Error = $"{row.StateName}, {program.Name}: {"enter a rate from 0 to 100.".Translate()}";
+                    program.RateError = $"{row.StateName}, {program.Name}: {"enter a rate from 0 to 100.".Translate()}";
                     return;
                 }
 
                 if (!program.TryGetShare(out _))
                 {
-                    Error = "{0}, {1}: enter the part employees pay as a percent from 0 to {2}.".TranslateFormat(
+                    program.ShareError = "{0}, {1}: enter the part employees pay as a percent from 0 to {2}.".TranslateFormat(
                         row.StateName, program.Name, (program.MaxShare * 100m).ToString("0.##", CultureInfo.CurrentCulture));
                     return;
                 }
             }
         }
-
-        Error = string.Empty;
 
         CompanyInfo company = data.Settings.Company;
         string? oldEin = company.Ein;

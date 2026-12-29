@@ -152,7 +152,7 @@ public class UsPayrollSetupModalViewModelTests : ModalViewModelTestBase
         vm.SaveCommand.Execute(null);
 
         Assert.True(vm.IsOpen);
-        Assert.StartsWith("New Jersey, Family leave insurance:", vm.Error);
+        Assert.StartsWith("New Jersey, Family leave insurance:", Row(vm, "NJ").Programs.Single(p => p.Code == "FLI").AmountError);
         Assert.Null(Company.Settings.Company.UsPayroll);
     }
 
@@ -253,7 +253,7 @@ public class UsPayrollSetupModalViewModelTests : ModalViewModelTestBase
         vm.SaveCommand.Execute(null);
 
         Assert.True(vm.IsOpen);
-        Assert.Equal("Vermont, Child care contribution: enter the part employees pay as a percent from 0 to 25.", vm.Error);
+        Assert.Equal("Vermont, Child care contribution: enter the part employees pay as a percent from 0 to 25.", Row(vm, "VT").Programs.Single().ShareError);
         Assert.Null(Company.Settings.Company.UsPayroll);
     }
 
@@ -383,7 +383,7 @@ public class UsPayrollSetupModalViewModelTests : ModalViewModelTestBase
         vm.SaveCommand.Execute(null);
 
         Assert.True(vm.IsOpen);
-        Assert.Contains("07", vm.Error);
+        Assert.Contains("07", vm.EinError);
         Assert.Null(Company.Settings.Company.Ein);
     }
 }

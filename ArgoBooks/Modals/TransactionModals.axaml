@@ -553,6 +553,11 @@
                                                          PlaceholderText="{loc:Loc 'e.g. 5'}"
                                                          behaviors:NumericInputBehavior.IsDecimalOnly="True"
                                                          MaxLength="5" />
+                                                <TextBlock Text="{Binding ModalAssetUsefulLifeError}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource ErrorBrush}"
+                                                           IsVisible="{Binding ModalAssetUsefulLifeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                             </StackPanel>
                                         </Grid>
                                         <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
