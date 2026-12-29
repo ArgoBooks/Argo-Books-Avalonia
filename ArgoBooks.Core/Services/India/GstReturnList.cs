@@ -117,7 +117,7 @@ public static class GstReturnList
         today = today.Date;
         DateTime yearEnd = yearStart.AddYears(1).AddDays(-1);
         DateTime from = FirstRecord(data) ?? today;
-        var turnover = new TurnoverMemo(data, reg, rules, today);
+        var turnover = new GstTurnovers(data, reg, rules, today);
 
         var listed = SalesTaxReturnSchedule.EndingBetween(data, reg, yearStart.AddYears(-1), yearEnd, rules, turnover.ForFloor)
             .Where(r => r.Rule.Due.Frequency == SalesTaxFrequency.Yearly
@@ -171,7 +171,7 @@ public static class GstReturnList
             .ToList();
 
         // The running period's returns come next once everything before it is filed.
-        var turnover = new TurnoverMemo(data, reg, rules, today);
+        var turnover = new GstTurnovers(data, reg, rules, today);
         var running = SalesTaxReturnSchedule.EndingBetween(data, reg, today, today.AddYears(1), rules, turnover.ForFloor)
             .Where(r => r.Rule.Kind != ReturnRule.KindStatement && !r.Rule.Optional && r.PeriodStart <= today)
             .Select(r => Entry(data, reg, r, today, rules, books, turnover))
@@ -180,7 +180,7 @@ public static class GstReturnList
     }
 
     private static GstReturnEntry Entry(CompanyData data, TaxRegistration reg, ScheduledReturn ret, DateTime today, SalesTaxRulesService rules,
-        GstReturnBooks books, TurnoverMemo turnover)
+        GstReturnBooks books, GstTurnovers turnover)
     {
         var figures = books.For(new GstReturnQuery(data, reg, ret, rules));
         GstFiledReturn? filed = GstFilings.Find(data, reg, ret);
@@ -188,7 +188,9 @@ public static class GstReturnList
         bool isFiled = filed != null || payment != null;
         bool ended = ret.PeriodEnd < today;
         bool statement = ret.Rule.Kind == ReturnRule.KindStatement;
-        int daysLate = !isFiled && !statement && !ret.Rule.Optional && today > ret.Due ? (today - ret.Due).Days : 0;
+        // A payment with nothing to pay, such as a PMT-06 month that credit covers, is never late.
+        bool nothingToPay = ret.Rule.Kind == ReturnRule.KindPayment && figures.IsNil;
+        int daysLate = !isFiled && !statement && !ret.Rule.Optional && !nothingToPay && today > ret.Due ? (today - ret.Due).Days : 0;
 
         GstReturnStatus status;
         if (isFiled)
@@ -256,36 +258,36 @@ public static class GstReturnList
     private static SalesTaxFrequency Wider(SalesTaxFrequency a, SalesTaxFrequency b) =>
         a == SalesTaxFrequency.Quarterly || b == SalesTaxFrequency.Quarterly ? SalesTaxFrequency.Quarterly : SalesTaxFrequency.Monthly;
 
-    private static DateTime? FirstRecord(CompanyData data)
+    internal static DateTime? FirstRecord(CompanyData data)
     {
         var dates = data.Revenues.Select(r => r.Date).Concat(data.Expenses.Select(e => e.Date)).ToList();
         return dates.Count > 0 ? dates.Min().Date : null;
     }
+}
 
-    /// <summary>Turnovers worked out once per list, as each one reads every sale.</summary>
-    private sealed class TurnoverMemo(CompanyData data, TaxRegistration reg, SalesTaxRulesService rules, DateTime today)
+/// <summary>A registration's turnovers, each worked out once, as each one reads every sale.</summary>
+internal sealed class GstTurnovers(CompanyData data, TaxRegistration reg, SalesTaxRulesService rules, DateTime today)
+{
+    private readonly Dictionary<(DateTime, DateTime), decimal> _known = [];
+
+    public decimal Between(DateTime from, DateTime to)
     {
-        private readonly Dictionary<(DateTime, DateTime), decimal> _known = [];
-
-        public decimal Between(DateTime from, DateTime to)
+        if (!_known.TryGetValue((from, to), out decimal amount))
         {
-            if (!_known.TryGetValue((from, to), out decimal amount))
-            {
-                amount = GstReturnBooks.Turnover(data, reg, from, to, rules);
-                _known[(from, to)] = amount;
-            }
-
-            return amount;
+            amount = GstReturnBooks.Turnover(data, reg, from, to, rules);
+            _known[(from, to)] = amount;
         }
 
-        public decimal YearBefore(DateTime date)
-        {
-            DateTime start = IndiaFinancialYear.StartOf(date).AddYears(-1);
-            return Between(start, start.AddYears(1).AddDays(-1));
-        }
-
-        /// <summary>A year's turnover for a return due only above a floor; a year still running counts at least the year before's, as it is likely to reach it.</summary>
-        public decimal? ForFloor(DateTime from, DateTime to) =>
-            to < today ? Between(from, to) : Math.Max(Between(from, today), YearBefore(from));
+        return amount;
     }
+
+    public decimal YearBefore(DateTime date)
+    {
+        DateTime start = IndiaFinancialYear.StartOf(date).AddYears(-1);
+        return Between(start, start.AddYears(1).AddDays(-1));
+    }
+
+    /// <summary>A year's turnover for a return due only above a floor; a year still running counts at least the year before's, as it is likely to reach it.</summary>
+    public decimal? ForFloor(DateTime from, DateTime to) =>
+        to < today ? Between(from, to) : Math.Max(Between(from, today), YearBefore(from));
 }

@@ -288,7 +288,7 @@ public class GstReturnListTests
         Assert.Equal((1_44_000m, 1_42_200m), (changes[0].Filed!.Value, changes[0].Now!.Value));
     }
 
-    [Fact(DisplayName = "S14: a quarterly filer's quarter has optional IFF rows and PMT-06 payments for its first two months")]
+    [Fact(DisplayName = "S14: a quarterly filer's quarter has optional IFF rows and PMT-06 payments for its first two months, nil when nothing is owed")]
     public void QuarterlyFiler_QuarterGroup()
     {
         var data = Shop(SalesTaxFrequency.Quarterly);
@@ -301,7 +301,7 @@ public class GstReturnListTests
         Assert.Equal(
         [
             ("iff", 10, GstReturnStatus.NotFiled), ("pmt-06", 10, GstReturnStatus.Overdue), ("iff", 11, GstReturnStatus.NotFiled),
-            ("pmt-06", 11, GstReturnStatus.Overdue), ("gstr-1", 10, GstReturnStatus.Overdue), ("gstr-3b", 10, GstReturnStatus.Due),
+            ("pmt-06", 11, GstReturnStatus.Nil), ("gstr-1", 10, GstReturnStatus.Overdue), ("gstr-3b", 10, GstReturnStatus.Due),
         ], quarter.Entries.Where(e => !e.IsStatement).Select(e => (e.Return.Rule.Id, e.Return.PeriodStart.Month, e.Status)));
         Assert.Null(Entry(list, "pmt-06", 10).LateFee);
         Assert.Equal(18_000m, Entry(list, "pmt-06", 10).Figures.Amount);

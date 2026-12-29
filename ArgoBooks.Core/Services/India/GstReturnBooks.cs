@@ -313,6 +313,7 @@ public sealed class GstReturnBooks
             Lines = [new GstReturnLine("paid.credit", "Paid with credit", settled.CreditUsed.Total), new GstReturnLine("paid.cash", "Paid in cash", cash)],
             Amount = Round(cash),
             AmountKind = GstAmountKind.ToPay,
+            IsNil = Round(cash) == 0,
             Problems = ProblemsOf(form.Pending)
         };
     }

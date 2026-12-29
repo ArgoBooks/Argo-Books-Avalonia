@@ -54,14 +54,26 @@ public class GstDueDatesTests
     private static IReadOnlyList<DueDateRow> Next60Days(CompanyData data, DateTime? today = null) =>
         new DueDatesService(new GstDueDates(Rules)).Between(data, today ?? Today, (today ?? Today).AddDays(60));
 
+    private static bool Is3b(DueDateRow row) => row.What.English == "GSTR-3B and GST payment";
+
+    private static void GstFiled(CompanyData data, string returnId, DateTime start, DateTime end, DateTime filedOn) =>
+        (data.GstFiledReturns ??= []).Add(new GstFiledReturn
+        {
+            Id = "GST-" + (data.GstFiledReturns.Count + 1), ReturnId = returnId, Name = returnId.ToUpperInvariant(), RegistrationId = "in",
+            PeriodStart = start, PeriodEnd = end, FiledOn = filedOn
+        });
+
+    // GSTN: GSTR-1 is due on the 11th and GSTR-3B on the 20th of the next month; December's GSTR-1, still to file on 15 January, is overdue.
     [Fact]
-    public void MonthlyFiler_HasDecembersGstr3bOn20January_AndJanuarysOn20February()
+    public void MonthlyFiler_HasGstr1On11th_AndGstr3bOn20th()
     {
         var rows = Next60Days(Shop());
 
         Assert.Equal(
         [
+            (new DateTime(2027, 1, 11), "GSTR-1", "December", DueDateStatus.Overdue, DueDateTask.File),
             (new DateTime(2027, 1, 20), "GSTR-3B and GST payment", "December", DueDateStatus.Due, DueDateTask.File),
+            (new DateTime(2027, 2, 11), "GSTR-1", "January", DueDateStatus.Open, DueDateTask.File),
             (new DateTime(2027, 2, 20), "GSTR-3B and GST payment", "January", DueDateStatus.Open, DueDateTask.File),
         ], rows.Select(r => (r.Date, r.What.English, r.For.English, r.Status, r.Task)));
     }
@@ -72,19 +84,22 @@ public class GstDueDatesTests
         var data = Shop();
         Sale(data, new DateTime(2026, 12, 21), 36_000m);
 
-        var item = new GstDueDates(Rules).DueDates(new DueDateQuery(data, Today, Today.AddDays(60))).First(i => i.For.English == "December");
+        var items = new GstDueDates(Rules).DueDates(new DueDateQuery(data, Today, Today.AddDays(60))).Where(i => i.For.English == "December").ToList();
 
-        Assert.True(item.IsReady);
-        Assert.Equal(6_480m, item.Amount);
+        var gstr3b = items.Single(i => i.What.English == "GSTR-3B and GST payment");
+        Assert.True(gstr3b.IsReady);
+        Assert.Equal(6_480m, gstr3b.Amount);
+        Assert.Null(items.Single(i => i.What.English == "GSTR-1").Amount);
     }
 
     [Fact]
     public void TheRunningMonth_IsNotReady_AndHasNoAmountYet()
     {
-        var item = new GstDueDates(Rules).DueDates(new DueDateQuery(Shop(), Today, Today.AddDays(60))).Single(i => i.For.English == "January");
+        var items = new GstDueDates(Rules).DueDates(new DueDateQuery(Shop(), Today, Today.AddDays(60))).Where(i => i.For.English == "January").ToList();
 
-        Assert.False(item.IsReady);
-        Assert.Null(item.Amount);
+        Assert.Equal(2, items.Count);
+        Assert.All(items, i => Assert.False(i.IsReady));
+        Assert.All(items, i => Assert.Null(i.Amount));
     }
 
     [Fact]
@@ -93,7 +108,7 @@ public class GstDueDatesTests
         var data = Shop();
         Filed(data, new DateTime(2026, 12, 1), new DateTime(2026, 12, 31), new DateTime(2027, 1, 14), 1_27_742m);
 
-        var december = Next60Days(data).Single(r => r.For.English == "December");
+        var december = Next60Days(data).Single(r => r.For.English == "December" && Is3b(r));
 
         Assert.Equal(DueDateStatus.Done, december.Status);
         Assert.Equal(new DateTime(2027, 1, 14), december.DoneOn);
@@ -101,10 +116,22 @@ public class GstDueDatesTests
     }
 
     [Fact]
+    public void AGstr1MarkedFiledOnTheGstReturnsPage_IsDone()
+    {
+        var data = Shop();
+        GstFiled(data, "gstr-1", new DateTime(2027, 1, 1), new DateTime(2027, 1, 31), new DateTime(2027, 2, 9));
+
+        var january = Next60Days(data).Single(r => r.For.English == "January" && r.What.English == "GSTR-1");
+
+        Assert.Equal((DueDateStatus.Done, new DateTime(2027, 2, 9)), (january.Status, january.DoneOn));
+    }
+
+    [Fact]
     public void AReturnFiledBeforeToday_ForAnEarlierDueDate_IsLeftOut()
     {
         var data = Shop(firstSale: new DateTime(2026, 11, 3));
         Filed(data, new DateTime(2026, 11, 1), new DateTime(2026, 11, 30), new DateTime(2026, 12, 19), 1_18_430m);
+        GstFiled(data, "gstr-1", new DateTime(2026, 11, 1), new DateTime(2026, 11, 30), new DateTime(2026, 12, 10));
 
         Assert.DoesNotContain(Next60Days(data), r => r.For.English == "November");
     }
@@ -114,29 +141,45 @@ public class GstDueDatesTests
     {
         var rows = Next60Days(Shop(firstSale: new DateTime(2026, 11, 3)));
 
-        Assert.Equal((new DateTime(2026, 12, 20), "November", DueDateStatus.Overdue), (rows[0].Date, rows[0].For.English, rows[0].Status));
+        Assert.Equal(
+        [
+            (new DateTime(2026, 12, 11), "GSTR-1", "November", DueDateStatus.Overdue),
+            (new DateTime(2026, 12, 20), "GSTR-3B and GST payment", "November", DueDateStatus.Overdue),
+        ], rows.Take(2).Select(r => (r.Date, r.What.English, r.For.English, r.Status)));
     }
 
-    // GSTN QRMP FAQ: the quarter's GSTR-3B is due on the 22nd in Maharashtra, and each of its first two months is paid by PMT-06 on the 25th.
+    // GSTN QRMP FAQ: the quarter's GSTR-1 is due on the 13th and GSTR-3B on the 22nd in Maharashtra; the IFF and PMT-06 for its first two months fall on the 13th and 25th.
     [Fact]
-    public void QuarterlyFiler_FilesOctToDecOn22January_AndPaysJanuaryOn25February()
+    public void QuarterlyFiler_FilesOctToDec_AndHasJanuarysIffAndPmt06()
     {
         var rows = Next60Days(Shop(SalesTaxFrequency.Quarterly));
 
         Assert.Equal(
         [
-            (new DateTime(2027, 1, 22), "GSTR-3B and GST payment", "Oct–Dec"),
-            (new DateTime(2027, 2, 25), "PMT-06: monthly GST payment", "January"),
-        ], rows.Select(r => (r.Date, r.What.English, r.For.English)));
+            (new DateTime(2027, 1, 13), "GSTR-1", "Oct–Dec", DueDateTask.File),
+            (new DateTime(2027, 1, 22), "GSTR-3B and GST payment", "Oct–Dec", DueDateTask.File),
+            (new DateTime(2027, 2, 13), "IFF: invoices to businesses (optional)", "January", DueDateTask.File),
+            (new DateTime(2027, 2, 25), "PMT-06: monthly GST payment", "January", DueDateTask.Pay),
+        ], rows.Select(r => (r.Date, r.What.English, r.For.English, r.Task)));
     }
 
     [Fact]
-    public void QuarterlyFiler_PassedPmt06Payment_IsNotCalledLate()
+    public void QuarterlyFiler_PassedIff_AndPmt06WithNothingToPay_AreLeftOut()
     {
         var rows = Next60Days(Shop(SalesTaxFrequency.Quarterly), new DateTime(2027, 3, 1));
 
-        Assert.DoesNotContain(rows, r => r.Date == new DateTime(2027, 2, 25));
-        Assert.Contains(rows, r => r.Date == new DateTime(2027, 3, 25) && r.What.English == "PMT-06: monthly GST payment");
+        Assert.DoesNotContain(rows, r => r.Date == new DateTime(2027, 2, 13) || r.Date == new DateTime(2027, 2, 25) || r.Date == new DateTime(2027, 3, 25));
+    }
+
+    [Fact]
+    public void QuarterlyFiler_UnpaidPmt06WithTaxToPay_IsOverdue()
+    {
+        var data = Shop(SalesTaxFrequency.Quarterly);
+        Sale(data, new DateTime(2027, 1, 12), 10_000m);
+
+        var pmt06 = Next60Days(data, new DateTime(2027, 3, 1)).Single(r => r.Date == new DateTime(2027, 2, 25));
+
+        Assert.Equal((DueDateStatus.Overdue, 1_800m, DueDateTask.Pay), (pmt06.Status, pmt06.Amount, pmt06.Task));
     }
 
     [Fact]
@@ -145,6 +188,19 @@ public class GstDueDatesTests
         var row = Assert.Single(Next60Days(Shop(SalesTaxFrequency.Quarterly, "composition")));
 
         Assert.Equal((new DateTime(2027, 1, 18), "CMP-08: quarterly GST payment", "Oct–Dec"), (row.Date, row.What.English, row.For.English));
+    }
+
+    // CGST rule 80: GSTR-9 is due on 31 December after the year, for turnover above ₹2 crore.
+    [Fact]
+    public void ABusinessAboveTwoCrore_HasGstr9On31December()
+    {
+        var data = Shop(firstSale: new DateTime(2025, 6, 2));
+        Sale(data, new DateTime(2025, 7, 2), 2_50_00_000m);
+
+        var gstr9 = new DueDatesService(new GstDueDates(Rules)).Between(data, new DateTime(2026, 12, 1), new DateTime(2026, 12, 31))
+            .Single(r => r.What.English == "GSTR-9: annual return");
+
+        Assert.Equal((new DateTime(2026, 12, 31), "2025-26", DueDateTask.File), (gstr9.Date, gstr9.For.English is "{0}" ? (string)gstr9.For.Args[0] : gstr9.For.English, gstr9.Task));
     }
 
     [Fact]
