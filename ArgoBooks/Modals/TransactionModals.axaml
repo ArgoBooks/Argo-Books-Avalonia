@@ -749,6 +749,18 @@
                                                             ShowAddNew="False" />
                             </StackPanel>
 
+                            <!-- Supplier (expenses) -->
+                            <StackPanel Spacing="6" IsVisible="{Binding !IsRevenue}">
+                                <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           Text="{loc:Loc 'Supplier'}" />
+                                <controls:SearchableDropdown ItemsSource="{Binding CounterpartyOptions}"
+                                                            SelectedItem="{Binding FilterSelectedCounterparty}"
+                                                            DisplayMemberPath="Name"
+                                                            SearchMemberPath="Id"
+                                                            Placeholder="{loc:Loc 'Search suppliers...'}"
+                                                            ShowAddNew="False" />
+                            </StackPanel>
+
                             <!-- Category -->
                             <StackPanel Spacing="6">
                                 <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"
