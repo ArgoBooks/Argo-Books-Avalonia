@@ -116,4 +116,51 @@ public class GstReturnScheduleEdgeTests
         Assert.DoesNotContain(GstReturnList.StillToFile(data, Reg(data), Today, Rules, new GstReturnBooks()),
             e => e.Return.PeriodStart < new DateTime(2026, 11, 1));
     }
+
+    [Fact(DisplayName = "QRMP: after a switch to quarterly, the months filed monthly are not asked for again as a quarter")]
+    public void SwitchToQuarterly_MonthsFiledMonthlyAreNotAskedForAgain()
+    {
+        var data = Shop();
+        foreach (var month in new[] { 4, 5, 6 })
+            Sale(data, new DateTime(2026, month, 5), 1_00_000m);
+        var monthly = List(data, new DateTime(2026, 7, 25));
+        foreach (var month in new[] { 4, 5, 6 })
+        {
+            File(data, Entry(monthly, "gstr-1", month), new DateTime(2026, month + 1, 10));
+            File(data, Entry(monthly, "gstr-3b", month), new DateTime(2026, month + 1, 19));
+        }
+
+        Reg(data).Frequency = SalesTaxFrequency.Quarterly;
+        Sale(data, new DateTime(2026, 8, 5), 1_00_000m);
+        var today = new DateTime(2026, 11, 15);
+        var list = List(data, today);
+
+        var firstQuarter = list.Where(e => e.Return.PeriodStart < new DateTime(2026, 7, 1) && !e.IsAnnual).ToList();
+        Assert.Equal(6, firstQuarter.Count);
+        Assert.All(firstQuarter, e => Assert.True(e.IsFiled));
+        Assert.All(firstQuarter, e => Assert.Equal(SalesTaxFrequency.Monthly, e.Return.Rule.Due.Frequency));
+        Assert.Contains(list, e => e.Return.Rule.Id == "gstr-3b" && e.Return.PeriodStart == new DateTime(2026, 7, 1) && e.Return.PeriodEnd == new DateTime(2026, 9, 30));
+        Assert.DoesNotContain(DueDates(data, today), r => r.Date < new DateTime(2026, 8, 1));
+    }
+
+    [Fact(DisplayName = "QRMP: after a switch to monthly, a quarter filed quarterly is not asked for again month by month, and keeps its quarter")]
+    public void SwitchToMonthly_AQuarterFiledQuarterlyIsNotAskedForAgain()
+    {
+        var data = Shop(SalesTaxFrequency.Quarterly);
+        Sale(data, new DateTime(2026, 5, 5), 1_00_000m);
+        var quarterly = List(data, new DateTime(2026, 7, 25));
+        File(data, Entry(quarterly, "gstr-1", 4), new DateTime(2026, 7, 12));
+        File(data, Entry(quarterly, "gstr-3b", 4), new DateTime(2026, 7, 21));
+
+        Reg(data).Frequency = SalesTaxFrequency.Monthly;
+        var today = new DateTime(2026, 8, 25);
+        var list = List(data, today);
+
+        var firstQuarter = list.Where(e => e.Return.PeriodStart < new DateTime(2026, 7, 1) && !e.IsAnnual && !e.IsStatement).ToList();
+        Assert.Equal(["gstr-1", "gstr-3b"], firstQuarter.Select(e => e.Return.Rule.Id).Order());
+        Assert.All(firstQuarter, e => Assert.True(e.IsFiled));
+        Assert.All(firstQuarter, e => Assert.Equal((SalesTaxFrequency.Quarterly, new DateTime(2026, 6, 30)), (e.Return.Rule.Due.Frequency, e.Return.PeriodEnd)));
+        Assert.DoesNotContain(list, e => e.Return.PeriodStart < new DateTime(2026, 7, 1) && e.Status == GstReturnStatus.Overdue);
+        Assert.DoesNotContain(DueDates(data, today), r => r.Date < new DateTime(2026, 8, 1));
+    }
 }

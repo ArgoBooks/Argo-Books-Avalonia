@@ -27,7 +27,7 @@ public sealed class GstDueDates(SalesTaxRulesService? rules = null, GstReturnBoo
             var turnovers = new GstTurnovers(data, reg, service, today);
             foreach (ScheduledReturn ret in SalesTaxReturnSchedule.EndingBetween(data, reg, from, query.Until, service, turnovers.ForFloor))
             {
-                if (ret.Rule.Kind == ReturnRule.KindStatement || ret.PeriodStart > today)
+                if (ret.Rule.Kind == ReturnRule.KindStatement || ret.PeriodStart > today || GstReturnList.FiledAtAnotherFrequency(data, reg, ret))
                 {
                     continue;
                 }
