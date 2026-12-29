@@ -252,6 +252,9 @@
         <!-- Settings Modal -->
         <modals:SettingsModal DataContext="{Binding SettingsModalViewModel}" />
 
+        <!-- Declared before the upgrade window, which its download button opens on top of it. -->
+        <modals:EwayBillsModal DataContext="{Binding EwayBillsModalViewModel}" />
+
         <!-- Declared after Settings so it draws on top, which lets a Premium prompt inside Settings open it without throwing away where the user was. -->
         <modals:UpgradeModal DataContext="{Binding UpgradeModalViewModel}" />
 

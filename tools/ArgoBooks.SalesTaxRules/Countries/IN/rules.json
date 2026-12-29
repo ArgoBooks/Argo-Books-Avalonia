@@ -2,7 +2,7 @@
   "formatVersion": 3,
   "country": "IN",
   "name": "India",
-  "revision": 5,
+  "revision": 6,
   "currency": "INR",
   "checkedOn": "2026-12-29",
   "reviewBy": "2027-12-21",
@@ -326,7 +326,7 @@
       { "region": "DL", "limit": 100000, "checked": false },
       { "region": "JH", "limit": 100000, "checked": false },
       { "region": "PB", "limit": 100000, "checked": false },
-      { "region": "RJ", "limit": 100000, "checked": false },
+      { "region": "RJ", "limit": 100000, "checked": true, "source": "http://rajtax.gov.in/vatweb/download/gst/ARNR/uploadewaybill_31321.pdf" },
       { "region": "TN", "limit": 100000, "checked": false }
     ]
   },
@@ -344,6 +344,7 @@
     { "title": "Notification No. 37/2017-Central Tax: LUT furnished for a financial year", "edition": "4 October 2017", "url": "https://www.gstcouncil.gov.in/sites/default/files/2024-04/notfctn-37-central-tax-english.pdf", "file": "IN/notification-37-2017-CT.pdf" },
     { "title": "Notification No. 15/2025-Central Tax: GSTR-9 not required up to ₹2 crore (secondary copy only, official copy not reached)", "edition": "17 September 2025", "url": "https://taxinformation.cbic.gov.in/", "file": "IN/notification-15-2025-CT.pdf" },
     { "title": "Maharashtra GST Department: e-way bill inside the State above ₹1 lakh, Notification 15E/2018 (secondary copy only, official site not reached)", "edition": "29 June 2018, in force 1 July 2018", "url": "https://www.mahagst.gov.in/public/uploads/mvatservices/1776424470_TRADE%20CIRCULAR%2014T%202018%2020.04.2018.pdf", "file": "IN/maharashtra-eway-bill-limit.pdf" },
+    { "title": "Rajasthan Commercial Taxes Department, notification F.17(131-Pt.-II)ACCT/GST/2017/6672 under RGST rule 138(14)(d): no e-way bill inside the State up to ₹1 lakh, except tobacco products and pan masala", "edition": "30 March 2021, in force 1 April 2021", "url": "http://rajtax.gov.in/vatweb/download/gst/ARNR/uploadewaybill_31321.pdf", "file": "IN/rajasthan-eway-bill-limit-2021.pdf" },
     {
       "title": "Notification No. 9/2025-Central Tax (Rate): CGST rates on goods",
       "edition": "17 September 2025, in force 22 September 2025",

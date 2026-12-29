@@ -601,6 +601,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
 
         var companyData = App.CompanyManager?.CompanyData;
         UsesDocumentSeries = companyData != null && DocumentNumbering.UsesSeries(companyData);
+        ShowsEwayBills = companyData != null && EwayBills.SellsGoods(companyData);
         if (companyData?.Invoices == null)
             return;
 
@@ -1196,6 +1197,12 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
 
     [RelayCommand]
     private void OpenDocumentNumbers() => App.DocumentNumbersModalViewModel?.Open();
+
+    [ObservableProperty]
+    private bool _showsEwayBills;
+
+    [RelayCommand]
+    private void OpenEwayBills() => App.EwayBillsModalViewModel?.Open();
 
     #region Payment Portal
 

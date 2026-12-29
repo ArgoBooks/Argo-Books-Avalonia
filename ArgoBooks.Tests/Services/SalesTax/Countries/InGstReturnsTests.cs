@@ -249,6 +249,16 @@ public class InGstReturnsTests
         Assert.True(bill.Needed(60_000m, withinState: false, "MH"));
     }
 
+    [Fact(DisplayName = "Rajasthan notification of 30 March 2021: no e-way bill inside the state up to ₹1 lakh, confirmed on the state's page")]
+    public void EwayBill_Rajasthan()
+    {
+        EwayBillStateLimit limit = Rules.EwayBill!.LimitFor(withinState: true, "RJ");
+
+        Assert.Equal(100_000m, limit.Limit);
+        Assert.True(limit.Checked);
+        Assert.Contains("rajtax.gov.in", limit.Source);
+    }
+
     [Theory(DisplayName = "Design S12: INV/26-27/0412 for 12 km is valid to 09-12-2026 and INV/26-27/0445 for 450 km to 26-12-2026")]
     [InlineData("2026-12-08", 12, "2026-12-09")]
     [InlineData("2026-12-23", 450, "2026-12-26")]
