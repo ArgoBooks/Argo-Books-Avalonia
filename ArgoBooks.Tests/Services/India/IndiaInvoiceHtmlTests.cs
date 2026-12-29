@@ -300,6 +300,43 @@ public class IndiaInvoiceHtmlTests
         Assert.Contains("₹4,720.00", html);
     }
 
+    [Fact(DisplayName = "A price that includes GST prints the tax the books record and adds back to the price with no round off")]
+    public void PricesIncludeTax_AddBackToThePrice()
+    {
+        var data = Books();
+        var invoice = Invoice("INV-2", Cafe, 1_450m, Line(data, Curtain, 1, code: "IN:cgst-sgst-5"));
+        invoice.PricesIncludeTax = true;
+
+        var html = Render(data, invoice);
+
+        // ₹1,450 holds CGST and SGST of ₹34.52 each (1,450 × 2.5 / 105), leaving ₹1,380.96 taxable.
+        Assert.Contains("1,380.96", html);
+        Assert.Contains("34.52", html);
+        Assert.DoesNotContain("1,380.95", html);
+        Assert.DoesNotContain("1,449.99", html);
+        Assert.DoesNotContain("Round off", html);
+        Assert.Contains("₹1,450.00", html);
+    }
+
+    [Fact(DisplayName = "Several prices that include GST at one rate split the rate's tax once, and the lines add up to the taxable value")]
+    public void PricesIncludeTax_SeveralLines()
+    {
+        var data = Books();
+        var invoice = Invoice("INV-3", Cafe, 11_120m, Line(data, Chair, 1), Line(data, Stool, 1, 4_720m));
+        invoice.PricesIncludeTax = true;
+
+        var html = Render(data, invoice);
+
+        // ₹11,120 at 18% holds CGST and SGST of ₹848.14 each, leaving ₹9,423.72 taxable: ₹5,423.72 on the chair and ₹4,000 on the stool.
+        Assert.Contains("9,423.72", html);
+        Assert.Contains("5,423.72", html);
+        Assert.Contains("848.14", html);
+        Assert.DoesNotContain("6,400.01", html);
+        Assert.DoesNotContain("9,423.73", html);
+        Assert.DoesNotContain("Round off", html);
+        Assert.Contains("₹11,120.00", html);
+    }
+
     [Fact(DisplayName = "A quote prints no Indian blocks")]
     public void Quote_NotIndian()
     {
