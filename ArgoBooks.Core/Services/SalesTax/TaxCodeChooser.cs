@@ -222,7 +222,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
             code = owner;
         }
 
-        (TaxCodeRule Rule, ResolvedTaxCode Code)? kindCode = file == null ? null : RateCode(file, place, date, item, oss) ?? KindCode(file, place, date, item, oss);
+        (TaxCodeRule Rule, ResolvedTaxCode Code)? kindCode = file == null ? null : KindCode(file, place, date, item, oss) ?? RateCode(file, place, date, item, oss);
 
         // A place with no tax on most sales, such as New Hampshire, still taxes the kinds it lists for a business registered for them.
         if (code == null && kindCode is { Code.Parts.Count: > 0 } listed)

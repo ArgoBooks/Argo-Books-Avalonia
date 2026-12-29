@@ -7,6 +7,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.India;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -14,6 +15,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Validation;
 using ArgoBooks.Shared.Telemetry;
 
@@ -105,6 +107,13 @@ public partial class CustomerModalsViewModel : ViewModelBase
     /// <summary>The customer's VAT, GST or similar number, which makes it a business for where a sale is taxed.</summary>
     [ObservableProperty]
     private string _modalTaxNumber = string.Empty;
+
+    /// <summary>The GST status and GSTIN an Indian company's customers have in place of the tax number.</summary>
+    public IndiaCustomerFieldsViewModel India { get; } = new();
+
+    /// <summary>Whether the company is Indian, so the form shows the GST rows instead of the tax number.</summary>
+    [ObservableProperty]
+    private bool _isIndia;
 
     [ObservableProperty]
     private string _modalEmail = string.Empty;
@@ -219,6 +228,25 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalEmailError = null;
     }
 
+    partial void OnModalStateProvinceChanged(string value) => India.AddressState = value;
+
+    partial void OnModalCountryChanged(string value) => India.AddressCountry = value;
+
+    // A GSTIN names the state it is registered in, which is usually the customer's own, so it fills an address left empty.
+    private void OnIndiaGstinStateFound(object? sender, GstState state)
+    {
+        if (!IsIndia)
+            return;
+        if (string.IsNullOrWhiteSpace(ModalCountry))
+            ModalCountry = "India";
+        if (string.IsNullOrWhiteSpace(ModalStateProvince) && Core.Services.Payroll.CraFormat.IsIndia(ModalCountry))
+            ModalStateProvince = state.IsoCode!;
+    }
+
+    private void RefreshIsIndia() => IsIndia = IndiaCompany.Is(App.CompanyManager?.CompanyData);
+
+    private static CustomerIndia? Copy(CustomerIndia? india) => india == null ? null : india with { };
+
     /// <summary>
     /// The customer being edited (null for add).
     /// </summary>
@@ -259,12 +287,13 @@ public partial class CustomerModalsViewModel : ViewModelBase
         !string.IsNullOrWhiteSpace(ModalCountry) ||
         !string.IsNullOrWhiteSpace(ModalNotes) ||
         ModalTags.Count > 0 ||
-        HasModalAvatar;
+        HasModalAvatar ||
+        (IsIndia && India.HasChanges);
 
     /// <summary>
     /// Returns true if any changes have been made in the Edit modal.
     /// </summary>
-    public bool HasEditModalChanges => Capture() != _original;
+    public bool HasEditModalChanges => Capture() != _original || (IsIndia && India.HasChanges);
 
     #endregion
 
@@ -396,7 +425,11 @@ public partial class CustomerModalsViewModel : ViewModelBase
     /// <summary>The Manage Tags window.</summary>
     public ManageTagsViewModel ManageTags { get; } = new();
 
-    public CustomerModalsViewModel() => ManageTags.TagsChanged += OnTagsChanged;
+    public CustomerModalsViewModel()
+    {
+        ManageTags.TagsChanged += OnTagsChanged;
+        India.GstinStateFound += OnIndiaGstinStateFound;
+    }
 
     // The form's own tag filter follows a renamed tag, and falls back to All when its tag is deleted.
     private void OnTagsChanged(object? sender, TagsChangedEventArgs e)
@@ -580,6 +613,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
     public void OpenAddModal()
     {
         _editingCustomer = null;
+        RefreshIsIndia();
         ClearModalFields();
         IsAddModalOpen = true;
     }
@@ -626,12 +660,18 @@ public partial class CustomerModalsViewModel : ViewModelBase
             newId = new IdGenerator(companyData).NextCustomerId();
         }
 
+        CustomerIndia? newIndia = null;
+        var newTaxNumber = TaxNumberToSave();
+        if (IsIndia)
+            (newIndia, newTaxNumber) = India.ToSave();
+
         var newCustomer = new Customer
         {
             Id = newId,
             Name = $"{ModalFirstName.Trim()} {ModalLastName.Trim()}".Trim(),
             CompanyName = string.IsNullOrWhiteSpace(ModalCompanyName) ? null : ModalCompanyName.Trim(),
-            TaxNumber = TaxNumberToSave(),
+            TaxNumber = newTaxNumber,
+            India = newIndia,
             Email = ModalEmail.Trim(),
             Phone = ModalPhone.Trim(),
             Address = new Address
@@ -733,6 +773,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
             return;
 
         _editingCustomer = customer;
+        RefreshIsIndia();
 
         ModalId = customer.Id;
         var nameParts = customer.Name.Split(' ', 2);
@@ -749,6 +790,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalCountry = customer.Address.Country;
         ModalNotes = customer.Notes;
         LoadModalTags(customer.Tags);
+        India.Load(customer);
 
         // Load existing avatar (if any) into the modal preview. _originalHasAvatar tracks the persisted state (used for change detection so a missing/corrupt file can still be cleared on save).
         _pendingAvatarSourcePath = null;
@@ -812,6 +854,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var oldName = _editingCustomer.Name;
         var oldCompanyName = _editingCustomer.CompanyName;
         var oldTaxNumber = _editingCustomer.TaxNumber;
+        var oldIndia = Copy(_editingCustomer.India);
         var oldEmail = _editingCustomer.Email;
         var oldPhone = _editingCustomer.Phone;
         var oldAddress = new Address
@@ -829,6 +872,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
         var newName = $"{ModalFirstName.Trim()} {ModalLastName.Trim()}".Trim();
         var newCompanyName = string.IsNullOrWhiteSpace(ModalCompanyName) ? null : ModalCompanyName.Trim();
         var newTaxNumber = TaxNumberToSave();
+        var newIndia = oldIndia;
+        if (IsIndia)
+            (newIndia, newTaxNumber) = India.ToSave();
         var newEmail = ModalEmail.Trim();
         var newPhone = ModalPhone.Trim();
         var newAddress = new Address
@@ -849,6 +895,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                          oldName != newName ||
                          oldCompanyName != newCompanyName ||
                          oldTaxNumber != newTaxNumber ||
+                         oldIndia != newIndia ||
                          oldEmail != newEmail ||
                          oldPhone != newPhone ||
                          oldAddress.Street != newAddress.Street ||
@@ -911,6 +958,8 @@ public partial class CustomerModalsViewModel : ViewModelBase
         if (oldName != newName) changes["Name"] = new FieldChange { OldValue = oldName, NewValue = newName };
         if (oldCompanyName != newCompanyName) changes["Company"] = new FieldChange { OldValue = oldCompanyName ?? "", NewValue = newCompanyName ?? "" };
         if (oldTaxNumber != newTaxNumber) changes["Tax Number"] = new FieldChange { OldValue = oldTaxNumber ?? "", NewValue = newTaxNumber ?? "" };
+        if (oldIndia?.GstStatus != newIndia?.GstStatus)
+            changes["GST status"] = new FieldChange { OldValue = oldIndia?.GstStatus.ToString() ?? "", NewValue = newIndia?.GstStatus.ToString() ?? "" };
         if (oldEmail != newEmail) changes["Email"] = new FieldChange { OldValue = oldEmail, NewValue = newEmail };
         if (oldPhone != newPhone) changes["Phone"] = new FieldChange { OldValue = oldPhone, NewValue = newPhone };
         var oldAddr = $"{oldAddress.Street}, {oldAddress.City}, {oldAddress.State} {oldAddress.ZipCode}".Trim(' ', ',');
@@ -938,6 +987,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         customerToEdit.Name = newName;
         customerToEdit.CompanyName = newCompanyName;
         customerToEdit.TaxNumber = newTaxNumber;
+        customerToEdit.India = Copy(newIndia);
         customerToEdit.Email = newEmail;
         customerToEdit.Phone = newPhone;
         customerToEdit.Address = newAddress;
@@ -959,6 +1009,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 customerToEdit.Name = oldName;
                 customerToEdit.CompanyName = oldCompanyName;
                 customerToEdit.TaxNumber = oldTaxNumber;
+                customerToEdit.India = Copy(oldIndia);
                 customerToEdit.Email = oldEmail;
                 customerToEdit.Phone = oldPhone;
                 customerToEdit.Address = oldAddress;
@@ -977,6 +1028,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
                 customerToEdit.Name = newName;
                 customerToEdit.CompanyName = newCompanyName;
                 customerToEdit.TaxNumber = newTaxNumber;
+                customerToEdit.India = Copy(newIndia);
                 customerToEdit.Email = newEmail;
                 customerToEdit.Phone = newPhone;
                 customerToEdit.Address = newAddress;
@@ -1398,6 +1450,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         ModalPostalCode = string.Empty;
         ModalCountry = string.Empty;
         ModalNotes = string.Empty;
+        India.Clear();
         ModalTags.Clear();
         ClearTagInput();
         RefreshTagSuggestions();
@@ -1434,6 +1487,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
             ModalEmailError = "Please enter a valid email address.".Translate();
             isValid = false;
         }
+
+        if (IsIndia && !India.Validate())
+            isValid = false;
 
         // Duplicate detection
         var companyData = App.CompanyManager?.CompanyData;

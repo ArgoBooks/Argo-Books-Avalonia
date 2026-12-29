@@ -122,6 +122,10 @@
                                    </StackPanel>
                                </StackPanel>
                            </StackPanel>
+                           <!-- GST and TDS details for an Indian company, in place of the contractor section -->
+                           <Panel IsVisible="{Binding IsIndia}">
+                               <controls:IndiaSupplierFields DataContext="{Binding India}" />
+                           </Panel>
                            <StackPanel Spacing="6">
                                <TextBlock Text="{loc:Loc 'Notes'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                <TextBox Text="{Binding ModalNotes, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc 'Enter notes'}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" MaxLength="500" />

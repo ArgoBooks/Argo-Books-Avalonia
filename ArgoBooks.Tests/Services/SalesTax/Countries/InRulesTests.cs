@@ -591,6 +591,16 @@ public class InRulesTests
         Assert.Equal("IN:composition", Chooser(data).ForSale(new SaleContext(SaleDate, customer, "prd-1", false)).CodeId);
     }
 
+    [Fact(DisplayName = "IGST Act s.12(3)(b): a hotel room keeps its own rule over the GST rate, so a guest from another State still pays CGST + SGST")]
+    public void ProductRate_KindComesFirst()
+    {
+        CompanyData data = Company("Goa", Registration("regular"));
+        string guest = AddCustomer(data, "India", "Karnataka");
+        data.Products.Add(new Product { Id = "prd-1", Name = "Hotel room", ItemType = "Service", TaxKind = "accommodation", India = new ProductIndia { HsnCode = "9963", GstRate = 5m } });
+
+        Assert.Equal("IN:hotel-cgst-sgst", Chooser(data).ForSale(new SaleContext(SaleDate, guest, "prd-1", true)).CodeId);
+    }
+
     [Fact(DisplayName = "IGST Act s.16: a product sold abroad is a zero-rated export whatever its GST rate")]
     public void ProductRate_Export()
     {
