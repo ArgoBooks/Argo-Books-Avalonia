@@ -3,6 +3,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.InvoiceTemplates;
 using ArgoBooks.Tests.Services.SalesTax;
 using Xunit;
@@ -353,5 +354,18 @@ public class IndiaInvoiceHtmlTests
         data.Settings.Company.Country = "Canada";
 
         Assert.Null(new InvoiceHtmlRenderer(SalesTaxTestRules.Service("IN")).RenderIndiaPreview(Template(), data));
+    }
+
+    [Fact(DisplayName = "An invoice with shipping on the whole invoice prints the standard layout, whose rows add up to what is owed")]
+    public void WholeInvoiceCharges_StandardLayout()
+    {
+        var data = Books();
+        var invoice = CafeMocha(data);
+        invoice.ShippingAmount = 500m;
+
+        var html = Render(data, invoice);
+
+        Assert.DoesNotContain("HSN/SAC", html);
+        Assert.Null(IndiaInvoices.Details(invoice, data, SalesTaxTestRules.Service("IN"), (_, _, _) => null));
     }
 }

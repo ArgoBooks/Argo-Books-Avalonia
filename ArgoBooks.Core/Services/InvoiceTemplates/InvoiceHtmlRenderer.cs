@@ -274,10 +274,7 @@ public partial class InvoiceHtmlRenderer(
         return ProcessTemplate(html, context);
     }
 
-    /// <summary>
-    /// Renders the template designer's preview as an Indian invoice from sample lines, so the copy label,
-    /// rounding, UPI QR and signature options show on it. Returns null for a company that is not Indian.
-    /// </summary>
+    /// <summary>Renders the template designer's preview as an Indian invoice from sample lines, so its Indian options show, or returns null for any other company.</summary>
     public string? RenderIndiaPreview(InvoiceTemplate template, CompanyData companyData)
     {
         if (!Services.India.IndiaCompany.Is(companyData) || Services.India.IndiaInvoices.HomeState(companyData) is not { } home)

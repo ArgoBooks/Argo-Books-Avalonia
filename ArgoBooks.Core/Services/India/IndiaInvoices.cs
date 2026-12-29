@@ -195,7 +195,7 @@ public static class IndiaInvoices
     /// </summary>
     public static IndiaInvoiceDetails? Details(Invoice invoice, CompanyData data, SalesTaxRulesService rules, Func<string, string, DateTime, decimal?> rate)
     {
-        if (!IndiaCompany.Is(data) || HomeState(data) is not { } home)
+        if (!IndiaCompany.Is(data) || HomeState(data) is not { } home || HasWholeInvoiceCharges(invoice))
             return null;
 
         var registration = IndiaCompany.GstRegistration(data);
@@ -233,6 +233,10 @@ public static class IndiaInvoices
             RupeeRate = export && !MoneyFormat.IsRupees(currency) ? rate(currency, "INR", invoice.IssueDate) : null
         };
     }
+
+    /// <summary>True for a discount, fee, shipping or deposit on the whole invoice, which the line-by-line Indian layout cannot add up, so the standard layout prints it.</summary>
+    public static bool HasWholeInvoiceCharges(Invoice invoice) =>
+        invoice.DiscountAmount != 0 || invoice.CustomFeeAmount != 0 || invoice.ShippingAmount != 0 || invoice.SecurityDeposit != 0;
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

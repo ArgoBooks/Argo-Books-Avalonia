@@ -436,7 +436,8 @@ public partial class InvoiceModalsViewModel
     private IndiaDocumentKind? IndiaNumberKind => IsIndia ? CurrentIndiaKind : null;
 
     // An Indian total is rounded to whole rupees when the template says so, and what is saved is what the customer pays.
-    private bool RoundsToRupees => IsIndia && MoneyFormat.IsRupees(SelectedCurrencyCode) && SelectedTemplate?.RoundToWholeRupees != false;
+    private bool RoundsToRupees => IsIndia && MoneyFormat.IsRupees(SelectedCurrencyCode) && SelectedTemplate?.RoundToWholeRupees != false
+                                   && DiscountAmount == 0 && CustomFeeAmount == 0 && ShippingAmount == 0 && SecurityDeposit == 0;
 
     private decimal WithRoundOff(decimal total) => RoundsToRupees ? Math.Round(total, 0, MidpointRounding.AwayFromZero) : total;
 
