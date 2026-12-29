@@ -97,6 +97,11 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SupplyPlace? SupplyPlace { get; set; }
 
+    /// <summary>An Indian company's document kind, place of supply, reverse charge and transport, or null for any other company.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Invoices.InvoiceIndia? India { get; set; }
+
     /// <summary>
     /// Security deposit amount.
     /// </summary>

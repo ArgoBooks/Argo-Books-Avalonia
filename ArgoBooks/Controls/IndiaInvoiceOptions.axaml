@@ -7,11 +7,7 @@
              xmlns:loc="using:ArgoBooks.Localization"
              mc:Ignorable="d" d:DesignWidth="288" d:DesignHeight="600"
              x:Class="ArgoBooks.Controls.IndiaInvoiceOptions"
-             x:DataType="vm:IndiaSampleViewModel">
-
-    <Design.DataContext>
-        <vm:IndiaSampleViewModel />
-    </Design.DataContext>
+             x:DataType="vm:InvoiceModalsViewModel">
 
     <UserControl.Styles>
         <Style Selector="TextBlock.sidebar-label">
@@ -31,11 +27,16 @@
 
         <StackPanel>
             <TextBlock Text="{loc:Loc 'DOCUMENT'}" Classes="sidebar-label" />
-            <ComboBox ItemsSource="{Binding DocumentKinds}" SelectedItem="{Binding DocumentKind}"
+            <ComboBox ItemsSource="{Binding IndiaKinds}" SelectedItem="{Binding IndiaKind}" IsEnabled="{Binding CanChooseIndiaKind}"
                       Classes="form-combobox" HorizontalAlignment="Stretch" />
+            <Border Background="{DynamicResource ErrorLightBrush}" BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="1"
+                    CornerRadius="6" Padding="8,6" Margin="0,8,0,0"
+                    IsVisible="{Binding IndiaKindError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding IndiaKindError}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ErrorTextBrush}" />
+            </Border>
         </StackPanel>
 
-        <StackPanel Spacing="8">
+        <StackPanel Spacing="8" IsVisible="{Binding ShowsPlaceOfSupply}">
             <StackPanel>
                 <TextBlock Text="{loc:Loc 'PLACE OF SUPPLY'}" Classes="sidebar-label" />
                 <ComboBox ItemsSource="{Binding PlacesOfSupply}" SelectedItem="{Binding PlaceOfSupply}"
@@ -43,7 +44,7 @@
             </StackPanel>
             <TextBlock Text="{Binding PlaceOfSupplyNote}" FontSize="12" TextWrapping="Wrap"
                        Foreground="{DynamicResource TextSecondaryBrush}" />
-            <Grid ColumnDefinitions="*,4,Auto">
+            <Grid ColumnDefinitions="*,4,Auto" IsVisible="{Binding ShowsReverseCharge}">
                 <CheckBox Grid.Column="0" IsChecked="{Binding CustomerPaysGst}" VerticalAlignment="Center">
                     <TextBlock Text="{loc:Loc 'Customer pays the GST (reverse charge)'}" TextWrapping="Wrap" />
                 </CheckBox>
@@ -54,7 +55,7 @@
             </Grid>
         </StackPanel>
 
-        <StackPanel Spacing="8">
+        <StackPanel Spacing="8" IsVisible="{Binding ShowsTransport}">
             <TextBlock Text="{loc:Loc 'TRANSPORT'}" Classes="sidebar-label" Margin="0" />
 
             <TextBlock Text="{Binding TransportNote}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !NeedsEwayBill}"
@@ -100,6 +101,21 @@
                 </Grid>
                 <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="{loc:Loc 'Make the e-way bill on the e-way bill portal before the goods leave, or make several at once from Invoices › E-way bills.'}" />
+            </StackPanel>
+
+            <StackPanel Spacing="10" IsVisible="{Binding ShowsExportShipping}">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{loc:Loc 'Port code'}" Classes="field-label" />
+                    <TextBox Text="{Binding PortCode}" Classes="form-input" PlaceholderText="INNSA1" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{loc:Loc 'Shipping bill number'}" Classes="field-label" />
+                    <TextBox Text="{Binding ShippingBillNumber}" Classes="form-input" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{loc:Loc 'Shipping bill date'}" Classes="field-label" />
+                    <DatePicker SelectedDate="{Binding ShippingBillDate}" Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                </StackPanel>
             </StackPanel>
         </StackPanel>
     </StackPanel>

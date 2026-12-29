@@ -67,6 +67,13 @@ public sealed record IndiaInvoiceDetails
 
     public string? PortCode { get; init; }
 
+    public string? ShippingBillNumber { get; init; }
+
+    public DateTime? ShippingBillDate { get; init; }
+
+    /// <summary>Where the goods go when it is not the buyer's address, printed as a Ship To block.</summary>
+    public Common.Address? ShipTo { get; init; }
+
     /// <summary>Rupees to one unit of an export invoice's currency, on the invoice date.</summary>
     public decimal? RupeeRate { get; init; }
 

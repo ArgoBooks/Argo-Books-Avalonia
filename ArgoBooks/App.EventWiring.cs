@@ -505,6 +505,12 @@ public partial class App
                 "Logo Not Supported".Translate(),
                 (path, _) => _appShellViewModel.InvoiceTemplateDesignerViewModel.SetLogoFromFile(path),
                 "TemplateLogo");
+        _appShellViewModel.InvoiceTemplateDesignerViewModel.BrowseSignatureRequested += async (_, _) =>
+            await PickPictureAsync(
+                "Select Signature".Translate(),
+                "Image Not Supported".Translate(),
+                (path, _) => _appShellViewModel.InvoiceTemplateDesignerViewModel.SetSignatureFromFile(path),
+                "TemplateSignature");
 
         // Customer modals: let the user pick an avatar image.
         _appShellViewModel.CustomerModalsViewModel.BrowseAvatarRequested += async (_, _) =>

@@ -144,6 +144,7 @@ public partial class InvoiceHtmlRenderer(
     /// <param name="editable">True when rendering for the in-app editor, which keeps the tax, shipping and discount rows and the on-paper input fields.</param>
     /// <param name="labels">The wording to print around the figures. Defaults to the invoice wording.</param>
     /// <param name="taxLines">The lines the tax is worked out from, when the editor prints rows a save leaves out. Defaults to every line.</param>
+    /// <param name="india">The Indian document's particulars. Defaults to those an Indian company's invoice has.</param>
     /// <returns>The rendered HTML string.</returns>
     public string RenderInvoice(
         Invoice invoice,
@@ -161,6 +162,9 @@ public partial class InvoiceHtmlRenderer(
 
         var html = InvoiceHtmlTemplates.GetTemplate(template.BaseTemplate);
         var wording = WordingFor(invoice, companyData, taxLines, customer);
+        // A quote asks for no payment and is no GST document, so only an invoice prints the Indian blocks.
+        if (labels?.HidePaymentDetails != true)
+            india ??= Services.India.IndiaInvoices.Details(invoice, companyData, _rules, _rate);
 
         if (india == null)
         {
@@ -268,6 +272,61 @@ public partial class InvoiceHtmlRenderer(
         var html = InvoiceHtmlTemplates.GetTemplate(template.BaseTemplate);
         var context = BuildContext(sampleInvoice, template, sampleCustomer, previewCompanySettings, "$", lockAspectRatio, payments: null);
         return ProcessTemplate(html, context);
+    }
+
+    /// <summary>Renders the template designer's preview as an Indian invoice from sample lines, so its Indian options show, or returns null for any other company.</summary>
+    public string? RenderIndiaPreview(InvoiceTemplate template, CompanyData companyData)
+    {
+        if (!Services.India.IndiaCompany.Is(companyData) || Services.India.IndiaInvoices.HomeState(companyData) is not { } home)
+            return null;
+
+        var kind = Services.India.IndiaCompany.GstRegistration(companyData) == null ? IndiaDocumentKind.Invoice : IndiaDocumentKind.TaxInvoice;
+        var number = Services.India.DocumentNumbering.Format(Services.India.DocumentNumbering.DefaultPattern(kind),
+            Services.India.DocumentNumbering.FinancialYearOf(DateTime.Today), 1);
+        var invoice = new Invoice
+        {
+            Id = number,
+            InvoiceNumber = number,
+            IssueDate = DateTime.Today,
+            DueDate = DateTime.Today.AddDays(30),
+            OriginalCurrency = "INR",
+            Balance = 1m,
+            Notes = !string.IsNullOrWhiteSpace(template.DefaultNotes)
+                ? template.DefaultNotes
+                : "Example notes section. This area can contain additional information for your customer.",
+            LineItems =
+            [
+                new() { Description = "Example Product 1", Quantity = 1, UnitPrice = 800.00m },
+                new() { Description = "Example Product 2", Quantity = 1, UnitPrice = 250.00m },
+                new() { Description = "Example Product 3", Quantity = 2, UnitPrice = 100.25m }
+            ]
+        };
+        var customer = new Models.Entities.Customer
+        {
+            Name = "Example Customer",
+            Address = new Address { Street = "123 Example Street", City = "Example City", State = home.Name, Country = "India" }
+        };
+        var rate = kind == IndiaDocumentKind.TaxInvoice ? 18m : 0m;
+        var india = new IndiaInvoiceDetails
+        {
+            Kind = kind,
+            Gstin = Services.India.IndiaCompany.Gstin(companyData),
+            State = home,
+            PartyState = home,
+            PlaceOfSupply = home,
+            Lines = [new("9403", "NOS", rate), new("9401", "NOS", rate), new("9405", "NOS", rate)],
+            UpiId = companyData.Settings.Company.India?.UpiId is { Length: > 0 } upi ? upi.Trim() : null
+        };
+
+        var html = InvoiceHtmlTemplates.GetTemplate(template.BaseTemplate);
+        var copies = IndiaInvoiceHtml.CopyLabels(india, template).Select(copyLabel =>
+        {
+            var context = BuildContext(invoice, template, customer, companyData.Settings, "₹", lockAspectRatio: true, payments: null);
+            IndiaInvoiceHtml.AddTo(context, invoice, template, customer, companyData.Settings.Company, india, editable: false, copyLabel,
+                context["LogoSrc"] as string ?? "");
+            return ProcessTemplate(html, context);
+        }).ToList();
+        return JoinCopies(copies);
     }
 
     /// <summary>

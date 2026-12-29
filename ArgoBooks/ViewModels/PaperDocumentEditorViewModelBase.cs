@@ -289,6 +289,11 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
                     }
                 }
                 break;
+            case "hsn":
+            case "gstUnit":
+                if (index is int hi && hi >= 0 && hi < LineItems.Count)
+                    ApplyIndiaLineEdit(LineItems[hi], field, value);
+                break;
             case "shippingValue":
                 if (string.IsNullOrWhiteSpace(value)) ShippingAmount = 0;
                 else if (TryParsePaperNumber(value, out var ship)) ShippingAmount = RoundTyped(ship, isMoney: true);
@@ -462,7 +467,10 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
                 Name = product.Name,
                 Description = product.Description,
                 UnitPrice = product.UnitPrice,
-                Unit = product.UnitOfMeasure
+                Unit = product.UnitOfMeasure,
+                Hsn = product.India?.HsnCode,
+                GstUnit = product.India?.GstUnit,
+                GstRate = product.India?.GstRate
             });
         }
     }
@@ -682,7 +690,19 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
     private TaxChoice? ChoiceFor(TLine line)
     {
         if (App.CompanyManager?.CompanyData is not { } data) return null;
-        return TaxCodeChooser.ForSaleLine(data, TaxRules, TaxDate, SelectedCustomer?.Id, line.LineProductId, UnsavedSaleBeforeTax(data), line.UnitPrice);
+        return ChoiceForLine(line, TaxCodeChooser.ForSaleLine(data, TaxRules, TaxDate, SelectedCustomer?.Id, line.LineProductId, UnsavedSaleBeforeTax(data),
+            line.UnitPrice, PlaceOfSupplyOverride));
+    }
+
+    /// <summary>Where the sale is supplied when the owner picked it, such as an Indian invoice's place of supply; null lets the customer's address decide.</summary>
+    protected virtual SupplyPlace? PlaceOfSupplyOverride => null;
+
+    /// <summary>The code a line takes, which a document can change from the chooser's, as an Indian invoice does for reverse charge.</summary>
+    protected virtual TaxChoice ChoiceForLine(TLine line, TaxChoice choice) => choice;
+
+    /// <summary>Applies a line's HSN code or GST unit typed on an Indian invoice's paper.</summary>
+    protected virtual void ApplyIndiaLineEdit(TLine line, string field, string value)
+    {
     }
 
     /// <summary>The currency of the document's amounts while it is a sale not saved yet, which a distance-sales threshold counts itself; null for any other document, whose sale is counted once saved or is no sale.</summary>

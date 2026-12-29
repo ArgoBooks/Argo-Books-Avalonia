@@ -269,8 +269,8 @@ public static class InvoiceHtmlTemplates
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f0f4f8;">
         <tr>
             <td align="center" style="padding: 40px 20px;">
-                <table role="presentation" cellpadding="0" cellspacing="0" width="600" style="background-color: {{BackgroundColor}}; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
-                    <!-- Header with accent bar -->
+                <table role="presentation" cellpadding="0" cellspacing="0" width="{{PaperWidth}}" style="background-color: {{BackgroundColor}}; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+                    {{^IsIndia}}<!-- Header with accent bar -->
                     <tr>
                         <td>
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -474,6 +474,8 @@ public static class InvoiceHtmlTemplates
                         </td>
                     </tr>
 
+                    {{/IsIndia}}{{#IsIndia}}{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}{{/IsIndia}}
+
                     {{#ShowPaymentInstructions}}
                     {{#PaymentInstructions}}
                     <!-- Payment Instructions -->
@@ -533,8 +535,8 @@ public static class InvoiceHtmlTemplates
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: #ffffff;">
         <tr>
             <td align="center" style="padding: 30px 20px;">
-                <table role="presentation" cellpadding="0" cellspacing="0" width="600" style="background-color: {{BackgroundColor}}; border: 2px solid {{PrimaryColor}};">
-                    <!-- Header -->
+                <table role="presentation" cellpadding="0" cellspacing="0" width="{{PaperWidth}}" style="background-color: {{BackgroundColor}}; border: 2px solid {{PrimaryColor}};">
+                    {{^IsIndia}}<!-- Header -->
                     <tr>
                         <td style="padding: 20px; border-bottom: 2px solid {{PrimaryColor}};">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -706,6 +708,8 @@ public static class InvoiceHtmlTemplates
                         </td>
                     </tr>
 
+                    {{/IsIndia}}{{#IsIndia}}{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}{{/IsIndia}}
+
                     {{#ShowPaymentInstructions}}
                     {{#PaymentInstructions}}
                     <!-- Payment Instructions -->
@@ -748,13 +752,13 @@ public static class InvoiceHtmlTemplates
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f8f9fa;">
         <tr>
             <td align="center" style="padding: 40px 20px;">
-                <table role="presentation" cellpadding="0" cellspacing="0" width="600" style="background-color: {{BackgroundColor}}; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
+                <table role="presentation" cellpadding="0" cellspacing="0" width="{{PaperWidth}}" style="background-color: {{BackgroundColor}}; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);">
                     <!-- Accent Top Border -->
                     <tr>
                         <td style="height: 4px; background: linear-gradient(90deg, {{PrimaryColor}}, {{AccentColor}});"></td>
                     </tr>
 
-                    <!-- Header -->
+                    {{^IsIndia}}<!-- Header -->
                     <tr>
                         <td style="padding: 35px 40px 25px 40px;">
                             <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
@@ -947,6 +951,8 @@ public static class InvoiceHtmlTemplates
                         </td>
                     </tr>
 
+                    {{/IsIndia}}{{#IsIndia}}{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}{{/IsIndia}}
+
                     {{#ShowPaymentInstructions}}
                     {{#PaymentInstructions}}
                     <!-- Payment Instructions -->
@@ -1051,8 +1057,8 @@ public static class InvoiceHtmlTemplates
         </div>
 
         <!-- Main Content -->
-        <div style="padding: 50px 50px 50px 140px; position: relative; z-index: 1;">
-            <!-- Header Title -->
+        <div style="padding: {{^IsIndia}}50px 50px 50px 140px{{/IsIndia}}{{#IsIndia}}50px 40px 50px 140px{{/IsIndia}}; position: relative; z-index: 1;">
+            {{^IsIndia}}<!-- Header Title -->
             <h1 style="font-family: 'Oswald', {{FontFamily}}; font-size: 52px; font-weight: bold; color: {{HeaderColor}}; letter-spacing: 2px; margin: 0 0 25px 0; text-transform: uppercase;">{{HeaderText}}</h1>
 
             <!-- Company Info -->
@@ -1215,6 +1221,8 @@ public static class InvoiceHtmlTemplates
                     {{/ShowAmountToPay}}
                 </div>
             </div>
+
+            {{/IsIndia}}{{#IsIndia}}<table role="presentation" cellpadding="0" cellspacing="0" width="100%">{{IndiaHeaderHtml}}{{IndiaInfoHtml}}{{IndiaLinesHtml}}{{IndiaTotalsHtml}}</table>{{/IsIndia}}
 
             {{#ShowPaymentInstructions}}
             {{#PaymentInstructions}}
