@@ -261,6 +261,7 @@ public partial class App : Application
     public static DocumentNumbersModalViewModel? DocumentNumbersModalViewModel => _appShellViewModel?.DocumentNumbersModalViewModel;
     public static GstFileModalViewModel? GstFileModalViewModel => _appShellViewModel?.GstFileModalViewModel;
     public static NilReturnSmsModalViewModel? NilReturnSmsModalViewModel => _appShellViewModel?.NilReturnSmsModalViewModel;
+    public static ImportGstr2bModalViewModel? ImportGstr2bModalViewModel => _appShellViewModel?.ImportGstr2bModalViewModel;
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
 
     /// <summary>
@@ -992,6 +993,9 @@ public partial class App : Application
         _appShellViewModel?.SidebarViewModel.Plan ?? PlanTier.Free,
         IsPremiumTrialActive,
         PayrollAccess.CountryFor(CompanyManager?.CompanyData));
+
+    /// <summary>Whether the plan, or a running trial, includes Premium's features.</summary>
+    public static bool HasPremiumFeatures => _appShellViewModel?.SidebarViewModel.HasTrialFeatures == true || IsPremiumTrialActive;
 
     /// <summary>Whether the plan is Canadian payroll and the open company is outside Canada.</summary>
     public static bool PayrollCoversCanadaOnly => PayrollAccess.CoversCanadaOnly(

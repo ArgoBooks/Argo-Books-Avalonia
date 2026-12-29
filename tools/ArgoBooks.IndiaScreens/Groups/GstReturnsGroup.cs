@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Modals;
 using ArgoBooks.ViewModels;
@@ -76,31 +77,32 @@ internal sealed class GstReturnsGroup : IScreenGroup
         screens.Add("S18-import-gstr2b", "Import GSTR-2B, a file chosen", context =>
         {
             ShowReturnsPage(context);
-            context.AddModals(new ImportGstr2bModal { DataContext = context.Sample });
-            context.Sample.IsImportGstr2bOpen = true;
+            var data = SampleGstReturns.Matching(imported: false);
+            var import = new ImportGstr2bModalViewModel(() => data, () => IndiaSampleViewModel.Today, () => Task.FromResult<string?>(null), () => true, () => { });
+            context.AddModals(new ImportGstr2bModal { DataContext = import });
+            import.Open();
+            var statement = SampleGstReturns.December2b();
+            import.Load(new Gstr2bReadResult(statement, Gstr2bReadError.None), statement.FileName);
         });
 
         screens.Add("S19-purchase-matching", "Purchase matching, the partly matched document", context =>
         {
-            ShowReturnsPage(context).SelectedTab = 1;
+            ShowMatching(context, 1);
         });
 
         screens.Add("S19-purchase-matching-matched", "Purchase matching, the matched documents", context =>
         {
-            context.Sample.MatchTab = 0;
-            ShowReturnsPage(context).SelectedTab = 1;
+            ShowMatching(context, 0);
         });
 
         screens.Add("S19-purchase-matching-missing-books", "Purchase matching, documents missing in the books", context =>
         {
-            context.Sample.MatchTab = 2;
-            ShowReturnsPage(context).SelectedTab = 1;
+            ShowMatching(context, 2);
         });
 
         screens.Add("S19-purchase-matching-missing-gstr2b", "Purchase matching, a purchase missing in GSTR-2B", context =>
         {
-            context.Sample.MatchTab = 3;
-            ShowReturnsPage(context).SelectedTab = 1;
+            ShowMatching(context, 3);
         });
 
         screens.Add("S20-gstr3b", "GSTR-3B, tables 3.1 to 4", context =>
@@ -208,7 +210,17 @@ internal sealed class GstReturnsGroup : IScreenGroup
         });
     }
 
-    /// <summary>Shows the GST Returns page on the shop's books, or another shop's, with the design's matching tab beside it.</summary>
+    /// <summary>Shows the Purchase matching tab on December's GSTR-2B, with one of its four lists open.</summary>
+    private static void ShowMatching(ScreenContext context, int tab)
+    {
+        var page = ShowReturnsPage(context, SampleGstReturns.Matching(imported: true));
+        page.SelectedTab = 1;
+        var matching = (PurchaseMatchingViewModel)page.Matching!;
+        matching.ShowPeriod(new DateTime(2026, 12, 1));
+        matching.MatchTab = tab;
+    }
+
+    /// <summary>Shows the GST Returns page on the shop's books, or another shop's, with its matching tab beside it.</summary>
     private static GstReturnsPageViewModel ShowReturnsPage(ScreenContext context, CompanyData? data = null)
     {
         // The return windows belong to other parts of the build, so their buttons show here as the design draws them.
@@ -218,8 +230,10 @@ internal sealed class GstReturnsGroup : IScreenGroup
                 GstReturnsPageViewModel.RegisterOpener(name, _ => { });
         }
 
-        var page = SampleGstReturns.Page(data ?? SampleGstReturns.PuneShop());
-        page.Matching = context.Sample;
+        var books = data ?? SampleGstReturns.PuneShop();
+        var page = SampleGstReturns.Page(books);
+        page.Matching = new PurchaseMatchingViewModel(() => books, () => IndiaSampleViewModel.Today, () => page.Registration,
+            (_, _) => Task.FromResult(false), _ => { });
         context.ShowPage(new GstReturnsPage { DataContext = page }, "SalesTax");
         return page;
     }
