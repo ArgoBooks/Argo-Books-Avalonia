@@ -169,7 +169,7 @@
                                                                             <TextBox Grid.Column="{Binding EditColumn}" IsVisible="{Binding IsEditable}"
                                                                                      Text="{Binding EditText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                                                                      PlaceholderText="{loc:Loc 'Pending'}"
-                                                                                     Classes="form-input" Width="132" MaxLength="14"
+                                                                                     Classes="form-input-compact" Width="132" MaxLength="14" Margin="0,-5,0,-5"
                                                                                      HorizontalAlignment="Right" HorizontalContentAlignment="Right"
                                                                                      VerticalAlignment="Top" />
                                                                         </Grid>

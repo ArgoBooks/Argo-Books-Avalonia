@@ -81,6 +81,7 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         AddIncomeTax(screens, "I1-tax-summary", "Tax Return Summary, ITR-4 business income", 0, presumptive: true, scrollTo: null);
         AddIncomeTax(screens, "I1-tax-summary-tax", "Tax Return Summary, the tax for the year", 0, presumptive: true, scrollTo: "Financial details at year end");
         AddIncomeTax(screens, "I1-tax-summary-itr3", "Tax Return Summary without the presumptive scheme (ITR-3)", 0, presumptive: false, scrollTo: null);
+        AddIncomeTax(screens, "I1-tax-summary-itr3-profit", "Tax Return Summary on ITR-3, the profit and loss", 0, presumptive: false, scrollTo: "Profit and loss");
         AddIncomeTax(screens, "I2-advance-tax", "Advance tax for 2026-27", 2, presumptive: true, scrollTo: null);
     }
 
@@ -116,10 +117,14 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         screens.Add(name, description, async context =>
         {
             context.ShowAppPage("Reports");
-            context.Sample.UsesPresumptiveScheme = presumptive;
-            context.Sample.IncomeTaxTab = tab;
-            context.AddModals(new IndiaTaxSummaryModal { DataContext = context.Sample });
-            context.Sample.IsIncomeTaxOpen = true;
+            var data = SampleIncomeTax.Company(presumptive);
+            context.OnDone(await SampleIncomeTax.UseRatesAsync(data));
+            var window = new IndiaTaxSummaryModalViewModel(() => data, () => IndiaSampleViewModel.Today);
+            context.AddModals(new IndiaTaxSummaryModal { DataContext = window });
+            if (tab == 2)
+                window.OpenAdvanceTax();
+            else
+                window.Open();
             if (scrollTo == null)
                 return;
             await context.WaitAsync(600);
