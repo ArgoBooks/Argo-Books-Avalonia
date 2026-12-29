@@ -2,10 +2,12 @@ using System.Diagnostics;
 using System.Reflection;
 using ArgoBooks.Controls;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.Modals;
 using ArgoBooks.ViewModels;
@@ -55,12 +57,7 @@ internal sealed class InvoicesGroup : IScreenGroup
 
         screens.Add("S10-reverse-charge-expense", "December's shop rent, with the reverse charge card", ShowReverseChargeExpenseAsync);
 
-        screens.Add("S11-share-on-whatsapp", "Share INV/26-27/0438 on WhatsApp", context =>
-        {
-            context.ShowAppPage("Invoices");
-            context.AddModals(new ShareOnWhatsAppModal { DataContext = context.Sample });
-            context.Sample.IsWhatsAppOpen = true;
-        });
+        screens.Add("S11-share-on-whatsapp", "Share INV/26-27/0438 on WhatsApp", ShowShareOnWhatsApp);
 
         screens.Add("S12-eway-bills", "E-way bills for December 2026", context =>
         {
@@ -138,6 +135,29 @@ internal sealed class InvoicesGroup : IScreenGroup
             var scroller = (ScrollViewer)sidebar.Parent!;
             scroller.Offset = new Vector(0, (options.TranslatePoint(default, sidebar)?.Y ?? 0) - 12);
         }
+    }
+
+    /// <summary>The real Share on WhatsApp window on INV/26-27/0438, sent to Café Mocha and published to the payment portal.</summary>
+    private static void ShowShareOnWhatsApp(ScreenContext context)
+    {
+        var data = App.CompanyManager!.CompanyData!;
+        AddSampleBooks(context, data);
+        var cafe = data.GetCustomer("CUS-IN-CAFE")!;
+        cafe.Phone = IndiaSampleViewModel.Customers.First(c => c.Name == cafe.Name).Mobile!;
+        var invoice = new Invoice
+        {
+            Id = IndiaSampleViewModel.SampleInvoice, InvoiceNumber = IndiaSampleViewModel.SampleInvoice, CustomerId = cafe.Id,
+            IssueDate = IndiaSampleViewModel.SampleInvoiceDate, DueDate = IndiaSampleViewModel.SampleInvoiceDue, OriginalCurrency = "INR",
+            Total = IndiaSampleViewModel.SampleInvoiceTotal, Balance = IndiaSampleViewModel.SampleInvoiceTotal, Status = InvoiceStatus.Sent,
+            PortalUrl = "https://argorobots.com/invoice/9c4e7a1b2d3f6a8e0b5c7d9f1a2e4b6c8d0f2a4c6e8b1d3f"
+        };
+        data.Invoices.Add(invoice);
+        context.OnDone(() => data.Invoices.Remove(invoice));
+
+        context.ShowAppPage("Invoices");
+        var share = context.Shell.ShareOnWhatsAppViewModel;
+        share.Open(invoice.Id);
+        context.OnDone(() => share.IsOpen = false);
     }
 
     /// <summary>Puts the sample shop's products and the two customers S7 bills into the company, so the real editor can pick them.</summary>

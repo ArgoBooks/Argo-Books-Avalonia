@@ -376,4 +376,29 @@ public class BankLineImportServiceTests
         Assert.True(entry.BankMatched);
         Assert.Equal("S1", entry.BankMatchedLineId);
     }
+
+    [Fact]
+    public void AnIndianCompanysUpiLineBecomesAUpiRecordWithItsUtr()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "India";
+        var line = new BankStatementLine { Id = "L1", Date = new DateTime(2027, 1, 4), Description = "UPI/436812045781/CAFE MOCHA HOSP/cafemocha@okhdfcbank/Payment", Amount = 42_480m };
+
+        new BankLineImportService().CreateFromLines(data, [new BankLineResolution { Line = line, Type = BookRecordType.Revenue }]);
+
+        Assert.Equal(PaymentMethod.Upi, data.Revenues[0].PaymentMethod);
+        Assert.Equal("436812045781", data.Revenues[0].ReferenceNumber);
+    }
+
+    [Fact]
+    public void OtherCompaniesKeepTheirImportedRecordsAsTheyWere()
+    {
+        var data = new CompanyData();
+        var line = new BankStatementLine { Id = "L1", Date = new DateTime(2027, 1, 4), Description = "UPI/436812045781/CAFE MOCHA HOSP/cafemocha@okhdfcbank/Payment", Amount = 42_480m };
+
+        new BankLineImportService().CreateFromLines(data, [new BankLineResolution { Line = line, Type = BookRecordType.Revenue }]);
+
+        Assert.NotEqual(PaymentMethod.Upi, data.Revenues[0].PaymentMethod);
+        Assert.Equal(string.Empty, data.Revenues[0].ReferenceNumber);
+    }
 }

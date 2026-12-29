@@ -77,10 +77,17 @@ public partial class PaymentModalsViewModel : ViewModelBase
     private DateTimeOffset? _modalDate = DateTimeOffset.Now;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsUpiPayment))]
     private string _modalPaymentMethod = "Cash";
 
     [ObservableProperty]
     private string _modalReferenceNumber = string.Empty;
+
+    /// <summary>True when the payment came by UPI, so the form asks for the UTR in place of a general reference.</summary>
+    public bool IsUpiPayment => ModalPaymentMethod == PaymentMethod.Upi.GetDisplayName();
+
+    [ObservableProperty]
+    private string? _modalReferenceError;
 
     [ObservableProperty]
     private string _modalNotes = string.Empty;
@@ -569,7 +576,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
             Date = paymentDate,
             Amount = parsedAmount,
             PaymentMethod = paymentMethod,
-            ReferenceNumber = string.IsNullOrWhiteSpace(ModalReferenceNumber) ? null : ModalReferenceNumber.Trim(),
+            ReferenceNumber = SavedReference(),
             Notes = ModalNotes.Trim(),
             CreatedAt = DateTime.UtcNow,
             OriginalCurrency = currentCurrency
@@ -614,7 +621,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
         var date = ModalDate?.DateTime ?? DateTime.Today;
         var rate = await UsdConversion.FetchRateAsync(currency, date);
         var paymentMethod = PaymentMethodExtensions.ParseDisplayName(ModalPaymentMethod);
-        var referenceNumber = string.IsNullOrWhiteSpace(ModalReferenceNumber) ? null : ModalReferenceNumber.Trim();
+        var referenceNumber = SavedReference();
         var notes = ModalNotes.Trim();
         var ids = new IdGenerator(companyData);
 
@@ -697,7 +704,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
         ModalDate = new DateTimeOffset(payment.Date);
         IsPortalPayment = payment.Source == PaymentSource.Online;
         var paymentMethod = payment.PaymentMethod.GetDisplayName();
-        PaymentMethodExtensions.ListWith(ModalPaymentMethodOptions, paymentMethod);
+        PaymentMethodExtensions.ListWith(ModalPaymentMethodOptions, paymentMethod, OffersUpi);
         ModalPaymentMethod = paymentMethod;
         ModalReferenceNumber = payment.ReferenceNumber ?? string.Empty;
         ModalNotes = payment.Notes;
@@ -800,7 +807,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
         var newCustomerId = ModalCustomerId ?? string.Empty;
         var newDate = ModalDate?.DateTime ?? DateTime.Today;
         var newPaymentMethod = PaymentMethodExtensions.ParseDisplayName(ModalPaymentMethod);
-        var newReferenceNumber = string.IsNullOrWhiteSpace(ModalReferenceNumber) ? null : ModalReferenceNumber.Trim();
+        var newReferenceNumber = SavedReference();
         var newNotesVal = ModalNotes.Trim();
 
         // A part stays the same record when its invoice is still paid, and a lone payment moved to another invoice stays itself.
@@ -1142,7 +1149,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
         ModalAmount = string.Empty;
         ModalDate = DateTimeOffset.Now;
         ModalPaymentMethod = "Cash";
-        PaymentMethodExtensions.ListWith(ModalPaymentMethodOptions, ModalPaymentMethod);
+        PaymentMethodExtensions.ListWith(ModalPaymentMethodOptions, ModalPaymentMethod, OffersUpi);
         ModalReferenceNumber = string.Empty;
         ModalNotes = string.Empty;
         IsPortalPayment = false;
@@ -1154,6 +1161,15 @@ public partial class PaymentModalsViewModel : ViewModelBase
         ModalInvoiceError = null;
         ModalAmountError = null;
         ModalAllocationError = null;
+        ModalReferenceError = null;
+    }
+
+    private static bool OffersUpi => Core.Services.India.IndiaCompany.Is(App.CompanyManager?.CompanyData);
+
+    private string? SavedReference()
+    {
+        if (string.IsNullOrWhiteSpace(ModalReferenceNumber)) return null;
+        return IsUpiPayment ? Core.Services.India.UpiReferences.Clean(ModalReferenceNumber) : ModalReferenceNumber.Trim();
     }
 
     private bool ValidateModal()
@@ -1178,6 +1194,13 @@ public partial class PaymentModalsViewModel : ViewModelBase
         else if (!decimal.TryParse(ModalAmount, out var amount) || amount == 0)
         {
             ModalAmountError = "Please enter a valid amount.".Translate();
+            isValid = false;
+        }
+
+        if (IsUpiPayment && !string.IsNullOrWhiteSpace(ModalReferenceNumber)
+            && Core.Services.India.UpiReferences.Clean(ModalReferenceNumber) == null)
+        {
+            ModalReferenceError = Core.Services.India.UpiReferences.Message.Translate();
             isValid = false;
         }
 

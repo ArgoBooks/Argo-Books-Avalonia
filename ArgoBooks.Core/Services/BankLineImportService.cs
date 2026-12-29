@@ -162,6 +162,7 @@ public class BankLineImportService(UsdRateSource? rates = null)
         var expenseIds = IdGenerator.TakenSet(data.Expenses.Select(e => e.Id));
         var revenueIds = IdGenerator.TakenSet(data.Revenues.Select(r => r.Id));
         var ownerMoneyIds = IdGenerator.TakenSet(data.OwnerMoney.Select(o => o.Id));
+        var isIndian = India.IndiaCompany.Is(data);
 
         foreach (var r in resolutions)
         {
@@ -239,6 +240,11 @@ public class BankLineImportService(UsdRateSource? rates = null)
 
             UsdConversion.Apply(data, tx, UsdConversion.CachedRate(tx.OriginalCurrency, tx.Date, rates));
             tx.ImportSource = importSource;
+            if (isIndian && India.UpiReferences.OfUpiTransfer(r.Line.Description) is { } utr)
+            {
+                tx.PaymentMethod = PaymentMethod.Upi;
+                tx.ReferenceNumber = utr;
+            }
 
             if (linkToBankLine)
             {

@@ -543,6 +543,15 @@
                                                                   Width="16" Height="16" />
                                                     </Button>
                                                     <Button Classes="icon-button"
+                                                            ToolTip.Tip="{loc:Loc 'Share on WhatsApp'}"
+                                                            AutomationProperties.Name="{loc:Loc 'Share on WhatsApp'}"
+                                                            IsVisible="{Binding CanShareOnWhatsApp}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).ShareOnWhatsAppCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Chat}"
+                                                                  Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button"
                                                             ToolTip.Tip="{loc:Loc 'View History'}"
                                                             AutomationProperties.Name="{loc:Loc 'View History'}"
                                                             Command="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).OpenHistoryModalCommand}"

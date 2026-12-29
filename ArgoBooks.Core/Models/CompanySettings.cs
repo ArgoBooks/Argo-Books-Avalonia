@@ -176,6 +176,11 @@ public class CompanySettings
     [JsonPropertyName("documentSeries")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DocumentSeriesSettings? DocumentSeries { get; set; }
+
+    /// <summary>The owner's own wording for sharing an invoice on WhatsApp, with the email's placeholders. Null uses Argo Books' wording.</summary>
+    [JsonPropertyName("whatsAppMessage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WhatsAppMessage { get; set; }
 }
 
 /// <summary>

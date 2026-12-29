@@ -355,6 +355,9 @@
         <!-- Edit Company opens this one, so it is declared after it and draws on top. -->
         <modals:DocumentNumbersModal DataContext="{Binding DocumentNumbersModalViewModel}" />
 
+        <!-- The invoice's sent card opens this one, so it is declared after the invoice modal and draws on top. -->
+        <modals:ShareOnWhatsAppModal DataContext="{Binding ShareOnWhatsAppViewModel}" />
+
         <!-- Unsaved Changes Dialog -->
         <modals:UnsavedChangesDialog DataContext="{Binding UnsavedChangesDialogViewModel}" />
 

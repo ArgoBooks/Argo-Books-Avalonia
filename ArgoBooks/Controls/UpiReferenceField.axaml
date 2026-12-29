@@ -6,17 +6,21 @@
              xmlns:loc="using:ArgoBooks.Localization"
              mc:Ignorable="d" d:DesignWidth="512" d:DesignHeight="100"
              x:Class="ArgoBooks.Controls.UpiReferenceField"
-             x:DataType="vm:IndiaSampleViewModel">
+             x:DataType="vm:PaymentModalsViewModel">
 
     <Design.DataContext>
-        <vm:IndiaSampleViewModel />
+        <vm:PaymentModalsViewModel />
     </Design.DataContext>
 
     <!-- Shown in the payment window when the method is UPI, in place of the general reference number -->
     <StackPanel Spacing="6">
         <TextBlock Text="{loc:Loc 'UPI reference'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-        <TextBox Text="{Binding UpiReference, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc '12 digits'}" MaxLength="12" />
+        <TextBox Text="{Binding ModalReferenceNumber, Mode=TwoWay}" Classes="form-input" PlaceholderText="{loc:Loc '12 digits'}" MaxLength="20" />
+        <TextBlock Text="{Binding ModalReferenceError}" FontSize="12" TextWrapping="Wrap"
+                   Foreground="{DynamicResource ErrorBrush}"
+                   IsVisible="{Binding ModalReferenceError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <TextBlock Text="{loc:Loc 'The 12-digit UTR in the payment message from your bank.'}" FontSize="12" TextWrapping="Wrap"
-                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                   Foreground="{DynamicResource TextTertiaryBrush}"
+                   IsVisible="{Binding ModalReferenceError, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
     </StackPanel>
 </UserControl>

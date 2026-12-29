@@ -418,6 +418,8 @@
                                                    ContinueButtonText="{loc:Loc Done}"
                                                    ContinueButtonDelayMs="300"
                                                    ContinueCommand="{Binding CloseSuccessAndFinishCommand}"
+                                                   SecondaryButtonText="{Binding WhatsAppButtonText}"
+                                                   SecondaryCommand="{Binding ShareSentOnWhatsAppCommand}"
                                                    IsPlaying="{Binding IsShowingSuccess}"
                                                    IsVisible="{Binding IsShowingSuccess}" />
                         <!-- Sending -->

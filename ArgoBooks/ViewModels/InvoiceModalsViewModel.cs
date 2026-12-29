@@ -433,6 +433,29 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     [ObservableProperty]
     private string _successMessage = string.Empty;
 
+    // The invoice the success card reports, which its Share on WhatsApp button shares.
+    private string? _sentInvoiceId;
+
+    /// <summary>The success card's Share on WhatsApp button text, or null to leave the button out.</summary>
+    [ObservableProperty]
+    private string? _whatsAppButtonText;
+
+    private void OfferWhatsApp(string? invoiceId)
+    {
+        _sentInvoiceId = invoiceId;
+        WhatsAppButtonText = invoiceId != null && ShareOnWhatsAppViewModel.Offers(App.CompanyManager?.CompanyData)
+            ? "Share on WhatsApp".Translate()
+            : null;
+    }
+
+    [RelayCommand]
+    private void ShareSentOnWhatsApp()
+    {
+        var invoiceId = _sentInvoiceId;
+        CloseSuccessAndFinish();
+        App.ShareOnWhatsAppViewModel?.Open(invoiceId);
+    }
+
     /// <summary>
     /// Returns true if any data has been entered in the Create modal.
     /// When opened from a rental, pre-filled data doesn't count, only user-editable fields do.
@@ -2261,6 +2284,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             ? "Your invoice is on your payment portal, but the email to {0} could not be sent. Resend it from the Invoices page to try again.".TranslateFormat(customer.Email)
             : "Your invoice has been sent to {0} at {1}".TranslateFormat(customer.Name, customer.Email);
         IsShowingPreview = false;
+        OfferWhatsApp(invoice.Id);
         IsShowingSuccess = true;
     }
 
@@ -2414,7 +2438,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     /// behind it. Lets the resend action on the invoices page report the same way
     /// a first send does.
     /// </summary>
-    public void ShowSentSuccess(string customerName, string customerEmail)
+    public void ShowSentSuccess(string customerName, string customerEmail, string? invoiceId = null)
     {
         // ResetForm clears the success fields, so it has to run first.
         ResetForm();
@@ -2422,6 +2446,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         IsShowingPreview = false;
         SuccessTitle = "Invoice Sent!".Translate();
         SuccessMessage = "Your invoice has been sent to {0} at {1}".TranslateFormat(customerName, customerEmail);
+        OfferWhatsApp(invoiceId);
         IsShowingSuccess = true;
         IsCreateEditModalOpen = true;
     }
@@ -2934,6 +2959,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         IsShowingSuccess = false;
         SuccessTitle = "Invoice Sent!".Translate();
         SuccessMessage = string.Empty;
+        OfferWhatsApp(null);
     }
 
     #endregion
