@@ -32,6 +32,18 @@ public class IndiaStateLevyChoices
 /// <summary>What payroll setup records about the business for each state's Professional Tax and Labour Welfare Fund, keyed by the state's code.</summary>
 public class IndiaStateLevySetup
 {
+    /// <summary>The business's registration number for each levy, keyed by the levy's code, such as its PTRC under "pt:MH".</summary>
+    [JsonPropertyName("registrations")]
+    public Dictionary<string, string> Registrations { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>States whose Professional Tax the business doesn't take, as payroll setup's switch for the state records.</summary>
+    [JsonPropertyName("ptOff")]
+    public List<string> ProfessionalTaxOff { get; set; } = [];
+
+    /// <summary>States whose Labour Welfare Fund the business isn't in, such as one below the fund's headcount.</summary>
+    [JsonPropertyName("lwfOff")]
+    public List<string> WelfareFundOff { get; set; } = [];
+
     /// <summary>States whose Professional Tax the business chose to pay as the yearly lump sum, such as Punjab's 2,200.</summary>
     [JsonPropertyName("ptLumpSumStates")]
     public List<string> ProfessionalTaxLumpSumStates { get; set; } = [];

@@ -45,6 +45,9 @@ public partial class AppShellViewModel : ViewModelBase
     private SalesTaxModalsViewModel? _salesTaxModalsViewModel;
     private PayrollModalsViewModel? _payrollModalsViewModel;
     private UsEmployeeModalViewModel? _usEmployeeModalViewModel;
+    private IndiaEmployeeModalViewModel? _indiaEmployeeModalViewModel;
+    private IndiaPayrollSetupModalViewModel? _indiaPayrollSetupModalViewModel;
+    private IndiaSalaryComponentsModalViewModel? _indiaSalaryComponentsModalViewModel;
     private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
     private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
     private UsYearEndModalViewModel? _usYearEndModalViewModel;
@@ -572,6 +575,45 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _usEmployeeModalViewModel;
+        }
+    }
+
+    public IndiaEmployeeModalViewModel IndiaEmployeeModalViewModel
+    {
+        get
+        {
+            if (_indiaEmployeeModalViewModel == null)
+            {
+                _indiaEmployeeModalViewModel = new IndiaEmployeeModalViewModel();
+                OnPropertyChanged();
+            }
+            return _indiaEmployeeModalViewModel;
+        }
+    }
+
+    public IndiaPayrollSetupModalViewModel IndiaPayrollSetupModalViewModel
+    {
+        get
+        {
+            if (_indiaPayrollSetupModalViewModel == null)
+            {
+                _indiaPayrollSetupModalViewModel = new IndiaPayrollSetupModalViewModel();
+                OnPropertyChanged();
+            }
+            return _indiaPayrollSetupModalViewModel;
+        }
+    }
+
+    public IndiaSalaryComponentsModalViewModel IndiaSalaryComponentsModalViewModel
+    {
+        get
+        {
+            if (_indiaSalaryComponentsModalViewModel == null)
+            {
+                _indiaSalaryComponentsModalViewModel = new IndiaSalaryComponentsModalViewModel();
+                OnPropertyChanged();
+            }
+            return _indiaSalaryComponentsModalViewModel;
         }
     }
 

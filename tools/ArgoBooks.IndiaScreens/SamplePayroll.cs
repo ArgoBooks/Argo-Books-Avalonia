@@ -1,0 +1,132 @@
+using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Services.Payroll.India;
+using ArgoBooks.Core.Services.Payroll.India.Rates;
+using ArgoBooks.ViewModels;
+
+namespace ArgoBooks.IndiaScreens;
+
+/// <summary>The sample shop's employees, payroll setup and April to December pay runs, for screens of the real payroll windows.</summary>
+internal static class SamplePayroll
+{
+    /// <summary>What the window shows about a person beyond section 3, for the two people it is drawn on.</summary>
+    private static readonly Dictionary<string, (string FatherOrSpouse, DateTime Born, string Pan, string Email, string Mobile, string Account, string Esi, int Leave)> Details = new()
+    {
+        ["Priya Kulkarni"] = ("Suresh Kulkarni", new DateTime(1994, 4, 12), "BQKPK7723L", "priya.k@example.in", "+91 98810 22334", "50100023456789", "", 9),
+        ["Sneha Joshi"] = ("Ramesh Joshi", new DateTime(2001, 9, 22), "DQRPJ4417K", "sneha.j@example.in", "+91 97650 11872", "50100034567812", "3415678901", 6),
+    };
+
+    private static readonly Dictionary<string, string> ComponentIds = new()
+    {
+        ["Basic"] = "basic", ["HRA"] = "hra", ["Conveyance"] = "conveyance", ["Special allowance"] = "special",
+    };
+
+    /// <summary>Fills the company with the sample payroll for one screen, and puts the company's own back when the screen is done.</summary>
+    public static async Task UseAsync(ScreenContext context)
+    {
+        var data = App.CompanyManager!.CompanyData!;
+        var company = data.Settings.Company;
+        var employees = data.Employees.ToList();
+        var runs = data.PayRuns.ToList();
+        var setup = company.IndiaPayroll;
+        var plan = context.Shell.SidebarViewModel.Plan;
+        context.OnDone(() =>
+        {
+            data.Employees.Clear();
+            data.Employees.AddRange(employees);
+            data.PayRuns.Clear();
+            data.PayRuns.AddRange(runs);
+            company.IndiaPayroll = setup;
+            context.Shell.SidebarViewModel.Plan = plan;
+        });
+
+        context.Shell.SidebarViewModel.Plan = PlanTier.PremiumPayroll;
+        company.IndiaPayroll = new IndiaPayrollSetup
+        {
+            PfEstablishmentCode = "MHPUN0123456000",
+            EsiEmployerCode = "33000123450001001",
+            MinimumWage = 13_450m,
+        };
+        company.IndiaPayroll.StateLevies.Registrations[IndiaStatutoryCodes.ProfessionalTax("MH")] = "27581234567P";
+
+        data.Employees.Clear();
+        data.PayRuns.Clear();
+        for (var i = 0; i < IndiaSampleViewModel.Employees.Count; i++)
+            data.Employees.Add(Person($"EMP-{i + 1:000}", IndiaSampleViewModel.Employees[i]));
+
+        await IndiaPayrollRateService.Shared.LoadAsync();
+        var service = new IndiaPayrollService();
+        for (var month = new DateTime(2026, 4, 1); month < new DateTime(2027, 1, 1); month = month.AddMonths(1))
+        {
+            var end = month.AddMonths(1).AddDays(-1);
+            var run = service.CreateDraft(data, end, month, end) ?? throw new InvalidOperationException($"No India rates for {end:d MMMM yyyy}.");
+            run.Status = PayRunStatus.Approved;
+            data.PayRuns.Add(run);
+        }
+
+        context.Shell.IndiaEmployeeModalViewModel.AsOf = IndiaSampleViewModel.Today;
+        context.Shell.IndiaPayrollSetupModalViewModel.AsOf = IndiaSampleViewModel.Today;
+        context.Shell.IndiaSalaryComponentsModalViewModel.AsOf = IndiaSampleViewModel.Today;
+    }
+
+    /// <summary>The app's own Employees page on the sample staff.</summary>
+    public static async Task ShowEmployeesAsync(ScreenContext context)
+    {
+        await UseAsync(context);
+        context.ShowAppPage("Employees");
+        await context.WaitAsync(300);
+    }
+
+    private static Employee Person(string id, IndiaSampleEmployee sample)
+    {
+        var details = Details.GetValueOrDefault(sample.Name);
+        var india = new IndiaEmployee
+        {
+            Gender = sample.Gender == "F" ? IndiaGender.Female : IndiaGender.Male,
+            JobTitle = sample.Job,
+            PfMember = true,
+            Uan = "1012345678" + id[^2..],
+            InPensionScheme = sample.Name is not ("Rahul Patil" or "Priya Kulkarni"),
+            Pan = details.Pan ?? string.Empty,
+            FatherOrSpouseName = details.FatherOrSpouse ?? string.Empty,
+            DateOfBirth = details.Pan == null ? null : details.Born,
+            Email = details.Email ?? string.Empty,
+            Mobile = details.Mobile ?? string.Empty,
+            BankAccount = details.Account ?? string.Empty,
+            Ifsc = details.Pan == null ? string.Empty : IndiaSampleViewModel.Ifsc,
+            EsiNumber = details.Esi ?? string.Empty,
+            UnusedLeaveDays = details.Leave,
+        };
+        if (sample.Name == "Sneha Joshi")
+            india.Uan = "101876543210";
+        if (sample.Name == "Rahul Patil")
+            india.StateLevies.Role = IndiaLwfRole.Manager;
+
+        // Priya's raise on 1 April 2026 is the one earlier salary the design shows.
+        if (sample.Name == "Priya Kulkarni")
+            india.Salaries.Add(Salary(sample.Joined, ("basic", 55_000m), ("hra", 22_000m), ("special", 33_000m)));
+        var from = sample.Name == "Priya Kulkarni" ? new DateTime(2026, 4, 1) : sample.Joined;
+        india.Salaries.Add(Salary(from, sample.Pay.Select(p => (ComponentIds[p.Name], p.Amount)).ToArray()));
+
+        return new Employee
+        {
+            Id = id,
+            Name = sample.Name,
+            Province = IndiaSampleViewModel.State.IsoCode!,
+            PayType = PayType.Salary,
+            PayFrequency = PayFrequency.Monthly,
+            PayRate = india.Salaries[^1].MonthlyGross * 12,
+            StartDate = sample.Joined,
+            EndDate = sample.Name == "Amit Shinde" ? new DateTime(2027, 1, 15) : null,
+            Address = { City = IndiaSampleViewModel.City, State = "MH", Country = "India" },
+            India = india,
+        };
+    }
+
+    private static IndiaSalary Salary(DateTime from, params (string Id, decimal Amount)[] parts) => new()
+    {
+        From = from,
+        Components = [.. parts.Select(p => new IndiaComponentAmount { ComponentId = p.Id, Amount = p.Amount })],
+    };
+}

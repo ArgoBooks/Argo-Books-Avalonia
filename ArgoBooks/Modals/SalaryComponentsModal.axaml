@@ -9,20 +9,20 @@
              xmlns:loc="using:ArgoBooks.Localization"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="800"
              x:Class="ArgoBooks.Modals.SalaryComponentsModal"
-             x:DataType="vm:IndiaSampleViewModel">
+             x:DataType="vm:IndiaSalaryComponentsModalViewModel">
 
     <Design.DataContext>
-        <vm:IndiaSampleViewModel />
+        <vm:IndiaSalaryComponentsModalViewModel />
     </Design.DataContext>
 
     <Panel>
-        <controls:ModalOverlay IsOpen="{Binding IsSalaryComponentsOpen}" ClosingCommand="{Binding CloseSalaryComponentsCommand}">
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
             <controls:ModalOverlay.ModalContent>
                 <Border Classes="modal-card" Width="880" MaxHeight="800">
                     <Grid RowDefinitions="Auto,Auto,*,Auto">
                         <controls:ModalHeader Grid.Row="0"
                                               Title="{loc:Loc 'Salary components'}"
-                                              CloseCommand="{Binding CloseSalaryComponentsCommand}" />
+                                              CloseCommand="{Binding RequestCloseCommand}" />
 
                         <Border Grid.Row="1" Background="{DynamicResource SurfaceAltBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1"
@@ -41,13 +41,20 @@
 
                         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel>
-                                <ItemsControl Classes="table-rows" ItemsSource="{Binding SalaryComponents}">
+                                <ItemsControl Classes="table-rows" ItemsSource="{Binding Components}">
                                     <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:IndiaSalaryComponent">
+                                        <DataTemplate x:DataType="vm:IndiaComponentRow">
                                             <Border Padding="24,0,0,0" MinHeight="50"
                                                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <table:ArgoTableCell Text="{Binding Name}" ColumnWidth="200" />
+                                                    <table:ArgoTableCell Text="{Binding Name}" ColumnWidth="200" IsVisible="{Binding IsNamed}" />
+                                                    <!-- A component added here is named here; the rest keep the names payslips already show. -->
+                                                    <table:ArgoTableCell ColumnWidth="200" IsVisible="{Binding IsNew}">
+                                                        <table:ArgoTableCell.CellContent>
+                                                            <TextBox Text="{Binding Name, Mode=TwoWay}" Classes="form-input" Margin="0,4,12,4"
+                                                                     PlaceholderText="{loc:Loc 'Name, such as Medical allowance'}" />
+                                                        </table:ArgoTableCell.CellContent>
+                                                    </table:ArgoTableCell>
                                                     <table:ArgoTableCell ColumnWidth="226">
                                                         <table:ArgoTableCell.CellContent>
                                                             <ComboBox ItemsSource="{Binding PaidAsChoices}" SelectedIndex="{Binding PaidAsIndex, Mode=TwoWay}"
@@ -80,7 +87,7 @@
                                 </ItemsControl>
 
                                 <StackPanel Margin="24,16,24,24" Spacing="16">
-                                    <Button Classes="secondary-button" HorizontalAlignment="Left">
+                                    <Button Classes="secondary-button" HorizontalAlignment="Left" Command="{Binding AddComponentCommand}">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <PathIcon Data="{x:Static icons:Icons.Add}" Width="14" Height="14" />
                                             <TextBlock Text="{loc:Loc 'Add component'}" />
@@ -91,7 +98,8 @@
                                         <StackPanel Spacing="8">
                                             <TextBlock Text="{loc:Loc 'Code wages are what PF, ESI, gratuity and bonus are worked out on. Items marked No are left out, but if they add up to more than half of someone\'s pay, the extra counts as wages anyway. Argo Books checks this on every pay run.'}"
                                                        FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                            <TextBlock Text="{Binding SalaryComponentsCheck}" FontSize="13" TextWrapping="Wrap"
+                                            <TextBlock Text="{Binding Check}" FontSize="13" TextWrapping="Wrap"
+                                                       IsVisible="{Binding Check, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
                                         </StackPanel>
                                     </Border>
@@ -100,10 +108,14 @@
                         </ScrollViewer>
 
                         <Border Classes="modal-footer" Grid.Row="3">
-                            <StackPanel Classes="modal-actions">
-                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseSalaryComponentsCommand}" />
-                                <Button Classes="primary-button" Content="{loc:Loc Save}" />
-                            </StackPanel>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Text="{Binding Error}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource ErrorBrush}" Margin="0,0,16,0" />
+                                <StackPanel Grid.Column="1" Classes="modal-actions">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding RequestCloseCommand}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveCommand}" />
+                                </StackPanel>
+                            </Grid>
                         </Border>
                     </Grid>
                 </Border>

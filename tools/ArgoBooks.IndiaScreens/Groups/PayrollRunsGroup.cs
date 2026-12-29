@@ -13,40 +13,37 @@ internal sealed class PayrollRunsGroup : IScreenGroup
             ShowPayRuns(context);
         });
 
-        screens.Add("P1-employees", "Employees page", context =>
-        {
-            ShowEmployees(context);
-        });
+        screens.Add("P1-employees", "Employees page", SamplePayroll.ShowEmployeesAsync);
 
-        screens.Add("P2-payroll-setup", "Payroll setup, the employer's codes", context =>
+        screens.Add("P2-payroll-setup", "Payroll setup, the employer's codes", async context =>
         {
+            await SamplePayroll.UseAsync(context);
             ShowPayRuns(context);
-            context.AddModals(new IndiaPayrollSetupModal { DataContext = context.Sample });
-            context.Sample.PayrollSetup.IsOpen = true;
+            context.Shell.IndiaPayrollSetupModalViewModel.Open();
         });
 
         screens.Add("P2-payroll-setup-programs", "Payroll setup, the programs", async context =>
         {
+            await SamplePayroll.UseAsync(context);
             ShowPayRuns(context);
-            var modal = context.AddModals(new IndiaPayrollSetupModal { DataContext = context.Sample });
-            context.Sample.PayrollSetup.IsOpen = true;
+            context.Shell.IndiaPayrollSetupModalViewModel.Open();
             await context.WaitAsync(700);
-            context.ScrollToEnd(modal);
+            context.ScrollToEnd(context.All<IndiaPayrollSetupModal>().Last());
         });
 
-        screens.Add("P2-payroll-setup-missing", "Payroll setup with the ESI code still to add", context =>
+        screens.Add("P2-payroll-setup-missing", "Payroll setup with the ESI code still to add", async context =>
         {
+            await SamplePayroll.UseAsync(context);
             ShowPayRuns(context);
-            context.AddModals(new IndiaPayrollSetupModal { DataContext = context.Sample });
-            context.Sample.PayrollSetup.LeaveOutEsiCode();
-            context.Sample.PayrollSetup.IsOpen = true;
+            context.Shell.IndiaPayrollSetupModalViewModel.Open();
+            context.Shell.IndiaPayrollSetupModalViewModel.EsiCode = "";
         });
 
-        screens.Add("P3-salary-components", "Salary components", context =>
+        screens.Add("P3-salary-components", "Salary components", async context =>
         {
+            await SamplePayroll.UseAsync(context);
             ShowPayRuns(context);
-            context.AddModals(new SalaryComponentsModal { DataContext = context.Sample });
-            context.Sample.IsSalaryComponentsOpen = true;
+            context.Shell.IndiaSalaryComponentsModalViewModel.Open();
         });
 
         AddEmployeeTab(screens, "P4-employee-details", "Employee window, Details: Priya Kulkarni", "Priya Kulkarni", 0, scrolled: false);
@@ -85,18 +82,16 @@ internal sealed class PayrollRunsGroup : IScreenGroup
     private static void ShowPayRuns(ScreenContext context) =>
         context.ShowPage(new IndiaPayRunsPage { DataContext = context.Sample }, "PayRuns");
 
-    private static void ShowEmployees(ScreenContext context) =>
-        context.ShowPage(new IndiaEmployeesPage { DataContext = context.Sample }, "Employees");
-
     private static void AddEmployeeTab(ScreenList screens, string name, string description, string employee, int tab, bool scrolled) =>
         screens.Add(name, description, async context =>
         {
-            ShowEmployees(context);
-            var modal = context.AddModals(new IndiaEmployeeModal { DataContext = context.Sample });
-            context.Sample.OpenEmployeeWindow(employee, tab);
+            await SamplePayroll.ShowEmployeesAsync(context);
+            var window = context.Shell.IndiaEmployeeModalViewModel;
+            window.OpenEdit(App.CompanyManager!.CompanyData!.Employees.Single(e => e.Name == employee));
+            window.SelectedTab = tab;
             if (!scrolled)
                 return;
             await context.WaitAsync(700);
-            context.ScrollToEnd(modal);
+            context.ScrollToEnd(context.All<IndiaEmployeeModal>().Last());
         });
 }

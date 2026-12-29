@@ -37,9 +37,9 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         AddFilings(screens, "P9-filings-quarterly", "Payroll filings, Form 138 each quarter", 1);
         AddFilings(screens, "P9-filings-yearly", "Payroll filings, the yearly returns", 2);
 
-        screens.Add("P10-final-settlement", "Final settlement for Amit Shinde", context =>
+        screens.Add("P10-final-settlement", "Final settlement for Amit Shinde", async context =>
         {
-            ShowPayrollPage(context, "IndiaEmployeesPage", "Employees");
+            await SamplePayroll.ShowEmployeesAsync(context);
             context.AddModals(new IndiaFinalSettlementModal { DataContext = context.Sample });
             context.Sample.IsFinalSettlementOpen = true;
         });

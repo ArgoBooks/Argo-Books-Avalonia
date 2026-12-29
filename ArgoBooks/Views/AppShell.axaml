@@ -337,6 +337,9 @@
         <modals:SalesTaxModals DataContext="{Binding SalesTaxModalsViewModel}" />
         <modals:PayrollModals DataContext="{Binding PayrollModalsViewModel}" />
         <modals:UsEmployeeModal DataContext="{Binding UsEmployeeModalViewModel}" />
+        <modals:IndiaEmployeeModal DataContext="{Binding IndiaEmployeeModalViewModel}" />
+        <modals:IndiaPayrollSetupModal DataContext="{Binding IndiaPayrollSetupModalViewModel}" />
+        <modals:SalaryComponentsModal DataContext="{Binding IndiaSalaryComponentsModalViewModel}" />
         <modals:UsPayrollSetupModal DataContext="{Binding UsPayrollSetupModalViewModel}" />
         <modals:UsRemittanceModal DataContext="{Binding UsRemittanceModalViewModel}" />
         <modals:UsYearEndModal DataContext="{Binding UsYearEndModalViewModel}" />

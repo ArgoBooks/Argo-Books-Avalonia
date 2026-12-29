@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Data;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Services.Payroll.India.Rates;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
@@ -26,6 +28,9 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     public EmployeesTableColumnWidths ColumnWidths => App.EmployeesColumnWidths;
 
+    /// <summary>The India table's columns: job, work state, monthly pay and tax regime in place of pay type, rate and frequency.</summary>
+    public IndiaEmployeesTableColumnWidths IndiaColumnWidths { get; } = new();
+
     public ObservableCollection<EmployeeDisplayItem> Employees { get; } = [];
 
     #region Statistics
@@ -38,6 +43,10 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     [ObservableProperty]
     private int _archivedCount;
+
+    /// <summary>What active India employees are paid in a month on their salaries in force today.</summary>
+    [ObservableProperty]
+    private string _monthlyPayroll = string.Empty;
 
     #endregion
 
@@ -120,6 +129,11 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         {
             us.EmployeeSaved += OnEmployeeSaved;
         }
+
+        if (App.IndiaEmployeeModalViewModel is { } india)
+        {
+            india.EmployeeSaved += OnEmployeeSaved;
+        }
     }
 
     public override void Cleanup()
@@ -136,6 +150,11 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         if (App.UsEmployeeModalViewModel is { } us)
         {
             us.EmployeeSaved -= OnEmployeeSaved;
+        }
+
+        if (App.IndiaEmployeeModalViewModel is { } india)
+        {
+            india.EmployeeSaved -= OnEmployeeSaved;
         }
     }
 
@@ -349,6 +368,22 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         }
     }
 
+    /// <summary>Opens the final settlement for an India employee who is leaving.</summary>
+    [RelayCommand]
+    private void FinalSettlement(EmployeeDisplayItem? item)
+    {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        if (item != null && _all.FirstOrDefault(e => e.Id == item.Id) is { } employee)
+        {
+            IndiaPayrollWindows.OpenFinalSettlement(employee);
+        }
+    }
+
     /// <summary>
     /// Archives rather than deletes. Pay history references the employee, and a T4 has to
     /// remain produceable, so removing the record outright would break both.
@@ -438,10 +473,12 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
             .Sum(e => e.PayRate);
 
         AnnualPayroll = CurrencyService.Format(annual);
+        MonthlyPayroll = Core.Services.MoneyFormat.Format(active.Sum(e => EmployeeDisplayItem.IndiaMonthlyPay(e, DateTime.Today)), "INR", "₹", 0);
     }
 
-    private string RegionName(string code) =>
-        (Regions.NameFor(Region switch { PayrollRegion.UnitedStates => "United States", PayrollRegion.India => "India", _ => "Canada" }, code) ?? code).Translate();
+    private string RegionName(string code) => IsIndia
+        ? Core.Data.RegionCodes.NameOf("India", code).Translate()
+        : (Regions.NameFor(Region switch { PayrollRegion.UnitedStates => "United States", PayrollRegion.India => "India", _ => "Canada" }, code) ?? code).Translate();
 
     private void Filter()
     {
@@ -498,7 +535,9 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
         foreach (Employee e in Paginate(ordered, "employee", "employees"))
         {
-            Employees.Add(EmployeeDisplayItem.From(e, RegionName(e.Province)));
+            Employees.Add(IsIndia
+                ? EmployeeDisplayItem.ForIndia(e, RegionName(e.Province), DateTime.Today)
+                : EmployeeDisplayItem.From(e, RegionName(e.Province)));
         }
     }
 }
@@ -537,6 +576,15 @@ public partial class EmployeeDisplayItem : ObservableObject
     [ObservableProperty]
     private bool _isArchived;
 
+    [ObservableProperty]
+    private string _job = string.Empty;
+
+    [ObservableProperty]
+    private string _monthlyPay = string.Empty;
+
+    [ObservableProperty]
+    private string _taxRegime = string.Empty;
+
     /// <summary>
     /// The action the button will actually perform, not both possibilities at once. A tooltip
     /// that says "archive or restore" makes the reader work out which one applies.
@@ -560,4 +608,23 @@ public partial class EmployeeDisplayItem : ObservableObject
         ArchiveTooltip = e.IsArchived ? "Restore" : "Archive",
         ArchiveIcon = e.IsArchived ? Icons.Unarchive : Icons.Archive,
     };
+
+    /// <summary>A row for an India company: job, monthly pay on the salary in force, tax regime, and the leaving date once one is set.</summary>
+    public static EmployeeDisplayItem ForIndia(Employee e, string region, DateTime today)
+    {
+        EmployeeDisplayItem item = From(e, region);
+        item.Job = e.India?.JobTitle ?? string.Empty;
+        item.MonthlyPay = Core.Models.Common.CurrencyInfo.FormatAmount(IndiaMonthlyPay(e, today), "INR");
+        item.TaxRegime = e.India?.TaxRegime == IndiaTaxRegime.Old ? "Old".Translate() : "New".Translate();
+        item.Status = e.IsArchived
+            ? "Archived".Translate()
+            : e.EndDate is { } end && end.Date >= today.Date
+                ? "Leaving {0}".TranslateFormat(end.ToString("d MMM", CultureInfo.InvariantCulture))
+                : "Active".Translate();
+        return item;
+    }
+
+    /// <summary>The monthly gross of the salary in force on the day, or of the first salary for someone who hasn't started yet.</summary>
+    public static decimal IndiaMonthlyPay(Employee e, DateTime day) =>
+        e.India is { } india ? (india.SalaryOn(day) ?? india.Salaries.OrderBy(s => s.From).FirstOrDefault())?.MonthlyGross ?? 0m : 0m;
 }
