@@ -123,7 +123,7 @@ public static class Program
             string embedded = Path.Combine(RepoRoot(), "ArgoBooks.Core", "Resources", "Payroll", "India", $"{fileId}.json.gz");
             Directory.CreateDirectory(Path.GetDirectoryName(embedded)!);
             File.WriteAllBytes(embedded, file);
-            output.WriteLine($"Built {table.EditionId} revision {table.Revision}: {table.States.Count} states, {file.Length} bytes.");
+            output.WriteLine($"Built {table.EditionId} revision {table.Revision}: Professional Tax in {table.ProfessionalTax.Count} states, Labour Welfare Fund in {table.LabourWelfareFund.Count}, {file.Length} bytes.");
             output.WriteLine($"Wrote {embedded}");
             if (websiteFile != null)
             {
@@ -159,11 +159,15 @@ public static class Program
             return json.ToArray();
         }
 
+        private static string States(IEnumerable<string> states) =>
+            states.Any() ? string.Join(" ", states.Order(StringComparer.Ordinal)) : "none";
+
         private int Check(string fileId)
         {
             IndiaPayrollRateTable table = IndiaEditionAssembler.Assemble(RequireEdition(fileId));
             output.WriteLine($"{table.EditionId} revision {table.Revision}");
-            output.WriteLine($"states ({table.States.Count}): {(table.States.Count == 0 ? "none" : string.Join(" ", table.States.Keys.Order(StringComparer.Ordinal)))}");
+            output.WriteLine($"professional tax ({table.ProfessionalTax.Count}): {States(table.ProfessionalTax.Keys)}");
+            output.WriteLine($"labour welfare fund ({table.LabourWelfareFund.Count}): {States(table.LabourWelfareFund.Keys)}");
 
             List<string> problems = IndiaPayrollRateValidator.Validate(table);
             output.WriteLine(problems.Count == 0 ? "validation: passed" : $"validation: {problems.Count} problem(s)");

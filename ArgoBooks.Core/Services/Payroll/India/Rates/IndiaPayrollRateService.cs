@@ -133,9 +133,11 @@ public class IndiaPayrollRateService
         }
     }
 
-    /// <summary>The states the built-in or held copy has and this edition lacks, since an employee working there could no longer be paid.</summary>
+    /// <summary>The state levies the built-in or held copy has and this edition lacks, such as "pt:MH", since a lost file would quietly stop taking that state's levy.</summary>
     public static List<string> Dropped(IndiaPayrollRateTable held, IndiaPayrollRateTable table) =>
-        held.States.Keys.Where(s => !table.States.ContainsKey(s)).ToList();
+        held.ProfessionalTax.Keys.Where(s => !table.ProfessionalTax.ContainsKey(s)).Select(IndiaStatutoryCodes.ProfessionalTax)
+            .Concat(held.LabourWelfareFund.Keys.Where(s => !table.LabourWelfareFund.ContainsKey(s)).Select(IndiaStatutoryCodes.LabourWelfareFund))
+            .ToList();
 
     private List<IndiaPayrollRateTable> LoadAll()
     {

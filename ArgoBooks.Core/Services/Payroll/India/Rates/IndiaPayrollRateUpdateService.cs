@@ -106,7 +106,7 @@ public class IndiaPayrollRateUpdateService
             return false;
         }
 
-        // An employee saved with a work state the revision lacks could no longer be paid.
+        // A revision missing a state's levy that the held copy has would quietly stop taking it from pay.
         if ((held ?? _rates.GetEmbedded(table.EditionId)) is { } previous && IndiaPayrollRateService.Dropped(previous, table).Count > 0)
         {
             return false;

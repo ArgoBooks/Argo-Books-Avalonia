@@ -31,23 +31,32 @@ public class IndiaPayrollRateTable
     [JsonPropertyName("esi")]
     public IndiaEsiRates Esi { get; set; } = new();
 
-    // Each state holds dated versions, so a Professional Tax or welfare fund change mid-year keeps the earlier pay dates on the old figures.
-    [JsonPropertyName("states")]
-    public Dictionary<string, List<IndiaStateRates>> States { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Each state's Professional Tax as dated versions, keyed by the state's code; a state missing here has none.</summary>
+    [JsonPropertyName("professionalTax")]
+    public Dictionary<string, List<IndiaProfessionalTaxRates>> ProfessionalTax { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Each state's Labour Welfare Fund as dated versions, keyed by the state's code; a state missing here has none.</summary>
+    [JsonPropertyName("labourWelfareFund")]
+    public Dictionary<string, List<IndiaLabourWelfareFundRates>> LabourWelfareFund { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>True when the pay date falls on or between the edition's first and last day.</summary>
     public bool Covers(DateTime date) => date.Date >= EffectiveFrom.Date && date.Date <= EffectiveTo.Date;
 
-    /// <summary>The state's figures in force on the pay date, or null when the edition lacks the state or has nothing dated that early.</summary>
-    public IndiaStateRates? StateFor(string state, DateTime payDate)
+    /// <summary>The state's Professional Tax in force for a wage period ending on the date, or null when the edition has none for the state.</summary>
+    public IndiaProfessionalTaxRates? ProfessionalTaxFor(string state, DateTime wageDate) => InForce(ProfessionalTax, state, wageDate);
+
+    /// <summary>The state's Labour Welfare Fund in force for a wage period ending on the date, or null when the edition has none for the state.</summary>
+    public IndiaLabourWelfareFundRates? LabourWelfareFundFor(string state, DateTime wageDate) => InForce(LabourWelfareFund, state, wageDate);
+
+    private static T? InForce<T>(Dictionary<string, List<T>> levy, string state, DateTime wageDate) where T : IndiaStateRates
     {
-        if (string.IsNullOrWhiteSpace(state) || !States.TryGetValue(state.Trim(), out List<IndiaStateRates>? versions))
+        if (string.IsNullOrWhiteSpace(state) || !levy.TryGetValue(state.Trim(), out List<T>? versions))
         {
             return null;
         }
 
         return versions
-            .Where(v => v.EffectiveFrom == null || v.EffectiveFrom.Value.Date <= payDate.Date)
+            .Where(v => !v.Pending && (v.EffectiveFrom == null || v.EffectiveFrom.Value.Date <= wageDate.Date))
             .OrderBy(v => v.EffectiveFrom ?? DateTime.MinValue)
             .LastOrDefault();
     }

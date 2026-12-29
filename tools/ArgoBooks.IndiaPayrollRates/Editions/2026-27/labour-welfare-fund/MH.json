@@ -1,0 +1,53 @@
+{
+  "state": "MH",
+  "name": "Labour Welfare Fund",
+  "agencyName": "Maharashtra Labour Welfare Fund",
+  "shape": "HalfYearlyFlat",
+  "employee": 25,
+  "employer": 75,
+  "deductionMonths": [ 6, 12 ],
+  "minimumEmployees": 5,
+  "excludesManagers": true,
+  "supervisorWageLimit": 3500,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Maharashtra Act XXV of 2024 (Government Gazette, 18 March 2024): section 6BB, Rs 25 from each employee on the register on 30 June and 31 December, the employer three times that",
+      "url": "https://prsindia.org/files/bills_acts/acts_states/maharashtra/1953/Act40of1953MH.pdf"
+    },
+    {
+      "title": "Government of Maharashtra, Law and Judiciary Department: Bombay Labour Welfare Fund Act, 1953, as modified up to 23 November 2012 (sections 2(2), 2(4), 6BB(3) and 6BB(4))",
+      "url": "https://cdnbbsr.s3waas.gov.in/s36a4cbdaedcbda0fa8ddc7ea32073c475/uploads/2025/02/202502101854137049.pdf"
+    }
+  ],
+  "note": "Covers factories, motor transport and shops and establishments with five or more persons. Leaves out managers, supervisors paid over Rs 3,500 a month, and apprentices under the Apprentices Act, 1961. Taken only from June and December wages.",
+  "dues": [
+    {
+      "task": "Pay",
+      "periodEndMonths": [ 6, 12 ],
+      "monthsAfter": 1,
+      "day": 14,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Bombay Labour Welfare Fund Act, 1953, section 6BB(3): paid before the 15th day of July and the 15th day of January",
+          "url": "https://cdnbbsr.s3waas.gov.in/s36a4cbdaedcbda0fa8ddc7ea32073c475/uploads/2025/02/202502101854137049.pdf"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form A-1",
+      "periodEndMonths": [ 6, 12 ],
+      "monthsAfter": 1,
+      "day": 30,
+      "checked": false,
+      "sources": [
+        {
+          "title": "Maharashtra Labour Welfare Board, employer services",
+          "url": "https://public.mlwb.in/"
+        }
+      ]
+    }
+  ]
+}

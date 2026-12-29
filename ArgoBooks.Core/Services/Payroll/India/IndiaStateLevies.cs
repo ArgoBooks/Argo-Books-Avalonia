@@ -1,9 +1,410 @@
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Models.Payroll.India.Rates;
 
 namespace ArgoBooks.Core.Services.Payroll.India;
+
+/// <summary>What the state levies need from beyond the pay line, filled from the employer's payroll setup and the month's pay by component.</summary>
+public record IndiaStateLevyContext
+{
+    /// <summary>The month's pay by kind, for states that leave some kinds out of the wage they band; empty bands all of gross pay.</summary>
+    public IReadOnlyDictionary<IndiaPayKind, decimal> PayByKind { get; init; } = new Dictionary<IndiaPayKind, decimal>();
+
+    /// <summary>The states whose Professional Tax the employer chose to pay as the yearly lump sum.</summary>
+    public IReadOnlyCollection<string> LumpSumStates { get; init; } = [];
+
+    /// <summary>The employer's own Professional Tax bands by state, typed in from its local body's assessment order.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<IndiaPtBand>> CustomBands { get; init; } = new Dictionary<string, IReadOnlyList<IndiaPtBand>>();
+}
 
 /// <summary>The month's Professional Tax and Labour Welfare Fund for the employee's work state, from the edition's state figures.</summary>
 public static class IndiaStateLevies
 {
-    public static IReadOnlyList<IndiaStatutoryLine> Calculate(IndiaPayInput input, decimal grossPay) => [];
+    public static IReadOnlyList<IndiaStatutoryLine> Calculate(IndiaPayInput input, decimal grossPay, IndiaStateLevyContext? context = null)
+    {
+        context ??= new IndiaStateLevyContext();
+        string state = WorkState(input);
+        var lines = new List<IndiaStatutoryLine>();
+
+        // The figures in force are the ones for the wage period, so September's pay paid in October stays on September's rates.
+        if (ProfessionalTaxRatesFor(input.Rates, state, input.PeriodEnd, input.Employee, context) is { Levied: true } pt)
+        {
+            decimal wage = ProfessionalTaxWage(pt, grossPay, context);
+            decimal tax = ProfessionalTax(pt, input, grossPay, context);
+            if (tax > 0)
+            {
+                IndiaStatutoryLine line = Line(IndiaStatutoryCodes.ProfessionalTax(state), pt, tax, 0m, wage);
+
+                // Where a city corporation collects the tax, its employees' amounts are paid to it, apart from the rest of the state's.
+                if (input.Rates.ProfessionalTaxFor(state, input.PeriodEnd)?.LocalBodyFor(LocalBody(input.Employee)) is { Payee.Length: > 0 } body)
+                {
+                    line.AgencyId = $"{line.Code}/{body.Id.ToLowerInvariant()}";
+                }
+
+                lines.Add(line);
+            }
+        }
+
+        if (input.Rates.LabourWelfareFundFor(state, input.PeriodEnd) is { Levied: true } lwf
+            && LabourWelfareFund(lwf, input, grossPay) is var (employee, employer) && employee + employer > 0)
+        {
+            lines.Add(Line(IndiaStatutoryCodes.LabourWelfareFund(state), lwf, employee, employer, grossPay));
+        }
+
+        return lines;
+    }
+
+    /// <summary>The work state's code from the pay run line, or the employee's when the line has none.</summary>
+    public static string WorkState(IndiaPayInput input)
+    {
+        string region = string.IsNullOrWhiteSpace(input.Line.Province) ? input.Employee.Province : input.Line.Province;
+        return RegionCodes.Known("India", region) ?? region.Trim().ToUpperInvariant();
+    }
+
+    /// <summary>The state's Professional Tax for the wage period as it applies where the employee works: their local body's figures, or the employer's own table, in place of the state's.</summary>
+    public static IndiaProfessionalTaxRates? ProfessionalTaxRatesFor(IndiaPayrollRateTable table, string state, DateTime wageDate, Employee employee, IndiaStateLevyContext? context = null) =>
+        table.ProfessionalTaxFor(state, wageDate)?.ForLocalBody(LocalBody(employee), context?.CustomBands.GetValueOrDefault(state));
+
+    /// <summary>The pay the state bands: gross pay less the kinds of pay it leaves out.</summary>
+    public static decimal ProfessionalTaxWage(IndiaProfessionalTaxRates pt, decimal grossPay, IndiaStateLevyContext? context = null) =>
+        Math.Max(0m, grossPay - pt.WageExcludes.Distinct().Sum(kind => context?.PayByKind.GetValueOrDefault(kind) ?? 0m));
+
+    /// <summary>The Professional Tax to take from this month's pay, from figures already narrowed to the employee's local body.</summary>
+    public static decimal ProfessionalTax(IndiaProfessionalTaxRates pt, IndiaPayInput input, decimal grossPay, IndiaStateLevyContext? context = null)
+    {
+        context ??= new IndiaStateLevyContext();
+        IndiaEmployee india = input.Employee.India ?? new IndiaEmployee();
+        if (india.StateLevies.ProfessionalTaxExempt || ExemptByAge(pt, india, input, grossPay)
+            || (pt.IncomeTaxPayersOnly is { } test && !test.Liable(ProjectedYearly(input, grossPay, l => l.GrossPay), india.TaxRegime, AgeAtTaxYearEnd(india, input))))
+        {
+            return 0m;
+        }
+
+        string code = IndiaStatutoryCodes.ProfessionalTax(WorkState(input));
+        decimal taken = Taken(input, code);
+        decimal tax = Due(pt, input, india, grossPay, context, code, taken);
+
+        // No person pays more than the Constitution allows in a year, whatever the bands add up to.
+        return Math.Min(tax, Math.Max(0m, IndiaProfessionalTaxRates.ConstitutionalYearlyLimit - taken));
+    }
+
+    /// <summary>The employee's and the employer's Labour Welfare Fund from this month's pay, to the paisa, since Delhi's 0.75 and Haryana's 0.2% are not rounded.</summary>
+    public static (decimal Employee, decimal Employer) LabourWelfareFund(IndiaLabourWelfareFundRates lwf, IndiaPayInput input, decimal grossPay)
+    {
+        DateTime registerDay = new DateTime(input.PeriodEnd.Year, input.PeriodEnd.Month, 1).AddMonths(1).AddDays(-1);
+        if ((lwf.DeductionMonths.Count > 0 && !lwf.DeductionMonths.Contains(registerDay.Month)) || !OnRegister(input.Employee, registerDay))
+        {
+            return (0m, 0m);
+        }
+
+        IndiaStateLevyChoices choices = input.Employee.India?.StateLevies ?? new IndiaStateLevyChoices();
+        if (choices.LabourWelfareFundExempt)
+        {
+            return (0m, 0m);
+        }
+
+        // Service is counted up to the register day, as Goa's 30 days and Telangana's 30 days are.
+        if (lwf.MinimumDaysEmployed is { } days && input.Employee.StartDate is { } start && (registerDay - start.Date).Days + 1 < days)
+        {
+            return (0m, 0m);
+        }
+
+        if (lwf.ExcludesManagers && choices.ManagerOrSupervisor && (lwf.SupervisorWageLimit is not { } limit || grossPay > limit))
+        {
+            return (0m, 0m);
+        }
+
+        return Contributions(lwf, grossPay);
+    }
+
+    /// <summary>
+    /// What earlier months of the same calendar year under-took when a version that sets <see cref="IndiaLabourWelfareFundRates.CatchUpWhenRaised"/>
+    /// raised the amounts after those months were paid, as Haryana announces each year's cap months late; the next pay run adds it.
+    /// </summary>
+    /// <param name="earlier">Each earlier welfare fund line of the employee's, with the last day of its wage period.</param>
+    /// <param name="ratesFor">The state's figures in force for a wage period ending on a date, from whichever edition covers it.</param>
+    public static (decimal Employee, decimal Employer) LabourWelfareFundCatchUp(
+        IEnumerable<(DateTime WageDate, IndiaStatutoryLine Line)> earlier,
+        Func<DateTime, IndiaLabourWelfareFundRates?> ratesFor,
+        DateTime wageDate)
+    {
+        decimal employee = 0m, employer = 0m;
+        DateTime monthStart = new(wageDate.Year, wageDate.Month, 1);
+        foreach (var month in earlier.Where(e => e.WageDate.Year == wageDate.Year && e.WageDate.Date < monthStart)
+                     .GroupBy(e => new DateTime(e.WageDate.Year, e.WageDate.Month, 1)))
+        {
+            if (ratesFor(month.Max(e => e.WageDate)) is not { Levied: true, CatchUpWhenRaised: true } rates)
+            {
+                continue;
+            }
+
+            (decimal owedEmployee, decimal owedEmployer) = Contributions(rates, month.Sum(e => e.Line.Wages));
+            employee += Math.Max(0m, owedEmployee - month.Sum(e => e.Line.Employee));
+            employer += Math.Max(0m, owedEmployer - month.Sum(e => e.Line.Employer));
+        }
+
+        return (employee, employer);
+    }
+
+    /// <summary>What the employer adds for the establishment when the run's employer contributions fall short of the state's minimum, as in Madhya Pradesh and Chhattisgarh.</summary>
+    public static decimal EmployerTopUp(IndiaLabourWelfareFundRates lwf, decimal employerTotal) =>
+        lwf.EmployerMinimum is { } minimum && employerTotal > 0 ? Math.Max(0m, minimum - employerTotal) : 0m;
+
+    /// <summary>The work state's levies in force for the wage period whose figures nobody has read on an official page, for the "confirm before you pay" warning.</summary>
+    public static IReadOnlyList<IndiaStateRates> Unchecked(IndiaPayrollRateTable table, string state, DateTime wageDate, Employee? employee = null)
+    {
+        var notChecked = new List<IndiaStateRates>();
+        IndiaProfessionalTaxRates? pt = employee == null ? table.ProfessionalTaxFor(state, wageDate) : ProfessionalTaxRatesFor(table, state, wageDate, employee);
+        if (pt is { Levied: true, Checked: false })
+        {
+            notChecked.Add(pt);
+        }
+
+        if (table.LabourWelfareFundFor(state, wageDate) is { Levied: true, Checked: false } lwf)
+        {
+            notChecked.Add(lwf);
+        }
+
+        return notChecked;
+    }
+
+    private static decimal Due(IndiaProfessionalTaxRates pt, IndiaPayInput input, IndiaEmployee india, decimal grossPay, IndiaStateLevyContext context, string code, decimal taken)
+    {
+        DateTime month = new(input.PeriodEnd.Year, input.PeriodEnd.Month, 1);
+        DateTime yearStart = IndiaTaxYear.Start(month);
+        decimal wage = ProfessionalTaxWage(pt, grossPay, context);
+        List<IndiaPtBand> bands = pt.BandsFor(india.Gender);
+
+        if (pt.LumpSum is { } lump && context.LumpSumStates.Contains(WorkState(input), StringComparer.OrdinalIgnoreCase)
+            && LumpSumDue(pt, lump, input, bands, wage, yearStart, month, taken) is { } lumpDue)
+        {
+            return lumpDue;
+        }
+
+        switch (pt.Shape)
+        {
+            case IndiaPtShape.MonthlyBands:
+                if (!EmployedLongEnough(pt, input.Employee, yearStart, yearStart.AddYears(1).AddDays(-1)))
+                {
+                    return 0m;
+                }
+
+                IndiaPtBand? band = IndiaPtBand.For(bands, Banded(pt, wage));
+                return band == null ? 0m : month.Month == 2 && band.February is { } february ? february : band.Amount;
+
+            case IndiaPtShape.HalfYearlyByLocalBody:
+                DateTime halfStart = month.Month is >= 4 and <= 9 ? yearStart : yearStart.AddMonths(6);
+                if (!pt.DeductionMonths.Contains(month.Month) || !EmployedLongEnough(pt, input.Employee, halfStart, halfStart.AddMonths(6).AddDays(-1)))
+                {
+                    return 0m;
+                }
+
+                // Earlier lines carry no dates to tell the halves apart, so the half-year's pay is this month's pay for each month employed in it.
+                decimal halfYearPay = wage * Math.Max(1, MonthsEmployed(input.Employee, halfStart, halfStart.AddMonths(5)));
+                return IndiaPtBand.For(bands, Banded(pt, halfYearPay))?.Amount ?? 0m;
+
+            case IndiaPtShape.YearlyBandsTakenMonthly:
+                if (!EmployedLongEnough(pt, input.Employee, yearStart, yearStart.AddYears(1).AddDays(-1)))
+                {
+                    return 0m;
+                }
+
+                decimal yearly = IndiaPtBand.For(bands, Banded(pt, ProjectedYearly(input, wage, l => EarlierWage(l, code))))?.Amount ?? 0m;
+                return Spread(pt, input, yearly, taken);
+
+            case IndiaPtShape.MonthlyFlatWithExemption:
+                if (!EmployedLongEnough(pt, input.Employee, yearStart, yearStart.AddYears(1).AddDays(-1))
+                    || (pt.ExemptUpToYearlyPay is { } exempt && Banded(pt, ProjectedYearly(input, wage, l => EarlierWage(l, code))) <= exempt))
+                {
+                    return 0m;
+                }
+
+                // From the catch-up month each pay takes everything owed for the months employed so far, so a late rise into the tax is made good.
+                if (pt.CatchUpMonth is { } catchUp && MonthIndex(month.Month) >= MonthIndex(catchUp))
+                {
+                    decimal owed = pt.MonthlyAmount * MonthsEmployed(input.Employee, yearStart, month);
+                    return Math.Max(pt.MonthlyAmount, owed - taken);
+                }
+
+                return pt.MonthlyAmount;
+
+            default:
+                return 0m;
+        }
+    }
+
+    // Null when the lump sum doesn't settle this month and the usual amount applies, as for someone first liable after the lump-sum month.
+    private static decimal? LumpSumDue(IndiaProfessionalTaxRates pt, IndiaPtLumpSum lump, IndiaPayInput input, List<IndiaPtBand> bands, decimal wage, DateTime yearStart, DateTime month, decimal taken)
+    {
+        DateTime lumpMonth = yearStart.AddMonths(MonthIndex(lump.Month));
+        if (month < lumpMonth)
+        {
+            return input.Employee.EndDate is { } end && end.Date < lumpMonth ? null : 0m;
+        }
+
+        if (month == lumpMonth)
+        {
+            IndiaPtBand? band = IndiaPtBand.For(bands, Banded(pt, wage));
+            decimal monthly = pt.Shape == IndiaPtShape.MonthlyFlatWithExemption ? pt.MonthlyAmount : band?.Amount ?? 0m;
+            if (monthly <= 0)
+            {
+                return null;
+            }
+
+            return Math.Max(0m, (lump.Amount ?? band?.LumpSum ?? monthly * 12) - taken);
+        }
+
+        decimal smallestLump = lump.Amount ?? bands.Where(b => b.LumpSum > 0).Select(b => b.LumpSum!.Value).DefaultIfEmpty(decimal.MaxValue).Min();
+        bool paidLump = input.EarlierThisTaxYear.SelectMany(l => l.India?.Statutory ?? [])
+            .Any(s => s.Code == IndiaStatutoryCodes.ProfessionalTax(pt.State) && s.Employee >= smallestLump);
+        return paidLump ? 0m : null;
+    }
+
+    // The yearly tax less what earlier months took, shared over the deduction months left until the year's or the quarter's end, which takes what is left.
+    private static decimal Spread(IndiaProfessionalTaxRates pt, IndiaPayInput input, decimal yearly, decimal taken)
+    {
+        DateTime month = new(input.PeriodEnd.Year, input.PeriodEnd.Month, 1);
+        if (pt.DeductionMonths.Count > 0 && !pt.DeductionMonths.Contains(month.Month))
+        {
+            return 0m;
+        }
+
+        DateTime yearStart = IndiaTaxYear.Start(month);
+        decimal target = yearly;
+        DateTime lastMonth = yearStart.AddMonths(11);
+        if (pt.Spread == IndiaPtSpread.EvenOverEachQuarter)
+        {
+            int quarter = MonthIndex(month.Month) / 3 + 1;
+            target = quarter == 4 ? yearly : Math.Floor(yearly * quarter / 4);
+            lastMonth = yearStart.AddMonths(quarter * 3 - 1);
+        }
+
+        if (input.Employee.EndDate is { } end && new DateTime(end.Year, end.Month, 1) < lastMonth)
+        {
+            DateTime leaving = new(end.Year, end.Month, 1);
+            lastMonth = leaving < month ? month : leaving;
+        }
+
+        int left = 0;
+        for (DateTime m = month; m <= lastMonth; m = m.AddMonths(1))
+        {
+            if (pt.DeductionMonths.Count == 0 || pt.DeductionMonths.Contains(m.Month))
+            {
+                left++;
+            }
+        }
+
+        decimal due = Math.Max(0m, target - taken);
+        return left <= 1 || pt.Spread == IndiaPtSpread.AllOwedEachDeductionMonth ? due : Math.Floor(due / left);
+    }
+
+    private static (decimal Employee, decimal Employer) Contributions(IndiaLabourWelfareFundRates lwf, decimal pay)
+    {
+        if (lwf.Shape != IndiaLwfShape.MonthlyPercentageWithCap)
+        {
+            return (lwf.Employee, lwf.Employer);
+        }
+
+        decimal employee = Share(pay, lwf.EmployeeRate, lwf.EmployeeCap);
+        decimal employer = lwf.EmployerMultiple is { } multiple ? employee * multiple : Share(pay, lwf.EmployerRate, lwf.EmployerCap);
+        return (employee, employer);
+    }
+
+    private static decimal Share(decimal pay, decimal? rate, decimal? cap) =>
+        Math.Min(cap ?? decimal.MaxValue, Math.Round(pay * (rate ?? 0m), 2, MidpointRounding.AwayFromZero));
+
+    private static string? LocalBody(Employee employee) => employee.India?.StateLevies.ProfessionalTaxLocalBody;
+
+    private static decimal Banded(IndiaProfessionalTaxRates pt, decimal pay) =>
+        pt.RoundPay ? Math.Round(pay, 0, MidpointRounding.AwayFromZero) : pay;
+
+    // April is 0 and March is 11.
+    private static int MonthIndex(int month) => (month + 8) % 12;
+
+    private static bool ExemptByAge(IndiaProfessionalTaxRates pt, IndiaEmployee india, IndiaPayInput input, decimal grossPay)
+    {
+        if (pt.ExemptFromAge is not { } age || india.DateOfBirth is not { } born || born.Date.AddYears(age) > input.PeriodEnd.Date)
+        {
+            return false;
+        }
+
+        return pt.ExemptFromAgeUpToYearlyPay is not { } limit || ProjectedYearly(input, grossPay, l => l.GrossPay) <= limit;
+    }
+
+    // Income tax counts a senior by their age at any time in the tax year, so on its last day.
+    private static int? AgeAtTaxYearEnd(IndiaEmployee india, IndiaPayInput input)
+    {
+        if (india.DateOfBirth is not { } born)
+        {
+            return null;
+        }
+
+        DateTime yearEnd = IndiaTaxYear.End(input.PeriodEnd);
+        int age = yearEnd.Year - born.Year;
+        return born.Date.AddYears(age) > yearEnd ? age - 1 : age;
+    }
+
+    // Days employed in the period from the start and leaving dates, since short stints are exempt in some states and Tamil Nadu charges only those there on the first day.
+    private static bool EmployedLongEnough(IndiaProfessionalTaxRates pt, Employee employee, DateTime first, DateTime last)
+    {
+        if (pt.EmployedOnPeriodStart && employee.StartDate is { } joined && joined.Date > first)
+        {
+            return false;
+        }
+
+        if (pt.MinimumDaysEmployed is not { } minimum)
+        {
+            return true;
+        }
+
+        DateTime from = employee.StartDate is { } start && start.Date > first ? start.Date : first;
+        DateTime to = employee.EndDate is { } end && end.Date < last ? end.Date : last;
+        return (to - from).Days + 1 >= minimum;
+    }
+
+    // Pay already made this tax year plus this month's pay for every month left in it that the employee is employed.
+    private static decimal ProjectedYearly(IndiaPayInput input, decimal monthPay, Func<PayRunLine, decimal> earlierPay)
+    {
+        DateTime month = new(input.PeriodEnd.Year, input.PeriodEnd.Month, 1);
+        int monthsLeft = Math.Max(1, MonthsEmployed(input.Employee, month, IndiaTaxYear.Start(month).AddMonths(11)));
+        return input.EarlierThisTaxYear.Sum(earlierPay) + monthPay * monthsLeft;
+    }
+
+    // An earlier month's banded wage is on its Professional Tax line; a month with no tax taken falls back to its gross pay.
+    private static decimal EarlierWage(PayRunLine line, string code) =>
+        line.India?.Statutory.FirstOrDefault(s => s.Code == code) is { } pt ? pt.Wages : line.GrossPay;
+
+    private static decimal Taken(IndiaPayInput input, string code) =>
+        input.EarlierThisTaxYear.SelectMany(l => l.India?.Statutory ?? []).Where(s => s.Code == code).Sum(s => s.Employee);
+
+    private static int MonthsEmployed(Employee employee, DateTime firstMonth, DateTime lastMonth)
+    {
+        int months = 0;
+        for (DateTime m = firstMonth; m <= lastMonth; m = m.AddMonths(1))
+        {
+            DateTime end = m.AddMonths(1).AddDays(-1);
+            if ((employee.StartDate is not { } start || start.Date <= end) && (employee.EndDate is not { } left || left.Date >= m))
+            {
+                months++;
+            }
+        }
+
+        return months;
+    }
+
+    // The funds charge whoever is on the register on the last day of the deduction month.
+    private static bool OnRegister(Employee employee, DateTime day) =>
+        (employee.StartDate is not { } start || start.Date <= day) && (employee.EndDate is not { } end || end.Date >= day);
+
+    private static IndiaStatutoryLine Line(string code, IndiaStateRates rates, decimal employee, decimal employer, decimal wages) => new()
+    {
+        Code = code,
+        Name = rates.Name,
+        AgencyId = IndiaStatutoryCodes.AgencyFor(code),
+        AgencyName = rates.AgencyNameOrDefault(),
+        Employee = employee,
+        Employer = employer,
+        Wages = wages,
+    };
 }

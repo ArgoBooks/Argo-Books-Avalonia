@@ -13,6 +13,14 @@ public class IndiaEmployee
 
     [JsonPropertyName("taxRegime")]
     public IndiaTaxRegime TaxRegime { get; set; } = IndiaTaxRegime.New;
+
+    /// <summary>Some states' Professional Tax stops at an age, such as 65 in Maharashtra.</summary>
+    [JsonPropertyName("dateOfBirth")]
+    public DateTime? DateOfBirth { get; set; }
+
+    /// <summary>The employee's Professional Tax exemption, local body and welfare fund cover, for their work state.</summary>
+    [JsonPropertyName("stateLevies")]
+    public IndiaStateLevyChoices StateLevies { get; set; } = new();
 }
 
 /// <summary>Gender as the EPFO and ESIC returns record it.</summary>

@@ -127,17 +127,16 @@ public class IndiaPayrollRateServiceTests : IDisposable
     }
 
     [Fact]
-    public void AStateFindsTheVersionInForceOnThePayDate()
+    public void AStateFindsTheVersionInForceForTheWagePeriod()
     {
         IndiaPayrollRateTable table = IndiaRateTestData.Table();
-        table.States["MH"] =
-        [
-            new IndiaStateRates { State = "MH" },
-            new IndiaStateRates { State = "MH", EffectiveFrom = new DateTime(2098, 10, 1) },
-        ];
+        table.ProfessionalTax["MH"] = [IndiaRateTestData.Pt("MH"), IndiaRateTestData.Pt("MH", new DateTime(2098, 10, 1))];
+        table.LabourWelfareFund["MH"] = [IndiaRateTestData.Lwf("MH")];
 
-        Assert.Null(table.StateFor("MH", new DateTime(2098, 9, 30))!.EffectiveFrom);
-        Assert.Equal(new DateTime(2098, 10, 1), table.StateFor("mh", new DateTime(2098, 10, 1))!.EffectiveFrom);
-        Assert.Null(table.StateFor("KA", new DateTime(2098, 10, 1)));
+        Assert.Null(table.ProfessionalTaxFor("MH", new DateTime(2098, 9, 30))!.EffectiveFrom);
+        Assert.Equal(new DateTime(2098, 10, 1), table.ProfessionalTaxFor("mh", new DateTime(2098, 10, 31))!.EffectiveFrom);
+        Assert.NotNull(table.LabourWelfareFundFor("MH", new DateTime(2098, 12, 31)));
+        Assert.Null(table.ProfessionalTaxFor("KA", new DateTime(2098, 10, 1)));
+        Assert.Null(table.LabourWelfareFundFor("KA", new DateTime(2098, 10, 1)));
     }
 }

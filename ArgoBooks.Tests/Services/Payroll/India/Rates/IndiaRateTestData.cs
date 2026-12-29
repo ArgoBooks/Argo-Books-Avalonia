@@ -18,11 +18,37 @@ internal static class IndiaRateTestData
         };
         foreach (string state in states)
         {
-            table.States[state] = [new IndiaStateRates { State = state }];
+            table.ProfessionalTax[state] = [Pt(state)];
         }
 
         return table;
     }
+
+    /// <summary>A valid Professional Tax version: nil up to 10,000 a month, then 200.</summary>
+    public static IndiaProfessionalTaxRates Pt(string state, DateTime? from = null) => new()
+    {
+        State = state,
+        EffectiveFrom = from,
+        Shape = IndiaPtShape.MonthlyBands,
+        Bands = [new IndiaPtBand { UpTo = 10_000m, Amount = 0m }, new IndiaPtBand { Amount = 200m }],
+        Sources = [Source()],
+        Dues = [new IndiaLevyDue { Task = IndiaDueTask.PayAndFile, Form = "Form 5", MonthsAfter = 1, Day = 15, Sources = [Source()] }],
+    };
+
+    /// <summary>A valid Labour Welfare Fund version: 25 and 75 from June and December pay.</summary>
+    public static IndiaLabourWelfareFundRates Lwf(string state, DateTime? from = null) => new()
+    {
+        State = state,
+        EffectiveFrom = from,
+        Shape = IndiaLwfShape.HalfYearlyFlat,
+        Employee = 25m,
+        Employer = 75m,
+        DeductionMonths = [6, 12],
+        Sources = [Source()],
+        Dues = [new IndiaLevyDue { Task = IndiaDueTask.Pay, PeriodEndMonths = [6, 12], MonthsAfter = 1, Day = 14, Sources = [Source()] }],
+    };
+
+    public static IndiaStateSource Source() => new() { Title = "State notification", Url = "https://example.gov.in/notification.pdf" };
 
     public static byte[] Bytes(IndiaPayrollRateTable table) => IndiaRateFile.Write(table);
 

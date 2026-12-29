@@ -1,0 +1,412 @@
+namespace ArgoBooks.Core.Models.Payroll.India.Rates;
+
+/// <summary>One version of a state's Professional Tax on salaries, in one of the four shapes the states use.</summary>
+public class IndiaProfessionalTaxRates : IndiaStateRates
+{
+    /// <summary>The most a person can be charged in a year, under Article 276(2) of the Constitution.</summary>
+    public const decimal ConstitutionalYearlyLimit = 2_500m;
+
+    /// <summary>The local body an employee is given when their employer typed in its own table from an assessment order.</summary>
+    public const string CustomLocalBodyId = "custom";
+
+    public IndiaProfessionalTaxRates()
+    {
+        Name = "Professional Tax";
+    }
+
+    [JsonPropertyName("shape")]
+    public IndiaPtShape Shape { get; set; }
+
+    /// <summary>
+    /// The bands for everyone the state doesn't treat apart, lowest first. Pay is the month's for monthly bands,
+    /// the half-year's for half-yearly bands and the tax year's for yearly bands, and so is each band's amount.
+    /// </summary>
+    [JsonPropertyName("bands")]
+    public List<IndiaPtBand> Bands { get; set; } = [];
+
+    /// <summary>The bands for women, where the state has its own, as Maharashtra does; null when women pay the same.</summary>
+    [JsonPropertyName("bandsForWomen")]
+    public List<IndiaPtBand>? BandsForWomen { get; set; }
+
+    /// <summary>The months whose pay the tax is taken from, such as August and January in Tamil Nadu; empty for every month.</summary>
+    [JsonPropertyName("deductionMonths")]
+    public List<int> DeductionMonths { get; set; } = [];
+
+    /// <summary>For yearly bands, how the year's tax is shared over the deduction months.</summary>
+    [JsonPropertyName("spread")]
+    public IndiaPtSpread Spread { get; set; }
+
+    /// <summary>True when the pay is rounded to whole rupees before it is banded, for states whose bands read "below 30,001".</summary>
+    [JsonPropertyName("roundPay")]
+    public bool RoundPay { get; set; }
+
+    /// <summary>The kinds of pay the state leaves out of the wage it bands, as Manipur leaves out house rent, conveyance, travelling, medical and overtime; empty bands all of gross pay.</summary>
+    [JsonPropertyName("wageExcludes")]
+    public List<IndiaPayKind> WageExcludes { get; set; } = [];
+
+    /// <summary>
+    /// The fewest days someone must be employed, in the half-year for half-yearly bands or in the tax year otherwise, to pay anything,
+    /// so Karnataka's "120 days or less pay nothing" is 121; null when there is no such rule.
+    /// </summary>
+    [JsonPropertyName("minimumDaysEmployed")]
+    public int? MinimumDaysEmployed { get; set; }
+
+    /// <summary>True when only someone already employed on the first day of the half-year, or of the tax year for other shapes, pays for it, as in Tamil Nadu.</summary>
+    [JsonPropertyName("employedOnPeriodStart")]
+    public bool EmployedOnPeriodStart { get; set; }
+
+    /// <summary>The age, on the last day of the wage period, from which an employee pays nothing; null when age doesn't exempt.</summary>
+    [JsonPropertyName("exemptFromAge")]
+    public int? ExemptFromAge { get; set; }
+
+    /// <summary>When set, the age exemption holds only while the yearly pay is at or under this, as Assam's ₹5 lakh.</summary>
+    [JsonPropertyName("exemptFromAgeUpToYearlyPay")]
+    public decimal? ExemptFromAgeUpToYearlyPay { get; set; }
+
+    /// <summary>When set, only an employee whose taxable salary for the year is over the income-tax nil slab pays, as with Punjab's Development Tax.</summary>
+    [JsonPropertyName("incomeTaxPayersOnly")]
+    public IndiaPtIncomeTest? IncomeTaxPayersOnly { get; set; }
+
+    /// <summary>The reasons the employee window offers under Exempt for this state; empty offers every reason.</summary>
+    [JsonPropertyName("exemptionReasons")]
+    public List<IndiaPtExemptReason> ExemptionReasons { get; set; } = [];
+
+    /// <summary>The local bodies or work locations with their own bands, way of charging or collector; an employee is charged at theirs, or the default one.</summary>
+    [JsonPropertyName("localBodies")]
+    public List<IndiaPtLocalBody> LocalBodies { get; set; } = [];
+
+    [JsonPropertyName("defaultLocalBody")]
+    public string? DefaultLocalBody { get; set; }
+
+    /// <summary>True when an employer may type in its own local body's bands from its assessment order, as in Tamil Nadu and Kerala.</summary>
+    [JsonPropertyName("customBandsAllowed")]
+    public bool CustomBandsAllowed { get; set; }
+
+    /// <summary>The flat amount a month, for the flat shape.</summary>
+    [JsonPropertyName("monthlyAmount")]
+    public decimal MonthlyAmount { get; set; }
+
+    /// <summary>For the flat shape, the yearly pay at or under which nothing is taken.</summary>
+    [JsonPropertyName("exemptUpToYearlyPay")]
+    public decimal? ExemptUpToYearlyPay { get; set; }
+
+    /// <summary>
+    /// For the flat shape, the month from which each pay takes everything owed for the tax year so far,
+    /// so someone who becomes liable part way through pays the months they missed, as Punjab does in February; null for none.
+    /// </summary>
+    [JsonPropertyName("catchUpMonth")]
+    public int? CatchUpMonth { get; set; }
+
+    /// <summary>A sum for the whole year the employer may choose instead of the monthly amounts, as Punjab's 2,200 or Mizoram's per-band yearly figures.</summary>
+    [JsonPropertyName("lumpSum")]
+    public IndiaPtLumpSum? LumpSum { get; set; }
+
+    /// <summary>The employer's registration number for the tax, which payroll setup asks for.</summary>
+    [JsonPropertyName("employerRegistration")]
+    public IndiaEmployerRegistration? EmployerRegistration { get; set; }
+
+    /// <summary>What the business pays each year on its own account, apart from what is taken from salaries, such as Maharashtra's PTEC.</summary>
+    [JsonPropertyName("businessOwnTax")]
+    public IndiaPtBusinessTax? BusinessOwnTax { get; set; }
+
+    /// <summary>The bands that apply to this gender.</summary>
+    public List<IndiaPtBand> BandsFor(IndiaGender gender) =>
+        gender == IndiaGender.Female && BandsForWomen is { Count: > 0 } ? BandsForWomen : Bands;
+
+    /// <summary>The local body with this id, else the default one, or null when the state has no local bodies.</summary>
+    public IndiaPtLocalBody? LocalBodyFor(string? id)
+    {
+        if (LocalBodies.Count == 0)
+        {
+            return null;
+        }
+
+        return LocalBodies.FirstOrDefault(b => string.Equals(b.Id, id, StringComparison.OrdinalIgnoreCase))
+               ?? LocalBodies.FirstOrDefault(b => string.Equals(b.Id, DefaultLocalBody, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// The figures for an employee working at this local body: the state's, with whatever the body sets for itself in their place.
+    /// The custom body takes the employer's own bands, when the state allows them and some were typed in.
+    /// </summary>
+    public IndiaProfessionalTaxRates ForLocalBody(string? id, IReadOnlyList<IndiaPtBand>? customBands = null)
+    {
+        if (CustomBandsAllowed && string.Equals(id, CustomLocalBodyId, StringComparison.OrdinalIgnoreCase) && customBands is { Count: > 0 })
+        {
+            var custom = (IndiaProfessionalTaxRates)MemberwiseClone();
+            custom.LocalBodies = [];
+            custom.Bands = [.. customBands];
+            custom.BandsForWomen = null;
+            return custom;
+        }
+
+        if (LocalBodyFor(id) is not { } body)
+        {
+            return this;
+        }
+
+        var rates = (IndiaProfessionalTaxRates)MemberwiseClone();
+        rates.LocalBodies = [];
+        rates.Shape = body.Shape ?? Shape;
+        rates.Bands = body.Bands ?? Bands;
+        rates.BandsForWomen = body.Bands != null ? body.BandsForWomen : BandsForWomen;
+        rates.DeductionMonths = body.DeductionMonths ?? DeductionMonths;
+        rates.Spread = body.Spread ?? Spread;
+        rates.Checked = body.Checked ?? Checked;
+        rates.Sources = body.Sources ?? Sources;
+        rates.Dues = body.Dues ?? Dues;
+        if (!string.IsNullOrWhiteSpace(body.Payee))
+        {
+            rates.AgencyName = body.Payee;
+        }
+
+        return rates;
+    }
+}
+
+/// <summary>The four ways states charge Professional Tax on salaries.</summary>
+public enum IndiaPtShape
+{
+    /// <summary>A band on each month's pay, with its own February amount where the state has one, as Maharashtra and Karnataka do.</summary>
+    MonthlyBands,
+
+    /// <summary>A band on half a tax year's pay, April to September or October to March, set by the local body and taken in the deduction months, as in Tamil Nadu, Kerala and Puducherry.</summary>
+    HalfYearlyByLocalBody,
+
+    /// <summary>A band on the tax year's pay, taken over the deduction months as <see cref="IndiaProfessionalTaxRates.Spread"/> says, as in Madhya Pradesh, Bihar and Jharkhand.</summary>
+    YearlyBandsTakenMonthly,
+
+    /// <summary>A flat amount each month for anyone not exempt by yearly pay or income tax, as Punjab's State Development Tax works.</summary>
+    MonthlyFlatWithExemption,
+}
+
+/// <summary>How a yearly band's tax is shared over the deduction months.</summary>
+public enum IndiaPtSpread
+{
+    /// <summary>Evenly in whole rupees, the last deduction month of the year taking what is left, as Madhya Pradesh's 208 eleven times and 212 in March.</summary>
+    EvenOverYear,
+
+    /// <summary>A quarter of the year by the end of each quarter, its last month taking what is left, as Jharkhand's 208, 208 and 209 match its quarterly deposits.</summary>
+    EvenOverEachQuarter,
+
+    /// <summary>Each deduction month takes all of the year's tax still owed, as Bihar takes the year in September and any rise in February.</summary>
+    AllOwedEachDeductionMonth,
+}
+
+/// <summary>Kinds of pay some states leave out of the wage they band.</summary>
+public enum IndiaPayKind
+{
+    HouseRentAllowance,
+    Conveyance,
+    Travelling,
+    Medical,
+    Overtime,
+    Bonus,
+    Commission,
+}
+
+/// <summary>
+/// One band: pay up to <see cref="UpTo"/>, or below <see cref="Below"/>, is charged <see cref="Amount"/>; the top band has neither.
+/// An Act that says "₹4,000 or more" puts 4,000 in the higher band, so the band beneath reads below 4,000; "exceeds ₹4,000" reads up to 4,000.
+/// </summary>
+public class IndiaPtBand
+{
+    /// <summary>The highest pay in the band, itself included.</summary>
+    [JsonPropertyName("upTo")]
+    public decimal? UpTo { get; set; }
+
+    /// <summary>The pay where the next band starts, itself not in this band.</summary>
+    [JsonPropertyName("below")]
+    public decimal? Below { get; set; }
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
+
+    /// <summary>The amount for February's pay where it differs, as Maharashtra takes 300 instead of 200 to reach 2,500 a year.</summary>
+    [JsonPropertyName("february")]
+    public decimal? February { get; set; }
+
+    /// <summary>The band's yearly sum where the employer chose the lump sum and the state sets one per band, as Mizoram's 2,500 for the top band.</summary>
+    [JsonPropertyName("lumpSum")]
+    public decimal? LumpSum { get; set; }
+
+    /// <summary>The band's edge, whichever way it is written.</summary>
+    [JsonIgnore]
+    public decimal? Edge => UpTo ?? Below;
+
+    /// <summary>True when the pay is inside this band's edge, or the band is the top one.</summary>
+    public bool Holds(decimal pay) => UpTo is { } top ? pay <= top : Below is not { } below || pay < below;
+
+    /// <summary>The band pay falls in: the first that holds it, or the last.</summary>
+    public static IndiaPtBand? For(IReadOnlyList<IndiaPtBand> bands, decimal pay) =>
+        bands.FirstOrDefault(b => b.Holds(pay)) ?? bands.LastOrDefault();
+}
+
+/// <summary>The income-tax figures Punjab's test reads: the year's taxable salary is gross pay less the standard deduction, and only salary over the nil slab is charged.</summary>
+public class IndiaPtIncomeTest
+{
+    [JsonPropertyName("newRegimeNilSlab")]
+    public decimal NewRegimeNilSlab { get; set; }
+
+    [JsonPropertyName("newRegimeStandardDeduction")]
+    public decimal NewRegimeStandardDeduction { get; set; }
+
+    /// <summary>The old regime's nil slab by age at the end of the tax year, youngest first.</summary>
+    [JsonPropertyName("oldRegimeNilSlabs")]
+    public List<IndiaPtAgeSlab> OldRegimeNilSlabs { get; set; } = [];
+
+    [JsonPropertyName("oldRegimeStandardDeduction")]
+    public decimal OldRegimeStandardDeduction { get; set; }
+
+    [JsonPropertyName("checked")]
+    public bool Checked { get; set; }
+
+    [JsonPropertyName("sources")]
+    public List<IndiaStateSource> Sources { get; set; } = [];
+
+    /// <summary>True when the year's gross salary leaves taxable salary over the nil slab for the regime and age.</summary>
+    public bool Liable(decimal yearlyGross, IndiaTaxRegime regime, int? ageAtYearEnd)
+    {
+        if (regime == IndiaTaxRegime.New)
+        {
+            return yearlyGross - NewRegimeStandardDeduction > NewRegimeNilSlab;
+        }
+
+        decimal nilSlab = OldRegimeNilSlabs.LastOrDefault(s => s.FromAge <= (ageAtYearEnd ?? 0))?.NilSlab
+                          ?? OldRegimeNilSlabs.FirstOrDefault()?.NilSlab ?? 0m;
+        return yearlyGross - OldRegimeStandardDeduction > nilSlab;
+    }
+}
+
+public class IndiaPtAgeSlab
+{
+    [JsonPropertyName("fromAge")]
+    public int FromAge { get; set; }
+
+    [JsonPropertyName("nilSlab")]
+    public decimal NilSlab { get; set; }
+}
+
+/// <summary>The year's tax as one sum the employer chooses instead of the monthly amounts, taken from one month's pay.</summary>
+public class IndiaPtLumpSum
+{
+    /// <summary>The yearly sum, as Punjab's 2,200; null where each band sets its own in <see cref="IndiaPtBand.LumpSum"/>.</summary>
+    [JsonPropertyName("amount")]
+    public decimal? Amount { get; set; }
+
+    /// <summary>The month whose pay takes the sum, such as April in Punjab and June in Mizoram.</summary>
+    [JsonPropertyName("month")]
+    public int Month { get; set; }
+
+    /// <summary>When the employer must choose it and when the sum is paid, such as Punjab's Form PSDT-17 by 31 March and payment by 30 April.</summary>
+    [JsonPropertyName("dues")]
+    public List<IndiaLevyDue> Dues { get; set; } = [];
+
+    [JsonPropertyName("checked")]
+    public bool Checked { get; set; }
+
+    [JsonPropertyName("sources")]
+    public List<IndiaStateSource> Sources { get; set; } = [];
+}
+
+/// <summary>A city corporation, municipality, panchayat or council area where an employee works, which may set its own bands or way of charging, or collect the tax itself.</summary>
+public class IndiaPtLocalBody
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>The body's own bands; null when it uses the state's.</summary>
+    [JsonPropertyName("bands")]
+    public List<IndiaPtBand>? Bands { get; set; }
+
+    [JsonPropertyName("bandsForWomen")]
+    public List<IndiaPtBand>? BandsForWomen { get; set; }
+
+    /// <summary>Who collects the tax for employees working here, such as Gujarat's municipal corporations; null when the state's agency does.</summary>
+    [JsonPropertyName("payee")]
+    public string? Payee { get; set; }
+
+    /// <summary>The body's own way of charging, as Mizoram's autonomous councils take a yearly band once; null for the state's.</summary>
+    [JsonPropertyName("shape")]
+    public IndiaPtShape? Shape { get; set; }
+
+    [JsonPropertyName("deductionMonths")]
+    public List<int>? DeductionMonths { get; set; }
+
+    [JsonPropertyName("spread")]
+    public IndiaPtSpread? Spread { get; set; }
+
+    /// <summary>Whether the body's own figures were read on an official page; null when they are the state's.</summary>
+    [JsonPropertyName("checked")]
+    public bool? Checked { get; set; }
+
+    [JsonPropertyName("sources")]
+    public List<IndiaStateSource>? Sources { get; set; }
+
+    [JsonPropertyName("dues")]
+    public List<IndiaLevyDue>? Dues { get; set; }
+}
+
+/// <summary>The employer's registration for a levy, such as Maharashtra's PTRC, with the shape its number takes.</summary>
+public class IndiaEmployerRegistration
+{
+    /// <summary>What the state calls it, such as "PTRC".</summary>
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>A regular expression the whole number matches.</summary>
+    [JsonPropertyName("pattern")]
+    public string Pattern { get; set; } = string.Empty;
+
+    /// <summary>A made-up number of the right shape, for the field's hint and error.</summary>
+    [JsonPropertyName("example")]
+    public string Example { get; set; } = string.Empty;
+
+    [JsonPropertyName("checked")]
+    public bool Checked { get; set; }
+
+    [JsonPropertyName("sources")]
+    public List<IndiaStateSource> Sources { get; set; } = [];
+}
+
+/// <summary>The tax a business pays each year on its own account, such as Maharashtra's PTEC: an entry for the due dates list, never a pay deduction.</summary>
+public class IndiaPtBusinessTax
+{
+    /// <summary>What the state calls it, such as "PTEC".</summary>
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>The sum when it doesn't depend on the number of staff.</summary>
+    [JsonPropertyName("yearlyAmount")]
+    public decimal YearlyAmount { get; set; }
+
+    /// <summary>The sum by number of staff, fewest first, as Nagaland's 150 to 2,500; empty when <see cref="YearlyAmount"/> applies to every business.</summary>
+    [JsonPropertyName("byStaff")]
+    public List<IndiaStaffBand> ByStaff { get; set; } = [];
+
+    [JsonPropertyName("due")]
+    public IndiaLevyDue Due { get; set; } = new();
+
+    [JsonPropertyName("checked")]
+    public bool Checked { get; set; }
+
+    [JsonPropertyName("sources")]
+    public List<IndiaStateSource> Sources { get; set; } = [];
+
+    /// <summary>The year's sum for a business with this many staff.</summary>
+    public decimal AmountFor(int staff) =>
+        ByStaff.Count == 0 ? YearlyAmount : (ByStaff.FirstOrDefault(b => b.UpToStaff is not { } top || staff <= top) ?? ByStaff[^1]).Amount;
+}
+
+public class IndiaStaffBand
+{
+    /// <summary>The most staff in the band; null for the top band.</summary>
+    [JsonPropertyName("upToStaff")]
+    public int? UpToStaff { get; set; }
+
+    [JsonPropertyName("amount")]
+    public decimal Amount { get; set; }
+}

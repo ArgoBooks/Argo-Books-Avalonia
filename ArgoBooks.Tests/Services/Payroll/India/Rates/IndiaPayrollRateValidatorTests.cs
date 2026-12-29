@@ -44,7 +44,7 @@ public class IndiaPayrollRateValidatorTests
     public void AStateKeyedByNameFails()
     {
         IndiaPayrollRateTable table = IndiaRateTestData.Table();
-        table.States["Maharashtra"] = [new IndiaStateRates { State = "Maharashtra" }];
+        table.ProfessionalTax["Maharashtra"] = [IndiaRateTestData.Pt("Maharashtra")];
 
         Assert.NotEmpty(IndiaPayrollRateValidator.Validate(table));
     }
@@ -53,7 +53,7 @@ public class IndiaPayrollRateValidatorTests
     public void AStateFiledUnderAnotherStatesKeyFails()
     {
         IndiaPayrollRateTable table = IndiaRateTestData.Table();
-        table.States["MH"] = [new IndiaStateRates { State = "KA" }];
+        table.ProfessionalTax["MH"] = [IndiaRateTestData.Pt("KA")];
 
         Assert.NotEmpty(IndiaPayrollRateValidator.Validate(table));
     }
@@ -62,11 +62,7 @@ public class IndiaPayrollRateValidatorTests
     public void AStateVersionDatedOutsideTheEditionFails()
     {
         IndiaPayrollRateTable table = IndiaRateTestData.Table();
-        table.States["MH"] =
-        [
-            new IndiaStateRates { State = "MH" },
-            new IndiaStateRates { State = "MH", EffectiveFrom = new DateTime(2099, 4, 1) },
-        ];
+        table.ProfessionalTax["MH"] = [IndiaRateTestData.Pt("MH"), IndiaRateTestData.Pt("MH", new DateTime(2099, 4, 1))];
 
         Assert.NotEmpty(IndiaPayrollRateValidator.Validate(table));
     }
@@ -75,11 +71,11 @@ public class IndiaPayrollRateValidatorTests
     public void StateVersionsOutOfOrderFail()
     {
         IndiaPayrollRateTable table = IndiaRateTestData.Table();
-        table.States["MH"] =
+        table.LabourWelfareFund["MH"] =
         [
-            new IndiaStateRates { State = "MH" },
-            new IndiaStateRates { State = "MH", EffectiveFrom = new DateTime(2098, 10, 1) },
-            new IndiaStateRates { State = "MH", EffectiveFrom = new DateTime(2098, 7, 1) },
+            IndiaRateTestData.Lwf("MH"),
+            IndiaRateTestData.Lwf("MH", new DateTime(2098, 10, 1)),
+            IndiaRateTestData.Lwf("MH", new DateTime(2098, 7, 1)),
         ];
 
         Assert.NotEmpty(IndiaPayrollRateValidator.Validate(table));
@@ -89,7 +85,7 @@ public class IndiaPayrollRateValidatorTests
     public void OnlyTheFirstStateVersionMayLackADate()
     {
         IndiaPayrollRateTable table = IndiaRateTestData.Table();
-        table.States["MH"] = [new IndiaStateRates { State = "MH" }, new IndiaStateRates { State = "MH" }];
+        table.ProfessionalTax["MH"] = [IndiaRateTestData.Pt("MH"), IndiaRateTestData.Pt("MH")];
 
         Assert.NotEmpty(IndiaPayrollRateValidator.Validate(table));
     }

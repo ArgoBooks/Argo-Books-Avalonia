@@ -5,7 +5,11 @@ namespace ArgoBooks.Core.Services.Payroll.India.Rates;
 /// <summary>Builds one Indian edition from a folder of source files, without validating it.</summary>
 public static class IndiaEditionAssembler
 {
-    /// <summary>Reads edition.json, income-tax.json, provident-fund.json, esi.json and every states/*.json in the folder.</summary>
+    public const string ProfessionalTaxFolder = "professional-tax";
+
+    public const string LabourWelfareFundFolder = "labour-welfare-fund";
+
+    /// <summary>Reads edition.json, income-tax.json, provident-fund.json, esi.json, every professional-tax/*.json and every labour-welfare-fund/*.json in the folder.</summary>
     public static IndiaPayrollRateTable Assemble(string editionFolder)
     {
         var table = Read<IndiaPayrollRateTable>(Path.Combine(editionFolder, "edition.json"));
@@ -14,28 +18,35 @@ public static class IndiaEditionAssembler
         table.ProvidentFund = Read<IndiaProvidentFundRates>(Path.Combine(editionFolder, "provident-fund.json"));
         table.Esi = Read<IndiaEsiRates>(Path.Combine(editionFolder, "esi.json"));
 
-        string states = Path.Combine(editionFolder, "states");
-        if (Directory.Exists(states))
-        {
-            foreach (string file in Directory.GetFiles(states, "*.json").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
-            {
-                AddState(table, file);
-            }
-        }
-
+        AddStates(table.ProfessionalTax, Path.Combine(editionFolder, ProfessionalTaxFolder));
+        AddStates(table.LabourWelfareFund, Path.Combine(editionFolder, LabourWelfareFundFolder));
         return table;
     }
 
+    // Each levy has its own file per state, so the Professional Tax and the welfare fund of one state can change, and be edited, apart.
+    private static void AddStates<T>(Dictionary<string, List<T>> levy, string folder) where T : IndiaStateRates
+    {
+        if (!Directory.Exists(folder))
+        {
+            return;
+        }
+
+        foreach (string file in Directory.GetFiles(folder, "*.json").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+        {
+            levy[Path.GetFileNameWithoutExtension(file).ToUpperInvariant()] = ReadState<T>(file);
+        }
+    }
+
     // A state file is a list of dated versions, or a single object when the state's figures don't change during the year.
-    private static void AddState(IndiaPayrollRateTable table, string file)
+    private static List<T> ReadState<T>(string file) where T : IndiaStateRates
     {
         string text = File.ReadAllText(file);
-        List<IndiaStateRates> versions = text.TrimStart().StartsWith('[')
-            ? Read<List<IndiaStateRates>>(file, text)
-            : [Read<IndiaStateRates>(file, text)];
+        List<T> versions = text.TrimStart().StartsWith('[')
+            ? Read<List<T>>(file, text)
+            : [Read<T>(file, text)];
 
         string stem = Path.GetFileNameWithoutExtension(file).ToUpperInvariant();
-        foreach (IndiaStateRates version in versions)
+        foreach (T version in versions)
         {
             if (!string.Equals(version.State, stem, StringComparison.OrdinalIgnoreCase))
             {
@@ -43,7 +54,7 @@ public static class IndiaEditionAssembler
             }
         }
 
-        table.States[stem] = versions;
+        return versions;
     }
 
     private static T Read<T>(string file) => Read<T>(file, File.ReadAllText(file));
