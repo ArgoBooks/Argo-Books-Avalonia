@@ -28,6 +28,21 @@ public class HsnCodePickerTests
         Assert.True(item.Label.Length <= "9404 · ".Length + HsnCodePicker.ListDescriptionLength + 1, item.Label);
     }
 
+    [Theory]
+    [InlineData("85171300", "85171300 · Telephone sets, including smartphones and other…: smartphones")]
+    [InlineData("52104190", "52104190 · Woven fabrics of cotton, containing less than 85%…: plain weave: other")]
+    public void ATariffItemKeepsItsOwnWordsWhenItsHeadingIsCutShort(string code, string label)
+    {
+        Assert.Equal(label, HsnCodePicker.ItemFor(Catalog, code)!.Label);
+    }
+
+    [Fact]
+    public void EveryListLabelFitsTheListWidth()
+    {
+        Assert.All(Catalog.All, c => Assert.InRange(HsnCodePicker.ItemFor(Catalog, c.Code)!.Label.Length,
+            1, c.Code.Length + " · ".Length + HsnCodePicker.ListDescriptionLength));
+    }
+
     [Fact]
     public void OpeningWithoutTypingListsTheChosenCodeThenTheCompanysOthers()
     {

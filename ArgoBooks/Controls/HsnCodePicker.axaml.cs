@@ -1,6 +1,7 @@
 using System.Collections;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Localization;
@@ -176,12 +177,36 @@ public partial class HsnCodePicker : UserControl, INotifyPropertyChanged
 
     private static HsnPickerItem ListItem(HsnCode code) => new(code.Code, $"{code.Code} · {ShortenForList(code.Description)}");
 
+    // A subheading or tariff item names itself after its heading's text, so the list cuts the heading and keeps the item's own words.
     private static string ShortenForList(string description)
     {
         if (description.Length <= ListDescriptionLength)
             return description;
-        var lastSpace = description.LastIndexOf(' ', ListDescriptionLength);
-        var cut = lastSpace > 0 ? description[..lastSpace] : description[..ListDescriptionLength];
+
+        var parts = Regex.Split(description, ": (?!\\d)");
+        if (parts.Length == 1)
+            return CutAtWord(description, ListDescriptionLength);
+
+        var ownParts = 1;
+        while (ownParts < parts.Length - 1 && string.Join(": ", parts[^(ownParts + 1)..]).Length <= ListDescriptionLength - LeastContextLength)
+            ownParts++;
+        var own = string.Join(": ", parts[^ownParts..]);
+        if (own.Length > ListDescriptionLength - LeastContextLength)
+            own = CutAtWord(own, ListDescriptionLength - LeastContextLength);
+
+        var context = string.Join(": ", parts[..^ownParts]);
+        var room = ListDescriptionLength - own.Length - 2;
+        return (context.Length <= room ? context : CutAtWord(context, room)) + ": " + own;
+    }
+
+    private const int LeastContextLength = 25;
+
+    private static string CutAtWord(string text, int length)
+    {
+        if (text.Length <= length)
+            return text;
+        var lastSpace = text.LastIndexOf(' ', length - 1);
+        var cut = lastSpace > 0 ? text[..lastSpace] : text[..(length - 1)];
         return cut.TrimEnd(' ', ',', ';', ':', '-', '(') + "…";
     }
 }
