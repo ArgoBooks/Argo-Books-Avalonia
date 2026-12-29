@@ -8,6 +8,7 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.TaxReturn;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.TaxReturn;
+using ArgoBooks.Core.Services.TaxReturn.India;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -101,6 +102,9 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
         OtherTaxReturn.IePartnership => "Partnerships file a Form 1 (Firms), and each partner also files their own Form 11. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
         OtherTaxReturn.IeCompany => "Companies report their income on a CT1, which Argo Books doesn't prepare. Your accountant can use the Income Statement.".Translate(),
         OtherTaxReturn.IeCharity => "Charities file their own return, such as a CT1 if they are a company, unless they are exempt. Argo Books doesn't prepare these, but your accountant can use the Income Statement.".Translate(),
+        OtherTaxReturn.IndiaFirm => "Partnership firms and LLPs file ITR-5, which Argo Books doesn't prepare. Your chartered accountant can use the Income Statement and Balance Sheet.".Translate(),
+        OtherTaxReturn.IndiaCompany => "Companies file ITR-6, which Argo Books doesn't prepare. Your chartered accountant can use the Income Statement and Balance Sheet.".Translate(),
+        OtherTaxReturn.IndiaNonProfit => "Trusts and societies file ITR-7, which Argo Books doesn't prepare. Your chartered accountant can use the Income Statement and Balance Sheet.".Translate(),
         _ => string.Empty
     };
 
@@ -328,6 +332,12 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
     {
         if (App.CompanyManager?.CompanyData is not { } data || !TaxSummaryService.HasSummary(data))
             return;
+
+        if (IndiaIncomeTax.IsIndia(data))
+        {
+            App.IndiaTaxSummaryModalViewModel?.Open();
+            return;
+        }
 
         if (TaxSummaryService.FormFor(data) is not { } form)
         {

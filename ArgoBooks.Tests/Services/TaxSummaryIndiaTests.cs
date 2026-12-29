@@ -28,7 +28,7 @@ public class TaxSummaryIndiaTests : IDisposable
     private const int Year = 2027;
 
     /// <summary>The day the screens are drawn on: nine months of the year are over.</summary>
-    private static readonly DateTime Today = new(2027, 1, 15);
+    internal static readonly DateTime Today = new(2027, 1, 15);
 
     private readonly ExchangeRateService? _prior = SetInstance(null);
 
@@ -45,7 +45,7 @@ public class TaxSummaryIndiaTests : IDisposable
     }
 
     /// <summary>Caches a rate of one from US dollars to rupees for every date the summary and the Balance Sheet convert at.</summary>
-    private static async Task UseRatesAsync(CompanyData data, int year)
+    internal static async Task UseRatesAsync(CompanyData data, int year)
     {
         var service = new ExchangeRateService(new MockPlatformService(), new HttpClient(new OneToOneHandler()));
         SetInstance(service);
@@ -100,7 +100,7 @@ public class TaxSummaryIndiaTests : IDisposable
     /// Deshmukh Traders, the design's sample shop: nine months of 2026-27 with ₹1,78,94,400 of sales paid by bank or still owed, ₹7,45,600 in cash,
     /// stock from ₹32 lakh to ₹38.6 lakh, the I1 expense categories, ₹3,40,000 of books depreciation and ₹7,26,500 in the bank and the till.
     /// </summary>
-    private static CompanyData Deshmukh()
+    internal static CompanyData Deshmukh()
     {
         var data = Company();
         for (var month = 4; month <= 12; month++)

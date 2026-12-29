@@ -344,6 +344,7 @@
         <modals:YearEndModal DataContext="{Binding YearEndModalViewModel}" />
         <modals:ContractorSlipsModal DataContext="{Binding ContractorSlipsModalViewModel}" />
         <modals:TaxSummaryModal DataContext="{Binding TaxSummaryModalViewModel}" />
+        <modals:IndiaTaxSummaryModal DataContext="{Binding IndiaTaxSummaryModalViewModel}" />
         <modals:DueDatesModal DataContext="{Binding DueDatesModalViewModel}" />
 
         <!-- The invoice modal opens this one, so it is declared after it and draws on top. -->

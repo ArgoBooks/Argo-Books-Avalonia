@@ -2,6 +2,7 @@ using System.Reflection;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Localization;
 using ArgoBooks.ViewModels.Dashboard;
 using Avalonia.Controls;
@@ -51,6 +52,7 @@ public partial class AppShellViewModel : ViewModelBase
     private YearEndModalViewModel? _yearEndModalViewModel;
     private ContractorSlipsModalViewModel? _contractorSlipsModalViewModel;
     private TaxSummaryModalViewModel? _taxSummaryModalViewModel;
+    private IndiaTaxSummaryModalViewModel? _indiaTaxSummaryModalViewModel;
     private DueDatesModalViewModel? _dueDatesModalViewModel;
     private DocumentNumbersModalViewModel? _documentNumbersModalViewModel;
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
@@ -623,6 +625,20 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _taxSummaryModalViewModel;
+        }
+    }
+
+    public IndiaTaxSummaryModalViewModel IndiaTaxSummaryModalViewModel
+    {
+        get
+        {
+            if (_indiaTaxSummaryModalViewModel == null)
+            {
+                _indiaTaxSummaryModalViewModel = new IndiaTaxSummaryModalViewModel();
+                DueDatesModalViewModel.RegisterOpener(AdvanceTaxDueDates.Opens, _ => _indiaTaxSummaryModalViewModel.OpenAdvanceTax());
+                OnPropertyChanged();
+            }
+            return _indiaTaxSummaryModalViewModel;
         }
     }
 
