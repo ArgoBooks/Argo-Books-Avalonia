@@ -1,10 +1,13 @@
+using System.Diagnostics;
+using System.IO.Compression;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services.SalesTax;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace ArgoBooks.Tests.Services.SalesTax;
 
-public class HsnCatalogTests
+public class HsnCatalogTests(ITestOutputHelper output)
 {
     private static HsnCatalog BuiltIn => HsnCatalog.BuiltIn;
 
@@ -61,6 +64,78 @@ public class HsnCatalogTests
     public void EveryCodeHasFourToEightDigits()
     {
         Assert.All(BuiltIn.All, c => Assert.Matches("^[0-9]{4,8}$", c.Code));
+    }
+
+    #endregion
+
+    #region The full list
+
+    [Fact]
+    public void TheListHoldsEveryTariffItemSubheadingHeadingAndSacCode()
+    {
+        var goods = BuiltIn.All.Where(c => c.Kind == HsnKind.Goods).ToList();
+        var services = BuiltIn.All.Where(c => c.Kind == HsnKind.Services).ToList();
+
+        Assert.InRange(goods.Count(c => c.Code.Length == 8), 12_000, 13_500);
+        Assert.InRange(goods.Count(c => c.Code.Length == 6), 5_400, 5_900);
+        Assert.InRange(goods.Count(c => c.Code.Length == 4), 1_200, 1_260);
+        Assert.InRange(services.Count(c => c.Code.Length == 6), 550, 600);
+        Assert.InRange(services.Count(c => c.Code.Length == 4), 28, 35);
+    }
+
+    [Fact]
+    public void EveryCodeSitsUnderTheCodeTwoDigitsShorter()
+    {
+        Assert.All(BuiltIn.All.Where(c => c.Code.Length > 4), c => Assert.NotNull(BuiltIn.Find(c.Code[..^2])));
+    }
+
+    [Theory]
+    [InlineData("94016100", "Other seats, with wooden frames: upholstered")]
+    [InlineData("85171300", "Telephone sets, including smartphones and other telephones for cellular networks or for other wireless networks: smartphones")]
+    [InlineData("998212", "Legal advisory and representation services concerning other fields of law")]
+    public void TariffItemsReadWithTheLinesTheyAreNestedUnder(string code, string description)
+    {
+        Assert.Equal(description, BuiltIn.Find(code)!.Description);
+    }
+
+    [Theory]
+    [InlineData("29183060")]
+    [InlineData("29183070")]
+    [InlineData("71081310")]
+    public void TariffItemsAddedByTheFinanceActsAreOnTheList(string code)
+    {
+        Assert.Equal(HsnCodeCheck.Ok, BuiltIn.Check(code, HsnKind.Goods, 6));
+    }
+
+    [Fact]
+    public void TheFullListLoadsAndSearchesFastEnoughToSearchAsYouType()
+    {
+        var load = Stopwatch.StartNew();
+        var catalog = LoadBuiltInAgain();
+        load.Stop();
+
+        string[] typed = ["c", "ch", "cha", "chai", "chair", "cotton shirt", "mobile phone", "rice", "9403", "repair"];
+        catalog.Search("warm up", HsnKind.Goods);
+        var search = Stopwatch.StartNew();
+        foreach (var text in typed)
+            catalog.Search(text, HsnKind.Goods);
+        search.Stop();
+        var perSearch = search.Elapsed.TotalMilliseconds / typed.Length;
+
+        output.WriteLine($"Loaded {catalog.All.Count} codes in {load.ElapsedMilliseconds} ms; a search takes {perSearch:F1} ms.");
+        Assert.InRange(load.ElapsedMilliseconds, 0, 5_000);
+        Assert.InRange(perSearch, 0, 250);
+    }
+
+    private static HsnCatalog LoadBuiltInAgain()
+    {
+        var assembly = typeof(HsnCatalog).Assembly;
+        var names = assembly.GetManifestResourceNames();
+        using var codes = new StreamReader(new GZipStream(
+            assembly.GetManifestResourceStream(names.Single(n => n.EndsWith(".hsn-sac.tsv.gz", StringComparison.Ordinal)))!,
+            CompressionMode.Decompress));
+        using var words = new StreamReader(assembly.GetManifestResourceStream(names.Single(n => n.EndsWith(".hsn-words.tsv", StringComparison.Ordinal)))!);
+        return HsnCatalog.Parse(codes, words);
     }
 
     #endregion
@@ -166,6 +241,10 @@ public class HsnCatalogTests
     [InlineData("940161", HsnKind.Goods, 4, HsnCodeCheck.Ok)]
     [InlineData("9401", HsnKind.Goods, 6, HsnCodeCheck.TooFewDigits)]
     [InlineData("940161", HsnKind.Goods, 6, HsnCodeCheck.Ok)]
+    [InlineData("94016100", HsnKind.Goods, 6, HsnCodeCheck.Ok)]
+    [InlineData("9401.61.00", HsnKind.Goods, 4, HsnCodeCheck.Ok)]
+    [InlineData("998212", HsnKind.Services, 6, HsnCodeCheck.Ok)]
+    [InlineData("94016199", HsnKind.Goods, 4, HsnCodeCheck.NotInList)]
     [InlineData("9987", HsnKind.Goods, 4, HsnCodeCheck.WrongKind)]
     [InlineData("9401", HsnKind.Services, 4, HsnCodeCheck.WrongKind)]
     [InlineData("1234", HsnKind.Goods, 4, HsnCodeCheck.NotInList)]
