@@ -62,8 +62,9 @@ internal sealed class InvoicesGroup : IScreenGroup
         screens.Add("S12-eway-bills", "E-way bills for December 2026", context =>
         {
             context.ShowAppPage("Invoices");
-            context.AddModals(new EwayBillsModal { DataContext = context.Sample });
-            context.Sample.IsEwayBillsOpen = true;
+            var ewayBills = new EwayBillsModalViewModel(() => IndiaSampleViewModel.Today);
+            context.AddModals(new EwayBillsModal { DataContext = ewayBills });
+            ewayBills.Open(SampleEwayBills.Company());
         });
 
         foreach (var (name, description, document) in Documents)

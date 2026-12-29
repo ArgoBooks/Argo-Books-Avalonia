@@ -259,6 +259,7 @@ public partial class App : Application
     public static IndiaTaxSummaryModalViewModel? IndiaTaxSummaryModalViewModel => _appShellViewModel?.IndiaTaxSummaryModalViewModel;
     public static DueDatesModalViewModel? DueDatesModalViewModel => _appShellViewModel?.DueDatesModalViewModel;
     public static DocumentNumbersModalViewModel? DocumentNumbersModalViewModel => _appShellViewModel?.DocumentNumbersModalViewModel;
+    public static EwayBillsModalViewModel? EwayBillsModalViewModel => _appShellViewModel?.EwayBillsModalViewModel;
     public static GstFileModalViewModel? GstFileModalViewModel => _appShellViewModel?.GstFileModalViewModel;
     public static NilReturnSmsModalViewModel? NilReturnSmsModalViewModel => _appShellViewModel?.NilReturnSmsModalViewModel;
     public static ImportGstr2bModalViewModel? ImportGstr2bModalViewModel => _appShellViewModel?.ImportGstr2bModalViewModel;

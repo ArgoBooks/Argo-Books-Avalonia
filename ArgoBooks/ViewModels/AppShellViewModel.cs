@@ -58,6 +58,7 @@ public partial class AppShellViewModel : ViewModelBase
     private IndiaTaxSummaryModalViewModel? _indiaTaxSummaryModalViewModel;
     private DueDatesModalViewModel? _dueDatesModalViewModel;
     private DocumentNumbersModalViewModel? _documentNumbersModalViewModel;
+    private EwayBillsModalViewModel? _ewayBillsModalViewModel;
     private GstFileModalViewModel? _gstFileModalViewModel;
     private NilReturnSmsModalViewModel? _nilReturnSmsModalViewModel;
     private ImportGstr2bModalViewModel? _importGstr2bModalViewModel;
@@ -711,6 +712,19 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _documentNumbersModalViewModel;
+        }
+    }
+
+    public EwayBillsModalViewModel EwayBillsModalViewModel
+    {
+        get
+        {
+            if (_ewayBillsModalViewModel == null)
+            {
+                _ewayBillsModalViewModel = new EwayBillsModalViewModel(hasPremium: () => SidebarViewModel.HasTrialFeatures);
+                OnPropertyChanged();
+            }
+            return _ewayBillsModalViewModel;
         }
     }
 
