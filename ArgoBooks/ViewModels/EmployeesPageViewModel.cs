@@ -152,7 +152,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         }
 
         CurrentPage = 1;
-        Filter();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.PayrollModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -165,7 +165,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         FilterPayType = "All";
         FilterFrequency = "All";
         CurrentPage = 1;
-        Filter();
+        RefreshShowingLoading();
     }
 
     [RelayCommand]

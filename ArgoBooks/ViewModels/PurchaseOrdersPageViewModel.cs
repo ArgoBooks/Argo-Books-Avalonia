@@ -100,7 +100,7 @@ public partial class PurchaseOrdersPageViewModel : SortablePageViewModelBase
     partial void OnActiveTabChanged(string value)
     {
         CurrentPage = 1;
-        FilterOrders();
+        RefreshShowingLoading();
     }
 
     partial void OnSelectedTabIndexChanged(int value)
@@ -189,7 +189,7 @@ public partial class PurchaseOrdersPageViewModel : SortablePageViewModelBase
     {
         ActiveFilterCount = App.PurchaseOrdersModalsViewModel?.ActiveFilterCount ?? 0;
         CurrentPage = 1;
-        FilterOrders();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.PurchaseOrdersModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -202,7 +202,7 @@ public partial class PurchaseOrdersPageViewModel : SortablePageViewModelBase
         ActiveFilterCount = 0;
         SearchQuery = null;
         CurrentPage = 1;
-        FilterOrders();
+        RefreshShowingLoading();
     }
 
     /// <summary>

@@ -521,7 +521,7 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         FilterStatus = e.Status;
         ActiveFilterCount = App.BankMatchingModalsViewModel?.ActiveFilterCount ?? 0;
         CurrentPage = 1;
-        ApplyFiltersAndPaginate();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.BankMatchingModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -533,7 +533,7 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         FilterEndDate = null;
         FilterStatus = "All";
         CurrentPage = 1;
-        ApplyFiltersAndPaginate();
+        RefreshShowingLoading();
     }
 
     [RelayCommand]

@@ -172,7 +172,7 @@ public partial class LocationsPageViewModel : SortablePageViewModelBase
         FilterStatus = e.Status;
         ActiveFilterCount = App.LocationsModalsViewModel?.ActiveFilterCount ?? 0;
         CurrentPage = 1;
-        FilterLocations();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.LocationsModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -183,7 +183,7 @@ public partial class LocationsPageViewModel : SortablePageViewModelBase
         FilterType = "All";
         FilterStatus = "All";
         CurrentPage = 1;
-        FilterLocations();
+        RefreshShowingLoading();
     }
 
     /// <summary>

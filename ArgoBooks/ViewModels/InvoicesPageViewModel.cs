@@ -567,7 +567,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             ActiveFilterCount = modals.ActiveFilterCount;
         }
         CurrentPage = 1;
-        FilterInvoices();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.InvoiceModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -585,7 +585,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         FilterDueDateTo = null;
         SearchQuery = null;
         CurrentPage = 1;
-        FilterInvoices();
+        RefreshShowingLoading();
     }
 
     #endregion

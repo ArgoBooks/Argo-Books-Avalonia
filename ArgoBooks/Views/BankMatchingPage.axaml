@@ -81,6 +81,7 @@
                         <table:ArgoTable Grid.Row="1"
                                  Title="{loc:Loc 'Bank lines'}"
                                  ItemsSource="{Binding Lines}"
+                                 IsLoading="{Binding IsTableLoading}"
                                  ShowAddButton="True"
                                  AddCommand="{Binding ImportStatementCommand}"
                                  AddButtonText="{loc:Loc 'Import statement'}"

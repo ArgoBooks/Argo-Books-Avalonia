@@ -124,7 +124,7 @@ public partial class LoansPageViewModel : SortablePageViewModelBase
     {
         ActiveFilterCount = _modals?.ActiveFilterCount ?? 0;
         CurrentPage = 1;
-        FilterLoans();
+        RefreshShowingLoading();
     }
 
     private void OnFiltersCleared(object? sender, EventArgs e)
@@ -132,7 +132,7 @@ public partial class LoansPageViewModel : SortablePageViewModelBase
         ActiveFilterCount = 0;
         SearchQuery = null;
         CurrentPage = 1;
-        FilterLoans();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => _modals?.ClearFiltersCommand.Execute(null);

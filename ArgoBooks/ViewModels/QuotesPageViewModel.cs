@@ -89,7 +89,7 @@ public partial class QuotesPageViewModel : SortablePageViewModelBase
     partial void OnActiveTabChanged(string value)
     {
         CurrentPage = 1;
-        FilterQuotes();
+        RefreshShowingLoading();
     }
 
     partial void OnSelectedTabIndexChanged(int value)
@@ -160,7 +160,7 @@ public partial class QuotesPageViewModel : SortablePageViewModelBase
     {
         ActiveFilterCount = App.QuotesModalsViewModel?.ActiveFilterCount ?? 0;
         CurrentPage = 1;
-        FilterQuotes();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.QuotesModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -170,7 +170,7 @@ public partial class QuotesPageViewModel : SortablePageViewModelBase
         ActiveFilterCount = 0;
         SearchQuery = null;
         CurrentPage = 1;
-        FilterQuotes();
+        RefreshShowingLoading();
     }
 
     private void OnCurrencyChanged(object? sender, EventArgs e) => FilterQuotes();
