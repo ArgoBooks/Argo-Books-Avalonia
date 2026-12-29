@@ -1,2 +1,35 @@
 {
+  "employeeRate": 0.12,
+  "employerRate": 0.12,
+  "pensionRate": 0.0833,
+  "edliRate": 0.005,
+  "adminRate": 0.005,
+  "adminMinimum": 500,
+  "pensionEndAge": 58,
+  "wageCeilings": [
+    { "from": "2026-04-01", "amount": 15000 },
+    { "from": "2026-09-17", "amount": 25000 }
+  ],
+  "sources": [
+    {
+      "covers": "PF wage ceiling of Rs 25,000 a month from 17 September 2026 (S.O. 5109(E))",
+      "url": "https://egazette.gov.in/WriteReadData/2026/276299.pdf",
+      "checked": true
+    },
+    {
+      "covers": "PF at 12% from the employee and 12% from the employer, on wages up to the ceiling, to the nearest rupee (EPF Scheme 2026, para 18)",
+      "url": "https://egazette.gov.in/WriteReadData/2026/273957.pdf",
+      "checked": true
+    },
+    {
+      "covers": "Pension share of 8.33% of wages up to the ceiling, to the nearest rupee, for members who joined within the ceiling, ending at 58 (EPS 2026, paras 4 and 7, with G.S.R. 847(E))",
+      "url": "https://egazette.gov.in/WriteReadData/2026/273951.pdf",
+      "checked": true
+    },
+    {
+      "covers": "EDLI at 0.5% and the PF admin charge at 0.5%, at least Rs 500 a month",
+      "url": "https://www.sgcms.com/regulatory-updates/wp-content/uploads/2026/09/EPFO_Wage_Ceiling_FAQs.pdf",
+      "checked": false
+    }
+  ]
 }

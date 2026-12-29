@@ -14,15 +14,29 @@ public record IndiaPayInput(
     DateTime PeriodStart,
     DateTime PeriodEnd,
     IndiaPayrollRateTable Rates,
-    IReadOnlyList<PayRunLine> EarlierThisTaxYear);
+    IReadOnlyList<PayRunLine> EarlierThisTaxYear)
+{
+    /// <summary>The employer's payroll setup: its programs, salary components and how days without pay are taken off.</summary>
+    public IndiaPayrollSetup Setup { get; init; } = new();
+}
 
 /// <summary>What one employee's month works out to.</summary>
 public record IndiaPayResult(
     decimal GrossPay,
     IReadOnlyList<IndiaStatutoryLine> Statutory,
-    decimal NetPay);
+    decimal NetPay)
+{
+    /// <summary>The month's pay by component, with its days and Code wages; null when the calculator doesn't break pay down.</summary>
+    public IndiaWageBreakdown? Wages { get; init; }
+}
 
 public interface IIndiaPayrollCalculator
 {
     IndiaPayResult Calculate(IndiaPayInput input);
+
+    /// <summary>Settles the amounts worked out on the whole month rather than one employee, once every line of the run is worked out.</summary>
+    /// <param name="earlierThisWageMonth">Lines from the other recorded runs for the same wage month, such as a final settlement paid earlier in it.</param>
+    void SettleRun(PayRun run, IReadOnlyList<PayRunLine> earlierThisWageMonth, IndiaPayrollRateTable rates)
+    {
+    }
 }

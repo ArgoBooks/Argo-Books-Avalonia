@@ -15,6 +15,9 @@ internal static class IndiaRateTestData
             FormatVersion = IndiaPayrollRateTable.CurrentFormatVersion,
             EffectiveFrom = new DateTime(start, 4, 1),
             EffectiveTo = new DateTime(start + 1, 3, 31),
+            ProvidentFund = ProvidentFund(start),
+            Esi = Esi(),
+            Wages = Wages(),
         };
         foreach (string state in states)
         {
@@ -23,6 +26,41 @@ internal static class IndiaRateTestData
 
         return table;
     }
+
+    /// <summary>The 2026-27 PF figures moved to the edition's year: a ₹15,000 ceiling, then ₹25,000 from 17 September.</summary>
+    public static IndiaProvidentFundRates ProvidentFund(int start = 2026) => new()
+    {
+        EmployeeRate = 0.12m,
+        EmployerRate = 0.12m,
+        PensionRate = 0.0833m,
+        EdliRate = 0.005m,
+        AdminRate = 0.005m,
+        AdminMinimum = 500m,
+        PensionEndAge = 58,
+        WageCeilings =
+        [
+            new IndiaDatedAmount { From = new DateTime(start, 4, 1), Amount = 15_000m },
+            new IndiaDatedAmount { From = new DateTime(start, 9, 17), Amount = 25_000m },
+        ],
+    };
+
+    public static IndiaEsiRates Esi() => new()
+    {
+        EmployeeRate = 0.0075m,
+        EmployerRate = 0.0325m,
+        WageCeiling = 21_000m,
+        DisabilityWageCeiling = 25_000m,
+        NoEmployeeShareDailyWage = 176m,
+        PeriodStartMonths = [4, 10],
+    };
+
+    public static IndiaWageRules Wages() => new()
+    {
+        ExcludedShareLimit = 0.5m,
+        OvertimeMultiplier = 2m,
+        OvertimeDaysPerMonth = 26m,
+        OvertimeHoursPerDay = 8m,
+    };
 
     public static byte[] Bytes(IndiaPayrollRateTable table) => IndiaRateFile.Write(table);
 

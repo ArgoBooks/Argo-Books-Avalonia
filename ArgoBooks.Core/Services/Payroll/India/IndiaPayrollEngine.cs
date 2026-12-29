@@ -1,4 +1,6 @@
+using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Models.Payroll.India.Rates;
 
 namespace ArgoBooks.Core.Services.Payroll.India;
 
@@ -10,15 +12,17 @@ public class IndiaPayrollEngine : IIndiaPayrollCalculator
 {
     public IndiaPayResult Calculate(IndiaPayInput input)
     {
-        decimal gross = GrossPay(input);
+        IndiaWageBreakdown wages = IndiaWages.For(input);
+        decimal gross = wages.Gross;
 
         var statutory = new List<IndiaStatutoryLine>();
-        statutory.AddRange(IndiaSocialSecurity.Calculate(input, gross));
+        statutory.AddRange(IndiaSocialSecurity.Calculate(input, wages));
         statutory.AddRange(IndiaStateLevies.Calculate(input, gross));
         statutory.AddRange(IndiaSalaryTds.Calculate(input, gross, statutory));
 
-        return new IndiaPayResult(gross, statutory, gross - statutory.Sum(s => s.Employee));
+        return new IndiaPayResult(gross, statutory, gross - statutory.Sum(s => s.Employee)) { Wages = wages };
     }
 
-    private static decimal GrossPay(IndiaPayInput input) => input.Line.BasePay + input.Line.Bonus;
+    public void SettleRun(PayRun run, IReadOnlyList<PayRunLine> earlierThisWageMonth, IndiaPayrollRateTable rates) =>
+        IndiaSocialSecurity.SettleRun(run, earlierThisWageMonth, rates);
 }
