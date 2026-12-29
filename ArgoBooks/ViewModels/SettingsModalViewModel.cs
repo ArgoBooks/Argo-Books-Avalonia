@@ -2731,6 +2731,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         ProductId = r.ProductId,
         TransactionType = r.TransactionType,
         CounterpartyId = r.CounterpartyId,
+        TaxCodeId = r.TaxCodeId,
         Source = r.Source,
         CreatedAt = r.CreatedAt,
         UpdatedAt = r.UpdatedAt
