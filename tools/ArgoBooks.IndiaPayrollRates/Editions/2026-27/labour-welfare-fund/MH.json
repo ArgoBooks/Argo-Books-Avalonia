@@ -8,6 +8,7 @@
   "deductionMonths": [ 6, 12 ],
   "minimumEmployees": 5,
   "excludesManagers": true,
+  "excludesSupervisors": true,
   "supervisorWageLimit": 3500,
   "checked": true,
   "sources": [

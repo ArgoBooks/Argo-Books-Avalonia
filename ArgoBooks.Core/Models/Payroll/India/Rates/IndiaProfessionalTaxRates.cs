@@ -101,10 +101,6 @@ public class IndiaProfessionalTaxRates : IndiaStateRates
     [JsonPropertyName("lumpSum")]
     public IndiaPtLumpSum? LumpSum { get; set; }
 
-    /// <summary>The employer's registration number for the tax, which payroll setup asks for.</summary>
-    [JsonPropertyName("employerRegistration")]
-    public IndiaEmployerRegistration? EmployerRegistration { get; set; }
-
     /// <summary>What the business pays each year on its own account, apart from what is taken from salaries, such as Maharashtra's PTEC.</summary>
     [JsonPropertyName("businessOwnTax")]
     public IndiaPtBusinessTax? BusinessOwnTax { get; set; }
@@ -203,6 +199,7 @@ public enum IndiaPayKind
     Overtime,
     Bonus,
     Commission,
+    Gratuity,
 }
 
 /// <summary>
@@ -348,28 +345,6 @@ public class IndiaPtLocalBody
 
     [JsonPropertyName("dues")]
     public List<IndiaLevyDue>? Dues { get; set; }
-}
-
-/// <summary>The employer's registration for a levy, such as Maharashtra's PTRC, with the shape its number takes.</summary>
-public class IndiaEmployerRegistration
-{
-    /// <summary>What the state calls it, such as "PTRC".</summary>
-    [JsonPropertyName("name")]
-    public string Name { get; set; } = string.Empty;
-
-    /// <summary>A regular expression the whole number matches.</summary>
-    [JsonPropertyName("pattern")]
-    public string Pattern { get; set; } = string.Empty;
-
-    /// <summary>A made-up number of the right shape, for the field's hint and error.</summary>
-    [JsonPropertyName("example")]
-    public string Example { get; set; } = string.Empty;
-
-    [JsonPropertyName("checked")]
-    public bool Checked { get; set; }
-
-    [JsonPropertyName("sources")]
-    public List<IndiaStateSource> Sources { get; set; } = [];
 }
 
 /// <summary>The tax a business pays each year on its own account, such as Maharashtra's PTEC: an entry for the due dates list, never a pay deduction.</summary>

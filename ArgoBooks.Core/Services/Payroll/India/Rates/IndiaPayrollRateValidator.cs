@@ -45,9 +45,24 @@ public static partial class IndiaPayrollRateValidator
             CheckVersions(table, state, "Professional Tax", versions, problems, CheckProfessionalTax);
         }
 
+        // Each of a state's funds keeps its own dated versions.
         foreach ((string state, List<IndiaLabourWelfareFundRates> versions) in table.LabourWelfareFund)
         {
-            CheckVersions(table, state, "Labour Welfare Fund", versions, problems, CheckLabourWelfareFund);
+            if (versions.Count == 0)
+            {
+                CheckVersions(table, state, "Labour Welfare Fund", versions, problems, CheckLabourWelfareFund);
+            }
+
+            foreach (IGrouping<string, IndiaLabourWelfareFundRates> fund in versions.GroupBy(v => v.Fund.ToLowerInvariant()))
+            {
+                string levy = fund.Key.Length == 0 ? "Labour Welfare Fund" : $"Labour Welfare Fund {fund.Key}";
+                CheckVersions(table, state, levy, fund.ToList(), problems, CheckLabourWelfareFund);
+            }
+
+            if (versions.Any(v => v.Fund.Length == 0) && versions.Any(v => v.Fund.Length > 0))
+            {
+                problems.Add($"{state} Labour Welfare Fund mixes a fund without an id with named funds; give every fund an id.");
+            }
         }
 
         return problems;
@@ -105,9 +120,10 @@ public static partial class IndiaPayrollRateValidator
                 continue;
             }
 
-            if (!table.Covers(from))
+            // Earlier versions may stay as history, but none may start after the edition ends.
+            if (from.Date > table.EffectiveTo.Date)
             {
-                problems.Add($"{where} starts on {from:yyyy-MM-dd}, outside {table.EditionId}.");
+                problems.Add($"{where} starts on {from:yyyy-MM-dd}, after {table.EditionId} ends.");
             }
 
             if (previous is { } earlier && from.Date <= earlier.Date)
@@ -136,6 +152,24 @@ public static partial class IndiaPayrollRateValidator
         {
             CheckDue($"{where} due {i + 1}", version.Dues[i], problems);
         }
+
+        CheckIdFormat($"{where} employerRegistration", version.EmployerRegistration, problems);
+        CheckIdFormat($"{where} employeeId", version.EmployeeId, problems);
+    }
+
+    private static void CheckIdFormat(string where, IndiaIdFormat? format, List<string> problems)
+    {
+        if (format == null)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(format.Name) || !PatternMatches(format.Pattern, format.Example))
+        {
+            problems.Add($"{where} needs a name, and an example its pattern matches.");
+        }
+
+        CheckSources(where, format.Sources, problems);
     }
 
     private static void CheckSources(string where, List<IndiaStateSource> sources, List<string> problems)
@@ -241,16 +275,6 @@ public static partial class IndiaPayrollRateValidator
         else if (AllBands(pt).Any(b => b.LumpSum != null))
         {
             problems.Add($"{where} gives bands a lumpSum but has no lumpSum block saying when it is taken.");
-        }
-
-        if (pt.EmployerRegistration is { } registration)
-        {
-            if (string.IsNullOrWhiteSpace(registration.Name) || !PatternMatches(registration.Pattern, registration.Example))
-            {
-                problems.Add($"{where} employerRegistration needs a name, and an example its pattern matches.");
-            }
-
-            CheckSources($"{where} employerRegistration", registration.Sources, problems);
         }
 
         if (pt.BusinessOwnTax is { } business)
@@ -476,6 +500,21 @@ public static partial class IndiaPayrollRateValidator
         {
             problems.Add($"{where} has a minimumEmployees or minimumDaysEmployed under 1, or a negative limit.");
         }
+
+        if (lwf.SupervisorWageLimit != null && !lwf.ExcludesSupervisors)
+        {
+            problems.Add($"{where} has a supervisorWageLimit but doesn't exclude supervisors.");
+        }
+
+        if (lwf.FactoriesAlwaysCovered && lwf.MinimumEmployees == null)
+        {
+            problems.Add($"{where} factoriesAlwaysCovered needs a minimumEmployees for other businesses.");
+        }
+
+        if (lwf.Fund.Length > 0 && !FundIdPattern().IsMatch(lwf.Fund))
+        {
+            problems.Add($"{where} fund '{lwf.Fund}' must be lower-case letters, digits and hyphens.");
+        }
     }
 
     private static bool PatternMatches(string pattern, string example)
@@ -492,6 +531,9 @@ public static partial class IndiaPayrollRateValidator
 
     [GeneratedRegex(@"^IN-(\d{4})-(\d{2})$")]
     private static partial Regex EditionIdPattern();
+
+    [GeneratedRegex("^[a-z0-9-]+$")]
+    private static partial Regex FundIdPattern();
 
     [GeneratedRegex("^[A-Z]{2}$")]
     private static partial Regex StateCodePattern();

@@ -8,6 +8,17 @@ public class IndiaLabourWelfareFundRates : IndiaStateRates
         Name = "Labour Welfare Fund";
     }
 
+    /// <summary>
+    /// Which of the state's funds this is, for a state with more than one by type of business, as Kerala's factories fund and its shops fund;
+    /// blank for a state's only fund. The first fund in the file is the one a business is in until payroll setup says otherwise.
+    /// </summary>
+    [JsonPropertyName("fund")]
+    public string Fund { get; set; } = string.Empty;
+
+    /// <summary>The businesses the fund covers, which payroll setup shows beside the choice of fund, such as "Shops and commercial establishments".</summary>
+    [JsonPropertyName("covers")]
+    public string? Covers { get; set; }
+
     [JsonPropertyName("shape")]
     public IndiaLwfShape Shape { get; set; }
 
@@ -53,15 +64,27 @@ public class IndiaLabourWelfareFundRates : IndiaStateRates
     [JsonPropertyName("minimumEmployees")]
     public int? MinimumEmployees { get; set; }
 
-    /// <summary>True when managers and supervisors are left out, as in Maharashtra.</summary>
+    /// <summary>True when a factory contributes whatever its headcount, as in Madhya Pradesh where other businesses need more than 9 persons.</summary>
+    [JsonPropertyName("factoriesAlwaysCovered")]
+    public bool FactoriesAlwaysCovered { get; set; }
+
+    /// <summary>True when micro enterprises are outside the fund, as in Madhya Pradesh since December 2014.</summary>
+    [JsonPropertyName("excludesMicroEnterprises")]
+    public bool ExcludesMicroEnterprises { get; set; }
+
+    /// <summary>True when managers are left out, as in Maharashtra and Andhra Pradesh.</summary>
     [JsonPropertyName("excludesManagers")]
     public bool ExcludesManagers { get; set; }
 
-    /// <summary>Supervisors paid at or under this a month are still covered; null when every manager and supervisor is left out.</summary>
+    /// <summary>True when supervisors are left out, those paid over <see cref="SupervisorWageLimit"/> where there is one, as Maharashtra's 3,500; Andhra Pradesh keeps them in.</summary>
+    [JsonPropertyName("excludesSupervisors")]
+    public bool ExcludesSupervisors { get; set; }
+
+    /// <summary>Supervisors paid at or under this a month are still covered; null when every supervisor is left out.</summary>
     [JsonPropertyName("supervisorWageLimit")]
     public decimal? SupervisorWageLimit { get; set; }
 
-    /// <summary>The least the employer pays for the whole establishment each time, as Madhya Pradesh asks 2,500; null when there is none.</summary>
+    /// <summary>The least the employer pays for the whole establishment each time it contributes, as Madhya Pradesh asks 2,500 a half-year; null when there is none.</summary>
     [JsonPropertyName("employerMinimum")]
     public decimal? EmployerMinimum { get; set; }
 }
@@ -78,6 +101,6 @@ public enum IndiaLwfShape
     /// <summary>A share of each month's pay up to a cap, with the employer paying its own share, as in Haryana.</summary>
     MonthlyPercentageWithCap,
 
-    /// <summary>Flat amounts from every month's pay, paid over half-yearly, as in Punjab.</summary>
+    /// <summary>Flat amounts from every month's pay, paid over as the dues say, half-yearly in Punjab and monthly for Kerala's shops fund.</summary>
     MonthlyFlat,
 }

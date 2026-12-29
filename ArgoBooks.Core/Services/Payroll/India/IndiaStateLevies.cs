@@ -16,6 +16,19 @@ public record IndiaStateLevyContext
 
     /// <summary>The employer's own Professional Tax bands by state, typed in from its local body's assessment order.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<IndiaPtBand>> CustomBands { get; init; } = new Dictionary<string, IReadOnlyList<IndiaPtBand>>();
+
+    /// <summary>The local body or collecting authority the business chose by state, such as one of Meghalaya's district councils, for employees with none of their own.</summary>
+    public IReadOnlyDictionary<string, string> LocalBodies { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The welfare fund the business is in by state, for a state with more than one, such as Kerala's shops fund.</summary>
+    public IReadOnlyDictionary<string, string> WelfareFunds { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The persons the business employs in each state, for the welfare funds' headcount tests; a state missing here counts as covered.</summary>
+    public IReadOnlyDictionary<string, int> StaffByState { get; init; } = new Dictionary<string, int>();
+
+    public bool Factory { get; init; }
+
+    public bool MicroEnterprise { get; init; }
 }
 
 /// <summary>The month's Professional Tax and Labour Welfare Fund for the employee's work state, from the edition's state figures.</summary>
@@ -37,7 +50,7 @@ public static class IndiaStateLevies
                 IndiaStatutoryLine line = Line(IndiaStatutoryCodes.ProfessionalTax(state), pt, tax, 0m, wage);
 
                 // Where a city corporation collects the tax, its employees' amounts are paid to it, apart from the rest of the state's.
-                if (input.Rates.ProfessionalTaxFor(state, input.PeriodEnd)?.LocalBodyFor(LocalBody(input.Employee)) is { Payee.Length: > 0 } body)
+                if (input.Rates.ProfessionalTaxFor(state, input.PeriodEnd)?.LocalBodyFor(LocalBody(input.Employee, state, context)) is { Payee.Length: > 0 } body)
                 {
                     line.AgencyId = $"{line.Code}/{body.Id.ToLowerInvariant()}";
                 }
@@ -46,10 +59,19 @@ public static class IndiaStateLevies
             }
         }
 
-        if (input.Rates.LabourWelfareFundFor(state, input.PeriodEnd) is { Levied: true } lwf
+        if (input.Rates.LabourWelfareFundFor(state, input.PeriodEnd, context.WelfareFunds.GetValueOrDefault(state)) is { Levied: true } lwf
+            && Covered(lwf, state, context)
             && LabourWelfareFund(lwf, input, grossPay) is var (employee, employer) && employee + employer > 0)
         {
-            lines.Add(Line(IndiaStatutoryCodes.LabourWelfareFund(state), lwf, employee, employer, grossPay));
+            IndiaStatutoryLine line = Line(IndiaStatutoryCodes.LabourWelfareFund(state), lwf, employee, employer, grossPay);
+
+            // A state's other funds are paid to their own boards, apart from the first.
+            if (!string.IsNullOrWhiteSpace(lwf.Fund))
+            {
+                line.AgencyId = $"{line.Code}/{lwf.Fund.ToLowerInvariant()}";
+            }
+
+            lines.Add(line);
         }
 
         return lines;
@@ -64,7 +86,19 @@ public static class IndiaStateLevies
 
     /// <summary>The state's Professional Tax for the wage period as it applies where the employee works: their local body's figures, or the employer's own table, in place of the state's.</summary>
     public static IndiaProfessionalTaxRates? ProfessionalTaxRatesFor(IndiaPayrollRateTable table, string state, DateTime wageDate, Employee employee, IndiaStateLevyContext? context = null) =>
-        table.ProfessionalTaxFor(state, wageDate)?.ForLocalBody(LocalBody(employee), context?.CustomBands.GetValueOrDefault(state));
+        table.ProfessionalTaxFor(state, wageDate)?.ForLocalBody(LocalBody(employee, state, context), context?.CustomBands.GetValueOrDefault(state));
+
+    /// <summary>True when the business is inside the fund: big enough, or a factory where factories always are, and not a micro enterprise the fund leaves out.</summary>
+    public static bool Covered(IndiaLabourWelfareFundRates lwf, string state, IndiaStateLevyContext context)
+    {
+        if (lwf.ExcludesMicroEnterprises && context.MicroEnterprise)
+        {
+            return false;
+        }
+
+        return lwf.MinimumEmployees is not { } minimum || (lwf.FactoriesAlwaysCovered && context.Factory)
+               || !context.StaffByState.TryGetValue(state, out int staff) || staff >= minimum;
+    }
 
     /// <summary>The pay the state bands: gross pay less the kinds of pay it leaves out.</summary>
     public static decimal ProfessionalTaxWage(IndiaProfessionalTaxRates pt, decimal grossPay, IndiaStateLevyContext? context = null) =>
@@ -110,7 +144,8 @@ public static class IndiaStateLevies
             return (0m, 0m);
         }
 
-        if (lwf.ExcludesManagers && choices.ManagerOrSupervisor && (lwf.SupervisorWageLimit is not { } limit || grossPay > limit))
+        if ((choices.Role == IndiaLwfRole.Manager && lwf.ExcludesManagers)
+            || (choices.Role == IndiaLwfRole.Supervisor && lwf.ExcludesSupervisors && (lwf.SupervisorWageLimit is not { } limit || grossPay > limit)))
         {
             return (0m, 0m);
         }
@@ -152,16 +187,16 @@ public static class IndiaStateLevies
         lwf.EmployerMinimum is { } minimum && employerTotal > 0 ? Math.Max(0m, minimum - employerTotal) : 0m;
 
     /// <summary>The work state's levies in force for the wage period whose figures nobody has read on an official page, for the "confirm before you pay" warning.</summary>
-    public static IReadOnlyList<IndiaStateRates> Unchecked(IndiaPayrollRateTable table, string state, DateTime wageDate, Employee? employee = null)
+    public static IReadOnlyList<IndiaStateRates> Unchecked(IndiaPayrollRateTable table, string state, DateTime wageDate, Employee? employee = null, IndiaStateLevyContext? context = null)
     {
         var notChecked = new List<IndiaStateRates>();
-        IndiaProfessionalTaxRates? pt = employee == null ? table.ProfessionalTaxFor(state, wageDate) : ProfessionalTaxRatesFor(table, state, wageDate, employee);
+        IndiaProfessionalTaxRates? pt = employee == null ? table.ProfessionalTaxFor(state, wageDate) : ProfessionalTaxRatesFor(table, state, wageDate, employee, context);
         if (pt is { Levied: true, Checked: false })
         {
             notChecked.Add(pt);
         }
 
-        if (table.LabourWelfareFundFor(state, wageDate) is { Levied: true, Checked: false } lwf)
+        if (table.LabourWelfareFundFor(state, wageDate, context?.WelfareFunds.GetValueOrDefault(state)) is { Levied: true, Checked: false } lwf)
         {
             notChecked.Add(lwf);
         }
@@ -261,7 +296,7 @@ public static class IndiaStateLevies
         return paidLump ? 0m : null;
     }
 
-    // The yearly tax less what earlier months took, shared over the deduction months left until the year's or the quarter's end, which takes what is left.
+    // An even share in whole rupees of the year's tax, or the quarter's, over the deduction months employed in it, the last one taking what is left.
     private static decimal Spread(IndiaProfessionalTaxRates pt, IndiaPayInput input, decimal yearly, decimal taken)
     {
         DateTime month = new(input.PeriodEnd.Year, input.PeriodEnd.Month, 1);
@@ -271,32 +306,47 @@ public static class IndiaStateLevies
         }
 
         DateTime yearStart = IndiaTaxYear.Start(month);
-        decimal target = yearly;
-        DateTime lastMonth = yearStart.AddMonths(11);
+        DateTime first = yearStart, last = yearStart.AddMonths(11);
+        decimal target = yearly, before = 0m;
         if (pt.Spread == IndiaPtSpread.EvenOverEachQuarter)
         {
             int quarter = MonthIndex(month.Month) / 3 + 1;
             target = quarter == 4 ? yearly : Math.Floor(yearly * quarter / 4);
-            lastMonth = yearStart.AddMonths(quarter * 3 - 1);
+            before = Math.Floor(yearly * (quarter - 1) / 4);
+            first = yearStart.AddMonths(quarter * 3 - 3);
+            last = yearStart.AddMonths(quarter * 3 - 1);
         }
 
-        if (input.Employee.EndDate is { } end && new DateTime(end.Year, end.Month, 1) < lastMonth)
+        if (input.Employee.StartDate is { } start && new DateTime(start.Year, start.Month, 1) is var joined && joined > first)
         {
-            DateTime leaving = new(end.Year, end.Month, 1);
-            lastMonth = leaving < month ? month : leaving;
+            first = joined > month ? month : joined;
         }
 
-        int left = 0;
-        for (DateTime m = month; m <= lastMonth; m = m.AddMonths(1))
+        if (input.Employee.EndDate is { } end && new DateTime(end.Year, end.Month, 1) is var leaving && leaving < last)
         {
-            if (pt.DeductionMonths.Count == 0 || pt.DeductionMonths.Contains(m.Month))
-            {
-                left++;
-            }
+            last = leaving < month ? month : leaving;
         }
 
         decimal due = Math.Max(0m, target - taken);
-        return left <= 1 || pt.Spread == IndiaPtSpread.AllOwedEachDeductionMonth ? due : Math.Floor(due / left);
+        if (pt.Spread == IndiaPtSpread.AllOwedEachDeductionMonth || month >= last || !DeductionMonthsBetween(pt, month.AddMonths(1), last).Any())
+        {
+            return due;
+        }
+
+        // The share is fixed from the period's figures rather than from what is left, so 2,500 is 208 a month and 212 at the end instead of creeping up.
+        int months = Math.Max(1, DeductionMonthsBetween(pt, first, last).Count());
+        return Math.Min(due, Math.Floor(Math.Max(0m, target - before) / months));
+    }
+
+    private static IEnumerable<DateTime> DeductionMonthsBetween(IndiaProfessionalTaxRates pt, DateTime first, DateTime last)
+    {
+        for (DateTime m = first; m <= last; m = m.AddMonths(1))
+        {
+            if (pt.DeductionMonths.Count == 0 || pt.DeductionMonths.Contains(m.Month))
+            {
+                yield return m;
+            }
+        }
     }
 
     private static (decimal Employee, decimal Employer) Contributions(IndiaLabourWelfareFundRates lwf, decimal pay)
@@ -314,7 +364,8 @@ public static class IndiaStateLevies
     private static decimal Share(decimal pay, decimal? rate, decimal? cap) =>
         Math.Min(cap ?? decimal.MaxValue, Math.Round(pay * (rate ?? 0m), 2, MidpointRounding.AwayFromZero));
 
-    private static string? LocalBody(Employee employee) => employee.India?.StateLevies.ProfessionalTaxLocalBody;
+    private static string? LocalBody(Employee employee, string state, IndiaStateLevyContext? context) =>
+        employee.India?.StateLevies.ProfessionalTaxLocalBody is { Length: > 0 } own ? own : context?.LocalBodies.GetValueOrDefault(state);
 
     private static decimal Banded(IndiaProfessionalTaxRates pt, decimal pay) =>
         pt.RoundPay ? Math.Round(pay, 0, MidpointRounding.AwayFromZero) : pay;

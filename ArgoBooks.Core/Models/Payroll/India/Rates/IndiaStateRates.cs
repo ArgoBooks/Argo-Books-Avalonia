@@ -45,9 +45,39 @@ public abstract class IndiaStateRates
     [JsonPropertyName("dues")]
     public List<IndiaLevyDue> Dues { get; set; } = [];
 
+    /// <summary>The employer's registration number for the levy, such as Maharashtra's PTRC, which payroll setup asks for.</summary>
+    [JsonPropertyName("employerRegistration")]
+    public IndiaIdFormat? EmployerRegistration { get; set; }
+
+    /// <summary>A number the state's portal needs for each employee, such as Madhya Pradesh's Samagra ID, which the employee window asks for.</summary>
+    [JsonPropertyName("employeeId")]
+    public IndiaIdFormat? EmployeeId { get; set; }
+
     /// <summary>The name of the body the amount is paid to, from <see cref="AgencyName"/> or else the state's name and the levy's.</summary>
     public string AgencyNameOrDefault() =>
         string.IsNullOrWhiteSpace(AgencyName) ? $"{RegionCodes.NameOf("India", State)} {Name}" : AgencyName;
+}
+
+/// <summary>A number a state issues, such as an employer's PTRC or an employee's Samagra ID, with the shape it takes.</summary>
+public class IndiaIdFormat
+{
+    /// <summary>What the state calls it, such as "PTRC".</summary>
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>A regular expression the whole number matches.</summary>
+    [JsonPropertyName("pattern")]
+    public string Pattern { get; set; } = string.Empty;
+
+    /// <summary>A made-up number of the right shape, for the field's hint and error.</summary>
+    [JsonPropertyName("example")]
+    public string Example { get; set; } = string.Empty;
+
+    [JsonPropertyName("checked")]
+    public bool Checked { get; set; }
+
+    [JsonPropertyName("sources")]
+    public List<IndiaStateSource> Sources { get; set; } = [];
 }
 
 /// <summary>A published page or document a state figure came from.</summary>
