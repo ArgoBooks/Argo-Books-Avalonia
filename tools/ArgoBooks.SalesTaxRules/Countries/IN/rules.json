@@ -2,7 +2,7 @@
   "formatVersion": 3,
   "country": "IN",
   "name": "India",
-  "revision": 4,
+  "revision": 5,
   "currency": "INR",
   "checkedOn": "2026-12-28",
   "reviewBy": "2027-12-21",
@@ -190,6 +190,7 @@
     { "id": "rent-exempt", "name": "Exempt residential rent (not to a registered business)", "treatment": "Exempt", "productKind": "residentialRent", "documentKind": "billOfSupply" },
     { "id": "alcohol", "name": "Outside GST (alcoholic liquor)", "treatment": "OutOfScope", "productKind": "alcohol", "documentKind": "billOfSupply" },
     { "id": "exempt", "name": "Exempt", "treatment": "Exempt", "documentKind": "billOfSupply" },
+    { "id": "nil-rated", "name": "Nil-rated (0%)", "treatment": "Exempt", "documentKind": "billOfSupply" },
     { "id": "export", "name": "Zero-rated export", "treatment": "ZeroRated", "forPurchases": false, "invoiceNote": "SUPPLY MEANT FOR EXPORT/SUPPLY TO SEZ UNIT OR SEZ DEVELOPER FOR AUTHORISED OPERATIONS UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX" },
     {
       "id": "composition",

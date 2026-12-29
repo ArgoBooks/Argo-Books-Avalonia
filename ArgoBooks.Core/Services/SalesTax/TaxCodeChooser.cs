@@ -11,8 +11,8 @@ namespace ArgoBooks.Core.Services.SalesTax;
 public record SaleContext(DateTime Date, string? CustomerId, string? ProductId, bool IsService, decimal? AmountBeforeTax = null, SupplyPlace? Place = null,
     decimal? UnitPrice = null);
 
-/// <summary>What is sold: the product's tax kind and its own price, which a code limited to cheaper items reads.</summary>
-internal readonly record struct SoldItem(string? Kind, decimal? Price)
+/// <summary>What is sold: the product's tax kind, its own price, which a code limited to cheaper items reads, and the codes its own rate charges, such as an Indian product's GST rate.</summary>
+internal readonly record struct SoldItem(string? Kind, decimal? Price, IReadOnlyList<string>? RateCodeIds = null)
 {
     public static SoldItem None => new(null, null);
 }
@@ -65,7 +65,8 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         Product? product = ctx.ProductId is { } productId ? data.GetProduct(productId) : null;
         string? kind = product?.TaxKind;
         // A price of 0 is one never entered, so it says nothing about whether the item is under a code's limit.
-        var item = new SoldItem(kind, ctx.UnitPrice is > 0 ? ctx.UnitPrice : product?.UnitPrice is > 0 ? product.UnitPrice : null);
+        var item = new SoldItem(kind, ctx.UnitPrice is > 0 ? ctx.UnitPrice : product?.UnitPrice is > 0 ? product.UnitPrice : null,
+            India.IndiaGstRates.SaleCodeIds(product?.India));
         bool toBusiness = !string.IsNullOrWhiteSpace(customer?.TaxNumber);
         PlaceException? exception = homeFile?.PlaceOfSupply.Exceptions.FirstOrDefault(e => kind != null && e.ProductKind == kind);
         string placeRule = exception?.Place ?? PlaceRule(homeFile, ctx.IsService);
@@ -221,7 +222,7 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
             code = owner;
         }
 
-        (TaxCodeRule Rule, ResolvedTaxCode Code)? kindCode = file == null ? null : KindCode(file, place, date, item, oss);
+        (TaxCodeRule Rule, ResolvedTaxCode Code)? kindCode = file == null ? null : RateCode(file, place, date, item, oss) ?? KindCode(file, place, date, item, oss);
 
         // A place with no tax on most sales, such as New Hampshire, still taxes the kinds it lists for a business registered for them.
         if (code == null && kindCode is { Code.Parts.Count: > 0 } listed)
@@ -277,6 +278,25 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
 
         foreach (TaxCodeRule rule in InRegionOrCountry(file, place, c => c.ForSales && c.ProductKind == item.Kind
                                                                           && (c.PriceUnder == null || item.Price < c.PriceUnder)))
+        {
+            if (catalog.Resolve(CodeId(file, rule), date) is { } code && Covered(code, oss))
+            {
+                return (rule, code);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The code for the product's own rate at the place, where the business is registered for it.</summary>
+    private (TaxCodeRule Rule, ResolvedTaxCode Code)? RateCode(SalesTaxRules file, SupplyPlace place, DateTime date, SoldItem item, TaxRegistration? oss)
+    {
+        if (item.RateCodeIds is not { Count: > 0 } ids)
+        {
+            return null;
+        }
+
+        foreach (TaxCodeRule rule in InRegionOrCountry(file, place, c => c.ForSales && ids.Contains(c.Id)))
         {
             if (catalog.Resolve(CodeId(file, rule), date) is { } code && Covered(code, oss))
             {
