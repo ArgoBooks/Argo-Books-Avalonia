@@ -595,6 +595,34 @@ public class ExpenseModalsTaxCodeTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public async Task APurchaseABankStatementBroughtInWithNoTax_TakesAPickedCodesTaxFromInsideItsTotal()
+    {
+        var vm = Window("ON");
+        Company.Expenses.Add(new ArgoBooks.Core.Models.Transactions.Expense
+        {
+            Id = "PUR-1", Date = new DateTime(2026, 3, 2), SupplierId = "SUP-ON", OriginalCurrency = "USD", Description = "STAPLES 1234",
+            Quantity = 1, UnitPrice = 113m, Amount = 113m, Total = 113m, TotalUSD = 113m,
+            Notes = ImportTracking.BankNote, ImportSource = ImportTracking.BankFile,
+            LineItems = [new() { ProductId = "P-PAPER", Description = "STAPLES 1234", Quantity = 1, UnitPrice = 113m }]
+        });
+
+        vm.OpenEditModal(new ExpenseDisplayItem { Id = "PUR-1" });
+        Assert.Null(vm.ModalTaxCodeId);
+        vm.SelectTaxCode("CA:hst-on");
+
+        Assert.True(vm.ModalPricesIncludeTax);
+        Assert.Equal(13.00m, vm.ModalTaxAmount);
+        Assert.Equal(113.00m, vm.Total);
+
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        var expense = Company.Expenses.Single();
+        Assert.Equal("CA:hst-on", expense.TaxCodeId);
+        Assert.Equal(13.00m, expense.TaxAmount);
+        Assert.Equal(113.00m, expense.Total);
+    }
+
+    [Fact]
     public void PricesIncludingTax_WorkTheTaxOutFromInside_AndAddNothing()
     {
         var vm = Window("ON");

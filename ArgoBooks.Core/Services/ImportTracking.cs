@@ -16,6 +16,9 @@ public static class ImportTracking
     public const string Shopify = "shopify";
     public const string Steam = "steam";
 
+    /// <summary>The note a bank statement import puts on each sale and purchase it brings in.</summary>
+    public const string BankNote = "Imported from bank statement";
+
     /// <summary>The note a Shopify sync puts on each record it brings in, which is how the record is known to come from the sync.</summary>
     public const string ShopifyNote = "Imported from Shopify";
 
@@ -38,6 +41,10 @@ public static class ImportTracking
     public static bool IsFromSync(Transaction record) =>
         record.Notes == "Imported from Stripe" || record.Notes == ShopifyNote || record.Notes == SteamNote
         || record.Notes.Contains("Imported from the Argo Books API (");
+
+    /// <summary>Whether a bank statement import brought the record in, by the import it names or the note the import puts on it.</summary>
+    public static bool IsFromBankStatement(Transaction record) =>
+        record.ImportSource is BankPdf or BankPhoto or BankFile || record.Notes == BankNote;
 
     /// <summary>The import a record came from, while a change to it still says something about that import.</summary>
     public static string? SourceOf(Transaction record, DateTime utcNow) =>

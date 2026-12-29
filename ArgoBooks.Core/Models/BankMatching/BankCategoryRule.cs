@@ -35,6 +35,10 @@ public class BankCategoryRule : IRecord
     [JsonPropertyName("counterpartyId")]
     public string? CounterpartyId { get; set; }
 
+    /// <summary>The tax code picked for this merchant's lines, so a repeat import starts them with it.</summary>
+    [JsonPropertyName("taxCodeId")]
+    public string? TaxCodeId { get; set; }
+
     [JsonPropertyName("source")]
     public RuleSource Source { get; set; } = RuleSource.Learned;
 

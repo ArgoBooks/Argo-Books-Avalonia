@@ -38,7 +38,7 @@ public static class CategoryRuleService
     }
 
     public static BankCategoryRule Learn(CompanyData data, string description, string categoryId,
-        BookRecordType type, string? counterpartyId, string? productId = null)
+        BookRecordType type, string? counterpartyId, string? productId = null, string? taxCodeId = null)
     {
         var token = MerchantNormalizer.Normalize(description);
         var existing = data.Settings.BankCategoryRules.FirstOrDefault(r =>
@@ -50,6 +50,7 @@ public static class CategoryRuleService
             existing.ProductId = productId;
             existing.TransactionType = type;
             existing.CounterpartyId = counterpartyId;
+            existing.TaxCodeId = taxCodeId;
             existing.Source = RuleSource.Learned;
             existing.UpdatedAt = DateTime.UtcNow;
             return existing;
@@ -64,6 +65,7 @@ public static class CategoryRuleService
             ProductId = productId,
             TransactionType = type,
             CounterpartyId = counterpartyId,
+            TaxCodeId = taxCodeId,
             Source = RuleSource.Learned
         };
         data.Settings.BankCategoryRules.Add(rule);
