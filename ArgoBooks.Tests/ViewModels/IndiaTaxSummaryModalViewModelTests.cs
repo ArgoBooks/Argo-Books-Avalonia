@@ -1,4 +1,7 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Services.TaxReturn;
+using ArgoBooks.Core.Services.TaxReturn.India;
 using ArgoBooks.Tests.Services;
 using ArgoBooks.ViewModels;
 using Xunit;
@@ -111,5 +114,19 @@ public class IndiaTaxSummaryModalViewModelTests : ModalViewModelTestBase
         Undo();
 
         Assert.Empty(data.TaxSummaryYears.Single(y => y.Year == 2027).AdvanceTaxPayments);
+    }
+
+    [Fact]
+    public async Task Pdf_PrintsTheSoFarFiguresAndTheYearsTax()
+    {
+        var (_, data) = await OpenAsync();
+        var summary = IndiaIncomeTax.Build(data, 2027, TaxSummaryIndiaTests.Today);
+
+        var pdf = IndiaTaxSummaryModalViewModel.ForPdf(summary, data.TaxSummaryYears.Single(y => y.Year == 2027));
+
+        Assert.Equal("ITR-4-2026-27.pdf", TaxSummaryPdfRenderer.FileName(pdf));
+        var lines = pdf.Sections.SelectMany(s => s.Lines).ToDictionary(l => l.Line.Code, l => l.Amount);
+        Assert.Equal((11_33_312m, 1_12_320m), (lines["INbizIncome"], lines["INtaxForYear"]));
+        Assert.NotEmpty(TaxSummaryPdfRenderer.Render(pdf, new CompanyInfo { Name = "Deshmukh Traders" }));
     }
 }
