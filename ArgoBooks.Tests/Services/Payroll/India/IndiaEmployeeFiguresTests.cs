@@ -162,6 +162,19 @@ public class IndiaEmployeeFiguresTests
     }
 
     [Fact]
+    public void ARaiseAfterThePeriodStartsKeepsSnehaCoveredToTheEndOfMarch()
+    {
+        (CompanyData data, _) = Company();
+        Employee sneha = Staff(data, "Sneha Joshi");
+        sneha.India!.Salaries.Add(IndiaSampleStaff.Salary(new DateTime(2026, 10, 15), ("basic", 14_000m), ("hra", 5_000m), ("special", 9_000m)));
+
+        (bool covered, DateTime until) = IndiaEmployeeFigures.Esi(data, sneha, 23_000m, Rates, new DateTime(2026, 10, 20));
+
+        Assert.True(covered);
+        Assert.Equal(new DateTime(2027, 3, 31), until);
+    }
+
+    [Fact]
     public void PriyaIsNotCoveredByEsi()
     {
         (CompanyData data, _) = Company();

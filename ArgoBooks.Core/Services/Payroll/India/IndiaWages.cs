@@ -119,6 +119,11 @@ public static class IndiaWages
         return new IndiaWageBreakdown(new DateTime(end.Year, end.Month, 1), daysInMonth, employed, employed - unpaid, earnings, codeWages, monthly);
     }
 
+    /// <summary>Code wages on the full monthly salary in force on the day.</summary>
+    public static IndiaCodeWages MonthlyCodeWagesOn(IndiaPayInput input, DateTime day) =>
+        IndiaCodeWages.Of(SalaryOn(input, day).Select(a => (Component(input.Setup, a.ComponentId).CodeWages, a.Amount)),
+            input.Rates.Wages.ExcludedShareLimit);
+
     // A salary change inside the period pays each day at the salary in force that day.
     private static void AddMonthlyEarnings(IndiaPayInput input, IndiaPayrollSetup setup, List<IndiaEarning> earnings,
         IReadOnlyList<IndiaComponentAmount> salaryAtEnd, DateTime from, int employed, int daysInMonth, decimal unpaid)

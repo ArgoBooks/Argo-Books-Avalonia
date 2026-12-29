@@ -78,7 +78,12 @@ public static class IndiaEmployeeFigures
             .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employee.Id))
             .Where(l => l.India is { } india && india.WageMonth >= yearStart && india.WageMonth <= wageMonth)
             .ToList();
-        bool covered = IndiaEsi.IsCovered(employee.India ?? new IndiaEmployee(), monthlyCodeWages, wageMonth, earlier, rates.Esi);
+        DateTime periodStart = rates.Esi.PeriodStart(wageMonth);
+        DateTime entered = employee.StartDate?.Date is { } joined && joined > periodStart ? joined : periodStart;
+        decimal? atPeriodStart = employee.India?.SalaryOn(entered) is { } salary
+            ? CodeWages(salary.Components, data.Settings.Company.IndiaPayroll ?? new IndiaPayrollSetup(), rates).Wages
+            : null;
+        bool covered = IndiaEsi.IsCovered(employee.India ?? new IndiaEmployee(), monthlyCodeWages, wageMonth, earlier, rates.Esi, atPeriodStart);
         return (covered, IndiaEsi.CoveredUntil(wageMonth, rates.Esi));
     }
 
