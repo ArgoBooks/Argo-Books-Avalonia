@@ -1,0 +1,20 @@
+{
+  "state": "RJ",
+  "levied": false,
+  "checked": true,
+  "sources": [
+    {
+      "title": "India Code, Rajasthan Tax on Professions, Trades, Callings and Employments Act, 2000 (Act 12 of 2000), s.3: tax only at rates the Government notifies, up to Rs 2,500 a year",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/d961681a-f41c-4e11-9f30-74e8540905da/content"
+    },
+    {
+      "title": "CAG, Finance Accounts of the Government of Rajasthan 2024-25, Volume I: head 0028-107 receipts of Rs 1.75 lakh (2024-25) and Rs 3.81 lakh (2023-24), arrears only",
+      "url": "https://cag.gov.in/uploads/state_accounts_report/account-report-FA-2024-25-Vol-I-E-002-06985d5ed9f3be2-90457272.pdf"
+    },
+    {
+      "title": "Rajasthan Finance Department notification S.O. 319, F.4(5)FD/Tax-Div./91-Part-113, 14 January 2004 (Rajasthan Gazette Extraordinary Part IV-C, 15 January 2004): rate notifications rescinded from 1 April 2004 (official site unreachable; text seen in a secondary reproduction)",
+      "url": "https://finance.rajasthan.gov.in/PDFDOCS/TAX/IGRS/14824.pdf"
+    }
+  ],
+  "note": "The 2000 Act is still in force but taxes only at notified rates, and the rate notifications were rescinded from 1 April 2004, so salaries carry no Professional Tax. The small receipts the accounts still show are old arrears."
+}

@@ -1,0 +1,16 @@
+{
+  "state": "LA",
+  "levied": false,
+  "checked": false,
+  "sources": [
+    {
+      "title": "Labour Department, Union territory of Ladakh: covers the Factories Act, labour laws and the building workers' welfare board, and names no labour welfare fund",
+      "url": "https://ladakh.gov.in/labour/"
+    },
+    {
+      "title": "India Code, search of Ladakh and Jammu and Kashmir Acts: no labour welfare fund Act",
+      "url": "https://indiacode.gov.in/"
+    }
+  ],
+  "note": "No Ladakh labour welfare fund law was found. Unchecked because the absence rests on searches, not an official statement."
+}
