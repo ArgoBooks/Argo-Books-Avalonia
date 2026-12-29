@@ -678,6 +678,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     private decimal _savedTaxRate;
     private string? _savedTaxInputs;
 
+    // True for a record a bank statement brought in with no tax, whose total is the money that moved and so already holds any tax.
+    private bool _totalHoldsTax;
+
     private SupplyPlace? _supplyPlace;
 
     protected SalesTaxRulesService TaxRules => _taxRules ?? SalesTaxRulesService.Shared;
@@ -708,6 +711,12 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     partial void OnModalTaxCodeIdChanged(string? value)
     {
+        if (_totalHoldsTax && value != null)
+        {
+            _totalHoldsTax = false;
+            ModalPricesIncludeTax = true;
+        }
+
         _taxOverride = null;
         TaxPicker.ShowCommon(value);
         UpdateTotals();
@@ -802,6 +811,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     {
         _taxPaused = false;
         ClearSavedTax();
+        _totalHoldsTax = false;
         _supplyPlace = null;
         SetDefaultPricesIncludeTax();
         _pricesIncludeTaxFollowsCounterparty = true;
@@ -817,6 +827,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ModalPricesIncludeTax = transaction.PricesIncludeTax;
         _pricesIncludeTaxFollowsCounterparty = false;
         PricesIncludeTaxNotice = null;
+        _totalHoldsTax = ImportTracking.IsFromBankStatement(transaction) && string.IsNullOrEmpty(transaction.TaxCodeId)
+                         && transaction.TaxAmount == 0 && !transaction.PricesIncludeTax;
         ModalTaxCodeId = string.IsNullOrEmpty(transaction.TaxCodeId) ? null : transaction.TaxCodeId;
         _supplyPlace = transaction.SupplyPlace is { } place ? new SupplyPlace { Country = place.Country, Region = place.Region } : null;
         _taxOverride = null;
