@@ -7,30 +7,34 @@
              xmlns:icons="using:ArgoBooks"
              mc:Ignorable="d" d:DesignWidth="502" d:DesignHeight="200"
              x:Class="ArgoBooks.Controls.IndiaCustomerFields"
-             x:DataType="vm:IndiaSampleViewModel">
+             x:DataType="vm:IndiaCustomerFieldsViewModel">
 
     <Design.DataContext>
-        <vm:IndiaSampleViewModel />
+        <vm:IndiaCustomerFieldsViewModel />
     </Design.DataContext>
 
     <!-- Takes the place of the customer window's tax number row for an India company -->
     <StackPanel Spacing="16">
         <StackPanel Spacing="6">
             <TextBlock Text="{loc:Loc 'GST status'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-            <ComboBox ItemsSource="{Binding CustomerGstStatuses}" SelectedItem="{Binding CustomerGstStatus}"
+            <ComboBox ItemsSource="{Binding Statuses}" SelectedItem="{Binding SelectedStatus}"
                       Classes="form-combobox" HorizontalAlignment="Stretch" />
             <TextBlock Text="{loc:Loc 'Decides how GST shows on their invoices and where the sale goes in your returns.'}"
                        FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
         </StackPanel>
 
-        <StackPanel Spacing="6" IsVisible="{Binding ShowCustomerGstin}">
+        <StackPanel Spacing="6" IsVisible="{Binding ShowGstin}">
             <TextBlock Text="{loc:Loc GSTIN}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
-            <TextBox Classes="form-input" Text="{Binding CustomerGstin, Mode=TwoWay}" MaxLength="15" />
+            <TextBox Classes="form-input" Text="{Binding Gstin, Mode=TwoWay}" MaxLength="15" />
             <StackPanel Orientation="Horizontal" Spacing="6"
-                        IsVisible="{Binding CustomerGstinCheck, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        IsVisible="{Binding GstinCheck, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="13" Height="13" Foreground="{DynamicResource SuccessBrush}" />
-                <TextBlock Text="{Binding CustomerGstinCheck}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+                <TextBlock Text="{Binding GstinCheck}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
             </StackPanel>
+            <TextBlock Text="{Binding GstinError}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
+                       IsVisible="{Binding GstinError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Text="{Binding StateNote}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                       IsVisible="{Binding StateNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
     </StackPanel>
 </UserControl>

@@ -274,6 +274,11 @@ public class CompanyInfo
     [JsonPropertyName("postalCode")]
     public string? PostalCode { get; set; }
 
+    /// <summary>An Indian company's PAN, TAN, turnover last year, UPI ID and the facts Indian tax rules depend on. Null outside India until set.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public India.CompanyIndia? India { get; set; }
+
     /// <summary>The employer's US payroll accounts. Null until they are set up.</summary>
     [JsonPropertyName("usPayroll")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

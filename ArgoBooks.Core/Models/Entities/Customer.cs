@@ -37,6 +37,11 @@ public class Customer : BaseEntity, IAvatarOwner
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? TaxNumber { get; set; }
 
+    /// <summary>An Indian company's customer's GST status. Their GSTIN is <see cref="TaxNumber"/>.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public India.CustomerIndia? India { get; set; }
+
     /// <summary>
     /// Free-form labels such as "Red Flag" or "2026". Their colours are kept once per company in
     /// <see cref="Models.CompanySettings.CustomerTagColors"/>.

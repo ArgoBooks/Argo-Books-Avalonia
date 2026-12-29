@@ -7,10 +7,10 @@
              xmlns:loc="using:ArgoBooks.Localization"
              mc:Ignorable="d" d:DesignWidth="502" d:DesignHeight="400"
              x:Class="ArgoBooks.Controls.IndiaProductFields"
-             x:DataType="vm:IndiaSampleViewModel">
+             x:DataType="vm:IndiaProductFieldsViewModel">
 
     <Design.DataContext>
-        <vm:IndiaSampleViewModel />
+        <vm:IndiaProductFieldsViewModel />
     </Design.DataContext>
 
     <UserControl.Styles>
@@ -26,37 +26,40 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- Takes the place of the product window's Tax type row for an India company -->
+    <!-- Sits above the product window's Tax type row for an India company -->
     <StackPanel Spacing="16">
         <UniformGrid Rows="1" ColumnSpacing="16">
             <StackPanel Spacing="6">
                 <TextBlock Classes="field-label" Text="{loc:Loc 'GST rate'}" />
-                <ComboBox ItemsSource="{Binding GstRates}" SelectedItem="{Binding ProductGstRate}"
+                <ComboBox ItemsSource="{Binding GstRates}" SelectedItem="{Binding SelectedGstRate}"
                           Classes="form-combobox" HorizontalAlignment="Stretch" />
             </StackPanel>
             <StackPanel Spacing="6">
                 <TextBlock Classes="field-label" Text="{loc:Loc Cess}" />
-                <ComboBox ItemsSource="{Binding CessKinds}" SelectedItem="{Binding ProductCess}"
+                <ComboBox ItemsSource="{Binding CessKinds}" SelectedItem="{Binding SelectedCess}" IsEnabled="False"
                           Classes="form-combobox" HorizontalAlignment="Stretch" />
             </StackPanel>
         </UniformGrid>
 
         <StackPanel Spacing="6">
-            <TextBlock Classes="field-label" Text="{Binding ProductHsnLabel}" />
-            <controls:HsnCodePicker Code="{Binding ProductHsnCode}" IsService="{Binding IsServiceItem}" />
-            <TextBlock Classes="help" Text="{x:Static vm:IndiaSampleViewModel.HsnDigitsHelp}" />
+            <TextBlock Classes="field-label" Text="{Binding HsnLabel}" />
+            <controls:HsnCodePicker Code="{Binding HsnCode}" IsService="{Binding IsService}"
+                                    MinimumDigits="{Binding MinimumDigits}" SuggestedCodes="{Binding SuggestedCodes}" />
+            <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource WarningTextBrush}" Text="{Binding HsnWarning}"
+                       IsVisible="{Binding HsnWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="help" Text="{Binding HsnHelp}" />
         </StackPanel>
 
         <StackPanel Spacing="6" IsVisible="{Binding ShowGstUnit}">
             <TextBlock Classes="field-label" Text="{loc:Loc 'GST unit'}" />
-            <ComboBox ItemsSource="{Binding GstUnits}" SelectedItem="{Binding ProductGstUnit}"
+            <ComboBox ItemsSource="{Binding GstUnits}" SelectedItem="{Binding SelectedGstUnit}"
                       Classes="form-combobox" HorizontalAlignment="Stretch" />
             <TextBlock Classes="help" Text="{loc:Loc 'The unit your GST returns count this item in.'}" />
         </StackPanel>
 
-        <StackPanel Spacing="6" IsVisible="{Binding SellsTcsGoods}">
+        <StackPanel Spacing="6" IsVisible="{Binding ShowTcs}">
             <TextBlock Classes="field-label" Text="{loc:Loc TCS}" />
-            <ComboBox ItemsSource="{Binding TcsKinds}" SelectedItem="{Binding ProductTcs}"
+            <ComboBox ItemsSource="{Binding TcsKinds}" SelectedItem="{Binding SelectedTcs}"
                       Classes="form-combobox" HorizontalAlignment="Stretch" />
         </StackPanel>
     </StackPanel>
