@@ -49,6 +49,21 @@ public class Gstr2bAmendmentTests
         Assert.Equal(180m, amendment.ClaimTotal);
     }
 
+    [Fact(DisplayName = "GSTN GSTR-2B FAQ: the amendment tables show the difference from the original, so an amended invoice offers only its change")]
+    public void AnAmendedInvoice_OffersOnlyTheDifference()
+    {
+        var data = Books();
+        Gstr2bSample.Purchase(data, Hardware, "SSH/1461", new DateTime(2026, 11, 20), 15_000m, 18m);
+        var november = Import(data, "112026", Invoice("SSH/1461", new DateTime(2026, 11, 20), 14_000m));
+        var december = Import(data, "122026", Amended("SSH/1461", "SSH/1461", new DateTime(2026, 11, 20), 15_000m),
+            Invoice("SSH/1530", new DateTime(2026, 12, 9), 10_000m));
+
+        var match = Gstr2bSample.Match(data, december);
+
+        Assert.Equal(2_520m, Gstr2bSample.Match(data, november).Offered);
+        Assert.Equal((1_980m, 1_980m, 180m), (match.Offered, match.DocumentTax, match.MatchedTax));
+    }
+
     [Fact]
     public void AnAmendmentThatRenumbersTheInvoice_PairsWithThePurchaseUnderItsOriginalNumber()
     {
