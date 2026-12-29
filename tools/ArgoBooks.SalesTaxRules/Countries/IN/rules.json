@@ -2,9 +2,9 @@
   "formatVersion": 3,
   "country": "IN",
   "name": "India",
-  "revision": 4,
+  "revision": 5,
   "currency": "INR",
-  "checkedOn": "2026-12-28",
+  "checkedOn": "2026-12-29",
   "reviewBy": "2027-12-21",
   "pricesIncludeTax": true,
   "agencies": [
@@ -49,8 +49,8 @@
       "frequencyLimits": [ { "frequency": "Quarterly", "turnoverUpTo": 50000000 } ],
       "exportUndertaking": { "name": "Letter of Undertaking (LUT)", "form": "GST RFD-11", "codeId": "export", "numberFormat": "LUT ARN: {number}" },
       "returns": [
-        { "id": "gstr-1", "name": "GSTR-1", "filingMethods": ["regular"], "frequencies": ["Monthly"], "due": { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 11 }, "checked": true },
-        { "id": "gstr-1", "name": "GSTR-1", "filingMethods": ["regular"], "frequencies": ["Quarterly"], "due": { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 13 }, "checked": true },
+        { "id": "gstr-1", "name": "GSTR-1", "filingMethods": ["regular"], "frequencies": ["Monthly"], "due": { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 11 }, "lateFee": [{ "nil": true, "perDay": 20, "max": 500 }, { "turnoverUpTo": 15000000, "perDay": 50, "max": 2000 }, { "turnoverUpTo": 50000000, "perDay": 50, "max": 5000 }, { "perDay": 50, "max": 10000 }], "checked": true },
+        { "id": "gstr-1", "name": "GSTR-1", "filingMethods": ["regular"], "frequencies": ["Quarterly"], "due": { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 13 }, "lateFee": [{ "nil": true, "perDay": 20, "max": 500 }, { "turnoverUpTo": 15000000, "perDay": 50, "max": 2000 }, { "turnoverUpTo": 50000000, "perDay": 50, "max": 5000 }, { "perDay": 50, "max": 10000 }], "checked": true },
         {
           "id": "iff",
           "name": "IFF",
@@ -64,7 +64,7 @@
         },
         { "id": "gstr-2b", "name": "GSTR-2B", "kind": "statement", "filingMethods": ["regular"], "frequencies": ["Monthly"], "due": { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 14 }, "checked": true },
         { "id": "gstr-2b", "name": "GSTR-2B", "kind": "statement", "filingMethods": ["regular"], "frequencies": ["Quarterly"], "due": { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 14 }, "checked": true },
-        { "id": "gstr-3b", "name": "GSTR-3B", "filingMethods": ["regular"], "frequencies": ["Monthly"], "due": { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 }, "checked": true },
+        { "id": "gstr-3b", "name": "GSTR-3B", "filingMethods": ["regular"], "frequencies": ["Monthly"], "due": { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 20 }, "lateFee": [{ "nil": true, "perDay": 20, "max": 500 }, { "turnoverUpTo": 15000000, "perDay": 50, "max": 2000 }, { "turnoverUpTo": 50000000, "perDay": 50, "max": 5000 }, { "perDay": 50, "max": 10000 }], "interestPercent": 18, "checked": true },
         {
           "id": "gstr-3b",
           "name": "GSTR-3B",
@@ -82,6 +82,8 @@
                 { "periodEndMonth": 12, "months": 1, "day": 24, "regions": ["HP", "PB", "UK", "HR", "RJ", "UP", "BR", "SK", "AR", "NL", "MN", "MZ", "TR", "ML", "AS", "WB", "JH", "OD", "JK", "LA", "CH", "DL"] }
             ]
           },
+          "lateFee": [{ "nil": true, "perDay": 20, "max": 500 }, { "turnoverUpTo": 15000000, "perDay": 50, "max": 2000 }, { "turnoverUpTo": 50000000, "perDay": 50, "max": 5000 }, { "perDay": 50, "max": 10000 }],
+          "interestPercent": 18,
           "checked": true
         },
         {
@@ -94,12 +96,13 @@
           "monthsOfPeriod": [1, 2],
           "fixedSumPercent": 35,
           "fixedSumPercentAfterMonthly": 100,
+          "interestPercent": 18,
           "checked": true
         },
-        { "id": "cmp-08", "name": "CMP-08", "filingMethods": ["composition"], "due": { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 18 }, "checked": true },
-        { "id": "gstr-4", "name": "GSTR-4", "filingMethods": ["composition"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 1 }, "from": "2020-03-31", "to": "2024-03-31", "checked": true },
-        { "id": "gstr-4", "name": "GSTR-4", "filingMethods": ["composition"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 3 }, "from": "2025-03-31", "checked": true },
-        { "id": "gstr-9", "name": "GSTR-9", "filingMethods": ["regular"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 9 }, "turnoverAbove": 20000000, "checked": false },
+        { "id": "cmp-08", "name": "CMP-08", "filingMethods": ["composition"], "due": { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 18 }, "interestPercent": 18, "checked": true },
+        { "id": "gstr-4", "name": "GSTR-4", "filingMethods": ["composition"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 1 }, "from": "2020-03-31", "to": "2024-03-31", "lateFee": [{ "nil": true, "perDay": 20, "max": 500 }, { "perDay": 50, "max": 2000 }], "checked": true },
+        { "id": "gstr-4", "name": "GSTR-4", "filingMethods": ["composition"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 3 }, "from": "2025-03-31", "lateFee": [{ "nil": true, "perDay": 20, "max": 500 }, { "perDay": 50, "max": 2000 }], "checked": true },
+        { "id": "gstr-9", "name": "GSTR-9", "filingMethods": ["regular"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 9 }, "turnoverAbove": 20000000, "lateFee": [{ "turnoverUpTo": 50000000, "perDay": 50, "maxPercentOfTurnover": 0.04 }, { "turnoverUpTo": 200000000, "perDay": 100, "maxPercentOfTurnover": 0.04 }, { "perDay": 200, "maxPercentOfTurnover": 0.5 }], "checked": false },
         { "id": "gstr-9c", "name": "GSTR-9C", "filingMethods": ["regular"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 9 }, "turnoverAbove": 50000000, "checked": true }
       ]
     }
@@ -500,6 +503,84 @@
       "edition": "Read 2026-12-22",
       "url": "https://weightnmeasures.delhi.gov.in/sites/default/files/inline-files/w_m_manual_17-faqs.pdf",
       "file": "IN/delhi-weights-measures-faq.pdf"
+    },
+    {
+      "title": "CGST Act 2017, section 47: late fee (₹100 a day up to ₹5,000; annual return up to 0.25% of turnover)",
+      "edition": "Read 2026-12-29",
+      "url": "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter9/section47_v1.00.html",
+      "file": "IN/cbic-cgst-act-section-47.html"
+    },
+    {
+      "title": "CGST Act 2017, section 50: interest on tax paid late",
+      "edition": "Read 2026-12-29",
+      "url": "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter10/section50_v1.00.html",
+      "file": "IN/cbic-cgst-act-section-50.html"
+    },
+    {
+      "title": "Notification 13/2017-Central Tax: interest of 18% a year under section 50(1)",
+      "edition": "Read 2026-12-29",
+      "url": "https://gstcouncil.gov.in/sites/default/files/2024-04/notfctn-13-central-tax-english.pdf",
+      "file": "IN/notification-13-2017-ct.pdf"
+    },
+    {
+      "title": "Notification 4/2018-Central Tax: GSTR-1 late fee of ₹25 a day, ₹10 for nil",
+      "edition": "Read 2026-12-29",
+      "url": "https://gstcouncil.gov.in/sites/default/files/2024-05/notification-4-2018-central_tax-english.pdf",
+      "file": "IN/notification-4-2018-ct.pdf"
+    },
+    {
+      "title": "Notification 76/2018-Central Tax: GSTR-3B late fee of ₹25 a day, ₹10 for nil",
+      "edition": "Read 2026-12-29",
+      "url": "https://gstcouncil.gov.in/sites/default/files/2024-05/notfctn-76-central-tax-english-2018.pdf",
+      "file": "IN/notification-76-2018-ct.pdf"
+    },
+    {
+      "title": "Notification 73/2017-Central Tax: GSTR-4 late fee of ₹25 a day, ₹10 for nil",
+      "edition": "Read 2026-12-29",
+      "url": "https://gstcouncil.gov.in/sites/default/files/2024-05/notfctn-73-central-tax-english.pdf",
+      "file": "IN/notification-73-2017-ct.pdf"
+    },
+    {
+      "title": "Notification 19/2021-Central Tax: GSTR-3B late fee caps from June 2021",
+      "edition": "Read 2026-12-29",
+      "url": "https://gstcouncil.gov.in/sites/default/files/2024-05/notfctn-19-central-tax-english-2021.pdf",
+      "file": "IN/notification-19-2021-ct.pdf"
+    },
+    {
+      "title": "Notification 20/2021-Central Tax: GSTR-1 late fee caps from June 2021",
+      "edition": "Read 2026-12-29",
+      "url": "https://gstcouncil.gov.in/sites/default/files/2024-05/notfctn-20-central-tax-english-2021.pdf",
+      "file": "IN/notification-20-2021-ct.pdf"
+    },
+    {
+      "title": "Notification 21/2021-Central Tax: GSTR-4 late fee caps from 2021-22",
+      "edition": "Read 2026-12-29",
+      "url": "https://gstcouncil.gov.in/sites/default/files/2024-05/notfctn-21-central-tax-english-2021.pdf",
+      "file": "IN/notification-21-2021-ct.pdf"
+    },
+    {
+      "title": "Notification 07/2023-Central Tax: GSTR-9 late fee from 2022-23",
+      "edition": "Read 2026-12-29",
+      "url": "https://gstcouncil.gov.in/sites/default/files/2024-05/07_eng.pdf",
+      "file": "IN/notification-07-2023-ct.pdf"
+    },
+    {
+      "title": "PIB release on the 43rd GST Council meeting: late fee caps as CGST plus SGST, ₹10,000 above ₹5 crore",
+      "edition": "Read 2026-12-29",
+      "url": "https://gstcouncil.gov.in/sites/default/files/2024-02/press-release-pib-43rd-gstcm-n-1.pdf",
+      "file": "IN/pib-43rd-gst-council.pdf"
+    },
+    {
+      "title": "GST portal user guide: FAQs on filing nil GSTR-1, GSTR-3B and CMP-08 by SMS",
+      "edition": "Read 2026-12-29",
+      "url": "https://tutorial.gst.gov.in/userguide/returns/FAQs_SMS.htm",
+      "file": "IN/tutorial-sms-nil-filing-faq.html"
+    },
+    {
+      "title": "GST portal user guide: FAQs on IFF (no late fee) and CMP-08 (no late fee)",
+      "edition": "Read 2026-12-29",
+      "url": "https://tutorial.gst.gov.in/userguide/returns/FAQs_IFF.htm",
+      "file": "IN/tutorial-iff-faq.html"
     }
   ]
 }

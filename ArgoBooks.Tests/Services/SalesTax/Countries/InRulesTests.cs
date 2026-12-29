@@ -556,7 +556,7 @@ public class InRulesTests
     public void ValidatorPasses()
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
-        Assert.Equal(new DateTime(2026, 12, 28), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 29), Rules.CheckedOn);
         Assert.Equal(new DateTime(2027, 12, 21), Rules.ReviewBy);
     }
 

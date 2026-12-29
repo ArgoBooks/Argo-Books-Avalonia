@@ -80,9 +80,76 @@ public class ReturnRule
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<DueDateMove>? DueDateMoves { get; set; }
 
+    /// <summary>What filing it late costs for each day past its due date, such as India's ₹50 a day; null when it has no late fee.</summary>
+    [JsonPropertyName("lateFee")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<LateFeeBand>? LateFee { get; set; }
+
+    /// <summary>The interest a year, in percent, on tax it pays late, such as India's 18%; null when no tax is paid with it.</summary>
+    [JsonPropertyName("interestPercent")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? InterestPercent { get; set; }
+
     /// <summary>True once every figure in the entry is confirmed on an official page; otherwise the app asks the business to confirm it.</summary>
     [JsonPropertyName("checked")]
     public bool Checked { get; set; }
+
+    /// <summary>The late fee for filing <paramref name="daysLate"/> days after the due date: the first band that fits a nil return and the turnover, times the days, up to its cap.</summary>
+    /// <param name="turnover">The turnover the bands are chosen by and a percentage cap is taken of, or null when it isn't known, which picks the lowest band.</param>
+    public decimal? LateFeeFor(int daysLate, bool nil, decimal? turnover)
+    {
+        if (LateFee is not { Count: > 0 } bands || daysLate <= 0)
+        {
+            return null;
+        }
+
+        LateFeeBand? band = bands.FirstOrDefault(b => (!b.Nil || nil) && (b.TurnoverUpTo is not { } upTo || (turnover ?? 0m) <= upTo));
+        if (band == null)
+        {
+            return null;
+        }
+
+        decimal fee = band.PerDay * daysLate;
+        if (band.Max is { } max)
+        {
+            fee = Math.Min(fee, max);
+        }
+
+        if (band.MaxPercentOfTurnover is { } percent && turnover is { } amount)
+        {
+            fee = Math.Min(fee, Math.Round(amount * percent / 100m, 0, MidpointRounding.AwayFromZero));
+        }
+
+        return fee;
+    }
+}
+
+/// <summary>A late fee for one kind of business: so much a day, up to a cap. India sets lower amounts for nil returns and for smaller turnovers.</summary>
+public class LateFeeBand
+{
+    /// <summary>True when the band is only for a return with nothing to report or no tax to pay.</summary>
+    [JsonPropertyName("nil")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Nil { get; set; }
+
+    /// <summary>The highest turnover the band is for; null means any turnover.</summary>
+    [JsonPropertyName("turnoverUpTo")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? TurnoverUpTo { get; set; }
+
+    /// <summary>The fee for each day late, across every tax the agency collects it under, such as CGST and SGST together.</summary>
+    [JsonPropertyName("perDay")]
+    public decimal PerDay { get; set; }
+
+    /// <summary>The most the fee comes to.</summary>
+    [JsonPropertyName("max")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? Max { get; set; }
+
+    /// <summary>The most the fee comes to as a percentage of the turnover, such as GSTR-9's 0.04%.</summary>
+    [JsonPropertyName("maxPercentOfTurnover")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? MaxPercentOfTurnover { get; set; }
 }
 
 /// <summary>The most turnover a business may have and still file at a frequency, such as India's quarterly returns up to ₹5 crore.</summary>

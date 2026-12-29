@@ -319,4 +319,53 @@ public class InGstReturnsTests
     {
         Assert.Equal(looksWrong, SalesTaxRegistrations.NumberLooksWrong(Agency, number));
     }
+
+    private static ReturnRule Return(string id, SalesTaxFrequency? frequency = null) =>
+        Agency.Returns!.First(r => r.Id == id && (frequency == null || r.Frequencies == null || r.Frequencies.Contains(frequency.Value)));
+
+    [Theory(DisplayName = "N 4/2018, 76/2018 and 19, 20/2021-CT: GSTR-1 and GSTR-3B cost ₹50 a day (₹20 nil), up to ₹500 nil, ₹2,000, ₹5,000 or ₹10,000 by turnover")]
+    [InlineData("gstr-1", 5, false, 2_40_00_000, 250)]
+    [InlineData("gstr-3b", 5, false, 2_40_00_000, 250)]
+    [InlineData("gstr-3b", 5, true, 2_40_00_000, 100)]
+    [InlineData("gstr-3b", 40, true, 2_40_00_000, 500)]
+    [InlineData("gstr-3b", 60, false, 1_00_00_000, 2_000)]
+    [InlineData("gstr-3b", 400, false, 2_40_00_000, 5_000)]
+    [InlineData("gstr-3b", 400, false, 6_00_00_000, 10_000)]
+    [InlineData("gstr-1", 0, false, 2_40_00_000, null)]
+    public void LateFee_MonthlyReturns(string id, int daysLate, bool nil, int turnover, int? fee)
+    {
+        Assert.Equal((decimal?)fee, Return(id, SalesTaxFrequency.Monthly).LateFeeFor(daysLate, nil, (decimal)turnover));
+    }
+
+    [Theory(DisplayName = "N 73/2017 and 21/2021-CT: GSTR-4 costs ₹50 a day (₹20 nil), up to ₹500 nil or ₹2,000")]
+    [InlineData(10, false, 500)]
+    [InlineData(100, false, 2_000)]
+    [InlineData(100, true, 500)]
+    public void LateFee_Gstr4(int daysLate, bool nil, double fee)
+    {
+        Assert.Equal((decimal)fee, Agency.Returns!.Last(r => r.Id == "gstr-4").LateFeeFor(daysLate, nil, 50_60_000m));
+    }
+
+    [Theory(DisplayName = "N 07/2023-CT: GSTR-9 costs ₹50 a day up to ₹5 crore, ₹100 to ₹20 crore, ₹200 above, capped at 0.04% or 0.5% of turnover")]
+    [InlineData(10, 2_40_00_000, 500)]
+    [InlineData(400, 2_40_00_000, 9_600)]
+    [InlineData(10, 10_00_00_000, 1_000)]
+    [InlineData(10, 30_00_00_000, 2_000)]
+    public void LateFee_Gstr9(int daysLate, double turnover, double fee)
+    {
+        Assert.Equal((decimal)fee, Return("gstr-9").LateFeeFor(daysLate, nil: false, (decimal)turnover));
+    }
+
+    [Fact(DisplayName = "GSTN FAQs: IFF, CMP-08 and PMT-06 have no late fee; GSTR-3B, CMP-08 and PMT-06 carry 18% interest (N 13/2017-CT)")]
+    public void NoLateFee_AndInterest()
+    {
+        Assert.Null(Return("iff").LateFee);
+        Assert.Null(Return("cmp-08").LateFee);
+        Assert.Null(Return("pmt-06").LateFee);
+        Assert.Equal(18m, Return("gstr-3b", SalesTaxFrequency.Monthly).InterestPercent);
+        Assert.Equal(18m, Return("gstr-3b", SalesTaxFrequency.Quarterly).InterestPercent);
+        Assert.Equal(18m, Return("cmp-08").InterestPercent);
+        Assert.Equal(18m, Return("pmt-06").InterestPercent);
+        Assert.Null(Return("gstr-1").InterestPercent);
+    }
 }
