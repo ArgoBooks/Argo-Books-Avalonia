@@ -3982,5 +3982,9 @@
   "Only {0} left to return.": "Засталося толькі {0} для вяртання.",
   "Only {0} left to mark as lost or damaged.": "Засталося толькі {0}, каб пазначыць як страчаныя або пашкоджаныя.",
   "{0} of {1} returned or lost already": "{0} з {1} ужо вернута або страчана",
-  "{0} bought": "{0} куплена"
+  "{0} bought": "{0} куплена",
+  "Stolen": "Скрадзена",
+  "Claimed tax repaid on lost goods": "Вернуты заяўлены падатак за страчаныя тавары",
+  "Plus tax claimed on goods that were later lost": "Плюс падатак, заяўлены за тавары, якія пазней былі страчаны",
+  "{0} repaid on lost goods": "{0} вернуты за страчаныя тавары"
 }

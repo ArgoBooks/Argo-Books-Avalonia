@@ -3977,5 +3977,9 @@
   "Only {0} left to return.": "נותרו רק {0} להחזרה.",
   "Only {0} left to mark as lost or damaged.": "נותרו רק {0} לסימון כאבודים או פגומים.",
   "{0} of {1} returned or lost already": "{0} מתוך {1} כבר הוחזרו או אבדו",
-  "{0} bought": "{0} נקנו"
+  "{0} bought": "{0} נקנו",
+  "Stolen": "נגנב",
+  "Claimed tax repaid on lost goods": "מס תשומות שהוחזר על סחורה שאבדה",
+  "Plus tax claimed on goods that were later lost": "ועוד מס שנוכה על סחורה שאבדה מאוחר יותר",
+  "{0} repaid on lost goods": "{0} שהוחזר על סחורה שאבדה"
 }

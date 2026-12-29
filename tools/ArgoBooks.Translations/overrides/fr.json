@@ -3982,5 +3982,9 @@
   "Only {0} left to return.": "Il n’en reste que {0} à retourner.",
   "Only {0} left to mark as lost or damaged.": "Il n’en reste que {0} à marquer comme perdus ou endommagés.",
   "{0} of {1} returned or lost already": "{0} sur {1} déjà retournés ou perdus",
-  "{0} bought": "{0} achetés"
+  "{0} bought": "{0} achetés",
+  "Stolen": "Volé",
+  "Claimed tax repaid on lost goods": "Taxe déduite remboursée sur des biens perdus",
+  "Plus tax claimed on goods that were later lost": "Plus la taxe déduite sur des biens perdus par la suite",
+  "{0} repaid on lost goods": "{0} remboursée sur des biens perdus"
 }

@@ -4552,5 +4552,9 @@
   "Only {0} left to return.": "Chỉ còn {0} để trả lại.",
   "Only {0} left to mark as lost or damaged.": "Chỉ còn {0} để đánh dấu là bị mất hoặc hư hỏng.",
   "{0} of {1} returned or lost already": "Đã trả lại hoặc bị mất {0}/{1}",
-  "{0} bought": "{0} đã mua"
+  "{0} bought": "{0} đã mua",
+  "Stolen": "Bị đánh cắp",
+  "Claimed tax repaid on lost goods": "Thuế đã khấu trừ phải hoàn lại cho hàng bị mất",
+  "Plus tax claimed on goods that were later lost": "Cộng thuế đã khấu trừ cho hàng hóa bị mất sau đó",
+  "{0} repaid on lost goods": "{0} hoàn lại cho hàng bị mất"
 }

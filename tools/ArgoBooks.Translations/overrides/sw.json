@@ -4563,5 +4563,9 @@
   "Only {0} left to return.": "Zimebaki {0} tu za kurejesha.",
   "Only {0} left to mark as lost or damaged.": "Zimebaki {0} tu za kuweka alama kama zilizopotea au kuharibika.",
   "{0} of {1} returned or lost already": "{0} kati ya {1} tayari zimerejeshwa au kupotea",
-  "{0} bought": "{0} zimenunuliwa"
+  "{0} bought": "{0} zimenunuliwa",
+  "Stolen": "Imeibiwa",
+  "Claimed tax repaid on lost goods": "Kodi iliyodaiwa iliyorejeshwa kwa bidhaa zilizopotea",
+  "Plus tax claimed on goods that were later lost": "Pamoja na kodi iliyodaiwa kwa bidhaa zilizopotea baadaye",
+  "{0} repaid on lost goods": "{0} iliyorejeshwa kwa bidhaa zilizopotea"
 }

@@ -3978,5 +3978,9 @@
   "Only {0} left to return.": "반품할 수 있는 수량은 {0}뿐입니다.",
   "Only {0} left to mark as lost or damaged.": "분실 또는 파손으로 표시할 수 있는 수량은 {0}뿐입니다.",
   "{0} of {1} returned or lost already": "{1} 중 {0} 이미 반품 또는 분실됨",
-  "{0} bought": "{0} 구매됨"
+  "{0} bought": "{0} 구매됨",
+  "Stolen": "도난",
+  "Claimed tax repaid on lost goods": "분실 상품에 대해 반환한 공제 세액",
+  "Plus tax claimed on goods that were later lost": "추가: 나중에 분실된 상품에 대해 공제한 세액",
+  "{0} repaid on lost goods": "분실 상품에 대해 반환한 {0}"
 }

@@ -3981,5 +3981,9 @@
   "Only {0} left to return.": "Hanya tinggal {0} untuk dipulangkan.",
   "Only {0} left to mark as lost or damaged.": "Hanya tinggal {0} untuk ditanda sebagai hilang atau rosak.",
   "{0} of {1} returned or lost already": "{0} daripada {1} sudah dipulangkan atau hilang",
-  "{0} bought": "{0} dibeli"
+  "{0} bought": "{0} dibeli",
+  "Stolen": "Dicuri",
+  "Claimed tax repaid on lost goods": "Cukai yang dituntut dibayar balik atas barang hilang",
+  "Plus tax claimed on goods that were later lost": "Tambah cukai yang dituntut atas barang yang kemudian hilang",
+  "{0} repaid on lost goods": "{0} dibayar balik atas barang hilang"
 }

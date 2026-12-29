@@ -3981,5 +3981,9 @@
   "Only {0} left to return.": "Níl ach {0} fágtha le filleadh.",
   "Only {0} left to mark as lost or damaged.": "Níl ach {0} fágtha le marcáil mar caillte nó damáistithe.",
   "{0} of {1} returned or lost already": "{0} as {1} fillte nó caillte cheana",
-  "{0} bought": "{0} ceannaithe"
+  "{0} bought": "{0} ceannaithe",
+  "Stolen": "Goidte",
+  "Claimed tax repaid on lost goods": "Cáin éilithe aisíoctha ar earraí caillte",
+  "Plus tax claimed on goods that were later lost": "Móide cáin a éilíodh ar earraí a cailleadh níos déanaí",
+  "{0} repaid on lost goods": "{0} aisíoctha ar earraí caillte"
 }
