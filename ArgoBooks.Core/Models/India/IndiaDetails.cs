@@ -76,6 +76,11 @@ public sealed record CompanyIndia
     [JsonPropertyName("sellsTcsGoods")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool SellsTcsGoods { get; set; }
+
+    /// <summary>The person the TDS statements name as responsible, or null to use the proprietor for a sole proprietor's business.</summary>
+    [JsonPropertyName("tdsResponsible")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TdsResponsibleDetails? TdsResponsible { get; set; }
 }
 
 /// <summary>A Letter of Undertaking ARN for one financial year, which lets an exporter export without paying IGST.</summary>

@@ -6,6 +6,7 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.Payroll.Us.Engine;
 using ArgoBooks.Core.Services.SalesTax;
 
@@ -824,8 +825,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var b = new AccountingReportDataService(companyData, filters) { _displayCode = currency, SalesTaxRules = SalesTaxRules }.BalancesAtEnd();
         return new BalanceSheetFigures(
             b.Cash, b.AccountsReceivable, b.InventoryValue, b.NetFixedAssets,
-            b.SalesTaxPayable + b.UnregisteredSalesTax + b.PayrollOwing, b.AccountsPayable + b.SecurityDeposits, b.Loans,
-            b.CashPending || b.AssetsPending || b.SalesTaxPaidPending || b.UnregisteredTaxPending || b.PayrollPending || b.LoansPending);
+            b.SalesTaxPayable + b.UnregisteredSalesTax + b.PayrollOwing + b.SupplierTdsOwed, b.AccountsPayable + b.SecurityDeposits, b.Loans,
+            b.CashPending || b.AssetsPending || b.SalesTaxPaidPending || b.UnregisteredTaxPending || b.PayrollPending || b.LoansPending || b.SupplierTdsPending);
     }
 
     /// <summary>How many sales, expenses and refunds in the range can't be valued in <paramref name="currency"/> yet: their own conversion is waiting, or they are dated after today and need a rate from USD.</summary>
@@ -1119,6 +1120,17 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             });
         }
 
+        if (Math.Round(b.SupplierTdsOwed, 2) != 0 || b.SupplierTdsPending)
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "TDS Payable",
+                Values = [b.SupplierTdsPending ? PendingText : FormatCurrencyWithSign(b.SupplierTdsOwed)],
+                IndentLevel = 1,
+                RowType = AccountingRowType.DataRow
+            });
+        }
+
         if (b.Loans != 0 || b.LoansPending)
         {
             data.Rows.Add(new AccountingRow
@@ -1133,7 +1145,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         data.Rows.Add(new AccountingRow
         {
             Label = "TOTAL LIABILITIES",
-            Values = [b.PayrollPending || b.SalesTaxPaidPending || b.UnregisteredTaxPending || b.LoansPending ? PendingText : FormatCurrencyWithSign(b.TotalLiabilities)],
+            Values = [b.PayrollPending || b.SalesTaxPaidPending || b.UnregisteredTaxPending || b.LoansPending || b.SupplierTdsPending ? PendingText : FormatCurrencyWithSign(b.TotalLiabilities)],
             RowType = AccountingRowType.TotalRow
         });
 
@@ -1224,12 +1236,13 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         decimal AccountsPayable, decimal SalesTaxPayable, bool SalesTaxPaidPending, decimal UnregisteredSalesTax, bool UnregisteredTaxPending,
         decimal SecurityDeposits, decimal PayrollOwing, bool PayrollPending,
         decimal Loans, bool LoansPending,
+        decimal SupplierTdsOwed, bool SupplierTdsPending,
         decimal RetainedEarnings, bool EarningsPending)
     {
         public decimal TotalCurrentAssets => Cash + AccountsReceivable + InventoryValue;
         public decimal NetFixedAssets => FixedAssetCost - AccumulatedDepreciation;
         public decimal TotalAssets => TotalCurrentAssets + NetFixedAssets;
-        public decimal TotalLiabilities => AccountsPayable + SalesTaxPayable + UnregisteredSalesTax + SecurityDeposits + PayrollOwing + Loans;
+        public decimal TotalLiabilities => AccountsPayable + SalesTaxPayable + UnregisteredSalesTax + SecurityDeposits + PayrollOwing + Loans + SupplierTdsOwed;
         public decimal TotalEquity => TotalAssets - TotalLiabilities;
 
         /// <summary>What is left after everything else, such as assets owned before these books.</summary>
@@ -1280,8 +1293,13 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var (borrowed, principalRepaid, loanCashPending) = LoanBalances.CashBetween(companyData, cashFrom, RangeEnd, DisplayCode);
         cashPending |= loanCashPending;
 
+        // TDS kept back from a supplier's bill stays in the bank until it is paid to the government.
+        var (tdsDeposited, tdsDepositPending) = SupplierTdsDeposited(cashFrom, RangeEnd);
+        cashPending |= tdsDepositPending;
+        cashPaidForExpenses -= SupplierTdsWithheldOnPaidBills(cashFrom, RangeEnd);
+
         var cash = openingCash + cashFromRevenue + cashFromPayments - cashPaidForExpenses + cashFromAssetSales - salesTaxPaidSinceOpening
-                   + ownerContributions - ownerDraws + borrowed - principalRepaid;
+                   + ownerContributions - ownerDraws + borrowed - principalRepaid - tdsDeposited;
 
         // Accounts Receivable = what was still owed at the end date, each balance converted at the
         // invoice's issue date, plus the sales with no invoice not yet marked paid.
@@ -1320,7 +1338,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         // Plus the bills received by the end date and not paid by then, each at its own date's rate.
         accountsPayable += companyData.Expenses
             .Where(e => e.IsOwedOn(EndDateForValuation))
-            .Sum(e => ToDisplay(e.EffectiveTotalUSD, e.Date));
+            .Sum(e => ToDisplay(OwedToSupplierUSD(e), e.Date));
 
         var (salesTaxPayable, salesTaxPaidPending) = SalesTaxPayableAtEnd();
         var (unregisteredTax, unregisteredTaxPending) = UnregisteredTaxAtEnd();
@@ -1350,6 +1368,11 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
         var (loans, loansPending) = LoanBalances.OwedAt(companyData, RangeEnd, DisplayCode);
 
+        var tdsTaken = SupplierTdsBook.Bills(companyData)
+            .Where(e => IsOnOrBeforeEndDate(e.Date))
+            .Sum(e => ToDisplay(e.EffectiveTotalUSD - OwedToSupplierUSD(e), e.Date));
+        var (tdsPaid, tdsPaidPending) = SupplierTdsDeposited(DateTime.MinValue, RangeEnd);
+
         // Retained earnings are the profit to date, as the Income Statement counts it from the first record to the end date.
         var earnings = new AccountingReportDataService(companyData, new ReportFilters { EndDate = filters.EndDate }) { SalesTaxRules = SalesTaxRules }.IncomeInRange();
         var retainedEarnings = earnings.NetIncome;
@@ -1363,7 +1386,32 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             accountsPayable, salesTaxPayable, salesTaxPaidPending, unregisteredTax, unregisteredTaxPending,
             securityDeposits, payrollOwing, payrollPending,
             loans, loansPending,
+            tdsTaken - tdsPaid, tdsPaidPending,
             retainedEarnings, earningsPending);
+    }
+
+    /// <summary>What a bill owes the supplier, in USD: its total less the TDS kept back for the government.</summary>
+    private static decimal OwedToSupplierUSD(Expense expense) => expense.EffectiveTotalUSD - SupplierTdsBook.Withheld(expense, expense.EffectiveTotalUSD);
+
+    /// <summary>The TDS kept back from the bills paid between the dates, which never left the bank with them.</summary>
+    private decimal SupplierTdsWithheldOnPaidBills(DateTime from, DateTime to) =>
+        SupplierTdsBook.Bills(companyData!)
+            .Where(e => e.CashDate is { } paid && paid >= from && paid <= to)
+            .Sum(e => ToDisplay(e.EffectiveTotalUSD - OwedToSupplierUSD(e), e.Date));
+
+    /// <summary>The supplier TDS paid to the government between the dates, each payment at its own day's rate.</summary>
+    private (decimal Paid, bool Pending) SupplierTdsDeposited(DateTime from, DateTime to)
+    {
+        decimal paid = 0m;
+        var pending = false;
+        foreach (var deposit in SupplierTdsBook.DepositsBetween(companyData!, from, to))
+        {
+            if (DisplayCurrency.FromNative(deposit.Tax, SupplierTds.Rupees, DisplayCode, deposit.PaidOn.Date) is { } shown)
+                paid += shown;
+            else
+                pending = true;
+        }
+        return (paid, pending);
     }
 
     /// <summary>Sales tax still owed on the end date: what each registration owes to then less returns paid, or with no registrations the tax collected less refunded and claimed back (docs/Calculations.md §17).</summary>
@@ -1466,11 +1514,12 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             .Where(e => e.CashDate is { } paid && IsInDateRange(paid) && CapitalizedShares.ContainsKey(e.Id))
             .Sum(e => ToDisplay(PurchaseTax.CostUSD(e, Rule) * CapitalizedShares[e.Id], e.Date));
         var cashPaidForExpenses = ExpenseAggregator.SumCashPaidDisplay(companyData.Expenses, RangeStart, RangeEnd, ToDisplay)
-                                  - cashPaidForAssets;
+                                  - cashPaidForAssets - SupplierTdsWithheldOnPaidBills(RangeStart, RangeEnd);
+        var (tdsDeposited, tdsPending) = SupplierTdsDeposited(RangeStart, RangeEnd);
         var (cashFromAssetSales, salesPending) = AssetSaleProceeds(RangeStart, RangeEnd);
 
         var (salesTaxPaidInRange, salesTaxPending) = SalesTaxPeriods.PaidBetween(companyData, RangeStart, RangeEnd, DisplayCode);
-        var totalOperating = cashFromSales + cashFromInvoicePayments - cashPaidForExpenses - salesTaxPaidInRange;
+        var totalOperating = cashFromSales + cashFromInvoicePayments - cashPaidForExpenses - salesTaxPaidInRange - tdsDeposited;
         var totalInvesting = cashFromAssetSales - cashPaidForAssets;
 
         var (ownerIn, ownerOut, ownerPending) = OwnerMoneyTotals.Between(companyData, RangeStart, RangeEnd, DisplayCode);
@@ -1528,10 +1577,21 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             });
         }
 
+        if (tdsDeposited != 0 || tdsPending)
+        {
+            data.Rows.Add(new AccountingRow
+            {
+                Label = "TDS Paid to the Government",
+                Values = [tdsPending ? PendingText : FormatCurrencyWithSign(-tdsDeposited)],
+                IndentLevel = 1,
+                RowType = AccountingRowType.DataRow
+            });
+        }
+
         data.Rows.Add(new AccountingRow
         {
             Label = "Net Cash from Operating Activities",
-            Values = [salesTaxPending ? PendingText : FormatCurrencyWithSign(totalOperating)],
+            Values = [salesTaxPending || tdsPending ? PendingText : FormatCurrencyWithSign(totalOperating)],
             RowType = AccountingRowType.SubtotalRow
         });
 
@@ -1635,7 +1695,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         data.Rows.Add(new AccountingRow
         {
             Label = "NET CHANGE IN CASH",
-            Values = [salesTaxPending || ownerPending || loanPending ? PendingText : SalesBased(netChange)],
+            Values = [salesTaxPending || tdsPending || ownerPending || loanPending ? PendingText : SalesBased(netChange)],
             RowType = AccountingRowType.GrandTotalRow
         });
 
@@ -2131,7 +2191,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 var daysPastDue = (asOf.Date - bill.DueDate!.Value.Date).Days;
                 var bucket = daysPastDue <= 0 ? 0 : daysPastDue <= 30 ? 1 : daysPastDue <= 60 ? 2 : daysPastDue <= 90 ? 3 : 4;
                 // Converted at the bill's own date, as the Balance Sheet does (Calculations.md Rule 4).
-                var owed = ToDisplay(bill.EffectiveTotalUSD, bill.Date);
+                var owed = ToDisplay(OwedToSupplierUSD(bill), bill.Date);
                 buckets[bucket] += owed;
                 buckets[5] += owed;
             }
@@ -2218,7 +2278,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             var b = BalancesAtEnd();
             var income = IncomeInRange();
             var incomePending = income.AssetsPending || income.PayrollPending || income.CostPending || income.BadDebtsPending;
-            var equityPending = b.CashPending || b.AssetsPending || b.PayrollPending || b.SalesTaxPaidPending || b.UnregisteredTaxPending || b.LoansPending
+            var equityPending = b.CashPending || b.AssetsPending || b.PayrollPending || b.SalesTaxPaidPending || b.UnregisteredTaxPending || b.LoansPending || b.SupplierTdsPending
                                 || b.EarningsPending || incomePending;
 
             Section("ASSETS",
@@ -2234,6 +2294,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 (_translationProvider.Translate("Tax collected for places you're not registered in"), -b.UnregisteredSalesTax, b.UnregisteredTaxPending),
                 ("Security Deposits", -b.SecurityDeposits, false),
                 ("Payroll Remittances Owing", -b.PayrollOwing, b.PayrollPending),
+                ("TDS Payable", -b.SupplierTdsOwed, b.SupplierTdsPending),
                 ("Loans", -b.Loans, b.LoansPending));
 
             Section("EQUITY",
@@ -2424,7 +2485,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         foreach (var bill in bills)
         {
             // Converted at the bill's own date, as the Balance Sheet does (Calculations.md Rule 4).
-            var owed = ToDisplay(bill.EffectiveTotalUSD, bill.Date);
+            var owed = ToDisplay(OwedToSupplierUSD(bill), bill.Date);
             total += owed;
 
             data.Rows.Add(new AccountingRow

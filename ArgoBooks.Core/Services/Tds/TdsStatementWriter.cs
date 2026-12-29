@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using ArgoBooks.Core.Validation;
 
 namespace ArgoBooks.Core.Services.Tds;
 
@@ -15,7 +16,7 @@ public static class TdsStatementWriter
 
     /// <summary>A name for the file such as "PNED12345F_140_Q3_2026-27.txt"; the validation utility takes any name ending in .txt.</summary>
     public static string FileName(TdsStatement statement) =>
-        $"{TdsText.Clean(statement.Deductor.Tan, 10).ToUpperInvariant()}_{(int)statement.Form}_Q{(int)statement.Quarter}_{TaxYearLabel(statement.TaxYear)}.txt";
+        $"{TdsText.Clean(IndianIds.Clean(statement.Deductor.Tan), 10)}_{(int)statement.Form}_Q{(int)statement.Quarter}_{TaxYearLabel(statement.TaxYear)}.txt";
 
     /// <summary>What stops the statement passing the validation utility's checks on its structure, which <see cref="Write"/> refuses to write.</summary>
     public static IReadOnlyList<TdsStatementProblem> Check(TdsStatement statement, DateOnly createdOn) =>
@@ -70,7 +71,7 @@ public static class TdsStatementWriter
             .Date(5, createdOn)
             .Count(6, fileSequence)
             .Put(7, "D")
-            .Text(8, statement.Deductor.Tan, 10)
+            .Id(8, statement.Deductor.Tan, 10)
             .Count(9, 1)
             .Put(10, TdsText.Clean(SoftwareName, 75));
 
@@ -83,8 +84,8 @@ public static class TdsStatementWriter
             .Count(4, statement.Challans.Count)
             .Put(5, layout.FormNumber)
             .Put(9, TdsText.Digits(statement.PreviousToken))
-            .Text(13, deductor.Tan, 10)
-            .Text(15, deductor.Pan, 10)
+            .Id(13, deductor.Tan, 10)
+            .Id(15, deductor.Pan, 10)
             .Put(16, Years(statement.TaxYear + 1))
             .Put(17, Years(statement.TaxYear))
             .Put(18, "Q" + (int)statement.Quarter)
@@ -104,8 +105,8 @@ public static class TdsStatementWriter
             .Put(45, TdsText.Phone(person.Phone))
             .Amount(47, statement.Challans.Sum(c => c.Total))
             .Put(52, string.IsNullOrWhiteSpace(statement.PreviousToken) ? "N" : "Y")
-            .Text(59, person.Pan, 10)
-            .Text(69, deductor.Gstin, 15);
+            .Id(59, person.Pan, 10)
+            .Id(69, deductor.Gstin, 15);
     }
 
     private static TdsRecord Challan(TdsStatement statement, TdsChallan challan, int number)
@@ -148,7 +149,7 @@ public static class TdsStatementWriter
             .Count(4, number)
             .Count(5, challanNumber)
             .Put(6, "O")
-            .Text(8, deductee.Pan, 10)
+            .Id(8, deductee.Pan, 10)
             .Text(9, deductee.Name, 75)
             .Text(15, deductee.SectionCode, 4)
             // The format requires the tax deducted and the tax deposited to be equal, so the tax reported is always deposited.
@@ -222,6 +223,9 @@ internal sealed class TdsRecord
 
     /// <summary>A text field in capitals, cut to its size.</summary>
     public TdsRecord Text(int field, string? value, int size) => Put(field, TdsText.Clean(value, size).ToUpperInvariant());
+
+    /// <summary>A PAN, TAN or GSTIN, written without the spaces people type in them, as the checks read it.</summary>
+    public TdsRecord Id(int field, string? value, int size) => Text(field, IndianIds.Clean(value), size);
 
     /// <summary>An e-mail address, which keeps its case.</summary>
     public TdsRecord Email(int field, string? value) => Put(field, TdsText.Clean(value, 75).Replace(" ", string.Empty));

@@ -81,10 +81,19 @@ public sealed record SupplierTdsWorking
     /// <summary>The day the TDS taken on this bill must reach the government.</summary>
     public required DateTime DepositDue { get; init; }
 
+    /// <summary>True when a payer under the turnover line takes it under item 6(ii), paid with Form 141 and needing no TAN.</summary>
+    public bool Form141 { get; init; }
+
+    /// <summary>The TDS later bills already took on this one when they passed the limit.</summary>
+    public decimal TakenOnLaterBills { get; init; }
+
+    /// <summary>The date of the later bill that took this one's TDS, or null when none did.</summary>
+    public DateTime? LaterBillDate { get; init; }
+
     /// <summary>What the bill keeps, or null when the business doesn't deduct from it.</summary>
     public SupplierTdsDeduction? ToDeduction() => State == SupplierTdsState.NotAGoodsBuyer
         ? null
-        : new SupplierTdsDeduction { Payment = Payment, SectionCode = SectionCode, Base = Base, NoPan = NoPan, Rows = Rows.Select(r => r with { }).ToList() };
+        : new SupplierTdsDeduction { Payment = Payment, SectionCode = SectionCode, Base = Base, NoPan = NoPan, Form141 = Form141, Rows = Rows.Select(r => r with { }).ToList() };
 }
 
 /// <summary>Works out a supplier bill's TDS when it is entered, with the earlier bills of the year, or month for rent, that a passed limit now makes taxable.</summary>
@@ -119,8 +128,13 @@ public static class SupplierTds
     {
         if (supplier is not { DeductTds: true, TdsPayment: { } payment } || bill.Base <= 0)
             return null;
+        var form141 = false;
         if (payment != TdsPayment.BuyingGoods && !IndiaTds.MustDeduct(company))
-            return null;
+        {
+            if (!IndiaTds.IsSmallPayerPayment(payment))
+                return null;
+            form141 = true;
+        }
 
         var all = others.Where(o => bill.Id == null || o.Id != bill.Id).ToList();
         var monthly = IndiaTds.IsMonthly(payment);
@@ -131,10 +145,18 @@ public static class SupplierTds
             .OrderBy(o => o.Date.Date).ThenBy(o => o.EnteredAt)
             .ToList();
 
+        // TDS a later bill already took on this one when it caught it up is never taken again, even after this bill is edited.
+        var takenLater = bill.Id == null
+            ? []
+            : all.SelectMany(o => (o.Deduction?.Rows ?? []).Where(r => r.EarlierBillId == bill.Id).Select(r => (Bill: o, Row: r))).ToList();
+        var coveredLater = takenLater.Sum(t => t.Row.Base);
+
         var pan = IndianIds.IsPan(supplier.Pan) ? IndianIds.Clean(supplier.Pan) : null;
-        var rates = new Rates(payment, pan, supplier.LowerRate, all);
+        var rates = new Rates(payment, pan, supplier.LowerRate, all, form141);
         var (rate, certificate) = rates.On(bill.Date);
         var periodTotal = before.Sum(o => o.Base) + bill.Base;
+        var billLimit = IndiaTds.BillLimit(payment, form141);
+        var periodLimit = IndiaTds.PeriodLimit(payment, form141);
         var rows = new List<SupplierTdsRow>();
         var state = SupplierTdsState.UnderLimits;
 
@@ -149,35 +171,39 @@ public static class SupplierTds
             if (over > 0)
                 rows.AddRange(rates.Take(null, over, bill.Date));
         }
-        else if ((IndiaTds.BillLimit(payment) is { } billLimit && bill.Base > billLimit) || periodTotal > IndiaTds.PeriodLimit(payment))
+        else if (coveredLater > 0 || (billLimit is { } limit && bill.Base > limit) || periodTotal > periodLimit)
         {
-            if (periodTotal > IndiaTds.PeriodLimit(payment))
+            if (periodTotal > periodLimit)
             {
                 var caughtUp = all.SelectMany(o => o.Deduction?.Rows ?? []).Select(r => r.EarlierBillId).OfType<string>().ToHashSet(StringComparer.Ordinal);
                 foreach (var earlier in before.Where(o => o.Id != null && o.Base > 0 && o.Deduction?.TookTds != true && !caughtUp.Contains(o.Id)))
                     rows.AddRange(rates.Take(earlier, earlier.Base, earlier.Date));
             }
-            rows.AddRange(rates.Take(null, bill.Base, bill.Date));
+            if (bill.Base > coveredLater)
+                rows.AddRange(rates.Take(null, bill.Base - coveredLater, bill.Date));
         }
 
-        if (rows.Count > 0)
+        if (rows.Count > 0 || coveredLater > 0)
             state = SupplierTdsState.TakesTds;
         return new SupplierTdsWorking
         {
             Payment = payment,
             State = state,
-            SectionCode = IndiaTds.SectionCode(payment, pan),
+            SectionCode = form141 ? "" : IndiaTds.SectionCode(payment, pan),
             Pan = pan,
             Rate = rate,
             Certificate = certificate,
             Base = bill.Base,
             Total = bill.Total,
-            BillLimit = IndiaTds.BillLimit(payment),
-            PeriodLimit = IndiaTds.PeriodLimit(payment),
+            BillLimit = billLimit,
+            PeriodLimit = periodLimit,
             IsMonthly = monthly,
             PeriodTotal = periodTotal,
             Rows = rows,
-            DepositDue = IndiaTds.DepositDue(bill.Date)
+            DepositDue = IndiaTds.DepositDue(bill.Date, form141),
+            Form141 = form141,
+            TakenOnLaterBills = takenLater.Sum(t => t.Row.Tds),
+            LaterBillDate = takenLater.Select(t => (DateTime?)t.Bill.Date.Date).Min()
         };
     }
 
@@ -199,13 +225,15 @@ public static class SupplierTds
     {
         private readonly TdsPayment _payment;
         private readonly string? _pan;
+        private readonly bool _form141;
         private readonly LowerTdsCertificate? _certificate;
         private decimal? _certificateLeft;
 
-        public Rates(TdsPayment payment, string? pan, LowerTdsCertificate? certificate, IReadOnlyList<TdsBill> others)
+        public Rates(TdsPayment payment, string? pan, LowerTdsCertificate? certificate, IReadOnlyList<TdsBill> others, bool form141)
         {
             _payment = payment;
             _pan = pan;
+            _form141 = form141;
             // A certificate is granted only to a supplier with a PAN.
             _certificate = pan != null && !string.IsNullOrWhiteSpace(certificate?.Number) ? certificate : null;
             if (_certificate?.UpTo is { } upTo)
@@ -215,7 +243,7 @@ public static class SupplierTds
             }
         }
 
-        private decimal Usual => _pan == null ? IndiaTds.NoPanRateFor(_payment) : IndiaTds.RateFor(_payment, _pan);
+        private decimal Usual => _pan == null ? IndiaTds.NoPanRateFor(_payment, _form141) : IndiaTds.RateFor(_payment, _pan, _form141);
 
         private bool CertificateCovers(DateTime date) =>
             _certificate != null

@@ -29,6 +29,7 @@ public class FileService(
     private const string UsFiledFormsFile = "usFiledForms.json";
     private const string GstFiledReturnsFile = "gstFiledReturns.json";
     private const string Gstr2bStatementsFile = "gstr2bStatements.json";
+    private const string SupplierTdsFile = "supplierTds.json";
     internal const string PhoneSyncFile = "phoneSync.json";
 
     internal static readonly JsonSerializerOptions JsonOptions = new()
@@ -509,6 +510,7 @@ public class FileService(
         var usFiledFormsTask      = ReadJsonAsync<List<Models.Payroll.Us.UsFiledForm>>(tempDirectory, UsFiledFormsFile, cancellationToken);
         var gstFiledReturnsTask   = ReadJsonAsync<List<Models.SalesTax.GstFiledReturn>>(tempDirectory, GstFiledReturnsFile, cancellationToken);
         var gstr2bStatementsTask  = ReadJsonAsync<List<Models.India.Gstr2bStatement>>(tempDirectory, Gstr2bStatementsFile, cancellationToken);
+        var supplierTdsTask       = ReadJsonAsync<Models.India.SupplierTdsRecords>(tempDirectory, SupplierTdsFile, cancellationToken);
 
         // The version is checked before the rest is awaited, because a file from a newer build may hold enum values this one cannot deserialise.
         Task[] otherReads =
@@ -524,7 +526,7 @@ public class FileService(
             employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, taxCodesTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
             pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask, gstFiledReturnsTask,
-            gstr2bStatementsTask
+            gstr2bStatementsTask, supplierTdsTask
         ];
 
         var settings = await settingsTask;
@@ -592,7 +594,8 @@ public class FileService(
             PhoneSync = phoneSyncTask.Result ?? new Models.Tracking.PhoneSyncState(),
             UsFiledForms = usFiledFormsTask.Result,
             GstFiledReturns = gstFiledReturnsTask.Result,
-            Gstr2bStatements = gstr2bStatementsTask.Result
+            Gstr2bStatements = gstr2bStatementsTask.Result,
+            SupplierTds = supplierTdsTask.Result
         };
     }
 
@@ -680,6 +683,8 @@ public class FileService(
             Add(GstFiledReturnsFile, data.GstFiledReturns);
         if (data.Gstr2bStatements != null)
             Add(Gstr2bStatementsFile, data.Gstr2bStatements);
+        if (data.SupplierTds != null)
+            Add(SupplierTdsFile, data.SupplierTds);
 
         // Write directly to the provided company directory - caller is responsible for providing the correct path
         await Task.Run(() =>
@@ -697,6 +702,8 @@ public class FileService(
                 File.Delete(Path.Combine(companyDirectory, GstFiledReturnsFile));
             if (data.Gstr2bStatements == null)
                 File.Delete(Path.Combine(companyDirectory, Gstr2bStatementsFile));
+            if (data.SupplierTds == null)
+                File.Delete(Path.Combine(companyDirectory, SupplierTdsFile));
         }, cancellationToken);
 
         // Deliberately does not mark the data saved, because this only stages JSON into the temp directory and nothing is durable until the caller commits.

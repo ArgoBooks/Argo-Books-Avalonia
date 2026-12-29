@@ -257,6 +257,7 @@ public partial class App : Application
     public static ContractorSlipsModalViewModel? ContractorSlipsModalViewModel => _appShellViewModel?.ContractorSlipsModalViewModel;
     public static TaxSummaryModalViewModel? TaxSummaryModalViewModel => _appShellViewModel?.TaxSummaryModalViewModel;
     public static IndiaTaxSummaryModalViewModel? IndiaTaxSummaryModalViewModel => _appShellViewModel?.IndiaTaxSummaryModalViewModel;
+    public static SupplierTdsModalViewModel? SupplierTdsModalViewModel => _appShellViewModel?.SupplierTdsModalViewModel;
     public static DueDatesModalViewModel? DueDatesModalViewModel => _appShellViewModel?.DueDatesModalViewModel;
     public static DocumentNumbersModalViewModel? DocumentNumbersModalViewModel => _appShellViewModel?.DocumentNumbersModalViewModel;
     public static EwayBillsModalViewModel? EwayBillsModalViewModel => _appShellViewModel?.EwayBillsModalViewModel;
@@ -1039,6 +1040,9 @@ public partial class App : Application
     /// <summary>Whether this computer's Premium trial is running, from the end date last read from the website.</summary>
     public static bool IsPremiumTrialActive =>
         PremiumTrialService.IsActive(SettingsService?.GlobalSettings.PremiumTrialEndsUtc, PremiumTrialNowUtc);
+
+    /// <summary>Whether Premium, or a running trial, unlocks Premium's features right now.</summary>
+    public static bool HasPremiumFeatures => _appShellViewModel?.SidebarViewModel.HasTrialFeatures == true || IsPremiumTrialActive;
 
     /// <summary>Whether the trial, and not a licence, is what unlocks Premium right now. False until the plan has been applied at startup.</summary>
     public static bool IsOnPremiumTrial =>

@@ -77,6 +77,10 @@ public class CompanyData
     [JsonPropertyName("gstr2bStatements")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<Models.India.Gstr2bStatement>? Gstr2bStatements { get; set; }
+    /// <summary>The Indian company's supplier TDS deposits, filed Form 140 statements and certificates sent. Null until the first is recorded.</summary>
+    [JsonPropertyName("supplierTds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.India.SupplierTdsRecords? SupplierTds { get; set; }
 
     /// <summary>
     /// All categories (revenue, expense, rental).
