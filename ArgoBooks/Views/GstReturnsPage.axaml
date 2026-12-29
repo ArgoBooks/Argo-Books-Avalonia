@@ -39,23 +39,23 @@
                 </TabControl>
 
                 <!-- The month decides every figure on the matching tab, so it sits above the cards rather than in the table. -->
-                <Panel Grid.Column="1" IsVisible="{Binding IsMatchingTab}">
-                <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,8,24,8"
-                            VerticalAlignment="Center"
-                            DataContext="{Binding Matching}" x:DataType="vm:IndiaSampleViewModel">
-                    <TextBlock Text="{loc:Loc Month}" FontSize="14" VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <ComboBox Classes="form-combobox" Width="190"
-                              ItemsSource="{Binding MatchMonths}"
-                              SelectedItem="{Binding MatchMonth, Mode=TwoWay}" />
-                    <Button Classes="secondary-button">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="0,8,24,8"
+                            VerticalAlignment="Center" IsVisible="{Binding IsMatchingTab}">
+                    <StackPanel Orientation="Horizontal" Spacing="10"
+                                DataContext="{Binding Matching}" x:DataType="vm:PurchaseMatchingViewModel">
+                        <TextBlock Text="{loc:Loc Month}" FontSize="14" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox Classes="form-combobox" Width="190"
+                                  ItemsSource="{Binding Months}"
+                                  SelectedIndex="{Binding MonthIndex, Mode=TwoWay}" />
+                    </StackPanel>
+                    <Button Classes="secondary-button" Command="{Binding ImportGstr2bCommand}" IsVisible="{Binding CanImportGstr2b}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <PathIcon Data="{x:Static icons:Icons.CloudUpload}" Width="16" Height="16" />
                             <TextBlock Text="{loc:Loc 'Import GSTR-2B'}" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
-                </Panel>
             </Grid>
         </Border>
 
@@ -239,9 +239,9 @@
             </table:ArgoTable>
         </Grid>
 
-        <!-- Purchase matching, drawn from the matching tab's own view model once GSTR-2B matching is wired -->
+        <!-- Purchase matching, drawn from the matching tab's own view model -->
         <Panel Grid.Row="1" IsVisible="{Binding IsMatchingTab}">
-        <Grid RowDefinitions="Auto,Auto,*" Margin="24" DataContext="{Binding Matching}" x:DataType="vm:IndiaSampleViewModel">
+        <Grid RowDefinitions="Auto,Auto,*" Margin="24" DataContext="{Binding Matching}" x:DataType="vm:PurchaseMatchingViewModel">
             <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,20">
                 <controls:StatCard Label="{loc:Loc 'In GSTR-2B'}"
                                    Value="{Binding InGstr2bCount}"
@@ -281,7 +281,7 @@
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="24,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="{loc:Loc 'To reject now:'}" FontSize="13" VerticalAlignment="Center"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
-                        <TextBlock Text="0" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                        <TextBlock Text="{Binding ToRejectCount}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                     </StackPanel>
                 </Grid>
@@ -297,8 +297,8 @@
                              ShowAddButton="False"
                              ShowPagination="False"
                              EmptyIcon="{x:Static icons:Icons.CircleCheck}"
-                             EmptyTitle="{loc:Loc 'Nothing here'}"
-                             EmptyMessage="{loc:Loc 'Every document in this list is settled.'}">
+                             EmptyTitle="{Binding EmptyTitle}"
+                             EmptyMessage="{Binding EmptyMessage}">
                 <table:ArgoTable.InfoBannerContent>
                     <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                         <TabControl Classes="page-tabs" Margin="0" SelectedIndex="{Binding MatchTab}">
@@ -326,14 +326,14 @@
                 <table:ArgoTable.RowsContent>
                     <ItemsControl Classes="table-rows" ItemsSource="{Binding MatchRows}">
                         <ItemsControl.DataTemplates>
-                            <DataTemplate DataType="vm:GstTableNote">
+                            <DataTemplate DataType="vm:Gstr2bNoteItem">
                                 <Border Padding="32,14">
                                     <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </Border>
                             </DataTemplate>
 
-                            <DataTemplate DataType="vm:GstMatchRow">
+                            <DataTemplate DataType="vm:Gstr2bRowItem">
                                 <Border Padding="24,8,0,8" MinHeight="56"
                                         BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                                     <StackPanel Orientation="Horizontal">
@@ -348,8 +348,14 @@
                                         <table:ArgoTableCell ColumnWidth="150">
                                             <table:ArgoTableCell.CellContent>
                                                 <StackPanel Spacing="2" VerticalAlignment="Top">
-                                                    <TextBlock Classes="cell" Text="{Binding Document}" />
+                                                    <TextBlock Classes="cell" Text="{Binding Document}" TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Classes="cell-detail" Text="{Binding Date}" />
+                                                    <Border HorizontalAlignment="Left" Margin="0,4,0,0" Padding="8,4" CornerRadius="4"
+                                                            Background="{Binding NoCreditTone, Converter={x:Static local:StatusConverters.IndiaToneBackground}}"
+                                                            IsVisible="{Binding HasNoCredit}" ToolTip.Tip="{Binding NoCredit}">
+                                                        <TextBlock Text="{Binding NoCredit}" FontSize="12" FontWeight="Medium" TextTrimming="CharacterEllipsis" MaxWidth="126"
+                                                                   Foreground="{Binding NoCreditTone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
+                                                    </Border>
                                                 </StackPanel>
                                             </table:ArgoTableCell.CellContent>
                                         </table:ArgoTableCell>
@@ -361,7 +367,7 @@
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate DataType="vm:GstMatchFigures">
+                                                <DataTemplate DataType="vm:Gstr2bFiguresItem">
                                                     <StackPanel Orientation="Horizontal" MinHeight="22">
                                                         <table:ArgoTableCell ColumnWidth="175">
                                                             <table:ArgoTableCell.CellContent>
@@ -399,8 +405,8 @@
                                                                         </ItemsPanelTemplate>
                                                                     </ItemsControl.ItemsPanel>
                                                                     <ItemsControl.ItemTemplate>
-                                                                        <DataTemplate x:DataType="x:String">
-                                                                            <Button Classes="link-button" Content="{Binding}" Margin="0,2,14,2" />
+                                                                        <DataTemplate x:DataType="vm:Gstr2bActionItem">
+                                                                            <Button Classes="link-button" Content="{Binding Text}" Command="{Binding Command}" Margin="0,2,14,2" />
                                                                         </DataTemplate>
                                                                     </ItemsControl.ItemTemplate>
                                                                 </ItemsControl>

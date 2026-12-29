@@ -348,6 +348,7 @@
         <modals:DueDatesModal DataContext="{Binding DueDatesModalViewModel}" />
         <modals:GstFileModal DataContext="{Binding GstFileModalViewModel}" />
         <modals:NilReturnSmsModal DataContext="{Binding NilReturnSmsModalViewModel}" />
+        <modals:ImportGstr2bModal DataContext="{Binding ImportGstr2bModalViewModel}" />
 
         <!-- The invoice modal opens this one, so it is declared after it and draws on top. -->
         <modals:EditCompanyModal DataContext="{Binding EditCompanyModalViewModel}" />

@@ -73,6 +73,11 @@ public class CompanyData
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<Models.SalesTax.GstFiledReturn>? GstFiledReturns { get; set; }
 
+    /// <summary>The GSTR-2B statements the business has imported, with the choices made matching them. Null until the first import.</summary>
+    [JsonPropertyName("gstr2bStatements")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Models.India.Gstr2bStatement>? Gstr2bStatements { get; set; }
+
     /// <summary>
     /// All categories (revenue, expense, rental).
     /// </summary>

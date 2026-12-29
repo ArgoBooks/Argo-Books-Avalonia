@@ -147,6 +147,7 @@ public sealed class GstReturnBooks
         "gstr-3b" => Summary(query),
         "pmt-06" => MonthlyPayment(query),
         "cmp-08" => Composition(query),
+        "gstr-2b" => Gstr2bMatching.Figures(query),
         _ when query.Return.Rule.Kind == ReturnRule.KindStatement => new GstReturnFigures(),
         _ => Annual(query)
     };

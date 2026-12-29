@@ -174,6 +174,26 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
         EnableDeferredUndoRefresh(p => p == PageNames.SalesTax, Reload, onNavigatedHere: Reload);
         CurrencyService.CurrencyChanged += OnChanged;
         DateFormatService.DateFormatChanged += OnChanged;
+
+        var matching = new PurchaseMatchingViewModel(() => Registration);
+        Matching = matching;
+        RegisterOpener("match", entry =>
+        {
+            SelectedTab = 1;
+            if (entry != null)
+                matching.ShowPeriod(entry.Return.PeriodStart);
+        });
+        RegisterOpener("import", _ =>
+        {
+            if (App.ImportGstr2bModalViewModel is not { } import)
+                return;
+            import.AfterImport = statement =>
+            {
+                SelectedTab = 1;
+                matching.ShowPeriod(statement.PeriodStart);
+            };
+            import.Open(IsMatchingTab ? matching.SelectedMonth : null);
+        });
     }
 
     /// <param name="data">The books, which the sample screens give directly.</param>
@@ -289,6 +309,11 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
 
     public bool ShowsTabs => Matching != null && !IsComposition;
 
+    partial void OnMatchingChanged(object? value) => (value as PurchaseMatchingViewModel)?.Reload();
+
+    /// <summary>The registration whose returns are shown.</summary>
+    public TaxRegistration? Registration => RegistrationIndex >= 0 && RegistrationIndex < _registrations.Count ? _registrations[RegistrationIndex] : null;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsReturnsTab), nameof(IsMatchingTab))]
     private int _selectedTab;
@@ -324,6 +349,7 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
         YearIndex = chosenYear is { } year && yearStarts.Contains(year) ? yearStarts.ToList().IndexOf(year) : 0;
         _loading = false;
 
+        (Matching as PurchaseMatchingViewModel)?.Reload();
         if (data == null || _registrations.Count == 0 || _yearStarts.Count == 0)
         {
             HasRows = false;

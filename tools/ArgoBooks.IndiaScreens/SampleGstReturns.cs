@@ -1,5 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -19,7 +21,7 @@ internal static class SampleGstReturns
     private static GstReturnBooks Books()
     {
         var books = new GstReturnBooks();
-        // GSTR-2B's figures come from the portal's file, so the screens give the design's until purchase matching reads one.
+        // S14's December purchases are two totals rather than one per supplier, so its GSTR-2B rows show the design's figures.
         books.Register("gstr-2b", query => query.Return.PeriodStart.Month switch
         {
             11 => new GstReturnFigures { Amount = 84_260m, AmountKind = GstAmountKind.Offered, Matched = true },
@@ -52,6 +54,91 @@ internal static class SampleGstReturns
         corrected.Taxable += 5_000m;
         FiledYear(data, "gstr-9", "GSTR-9", new DateTime(2026, 12, 31), IndiaSampleViewModel.Gstr9Filed);
         return data;
+    }
+
+    /// <summary>The design's 8 suppliers, with the 11 December documents that match the books exactly.</summary>
+    private static readonly (string Name, string Gstin)[] Suppliers =
+    [
+        ("Gujarat Furniture Works", "24AAGFG1180Q1Z6"), ("Mahalaxmi Timber Mart", "27ABMPM5521C1ZT"), ("Shree Sai Hardware", "27ACXPS9012D1Z6"),
+        ("Ahmedabad Lighting House", "24AAHFA2290R1Z4"), ("Solapur Cotton Mills", "27AAFCS4471M1ZV"), ("Joshi & Associates", "27AAFFJ6610B1ZS"),
+        ("Pune Packaging Co.", "27AAEFP7743N1ZM"), ("Deccan Courier Services", "27AAHFD3390K1Z6"),
+    ];
+
+    private static readonly (int Supplier, string Number, DateTime Date, decimal Taxable, decimal Rate)[] MatchedDocuments =
+    [
+        (0, "GFW/1182", new DateTime(2026, 12, 2), 1_40_000m, 18m), (1, "MTM/26-27/0611", new DateTime(2026, 12, 4), 98_000m, 18m),
+        (2, "SSH/1461", new DateTime(2026, 12, 7), 14_000m, 18m), (3, "ALH/26-27/318", new DateTime(2026, 12, 8), 60_000m, 18m),
+        (4, "SCM/26-27/0187", new DateTime(2026, 12, 9), 72_000m, 5m), (5, "JA/26-27/045", new DateTime(2026, 12, 10), 10_000m, 18m),
+        (6, "PPC/26-27/233", new DateTime(2026, 12, 12), 9_500m, 18m), (1, "MTM/26-27/0655", new DateTime(2026, 12, 16), 36_000m, 18m),
+        (0, "GFW/1219", new DateTime(2026, 12, 19), 30_000m, 18m), (4, "SCM/26-27/0203", new DateTime(2026, 12, 22), 50_400m, 5m),
+        (7, "DCS/4471", new DateTime(2026, 12, 31), 7_500m, 18m),
+    ];
+
+    /// <summary>December's GSTR-2B as the portal gives it on 14 January: 14 documents from 8 suppliers with ₹90,900 of GST (S18).</summary>
+    public static Gstr2bStatement December2b()
+    {
+        var statement = new Gstr2bStatement
+        {
+            Gstin = IndiaSampleViewModel.Gstin, ReturnPeriod = "122026", GeneratedOn = IndiaSampleViewModel.GstR2bMade,
+            FileName = $"returns_14012027_R2B_{IndiaSampleViewModel.Gstin}.zip"
+        };
+        foreach (var (supplier, number, date, taxable, rate) in MatchedDocuments)
+            statement.Documents.Add(Document(supplier, number, date, taxable, rate));
+        statement.Documents.Add(Document(1, "MTM/26-27/0702", new DateTime(2026, 12, 28), 52_000m, 18m));
+        statement.Documents.Add(Document(2, "SSH/1502", new DateTime(2026, 12, 24), 9_000m, 18m));
+        statement.Documents.Add(Document(6, "PPC/26-27/251", new DateTime(2026, 12, 29), 5_000m, 18m));
+        return statement;
+    }
+
+    /// <summary>The shop with each December purchase entered by supplier and invoice number, and December's GSTR-2B imported when <paramref name="imported"/> is set (S19).</summary>
+    public static CompanyData Matching(bool imported)
+    {
+        var data = PuneShop();
+        for (var i = 0; i < Suppliers.Length; i++)
+        {
+            data.Suppliers.Add(new Supplier
+            {
+                Id = $"SUP-{i + 1:D3}", Name = Suppliers[i].Name,
+                India = new SupplierIndia { GstStatus = GstStatus.Registered, Gstin = Suppliers[i].Gstin }
+            });
+        }
+
+        foreach (var (supplier, number, date, taxable, rate) in MatchedDocuments)
+            SupplierPurchase(data, supplier, number, date, taxable, rate);
+        SupplierPurchase(data, 1, "MTM/26-27/0702", new DateTime(2026, 12, 28), 51_600m, 18m);
+        SupplierPurchase(data, 2, "SSH/1488", new DateTime(2026, 12, 18), 25_000m, 18m);
+        if (imported)
+            data.Gstr2bStatements = Gstr2bMatching.WithImported(data, Reg(data), December2b(), IndiaSampleViewModel.Today);
+        return data;
+    }
+
+    private static bool InterState(int supplier) => !Suppliers[supplier].Gstin.StartsWith("27", StringComparison.Ordinal);
+
+    private static Gstr2bDocument Document(int supplier, string number, DateTime date, decimal taxable, decimal rate)
+    {
+        var tax = Math.Round(taxable * rate / 100m, 2);
+        var inter = InterState(supplier);
+        return new Gstr2bDocument
+        {
+            SupplierGstin = Suppliers[supplier].Gstin, SupplierName = Suppliers[supplier].Name, Number = number, Date = date,
+            Value = taxable + tax, PlaceOfSupply = "27", Taxable = taxable,
+            Igst = inter ? tax : 0m, Cgst = inter ? 0m : tax / 2, Sgst = inter ? 0m : tax / 2,
+        };
+    }
+
+    private static void SupplierPurchase(CompanyData data, int supplier, string number, DateTime date, decimal taxable, decimal rate)
+    {
+        var code = InterState(supplier) ? "IN:igst-18" : rate == 5m ? "IN:cgst-sgst-5" : "IN:cgst-sgst-18";
+        var parts = Parts(data, code, taxable, date);
+        decimal tax = TaxPartMath.Tax(parts);
+        data.Expenses.Add(new Expense
+        {
+            Id = "EXP-" + (data.Expenses.Count + 1), Date = date, SupplierId = $"SUP-{supplier + 1:D3}", Description = "Stock",
+            OriginalCurrency = "INR", Quantity = 1, UnitPrice = taxable, Amount = taxable, Total = taxable + tax, TotalUSD = taxable + tax,
+            TaxAmount = tax, TaxAmountUSD = tax, TaxCodeId = code, TaxParts = parts,
+            LineItems = [new() { Description = "Stock", Quantity = 1, UnitPrice = taxable }],
+            Gst = new ExpenseGst { SupplierInvoiceNumber = number }
+        });
     }
 
     /// <summary>Sai Kirana Stores, a composition trader paying 1% each quarter, with April to September paid.</summary>

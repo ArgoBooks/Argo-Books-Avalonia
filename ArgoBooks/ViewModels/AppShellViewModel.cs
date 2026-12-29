@@ -57,6 +57,7 @@ public partial class AppShellViewModel : ViewModelBase
     private DocumentNumbersModalViewModel? _documentNumbersModalViewModel;
     private GstFileModalViewModel? _gstFileModalViewModel;
     private NilReturnSmsModalViewModel? _nilReturnSmsModalViewModel;
+    private ImportGstr2bModalViewModel? _importGstr2bModalViewModel;
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
     private StockAdjustmentsModalsViewModel? _stockAdjustmentsModalsViewModel;
     private BankMatchingModalsViewModel? _bankMatchingModalsViewModel;
@@ -693,6 +694,19 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _nilReturnSmsModalViewModel;
+        }
+    }
+
+    public ImportGstr2bModalViewModel ImportGstr2bModalViewModel
+    {
+        get
+        {
+            if (_importGstr2bModalViewModel == null)
+            {
+                _importGstr2bModalViewModel = new ImportGstr2bModalViewModel();
+                OnPropertyChanged();
+            }
+            return _importGstr2bModalViewModel;
         }
     }
 
