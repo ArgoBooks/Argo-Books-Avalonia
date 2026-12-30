@@ -2,10 +2,10 @@
   "formatVersion": 1,
   "country": "GH",
   "name": "Ghana",
-  "revision": 4,
+  "revision": 5,
   "currency": "GHS",
-  "checkedOn": "2026-12-25",
-  "reviewBy": "2027-12-22",
+  "checkedOn": "2026-12-30",
+  "reviewBy": "2027-12-30",
   "pricesIncludeTax": true,
   "agencies": [
     {
@@ -17,7 +17,8 @@
       "due": [
         { "frequency": "Monthly", "rule": "endOfMonth", "months": 1 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular" ],
+      "weekend": "before"
     }
   ],
   "parts": [
@@ -40,6 +41,10 @@
     { "id": "education", "name": "Exempt (education services)", "treatment": "Exempt", "productKind": "education", "forPurchases": false },
     { "id": "financial-services", "name": "Exempt (financial services)", "treatment": "Exempt", "productKind": "financialServices", "forPurchases": false },
     { "id": "residential-rent", "name": "Exempt (dwelling accommodation)", "treatment": "Exempt", "productKind": "residentialRent", "forPurchases": false },
+    { "id": "fresh-produce", "name": "Exempt (raw farm and fish produce grown in Ghana)", "treatment": "Exempt", "productKind": "freshProduce", "forPurchases": false },
+    { "id": "medical-supplies", "name": "Exempt (medical supplies)", "treatment": "Exempt", "productKind": "medicalDevices", "forPurchases": false },
+    { "id": "passenger-transport", "name": "Exempt (passenger transport by road, rail or water in Ghana)", "treatment": "Exempt", "productKind": "passengerTransport", "forPurchases": false },
+    { "id": "fuel", "name": "Exempt (petrol, diesel, LPG and kerosene)", "treatment": "Exempt", "purchaseKind": "fuel", "forSales": false },
     { "id": "imported-services", "name": "VAT, NHIL and GETFund {rate} (imported services not used for taxable sales, own return within 21 days)", "treatment": "ReverseCharge", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 }, { "partId": "gh-nhil-2023", "claimableShare": 0 }, { "partId": "gh-getfund-2023", "claimableShare": 0 }, { "partId": "gh-covid", "claimableShare": 0 } ], "forSales": false },
     { "id": "meals", "name": "VAT and levies {rate} (meals, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 }, { "partId": "gh-nhil-2023", "claimableShare": 0 }, { "partId": "gh-getfund-2023", "claimableShare": 0 }, { "partId": "gh-covid", "claimableShare": 0 } ], "purchaseKind": "meals", "forSales": false },
     { "id": "entertainment", "name": "VAT and levies {rate} (entertainment, not claimable)", "treatment": "PartlyClaimable", "parts": [ { "partId": "gh-vat", "claimableShare": 0 }, { "partId": "gh-nhil", "claimableShare": 0 }, { "partId": "gh-getfund", "claimableShare": 0 }, { "partId": "gh-nhil-2023", "claimableShare": 0 }, { "partId": "gh-getfund-2023", "claimableShare": 0 }, { "partId": "gh-covid", "claimableShare": 0 } ], "purchaseKind": "entertainment", "forSales": false },
@@ -69,6 +74,7 @@
     { "title": "GRA Amendments of Tax Laws (Act 1087, VAT 12.5% to 15% from 1 January 2023)", "edition": "Read 2026-12-22", "url": "https://gra.gov.gh/amendments-of-tax-laws/", "file": "GH/gra-amendments-of-tax-laws-2022-act-1087.txt" },
     { "title": "GRA VAT", "edition": "Read 2026-12-21", "url": "https://gra.gov.gh/domestic-tax/tax-types/vat/", "file": "GH/GRA-vat-page.txt" },
     { "title": "GRA VAT: VAT Reforms 2026 and the computation before reforms (levies 60 and VAT 159 on GHS 1,000)", "edition": "Read 2026-12-22", "url": "https://gra.gov.gh/domestic-tax/tax-types/vat/", "file": "GH/gra-vat-page-reforms-2026.txt" },
+    { "title": "GRA VAT: returns and payment by the last working day of the next month; 3% and 5% flat rate schemes removed", "edition": "Read 2026-12-30", "url": "https://gra.gov.gh/domestic-tax/tax-types/vat/", "file": "GH/gra-vat-page-2026-12-30-returns-and-flat-rates.txt" },
     { "title": "GRA VAT Exemptions", "edition": "Read 2026-12-21", "url": "https://gra.gov.gh/domestic-tax/tax-types/vat-exemptions/", "file": "GH/GRA-vat-exemptions-page.txt" },
     { "title": "GRA Notice to All VAT Registered Taxpayers", "edition": "2025-12", "url": "https://gra.gov.gh/news/portfolio/notice-to-all-vat-registered-taxpayers/", "file": "GH/GRA-notice-vat-registered-taxpayers.txt" },
     { "title": "GRA Retail Scheme", "edition": "Read 2026-12-21", "url": "https://gra.gov.gh/domestic-tax/tax-types/retail-scheme/", "file": "GH/GRA-retail-scheme-page.txt" }
