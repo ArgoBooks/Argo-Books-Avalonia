@@ -106,6 +106,18 @@ public class PayrollEditionUpdateServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task AnEditionInANewerFormatIsRefused()
+    {
+        TestEditionService rates = Rates(TestEditions.Table(revision: 1));
+        TestEdition newer = TestEditions.Table(revision: 2);
+        newer.FormatVersion = TestEdition.CurrentFormatVersion + 1;
+
+        Assert.Empty(TestEditions.Validate(newer));
+        Assert.False(await Updater(rates, HttpStatusCode.OK, TestEditions.Bytes(newer)).TryUpdateAsync("2098"));
+        AssertUntouched(rates, 1);
+    }
+
+    [Fact]
     public async Task TheSameRevisionIsNotWrittenAgain()
     {
         TestEditionService rates = Rates(TestEditions.Table(revision: 2));

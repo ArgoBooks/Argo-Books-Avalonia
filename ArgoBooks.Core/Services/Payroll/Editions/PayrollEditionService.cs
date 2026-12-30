@@ -10,6 +10,7 @@ public abstract class PayrollEditionService<T> where T : class, IPayrollEdition
     private readonly PayrollEditionFile<T> _file;
     private readonly Func<IEnumerable<(string Name, Func<Stream?> Open)>> _embedded;
     private readonly Func<T, List<string>> _validate;
+    private readonly int _currentFormatVersion;
 
     // A download is checked on a worker thread while a screen reads rates, so every field below is changed only inside this lock.
     private readonly object _gate = new();
@@ -23,21 +24,25 @@ public abstract class PayrollEditionService<T> where T : class, IPayrollEdition
 
     /// <param name="resourcePrefix">The start of the built-in editions' resource names, such as ArgoBooks.Core.Resources.Payroll.Za.</param>
     /// <param name="cacheFolderName">The folder under the app's cache that holds downloaded editions, such as PayrollZa.</param>
-    /// <param name="validate">Checks a downloaded or cached edition, the format version included; tests pass their own, the app the country's validator.</param>
+    /// <param name="validate">Checks a downloaded or cached edition against the country's own rules; tests pass their own, the app the country's validator.</param>
+    /// <param name="currentFormatVersion">The newest file layout this app reads; the loader refuses a downloaded or cached edition in a newer one before the country's checks run.</param>
     /// <param name="embeddedSource">Supplies the built-in editions as name and stream opener; tests pass their own, the app reads the assembly.</param>
     protected PayrollEditionService(
         string resourcePrefix,
         string cacheFolderName,
         PayrollEditionFile<T> file,
         Func<T, List<string>> validate,
+        int currentFormatVersion,
         IPlatformService? platformService = null,
         Func<IEnumerable<(string Name, Func<Stream?> Open)>>? embeddedSource = null)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(currentFormatVersion, 1);
         ResourcePrefix = resourcePrefix;
         IPlatformService platform = platformService ?? PlatformServiceFactory.GetPlatformService();
         CacheDirectory = Path.Combine(platform.GetCachePath(), cacheFolderName);
         _file = file ?? throw new ArgumentNullException(nameof(file));
         _validate = validate ?? throw new ArgumentNullException(nameof(validate));
+        _currentFormatVersion = currentFormatVersion;
         _embedded = embeddedSource ?? AssemblyResources;
     }
 
@@ -113,7 +118,16 @@ public abstract class PayrollEditionService<T> where T : class, IPayrollEdition
     }
 
     /// <summary>What keeps a downloaded or cached edition out; empty when nothing does.</summary>
-    internal List<string> Problems(T table) => _validate(table);
+    internal List<string> Problems(T table)
+    {
+        // The country's checks are skipped for a newer layout, because they could read a renamed field as zero and pass it.
+        if (!FormatVersionSupported(table, _currentFormatVersion))
+        {
+            return [$"formatVersion {table.FormatVersion} is not one this app reads (1 to {_currentFormatVersion})."];
+        }
+
+        return _validate(table);
+    }
 
     /// <summary>Swaps a downloaded or cached edition a pay run tripped over for the built-in copy until the app restarts; null when it is the built-in copy or there is none.</summary>
     public T? FallBackToEmbedded(T table)
@@ -202,7 +216,7 @@ public abstract class PayrollEditionService<T> where T : class, IPayrollEdition
                 return seen.Passed;
             }
 
-            bool passed = _validate(cached).Count == 0
+            bool passed = Problems(cached).Count == 0
                           && !(_embeddedCopies.TryGetValue(cached.EditionId, out T? embedded) && Dropped(embedded, cached).Count > 0);
             _checked[path] = (file.Length, file.LastWriteTimeUtc, passed);
             return passed;

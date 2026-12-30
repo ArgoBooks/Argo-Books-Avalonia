@@ -109,15 +109,27 @@ public class PayrollEditionServiceTests : IDisposable
     }
 
     [Fact]
-    public void AFormatVersionAboveTheCurrentOneIsRefused()
+    public void ACachedEditionInANewerFormatLosesToTheBuiltInOne()
     {
         TestEdition newer = TestEditions.Table(revision: 5);
         newer.FormatVersion = TestEdition.CurrentFormatVersion + 1;
         Cache("2098.json.gz", TestEditions.Bytes(newer));
 
-        Assert.False(PayrollEditionService<TestEdition>.FormatVersionSupported(newer, TestEdition.CurrentFormatVersion));
-        Assert.True(PayrollEditionService<TestEdition>.FormatVersionSupported(TestEditions.Table(), TestEdition.CurrentFormatVersion));
+        Assert.Empty(TestEditions.Validate(newer));
         Assert.Equal(1, Service(TestEditions.Table(revision: 1)).GetEdition("TEST-2098")?.Revision);
+    }
+
+    [Fact]
+    public void TheFormatVersionsReadRunFromOneToTheCurrentOne()
+    {
+        TestEdition table = TestEditions.Table();
+
+        table.FormatVersion = 0;
+        Assert.False(PayrollEditionService<TestEdition>.FormatVersionSupported(table, TestEdition.CurrentFormatVersion));
+        table.FormatVersion = TestEdition.CurrentFormatVersion;
+        Assert.True(PayrollEditionService<TestEdition>.FormatVersionSupported(table, TestEdition.CurrentFormatVersion));
+        table.FormatVersion = TestEdition.CurrentFormatVersion + 1;
+        Assert.False(PayrollEditionService<TestEdition>.FormatVersionSupported(table, TestEdition.CurrentFormatVersion));
     }
 
     [Fact]
@@ -202,7 +214,7 @@ internal sealed class TestEdition : IPayrollEdition
 internal sealed class TestEditionService(
     IPlatformService platformService,
     Func<IEnumerable<(string Name, Func<Stream?> Open)>> embeddedSource)
-    : PayrollEditionService<TestEdition>(TestEditions.Prefix, TestEditions.CacheFolder, TestEditions.File, TestEditions.Validate, platformService, embeddedSource)
+    : PayrollEditionService<TestEdition>(TestEditions.Prefix, TestEditions.CacheFolder, TestEditions.File, TestEditions.Validate, TestEdition.CurrentFormatVersion, platformService, embeddedSource)
 {
     protected override List<string> Dropped(TestEdition held, TestEdition table) =>
         held.Items.Where(i => !table.Items.Contains(i)).ToList();
@@ -231,14 +243,10 @@ internal static class TestEditions
         };
     }
 
+    /// <summary>The made-up country's own checks, which leave the format version to the loader.</summary>
     public static List<string> Validate(TestEdition table)
     {
         var problems = new List<string>();
-        if (!PayrollEditionService<TestEdition>.FormatVersionSupported(table, TestEdition.CurrentFormatVersion))
-        {
-            problems.Add("formatVersion is not one this app reads.");
-        }
-
         if (table.EffectiveTo < table.EffectiveFrom)
         {
             problems.Add("effectiveTo is before effectiveFrom.");
