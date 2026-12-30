@@ -123,8 +123,7 @@ internal sealed class GstReturnsGroup : IScreenGroup
         screens.Add("S20-gstr3b-31d-open", "GSTR-3B, 3.1(d) opened to the two self-invoices", context =>
         {
             ShowReturnsPage(context);
-            OpenGstr3b(context);
-            context.Sample.Gstr3bCards.OfType<GstFormCard>().First(c => c.Number == "3.1").Lines.First(l => l.Number == "(d)").IsExpanded = true;
+            OpenGstr3b(context).Window.Cards.OfType<GstFormCard>().First(c => c.Number == "3.1").Lines.First(l => l.Number == "(d)").IsExpanded = true;
         });
 
         screens.Add("S20-gstr3b-credit", "GSTR-3B, credit on purchases and exempt purchases", async context =>
@@ -138,8 +137,7 @@ internal sealed class GstReturnsGroup : IScreenGroup
         screens.Add("S20-gstr3b-4a5-open", "GSTR-3B, 4A(5) opened to the GSTR-2B documents it claims", async context =>
         {
             ShowReturnsPage(context);
-            OpenGstr3b(context);
-            context.Sample.Gstr3bCards.OfType<GstFormCard>().First(c => c.Number == "4").Lines.First(l => l.Number == "A(5)").IsExpanded = true;
+            OpenGstr3b(context).Window.Cards.OfType<GstFormCard>().First(c => c.Number == "4").Lines.First(l => l.Number == "A(5)").IsExpanded = true;
             await context.WaitAsync(800);
             context.ScrollTo("Credit on purchases");
         });
@@ -147,7 +145,7 @@ internal sealed class GstReturnsGroup : IScreenGroup
         screens.Add("S20-gstr3b-payment", "GSTR-3B, paying the tax and how to file", async context =>
         {
             ShowReturnsPage(context);
-            var modal = OpenGstr3b(context);
+            var (modal, _) = OpenGstr3b(context);
             await context.WaitAsync(800);
             context.ScrollToEnd(modal);
         });
@@ -246,11 +244,11 @@ internal sealed class GstReturnsGroup : IScreenGroup
         return (context.AddModals(new Gstr1Modal { DataContext = window }), window);
     }
 
-    private static Gstr3bModal OpenGstr3b(ScreenContext context)
+    /// <summary>Opens the GSTR-3B window on December's books.</summary>
+    private static (Gstr3bModal Modal, Gstr3bModalViewModel Window) OpenGstr3b(ScreenContext context)
     {
-        var modal = context.AddModals(new Gstr3bModal { DataContext = context.Sample });
-        context.Sample.IsGstr3bOpen = true;
-        return modal;
+        var window = SampleGstr3b.Window();
+        return (context.AddModals(new Gstr3bModal { DataContext = window }), window);
     }
 
     /// <summary>Shows Sai Kirana Stores' GST Returns page with the CMP-08 and GSTR-4 window open on a return.</summary>

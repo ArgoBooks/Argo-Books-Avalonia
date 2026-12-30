@@ -1464,7 +1464,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         // What returns already paid is no longer owed, and nor are the fractions of a cent their periods held, since a return reports whole cents.
         var (salesTaxPaid, pending) = SalesTaxPeriods.PaidBetween(companyData, DateTime.MinValue, RangeEnd, DisplayCode);
         var filedFractions = companyData.SalesTaxFilings
-            .Where(f => IsOnOrBeforeEndDate(f.PaidDate))
+            .Where(f => !f.PaidAhead && IsOnOrBeforeEndDate(f.PaidDate))
             .Select(f => new SalesTaxPeriods.Period(f.PeriodStart, f.PeriodEnd, f.DueDate))
             .Sum(p => SalesTaxPeriods.For(companyData, p, ToDisplay, toCents: false).Net - SalesTaxPeriods.For(companyData, p, ToDisplay).Net);
         return (taxCollected - taxRefunded - taxPaidOnExpenses - salesTaxPaid - filedFractions, pending);
@@ -2673,7 +2673,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         var periods = new List<LiabilityPeriod>();
         var waitingForRate = false;
         // A return paid after the end date has not happened yet as far as the report is concerned.
-        var filings = companyData!.SalesTaxFilings.Where(f => f.PaidDate.Date <= end).ToList();
+        var filings = companyData!.SalesTaxFilings.Where(f => !f.PaidAhead && f.PaidDate.Date <= end).ToList();
         var standIn = SalesTaxPeriods.CompanyWide(companyData, frequency, SalesTaxRules);
         foreach (var row in SalesTaxPeriods.RowsBetween(companyData, standIn, FirstRecordDate(end), end, filings, SalesTaxRules))
         {
@@ -2704,6 +2704,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         foreach (var reg in registrations)
         {
             var filings = SalesTaxPeriods.FilingsOf(companyData, reg).Where(f => f.PaidDate.Date <= end).ToList();
+            var paidAhead = companyData.SalesTaxFilings.Where(f => f.PaidAhead && f.PaidDate.Date <= end && f.RegistrationIds.Contains(reg.Id)).ToList();
             foreach (var row in SalesTaxPeriods.RowsBetween(companyData, reg, from, end, filings, SalesTaxRules))
             {
                 var period = row.Filing == null && row.Period.End > end ? row.Period with { End = end } : row.Period;
@@ -2727,6 +2728,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 var paid = row.Filing is { } filing
                     ? DisplayCurrency.FromNative(filing.Amount, filing.Currency, DisplayCode, filing.PaidDate.Date)
                     : 0m;
+                foreach (var ahead in paidAhead.Where(f => f.PeriodStart.Date >= row.Period.Start && f.PeriodEnd.Date <= row.Period.End))
+                    paid += DisplayCurrency.FromNative(ahead.Amount, ahead.Currency, DisplayCode, ahead.PaidDate.Date);
                 var name = SalesTaxPeriods.NameOf(period, row.Frequency);
                 if (registrations.Count > 1 && (row.Filing == null || SalesTaxPeriods.RegistrationsOf(companyData, row.Filing)?.Count == 1))
                     name = $"{SalesTaxRegistrations.AgencyName(companyData, reg.AgencyId, SalesTaxRules)} {name}";

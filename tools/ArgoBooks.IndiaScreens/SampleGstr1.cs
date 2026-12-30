@@ -44,7 +44,7 @@ internal static class SampleGstr1
         return window;
     }
 
-    private static CompanyData December()
+    public static CompanyData December()
     {
         var data = new CompanyData();
         var company = data.Settings.Company;

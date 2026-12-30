@@ -63,7 +63,7 @@ public static class GstFilings
         return $"GST-{highest + 1:D3}";
     }
 
-    /// <summary>The record of a return filed with the figures it has now; a GSTR-3B or CMP-08 also gets the sales tax payment that locks the period, unless one is already recorded.</summary>
+    /// <summary>The record of a return filed with the figures it has now; a GSTR-3B or CMP-08 also gets the sales tax payment that locks the period, unless one is already recorded, and a PMT-06 gets a payment that counts as paid without locking anything.</summary>
     public static (GstFiledReturn Filed, SalesTaxFiling? Payment) Record(CompanyData data, TaxRegistration reg, ScheduledReturn ret, GstReturnFigures figures,
         GstFilingDetails details, bool nil = false, SalesTaxRulesService? rules = null)
     {
@@ -99,6 +99,26 @@ public static class GstFilings
             payment.ConfirmationNumber = Trimmed(details.Challan) ?? Trimmed(details.Arn) ?? string.Empty;
             filed.SalesTaxFilingId = payment.Id;
         }
+        else if (ret.Rule.Id == "pmt-06" && figures.Amount is > 0m and var deposit)
+        {
+            payment = new SalesTaxFiling
+            {
+                Id = new IdGenerator(data).NextSalesTaxFilingId(),
+                Frequency = Enums.SalesTaxFrequency.Monthly,
+                PeriodStart = ret.PeriodStart,
+                PeriodEnd = ret.PeriodEnd,
+                DueDate = ret.Due,
+                Currency = SalesTaxRegistrations.CurrencyOf(data, reg, rules),
+                RegistrationIds = [reg.Id],
+                FilingMethodId = reg.FilingMethodId,
+                Owed = deposit,
+                PaidAhead = true,
+                PaidDate = details.FiledOn.Date,
+                PaymentMethod = details.PaidFrom ?? string.Empty,
+                ConfirmationNumber = Trimmed(details.Challan) ?? string.Empty
+            };
+            filed.SalesTaxFilingId = payment.Id;
+        }
 
         return (filed, payment);
     }
@@ -131,10 +151,13 @@ public static class GstFilings
     /// <summary>The documents added, removed or changed since a return was filed, then the totals that moved, to the rupee so paise from a new exchange rate don't count.</summary>
     public static IReadOnlyList<GstLineChange> Changes(GstFiledReturn filed, GstReturnFigures now)
     {
-        var before = filed.Lines.GroupBy(l => l.Key).ToDictionary(g => g.Key, g => g.Last());
-        var after = now.Lines.GroupBy(l => l.Key).ToDictionary(g => g.Key, g => g.Last());
+        // A GSTR-3B's record of which purchases it claimed is not one of the return's figures.
+        var filedLines = filed.Lines.Where(l => !l.Key.StartsWith(Gstr3b.ClaimPrefix, StringComparison.Ordinal)).ToList();
+        var nowLines = now.Lines.Where(l => !l.Key.StartsWith(Gstr3b.ClaimPrefix, StringComparison.Ordinal)).ToList();
+        var before = filedLines.GroupBy(l => l.Key).ToDictionary(g => g.Key, g => g.Last());
+        var after = nowLines.GroupBy(l => l.Key).ToDictionary(g => g.Key, g => g.Last());
         var changes = new List<GstLineChange>();
-        foreach (GstReturnLine line in now.Lines.Where(l => l.IsDocument))
+        foreach (GstReturnLine line in nowLines.Where(l => l.IsDocument))
         {
             if (!before.TryGetValue(line.Key, out var was))
             {
@@ -147,12 +170,12 @@ public static class GstFilings
             }
         }
 
-        foreach (GstFiledLine line in filed.Lines.Where(l => l.Document && !after.ContainsKey(l.Key)))
+        foreach (GstFiledLine line in filedLines.Where(l => l.Document && !after.ContainsKey(l.Key)))
         {
             changes.Add(new GstLineChange(line.Key, line.Label, GstChangeKind.Removed, line.Amount, null, true) { FiledTaxable = line.Taxable });
         }
 
-        foreach (GstFiledLine line in filed.Lines.Where(l => !l.Document))
+        foreach (GstFiledLine line in filedLines.Where(l => !l.Document))
         {
             decimal? current = after.TryGetValue(line.Key, out var match) ? match.Amount : null;
             if (Rupees(line.Amount) != Rupees(current ?? 0m))
@@ -161,7 +184,7 @@ public static class GstFilings
             }
         }
 
-        foreach (GstReturnLine line in now.Lines.Where(l => !l.IsDocument && !before.ContainsKey(l.Key) && Rupees(l.Amount) != 0))
+        foreach (GstReturnLine line in nowLines.Where(l => !l.IsDocument && !before.ContainsKey(l.Key) && Rupees(l.Amount) != 0))
         {
             changes.Add(new GstLineChange(line.Key, line.Label, GstChangeKind.Changed, 0m, line.Amount, false));
         }

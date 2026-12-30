@@ -96,10 +96,10 @@ public static class SalesTaxPeriods
         return named.Count > 0 ? named : null;
     }
 
-    /// <summary>The returns filed for the registration, including those filed as one company-wide figure.</summary>
+    /// <summary>The returns filed for the registration, including those filed as one company-wide figure; tax paid ahead of a return files none.</summary>
     public static List<SalesTaxFiling> FilingsOf(CompanyData data, TaxRegistration reg) =>
         data.SalesTaxFilings
-            .Where(f => IsCompanyWide(reg) || RegistrationsOf(data, f) is not { } regs || regs.Any(r => r.Id == reg.Id))
+            .Where(f => !f.PaidAhead && (IsCompanyWide(reg) || RegistrationsOf(data, f) is not { } regs || regs.Any(r => r.Id == reg.Id)))
             .ToList();
 
     /// <summary>The registration's periods newest first, from the first sale or purchase but no more than two years back: every return filed for it, and the periods at its frequency none covers.</summary>
