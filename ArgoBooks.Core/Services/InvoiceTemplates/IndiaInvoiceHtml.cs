@@ -268,7 +268,7 @@ public static class IndiaInvoiceHtml
         // TCS is collected on top of the goods and their GST, in whole rupees, so it sits outside the round-off.
         private decimal Total => Billed + RoundOff + TcsTotal;
 
-        private decimal Balance => Math.Max(0m, Total - _invoice.AmountPaid - _invoice.AmountCredited);
+        private decimal Balance => Math.Max(0m, Total - _invoice.AmountPaid - _invoice.AmountCredited - _invoice.AmountWrittenOff);
 
         private string Num(decimal amount) => MoneyFormat.Number(amount, _currency, CurrencyInfo.GetByCode(_currency).DecimalPlaces);
 
@@ -570,12 +570,14 @@ public static class IndiaInvoiceHtml
                 if (RoundOff != 0 || (_editable && LiveTotals))
                     Row(s, "Round off", (RoundOff > 0 ? "+" : "") + Num(RoundOff), "roundOff", hidden: RoundOff == 0);
                 TotalRow(s, IsExport ? $"Total ({_currency})" : "Total", Money(Total), "total");
-                if ((_invoice.AmountPaid > 0 || _invoice.AmountCredited > 0) && AsksForMoney)
+                if ((_invoice.AmountPaid > 0 || _invoice.AmountCredited > 0 || _invoice.AmountWrittenOff > 0) && AsksForMoney)
                 {
                     if (_invoice.AmountPaid > 0)
                         Row(s, "Amount paid", "-" + Num(_invoice.AmountPaid));
                     if (_invoice.AmountCredited > 0)
                         Row(s, "Credit", "-" + Num(_invoice.AmountCredited));
+                    if (_invoice.AmountWrittenOff > 0)
+                        Row(s, "Written off", "-" + Num(_invoice.AmountWrittenOff));
                     TotalRow(s, "Balance due", Money(Balance));
                 }
             }

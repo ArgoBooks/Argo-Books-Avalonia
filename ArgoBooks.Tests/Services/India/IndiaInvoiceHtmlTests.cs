@@ -130,6 +130,28 @@ public class IndiaInvoiceHtmlTests
         Assert.Matches(">Balance due</td><td[^>]*>₹37,760.00<", creditedOnly);
     }
 
+    [Fact(DisplayName = "An invoice partly written off as bad debt prints the write-off, and its balance and QR ask only for the rest")]
+    public void WrittenOff_StaysOutOfTheBalanceAndQr()
+    {
+        var data = Books();
+        var invoice = CafeMocha(data);
+        invoice.AmountPaid = 20_000m;
+        invoice.AmountWrittenOff = 12_480m;
+        invoice.Balance = 10_000m;
+
+        var html = Render(data, invoice);
+
+        Assert.Matches(">Written off</td><td[^>]*>-12,480.00<", html);
+        Assert.Matches(">Balance due</td><td[^>]*>₹10,000.00<", html);
+        Assert.Matches("Scan to pay<br><span[^>]*>₹10,000.00</span>", html);
+
+        invoice.AmountPaid = 0;
+        invoice.Balance = 30_000m;
+        var writtenOffOnly = Render(data, invoice);
+        Assert.Matches(">Written off</td><td[^>]*>-12,480.00<", writtenOffOnly);
+        Assert.Matches(">Balance due</td><td[^>]*>₹30,000.00<", writtenOffOnly);
+    }
+
     [Fact(DisplayName = "S8: the template's QR setting turns it off")]
     public void QrSetting_Off()
     {
