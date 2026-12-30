@@ -166,8 +166,8 @@ public sealed class UsFormBlock
 
         if (Kind == UsFormKind.Local)
         {
-            return line.Line.EndsWith(" tax", StringComparison.Ordinal)
-                ? "{0} tax withheld".TranslateFormat(line.Label)
+            return line.Line.EndsWith(" tax", StringComparison.Ordinal) ? "{0} tax withheld".TranslateFormat(line.Label)
+                : line.Line.EndsWith(" employer", StringComparison.Ordinal) ? "{0}: employer share".TranslateFormat(line.Label)
                 : "{0} wages".TranslateFormat(line.Label);
         }
 

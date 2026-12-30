@@ -99,6 +99,28 @@ public class UsYearEndModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ALocalReturnShowsTheEmployersShareOnItsOwnRow()
+    {
+        Efw2TestCompany.Fill(Company);
+        Company.PayRuns.Clear();
+        Company.PayRuns.Add(Efw2TestCompany.Run("PR-001", new DateTime(2026, 8, 14),
+            Efw2TestCompany.Line("EMP-001", "Casey R Jones", 2_000m,
+                [
+                    new UsTaxLine
+                    {
+                        Code = "local:MO-STL", Name = "St. Louis", AgencyId = "local:MO-STL-COLLECTOR", AgencyName = "St. Louis Collector of Revenue",
+                        TaxableWages = 2_000m, Employee = 20m, Employer = 10m,
+                    },
+                ],
+                [], province: "MO")));
+        var window = new UsYearEndModalViewModel(Efw2TestCompany.Rates);
+        window.Open();
+
+        var block = Assert.Single(window.LocalBlocks);
+        Assert.Equal(["St. Louis wages", "St. Louis tax withheld", "St. Louis: employer share"], block.Rows.Select(r => r.Label));
+    }
+
+    [Fact]
     public void AChangedBox13TickReadsAsTickedOrNot()
     {
         Efw2TestCompany.Fill(Company);
