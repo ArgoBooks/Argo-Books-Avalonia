@@ -194,6 +194,14 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
             };
             import.Open(IsMatchingTab ? matching.SelectedMonth : null);
         });
+        foreach (var id in new[] { Gstr1.ReturnId, Gstr1.IffId })
+        {
+            RegisterOpener("see:" + id, entry =>
+            {
+                if (entry != null)
+                    App.Gstr1ModalViewModel?.Open(entry);
+            });
+        }
     }
 
     /// <param name="data">The books, which the sample screens give directly.</param>

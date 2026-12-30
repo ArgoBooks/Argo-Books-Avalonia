@@ -26,45 +26,54 @@ internal sealed class GstReturnsGroup : IScreenGroup
         screens.Add("S15-gstr1-4a-open", "GSTR-1, table 4A opened to its invoices", context =>
         {
             ShowReturnsPage(context);
-            OpenGstr1(context);
-            Gstr1Line(context, "4A").IsExpanded = true;
+            OpenGstr1(context).Window.Tables.First(l => l.Number == "4A").IsExpanded = true;
         });
 
         screens.Add("S15-gstr1-7-open", "GSTR-1, table 7 opened by place of supply and rate", context =>
         {
             ShowReturnsPage(context);
-            OpenGstr1(context);
-            Gstr1Line(context, "7").IsExpanded = true;
+            OpenGstr1(context).Window.Tables.First(l => l.Number == "7").IsExpanded = true;
         });
 
         screens.Add("S15-gstr1-tables-end", "GSTR-1, the notes, the tax and how to file", async context =>
         {
             ShowReturnsPage(context);
-            var modal = OpenGstr1(context);
+            var (modal, _) = OpenGstr1(context);
             await context.WaitAsync(800);
             context.ScrollToEnd(modal);
+        });
+
+        screens.Add("S15-gstr1-fix-first", "GSTR-1 with an invoice number GST won't take, so the upload file waits", context =>
+        {
+            ShowReturnsPage(context);
+            OpenGstr1(context, SampleGstr1.Window(change: data =>
+                data.Invoices.Single(i => i.InvoiceNumber == "INV/26-27/0399").InvoiceNumber = "INVOICE/2026-27/0399"));
+        });
+
+        screens.Add("S15-iff", "The IFF for November, sales to businesses only", context =>
+        {
+            ShowReturnsPage(context);
+            OpenGstr1(context, SampleGstr1.Window(iff: true));
         });
 
         screens.Add("S16-gstr1-hsn-b2b", "GSTR-1, the HSN summary for sales to businesses", context =>
         {
             ShowReturnsPage(context);
-            OpenGstr1(context);
-            context.Sample.Gstr1Tab = 1;
+            OpenGstr1(context).Window.Tab = 1;
         });
 
         screens.Add("S16-gstr1-hsn-b2c", "GSTR-1, the HSN summary for sales to consumers", context =>
         {
             ShowReturnsPage(context);
-            OpenGstr1(context);
-            context.Sample.Gstr1Tab = 1;
-            context.Sample.HsnShowsBusinesses = false;
+            var window = OpenGstr1(context).Window;
+            window.Tab = 1;
+            window.HsnShowsBusinesses = false;
         });
 
         screens.Add("S16-gstr1-documents", "GSTR-1, the documents issued", context =>
         {
             ShowReturnsPage(context);
-            OpenGstr1(context);
-            context.Sample.Gstr1Tab = 2;
+            OpenGstr1(context).Window.Tab = 2;
         });
 
         screens.Add("S17-gstr1a-changes", "Changes after filing GSTR-1, to enter in GSTR-1A", context =>
@@ -224,7 +233,7 @@ internal sealed class GstReturnsGroup : IScreenGroup
     private static GstReturnsPageViewModel ShowReturnsPage(ScreenContext context, CompanyData? data = null)
     {
         // The return windows belong to other parts of the build, so their buttons show here as the design draws them.
-        foreach (var name in new[] { "see:gstr-1", "see:gstr-3b", "see:gstr-9", "see:cmp-08", "see:gstr-4", "changes:gstr-1", "match", "import" })
+        foreach (var name in new[] { "see:gstr-1", "see:iff", "see:gstr-3b", "see:gstr-9", "see:cmp-08", "see:gstr-4", "changes:gstr-1", "match", "import" })
         {
             if (!GstReturnsPageViewModel.CanOpen(name))
                 GstReturnsPageViewModel.RegisterOpener(name, _ => { });
@@ -238,15 +247,12 @@ internal sealed class GstReturnsGroup : IScreenGroup
         return page;
     }
 
-    private static Gstr1Modal OpenGstr1(ScreenContext context)
+    /// <summary>Opens the GSTR-1 window on December's sales, or on another window built from the sample.</summary>
+    private static (Gstr1Modal Modal, Gstr1ModalViewModel Window) OpenGstr1(ScreenContext context, Gstr1ModalViewModel? window = null)
     {
-        var modal = context.AddModals(new Gstr1Modal { DataContext = context.Sample });
-        context.Sample.IsGstr1Open = true;
-        return modal;
+        window ??= SampleGstr1.Window();
+        return (context.AddModals(new Gstr1Modal { DataContext = window }), window);
     }
-
-    private static GstFormLine Gstr1Line(ScreenContext context, string table) =>
-        context.Sample.Gstr1Tables.First(l => l.Number == table);
 
     private static Gstr3bModal OpenGstr3b(ScreenContext context)
     {

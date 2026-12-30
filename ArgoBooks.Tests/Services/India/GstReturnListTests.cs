@@ -68,7 +68,7 @@ public class GstReturnListTests
         var data = Shop();
         Sale(data, new DateTime(2026, 12, 4), 8_00_000m);
         Sale(data, new DateTime(2026, 12, 9), 4_97_800m, "IN:cgst-sgst-5");
-        Sale(data, new DateTime(2026, 12, 18), 2_62_000m, "IN:igst-18");
+        Sale(data, new DateTime(2026, 12, 18), 2_62_000m, "IN:igst-18").SupplyPlace = new SupplyPlace { Country = "IN", Region = "GA" };
         Purchase(data, new DateTime(2026, 12, 3), 2_60_600m, "IN:cgst-sgst-18");
         Purchase(data, new DateTime(2026, 12, 10), 2_30_000m, "IN:igst-18");
         Purchase(data, new DateTime(2026, 12, 15), 60_000m, "IN:reverse-charge-cgst-sgst");

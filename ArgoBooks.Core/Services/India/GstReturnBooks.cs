@@ -1,6 +1,5 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.SalesTax;
-using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Core.Services.SalesTax;
 
@@ -30,6 +29,9 @@ public sealed record GstReturnLine(string Key, string Label, decimal Amount)
     public decimal? Taxable { get; init; }
 
     public bool IsDocument { get; init; }
+
+    /// <summary>For a GSTR-1 document, what it was reported as, so a later amendment can say what changed.</summary>
+    public GstDocumentFacts? Facts { get; init; }
 }
 
 /// <summary>A GST return worked out from the books: its figures, the amount the page shows, and whether it has anything to report.</summary>
@@ -142,8 +144,7 @@ public sealed class GstReturnBooks
     /// <summary>The figures worked out here, without any registered builder.</summary>
     public static GstReturnFigures Baseline(GstReturnQuery query) => query.Return.Rule.Id switch
     {
-        "gstr-1" => Sales(query, businessesOnly: false),
-        "iff" => Sales(query, businessesOnly: true),
+        Gstr1.ReturnId or Gstr1.IffId => Gstr1.Figures(query),
         "gstr-3b" => Summary(query),
         "pmt-06" => MonthlyPayment(query),
         "cmp-08" => Composition(query),
@@ -199,96 +200,6 @@ public sealed class GstReturnBooks
 
     private static IReadOnlyList<DueText> ProblemsOf(bool pending) =>
         pending ? [new DueText("Some amounts are waiting for an exchange rate.")] : [];
-
-    private static GstReturnFigures Sales(GstReturnQuery query, bool businessesOnly)
-    {
-        var form = SalesTaxFormBooks.For(query.Data, query.Registration, query.Period, query.Rules);
-        List<GstReturnLine> documents = Documents(query, form.Currency, out bool pending, businessesOnly);
-        var problems = ProblemsOf(pending || form.Pending).ToList();
-        decimal taxable = documents.Sum(d => d.Taxable ?? 0m);
-        if (businessesOnly && query.Return.Rule.ValueLimit is { } limit && taxable > limit)
-        {
-            problems.Add(new DueText("Invoices to businesses come to more than {0}, so they go on the quarter's GSTR-1 instead.", MoneyFormat.Format(limit, "INR", "₹", 0)));
-        }
-
-        GstHeads tax = businessesOnly
-            ? default
-            : Heads(form.Returns.Parts, p => p.Collected - p.Refunded);
-        List<GstReturnLine> lines = [new GstReturnLine("sales.taxable", "Sales before tax", taxable), .. businessesOnly ? [] : HeadLines("sales", "on sales", tax), .. documents];
-        return new GstReturnFigures
-        {
-            Lines = lines,
-            Amount = businessesOnly ? documents.Sum(d => d.Amount) : tax.Total,
-            AmountKind = GstAmountKind.OnSales,
-            IsNil = documents.Count == 0 && (businessesOnly || !HasOutwardRecords(form)),
-            Problems = problems
-        };
-    }
-
-    /// <summary>Each sale, refund and credit note in the period that carries the registration's tax, as a document line keyed by its record.</summary>
-    private static List<GstReturnLine> Documents(GstReturnQuery query, string currency, out bool pending, bool businessesOnly)
-    {
-        var data = query.Data;
-        var period = query.Period;
-        var revenues = data.Revenues.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First());
-        var invoices = ProfitCalculator.BuildInvoiceLookup(data.Invoices);
-        var customers = data.Customers.GroupBy(c => c.Id).ToDictionary(g => g.Key, g => g.First());
-        var lines = new List<GstReturnLine>();
-        pending = false;
-        foreach (SalesTaxReturns.CountedSale sale in SalesTaxReturns.Sales(data, query.Registration, query.Rules))
-        {
-            if (sale.Date.Date < period.Start || sale.Date.Date > period.End)
-            {
-                continue;
-            }
-
-            List<RecordedTaxPart> parts = sale.Parts.Where(p => p.AgencyId == query.Registration.AgencyId).ToList();
-            if (parts.Count == 0)
-            {
-                continue;
-            }
-
-            Revenue? revenue = sale.RevenueId is { } id ? revenues.GetValueOrDefault(id) : null;
-            if (businessesOnly && (revenue?.CustomerId is not { } customerId || customers.GetValueOrDefault(customerId) is not { TaxNumber.Length: > 0 }))
-            {
-                continue;
-            }
-
-            if (sale.Unconverted)
-            {
-                pending = true;
-                continue;
-            }
-
-            decimal? rate = sale.Home is { } home && string.Equals(home.To, currency, StringComparison.OrdinalIgnoreCase) ? home.Rate : null;
-            decimal? Converted(decimal amount, decimal usdPerUnit) => rate is { } printed
-                ? amount * printed
-                : SalesTaxReturns.InCurrency(amount, sale.Currency, sale.WaitingForRate, usdPerUnit, sale.Date, currency);
-
-            decimal? tax = Converted(parts.Sum(p => p.Amount), sale.TaxUsdPerUnit ?? sale.UsdPerUnit);
-            // A sale with two rates has a CGST and an SGST part on the same value for each rate, so each rate's value counts once.
-            decimal? taxable = Converted(parts.GroupBy(p => p.Percent).Sum(g => g.Max(p => p.Taxable)), sale.UsdPerUnit);
-            if (tax == null || taxable == null)
-            {
-                pending = true;
-                continue;
-            }
-
-            decimal sign = sale.IsRefund ? -1m : 1m;
-            string key = sale.Refund is { } refund ? $"doc:{refund.Id}" : $"doc:{sale.RevenueId}";
-            string label = sale.Refund is { } note
-                ? (string.IsNullOrWhiteSpace(note.ReferenceNumber) ? note.Id : note.ReferenceNumber)
-                : revenue?.InvoiceId is { } invoiceId && invoices.GetValueOrDefault(invoiceId) is { InvoiceNumber.Length: > 0 } invoice
-                    ? invoice.InvoiceNumber
-                    : string.IsNullOrWhiteSpace(revenue?.ReferenceNumber) ? sale.RevenueId ?? string.Empty : revenue.ReferenceNumber;
-            lines.Add(new GstReturnLine(key, label, Round(sign * tax.Value)) { Taxable = Round(sign * taxable.Value), IsDocument = true });
-        }
-
-        // A sale counted in parts on cash basis shows as one document with its parts added.
-        return lines.GroupBy(l => l.Key)
-            .Select(g => g.Count() == 1 ? g.First() : g.First() with { Amount = g.Sum(l => l.Amount), Taxable = g.Sum(l => l.Taxable ?? 0m) })
-            .ToList();
-    }
 
     private static GstReturnFigures Summary(GstReturnQuery query)
     {

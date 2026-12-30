@@ -220,7 +220,6 @@ public partial class IndiaSampleViewModel
         FillDueDates();
         FillReturnsPage();
         FillPurchaseMatching();
-        FillGstr1();
         FillGstr1Changes();
         FillGstr3b();
         FillComposition();
@@ -229,6 +228,8 @@ public partial class IndiaSampleViewModel
 
     /// <summary>A rupee amount for a return's table, left blank when there is nothing in it.</summary>
     private static string Cell(decimal amount) => amount == 0 ? "" : Amount(amount);
+
+    private static string StateLabel(string stateCode) => $"{stateCode}-{GstStates.ByCode(stateCode)!.Name}";
 
     #endregion
 
@@ -505,181 +506,6 @@ public partial class IndiaSampleViewModel
             IsInBooks = isInBooks,
             Actions = actions,
         };
-    }
-
-    #endregion
-
-    #region S15 and S16 GSTR-1
-
-    [ObservableProperty]
-    private bool _isGstr1Open;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsGstr1TablesTab), nameof(IsGstr1HsnTab), nameof(IsGstr1DocumentsTab))]
-    private int _gstr1Tab;
-
-    public bool IsGstr1TablesTab => Gstr1Tab == 0;
-
-    public bool IsGstr1HsnTab => Gstr1Tab == 1;
-
-    public bool IsGstr1DocumentsTab => Gstr1Tab == 2;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HsnShowsConsumers), nameof(HsnRows))]
-    private bool _hsnShowsBusinesses = true;
-
-    public bool HsnShowsConsumers
-    {
-        get => !HsnShowsBusinesses;
-        set => HsnShowsBusinesses = !value;
-    }
-
-    public string Gstr1Title => "GSTR-1 · {0}".TranslateFormat("December 2026".Translate());
-
-    public string Gstr1Subtitle => "Sales return. Amounts in ₹, from your books as they are now. Due {0}.".TranslateFormat("11 January 2027");
-
-    public ObservableCollection<GstFormLine> Gstr1Tables { get; } = [];
-
-    public GstFormLine Gstr1Total { get; private set; } = null!;
-
-    public string Gstr1NothingToReport => "Nothing to report in 4B, 6A, 6B, 6C, 8 and 9B (consumers).".Translate();
-
-    public IReadOnlyList<string> Gstr1Notes { get; } =
-    [
-        "{0} was cancelled. It's counted under Documents issued only.".TranslateFormat(CancelledInvoice),
-        "{0} to {1} is over ₹1 lakh and to another state, so it's in table 5.".TranslateFormat("INV/26-27/0451", "Ravi Menon"),
-    ];
-
-    public string Gstr1ResultLabel => "Tax on your December sales".Translate();
-
-    public string Gstr1ResultAmount => Rupees(DecemberSalesTax);
-
-    public IReadOnlyList<GstStep> Gstr1Steps { get; } =
-    [
-        new("1", "Download the file for the GST portal below.".Translate()),
-        new("2", "On gst.gov.in, open Services › Returns › Returns Dashboard, choose 2026-27 and December, and under GSTR-1 choose Prepare Offline.".Translate()),
-        new("3", "Upload the file and wait until its status is Processed.".Translate()),
-        new("4", "Back in GSTR-1, choose Generate Summary, check the totals match this window, and file with EVC or DSC.".Translate()),
-        new("5", "Click Mark as filed and paste the ARN.".Translate()),
-    ];
-
-    public IReadOnlyList<GstHsnRow> HsnRows => HsnShowsBusinesses ? _hsnBusinesses : _hsnConsumers;
-
-    private readonly List<GstHsnRow> _hsnBusinesses =
-    [
-        new("9401", "Seats", "NOS", "40", "18%", "2,33,200.00", "4,860.00", "18,558.00", "18,558.00"),
-        new("9403", "Other furniture", "NOS", "5", "18%", "1,90,000.00", "13,680.00", "10,260.00", "10,260.00"),
-        new("9405", "Lamps and lighting fittings", "NOS", "7", "18%", "22,400.00", "", "2,016.00", "2,016.00"),
-        new("9987", "Maintenance and installation", "NA", "0", "18%", "22,400.00", "1,260.00", "1,386.00", "1,386.00"),
-        new("", "Total", "", "", "", "4,68,000.00", "19,800.00", "32,220.00", "32,220.00", true),
-    ];
-
-    private readonly List<GstHsnRow> _hsnConsumers =
-    [
-        new("9401", "Seats", "NOS", "47", "18%", "2,70,400.00", "12,672.00", "18,000.00", "18,000.00"),
-        new("9403", "Other furniture", "NOS", "8", "18%", "3,04,000.00", "13,680.00", "20,520.00", "20,520.00"),
-        new("9405", "Lamps and lighting fittings", "NOS", "30", "18%", "96,000.00", "", "8,640.00", "8,640.00"),
-        new("6303", "Curtains and interior blinds", "NOS", "100", "5%", "1,45,000.00", "", "3,625.00", "3,625.00"),
-        new("9987", "Maintenance and installation", "NA", "0", "18%", "21,600.00", "1,008.00", "1,440.00", "1,440.00"),
-        new("", "Total", "", "", "", "8,37,000.00", "27,360.00", "52,225.00", "52,225.00", true),
-    ];
-
-    public IReadOnlyList<GstDocumentSeriesRow> DocumentsIssued { get; } =
-    [
-        new("Invoices for outward supply".Translate(), FirstDecemberInvoice, LastDecemberInvoice, "64", "1", "63"),
-        new("Credit notes".Translate(), CreditNote, CreditNote, "1", "0", "1"),
-        new("Invoices for inward supply from unregistered persons (self-invoices)".Translate(), "SI/26-27/0010", "SI/26-27/0011", "2", "0", "2"),
-        new("Payment vouchers".Translate(), "PV/26-27/0010", "PV/26-27/0011", "2", "0", "2"),
-    ];
-
-    [RelayCommand]
-    private void CloseGstr1() => IsGstr1Open = false;
-
-    private void FillGstr1()
-    {
-        var sources = new Dictionary<string, List<GstFormSource>>
-        {
-            ["4A"] =
-            [
-                Invoice("INV/26-27/0399", "Kothari Developers LLP", "27AAKFK3302L1ZA", new DateTime(2026, 12, 1), 68_000m, "27"),
-                Invoice("INV/26-27/0405", "Café Mocha Hospitality LLP", "27AAJFC8821P1ZT", new DateTime(2026, 12, 5), 47_600m, "27"),
-                Invoice("INV/26-27/0412", "Kothari Developers LLP", "27AAKFK3302L1ZA", new DateTime(2026, 12, 9), 60_000m, "27"),
-                Invoice("INV/26-27/0416", "Goa Coastal Resorts Pvt Ltd", "30AACCG4410H1ZB", new DateTime(2026, 12, 11), 80_000m, "30"),
-                Invoice("INV/26-27/0425", "Kothari Developers LLP", "27AAKFK3302L1ZA", new DateTime(2026, 12, 15), 46_000m, "27"),
-                Invoice(SampleInvoice, "Café Mocha Hospitality LLP", "27AAJFC8821P1ZT", SampleInvoiceDate, 36_000m, "27"),
-                Invoice("INV/26-27/0444", "Kothari Developers LLP", "27AAKFK3302L1ZA", new DateTime(2026, 12, 23), 80_400m, "27"),
-                Invoice("INV/26-27/0449", "Goa Coastal Resorts Pvt Ltd", "30AACCG4410H1ZB", new DateTime(2026, 12, 26), 30_000m, "30"),
-                Invoice("INV/26-27/0457", "Kothari Developers LLP", "27AAKFK3302L1ZA", new DateTime(2026, 12, 29), 38_000m, "27"),
-            ],
-            ["5"] =
-            [
-                Invoice("INV/26-27/0451", "Ravi Menon", "", new DateTime(2026, 12, 27), 1_20_000m, "29"),
-            ],
-            ["7"] =
-            [
-                Place("27", 18m, 5_40_000m),
-                Place("27", 5m, 1_45_000m),
-                Place("30", 18m, 20_000m),
-                Place("24", 18m, 12_000m),
-            ],
-            ["9B"] =
-            [
-                new GstFormSource($"{CreditNote} · {ShortDate(new DateTime(2026, 12, 18))} · Kothari Developers LLP",
-                    "27AAKFK3302L1ZA · against {0} · {1} · 18%".TranslateFormat(CreditedInvoice, StateLabel("27")),
-                    "", Amount(-18_000m), "", Amount(-1_620m), Amount(-1_620m)),
-            ],
-        };
-
-        foreach (var table in DecemberSales)
-        {
-            Gstr1Tables.Add(new GstFormLine
-            {
-                Number = table.Table,
-                Label = table.Name.Translate(),
-                A1 = table.Documents.ToString(CultureInfo.InvariantCulture),
-                A2 = Amount(table.Taxable),
-                A3 = Cell(table.Igst),
-                A4 = Cell(table.Cgst),
-                A5 = Cell(table.Sgst),
-                Sources = sources[table.Table],
-            });
-        }
-
-        var total = DecemberSalesTotal;
-        Gstr1Total = new GstFormLine
-        {
-            Label = "Total".Translate(),
-            IsTotal = true,
-            A1 = total.Documents.ToString(CultureInfo.InvariantCulture),
-            A2 = Amount(total.Taxable),
-            A3 = Amount(total.Igst),
-            A4 = Amount(total.Cgst),
-            A5 = Amount(total.Sgst),
-        };
-    }
-
-    private static string StateLabel(string stateCode) => $"{stateCode}-{GstStates.ByCode(stateCode)!.Name}";
-
-    /// <summary>A sales invoice at 18%: CGST and SGST within Maharashtra, IGST to another state.</summary>
-    private static GstFormSource Invoice(string number, string customer, string gstin, DateTime date, decimal taxable, string stateCode)
-    {
-        var tax = taxable * 0.18m;
-        var interState = stateCode != State.Code;
-        var detail = string.Join(" · ", new[]
-        {
-            gstin, StateLabel(stateCode), "18%", "invoice value {0}".TranslateFormat(Amount(taxable + tax)),
-        }.Where(part => part.Length > 0));
-        return new GstFormSource($"{number} · {ShortDate(date)} · {customer}", detail, "", Amount(taxable),
-            interState ? Amount(tax) : "", interState ? "" : Amount(tax / 2), interState ? "" : Amount(tax / 2));
-    }
-
-    /// <summary>Sales to consumers grouped by place of supply and rate, as table 7 reports them.</summary>
-    private static GstFormSource Place(string stateCode, decimal rate, decimal taxable)
-    {
-        var tax = taxable * rate / 100;
-        var interState = stateCode != State.Code;
-        return new GstFormSource($"{StateLabel(stateCode)} · {rate.ToString("0.##", CultureInfo.InvariantCulture)}%", "", "", Amount(taxable),
-            interState ? Amount(tax) : "", interState ? "" : Amount(tax / 2), interState ? "" : Amount(tax / 2));
     }
 
     #endregion

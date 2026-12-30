@@ -354,6 +354,7 @@
         <modals:IndiaTaxSummaryModal DataContext="{Binding IndiaTaxSummaryModalViewModel}" />
         <modals:TdsModal DataContext="{Binding SupplierTdsModalViewModel}" />
         <modals:DueDatesModal DataContext="{Binding DueDatesModalViewModel}" />
+        <modals:Gstr1Modal DataContext="{Binding Gstr1ModalViewModel}" />
         <modals:GstFileModal DataContext="{Binding GstFileModalViewModel}" />
         <modals:NilReturnSmsModal DataContext="{Binding NilReturnSmsModalViewModel}" />
         <modals:ImportGstr2bModal DataContext="{Binding ImportGstr2bModalViewModel}" />

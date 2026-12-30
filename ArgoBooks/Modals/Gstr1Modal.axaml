@@ -8,10 +8,10 @@
              xmlns:loc="using:ArgoBooks.Localization"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
              x:Class="ArgoBooks.Modals.Gstr1Modal"
-             x:DataType="vm:IndiaSampleViewModel">
+             x:DataType="vm:Gstr1ModalViewModel">
 
     <Design.DataContext>
-        <vm:IndiaSampleViewModel />
+        <vm:Gstr1ModalViewModel />
     </Design.DataContext>
 
     <UserControl.Styles>
@@ -42,6 +42,12 @@
         </Style>
         <Style Selector="TextBlock.total">
             <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.message">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.message.error">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
         </Style>
         <Style Selector="Border.table-line">
             <Setter Property="Padding" Value="8,9" />
@@ -84,16 +90,16 @@
     </UserControl.Styles>
 
     <Panel>
-        <controls:ModalOverlay IsOpen="{Binding IsGstr1Open}" ClosingCommand="{Binding CloseGstr1Command}">
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
             <controls:ModalOverlay.ModalContent>
                 <Border Classes="modal-card" Width="960" MaxHeight="780">
                     <Grid RowDefinitions="Auto,Auto,*,Auto">
 
-                        <controls:ModalHeader Grid.Row="0" Title="{Binding Gstr1Title}" Subtitle="{Binding Gstr1Subtitle}"
-                                              CloseCommand="{Binding CloseGstr1Command}" />
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" Subtitle="{Binding Subtitle}"
+                                              CloseCommand="{Binding CloseCommand}" />
 
-                        <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
-                            <TabControl Classes="page-tabs" Margin="0" SelectedIndex="{Binding Gstr1Tab}">
+                        <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" IsVisible="{Binding ShowsTabs}">
+                            <TabControl Classes="page-tabs" Margin="0" SelectedIndex="{Binding Tab}">
                                 <TabItem Header="{loc:Loc Tables}" />
                                 <TabItem Header="{loc:Loc 'HSN summary'}" />
                                 <TabItem Header="{loc:Loc 'Documents issued'}" />
@@ -104,7 +110,28 @@
                             <Panel Margin="24,16,24,24">
 
                                 <!-- Tables -->
-                                <StackPanel Spacing="20" IsVisible="{Binding IsGstr1TablesTab}">
+                                <StackPanel Spacing="20" IsVisible="{Binding IsTablesTab}">
+                                    <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="8" Padding="16" IsVisible="{Binding HasProblems}">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{loc:Loc 'Fix these before filing'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <ItemsControl ItemsSource="{Binding Problems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="vm:Gstr1ProblemRow">
+                                                        <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                                                            <TextBlock Grid.Column="0" Text="{Binding Text}" FontSize="14" TextWrapping="Wrap"
+                                                                       VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <Button Grid.Column="1" Classes="link-button" Content="{loc:Loc Open}" Margin="12,0,0,0"
+                                                                    Command="{Binding OpenCommand}" IsVisible="{Binding CanOpen}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Text="{loc:Loc 'The file for the GST portal can be downloaded once these are fixed.'}" FontSize="13"
+                                                       TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+
                                     <StackPanel>
                                         <Border Classes="table-line" Padding="8,0,8,8">
                                             <Grid ColumnDefinitions="18,44,*,50,112,100,100,100">
@@ -118,7 +145,7 @@
                                             </Grid>
                                         </Border>
 
-                                        <ItemsControl ItemsSource="{Binding Gstr1Tables}">
+                                        <ItemsControl ItemsSource="{Binding Tables}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="vm:GstFormLine">
                                                     <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
@@ -172,31 +199,31 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
 
-                                        <Border Classes="table-line">
+                                        <Border Classes="table-line" IsVisible="{Binding HasNothingToReport}">
                                             <Grid ColumnDefinitions="18,44,*">
-                                                <TextBlock Grid.Column="2" Text="{Binding Gstr1NothingToReport}" FontSize="13" TextWrapping="Wrap"
+                                                <TextBlock Grid.Column="2" Text="{Binding NothingToReport}" FontSize="13" TextWrapping="Wrap"
                                                            Foreground="{DynamicResource TextTertiaryBrush}" />
                                             </Grid>
                                         </Border>
 
                                         <Border Padding="8,10">
                                             <Grid ColumnDefinitions="18,44,*,50,112,100,100,100">
-                                                <TextBlock Grid.Column="2" Classes="total" Text="{Binding Gstr1Total.Label}" FontSize="14"
+                                                <TextBlock Grid.Column="2" Classes="total" Text="{Binding Total.Label}" FontSize="14"
                                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                <TextBlock Grid.Column="3" Classes="number total" Text="{Binding Gstr1Total.A1}" />
-                                                <TextBlock Grid.Column="4" Classes="number total" Text="{Binding Gstr1Total.A2}" />
-                                                <TextBlock Grid.Column="5" Classes="number total" Text="{Binding Gstr1Total.A3}" />
-                                                <TextBlock Grid.Column="6" Classes="number total" Text="{Binding Gstr1Total.A4}" />
-                                                <TextBlock Grid.Column="7" Classes="number total" Text="{Binding Gstr1Total.A5}" />
+                                                <TextBlock Grid.Column="3" Classes="number total" Text="{Binding Total.A1}" />
+                                                <TextBlock Grid.Column="4" Classes="number total" Text="{Binding Total.A2}" />
+                                                <TextBlock Grid.Column="5" Classes="number total" Text="{Binding Total.A3}" />
+                                                <TextBlock Grid.Column="6" Classes="number total" Text="{Binding Total.A4}" />
+                                                <TextBlock Grid.Column="7" Classes="number total" Text="{Binding Total.A5}" />
                                             </Grid>
                                         </Border>
                                     </StackPanel>
 
-                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16" IsVisible="{Binding HasNotes}">
                                         <StackPanel Spacing="8">
                                             <TextBlock Text="{loc:Loc 'Worth knowing'}" FontSize="14" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
-                                            <ItemsControl ItemsSource="{Binding Gstr1Notes}">
+                                            <ItemsControl ItemsSource="{Binding Notes}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="x:String">
                                                         <TextBlock Text="{Binding}" FontSize="14" TextWrapping="Wrap" Margin="0,2"
@@ -209,9 +236,9 @@
 
                                     <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16,14">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Grid.Column="0" Text="{Binding Gstr1ResultLabel}" FontSize="16" FontWeight="SemiBold"
+                                            <TextBlock Grid.Column="0" Text="{Binding ResultLabel}" FontSize="16" FontWeight="SemiBold"
                                                        VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Gstr1ResultAmount}" FontSize="18" FontWeight="SemiBold"
+                                            <TextBlock Grid.Column="1" Text="{Binding ResultAmount}" FontSize="18" FontWeight="SemiBold"
                                                        VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
                                         </Grid>
                                     </Border>
@@ -219,7 +246,7 @@
                                     <StackPanel Spacing="8">
                                         <TextBlock Text="{loc:Loc 'How to file'}" FontSize="14" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <ItemsControl ItemsSource="{Binding Gstr1Steps}">
+                                        <ItemsControl ItemsSource="{Binding Steps}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="vm:GstStep">
                                                     <Grid ColumnDefinitions="24,*" Margin="0,3">
@@ -235,7 +262,7 @@
                                 </StackPanel>
 
                                 <!-- HSN summary -->
-                                <StackPanel Spacing="16" IsVisible="{Binding IsGstr1HsnTab}">
+                                <StackPanel Spacing="16" IsVisible="{Binding IsHsnTab}">
                                     <TextBlock FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
                                                Text="{loc:Loc 'Since May 2025, GSTR-1 splits the HSN summary between sales to businesses and sales to consumers. Credit notes are taken off the codes they correct.'}" />
 
@@ -297,9 +324,9 @@
                                 </StackPanel>
 
                                 <!-- Documents issued -->
-                                <StackPanel Spacing="16" IsVisible="{Binding IsGstr1DocumentsTab}">
+                                <StackPanel Spacing="16" IsVisible="{Binding IsDocumentsTab}">
                                     <TextBlock FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
-                                               Text="{loc:Loc 'Every document number used in December, including cancelled ones. GSTR-1 reports them as table 13.'}" />
+                                               Text="{Binding DocumentsIntro}" />
                                     <StackPanel>
                                         <Border Classes="table-line" Padding="8,0,8,8">
                                             <Grid ColumnDefinitions="*,150,150,64,88,64">
@@ -338,17 +365,27 @@
                         <Border Classes="modal-footer" Grid.Row="3">
                             <Grid ColumnDefinitions="Auto,*,Auto">
                                 <Button Grid.Column="0" Classes="secondary-button" Content="{loc:Loc Close}"
-                                        Command="{Binding CloseGstr1Command}" />
+                                        Command="{Binding CloseCommand}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Message}" IsVisible="{Binding HasMessage}" FontSize="13"
+                                           TextWrapping="Wrap" VerticalAlignment="Center" Margin="16,0" Classes="message"
+                                           Classes.error="{Binding MessageIsError}" />
                                 <StackPanel Grid.Column="2" Classes="modal-actions">
-                                    <Button Classes="secondary-button" Content="{loc:Loc 'Download PDF'}" />
-                                    <Button Classes="secondary-button" Content="{loc:Loc 'Download Excel'}" />
-                                    <Button Classes="secondary-button">
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Download PDF'}" Command="{Binding DownloadPdfCommand}" />
+                                    <Button Classes="secondary-button" Command="{Binding DownloadExcelCommand}" IsEnabled="{Binding CanDownloadExcel}">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <PathIcon Data="{x:Static icons:Icons.Lock}" Width="14" Height="14" IsVisible="{Binding ShowsPremiumLock}" />
+                                            <TextBlock Text="{loc:Loc 'Download Excel'}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="secondary-button" Command="{Binding DownloadFileCommand}" IsEnabled="{Binding CanDownloadFile}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <PathIcon Data="{x:Static icons:Icons.Lock}" Width="14" Height="14" IsVisible="{Binding ShowsPremiumLock}" />
                                             <PathIcon Data="{x:Static icons:Icons.Download}" Width="16" Height="16" />
                                             <TextBlock Text="{loc:Loc 'Download file for the GST portal'}" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="primary-button" Content="{loc:Loc 'Mark as filed'}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Mark as filed'}"
+                                            Command="{Binding MarkAsFiledCommand}" IsEnabled="{Binding CanMarkFiled}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
