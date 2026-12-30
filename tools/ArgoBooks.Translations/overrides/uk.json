@@ -6289,5 +6289,12 @@
   "SALARY": "SALARY",
   "TAX": "TAX",
   "Void pay run {0} first: it pays the gratuity this settlement left for later.": "Void pay run {0} first: it pays the gratuity this settlement left for later.",
-  "Recoveries": "Recoveries"
+  "Recoveries": "Recoveries",
+  "Retrenchment compensation": "Retrenchment compensation",
+  "Retrenchment compensation for 1 year of service": "Retrenchment compensation for 1 year of service",
+  "Retrenchment compensation for {0} years of service": "Retrenchment compensation for {0} years of service",
+  "Retrenchment compensation: none, as it needs a year of service": "Retrenchment compensation: none, as it needs a year of service",
+  "retrenchment compensation {0}": "retrenchment compensation {0}",
+  "Retrenchment compensation free of tax under section 19(1)": "Retrenchment compensation free of tax under section 19(1)",
+  "The business also owes the worker re-skilling fund {0} days' wages last drawn, under section 83 of the Industrial Relations Code.": "The business also owes the worker re-skilling fund {0} days' wages last drawn, under section 83 of the Industrial Relations Code."
 }

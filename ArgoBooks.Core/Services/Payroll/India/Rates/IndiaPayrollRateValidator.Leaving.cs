@@ -29,11 +29,18 @@ public static partial class IndiaPayrollRateValidator
         Positive("leaving.leaveDaysPerMonth", leaving.LeaveDaysPerMonth, problems);
         Positive("leaving.noticeDaysPerMonth", leaving.NoticeDaysPerMonth, problems);
 
+        Positive("leaving.retrenchmentDaysPerYear", leaving.RetrenchmentDaysPerYear, problems);
+        Positive("leaving.retrenchmentDaysPerMonth", leaving.RetrenchmentDaysPerMonth, problems);
+        Positive("leaving.reskillingFundDays", leaving.ReskillingFundDays, problems);
+        if (leaving.RetrenchmentMinimumYears < 0 || leaving.RetrenchmentAverageMonths < 1)
+            problems.Add("leaving.retrenchmentMinimumYears must not be negative, and retrenchmentAverageMonths must be at least 1.");
+
         Positive("leaving.gratuityTaxFreeLimit", leaving.GratuityTaxFreeLimit, problems);
         Positive("leaving.leaveTaxFreeLimit", leaving.LeaveTaxFreeLimit, problems);
         Positive("leaving.leaveTaxFreeDaysPerYear", leaving.LeaveTaxFreeDaysPerYear, problems);
         if (leaving.LeaveTaxFreeMonths < 1)
             problems.Add("leaving.leaveTaxFreeMonths must be at least 1.");
+        Positive("leaving.retrenchmentTaxFreeLimit", leaving.RetrenchmentTaxFreeLimit, problems);
 
         foreach (IndiaLeavingSource source in leaving.Sources)
         {

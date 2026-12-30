@@ -15,20 +15,21 @@ namespace ArgoBooks.Core.Services.Payroll.India;
 /// <param name="TdsByQuarter">The tax this employer took in each quarter, April–June first.</param>
 /// <param name="GratuityTaxFree">The part of a final settlement's gratuity free of tax, which section 19(1) takes off salary.</param>
 /// <param name="LeaveTaxFree">The part of a final settlement's pay for leave not taken free of tax, which section 19(1) takes off salary.</param>
+/// <param name="RetrenchmentTaxFree">The part of a final settlement's retrenchment compensation free of tax, which section 19(1) takes off salary.</param>
 public sealed record IndiaSalaryStatement(
     Employee Employee, int TaxYear, DateTime From, DateTime To, IndiaTaxWorking Working, bool Final,
     decimal EarlierSalary, decimal EarlierTds, decimal ExemptPay,
     IReadOnlyList<(string Name, decimal Amount)> Components, IReadOnlyList<decimal> PaidByQuarter, IReadOnlyList<decimal> TdsByQuarter,
-    decimal GratuityTaxFree = 0m, decimal LeaveTaxFree = 0m)
+    decimal GratuityTaxFree = 0m, decimal LeaveTaxFree = 0m, decimal RetrenchmentTaxFree = 0m)
 {
     /// <summary>Line 1(a): this employer's salary, exempt components and the tax-free parts of a settlement included.</summary>
-    public decimal Salary => Math.Max(0m, Working.Salary - EarlierSalary) + ExemptPay + GratuityTaxFree + LeaveTaxFree;
+    public decimal Salary => Math.Max(0m, Working.Salary - EarlierSalary) + ExemptPay + GratuityTaxFree + LeaveTaxFree + RetrenchmentTaxFree;
 
     /// <summary>Line 2(f): the house rent allowance and components exempt under section 11.</summary>
     public decimal Exemptions => Working.HraExempt + ExemptPay;
 
     /// <summary>Line 5: Professional Tax, the standard deduction and the tax-free parts of a settlement.</summary>
-    public decimal Deductions => Working.ProfessionalTax + Working.StandardDeduction + GratuityTaxFree + LeaveTaxFree;
+    public decimal Deductions => Working.ProfessionalTax + Working.StandardDeduction + GratuityTaxFree + LeaveTaxFree + RetrenchmentTaxFree;
 
     /// <summary>Line 6: income under the head "Salaries".</summary>
     public decimal SalaryIncome => Math.Max(0m, Salary - Exemptions + EarlierSalary - Deductions);
@@ -104,7 +105,7 @@ public static class IndiaSalaryStatements
         return new IndiaSalaryStatement(employee, taxYear, from, to, working, final,
             details?.EarlierEmployers.Salary ?? 0m, details?.EarlierEmployers.Tds ?? 0m, exempt, components,
             Quarters(months.Select(m => (m.Month, m.Gross))), Quarters(months.Select(m => (m.Month, m.Tds))),
-            TaxFree(lines, IndiaSalaryComponent.GratuityId), TaxFree(lines, IndiaSalaryComponent.LeaveNotTakenId));
+            TaxFree(lines, IndiaSalaryComponent.GratuityId), TaxFree(lines, IndiaSalaryComponent.LeaveNotTakenId), TaxFree(lines, IndiaSalaryComponent.RetrenchmentId));
     }
 
     // The tax already leaves these parts out of salary, so the statement adds them back and shows them as the section 19(1) deductions they are.
@@ -152,6 +153,8 @@ public static class IndiaSalaryStatements
         };
         if (s.GratuityTaxFree != 0m)
             salary.Add(Row("", t.Translate("Gratuity free of tax under section 19(1)"), Money(s.GratuityTaxFree)));
+        if (s.RetrenchmentTaxFree != 0m)
+            salary.Add(Row("", t.Translate("Retrenchment compensation free of tax under section 19(1)"), Money(s.RetrenchmentTaxFree)));
         if (s.LeaveTaxFree != 0m)
             salary.Add(Row("", t.Translate("Leave encashment free of tax under section 19(1)"), Money(s.LeaveTaxFree)));
         salary.AddRange(

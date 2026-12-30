@@ -87,6 +87,30 @@ public class IndiaLeavingRules
 
     #endregion
 
+    #region Retrenchment (Industrial Relations Code, sections 70 and 83)
+
+    /// <summary>Days' average pay for each year of service, such as 15.</summary>
+    [JsonPropertyName("retrenchmentDaysPerYear")]
+    public decimal RetrenchmentDaysPerYear { get; set; }
+
+    /// <summary>The days a month's average pay is divided by for one day's, such as 30.</summary>
+    [JsonPropertyName("retrenchmentDaysPerMonth")]
+    public decimal RetrenchmentDaysPerMonth { get; set; }
+
+    /// <summary>Years of continuous service before retrenchment compensation is due.</summary>
+    [JsonPropertyName("retrenchmentMinimumYears")]
+    public int RetrenchmentMinimumYears { get; set; }
+
+    /// <summary>The complete calendar months before the month of leaving that average pay is taken over.</summary>
+    [JsonPropertyName("retrenchmentAverageMonths")]
+    public int RetrenchmentAverageMonths { get; set; }
+
+    /// <summary>Days' wages last drawn the employer pays into the worker re-skilling fund for each worker retrenched.</summary>
+    [JsonPropertyName("reskillingFundDays")]
+    public decimal ReskillingFundDays { get; set; }
+
+    #endregion
+
     #region Income tax on leaving (Income-tax Act 2025, section 19)
 
     /// <summary>The most gratuity that is free of income tax over a working life.</summary>
@@ -104,6 +128,10 @@ public class IndiaLeavingRules
     /// <summary>Months of average salary the tax-free part of leave pay is limited to.</summary>
     [JsonPropertyName("leaveTaxFreeMonths")]
     public int LeaveTaxFreeMonths { get; set; }
+
+    /// <summary>The most retrenchment compensation that is free of income tax.</summary>
+    [JsonPropertyName("retrenchmentTaxFreeLimit")]
+    public decimal RetrenchmentTaxFreeLimit { get; set; }
 
     #endregion
 
@@ -149,5 +177,7 @@ public static class IndiaLeavingFigures
 
     public const string TaxFree = "taxFree";
 
-    public static readonly IReadOnlyList<string> All = [Bonus, Gratuity, FinalPay, LeaveRate, NoticeRate, TaxFree];
+    public const string Retrenchment = "retrenchment";
+
+    public static readonly IReadOnlyList<string> All = [Bonus, Gratuity, FinalPay, LeaveRate, NoticeRate, TaxFree, Retrenchment];
 }

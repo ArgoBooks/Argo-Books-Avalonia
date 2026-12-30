@@ -343,6 +343,37 @@ public class IndiaFinalSettlementTests : IDisposable
     }
 
     [Fact]
+    public void ARetrenchedWorkerGetsFifteenDaysAveragePayForEachYear()
+    {
+        (CompanyData data, IndiaFinalSettlement settlement, _) = Setup();
+        Employee rahul = data.Employees.Single(e => e.Name == "Rahul Patil");
+
+        IndiaSettlementDraft draft = settlement.Draft(data, rahul, Request(IndiaLeavingReason.Retrenched))!;
+
+        // 7 years 7 months count as 8, each paid at half his 39,000 a month of Code wages, all of it free of tax.
+        IndiaEarning paid = draft.Line!.India!.Earnings.Single(e => e.ComponentId == IndiaSalaryComponent.RetrenchmentId);
+        Assert.Equal(1_56_000m, paid.Amount);
+        Assert.Equal(1_56_000m, paid.TaxExempt);
+        Assert.Equal(8, draft.Settlement.RetrenchmentYears);
+        Assert.Contains("Retrenchment compensation for 8 years of service", Labels(IndiaSettlementStatements.For(data, draft.Run!, draft.Line)));
+        Assert.DoesNotContain(settlement.Draft(data, rahul, Request())!.Line!.India!.Earnings, e => e.ComponentId == IndiaSalaryComponent.RetrenchmentId);
+    }
+
+    [Fact]
+    public void RetrenchmentCompensationNeedsAYearAndIsFreeOfTaxUpToTheLimit()
+    {
+        (CompanyData data, IndiaFinalSettlement settlement, var table) = Setup();
+        Employee meena = data.Employees.Single(e => e.Name == "Meena Gaikwad");
+
+        IndiaSettlementDraft draft = settlement.Draft(data, meena, Request(IndiaLeavingReason.Retrenched))!;
+
+        Assert.DoesNotContain(draft.Line!.India!.Earnings, e => e.ComponentId == IndiaSalaryComponent.RetrenchmentId);
+        Assert.Contains("Retrenchment compensation: none, as it needs a year of service", Labels(IndiaSettlementStatements.For(data, draft.Run!, draft.Line)));
+        Assert.Equal(5_00_000m, IndiaLeaving.RetrenchmentTaxFree(table.Leaving, 6_00_000m));
+        Assert.Equal(1_56_000m, IndiaLeaving.RetrenchmentTaxFree(table.Leaving, 1_56_000m));
+    }
+
+    [Fact]
     public void ASettlementCantBeVoidedWhileItsGratuityPaidLaterStands()
     {
         IndiaPayrollRateService rates = Rates();

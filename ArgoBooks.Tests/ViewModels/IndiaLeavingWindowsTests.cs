@@ -262,6 +262,19 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void RetrenchingRahulPaysCompensationAndNamesTheReskillingFund()
+    {
+        IndiaFinalSettlementModalViewModel window = OpenSettlement(Company.Employees.Single(e => e.Name == "Rahul Patil"));
+
+        window.ReasonIndex = window.LeavingReasons.Select(r => r.Value).ToList().IndexOf(IndiaLeavingReason.Retrenched);
+
+        Assert.Contains(("Retrenchment compensation for 8 years of service", "1,56,000.00"), window.Earnings.Select(l => (l.Name, l.Amount)));
+        Assert.Contains("The business also owes the worker re-skilling fund 15 days' wages last drawn, under section 83 of the Industrial Relations Code.",
+            window.AfterPaying);
+        Assert.Contains(window.Checks, c => c.Contains("half a month's average Code wages"));
+    }
+
+    [Fact]
     public void TheGratuityTabShowsSectionThreesFigures()
     {
         var window = new IndiaBonusGratuityModalViewModel(_rates, January15);

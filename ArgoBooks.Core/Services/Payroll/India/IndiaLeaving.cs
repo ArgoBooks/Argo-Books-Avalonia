@@ -19,6 +19,14 @@ public sealed record IndiaGratuityQuote(
     public bool IsDue => Status == IndiaGratuityStatus.Due && Amount > 0m;
 }
 
+/// <summary>The retrenchment compensation due to someone retrenched on a day, none before a year of service.</summary>
+/// <param name="Years">The years paid for: completed years, and one more for a part year over six months.</param>
+/// <param name="AveragePay">The average monthly Code wages of the complete calendar months before the month of leaving.</param>
+public sealed record IndiaRetrenchmentQuote(IndiaServiceLength Service, int Years, decimal AveragePay, decimal Amount)
+{
+    public bool IsDue => Amount > 0m;
+}
+
 /// <summary>An employee's statutory bonus for an accounting year up to a day.</summary>
 /// <param name="Wages">The bonus wages counted: each month's Code wages up to the calculation ceiling.</param>
 /// <param name="Earned">The bonus on those wages at the percentage.</param>
@@ -300,6 +308,25 @@ public static class IndiaLeaving
         decimal limit = rules.LeaveTaxFreeLimit > 0m ? rules.LeaveTaxFreeLimit : leavePay;
         return Math.Max(0m, Math.Min(Math.Min(leavePay, limit), Math.Min(byLeave, byMonths)));
     }
+
+    /// <summary>The retrenchment compensation for someone retrenched on the day: days of average pay for each year of service.</summary>
+    public static IndiaRetrenchmentQuote Retrenchment(CompanyData data, Employee employee, IndiaPayrollRateTable rates, DateTime lastDay)
+    {
+        IndiaLeavingRules rules = rates.Leaving;
+        IndiaPayrollSetup setup = data.Settings.Company.IndiaPayroll ?? new IndiaPayrollSetup();
+        IndiaServiceLength service = employee.StartDate is { } joined ? ServiceBetween(joined, lastDay) : new IndiaServiceLength(0, 0, 0);
+        int years = GratuityYears(service);
+        int months = Math.Max(1, rules.RetrenchmentAverageMonths);
+        DateTime first = new DateTime(lastDay.Year, lastDay.Month, 1).AddMonths(-months);
+        decimal average = Enumerable.Range(0, months).Sum(i => MonthlyCodeWages(employee, setup, rates, first.AddMonths(i + 1).AddDays(-1))) / months;
+        if (service.Years < rules.RetrenchmentMinimumYears || years == 0 || rules.RetrenchmentDaysPerMonth <= 0m)
+            return new IndiaRetrenchmentQuote(service, years, average, 0m);
+        return new IndiaRetrenchmentQuote(service, years, average, IndiaWages.Rupees(average * rules.RetrenchmentDaysPerYear / rules.RetrenchmentDaysPerMonth * years));
+    }
+
+    /// <summary>The part of retrenchment compensation free of income tax: all of it that the Code's own formula gives, up to the notified limit.</summary>
+    public static decimal RetrenchmentTaxFree(IndiaLeavingRules rules, decimal compensation) =>
+        Math.Max(0m, rules.RetrenchmentTaxFreeLimit > 0m ? Math.Min(compensation, rules.RetrenchmentTaxFreeLimit) : compensation);
 
     private static IndiaCodeWagesTreatment DefaultTreatment(string componentId) =>
         IndiaSalaryComponent.Defaults().FirstOrDefault(c => string.Equals(c.Id, componentId, StringComparison.OrdinalIgnoreCase))?.CodeWages

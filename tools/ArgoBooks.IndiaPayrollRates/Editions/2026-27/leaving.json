@@ -17,10 +17,16 @@
   "monthlyPayByDay": 7,
   "leaveDaysPerMonth": 26,
   "noticeDaysPerMonth": 30,
+  "retrenchmentDaysPerYear": 15,
+  "retrenchmentDaysPerMonth": 30,
+  "retrenchmentMinimumYears": 1,
+  "retrenchmentAverageMonths": 3,
+  "reskillingFundDays": 15,
   "gratuityTaxFreeLimit": 2000000,
   "leaveTaxFreeLimit": 2500000,
   "leaveTaxFreeDaysPerYear": 30,
   "leaveTaxFreeMonths": 10,
+  "retrenchmentTaxFreeLimit": 500000,
   "sources": [
     {
       "figure": "bonus",
@@ -81,6 +87,30 @@
       "covers": "The Rs 20,00,000 gratuity limit for section 19, Table item 6(b) (S.O. 1213(E), 8 March 2019) and the Rs 25,00,000 leave pay limit for item 14(c) (Notification 31/2023, S.O. 2276(E), 24 May 2023), notified under the 1961 Act and kept for the Income-tax Act 2025 by its section 536(2)(j)",
       "url": "https://www.incometaxindia.gov.in/w/section-536-1",
       "checked": true
+    },
+    {
+      "figure": "retrenchment",
+      "covers": "Retrenchment compensation of 15 days' average pay for each completed year of continuous service or part over six months, after a year's service, average pay being the wages of the three complete calendar months before, and 15 days' wages last drawn into the worker re-skilling fund (Industrial Relations Code 2020, sections 2(d), 70 and 83)",
+      "url": "https://egazette.gov.in/WriteReadData/2020/222118.pdf",
+      "checked": true
+    },
+    {
+      "figure": "retrenchment",
+      "covers": "Fifteen days' average pay taken as half a month's average Code wages, as the Supreme Court read the same words in section 25F(b) of the Industrial Disputes Act (Guru Jambheshwar University v. Dharam Pal, 2007); the Code sets no divisor",
+      "url": "https://egazette.gov.in/WriteReadData/2020/222118.pdf",
+      "checked": false
+    },
+    {
+      "figure": "retrenchment",
+      "covers": "Retrenchment compensation free of tax up to the least of the amount received, the amount under section 25F(b) of the Industrial Disputes Act and a notified amount (Income-tax Act 2025, section 19, Table item 10)",
+      "url": "https://egazette.gov.in/WriteReadData/2025/265620.pdf",
+      "checked": true
+    },
+    {
+      "figure": "retrenchment",
+      "covers": "The Rs 5,00,000 notified for the retrenchment tax-free limit, Notification 10969 of 25 June 1999 under the 1961 Act, kept for the Income-tax Act 2025 by its section 536(2)(j)",
+      "url": "https://www.incometaxindia.gov.in/w/10969-notification-10969-date-of-issue-25/6/1999",
+      "checked": false
     }
   ]
 }

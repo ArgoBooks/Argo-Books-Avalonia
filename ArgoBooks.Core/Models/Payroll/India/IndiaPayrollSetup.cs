@@ -140,6 +140,9 @@ public class IndiaSalaryComponent
 
     public const string GratuityId = "gratuity";
 
+    /// <summary>Compensation for a worker retrenched after a year's service, which the Industrial Relations Code leaves out of wages.</summary>
+    public const string RetrenchmentId = "retrenchment";
+
     /// <summary>The components a final settlement pays under, which never appear in the salary components window.</summary>
     public static List<IndiaSalaryComponent> Leaving() =>
     [
@@ -148,6 +151,7 @@ public class IndiaSalaryComponent
         new() { Id = SettlementBonusId, Name = "Bonus", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
         new() { Id = SettlementPreviousBonusId, Name = "Bonus", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
         new() { Id = GratuityId, Name = "Gratuity", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.Gratuity },
+        new() { Id = RetrenchmentId, Name = "Retrenchment compensation", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
     ];
 }
 
