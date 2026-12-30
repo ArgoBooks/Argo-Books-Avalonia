@@ -225,6 +225,9 @@ public sealed partial class DocumentNumbering(CompanyData data)
             series.Last[key] = last - 1;
     }
 
+    /// <summary>Whether an invoice's id or number, or a note's or expense document's number, is <paramref name="number"/> already.</summary>
+    public bool IsTaken(string number) => UsedNumbers().Contains(number);
+
     /// <summary>What stops the series giving <paramref name="next"/> next in the financial year holding <paramref name="date"/>, printed with <paramref name="pattern"/> (the series' own when null), or null when nothing does.</summary>
     public SeriesProblem? NextNumberProblem(IndiaDocumentKind kind, DateTime date, int next, string? pattern = null, bool? restartEachApril = null)
     {

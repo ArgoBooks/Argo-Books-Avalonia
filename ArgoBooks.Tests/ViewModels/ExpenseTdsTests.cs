@@ -4,6 +4,7 @@ using System.Text;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.BankMatching;
+using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.Transactions;
@@ -52,7 +53,8 @@ public class ExpenseTdsTests : ModalViewModelTestBase
         var bill = new Expense
         {
             Id = id, Date = date, DueDate = date.AddDays(30), SupplierId = Ganesh, Amount = amount, Total = amount,
-            OriginalCurrency = "INR", CreatedAt = date
+            OriginalCurrency = "INR", CreatedAt = date,
+            LineItems = [new LineItem { ProductId = "PRD-001", Description = "Carpentry and fitting", Quantity = 1, UnitPrice = amount }]
         };
         bill.Tds = SupplierTds.DeductionFor(Company, bill);
         Company.Expenses.Add(bill);
@@ -187,6 +189,95 @@ public class ExpenseTdsTests : ModalViewModelTestBase
         await vm.SaveTransactionCommand.ExecuteAsync(null);
 
         Assert.Empty(later.Tds!.Rows);
+    }
+
+    private async Task<Expense> SavedDecemberBill()
+    {
+        await DecemberBill().SaveTransactionCommand.ExecuteAsync(null);
+        var december = Company.Expenses.Single(e => e.Date == new DateTime(2026, 12, 22));
+        Assert.Equal(250m, december.Tds!.OnEarlierBills);
+        return december;
+    }
+
+    // Without 25 November's ₹25,000 the year is ₹83,000, so December's ₹38,000 takes TDS only on itself, being over the ₹30,000 bill limit.
+    private void AssertDecemberLosesTheCatchUp_AndUndoPutsItBack(Expense december)
+    {
+        Assert.Equal(0m, december.Tds!.OnEarlierBills);
+        Assert.Equal(380m, december.Tds.Total);
+        Undo();
+        Assert.Equal(250m, december.Tds!.OnEarlierBills);
+        Assert.Equal(630m, december.Tds.Total);
+        Redo();
+        Assert.Equal(380m, december.Tds!.Total);
+    }
+
+    [Fact]
+    public async Task DeletingAnEarlierBill_TakesItsCatchUpOffTheLaterBill_InTheSameUndoStep()
+    {
+        var december = await SavedDecemberBill();
+
+        new ExpenseModalsViewModel().DeleteExpense("PUR-002");
+
+        AssertDecemberLosesTheCatchUp_AndUndoPutsItBack(december);
+    }
+
+    [Fact]
+    public async Task DeletingAnEarlierBillWithOthers_TakesItsCatchUpOffTheLaterBill_InTheSameUndoStep()
+    {
+        var december = await SavedDecemberBill();
+
+        new ExpenseModalsViewModel().DeleteMany(["PUR-002"]);
+
+        AssertDecemberLosesTheCatchUp_AndUndoPutsItBack(december);
+    }
+
+    [Theory]
+    [InlineData("SUP-001", 2026, 11, 25)]
+    [InlineData(Ganesh, 2027, 4, 10)]
+    public async Task MovingAnEarlierBillToAnotherSupplierOrYear_TakesItsCatchUpOffTheLaterBill(string supplierId, int year, int month, int day)
+    {
+        var december = await SavedDecemberBill();
+
+        var vm = new ExpenseModalsViewModel();
+        vm.OpenEditModal(new ExpenseDisplayItem { Id = "PUR-002" });
+        vm.SelectedSupplier = vm.SupplierOptions.First(s => s.Id == supplierId);
+        vm.ModalDate = new DateTimeOffset(new DateTime(year, month, day));
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        AssertDecemberLosesTheCatchUp_AndUndoPutsItBack(december);
+    }
+
+    [Fact]
+    public async Task GivingAnEarlierBillAnotherSupplierWithOthers_TakesItsCatchUpOffTheLaterBill()
+    {
+        var december = await SavedDecemberBill();
+        var moved = Company.Expenses.Single(e => e.Id == "PUR-002");
+
+        new ExpenseModalsViewModel().SetCounterparty(["PUR-002"], "SUP-001");
+
+        Assert.Null(moved.Tds);
+        AssertDecemberLosesTheCatchUp_AndUndoPutsItBack(december);
+        Undo();
+        Assert.NotNull(moved.Tds);
+    }
+
+    [Fact]
+    public async Task MovingTheBillThatCaughtUpPastALaterOne_TakesTdsOnEveryBillOnce()
+    {
+        var december = await SavedDecemberBill();
+        AddBill("PUR-004", new DateTime(2027, 1, 15), 10_000m);
+
+        var vm = new ExpenseModalsViewModel();
+        vm.OpenEditModal(new ExpenseDisplayItem { Id = december.Id });
+        vm.ModalDate = new DateTimeOffset(new DateTime(2027, 2, 1));
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        // The year is ₹1,18,000 whichever bill passes the limit, so each bill's whole amount is taxed once, on itself or on a later bill.
+        var taxed = Company.Expenses
+            .SelectMany(e => (e.Tds?.Rows ?? []).Select(r => (Bill: r.EarlierBillId ?? e.Id, r.Base)))
+            .GroupBy(t => t.Bill).ToDictionary(g => g.Key, g => g.Sum(t => t.Base));
+        Assert.Equal(Company.Expenses.ToDictionary(e => e.Id, e => e.Amount), taxed);
+        Assert.Equal(1_180m, Company.Expenses.Sum(e => e.Tds?.Total ?? 0m));
     }
 
     [Fact]

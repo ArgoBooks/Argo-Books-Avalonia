@@ -191,22 +191,17 @@ public partial class IndiaBonusGratuityModalViewModel : ViewModelBase
         if (Data is not { } data || (data.Settings.Company.IndiaPayroll ?? new IndiaPayrollSetup()).BonusPercent == _percent || HasBonusError)
             return;
 
-        IndiaPayrollSetup setup = data.Settings.Company.IndiaPayroll ??= new IndiaPayrollSetup();
-        decimal before = setup.BonusPercent, after = _percent;
-        setup.BonusPercent = after;
-        App.CompanyManager?.MarkAsChanged();
-        App.UndoRedoManager.RecordAction(new DelegateAction(
-            "Change bonus percentage",
-            () =>
-            {
-                setup.BonusPercent = before;
-                App.CompanyManager?.MarkAsChanged();
-            },
-            () =>
-            {
-                setup.BonusPercent = after;
-                App.CompanyManager?.MarkAsChanged();
-            }));
+        decimal before = (data.Settings.Company.IndiaPayroll ?? new IndiaPayrollSetup()).BonusPercent, after = _percent;
+
+        // Undoing a Payroll setup save swaps in a copy of the setup, so each step finds the setup the company holds then.
+        void Set(decimal percent)
+        {
+            (data.Settings.Company.IndiaPayroll ??= new IndiaPayrollSetup()).BonusPercent = percent;
+            App.CompanyManager?.MarkAsChanged();
+        }
+
+        Set(after);
+        App.UndoRedoManager.RecordAction(new DelegateAction("Change bonus percentage", () => Set(before), () => Set(after)));
     }
 
     partial void OnBonusPercentChanged(string value)

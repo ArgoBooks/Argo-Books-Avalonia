@@ -1725,6 +1725,24 @@ public partial class AppShellViewModel : ViewModelBase
         ClosePageContextMenus();
     }
 
+    // The app's own windows, which stay open while one company closes and the next opens.
+    private static readonly HashSet<Type> AppWindows =
+    [
+        typeof(CreateCompanyViewModel), typeof(PasswordPromptModalViewModel), typeof(UnsavedChangesDialogViewModel),
+        typeof(CheckForUpdateModalViewModel), typeof(UpgradeModalViewModel), typeof(UpdateEmailModalViewModel)
+    ];
+
+    /// <summary>Closes every window made so far that shows or changes the company's records, so none is left open on the next company.</summary>
+    public void CloseCompanyWindows()
+    {
+        // Reading the fields finds each window already made, including ones added later, without making the rest.
+        foreach (var field in typeof(AppShellViewModel).GetFields(BindingFlags.Instance | BindingFlags.NonPublic))
+        {
+            if (typeof(ObservableObject).IsAssignableFrom(field.FieldType) && !AppWindows.Contains(field.FieldType))
+                CompanyWindows.Close(field.GetValue(this));
+        }
+    }
+
     /// <summary>
     /// Closes any open context menus on the current page (column visibility, chart context, reports context).
     /// </summary>

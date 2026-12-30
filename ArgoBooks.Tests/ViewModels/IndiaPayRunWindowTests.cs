@@ -1,6 +1,9 @@
+using System.Reflection;
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll.India;
 using ArgoBooks.Core.Services.Payroll.India.Rates;
 using ArgoBooks.Tests.Services.Payroll.India;
@@ -66,6 +69,32 @@ public class IndiaPayRunWindowTests : ModalViewModelTestBase
         IndiaPayRunModalViewModel window = AttendanceEntered();
         window.NextCommand.Execute(null);
         return window;
+    }
+
+    [Fact]
+    public void ARunLeftOnReviewWhenTheCompanyCloses_IsNeverApprovedIntoTheNextCompany()
+    {
+        IndiaPayRunModalViewModel window = Reviewed();
+        Assert.NotNull(window.Draft);
+
+        var shell = new AppShellViewModel();
+        typeof(AppShellViewModel).GetField("_indiaPayRunModalViewModel", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(shell, window);
+        shell.CloseCompanyWindows();
+        var next = new CompanyData();
+        next.Settings.Company.Country = "India";
+        next.Settings.Company.ProvinceState = "MH";
+        next.Settings.Localization.Currency = "INR";
+        next.Settings.Company.IndiaPayroll = new IndiaPayrollSetup();
+        App.SetCompanyManagerForTesting(CompanyManager.CreateForTesting(next));
+        window.NextCommand.Execute(null);
+
+        Assert.False(window.IsOpen);
+        Assert.Null(window.Draft);
+        Assert.Empty(window.ReviewEmployees);
+        Assert.Empty(window.Attendance);
+        Assert.Empty(next.PayRuns);
+        Assert.Empty(next.Expenses);
+        Assert.False(App.UndoRedoManager.CanUndo);
     }
 
     [Fact]

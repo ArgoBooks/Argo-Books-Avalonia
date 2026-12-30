@@ -8,6 +8,7 @@ using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Utilities;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 
 namespace ArgoBooks.Services;
@@ -26,12 +27,35 @@ public static class InvoicePdfService
 })();
 """;
 
-    /// <summary>The folder a shared invoice's PDF is saved to, for the owner to drag into a chat.</summary>
-    public static string DownloadsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    /// <summary>The folder a shared invoice's PDF is saved to, for the owner to drag into a chat: the Downloads folder the system knows, or the usual one when it already exists, or null.</summary>
+    public static string? DownloadsFolder(string? known, string usual) =>
+        !string.IsNullOrEmpty(known) && Directory.Exists(known) ? known
+        : Directory.Exists(usual) ? usual
+        : null;
 
-    /// <summary>The invoice's PDF named as the Download button names it: its id with the characters a file name can't hold replaced.</summary>
-    public static string FileName(Invoice invoice) =>
-        string.Join("-", (string.IsNullOrWhiteSpace(invoice.Id) ? "Invoice" : invoice.Id).Split(Path.GetInvalidFileNameChars())) + ".pdf";
+    /// <summary>The invoice's PDF named by its company, its id and its customer, since every company's first invoice can have the same number.</summary>
+    public static string FileName(Invoice invoice, CompanyData data)
+    {
+        var parts = new[] { data.Settings.Company.Name, string.IsNullOrWhiteSpace(invoice.Id) ? "Invoice" : invoice.Id, data.GetCustomer(invoice.CustomerId)?.Name }
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Select(p => SafeFileName.Create(p!.Trim(), "Invoice"));
+        return string.Join(" - ", parts).TrimEnd('.') + ".pdf";
+    }
+
+    private static async Task<string?> KnownDownloadsAsync()
+    {
+        try
+        {
+            var storage = App.DesktopMainWindow?.StorageProvider;
+            var folder = storage == null ? null : await storage.TryGetWellKnownFolderAsync(WellKnownFolder.Downloads);
+            return folder?.TryGetLocalPath();
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.FileSystem, "Invoice.SharePdfFolder");
+            return null;
+        }
+    }
 
     /// <summary>Saves the invoice as a PDF in the Downloads folder and returns where, or null when it could not be printed or saved.</summary>
     public static async Task<string?> SaveToDownloadsAsync(Invoice invoice, CompanyData data)
@@ -44,8 +68,11 @@ public static class InvoicePdfService
             if (pdf == null)
                 return null;
 
-            Directory.CreateDirectory(DownloadsFolder);
-            var path = UnusedPath.ForFile(Path.Combine(DownloadsFolder, FileName(invoice)));
+            var known = await Dispatcher.UIThread.InvokeAsync(KnownDownloadsAsync);
+            var folder = DownloadsFolder(known, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"));
+            if (folder == null)
+                return null;
+            var path = UnusedPath.ForFile(Path.Combine(folder, FileName(invoice, data)));
             await using var file = FileAccessHelper.Create(path, useAsync: true);
             await pdf.CopyToAsync(file);
             return path;
