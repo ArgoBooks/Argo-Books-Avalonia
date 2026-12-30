@@ -27,13 +27,13 @@ public static class ImportDiagnosticOffer
     /// <summary>
     /// Sends the file in the background and returns at once. The person has already been
     /// told the import did not work, and nothing about this should hold them up or appear
-    /// on screen. Does nothing when the setting is off, when the failure is not about the
-    /// file, or when the file has gone.
+    /// on screen. Does nothing when usage data or this setting is off, when the failure is
+    /// not about the file, or when the file has gone.
     /// </summary>
     public static Task SendAsync(string filePath, string reason, int? pageCount = null)
     {
         if (!IsAboutTheFile(reason)) return Task.CompletedTask;
-        if (App.SettingsService?.GlobalSettings.SendFailedImportsForDiagnosis != true) return Task.CompletedTask;
+        if (App.SettingsService?.GlobalSettings is not { SendUsageData: true, SendFailedImportsForDiagnosis: true }) return Task.CompletedTask;
         if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return Task.CompletedTask;
 
         _ = Task.Run(async () =>

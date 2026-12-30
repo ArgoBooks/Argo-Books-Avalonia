@@ -7945,5 +7945,6 @@
   "Saving again replaces the file you sent (same name).": "Ponovno čuvanje zamenjuje poslatu datoteku (isti naziv).",
   "You had {0} employees in {1}, so AIS is required.": "U {1}. godini ste imali {0} zaposlenih, pa je AIS obavezan.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "U {1}. godini ste imali {0} zaposlenih, pa je AIS obavezan. Registrujte se na myTax Portal do {2}.",
-  "Choose their sex.": "Izaberite pol."
+  "Choose their sex.": "Izaberite pol.",
+  "Send usage data": "Slanje podataka o korišćenju"
 }

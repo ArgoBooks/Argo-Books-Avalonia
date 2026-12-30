@@ -1598,6 +1598,9 @@ public partial class App : Application
                 errorLogger.LogWarning($"Failed to apply saved theme during startup: {ex.Message}", "Startup");
             }
 
+            var sendUsageData = SettingsService.GlobalSettings.SendUsageData;
+            CrashReporter.Enabled = sendUsageData;
+
             // Also before any XAML is built: {loc:Loc} reads the language once, when the view is
             // created, so applying it after the window opens shows English and then rewrites every
             // label. A language not yet on disk is downloaded later, in InitializeAsync.
@@ -1668,7 +1671,8 @@ public partial class App : Application
                 errorLogger,
                 appVersion)
             {
-                LanguageProvider = () => SettingsService?.GlobalSettings.Ui.Language is { Length: > 0 } language ? language : "English"
+                LanguageProvider = () => SettingsService?.GlobalSettings.Ui.Language is { Length: > 0 } language ? language : "English",
+                IsEnabled = sendUsageData
             };
             telemetryManager.FeatureTracked += (_, feature) =>
             {
@@ -2119,7 +2123,12 @@ public partial class App : Application
                 {
                     try
                     {
-                        if (SharedHttpClient is { } crashClient)
+                        // With usage data off, a crash report written before this launch read the setting is deleted rather than kept.
+                        if (!CrashReporter.Enabled)
+                        {
+                            CrashReporter.DeletePending();
+                        }
+                        else if (SharedHttpClient is { } crashClient)
                         {
                             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
                             await CrashReporter.UploadPendingAsync(crashClient, flushVersion, timeout.Token);
@@ -2155,7 +2164,7 @@ public partial class App : Application
             {
                 var appVersion = AppInfo.VersionNumber;
                 var capturedErrorLogger = ErrorLogger;
-                if (SharedHttpClient is { } firstRunClient)
+                if (SettingsService?.GlobalSettings.SendUsageData == true && SharedHttpClient is { } firstRunClient)
                 {
                     _ = Task.Run(async () =>
                     {

@@ -7942,5 +7942,6 @@
   "Saving again replaces the file you sent (same name).": "Išsaugojus dar kartą, išsiųstas failas pakeičiamas (tas pats pavadinimas).",
   "You had {0} employees in {1}, so AIS is required.": "{1} m. turėjote {0} darbuotojų, todėl AIS privaloma.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "{1} m. turėjote {0} darbuotojų, todėl AIS privaloma. Užsiregistruokite myTax Portal iki {2}.",
-  "Choose their sex.": "Pasirinkite lytį."
+  "Choose their sex.": "Pasirinkite lytį.",
+  "Send usage data": "Siųsti naudojimo duomenis"
 }

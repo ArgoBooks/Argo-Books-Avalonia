@@ -7945,5 +7945,6 @@
   "Saving again replaces the file you sent (same name).": "Lưu lại sẽ thay tệp đã gửi (cùng tên).",
   "You had {0} employees in {1}, so AIS is required.": "Năm {1} bạn có {0} nhân viên, nên AIS là bắt buộc.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Năm {1} bạn có {0} nhân viên, nên AIS là bắt buộc. Đăng ký trên myTax Portal trước {2}.",
-  "Choose their sex.": "Chọn giới tính."
+  "Choose their sex.": "Chọn giới tính.",
+  "Send usage data": "Gửi dữ liệu sử dụng"
 }

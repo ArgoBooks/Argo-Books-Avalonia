@@ -7954,5 +7954,6 @@
   "Saving again replaces the file you sent (same name).": "Yeniden kaydetmek gönderdiğiniz dosyanın yerini alır (aynı ad).",
   "You had {0} employees in {1}, so AIS is required.": "{1} yılında {0} çalışanınız vardı, bu nedenle AIS zorunludur.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "{1} yılında {0} çalışanınız vardı, bu nedenle AIS zorunludur. {2} tarihine kadar myTax Portal'a kaydolun.",
-  "Choose their sex.": "Cinsiyet seçin."
+  "Choose their sex.": "Cinsiyet seçin.",
+  "Send usage data": "Kullanım verilerini gönder"
 }

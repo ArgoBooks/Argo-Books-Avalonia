@@ -7949,5 +7949,6 @@
   "Saving again replaces the file you sent (same name).": "Má shábhálann tú arís, tiocfaidh sé in ionad an chomhaid a sheol tú (an t-ainm céanna).",
   "You had {0} employees in {1}, so AIS is required.": "Bhí {0} fostaí agat sa bhliain {1}, mar sin tá AIS riachtanach.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Bhí {0} fostaí agat sa bhliain {1}, mar sin tá AIS riachtanach. Cláraigh ar myTax Portal faoi {2}.",
-  "Choose their sex.": "Roghnaigh an gnéas."
+  "Choose their sex.": "Roghnaigh an gnéas.",
+  "Send usage data": "Seol sonraí úsáide"
 }

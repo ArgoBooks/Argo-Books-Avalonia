@@ -7945,5 +7945,6 @@
   "Saving again replaces the file you sent (same name).": "再次保存会替换已发送的文件（同名）。",
   "You had {0} employees in {1}, so AIS is required.": "你在 {1} 年有 {0} 名员工，因此必须参加 AIS。",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "你在 {1} 年有 {0} 名员工，因此必须参加 AIS。请在 {2} 前在 myTax Portal 上注册。",
-  "Choose their sex.": "请选择性别。"
+  "Choose their sex.": "请选择性别。",
+  "Send usage data": "发送使用数据"
 }

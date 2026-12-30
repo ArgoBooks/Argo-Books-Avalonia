@@ -7946,5 +7946,6 @@
   "Saving again replaces the file you sent (same name).": "Повторното запазване заменя изпратения файл (същото име).",
   "You had {0} employees in {1}, so AIS is required.": "През {1} г. сте имали {0} служители, затова AIS е задължителна.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "През {1} г. сте имали {0} служители, затова AIS е задължителна. Регистрирайте се в myTax Portal до {2}.",
-  "Choose their sex.": "Изберете пол."
+  "Choose their sex.": "Изберете пол.",
+  "Send usage data": "Изпращане на данни за употреба"
 }

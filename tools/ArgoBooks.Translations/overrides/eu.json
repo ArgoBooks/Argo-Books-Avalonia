@@ -7942,5 +7942,6 @@
   "Saving again replaces the file you sent (same name).": "Berriro gordetzeak bidalitako fitxategia ordezten du (izen bera).",
   "You had {0} employees in {1}, so AIS is required.": "{1}. urtean {0} langile izan zenituen; beraz, AIS nahitaezkoa da.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "{1}. urtean {0} langile izan zenituen; beraz, AIS nahitaezkoa da. Erregistratu myTax Portal atarian {2} baino lehen.",
-  "Choose their sex.": "Aukeratu sexua."
+  "Choose their sex.": "Aukeratu sexua.",
+  "Send usage data": "Bidali erabilera-datuak"
 }

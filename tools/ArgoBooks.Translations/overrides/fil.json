@@ -7949,5 +7949,6 @@
   "Saving again replaces the file you sent (same name).": "Ang muling pag-save ay papalit sa file na ipinadala mo (parehong pangalan).",
   "You had {0} employees in {1}, so AIS is required.": "Mayroon kang {0} empleyado noong {1}, kaya kailangan ang AIS.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Mayroon kang {0} empleyado noong {1}, kaya kailangan ang AIS. Magparehistro sa myTax Portal bago ang {2}.",
-  "Choose their sex.": "Piliin ang kasarian."
+  "Choose their sex.": "Piliin ang kasarian.",
+  "Send usage data": "Ipadala ang data ng paggamit"
 }

@@ -7950,5 +7950,6 @@
   "Saving again replaces the file you sent (same name).": "Sparar du igen ersätts filen du skickade (samma namn).",
   "You had {0} employees in {1}, so AIS is required.": "Du hade {0} anställda under {1}, så AIS krävs.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Du hade {0} anställda under {1}, så AIS krävs. Registrera dig på myTax Portal senast {2}.",
-  "Choose their sex.": "Välj kön."
+  "Choose their sex.": "Välj kön.",
+  "Send usage data": "Skicka användningsdata"
 }

@@ -7956,5 +7956,6 @@
   "Saving again replaces the file you sent (same name).": "Kuhifadhi tena kunabadilisha faili uliyotuma (jina lile lile).",
   "You had {0} employees in {1}, so AIS is required.": "Ulikuwa na wafanyakazi {0} mwaka {1}, kwa hivyo AIS inahitajika.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Ulikuwa na wafanyakazi {0} mwaka {1}, kwa hivyo AIS inahitajika. Jisajili kwenye myTax Portal kufikia {2}.",
-  "Choose their sex.": "Chagua jinsia."
+  "Choose their sex.": "Chagua jinsia.",
+  "Send usage data": "Tuma data ya matumizi"
 }

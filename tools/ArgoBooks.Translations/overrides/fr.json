@@ -7949,5 +7949,6 @@
   "Saving again replaces the file you sent (same name).": "Enregistrer à nouveau remplace le fichier envoyé (même nom).",
   "You had {0} employees in {1}, so AIS is required.": "Vous avez eu {0} employés en {1}, l’AIS est donc obligatoire.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Vous avez eu {0} employés en {1}, l’AIS est donc obligatoire. Inscrivez-vous sur myTax Portal avant le {2}.",
-  "Choose their sex.": "Choisissez le sexe."
+  "Choose their sex.": "Choisissez le sexe.",
+  "Send usage data": "Envoyer les données d’utilisation"
 }

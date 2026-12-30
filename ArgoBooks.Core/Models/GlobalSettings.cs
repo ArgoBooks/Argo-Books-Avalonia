@@ -33,6 +33,9 @@ public class GlobalSettings
     /// </summary>
     public bool SendFailedImportsForDiagnosis { get; set; } = true;
 
+    /// <summary>Whether the app collects usage data, error reports and crash reports and sends them to Argo Books. Off, nothing is kept or sent.</summary>
+    public bool SendUsageData { get; set; } = true;
+
     /// <summary>
     /// Set once the per-user file type registrations written by 2.0.13 and earlier have been
     /// removed, so the one-time cleanup does not run again.

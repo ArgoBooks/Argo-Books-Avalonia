@@ -7951,5 +7951,6 @@
   "Saving again replaces the file you sent (same name).": "Tornar a desar substitueix el fitxer enviat (mateix nom).",
   "You had {0} employees in {1}, so AIS is required.": "El {1} vas tenir {0} empleats, per tant l'AIS és obligatori.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "El {1} vas tenir {0} empleats, per tant l'AIS és obligatori. Registra't a myTax Portal abans del {2}.",
-  "Choose their sex.": "Tria el sexe."
+  "Choose their sex.": "Tria el sexe.",
+  "Send usage data": "Envia dades d'ús"
 }

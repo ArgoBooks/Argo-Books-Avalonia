@@ -149,6 +149,42 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
     [ObservableProperty]
     private bool _telemetryDeleted;
 
+    /// <summary>Whether usage data, error reports and crash reports are collected and sent.</summary>
+    [ObservableProperty]
+    private bool _sendUsageData = true;
+
+    private bool _loadingSendUsageData;
+
+    partial void OnSendUsageDataChanged(bool value)
+    {
+        if (!_loadingSendUsageData)
+            _ = ApplySendUsageDataAsync(value);
+    }
+
+    /// <summary>Saves the choice and applies it at once, since turning usage data off deletes what is stored and Cancel could not bring it back.</summary>
+    private async Task ApplySendUsageDataAsync(bool value)
+    {
+        if (App.SettingsService is { } settings)
+        {
+            settings.GlobalSettings.SendUsageData = value;
+            _ = settings.SaveGlobalSettingsAsync();
+        }
+
+        CrashReporter.Enabled = value;
+        if (!value)
+            CrashReporter.DeletePending();
+
+        if (App.TelemetryManager != null)
+            await App.TelemetryManager.SetEnabledAsync(value);
+
+        TelemetryDeleted = !value;
+        if (!value)
+        {
+            TelemetryEventCount = 0;
+            TelemetryPendingCount = 0;
+        }
+    }
+
     [ObservableProperty]
     private int _maxPieSlices = 6;
 
@@ -3749,6 +3785,9 @@ public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
         LoadMobileSync();
 
         TelemetryDeleted = false;
+        _loadingSendUsageData = true;
+        SendUsageData = App.SettingsService?.GlobalSettings.SendUsageData ?? true;
+        _loadingSendUsageData = false;
         _ = RefreshTelemetryStatsAsync();
 
         // Store original values for potential revert

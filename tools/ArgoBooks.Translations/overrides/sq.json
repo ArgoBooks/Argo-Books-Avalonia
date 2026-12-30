@@ -7949,5 +7949,6 @@
   "Saving again replaces the file you sent (same name).": "Ruajtja sërish zëvendëson skedarin e dërguar (i njëjti emër).",
   "You had {0} employees in {1}, so AIS is required.": "Në vitin {1} keni pasur {0} punonjës, prandaj AIS është i detyrueshëm.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Në vitin {1} keni pasur {0} punonjës, prandaj AIS është i detyrueshëm. Regjistrohuni në myTax Portal deri më {2}.",
-  "Choose their sex.": "Zgjidhni gjininë."
+  "Choose their sex.": "Zgjidhni gjininë.",
+  "Send usage data": "Dërgo të dhënat e përdorimit"
 }

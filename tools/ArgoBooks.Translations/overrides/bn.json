@@ -7947,5 +7947,6 @@
   "Saving again replaces the file you sent (same name).": "আবার সংরক্ষণ করলে পাঠানো ফাইলটি প্রতিস্থাপিত হয় (একই নাম)।",
   "You had {0} employees in {1}, so AIS is required.": "{1} সালে আপনার {0} জন কর্মচারী ছিলেন, তাই AIS আবশ্যক।",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "{1} সালে আপনার {0} জন কর্মচারী ছিলেন, তাই AIS আবশ্যক। {2}-এর মধ্যে myTax Portal-এ নিবন্ধন করুন।",
-  "Choose their sex.": "লিঙ্গ বেছে নিন।"
+  "Choose their sex.": "লিঙ্গ বেছে নিন।",
+  "Send usage data": "ব্যবহারের ডেটা পাঠান"
 }
