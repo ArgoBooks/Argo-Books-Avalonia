@@ -1,5 +1,6 @@
 using System.Reflection;
 using ArgoBooks.Mobile.UI;
+using ArgoBooks.Mobile.UI.Features.More;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Mobile.UI.ViewModels;
@@ -33,6 +34,7 @@ public sealed class FreshPhoneUiAttribute : BeforeAfterTestAttribute
         display.DayFirst = true;
         MobileApp.Clock = SystemClock.Instance;
         MobileApp.Hub = null;
+        AppLock.Stop();
         MobileApp.Detach();
         UiThread.Post = action => action();
     }
