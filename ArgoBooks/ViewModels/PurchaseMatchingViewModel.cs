@@ -545,7 +545,7 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
         var currency = data.Settings.Localization.Currency;
         var message = "Expense {0} changes to a taxable value of {1} with {2} of GST, as GSTR-2B shows it.".TranslateFormat(
             purchase.Expense.Id, CurrencyInfo.FormatAmount(document.Taxable, currency), CurrencyInfo.FormatAmount(document.Tax, currency));
-        if (!await _confirm("Use GSTR-2B figures?".Translate(), message))
+        if (!await _confirm("Switch to the GSTR-2B figures?".Translate(), message))
             return;
 
         var expense = purchase.Expense;

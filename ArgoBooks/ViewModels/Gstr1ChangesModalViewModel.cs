@@ -245,7 +245,7 @@ public partial class Gstr1ChangesModalViewModel : ViewModelBase
 
     private static IEnumerable<string> Gstr1ASteps(Gstr1AmendmentPlan plan, ScheduledReturn ret)
     {
-        yield return "On gst.gov.in, open Services › Returns › Returns Dashboard, choose {0} and {1}, and under GSTR-1A choose Prepare Online."
+        yield return "For GSTR-1A, on gst.gov.in open Services › Returns › Returns Dashboard, choose {0} and {1}, and under GSTR-1A choose Prepare Online."
             .TranslateFormat(IndiaFinancialYear.NameOf(ret.PeriodStart), ret.PeriodEnd.ToString("MMMM", CultureInfo.CurrentCulture));
         foreach (var step in ChangeSteps(plan, Gstr1AmendIn.Gstr1A, ret))
             yield return step;

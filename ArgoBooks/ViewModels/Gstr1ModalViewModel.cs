@@ -292,8 +292,8 @@ public partial class Gstr1ModalViewModel : ViewModelBase
         string month = scheduled.PeriodEnd.ToString("MMMM", CultureInfo.CurrentCulture);
         yield return ("1", "Download the file for the GST portal below.".Translate());
         yield return ("2", (ret.IsIff
-                ? "On gst.gov.in, open Services › Returns › Returns Dashboard, choose {0} and {1}, and under Invoice Furnishing Facility choose Prepare Offline."
-                : "On gst.gov.in, open Services › Returns › Returns Dashboard, choose {0} and {1}, and under GSTR-1 choose Prepare Offline.")
+                ? "For the IFF, on gst.gov.in open Services › Returns › Returns Dashboard, choose {0} and {1}, and under Invoice Furnishing Facility choose Prepare Offline."
+                : "For GSTR-1, on gst.gov.in open Services › Returns › Returns Dashboard, choose {0} and {1}, and under GSTR-1 choose Prepare Offline.")
             .TranslateFormat(year, month));
         yield return ("3", "Upload the file and wait until its status is Processed.".Translate());
         yield return ("4", (ret.IsIff
