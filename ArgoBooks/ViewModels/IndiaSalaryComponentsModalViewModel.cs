@@ -244,6 +244,7 @@ public partial class IndiaSalaryComponentsModalViewModel : ViewModelBase
         List<CoreComponent> after = Components.Select(r => r.ToComponent(r.IsNew ? NewId(r.Name, ids) : r.Id)).ToList();
         setup.Components = Copy(after);
 
+        HistoryFields.IndiaSalaryComponents.Note(before, after);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Change salary components",
             () => Put(data, before),

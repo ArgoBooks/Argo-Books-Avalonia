@@ -464,10 +464,12 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
         if (_draft?.Run is not { } run || _employee is not { } employee || Data is not { } data)
             return;
 
+        var history = HistoryFields.IndiaLeaver.Capture(employee);
         IndiaSettlementApproval approval = _settlement.Approve(data, run, employee);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunApproved, PayRunModalsViewModel.TelemetryRegionFor(PayrollRegion.India));
         App.CompanyManager?.MarkAsChanged();
 
+        HistoryFields.Note(HistoryFields.IndiaSettlementChanges(history, employee, run.Lines.FirstOrDefault()?.NetPay ?? 0m));
         // Undo takes the run, its wage expense and the archiving back together, or the employee would be left archived with nothing paid.
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Final settlement for {0}".TranslateFormat(employee.Name),

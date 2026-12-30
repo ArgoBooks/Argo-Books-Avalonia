@@ -336,8 +336,8 @@ public partial class IndiaRemittanceModalViewModel : ViewModelBase
         if (card.Error != null || card.PaidOn is not { } paidOn || _company() is not { } data)
             return;
 
-        IndiaRemittanceRecorded recorded = IndiaRemittances.Record(data, card.Owed,
-            new IndiaPaymentDetails(paidOn.Date, card.Reference, card.IsTds ? card.BsrCode.Trim() : null, card.IsTds ? card.ChallanSerial.Trim() : null));
+        var details = new IndiaPaymentDetails(paidOn.Date, card.Reference, card.IsTds ? card.BsrCode.Trim() : null, card.IsTds ? card.ChallanSerial.Trim() : null);
+        IndiaRemittanceRecorded recorded = IndiaRemittances.Record(data, card.Owed, details);
         string description = "Record payment to {0}".TranslateFormat(card.Owed.AgencyName);
 
         void Show()
@@ -348,6 +348,7 @@ public partial class IndiaRemittanceModalViewModel : ViewModelBase
             Recorded?.Invoke(this, EventArgs.Empty);
         }
 
+        HistoryFields.Note(HistoryFields.IndiaPaymentChanges(card.Owed, details, recorded));
         App.UndoRedoManager.RecordAction(new DelegateAction(description,
             () =>
             {

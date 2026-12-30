@@ -626,10 +626,12 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
     private void RecordFiling(CompanyData data, string name, Action change)
     {
         var before = data.UsFiledForms?.ToList();
+        var history = HistoryFields.UsCaptureFilings(data);
         change();
         var after = data.UsFiledForms?.ToList();
         App.CompanyManager?.MarkAsChanged();
 
+        HistoryFields.Note(HistoryFields.UsFilingChanges(history, data));
         App.UndoRedoManager.RecordAction(new DelegateAction(name, () => Restore(data, before), () => Restore(data, after)));
 
         Rebuild();

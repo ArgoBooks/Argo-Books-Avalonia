@@ -808,6 +808,7 @@ public partial class ZaEmployeeModalViewModel : ViewModelBase, ICompanyWindow
         ApplyFormTo(employee);
         Employee after = Snapshot(employee);
 
+        HistoryFields.ZaEmployee.Note(before, after);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Edit employee '{employee.Name}'",
             () =>

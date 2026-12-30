@@ -586,6 +586,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
         ApplyFormTo(employee, rate);
         Employee after = Snapshot(employee);
 
+        HistoryFields.CaEmployee.Note(before, after);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Edit employee '{employee.Name}'",
             () =>

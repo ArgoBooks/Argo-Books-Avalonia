@@ -505,6 +505,7 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
         }
 
         CompanyInfo company = data.Settings.Company;
+        HistoryValues history = HistoryFields.UsSetup.Capture(company);
         string? oldEin = company.Ein;
         UsPayrollSetup? oldSetup = company.UsPayroll;
         string? oldSetupJson = oldSetup == null ? null : JsonSerializer.Serialize(oldSetup);
@@ -579,6 +580,7 @@ public partial class UsPayrollSetupModalViewModel : ObservableObject
             company.UsPayroll = setup;
             company.Ein = newEin;
 
+            HistoryFields.UsSetup.Note(history, company);
             App.UndoRedoManager.RecordAction(new DelegateAction(
                 "Change payroll setup".Translate(),
                 () =>

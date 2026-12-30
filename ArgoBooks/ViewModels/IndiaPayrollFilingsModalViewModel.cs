@@ -193,6 +193,7 @@ public partial class IndiaPayrollFilingsModalViewModel : ViewModelBase
         }
 
         Changed();
+        HistoryFields.Note(HistoryFields.IndiaFilingChanges(before, after));
         App.UndoRedoManager.RecordAction(new DelegateAction(description, () => Apply(before), () => Apply(after)));
         Refresh();
     }

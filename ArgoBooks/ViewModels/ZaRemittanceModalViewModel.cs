@@ -180,6 +180,7 @@ public partial class ZaRemittanceModalViewModel : ViewModelBase, ICompanyWindow
             Recorded?.Invoke(this, EventArgs.Empty);
         }
 
+        HistoryFields.Note(HistoryFields.ZaPaymentChanges(recorded.Payment));
         App.UndoRedoManager.RecordAction(new DelegateAction(description,
             () =>
             {

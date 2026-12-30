@@ -1320,6 +1320,7 @@ public partial class SgEmployeeModalViewModel : ViewModelBase, ICompanyWindow
         ApplyFormTo(employee);
         Employee after = Snapshot(employee);
 
+        HistoryFields.SgEmployee.Note(before, after);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Edit employee {0}".TranslateFormat(employee.Name),
             () =>

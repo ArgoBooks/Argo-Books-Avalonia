@@ -333,6 +333,7 @@ public partial class SgPayrollSetupModalViewModel : ViewModelBase
         setup.DeclarantEmail = DeclarantEmail.Trim();
 
         SgPayrollSetup after = Copy(setup);
+        HistoryFields.SgSetup.Note(before, after);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Change payroll setup",
             () => Restore(data, before),

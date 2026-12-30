@@ -688,10 +688,12 @@ public partial class SgLeavingModalViewModel : ViewModelBase, ICompanyWindow
         if (_employee is not { } employee || employee.Sg is not { } sg || _entered is not { } leaving)
             return;
 
+        var history = HistoryFields.SgLeavingDetails.Capture(employee);
         var before = new LeavingState(employee.EndDate, employee.IsArchived, sg.Leaving);
         Apply(employee, leaving);
         var after = new LeavingState(employee.EndDate, employee.IsArchived, sg.Leaving);
         App.CompanyManager?.MarkAsChanged();
+        HistoryFields.SgLeavingDetails.Note(history, employee);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Leaving for {0}".TranslateFormat(employee.Name),
             () => Restore(employee, before),
@@ -715,6 +717,7 @@ public partial class SgLeavingModalViewModel : ViewModelBase, ICompanyWindow
             || _rates.GetForDate(MonthOf(leaving.LastDay)) is not { } table)
             return;
 
+        var history = HistoryFields.SgLeavingDetails.Capture(employee);
         var before = new LeavingState(employee.EndDate, employee.IsArchived, sg.Leaving);
         Apply(employee, leaving);
         PayRun? run;
@@ -740,6 +743,7 @@ public partial class SgLeavingModalViewModel : ViewModelBase, ICompanyWindow
         var after = new LeavingState(employee.EndDate, employee.IsArchived, sg.Leaving);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunApproved, PayRunModalsViewModel.TelemetryRegionFor(PayrollRegion.Singapore));
         App.CompanyManager?.MarkAsChanged();
+        HistoryFields.SgLeavingDetails.Note(history, employee);
 
         // Undo takes the run, its wage expense, the archiving and the leaving back together, or the employee would be left archived with nothing paid.
         App.UndoRedoManager.RecordAction(new DelegateAction(

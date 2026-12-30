@@ -547,6 +547,7 @@ public partial class ZaPayrollSetupModalViewModel : ViewModelBase, ICompanyWindo
         setup.Funds = Funds.Select(f => f.ToSaved()).ToList();
 
         ZaPayrollSetup after = Copy(setup);
+        HistoryFields.ZaPayrollSetup.Note(before ?? new ZaPayrollSetup(), after);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Change payroll setup",
             () => Restore(data, before),

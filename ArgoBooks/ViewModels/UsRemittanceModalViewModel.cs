@@ -139,8 +139,10 @@ public partial class UsRemittanceModalViewModel : ObservableObject
         }
 
         UsAgencyOwed owed = row.Owed;
-        var expense = UsRemittances.Record(data, owed, (row.PaidOn ?? DateTimeOffset.Now).Date);
+        DateTime paidOn = (row.PaidOn ?? DateTimeOffset.Now).Date;
+        var expense = UsRemittances.Record(data, owed, paidOn);
         App.CompanyManager?.MarkAsChanged();
+        HistoryFields.Note(HistoryFields.UsPaid(owed.AgencyName, owed.Amount, paidOn));
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Record payroll remittance".Translate(),
             () =>

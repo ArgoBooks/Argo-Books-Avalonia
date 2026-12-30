@@ -344,6 +344,7 @@ public partial class SgRemittanceModalViewModel : ViewModelBase, ICompanyWindow
             App.SgPayrollHub?.RaiseChanged();
         }
 
+        HistoryFields.Note(HistoryFields.SgPaymentChanges(recorded.Payment));
         App.UndoRedoManager.RecordAction(new DelegateAction("Record payment to {0}".TranslateFormat(card.Due.AgencyName),
             () =>
             {
