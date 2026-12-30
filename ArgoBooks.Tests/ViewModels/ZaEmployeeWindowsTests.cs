@@ -8,7 +8,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.ViewModels;
 
-/// <summary>The South African employee window on the sample bakery's staff, as design Z3 gives them.</summary>
+/// <summary>The South African employee window on the sample bakery's staff.</summary>
 [Collection("ModalViewModels")]
 public class ZaEmployeeWindowsTests : ModalViewModelTestBase
 {

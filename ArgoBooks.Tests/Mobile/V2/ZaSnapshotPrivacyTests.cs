@@ -20,7 +20,7 @@ public class ZaSnapshotPrivacyTests
         return Encoding.UTF8.GetString(SnapshotBuilderV2.Serialize(SnapshotBuilderV2.Build(Year.Value, SnapshotV2TestSupport.Context(SalesTaxRulesService.BuiltInOnly()))));
     });
 
-    /// <summary>The six employees' ID numbers, income tax numbers and bank account numbers, as design section 3 and the sample staff give them.</summary>
+    /// <summary>The six employees' ID numbers, income tax numbers and bank account numbers, as the sample staff give them.</summary>
     private static readonly string[] PrivateNumbers =
     [
         "8206140231080", "6003145107080", "9509020449089", "0204205822081", "9911055390081", "0501220688086",

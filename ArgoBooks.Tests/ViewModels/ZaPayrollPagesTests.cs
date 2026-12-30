@@ -1,5 +1,8 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Payroll.Za;
+using ArgoBooks.Services;
 using ArgoBooks.Tests.Services.Payroll;
 using ArgoBooks.Tests.Services.Payroll.Za;
 using ArgoBooks.ViewModels;
@@ -103,5 +106,48 @@ public sealed class ZaPayrollPagesTests : IDisposable
              ("2026-12-18", "Weekly", "12 to 18 Dec 2026", "1", "1,600.00", "1,584.00", "Sample")],
             page.PayRuns.Select(r => (r.PayDate, r.ZaPaid, r.Period, r.Employees, r.Gross, r.Net, r.Status)));
         Assert.All(page.PayRuns, r => Assert.False(r.IsApproved));
+    }
+
+    [Fact]
+    public void PayRuns_AfterPayingDecemberAndVoidingARun_OweNothing()
+    {
+        CompanyData data = ZaSampleYear.Build(Today);
+        foreach (ZaAgencyOwed owed in ZaRemittances.Owed(data, Today, ZaSampleYear.EditionFor).Where(o => !o.IsPaid).ToList())
+            ZaRemittances.Record(data, owed, new ZaPaymentDetails(Today, "7230767891L26120043", 0m));
+        Assert.NotNull(ZaPayrollService.Shared.Void(data, data.PayRuns.Single(r => r.PayDate == new DateTime(2026, 12, 31) && r.Status == PayRunStatus.Approved)));
+        Use(data);
+
+        var page = new PayRunsPageViewModel { ZaAsOf = Today, ZaEditionFor = ZaSampleYear.EditionFor, HasPayroll = true };
+
+        Assert.Equal("R0.00", page.YearToDateRemittance);
+        Assert.False(page.HasRemittanceOwing);
+        Assert.Equal("Nothing due", page.RemittanceDue);
+    }
+
+    [Fact]
+    public void WithoutThePayrollPlan_PayslipsAndVoidOfferThePlanAndDoNothing()
+    {
+        CompanyData data = ZaSampleYear.Build(Today);
+        PayRun run = data.PayRuns.Single(r => r.PayDate == new DateTime(2026, 12, 31) && r.Status == PayRunStatus.Approved);
+        int runs = data.PayRuns.Count;
+        int upgrades = 0;
+        Func<bool> hasPayroll = ZaPayrollWindows.HasPayroll;
+        Action openUpgrade = ZaPayrollWindows.OpenUpgrade;
+        ZaPayrollWindows.HasPayroll = () => false;
+        ZaPayrollWindows.OpenUpgrade = () => upgrades++;
+        try
+        {
+            Assert.Empty(ZaPayrollWindows.PayslipPdf(data, run, run.Lines[0]));
+            Assert.Null(ZaPayrollWindows.VoidRun(data, run));
+
+            Assert.Equal(2, upgrades);
+            Assert.Equal(PayRunStatus.Approved, run.Status);
+            Assert.Equal(runs, data.PayRuns.Count);
+        }
+        finally
+        {
+            ZaPayrollWindows.HasPayroll = hasPayroll;
+            ZaPayrollWindows.OpenUpgrade = openUpgrade;
+        }
     }
 }

@@ -15,7 +15,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks.ViewModels;
 
-/// <summary>The South African employee window (Z3): details, pay, tax, funds and medical aid, UIF and ETI, and pay from before Argo Books.</summary>
+/// <summary>The South African employee window: details, pay, tax, funds and medical aid, UIF and ETI, and pay from before Argo Books.</summary>
 public partial class ZaEmployeeModalViewModel : ViewModelBase, ICompanyWindow
 {
     private static readonly HashSet<string> Inputs =

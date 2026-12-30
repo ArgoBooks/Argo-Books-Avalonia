@@ -91,12 +91,8 @@
                                     <TextBlock Text="{Binding SentText}" FontSize="14" VerticalAlignment="Center"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </StackPanel>
-                                <StackPanel Spacing="4" IsVisible="{Binding IsSent}">
-                                    <RadioButton GroupName="UifResend" Content="{loc:Loc 'Replace the file you sent (same name)'}"
-                                                 IsChecked="{Binding IsReplace, Mode=TwoWay}" />
-                                    <RadioButton GroupName="UifResend" Content="{loc:Loc 'Send a correction (new name)'}"
-                                                 IsChecked="{Binding IsCorrection, Mode=TwoWay}" />
-                                </StackPanel>
+                                <TextBlock Text="{loc:Loc 'Saving again replaces the file you sent (same name).'}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding IsSent}" />
 
                                 <TextBlock Text="{Binding StatusMessage}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource SuccessBrush}"
                                            IsVisible="{Binding HasStatusMessage}" />

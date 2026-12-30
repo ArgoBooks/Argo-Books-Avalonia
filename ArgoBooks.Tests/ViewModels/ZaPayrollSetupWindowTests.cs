@@ -7,7 +7,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.ViewModels;
 
-/// <summary>The South African payroll setup window, as design Z2 gives it.</summary>
+/// <summary>The South African payroll setup window on the sample bakery.</summary>
 [Collection("ModalViewModels")]
 public class ZaPayrollSetupWindowTests : ModalViewModelTestBase
 {

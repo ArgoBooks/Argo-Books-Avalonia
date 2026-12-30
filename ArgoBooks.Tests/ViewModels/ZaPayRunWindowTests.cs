@@ -10,7 +10,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.ViewModels;
 
-/// <summary>The South African Run payroll window on Fynbos Bakery, paying design 3.1's December monthly run once the 24 December weekly run is approved.</summary>
+/// <summary>The South African Run payroll window on Fynbos Bakery, paying the December monthly run once the 24 December weekly run is approved.</summary>
 public class ZaPayRunWindowTests : ModalViewModelTestBase
 {
     private static readonly DateTime ChristmasEve = new(2026, 12, 24);
@@ -38,7 +38,7 @@ public class ZaPayRunWindowTests : ModalViewModelTestBase
 
     private static ZaPayRunRow Row(ZaPayRunModalViewModel window, string name) => window.Rows.Single(r => r.Name == name);
 
-    /// <summary>Goes to step 2 and types design Z5's December: Ayesha's R22,000 bonus and two leave days, and Thabo's 6 overtime hours.</summary>
+    /// <summary>Goes to step 2 and types December's entries: Ayesha's R22,000 bonus and two leave days, and Thabo's 6 overtime hours.</summary>
     private static ZaPayRunModalViewModel Entered()
     {
         ZaPayRunModalViewModel window = Opened();

@@ -107,7 +107,7 @@ public partial class ZaPayrollFilingsModalViewModel
             return;
         }
 
-        if (await ZaPayrollFiles.SaveCertificatesPdfAsync(data, [ZaCertificates.ForLeaver(data, employee, edition)], copy: false) is { } message)
+        if (await ZaPayrollFiles.SaveLeaverCertificateAsync(data, employee, edition) is { } message)
             StatusMessage = message;
     }
 

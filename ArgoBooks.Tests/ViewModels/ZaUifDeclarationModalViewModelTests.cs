@@ -97,20 +97,17 @@ public class ZaUifDeclarationModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void ASentMonth_OffersToReplaceTheFileOrSendACorrection()
+    public void ASentMonth_SavedAgainReplacesTheFileUnderTheSameName()
     {
         var window = Open();
         window.MarkSentCommand.Execute(null);
 
-        Assert.True(window.IsReplace);
         Assert.Equal("02648757.010", window.FileName);
 
-        window.IsCorrection = true;
-        Assert.Equal("02648757.011", window.FileName);
-
         window.MarkSentCommand.Execute(null);
-        Assert.Equal(12, _bakery.ZaPayrollFilings!.NextUifFile);
-        Assert.Equal("Sent 02648757.011", window.SentText);
+        Assert.Equal(11, _bakery.ZaPayrollFilings!.NextUifFile);
+        Assert.Equal("Sent 02648757.010", window.SentText);
+        Assert.Equal("02648757.010", window.FileName);
     }
 
     [Fact]

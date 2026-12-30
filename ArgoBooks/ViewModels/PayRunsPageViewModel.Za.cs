@@ -92,14 +92,6 @@ public partial class PayRunsPageViewModel
         YearToDateGross = CurrencyInfo.FormatAmount(thisYear.Sum(r => r.TotalGross), "ZAR");
         ZaGrossSince = "Since {0}".TranslateFormat(ZaTaxYear.Start(taxYear).ToString("d MMMM yyyy", CultureInfo.InvariantCulture));
 
-        decimal owed = PayrollBooks.OwingAsOf(data, today).Sum(o => o.Amount);
-        YearToDateRemittance = CurrencyInfo.FormatAmount(owed, "ZAR");
-        OwedToGovernmentFor = "PAYE, UIF, SDL and funds".Translate();
-        HasRemittanceOwing = owed > 0m;
-        RemittanceDueLabel = "Due next".Translate();
-        RemittanceDueQuebec = null;
-        RemittanceScheduleHint = string.Empty;
-
         List<ZaAgencyOwed> unpaid;
         try
         {
@@ -109,6 +101,15 @@ public partial class PayRunsPageViewModel
         {
             unpaid = [];
         }
+
+        // The card reads the same unpaid groups as Record payments and Due dates, so a paid month's void credit isn't taken off what is owed.
+        decimal owed = unpaid.Sum(o => o.Amount);
+        YearToDateRemittance = CurrencyInfo.FormatAmount(owed, "ZAR");
+        OwedToGovernmentFor = "PAYE, UIF, SDL and funds".Translate();
+        HasRemittanceOwing = owed > 0m;
+        RemittanceDueLabel = "Due next".Translate();
+        RemittanceDueQuebec = null;
+        RemittanceScheduleHint = string.Empty;
 
         if (unpaid.Count == 0)
         {

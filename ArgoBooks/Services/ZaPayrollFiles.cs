@@ -28,7 +28,7 @@ public static class ZaPayrollFiles
     internal static Func<DateTime, ZaPayrollRateTable?> EditionFor = ZaPayrollRateService.Shared.GetForDate;
 
     /// <summary>Asks for a folder and writes the month's UIF declaration file under the name the Department of Employment and Labour requires.</summary>
-    /// <param name="replace">Uses the number of the file already sent for the month, so it replaces that one; otherwise the next number, a correction.</param>
+    /// <param name="replace">Uses the number of the file already sent for the month, so it replaces that one; otherwise the next number.</param>
     /// <returns>What to tell the owner, or null when nothing happened.</returns>
     public static async Task<string?> SaveUifFileAsync(CompanyData data, DateTime month, bool test, bool replace)
     {
@@ -80,6 +80,18 @@ public static class ZaPayrollFiles
             : "{0} tax certificates {1}.pdf".TranslateFormat(company, year);
         return await SavePdf("Save the tax certificates".Translate(), name, () => ZaIrp5PdfRenderer.Render(certificates, copy, data, LanguageServiceTranslationProvider.Instance),
             "Payroll.ZaCertificatesPdf");
+    }
+
+    /// <summary>Records a leaver's final certificate as issued before saving it, so the number it prints is never given to anyone else.</summary>
+    public static async Task<string?> SaveLeaverCertificateAsync(CompanyData data, Employee employee, ZaPayrollRateTable edition)
+    {
+        if (!Allowed())
+            return null;
+
+        ZaCertificate certificate = ZaCertificates.ForLeaver(data, employee, edition);
+        ZaCertificates.Issue(data, [certificate], DateTime.Today);
+        App.CompanyManager?.MarkAsChanged();
+        return await SaveCertificatesPdfAsync(data, [certificate], copy: false);
     }
 
     /// <summary>Asks where to save the assessment year's Return of Earnings figures and writes them.</summary>
