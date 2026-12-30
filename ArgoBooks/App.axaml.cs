@@ -273,6 +273,7 @@ public partial class App : Application
     public static ImportGstr2bModalViewModel? ImportGstr2bModalViewModel => _appShellViewModel?.ImportGstr2bModalViewModel;
     public static CompositionReturnModalViewModel? CompositionReturnModalViewModel => _appShellViewModel?.CompositionReturnModalViewModel;
     public static Gstr1ModalViewModel? Gstr1ModalViewModel => _appShellViewModel?.Gstr1ModalViewModel;
+    public static Gstr1ChangesModalViewModel? Gstr1ChangesModalViewModel => _appShellViewModel?.Gstr1ChangesModalViewModel;
     public static ShareOnWhatsAppViewModel? ShareOnWhatsAppViewModel => _appShellViewModel?.ShareOnWhatsAppViewModel;
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
 

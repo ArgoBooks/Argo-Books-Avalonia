@@ -76,11 +76,31 @@ internal sealed class GstReturnsGroup : IScreenGroup
             OpenGstr1(context).Window.Tab = 2;
         });
 
-        screens.Add("S17-gstr1a-changes", "Changes after filing GSTR-1, to enter in GSTR-1A", context =>
+        screens.Add("S17-gstr1a-changes", "Changes after filing GSTR-1: a customer GSTIN added, which waits for the next GSTR-1", context =>
         {
             ShowReturnsPage(context);
-            context.AddModals(new Gstr1ChangesModal { DataContext = context.Sample });
-            context.Sample.IsGstr1ChangesOpen = true;
+            context.AddModals(new Gstr1ChangesModal { DataContext = SampleGstr1.Changes() });
+        });
+
+        screens.Add("S17-gstr1a-amount", "Changes after filing GSTR-1: an amount for GSTR-1A and a GSTIN for the next GSTR-1", async context =>
+        {
+            ShowReturnsPage(context);
+            var modal = context.AddModals(new Gstr1ChangesModal { DataContext = SampleGstr1.Changes(SampleGstr1.AddLampForCafe) });
+            await context.WaitAsync(800);
+            context.ScrollToEnd(modal);
+        });
+
+        screens.Add("S17-gstr1a-closed", "Changes after filing GSTR-1 once GSTR-3B is filed, so they go in the next GSTR-1", context =>
+        {
+            ShowReturnsPage(context);
+            context.AddModals(new Gstr1ChangesModal
+            {
+                DataContext = SampleGstr1.Changes(data =>
+                {
+                    SampleGstr1.AddLampForCafe(data);
+                    SampleGstr1.FileGstr3b(data);
+                })
+            });
         });
 
         screens.Add("S18-import-gstr2b", "Import GSTR-2B, a file chosen", context =>

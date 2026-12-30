@@ -361,6 +361,7 @@
         <modals:DueDatesModal DataContext="{Binding DueDatesModalViewModel}" />
         <modals:CompositionReturnModal DataContext="{Binding CompositionReturnModalViewModel}" />
         <modals:Gstr1Modal DataContext="{Binding Gstr1ModalViewModel}" />
+        <modals:Gstr1ChangesModal DataContext="{Binding Gstr1ChangesModalViewModel}" />
         <modals:GstFileModal DataContext="{Binding GstFileModalViewModel}" />
         <modals:NilReturnSmsModal DataContext="{Binding NilReturnSmsModalViewModel}" />
         <modals:ImportGstr2bModal DataContext="{Binding ImportGstr2bModalViewModel}" />

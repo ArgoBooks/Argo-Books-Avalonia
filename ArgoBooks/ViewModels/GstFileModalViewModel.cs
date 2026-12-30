@@ -20,6 +20,7 @@ public partial class GstFileModalViewModel : ViewModelBase
     private readonly Func<CompanyData?> _data;
     private readonly SalesTaxRulesService _rules;
     private GstReturnEntry? _entry;
+    private GstAmendmentFiling? _amendment;
 
     public GstFileModalViewModel() : this(() => App.CompanyManager?.CompanyData, SalesTaxRulesService.Shared)
     {
@@ -88,6 +89,7 @@ public partial class GstFileModalViewModel : ViewModelBase
             return;
 
         _entry = entry;
+        _amendment = null;
         var ret = entry.Return;
         var currency = data.Settings.Localization.Currency;
         var info = CurrencyInfo.GetByCode(currency);
@@ -118,6 +120,26 @@ public partial class GstFileModalViewModel : ViewModelBase
         IsOpen = true;
     }
 
+    /// <summary>Opens the window for a filing the GST Returns page has no row of its own for, such as GSTR-1A: a date and an ARN, recorded the way the changes window says.</summary>
+    public void OpenFor(GstAmendmentFiling filing)
+    {
+        _entry = null;
+        _amendment = filing;
+        Title = filing.Title;
+        Subtitle = filing.Subtitle;
+        PaysTax = false;
+        Lines.Clear();
+        DateLabel = "Filed on".Translate();
+        HasArn = true;
+        ConfirmText = filing.ConfirmText;
+        Note = filing.Note;
+        FiledOn = DateTimeOffset.Now;
+        DateError = "";
+        Challan = "";
+        Arn = "";
+        IsOpen = true;
+    }
+
     /// <summary>The lines of a payment: the tax owed, what credit and PMT-06 already paid.</summary>
     private static IEnumerable<(string Label, decimal Amount)> PaymentLines(GstReturnFigures figures)
     {
@@ -139,11 +161,26 @@ public partial class GstFileModalViewModel : ViewModelBase
     {
         IsOpen = false;
         _entry = null;
+        _amendment = null;
     }
 
     [RelayCommand]
     private void Confirm()
     {
+        if (_amendment is { } amendment)
+        {
+            var on = (FiledOn ?? DateTimeOffset.Now).Date;
+            if (on < amendment.Earliest.Date)
+            {
+                DateError = "The date can't be before {0}.".TranslateFormat(DateFormatService.Format(amendment.Earliest));
+                return;
+            }
+
+            amendment.Record(new GstFilingDetails(on, Arn));
+            Close();
+            return;
+        }
+
         var data = _data();
         if (data == null || _entry is not { } entry)
             return;
