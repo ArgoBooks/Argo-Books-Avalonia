@@ -146,7 +146,8 @@ public sealed class GstReturnBooks
         "iff" => Sales(query, businessesOnly: true),
         "gstr-3b" => Summary(query),
         "pmt-06" => MonthlyPayment(query),
-        "cmp-08" => Composition(query),
+        "cmp-08" => CompositionReturns.Cmp08Figures(query),
+        "gstr-4" => CompositionReturns.Gstr4Figures(query),
         "gstr-2b" => Gstr2bMatching.Figures(query),
         _ when query.Return.Rule.Kind == ReturnRule.KindStatement => new GstReturnFigures(),
         _ => Annual(query)
@@ -384,29 +385,6 @@ public sealed class GstReturnBooks
 
         decimal paid = last.Lines.FirstOrDefault(l => l.Key == "paid.cash")?.Amount ?? last.Amount ?? 0m;
         return Math.Round(paid * percent / 100m, 0, MidpointRounding.AwayFromZero);
-    }
-
-    private static GstReturnFigures Composition(GstReturnQuery query)
-    {
-        var form = SalesTaxFormBooks.For(query.Data, query.Registration, query.Period, query.Rules);
-        decimal levy = form.Returns.Scheme?.Remittance ?? 0m;
-        decimal reverse = form.Returns.Parts.Sum(p => p.ReverseCharge);
-        decimal turnover = form.Amounts.Where(a => a.Own && a.Kind != FormRecordKind.Purchase)
-            .Sum(a => a.Kind == FormRecordKind.Sale ? a.BeforeTax : -a.BeforeTax);
-        return new GstReturnFigures
-        {
-            Lines =
-            [
-                new GstReturnLine("sales.taxable", "Sales before tax", Round(turnover)),
-                new GstReturnLine("sales.levy", "Composition tax on sales", levy),
-                new GstReturnLine("reverse.total", "Tax on reverse charge", reverse),
-                new GstReturnLine("paid.cash", "Paid in cash", Round(levy + reverse)),
-            ],
-            Amount = Round(levy + reverse),
-            AmountKind = GstAmountKind.ToPay,
-            IsNil = !HasOutwardRecords(form) && reverse == 0,
-            Problems = ProblemsOf(form.Pending)
-        };
     }
 
     private static GstReturnFigures Annual(GstReturnQuery query) => new()

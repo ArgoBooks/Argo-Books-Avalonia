@@ -141,6 +141,14 @@ internal static class SampleGstReturns
         });
     }
 
+    /// <summary>Sai Kirana Stores' three wholesalers, each charging 5% GST.</summary>
+    private static readonly (string Name, string Gstin, DateTime Date, decimal Taxable)[] Wholesalers =
+    [
+        ("Nashik Wholesale Grocers", "27AAKFN2210C1ZT", new DateTime(2026, 6, 10), 26_40_000m),
+        ("Godavari Oil Mills", "27AABCG7781R1ZQ", new DateTime(2026, 8, 10), 10_20_000m),
+        ("Sahyadri Dairy Products", "27AAGCS5560L1ZW", new DateTime(2026, 10, 10), 7_60_000m),
+    ];
+
     /// <summary>Sai Kirana Stores, a composition trader paying 1% each quarter, with April to September paid.</summary>
     public static CompanyData CompositionShop()
     {
@@ -149,11 +157,33 @@ internal static class SampleGstReturns
         Sale(data, new DateTime(2026, 5, 15), 15_20_000m, "IN:composition");
         Sale(data, new DateTime(2026, 8, 14), 16_80_000m, "IN:composition");
         Sale(data, new DateTime(2026, 11, 13), 18_60_000m, "IN:composition");
+        foreach (var (name, gstin, date, taxable) in Wholesalers)
+        {
+            var id = $"SUP-{data.Suppliers.Count + 1:D3}";
+            data.Suppliers.Add(new Supplier { Id = id, Name = name, India = new SupplierIndia { GstStatus = GstStatus.Registered, Gstin = gstin } });
+            var parts = Parts(data, "IN:cgst-sgst-5", taxable, date);
+            decimal tax = TaxPartMath.Tax(parts);
+            data.Expenses.Add(new Expense
+            {
+                Id = "EXP-" + (data.Expenses.Count + 1), Date = date, SupplierId = id, Description = "Stock", OriginalCurrency = "INR",
+                Total = taxable + tax, TotalUSD = taxable + tax, TaxAmount = tax, TaxAmountUSD = tax, TaxCodeId = "IN:cgst-sgst-5", TaxParts = parts
+            });
+        }
+
         File(data, "cmp-08", new DateTime(2026, 4, 1), new DateTime(2026, 7, 17));
         File(data, "cmp-08", new DateTime(2026, 7, 1), new DateTime(2026, 10, 16));
         FiledYear(data, "gstr-4", "GSTR-4", new DateTime(2026, 6, 30), new DateTime(2026, 6, 24));
         return data;
     }
+
+    /// <summary>The CMP-08 and GSTR-4 window on the books, on the design's day, with nothing to save or file.</summary>
+    public static CompositionReturnModalViewModel CompositionWindow(CompanyData data) =>
+        new(() => data, () => IndiaSampleViewModel.Today, Rules, new GstReturnBooks(), () => true, () => { }, (_, _) => Task.FromResult<string?>(null), _ => { });
+
+    /// <summary>The return on the books' GST Returns page for the period starting on the day.</summary>
+    public static GstReturnEntry Entry(CompanyData data, string returnId, DateTime periodStart) =>
+        GstReturnList.For(data, Reg(data), new DateTime(2026, 4, 1), IndiaSampleViewModel.Today, Rules, new GstReturnBooks())
+            .Single(e => e.Return.Rule.Id == returnId && e.Return.PeriodStart == periodStart);
 
     /// <summary>The shop in May 2026, a month with no sales, purchases or reverse charge, on 12 June.</summary>
     public static (CompanyData Data, GstReturnEntry Entry) NilMay()
