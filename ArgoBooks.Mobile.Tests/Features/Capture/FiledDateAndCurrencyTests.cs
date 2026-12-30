@@ -1,5 +1,6 @@
 using ArgoBooks.Mobile.Tests.UI;
 using ArgoBooks.Mobile.UI.Features.Capture;
+using ArgoBooks.Mobile.UI.Features.Capture.Drafts;
 using ArgoBooks.Mobile.UI.Features.Capture.Editor;
 using ArgoBooks.Mobile.UI.Features.Capture.Logic;
 using ArgoBooks.Mobile.UI.Features.Capture.Model;
@@ -123,6 +124,21 @@ public class FiledDateAndCurrencyTests
         await editor.PickCurrencyCommand.ExecuteAsync(null);
         Assert.Null(editor.BuildData().Currency);
         Assert.Equal("CAD", Assert.Single(editor.Lines).Currency.Code);
+    }
+
+    [Fact]
+    public async Task ADraftReadInAnotherCurrencyShowsThatCurrency()
+    {
+        var books = new FakeBooks(WithCurrencies());
+        var draft = await books.SaveDraftAsync([CaptureSample.Photo()]);
+        var read = CaptureSample.BistroRead();
+        read.Currency = "EUR";
+        var record = new CaptureRecord { DraftId = draft.Id, CompanyUid = draft.CompanyUid, ReadState = ReadState.Read, Read = read };
+        var model = new DraftsViewModel(new FakeBooksHub(books), _store, _sheets, _nav);
+
+        model.Apply(new Dictionary<string, CaptureRecord> { [draft.Id] = record });
+
+        Assert.StartsWith("EUR", Assert.Single(model.Rows).AmountText);
     }
 
     [Fact]

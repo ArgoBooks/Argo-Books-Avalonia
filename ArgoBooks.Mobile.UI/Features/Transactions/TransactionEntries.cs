@@ -27,6 +27,9 @@ public sealed class TransactionEntry
 
     public string? CurrencyCode { get; init; }
 
+    /// <summary>The code of a phone item typed in a currency other than the company's, or null.</summary>
+    public string? ForeignCurrency { get; init; }
+
     public string? Category { get; init; }
 
     public string? PaymentMethod { get; init; }
@@ -98,7 +101,7 @@ public static class TransactionEntries
                 continue;
             if (IsInBooks(item, phoneUids, recordIds))
                 continue;
-            entries.Add(FromPhone(item, labels));
+            entries.Add(FromPhone(item, labels, company));
         }
         return entries;
     }
@@ -203,7 +206,7 @@ public static class TransactionEntries
         };
     }
 
-    private static TransactionEntry FromPhone(PendingItem item, IReadOnlyDictionary<string, string> labels)
+    private static TransactionEntry FromPhone(PendingItem item, IReadOnlyDictionary<string, string> labels, string? company)
     {
         var data = Read<TransactionAddData>(item.Op);
         var method = data?.PaymentMethod;
@@ -221,6 +224,7 @@ public static class TransactionEntries
             IsRevenue = item.Kind == PhoneOpKinds.RevenueAdd,
             Date = data?.Date is { } date && date != default ? date : DayOf(item),
             Amount = item.Amount ?? data?.Total,
+            ForeignCurrency = ForeignCode(data?.Currency, company),
             PaymentMethod = string.IsNullOrEmpty(method) ? null : method,
             PaymentLabel = paymentLabel,
             HasReceipt = item.Attachments.Count > 0,
@@ -232,6 +236,10 @@ public static class TransactionEntries
             Amounts = data is null ? item.Amount is { } a ? [a] : [] : [data.Total, data.Subtotal]
         };
     }
+
+    /// <summary>A currency code that isn't the company's, in capitals, or null.</summary>
+    public static string? ForeignCode(string? code, string? company) =>
+        string.IsNullOrWhiteSpace(code) || string.Equals(code.Trim(), company, StringComparison.OrdinalIgnoreCase) ? null : code.Trim().ToUpperInvariant();
 
     private static string[] Clean(IEnumerable<string?> texts) =>
         texts.Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t!).Distinct(StringComparer.Ordinal).ToArray();

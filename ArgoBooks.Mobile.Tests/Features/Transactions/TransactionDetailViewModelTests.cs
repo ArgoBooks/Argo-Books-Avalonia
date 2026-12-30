@@ -113,6 +113,18 @@ public class TransactionDetailViewModelTests
     }
 
     [Fact]
+    public void APhoneItemInAnotherCurrencyShowsItsOwnCurrency()
+    {
+        var data = Data(Today, "Cafe de Flore", 84.20m, ("TVA", 14.03m, 20m));
+        data.Currency = "EUR";
+        var (model, _, _) = Open("phone-eur", pending: true, setUp: books => books.SetPending([Item(books, "phone-eur", PendingState.Sent, data)]));
+
+        Assert.Equal("84.20\u00A0EUR", model.AmountText);
+        Assert.True(model.ShowAmountText);
+        Assert.All(model.Sums, s => Assert.Equal("EUR", s.Currency?.Code));
+    }
+
+    [Fact]
     public void ASingleItemAtTheTotalNeedsNoItemsCard()
     {
         var (model, _, _) = Open("PUR-10");

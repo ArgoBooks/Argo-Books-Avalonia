@@ -147,8 +147,10 @@ public sealed partial class DraftsViewModel : BooksViewModel
                 row.Subtitle = Strings.NotRead;
             else if (date is { } day)
                 row.Subtitle = DateText.Day(day);
+            var code = edits is not null ? edits.Currency : read?.Currency;
+            var foreign = Transactions.TransactionEntries.ForeignCode(code, currency?.Code);
             if (total is > 0)
-                row.AmountText = Money.Format(total.Value, currency: currency);
+                row.AmountText = Money.Format(total.Value, currency: foreign is null ? currency : Logic.CurrencyChoices.Foreign(Snapshot, foreign));
         }
     }
 

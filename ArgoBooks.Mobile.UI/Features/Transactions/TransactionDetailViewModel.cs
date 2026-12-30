@@ -508,6 +508,10 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         Subtitle = PhoneSubtitle(item, data, Title);
         Direction = isRevenue ? MoneyDirection.In : item.Kind == PhoneOpKinds.PaymentRecord ? MoneyDirection.In : MoneyDirection.Out;
         Amount = item.Amount ?? data?.Total;
+        var foreign = TransactionEntries.ForeignCode(data?.Currency, books?.Company.Currency.Code ?? DisplaySettings.Current.Currency.Code);
+        var currency = foreign is null ? null : Capture.Logic.CurrencyChoices.Foreign(books, foreign);
+        Currency = currency;
+        AmountText = foreign is not null && Amount is { } amount ? TransactionRows.ForeignAmount(amount, foreign) : null;
         var (kind, icon, busy) = StatusPill.StyleFor(item.State);
         PillText = PendingText.Short(item);
         PillKind = kind;
@@ -547,7 +551,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         Facts = facts;
 
         if (data is not null)
-            (Lines, Sums) = PhoneItems(data);
+            (Lines, Sums) = PhoneItems(data, currency);
         Notes = string.IsNullOrWhiteSpace(data?.Notes) ? null : data!.Notes!.Trim();
 
         SetPhotos(item.Attachments);
@@ -657,7 +661,7 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         _ => Icons.ShoppingBag
     };
 
-    private static (List<DetailLine>, List<DetailSum>) PhoneItems(TransactionAddData data)
+    private static (List<DetailLine>, List<DetailSum>) PhoneItems(TransactionAddData data, CurrencyInfo? currency)
     {
         var lines = data.Lines
             .Where(l => !string.IsNullOrWhiteSpace(l.Description) || l.UnitPrice != 0)
@@ -667,8 +671,9 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
                 return new DetailLine
                 {
                     Title = string.IsNullOrWhiteSpace(l.Description) ? "Item".Translate() : l.Description.Trim(),
-                    Detail = DetailText.QuantityTimesPrice(l.Quantity, l.UnitPrice, amount, null),
+                    Detail = DetailText.QuantityTimesPrice(l.Quantity, l.UnitPrice, amount, currency),
                     Amount = amount,
+                    Currency = currency,
                     ShowDivider = i > 0
                 };
             })
@@ -679,12 +684,12 @@ public sealed partial class TransactionDetailViewModel : BooksViewModel
         if (!hasTax && (lines.Count == 0 || IsJustTheTotal(data.Lines.Select(l => (l.Quantity, l.Quantity * l.UnitPrice)), data.Total)))
             return ([], sums);
         if (hasTax && data.Subtotal != 0)
-            sums.Add(new DetailSum { Label = "Subtotal".Translate(), Amount = data.Subtotal });
+            sums.Add(new DetailSum { Label = "Subtotal".Translate(), Amount = data.Subtotal, Currency = currency });
         if (taxes.Count > 0)
-            sums.AddRange(taxes.Select(t => new DetailSum { Label = DetailText.TaxLabel(t.Name, t.Percent), Amount = t.Amount }));
+            sums.AddRange(taxes.Select(t => new DetailSum { Label = DetailText.TaxLabel(t.Name, t.Percent), Amount = t.Amount, Currency = currency }));
         else if (data.Tax != 0)
-            sums.Add(new DetailSum { Label = "Tax".Translate(), Amount = data.Tax });
-        sums.Add(new DetailSum { Label = "Total".Translate(), Amount = data.Total, IsTotal = true });
+            sums.Add(new DetailSum { Label = "Tax".Translate(), Amount = data.Tax, Currency = currency });
+        sums.Add(new DetailSum { Label = "Total".Translate(), Amount = data.Total, Currency = currency, IsTotal = true });
         return (lines, sums);
     }
 
