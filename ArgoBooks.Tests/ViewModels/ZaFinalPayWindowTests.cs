@@ -7,7 +7,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.ViewModels;
 
-/// <summary>The final pay window for Ayesha on 28 January 2027, the day before she leaves, with the sample year through December recorded (design Z15 and 3.5).</summary>
+/// <summary>The final pay window for Ayesha on 28 January 2027, the day before she leaves, with the sample year through December recorded.</summary>
 [Collection("ModalViewModels")]
 public class ZaFinalPayWindowTests : ModalViewModelTestBase
 {

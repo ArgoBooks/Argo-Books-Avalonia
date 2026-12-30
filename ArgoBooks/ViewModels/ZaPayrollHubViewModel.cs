@@ -146,7 +146,7 @@ public partial class ZaPayrollHubViewModel : ViewModelBase, ICompanyWindow
             return;
         }
 
-        ShowPrinted(await ZaPayrollFiles.SaveCertificatesPdfAsync(data, [ZaCertificates.ForLeaver(data, employee, edition)], copy: false));
+        ShowPrinted(await ZaPayrollFiles.SaveLeaverCertificateAsync(data, employee, edition));
     }
 
     private async Task PrintUi19Async(Employee employee)

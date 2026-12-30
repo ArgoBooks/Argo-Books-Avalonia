@@ -70,7 +70,6 @@
                         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="24,16,24,20" Spacing="12">
 
-                                <!-- Monthly -->
                                 <StackPanel Spacing="0" IsVisible="{Binding IsMonthlyTab}">
                                     <Grid ColumnDefinitions="150,*,*,140" ColumnSpacing="12" Margin="0,0,0,6">
                                         <TextBlock Grid.Column="0" Classes="column-head" Text="{loc:Loc 'Month'}" />
@@ -114,7 +113,6 @@
                                                Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding HasNoMonths}" />
                                 </StackPanel>
 
-                                <!-- Reconciliation -->
                                 <StackPanel Spacing="0" IsVisible="{Binding IsReconciliationTab}">
                                     <ItemsControl ItemsSource="{Binding Reconciliations}">
                                         <ItemsControl.ItemTemplate>
@@ -156,7 +154,6 @@
                                     </StackPanel>
                                 </StackPanel>
 
-                                <!-- COIDA -->
                                 <StackPanel Spacing="10" IsVisible="{Binding IsCoidaTab}">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Grid.Column="0" Classes="cell" Text="{Binding CoidaTitle}" FontWeight="Medium" />

@@ -115,7 +115,7 @@ public sealed partial class ZaSetupFundRow : ObservableObject
     }
 }
 
-/// <summary>The South African payroll setup window (Z2): SARS and Department of Labour references, the contact, pay days, programs, and funds.</summary>
+/// <summary>The South African payroll setup window: SARS and Department of Labour references, the contact, pay days, programs, and funds.</summary>
 public partial class ZaPayrollSetupModalViewModel : ViewModelBase, ICompanyWindow
 {
     private static readonly HashSet<string> Inputs =

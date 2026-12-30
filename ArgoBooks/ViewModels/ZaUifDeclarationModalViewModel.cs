@@ -79,17 +79,6 @@ public partial class ZaUifDeclarationModalViewModel : ViewModelBase, ICompanyWin
     [ObservableProperty]
     private string _sentText = string.Empty;
 
-    /// <summary>For a month already sent: true replaces the file sent under the same name, false sends a correction under the next name.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsCorrection))]
-    private bool _isReplace = true;
-
-    public bool IsCorrection
-    {
-        get => !IsReplace;
-        set => IsReplace = !value;
-    }
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatusMessage))]
     private string _statusMessage = string.Empty;
@@ -98,12 +87,6 @@ public partial class ZaUifDeclarationModalViewModel : ViewModelBase, ICompanyWin
 
     /// <summary>Raised after the month is marked sent, and when that is undone or redone, so the filings window and the payroll pages refresh.</summary>
     public event EventHandler? Sent;
-
-    partial void OnIsReplaceChanged(bool value)
-    {
-        if (_company() is { } data)
-            ShowFileName(data);
-    }
 
     /// <summary>Opens on the month's declaration.</summary>
     /// <param name="month">Any day of the month of the runs' pay dates.</param>
@@ -114,7 +97,6 @@ public partial class ZaUifDeclarationModalViewModel : ViewModelBase, ICompanyWin
 
         _month = new DateTime(month.Year, month.Month, 1);
         Test = false;
-        IsReplace = true;
         StatusMessage = string.Empty;
         Refresh();
         IsOpen = true;
@@ -137,7 +119,7 @@ public partial class ZaUifDeclarationModalViewModel : ViewModelBase, ICompanyWin
     [RelayCommand]
     private async Task Save()
     {
-        if (_company() is { } data && await ZaPayrollFiles.SaveUifFileAsync(data, _month, Test, IsSent && IsReplace) is { } message)
+        if (_company() is { } data && await ZaPayrollFiles.SaveUifFileAsync(data, _month, Test, IsSent) is { } message)
             StatusMessage = message;
     }
 
@@ -150,7 +132,7 @@ public partial class ZaUifDeclarationModalViewModel : ViewModelBase, ICompanyWin
         if (_company() is not { } data)
             return;
 
-        int number = ZaPayrollFiles.UifFileNumber(data, _month, IsSent && IsReplace);
+        int number = ZaPayrollFiles.UifFileNumber(data, _month, IsSent);
         string name = FileName;
         DateTime month = _month;
         DateTime on = _today().Date;
@@ -162,7 +144,6 @@ public partial class ZaUifDeclarationModalViewModel : ViewModelBase, ICompanyWin
             records.Returns.Add(new PayrollFiledReturn { Kind = ZaReturnKinds.Uif, Key = key, FiledOn = on, Reference = name });
             records.NextUifFile = Math.Max(records.NextUifFile, number + 1);
         });
-        IsReplace = true;
     }
 
     /// <summary>Changes the filing records with one undo step that puts back the records as they were, as India's filings window does.</summary>
@@ -234,7 +215,7 @@ public partial class ZaUifDeclarationModalViewModel : ViewModelBase, ICompanyWin
             return;
         }
 
-        FileName = ZaIdNumbers.LabourUifFileName(reference!, ZaPayrollFiles.UifFileNumber(data, _month, IsSent && IsReplace));
+        FileName = ZaIdNumbers.LabourUifFileName(reference!, ZaPayrollFiles.UifFileNumber(data, _month, IsSent));
         HowToSend = "File name {0}. Email it to declarations@labour.gov.za with the subject \"Declaration\", or upload the same figures on uFiling.".TranslateFormat(FileName);
     }
 

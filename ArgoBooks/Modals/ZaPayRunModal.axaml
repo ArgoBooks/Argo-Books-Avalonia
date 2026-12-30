@@ -15,7 +15,6 @@
     </Design.DataContext>
 
     <UserControl.Styles>
-        <!-- Step indicator: the step you are on is solid, the others are dimmed. -->
         <Style Selector="TextBlock.step">
             <Setter Property="Opacity" Value="0.45" />
         </Style>
@@ -111,7 +110,6 @@
                         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <Panel Margin="24">
 
-                                <!-- Step 1: who and the period -->
                                 <StackPanel Spacing="18" IsVisible="{Binding IsPeriodStep}">
                                     <StackPanel Spacing="6" MaxWidth="300" HorizontalAlignment="Left"
                                                 IsVisible="{Binding !HasNobodyToPay}">
@@ -171,7 +169,6 @@
                                     </Border>
                                 </StackPanel>
 
-                                <!-- Step 2: hours and pay -->
                                 <StackPanel Spacing="12" IsVisible="{Binding IsEntriesStep}">
                                     <TextBlock Text="{Binding MonthNote}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,8"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -210,7 +207,7 @@
                                                                        HorizontalAlignment="Right" Foreground="{DynamicResource TextPrimaryBrush}" />
                                                         </Grid>
 
-                                                        <!-- One-off pay added under the employee from the Add pay menu. -->
+                                                        <!-- One-off pay sits under its employee, so it is clear whose pay it adds to. -->
                                                         <ItemsControl ItemsSource="{Binding OneOffs}" Margin="24,0,0,0">
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate x:DataType="vm:ZaPayRunOneOffRow">
@@ -281,7 +278,6 @@
                                                IsVisible="{Binding EntriesError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
 
-                                <!-- Step 3: review -->
                                 <StackPanel Spacing="16" IsVisible="{Binding IsReviewStep}">
                                     <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14"
                                             IsVisible="{Binding HasWorthKnowing}">
@@ -352,7 +348,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
 
-                                    <!-- What the run pays out, owes and costs, as on every country's review. -->
+                                    <!-- The same totals block as every country's review, so a pay run reads the same in each. -->
                                     <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
                                         <StackPanel Spacing="12">
                                             <Grid ColumnDefinitions="200,Auto,24,*">

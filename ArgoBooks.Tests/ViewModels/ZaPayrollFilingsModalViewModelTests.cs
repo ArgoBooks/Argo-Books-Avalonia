@@ -190,4 +190,37 @@ public class ZaPayrollFilingsModalViewModelTests : ModalViewModelTestBase
             ZaPayrollFiles.Save = save;
         }
     }
+
+    [Fact]
+    public async Task PrintingALeaversCertificate_IssuesItsNumberSoTheYearEndKeepsIt()
+    {
+        var saved = new List<ZaFileToSave>();
+        Func<bool> hasPayroll = ZaPayrollFiles.HasPayroll;
+        Func<ZaFileToSave, Task<string?>> save = ZaPayrollFiles.Save;
+        ZaPayrollFiles.HasPayroll = () => true;
+        ZaPayrollFiles.Save = request =>
+        {
+            saved.Add(request);
+            return Task.FromResult<string?>(request.Saved);
+        };
+        try
+        {
+            CompanyData data = ZaSampleYear.Build(ZaSampleYear.AyeshasLastDay);
+            Employee ayesha = ZaSampleYear.Find(data, "Ayesha");
+            int issuedBefore = data.ZaPayrollFilings!.Certificates.Count;
+            await ZaPayrollFiles.SaveLeaverCertificateAsync(data, ayesha, ZaSampleYear.EditionFor(ZaSampleYear.AyeshasLastDay)!);
+
+            Assert.Equal(issuedBefore + 1, data.ZaPayrollFilings.Certificates.Count);
+            ZaIssuedCertificate issued = Assert.Single(data.ZaPayrollFilings.Certificates, c => c.EmployeeId == ayesha.Id && c.Period == ZaCertificates.AnnualPeriod);
+            Assert.Single(saved);
+            IReadOnlyList<ZaCertificate> yearEnd = ZaCertificates.Build(data, 2027, ZaCertificates.AnnualPeriod, ZaSampleYear.EditionFor(new DateTime(2027, 2, 28))!);
+            Assert.Equal(issued.Number, yearEnd.Single(c => c.EmployeeId == ayesha.Id).Number);
+            Assert.Single(yearEnd, c => c.Number == issued.Number);
+        }
+        finally
+        {
+            ZaPayrollFiles.HasPayroll = hasPayroll;
+            ZaPayrollFiles.Save = save;
+        }
+    }
 }

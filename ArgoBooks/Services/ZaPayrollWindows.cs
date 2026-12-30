@@ -4,6 +4,7 @@ using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Core.Services.Payroll.Za;
 using ArgoBooks.Core.Services.Payroll.Za.Rates;
 using ArgoBooks.ViewModels;
+using Avalonia.Threading;
 
 namespace ArgoBooks.Services;
 
@@ -34,12 +35,17 @@ public static class ZaPayrollWindows
     /// <summary>Looks once for newer South African payroll rates on the website.</summary>
     public static void CheckForRateUpdate() => ZaPayrollRateUpdateService.CheckForUpdateOnce();
 
-    /// <summary>Writes the run that reverses an approved South African run, or returns null when there is nothing to reverse.</summary>
-    public static PayRun? VoidRun(CompanyData data, PayRun run) => ZaPayrollService.Shared.Void(data, run);
+    internal static Func<bool> HasPayroll = () => App.HasPayrollFeatures;
 
-    /// <summary>One employee's payslip for a South African run, as a PDF.</summary>
+    /// <summary>Offers the plan on the UI thread, because payslips are rendered on a background one.</summary>
+    internal static Action OpenUpgrade = () => Dispatcher.UIThread.Post(App.OpenPayrollUpgrade);
+
+    /// <summary>Writes the run that reverses an approved South African run, or returns null when there is nothing to reverse or the plan doesn't include payroll.</summary>
+    public static PayRun? VoidRun(CompanyData data, PayRun run) => Allowed() ? ZaPayrollService.Shared.Void(data, run) : null;
+
+    /// <summary>One employee's payslip for a South African run, as a PDF, or nothing when the plan doesn't include payroll.</summary>
     public static byte[] PayslipPdf(CompanyData data, PayRun run, PayRunLine line) =>
-        ZaPayslipPdfRenderer.Render([ZaPayslips.For(data, run, line)], LanguageServiceTranslationProvider.Instance);
+        Allowed() ? ZaPayslipPdfRenderer.Render([ZaPayslips.For(data, run, line)], LanguageServiceTranslationProvider.Instance) : [];
 
     /// <summary>Opens a Due dates row's window only with the payroll plan, as the Pay Runs page does, and otherwise offers the plan.</summary>
     public static Action<DueDateRow> NeedsPayrollPlan(Action<DueDateRow> open) => row =>
@@ -52,6 +58,14 @@ public static class ZaPayrollWindows
 
         open(row);
     };
+
+    private static bool Allowed()
+    {
+        if (HasPayroll())
+            return true;
+        OpenUpgrade();
+        return false;
+    }
 
     private static void WithPayroll(Action<ZaPayrollHubViewModel> open)
     {
