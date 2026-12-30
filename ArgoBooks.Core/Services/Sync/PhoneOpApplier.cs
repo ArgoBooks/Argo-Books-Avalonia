@@ -1242,6 +1242,14 @@ public sealed class PhoneOpApplier
         }
 
         var date = ToDate(d.Date);
+        // On cash basis a payment counts the tax it pays on the day it is made, so one dated in a filed return would change that return.
+        if (FiledPeriodLock.LockingFiling(_data, new Payment { InvoiceId = invoice.Id, Date = date }, _rules) != null)
+        {
+            Reject(batch, applied, item, PhoneOpCodes.Conflict,
+                "That date is in a sales tax return that's already filed. Change the date and send it again.");
+            return;
+        }
+
         Commit(batch, applied, item, phoneIds, savepoint =>
         {
             var now = _utcNow();
