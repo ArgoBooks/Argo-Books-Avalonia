@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Za;
 using ArgoBooks.Core.Services.Payroll.Za;
 using Xunit;
 
@@ -128,6 +129,19 @@ public class ZaPayDaysTests
     public void TwiceMonthlyPayHasNoNextPayDay()
     {
         Assert.Throws<ZaPayrollNotSupportedException>(() => NextNominal(new DateTime(2026, 12, 31), PayFrequency.SemiMonthly));
+    }
+
+    [Fact]
+    public void TheSetupsMoveRuleAndPayDaysAreUsed()
+    {
+        Assert.Equal(new DateTime(2026, 12, 31), ZaPayDays.Move(new DateTime(2027, 1, 1), Holidays2027, ZaPayDayMove.WorkingDayBefore));
+        Assert.Equal(new DateTime(2026, 12, 28), ZaPayDays.Move(new DateTime(2026, 12, 25), Holidays2027, ZaPayDayMove.WorkingDayAfter));
+        Assert.Equal(new DateTime(2026, 12, 24), ZaPayDays.MonthlyPayDate(2026, 12, 25, Holidays2027, ZaPayDayMove.WorkingDayBefore));
+
+        var setup = new ZaPayrollSetup { MonthlyPayDay = 25, WeeklyPayDay = DayOfWeek.Friday, FortnightFirstPayDay = new DateTime(2026, 7, 3) };
+        Assert.Equal(new DateTime(2027, 1, 25), ZaPayDays.NextNominalPayDay(new DateTime(2026, 12, 31), PayFrequency.Monthly, setup));
+        Assert.Equal(new DateTime(2027, 1, 1), ZaPayDays.NextNominalPayDay(new DateTime(2026, 12, 25), PayFrequency.Weekly, setup));
+        Assert.Equal(new DateTime(2026, 7, 17), ZaPayDays.NextNominalPayDay(new DateTime(2026, 7, 3), PayFrequency.Biweekly, setup));
     }
 
     private static DateTime NextNominal(DateTime after, PayFrequency frequency, DateTime? fortnightFirstPayDay = null, int monthlyPayDay = 25) =>

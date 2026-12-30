@@ -1,3 +1,5 @@
+using ArgoBooks.Core.Models.Payroll.Za;
+
 namespace ArgoBooks.Core.Services.Payroll.Za;
 
 /// <summary>The codes and English names on a South African pay run line's statutory amounts, and the ids of who they are paid to; reports, payments and returns find amounts by these.</summary>
@@ -34,4 +36,24 @@ public static class ZaStatutoryCodes
     public static string FundAgency(string fundId) => FundAgencyPrefix + fundId;
 
     public const string FundAgencyPrefix = "fund:";
+
+    public static string CodeFor(ZaFundKind kind) => kind switch
+    {
+        ZaFundKind.Pension => Pension,
+        ZaFundKind.Provident => Provident,
+        ZaFundKind.RetirementAnnuity => Annuity,
+        ZaFundKind.MedicalAid => Medical,
+        ZaFundKind.UnionOrCouncil => Union,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
+
+    public static string NameFor(ZaFundKind kind) => kind switch
+    {
+        ZaFundKind.Pension => PensionName,
+        ZaFundKind.Provident => ProvidentName,
+        ZaFundKind.RetirementAnnuity => AnnuityName,
+        ZaFundKind.MedicalAid => MedicalName,
+        ZaFundKind.UnionOrCouncil => UnionName,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
 }

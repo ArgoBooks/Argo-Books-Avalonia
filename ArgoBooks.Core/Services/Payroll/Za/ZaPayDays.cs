@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Za;
 
 namespace ArgoBooks.Core.Services.Payroll.Za;
 
@@ -20,12 +21,18 @@ public static class ZaPayDays
         return moved;
     }
 
+    public static DateTime Move(DateTime day, IReadOnlyCollection<DateTime> holidays, ZaPayDayMove move) =>
+        Move(day, holidays, move == ZaPayDayMove.WorkingDayAfter);
+
     /// <summary>The month's pay date for a pay day of 1 to 31 (past the month's end means its last day), or 0 for the last working day.</summary>
     public static DateTime MonthlyPayDate(int year, int month, int payDay, IReadOnlyCollection<DateTime> holidays, bool toDayAfter)
     {
         // The last working day is found by stepping back, whichever way the setup moves other pay days, so it stays in its month.
         return Move(NominalMonthly(year, month, payDay), holidays, payDay != 0 && toDayAfter);
     }
+
+    public static DateTime MonthlyPayDate(int year, int month, int payDay, IReadOnlyCollection<DateTime> holidays, ZaPayDayMove move) =>
+        MonthlyPayDate(year, month, payDay, holidays, move == ZaPayDayMove.WorkingDayAfter);
 
     /// <summary>The seven days ending on the set weekly pay day, before any move for a weekend or holiday.</summary>
     public static (DateTime Start, DateTime End) WeekEnding(DateTime nominalPayDay) => (nominalPayDay.Date.AddDays(-6), nominalPayDay.Date);
@@ -57,6 +64,10 @@ public static class ZaPayDays
                 throw new ZaPayrollNotSupportedException(ZaTaxYear.NoTwiceMonthlyTables);
         }
     }
+
+    /// <summary>The first pay day payroll setup names after the given date (the last run's period end), before any move.</summary>
+    public static DateTime NextNominalPayDay(DateTime after, PayFrequency frequency, ZaPayrollSetup setup) =>
+        NextNominalPayDay(after, frequency, setup.MonthlyPayDay, setup.WeeklyPayDay, setup.FortnightFirstPayDay);
 
     private static DateTime NominalMonthly(int year, int month, int payDay)
     {

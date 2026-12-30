@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Models.Payroll.Za;
 using ArgoBooks.Core.Services.Payroll.Za;
 using Xunit;
 
@@ -58,6 +59,14 @@ public class ZaCodesTests
     public void FundsArePaidUnderTheirOwnAgency()
     {
         Assert.Equal("fund:pension", ZaStatutoryCodes.FundAgency("pension"));
+    }
+
+    [Fact]
+    public void EachFundKindHasItsLineCodeAndName()
+    {
+        Assert.Equal(ZaStatutoryCodes.Annuity, ZaStatutoryCodes.CodeFor(ZaFundKind.RetirementAnnuity));
+        Assert.Equal("Union or council", ZaStatutoryCodes.NameFor(ZaFundKind.UnionOrCouncil));
+        Assert.All(Enum.GetValues<ZaFundKind>(), kind => Assert.NotEmpty(ZaStatutoryCodes.CodeFor(kind)));
     }
 
     [Fact]
