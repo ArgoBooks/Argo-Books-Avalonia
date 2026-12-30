@@ -93,9 +93,6 @@ public static class Gstr9Workbook
 
     private static readonly string[] TaxColumns = ["Central tax", "State/UT tax", "Integrated tax", "Cess"];
 
-    // The offline tool takes a row the form marks (-) as an amount above zero and subtracts it itself.
-    private static readonly HashSet<string> Subtracted = new(StringComparer.Ordinal) { "4I", "4L", "5H", "5K", "11" };
-
     /// <param name="guide">A line on the first sheet saying how to use the file, in the user's language.</param>
     public static byte[] Write(Gstr9Return ret, string guide)
     {
@@ -179,7 +176,7 @@ public static class Gstr9Workbook
         }
     }
 
-    private static Gstr9Amounts Filed(Gstr9Return ret, string id) => Subtracted.Contains(id) ? default(Gstr9Amounts) - ret.Row(id).Filed : ret.Row(id).Filed;
+    private static Gstr9Amounts Filed(Gstr9Return ret, string id) => Gstr9.SubtractedRows.Contains(id) ? default(Gstr9Amounts) - ret.Row(id).Filed : ret.Row(id).Filed;
 
     private static object[] Amounts(Gstr9Amounts amounts, bool taxable) => taxable
         ? [amounts.Taxable, amounts.Tax.Cgst, amounts.Tax.Sgst, amounts.Tax.Igst, 0m]

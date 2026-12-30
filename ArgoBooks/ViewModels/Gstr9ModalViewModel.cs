@@ -472,6 +472,13 @@ public partial class Gstr9ModalViewModel : ViewModelBase
     {
         var (filed, books) = (row.Filed, row.Books);
         bool differs = row.Differs;
+        // A row the form marks (−) shows as the user enters it in the offline tool and on the portal.
+        if (Gstr9.SubtractedRows.Contains(number))
+        {
+            (filed, books) = (default(Gstr9Amounts) - filed, default(Gstr9Amounts) - books);
+            label += " (−)";
+        }
+
         string Tax(decimal amount) => taxed ? Amount(amount) : "";
         return new Gstr9Line
         {
