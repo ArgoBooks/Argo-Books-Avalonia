@@ -51,7 +51,11 @@ public static class Gstr9
     /// <summary>The last day a return of the next year can still report something of this one (CGST Act sections 16(4) and 37(3)).</summary>
     public static DateTime NextYearCut(DateTime yearEnd) => new(yearEnd.Year, 11, 30);
 
-    public static Gstr9Return Build(GstReturnQuery query) => new Builder(query).Build();
+    public static Gstr9Return Build(GstReturnQuery query)
+    {
+        var work = query.Work ?? new GstReturnWork();
+        return work.Gstr9For(query, () => new Builder(query, work).Build());
+    }
 
     public static GstReturnFigures Figures(GstReturnQuery query) => FiguresOf(Build(query));
 
@@ -217,18 +221,21 @@ public static class Gstr9
         private readonly CompanyData _data;
         private readonly TaxRegistration _reg;
         private readonly SalesTaxRulesService _rules;
+        private readonly GstReturnWork _work;
         private readonly DateTime _start, _end, _nextCut, _inYearCut, _lastActivity;
         private readonly Dictionary<string, Gstr9Amounts> _filed = new(StringComparer.Ordinal), _books = new(StringComparer.Ordinal);
         private readonly Dictionary<string, Expense> _expenses;
+        private readonly Dictionary<GstFiledReturn, Dictionary<string, GstFiledLine>> _documentLines = new(ReferenceEqualityComparer.Instance);
         private readonly HashSet<string> _capital;
         private Gstr9TaxPaid _paid, _paidInBooks;
         private bool _pending, _usesBooks;
 
-        public Builder(GstReturnQuery query)
+        public Builder(GstReturnQuery query, GstReturnWork work)
         {
             _data = query.Data;
             _reg = query.Registration;
             _rules = query.Rules;
+            _work = work;
             _start = query.Return.PeriodStart.Date;
             _end = query.Return.PeriodEnd.Date;
             _nextCut = NextYearCut(_end);
@@ -244,8 +251,8 @@ public static class Gstr9
 
         public Gstr9Return Build()
         {
-            var sales = Gstr1.Build(_data, _reg, _start, _end, rules: _rules);
-            _pending |= sales.Problems.Any(p => p.Kind == Gstr1ProblemKind.WaitingForRate);
+            var (sales, waiting) = Gstr1.YearOf(_data, _reg, _start, _end, _rules, _work);
+            _pending |= waiting;
             AddSales(sales);
             foreach (var period in Summaries(_start, _end))
                 AddSummary(period);
@@ -273,9 +280,9 @@ public static class Gstr9
         #region Sales: tables 4, 5, 10 and 11
 
         /// <summary>Each sale as its period's filed copies reported it, or from the books when the period wasn't filed through Argo Books; the books side moves only by what the books now say beyond the report.</summary>
-        private void AddSales(Gstr1Return sales)
+        private void AddSales(IReadOnlyList<Gstr1Document> sales)
         {
-            var books = sales.Documents.Concat(sales.InIff).GroupBy(d => d.Key).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+            var books = sales.GroupBy(d => d.Key).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
             var chains = GstFilings.Of(_data, _reg)
                 .Where(f => f.ReturnId is Gstr1.ReturnId or Gstr1.IffId && f.PeriodStart.Date >= _start && f.PeriodEnd.Date <= _end)
                 .GroupBy(f => (f.ReturnId, f.PeriodStart.Date, f.PeriodEnd.Date))
@@ -327,7 +334,7 @@ public static class Gstr9
                 if (amended && copy.FiledOn.Date > _nextCut)
                     continue;
 
-                var line = copy.Lines.LastOrDefault(l => l.Document && l.Key == key);
+                var line = DocumentLinesOf(copy).GetValueOrDefault(key);
                 var after = RowsOf(line != null ? SaleOf(line, doc) : null);
                 foreach (string row in after.Keys.Union(before.Keys, StringComparer.Ordinal).ToList())
                 {
@@ -343,6 +350,20 @@ public static class Gstr9
             }
 
             return (filed, before);
+        }
+
+        // A filed copy holds a line for every document of its period, and each of the year's documents looks up its own.
+        private Dictionary<string, GstFiledLine> DocumentLinesOf(GstFiledReturn copy)
+        {
+            if (!_documentLines.TryGetValue(copy, out var lines))
+            {
+                lines = new Dictionary<string, GstFiledLine>(StringComparer.Ordinal);
+                foreach (var line in copy.Lines.Where(l => l.Document))
+                    lines[line.Key] = line;
+                _documentLines[copy] = lines;
+            }
+
+            return lines;
         }
 
         private static Sale SaleOf(Gstr1Document doc) =>
@@ -407,8 +428,8 @@ public static class Gstr9
             return rows;
         }
 
-        private static IReadOnlyList<Gstr1HsnRow> HsnOf(Gstr1Return sales) =>
-            sales.Documents.Concat(sales.InIff).SelectMany(d => d.Hsn).Where(l => l.Hsn.Length > 0)
+        private static IReadOnlyList<Gstr1HsnRow> HsnOf(IReadOnlyList<Gstr1Document> sales) =>
+            sales.SelectMany(d => d.Hsn).Where(l => l.Hsn.Length > 0)
                 .GroupBy(l => (l.Hsn, l.Unit, l.Rate))
                 .Select(g => new Gstr1HsnRow(g.Key.Hsn, HsnCatalog.BuiltIn.Find(g.Key.Hsn)?.ReturnDescription ?? string.Empty, g.Key.Unit,
                     g.Sum(l => l.Quantity), g.Key.Rate, Round(g.Sum(l => l.Taxable)),
@@ -428,7 +449,7 @@ public static class Gstr9
             if (filed == null && period.PeriodStart > _lastActivity)
                 return;
 
-            var ret = Gstr3b.Build(new GstReturnQuery(_data, _reg, period, _rules));
+            var ret = Gstr3b.Build(new GstReturnQuery(_data, _reg, period, _rules) { Work = _work });
             _pending |= ret.Pending;
             _usesBooks |= filed == null && !ret.IsNil;
 
@@ -462,7 +483,7 @@ public static class Gstr9
             if (filed != null ? filed.FiledOn.Date > _nextCut : period.PeriodStart > _lastActivity)
                 return;
 
-            var ret = Gstr3b.Build(new GstReturnQuery(_data, _reg, period, _rules));
+            var ret = Gstr3b.Build(new GstReturnQuery(_data, _reg, period, _rules) { Work = _work });
             _pending |= ret.Pending;
             foreach (var (row, source) in CreditOf(ret))
             {

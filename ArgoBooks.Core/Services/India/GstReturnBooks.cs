@@ -63,6 +63,9 @@ public sealed record GstReturnFigures
 public sealed record GstReturnQuery(CompanyData Data, TaxRegistration Registration, ScheduledReturn Return, SalesTaxRulesService Rules)
 {
     public SalesTaxPeriods.Period Period => new(Return.PeriodStart, Return.PeriodEnd, Return.Due);
+
+    /// <summary>What it shares with the other returns worked out from the same books at the same time, or null to work out everything itself.</summary>
+    internal GstReturnWork? Work { get; init; }
 }
 
 /// <summary>Tax split by GST's heads: IGST, CGST and SGST or UTGST.</summary>
@@ -110,6 +113,7 @@ public sealed class GstReturnBooks
 
     private readonly Dictionary<string, Func<GstReturnQuery, GstReturnFigures?>> _builders;
     private readonly Dictionary<(string, string, DateTime, DateTime), GstReturnFigures>? _known;
+    private readonly GstReturnWork? _work;
 
     public GstReturnBooks() : this(new Dictionary<string, Func<GstReturnQuery, GstReturnFigures?>>(StringComparer.OrdinalIgnoreCase), false)
     {
@@ -119,6 +123,7 @@ public sealed class GstReturnBooks
     {
         _builders = builders;
         _known = remember ? [] : null;
+        _work = remember ? new GstReturnWork() : null;
     }
 
     /// <summary>Gives a return its own builder; one returning null leaves the figures worked out here.</summary>
@@ -126,6 +131,12 @@ public sealed class GstReturnBooks
 
     /// <summary>A copy with the same builders that works each return out once, for a screen that draws several lists from the same books.</summary>
     public GstReturnBooks Remembering() => new(_builders, true);
+
+    /// <summary>What the returns of one list share: these books' own while they remember, otherwise new for each list.</summary>
+    internal GstReturnWork Work() => _work ?? new GstReturnWork();
+
+    /// <summary>The query sharing what these books have already worked out, for a window that builds a return of a list it just showed.</summary>
+    public GstReturnQuery Sharing(GstReturnQuery query) => query.Work == null ? query with { Work = Work() } : query;
 
     public GstReturnFigures For(GstReturnQuery query)
     {
@@ -135,6 +146,7 @@ public sealed class GstReturnBooks
             return known;
         }
 
+        query = Sharing(query);
         var figures = (_builders.TryGetValue(query.Return.Rule.Id, out var builder) ? builder(query) : null) ?? Baseline(query);
         if (_known != null)
         {
