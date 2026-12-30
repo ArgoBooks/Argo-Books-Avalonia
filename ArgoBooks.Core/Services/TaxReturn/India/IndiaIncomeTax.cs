@@ -37,6 +37,16 @@ public sealed record IndiaTaxLine(string Code, string Number, DueText Name, deci
 
 public sealed record IndiaTaxSection(IndiaTaxSectionKind Kind, string Title, IReadOnlyList<IndiaTaxLine> Lines)
 {
+    // The titles are constants because the tax summary window translates them, and the translation tool reads constants.
+    public const string PresumptiveBusinessTitle = "Business income (presumptive, section 44AD)";
+    public const string PresumptiveBusinessNewActTitle = "Business income (presumptive, was section 44AD)";
+    public const string PresumptiveProfessionTitle = "Professional income (presumptive, section 44ADA)";
+    public const string PresumptiveProfessionNewActTitle = "Professional income (presumptive, was section 44ADA)";
+    public const string ParticularsTitle = "Financial details at year end";
+    public const string TradingTitle = "Trading account";
+    public const string ProfitAndLossTitle = "Profit and loss";
+    public const string TaxTitle = "Tax";
+
     /// <summary>Whether the section heads its columns "so far" and "full year".</summary>
     public bool HasColumns { get; init; }
 }
@@ -464,7 +474,7 @@ public static class IndiaIncomeTax
             lines.Add(Line(form, "INbizIncome", At6(soFar) + At8(soFar), At6(full) + At8(full), total: true)
                 with { Detail = new DueText("You can declare more than this, not less.") });
 
-            var title = rules.Act >= 2025 ? "Business income (presumptive, was section 44AD)" : "Business income (presumptive, section 44AD)";
+            var title = rules.Act >= 2025 ? IndiaTaxSection.PresumptiveBusinessNewActTitle : IndiaTaxSection.PresumptiveBusinessTitle;
             return new IndiaTaxSection(IndiaTaxSectionKind.Presumptive, title, lines) { HasColumns = true };
         }
 
@@ -484,7 +494,7 @@ public static class IndiaIncomeTax
             lines.Add(Line(form, "INproIncome", presumed(soFar), presumed(full), total: true)
                 with { Detail = new DueText("You can declare more than this, not less.") });
 
-            var title = rules.Act >= 2025 ? "Professional income (presumptive, was section 44ADA)" : "Professional income (presumptive, section 44ADA)";
+            var title = rules.Act >= 2025 ? IndiaTaxSection.PresumptiveProfessionNewActTitle : IndiaTaxSection.PresumptiveProfessionTitle;
             return new IndiaTaxSection(IndiaTaxSectionKind.Presumptive, title, lines) { HasColumns = true };
         }
 
@@ -513,7 +523,7 @@ public static class IndiaIncomeTax
                 At("INbank", (balance?.Cash ?? 0m) - cashInHand),
                 At("INcash", cashInHand) with { Input = IndiaTaxInput.CashInHand, IsPending = false, SoFar = _running ? cashInHand : null, FullYear = _running ? null : cashInHand }
             };
-            return new IndiaTaxSection(IndiaTaxSectionKind.Particulars, "Financial details at year end", lines);
+            return new IndiaTaxSection(IndiaTaxSectionKind.Particulars, IndiaTaxSection.ParticularsTitle, lines);
         }
 
         /// <summary>Adds the trading account and profit and loss from the books and returns the full year's net profit, or null while it waits for a figure.</summary>
@@ -616,7 +626,7 @@ public static class IndiaIncomeTax
                 lines.Add(At("INcredited", new DueText("Tax others took from your sales"), credited));
             lines.Add(At("INadvancePaid", new DueText("Advance tax paid"), paid));
             lines.Add(At("INstillToPay", new DueText("Still to pay"), Math.Max(0m, tax.Total - credited - paid), total: true));
-            return new IndiaTaxSection(IndiaTaxSectionKind.Tax, "Tax", lines);
+            return new IndiaTaxSection(IndiaTaxSectionKind.Tax, IndiaTaxSection.TaxTitle, lines);
         }
 
         /// <summary>The advance tax dates: one by 15 March for the presumptive schemes, else four, each with the share of the year's tax due by then.</summary>

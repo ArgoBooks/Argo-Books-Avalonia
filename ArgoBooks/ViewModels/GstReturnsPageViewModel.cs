@@ -241,6 +241,9 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
 
     protected override void OnSortOrPageChanged() => Reload();
 
+    /// <summary>The page's name in the sidebar, which the sidebar translates when it shows it.</summary>
+    public const string SidebarLabel = "GST Returns";
+
     /// <summary>True for a company whose Sales Tax page is the GST Returns page: one with a GST registration in India.</summary>
     public static bool AppliesTo(CompanyData? data) =>
         data != null && GstReturnList.RegistrationsOf(data).Any(r => r.IsHome);

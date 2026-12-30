@@ -112,11 +112,11 @@ public partial class IndiaPayRunModalViewModel
                 decimal overtime = india.Earnings.Where(e => e.PaidAs == IndiaComponentPaidAs.OvertimeHours).Sum(e => e.Amount);
                 string text = employee?.India?.Gender switch
                 {
-                    IndiaGender.Female => "{0}: {1} overtime hours at twice her normal rate, {2}.",
-                    IndiaGender.Male => "{0}: {1} overtime hours at twice his normal rate, {2}.",
-                    _ => "{0}: {1} overtime hours at twice their normal rate, {2}.",
+                    IndiaGender.Female => "{0}: {1} overtime hours at twice her normal rate, {2}.".Translate(),
+                    IndiaGender.Male => "{0}: {1} overtime hours at twice his normal rate, {2}.".Translate(),
+                    _ => "{0}: {1} overtime hours at twice their normal rate, {2}.".Translate(),
                 };
-                WorthKnowing.Add(text.TranslateFormat(line.EmployeeName, Number(india.OvertimeHours), IndiaPayText.Rupees(overtime)));
+                WorthKnowing.Add(string.Format(text, line.EmployeeName, Number(india.OvertimeHours), IndiaPayText.Rupees(overtime)));
             }
 
             // Someone who joined or left inside the month has days unpaid for that too, so only a whole month's employee is told what the days cost.
@@ -178,11 +178,11 @@ public partial class IndiaPayRunModalViewModel
             {
                 string text = employee?.India?.Gender switch
                 {
-                    IndiaGender.Female => "{0} is a manager, so she isn't covered.",
-                    IndiaGender.Male => "{0} is a manager, so he isn't covered.",
-                    _ => "{0} is a manager, so they aren't covered.",
+                    IndiaGender.Female => "{0} is a manager, so she isn't covered.".Translate(),
+                    IndiaGender.Male => "{0} is a manager, so he isn't covered.".Translate(),
+                    _ => "{0} is a manager, so they aren't covered.".Translate(),
                 };
-                WorthKnowing.Add(text.TranslateFormat(line.EmployeeName));
+                WorthKnowing.Add(string.Format(text, line.EmployeeName));
             }
         }
     }

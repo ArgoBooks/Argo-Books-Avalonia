@@ -312,14 +312,18 @@ public static class GstNotes
         return new GstNoteBooks.StockReturn(record);
     }
 
+    // The reasons are constants because the windows translate them when they show them, and the translation tool reads constants.
+    public const string PaidDebitNote = "This debit note has been paid, so it can no longer be cancelled.";
+    public const string RefundedCreditNote = "Money was paid back for this credit note, so it can no longer be cancelled.";
+
     /// <summary>Why the note can't be cancelled, or null when it can.</summary>
     public static string? CannotCancel(CompanyData data, GstNote note)
     {
         if (note.Status != GstNoteStatus.Issued) return null;
         if (note.RevenueId != null && data.Revenues.FirstOrDefault(r => r.Id == note.RevenueId) is { } sale && RevenueAggregator.IsCollected(sale))
-            return "This debit note has been paid, so it can no longer be cancelled.";
+            return PaidDebitNote;
         if (note.RefundPaymentId != null && data.Payments.Any(p => p.Id == note.RefundPaymentId))
-            return "Money was paid back for this credit note, so it can no longer be cancelled.";
+            return RefundedCreditNote;
         return null;
     }
 
