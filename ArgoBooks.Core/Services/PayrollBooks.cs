@@ -9,13 +9,7 @@ using ArgoBooks.Core.Services.Payroll.Us;
 
 namespace ArgoBooks.Core.Services;
 
-/// <summary>
-/// How payroll shows in the books (docs/Calculations.md §10, Payroll). Approving a pay run records
-/// each employee's net pay as an expense, and recording a remittance records what was paid to
-/// government: CRA or Revenu Quebec in Canada, and the tax and contribution bodies of the United States,
-/// India, South Africa and Singapore. The Income Statement counts the cost of a pay run on its pay date
-/// instead, its gross pay and the employer's contributions, and the Balance Sheet owes the remittance until it is paid.
-/// </summary>
+/// <summary>How payroll shows in the books (docs/Calculations.md §10): a pay run's net pay and each remittance paid to a country's government bodies are expenses, while the Income Statement counts the run's gross pay and employer contributions on its pay date and the Balance Sheet owes the remittance until it is paid.</summary>
 public static class PayrollBooks
 {
     /// <summary>Who a remittance is paid to.</summary>
