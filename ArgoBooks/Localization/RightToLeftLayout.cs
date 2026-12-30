@@ -11,10 +11,7 @@ using Avalonia.VisualTree;
 
 namespace ArgoBooks.Localization;
 
-/// <summary>
-/// Runs the app's windows from right to left in Arabic, Hebrew, Persian and Urdu, while amounts, dates, codes
-/// and email addresses keep their left-to-right order and icons with a sign, a tick or a clock face stay unmirrored.
-/// </summary>
+/// <summary>Runs the windows right to left in Arabic, Hebrew, Persian and Urdu, keeping amounts, codes and sign icons left to right.</summary>
 public static class RightToLeftLayout
 {
     private static readonly AttachedProperty<bool> KeptLeftToRightProperty =
@@ -136,10 +133,7 @@ public static class RightToLeftLayout
         KeepLeftToRight(presenter, box.FlowDirection == FlowDirection.RightToLeft && IsLeftToRightText(box.Text));
     }
 
-    /// <summary>
-    /// Lays the text out left to right, or hands it back to the direction around it. The start and end alignments
-    /// are swapped with it, so the text stays on the side the right-to-left layout put it.
-    /// </summary>
+    /// <summary>Lays the text out left to right, or hands it back, swapping start and end so it stays on the side the layout put it.</summary>
     private static void KeepLeftToRight(Visual text, bool keep)
     {
         if (text.GetValue(KeptLeftToRightProperty) == keep)

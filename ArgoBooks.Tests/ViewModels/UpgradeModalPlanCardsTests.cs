@@ -110,7 +110,7 @@ public class UpgradeModalPlanCardsTests
 
         vm.IsYearlyBilling = true;
         Assert.Equal("12.50", vm.PremiumAmountDisplay);
-        Assert.Equal("25.00", vm.PayrollAmountDisplay);
+        Assert.Equal("25", vm.PayrollAmountDisplay);
         Assert.Equal("Billed annually at $300 CAD", vm.PayrollBilledText);
         Assert.Equal("$30/month", vm.PayrollStrikeText);
     }

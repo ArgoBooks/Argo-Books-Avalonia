@@ -1105,9 +1105,10 @@ public partial class App : Application
     {
         if (_appShellViewModel?.UpgradeModalViewModel is { } upgrade)
         {
-            upgrade.Notice = PayrollCoversCanadaOnly
-                ? "Your plan covers Canadian payroll. US payroll needs Premium with payroll.".Translate()
-                : "Payroll is part of Premium with payroll.".Translate();
+            if (PayrollCoversCanadaOnly)
+                upgrade.Notice = "Your plan covers Canadian payroll. US payroll needs Premium with payroll.".Translate();
+            else
+                upgrade.ShowPayrollNotice();
         }
 
         OpenUpgradeModal("payroll");
