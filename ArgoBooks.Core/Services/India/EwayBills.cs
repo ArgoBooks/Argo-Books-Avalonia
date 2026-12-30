@@ -84,7 +84,7 @@ public static class EwayBills
             if (Sale.Of(data, invoice, home, rate) is not { } sale)
                 continue;
             var lines = sale.Lines.Select(l => (Line: Scaled(l.Line, sale.ToRupees), l.Product));
-            var check = IndiaInvoices.EwayBill(lines, invoice.PricesIncludeTax, true, home, sale.Destination, rule);
+            var check = IndiaInvoices.EwayBill(lines, invoice.PricesIncludeTax, sale.ChargesGst, home, sale.Destination, rule);
             var hasNumber = !string.IsNullOrWhiteSpace(invoice.India?.EwayBillNumber);
             if (check.HasGoods && (check.Needed || hasNumber))
                 yield return new EwayBillEntry(invoice, sale.Customer, check.GoodsValue, sale.Destination, sale.IsExport);
@@ -120,6 +120,9 @@ internal sealed record Sale(
     IReadOnlyList<(LineItem Line, Product? Product, int Number)> Lines)
 {
     public bool IsExport => Place.Code == GstStates.OtherCountryCode;
+
+    /// <summary>Whether the document charges GST: a tax invoice, except an export under LUT or one whose buyer pays the GST under reverse charge.</summary>
+    public bool ChargesGst => Kind == IndiaDocumentKind.TaxInvoice && !IsExport && Invoice.India?.ReverseCharge != true;
 
     /// <summary>The sale, or null when it is in another currency with no rate to rupees.</summary>
     public static Sale? Of(CompanyData data, Invoice invoice, GstState home, Func<string, string, DateTime, decimal?> rate)

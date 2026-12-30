@@ -158,9 +158,9 @@ public static class IndiaInvoices
         var goods = lines.Where(l => IsGoods(l.Line, l.Product)).ToList();
         var value = goods.Sum(l =>
         {
-            var rate = GstRate(l.Line, l.Product);
+            // The consignment value counts only the GST the document charges (CGST Rules, rule 138(1), Explanation 2).
+            var rate = chargesGst ? GstRate(l.Line, l.Product) : 0m;
             var taxable = Taxable(l.Line, rate, pricesIncludeTax);
-            // The consignment value counts the GST even when the invoice leaves it out, as on an export under LUT.
             return taxable + Math.Round(taxable * rate / 100m, 2, MidpointRounding.AwayFromZero);
         });
         var withinState = destination.Code == home.Code;

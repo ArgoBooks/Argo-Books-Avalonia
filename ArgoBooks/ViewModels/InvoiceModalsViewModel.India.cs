@@ -205,7 +205,8 @@ public partial class InvoiceModalsViewModel
         }, Product: l.LineProductId is { } id ? data.GetProduct(id) : null));
         // The limit follows where the goods travel, which is the ship-to state even when the buyer's state is the place of supply.
         var destination = GstStates.ForRegion(ShipToAddress?.State) ?? CurrentPlace;
-        return IndiaInvoices.EwayBill(lines, HasLineTaxCodes && PricesIncludeTax, true, _indiaHome, destination, rule);
+        var chargesGst = CurrentIndiaKind == IndiaDocumentKind.TaxInvoice && SupplyKind != IndiaSupplyKind.Export && !(ShowsReverseCharge && CustomerPaysGst);
+        return IndiaInvoices.EwayBill(lines, HasLineTaxCodes && PricesIncludeTax, chargesGst, _indiaHome, destination, rule);
     }
 
     public bool ShowsTransport => EwayCheck()?.HasGoods == true;
