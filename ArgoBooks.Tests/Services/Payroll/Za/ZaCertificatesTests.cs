@@ -458,6 +458,23 @@ public class ZaCertificatesTests
     }
 
     [Fact]
+    public void ASouthAfricanOnAPassportIsAskedForTheirIdNumberWhichTheCertificateThenCarries()
+    {
+        CompanyData data = Company();
+        SiphoMonths(data, 6);
+        ZaEmployee sipho = Find(data, "Sipho").Za!;
+        (sipho.Identity, sipho.IdNumber, sipho.PassportNumber, sipho.PassportCountry) = (ZaIdentityKind.Passport, null, "A01234567", "ZAF");
+
+        Assert.Equal([ZaCertificates.MissingIdNumber], ZaCertificates.Missing(ZaCertificates.Build(data, 2027, "08", Edition()).Single()));
+
+        sipho.IdNumber = "0204205822081";
+        ZaCertificate it3a = ZaCertificates.Build(data, 2027, "08", Edition()).Single();
+
+        Assert.Empty(ZaCertificates.Missing(it3a));
+        Assert.Equal(("0204205822081", "A01234567", "ZAF"), (it3a.IdNumber, it3a.PassportNumber, it3a.PassportCountry));
+    }
+
+    [Fact]
     public void AnIt3aBelowTheThresholdNeedsNoIncomeTaxNumber()
     {
         CompanyData data = Company();

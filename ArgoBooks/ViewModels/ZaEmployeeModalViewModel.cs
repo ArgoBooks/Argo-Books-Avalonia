@@ -253,12 +253,17 @@ public partial class ZaEmployeeModalViewModel : ViewModelBase, ICompanyWindow
     private string _initials = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasIdNumber), nameof(IsPassport), nameof(IsAsylumSeeker))]
+    [NotifyPropertyChangedFor(nameof(HasIdNumber), nameof(IdBesideIdentity), nameof(IsPassport), nameof(IsSouthAfricanPassport), nameof(IsAsylumSeeker))]
     private int _identityIndex;
 
-    public bool HasIdNumber => Identity is ZaIdentityKind.SaId or ZaIdentityKind.Refugee;
+    public bool HasIdNumber => IdBesideIdentity || IsSouthAfricanPassport;
+
+    public bool IdBesideIdentity => Identity is ZaIdentityKind.SaId or ZaIdentityKind.Refugee;
 
     public bool IsPassport => Identity == ZaIdentityKind.Passport;
+
+    /// <summary>A South African on a passport, whose IRP5 still needs their ID number.</summary>
+    public bool IsSouthAfricanPassport => IsPassport && ZaCertificates.IsSouthAfricanPassport(PassportCountry?.Code);
 
     public bool IsAsylumSeeker => Identity == ZaIdentityKind.AsylumSeeker;
 
@@ -279,6 +284,7 @@ public partial class ZaEmployeeModalViewModel : ViewModelBase, ICompanyWindow
     private string _passportNumberError = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasIdNumber), nameof(IsSouthAfricanPassport))]
     private ZaCountryChoice? _passportCountry;
 
     [ObservableProperty]

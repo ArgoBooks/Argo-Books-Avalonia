@@ -140,6 +140,11 @@ public static partial class ZaCertificates
                     missing.Add(MissingPassport);
                 }
 
+                if (IsSouthAfricanPassport(certificate.PassportCountry))
+                {
+                    MissingId(certificate, missing);
+                }
+
                 break;
             default:
                 MissingId(certificate, missing);
@@ -268,6 +273,9 @@ public static partial class ZaCertificates
         return digits.Length is > 0 and <= 4 && digits == code ? digits.PadLeft(4, '0') : code;
     }
 
+    /// <summary>SARS needs a South African's ID number even when they also give a passport.</summary>
+    public static bool IsSouthAfricanPassport(string? country) => string.Equals(country?.Trim(), "ZAF", StringComparison.OrdinalIgnoreCase);
+
     private static void MissingId(ZaCertificate certificate, List<string> missing)
     {
         if (string.IsNullOrWhiteSpace(certificate.IdNumber))
@@ -361,7 +369,9 @@ public static partial class ZaCertificates
             Surname = Blank(za.Surname) ?? LastWord(employee.Name),
             FirstNames = Blank(za.FirstNames) ?? AllButLastWord(employee.Name),
             Initials = Initials(Blank(za.Initials) ?? InitialsOf(Blank(za.FirstNames) ?? AllButLastWord(employee.Name))),
-            IdNumber = za.Identity is ZaIdentityKind.SaId or ZaIdentityKind.Refugee ? Blank(za.IdNumber) : null,
+            IdNumber = za.Identity is ZaIdentityKind.SaId or ZaIdentityKind.Refugee || za.Identity == ZaIdentityKind.Passport && IsSouthAfricanPassport(za.PassportCountry)
+                ? Blank(za.IdNumber)
+                : null,
             PassportNumber = za.Identity == ZaIdentityKind.Passport ? Blank(za.PassportNumber) : null,
             PassportCountry = za.Identity == ZaIdentityKind.Passport ? Blank(za.PassportCountry) : null,
             PermitNumber = za.Identity == ZaIdentityKind.AsylumSeeker ? Blank(za.PermitNumber) : null,

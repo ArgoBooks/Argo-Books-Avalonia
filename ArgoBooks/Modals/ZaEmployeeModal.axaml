@@ -102,7 +102,7 @@
                                             <ComboBox ItemsSource="{Binding Identities}" SelectedIndex="{Binding IdentityIndex, Mode=TwoWay}"
                                                       Classes="form-combobox" HorizontalAlignment="Stretch" />
                                         </StackPanel>
-                                        <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding HasIdNumber}">
+                                        <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding IdBesideIdentity}">
                                             <TextBlock Classes="field-label" Text="{loc:Loc 'ID number'}" />
                                             <TextBox Text="{Binding IdNumber, Mode=TwoWay}" Classes="form-input" MaxLength="16" />
                                             <TextBlock Classes="field-error" Text="{Binding IdNumberError}" IsVisible="{Binding IdNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -136,6 +136,15 @@
                                             <DatePicker SelectedDate="{Binding DateOfBirth, Mode=TwoWay}"
                                                         Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
                                             <TextBlock Classes="field-error" Text="{Binding DateOfBirthError}" IsVisible="{Binding DateOfBirthError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,16,*" IsVisible="{Binding IsSouthAfricanPassport}">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'ID number'}" />
+                                            <TextBox Text="{Binding IdNumber, Mode=TwoWay}" Classes="form-input" MaxLength="16" />
+                                            <TextBlock Classes="field-error" Text="{Binding IdNumberError}" IsVisible="{Binding IdNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <TextBlock Classes="field-help" Text="{Binding IdNumberHelp}" IsVisible="{Binding IdNumberHelp, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         </StackPanel>
                                     </Grid>
 
