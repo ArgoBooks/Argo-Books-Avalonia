@@ -15,16 +15,21 @@ public sealed class GstDueDates(SalesTaxRulesService? rules = null, GstReturnBoo
 
     public IEnumerable<DueDateItem> DueDates(DueDateQuery query)
     {
+        if (query.Kind is { } kind && kind != DueDateKind.Gst)
+            yield break;
+
         var data = query.Data;
         var service = rules ?? SalesTaxRulesService.Shared;
         DateTime today = query.Today.Date;
+        var shared = (books ?? GstReturnBooks.Shared).Remembering();
+        var work = shared.Work();
 
         foreach (var reg in GstReturnList.RegistrationsOf(data))
         {
             // The same span the GST Returns page lists: from the first sale or purchase, or the registration's start, no more than two years back.
             DateTime from = GstReturnList.StartOf(data, reg, today);
             if (from < today.AddYears(-2)) from = today.AddYears(-2);
-            var turnovers = new GstTurnovers(data, reg, service, today);
+            var turnovers = work.TurnoversOf(data, reg, service, today);
             foreach (ScheduledReturn ret in GstSchemes.EndingBetween(data, reg, from, query.Until, service, turnovers.ForFloor))
             {
                 if (ret.Rule.Kind == ReturnRule.KindStatement || ret.PeriodStart > today || GstReturnList.FiledAtAnotherFrequency(data, reg, ret))
@@ -32,7 +37,7 @@ public sealed class GstDueDates(SalesTaxRulesService? rules = null, GstReturnBoo
                     continue;
                 }
 
-                if (Item(data, GstSchemes.For(reg, ret), ret, today, service) is { } item)
+                if (Item(data, GstSchemes.For(reg, ret), ret, today, service, shared) is { } item)
                 {
                     yield return item;
                 }
@@ -40,7 +45,7 @@ public sealed class GstDueDates(SalesTaxRulesService? rules = null, GstReturnBoo
         }
     }
 
-    private DueDateItem? Item(CompanyData data, TaxRegistration reg, ScheduledReturn ret, DateTime today, SalesTaxRulesService service)
+    private static DueDateItem? Item(CompanyData data, TaxRegistration reg, ScheduledReturn ret, DateTime today, SalesTaxRulesService service, GstReturnBooks books)
     {
         GstFiledReturn? filed = GstFilings.Find(data, reg, ret);
         var payment = GstFilings.PaymentFor(data, reg, ret, filed);
@@ -52,7 +57,7 @@ public sealed class GstDueDates(SalesTaxRulesService? rules = null, GstReturnBoo
 
         bool ended = ret.PeriodEnd < today;
         bool paysTax = GstFilings.PaysTax(ret.Rule.Id) || ret.Rule.Kind == ReturnRule.KindPayment;
-        GstReturnFigures? figures = doneOn == null && ended ? (books ?? GstReturnBooks.Shared).For(new GstReturnQuery(data, reg, ret, service)) : null;
+        GstReturnFigures? figures = doneOn == null && ended ? books.For(new GstReturnQuery(data, reg, ret, service)) : null;
 
         // An optional return whose day has passed or that has nothing in it, or a payment with nothing to pay, isn't a date to keep.
         if (doneOn == null && ((ret.Rule.Optional && ret.Due < today) || ((ret.Rule.Optional || ret.Rule.Kind == ReturnRule.KindPayment) && figures?.IsNil == true)))
