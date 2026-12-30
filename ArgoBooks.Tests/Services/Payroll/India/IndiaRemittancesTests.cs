@@ -159,32 +159,59 @@ public class IndiaRemittancesTests : IDisposable
     }
 
     [Fact]
-    public void APaidRunThatIsVoided_LeavesACredit_ThatComesOffTheNextPayment()
+    public void APaidMonthThatIsVoided_KeepsItsCredit_AndTheNextMonthsAreOwedInFull()
     {
         IndiaAgencyOwed october = Owed().Single(o => o.AgencyId == "esic" && o.PeriodStart == new DateTime(2026, 10, 1));
         IndiaAgencyOwed november = Owed().Single(o => o.AgencyId == "esic" && o.PeriodStart == new DateTime(2026, 11, 1));
         IndiaRemittances.Record(_shop, october, new IndiaPaymentDetails(new DateTime(2026, 11, 10), null));
-        var service = new IndiaPayrollService(new IndiaPayrollEngine(), _rates);
 
-        service.Void(_shop, october.Runs.Single());
+        new IndiaPayrollService(new IndiaPayrollEngine(), _rates).Void(_shop, october.Runs.Single());
 
-        // October's credit cancels November exactly, so both go with December's payment.
+        // ESIC makes each month's challan from that month's upload, so October's credit can't come off November's or December's.
+        Assert.DoesNotContain(Owed(), o => o.AgencyId == "esic" && !o.IsPaid && o.PeriodStart == new DateTime(2026, 10, 1));
         IndiaAgencyOwed next = Owed().Single(o => o.AgencyId == "esic" && !o.IsPaid && o.Runs.Contains(november.Runs.Single()));
-        Assert.Equal(2_260m, next.Amount);
-        Assert.Equal(3, next.Runs.Count);
-        Assert.Equal(new DateTime(2027, 1, 15), next.Due);
+        Assert.Equal((november.Amount, new DateTime(2026, 11, 1), new DateTime(2026, 11, 30)), (next.Amount, next.PeriodStart, next.PeriodEnd));
+        Assert.Equal(2_260m, Owed().Single(o => o.AgencyId == "esic" && !o.IsPaid && o.PeriodStart == IndiaSampleYear.December).Amount);
     }
 
     [Fact]
-    public void ACreditLargerThanThePayment_CarriesOnToTheOneAfter()
+    public void APaidMonthDoneAgainForLess_LeavesDecembersTdsWholeOnItsOwnChallan()
     {
-        IndiaAgencyOwed november = Owed().Single(o => o.AgencyId == "esic" && o.PeriodStart == new DateTime(2026, 11, 1));
-        IndiaRemittances.Record(_shop, november, new IndiaPaymentDetails(new DateTime(2026, 12, 10), null));
+        IndiaSampleYear.PayBeforeDecember(_shop, _rates);
+        IndiaSalaryTdsReturns.RecordChallan(_shop, new IndiaSalaryTdsChallan
+        {
+            Month = new DateTime(2026, 11, 1), PaidOn = new DateTime(2026, 12, 6), BsrCode = "0510308", ChallanNumber = "00351",
+        });
+        var service = new IndiaPayrollService(new IndiaPayrollEngine(), _rates);
+        PayRun november = _shop.PayRuns.Single(r => r.PeriodStart == new DateTime(2026, 11, 1));
+        service.Void(_shop, november);
+        PayRun again = service.CreateDraft(_shop, november.PayDate, november.PeriodStart, november.PeriodEnd)!;
+        again.Lines.Single(l => l.EmployeeId == "EMP-002").India!.DaysWithoutPay = 2;
+        service.Recalculate(_shop, again);
+        again.Status = PayRunStatus.Approved;
+        _shop.PayRuns.Add(again);
 
-        new IndiaPayrollService(new IndiaPayrollEngine(), _rates).Void(_shop, november.Runs.Single());
+        IndiaAgencyOwed tds = Unpaid("income-tax");
+        IndiaAgencyOwed pf = Unpaid("epfo");
+        IndiaRemittances.Record(_shop, tds, new IndiaPaymentDetails(new DateTime(2027, 1, 6), null, "0510308", "00412"));
 
-        // November's ESI was ₹2,282 and December's is ₹2,260, so December owes nothing and ₹22 is left for January.
-        Assert.DoesNotContain(Owed(), o => o.AgencyId == "esic" && !o.IsPaid && o.Runs.Contains(IndiaSampleYear.DecemberRun(_shop)));
+        Assert.Equal((8_125m, IndiaSampleYear.December), (tds.Amount, tds.PeriodStart));
+        Assert.Equal([IndiaSampleYear.DecemberRun(_shop)], tds.Runs);
+        Assert.Equal((26_608m, IndiaSampleYear.December), (pf.Amount, pf.PeriodStart));
+        Assert.Equal("00351", IndiaSalaryTdsReturns.Challan(_shop, new DateTime(2026, 11, 1))!.ChallanNumber);
+        Assert.Equal("00412", IndiaSalaryTdsReturns.Challan(_shop, IndiaSampleYear.December)!.ChallanNumber);
+    }
+
+    [Fact]
+    public void AStatesCreditFromAPaidVoidedRun_StillComesOffItsNextPayment()
+    {
+        IndiaSampleYear.PayBeforeDecember(_shop, _rates);
+        PayRun june = _shop.PayRuns.Single(r => r.PeriodStart == new DateTime(2026, 6, 1));
+
+        new IndiaPayrollService(new IndiaPayrollEngine(), _rates).Void(_shop, june);
+
+        // June's ₹500 of welfare fund was paid with January–June's return, and it covers July–December's ₹500.
+        Assert.DoesNotContain(Owed(), o => o.AgencyId == "lwf:MH" && !o.IsPaid);
     }
 
     [Fact]
