@@ -643,8 +643,12 @@ public sealed partial class CaptureFlowViewModel : BooksViewModel, IBackAware
         record = await _deps.Store.LoadAsync(item.CompanyUid, item.Id) ?? record;
         record.Read = null;
         record.ReadState = ReadState.NotRead;
+        // The new pages are read afresh whenever a read can run, so the form shows what they say rather than the earlier answers.
+        if (_deps.Connectivity.IsOnline && await _deps.Allowance.RemainingAsync(Snapshot) != 0)
+            record.Edits = null;
         record.SmallScan = await IsSmallAsync(pages);
         await _deps.Store.MoveAsync(record, draft.Id);
+        Editor?.LetGoOfRecord();
         _queue[_index] = draft.Id;
         lock (_reads)
             _reads.Remove(item.Id);

@@ -95,7 +95,7 @@ public sealed class CustomersViewModel : ContactListViewModel
         if (SortIndex == SortByRecent && customer.LastActivity is { } last)
             parts.Add(ContactsText.Day(last, today));
         if (!string.Equals(customer.Status, "Active", StringComparison.OrdinalIgnoreCase) && customer.Status.Length > 0)
-            parts.Add(customer.Status);
+            parts.Add(ContactsText.StatusText(customer.Status));
         var overdue = customer.Overdue > 0;
         return new ContactRow
         {

@@ -221,6 +221,42 @@ public class CaptureFlowTests
     }
 
     [Fact]
+    public async Task AddingAPartReadsTheReceiptAgainWithTheNewPage()
+    {
+        Scans(CaptureSample.Photo("a.jpg"));
+        _reader.Next.Enqueue(Read());
+        var flow = Flow(new ScanStart());
+        await flow.StartAsync();
+
+        var whole = CaptureSample.BistroRead();
+        whole.Total = 80.00m;
+        Scans(CaptureSample.Photo("b.jpg"));
+        _reader.Next.Enqueue(new ReadOutcome(ReadResult.Read, whole));
+        await flow.AddPartCommand.ExecuteAsync(null);
+
+        Assert.Equal(CaptureStage.Review, flow.Stage);
+        Assert.Equal(2, _reader.Reads);
+        Assert.Equal(80.00m, flow.Editor?.Total);
+        Assert.Equal(2, flow.Editor!.Photos.Count);
+    }
+
+    [Fact]
+    public async Task ASavedReceiptLeavesNoCaptureRecordBehind()
+    {
+        Scans(CaptureSample.Photo());
+        _reader.Next.Enqueue(Read());
+        var flow = Flow(new ScanStart());
+        await flow.StartAsync();
+        var id = Assert.Single(_books.Pending).Id;
+
+        await flow.Editor!.SaveCommand.ExecuteAsync(null);
+        flow.OnClosed();
+        await Task.Delay(50);
+
+        Assert.Null(await _store.LoadAsync(_books.CompanyUid, id));
+    }
+
+    [Fact]
     public async Task ScanningForAnExpenseAttachesTheReceipt()
     {
         Scans(CaptureSample.Photo());

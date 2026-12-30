@@ -17,6 +17,7 @@ public static class PayrollWords
         "Approved" => ("Approved".Translate(), PillKind.Success),
         "Draft" => ("Draft".Translate(), PillKind.Warning),
         "Void" => ("Void".Translate(), PillKind.Neutral),
+        "Reversal" => ("Reversal".Translate(), PillKind.Neutral),
         _ => (InsightsFormat.SentenceCase(status), PillKind.Neutral)
     };
 
@@ -26,6 +27,15 @@ public static class PayrollWords
         "Left" => ("Left".Translate(), PillKind.Neutral),
         "Archived" => ("Archived".Translate(), PillKind.Neutral),
         _ => (InsightsFormat.SentenceCase(status), PillKind.Neutral)
+    };
+
+    /// <summary>How a person is paid, as the computer words it, in the phone's language.</summary>
+    public static string Role(string? role) => role switch
+    {
+        null or "" => "Employee".Translate(),
+        "Hourly" => "Hourly".Translate(),
+        "Salaried" => "Salaried".Translate(),
+        _ => role
     };
 
     /// <summary>"Dec 6 to Dec 19".</summary>
@@ -193,6 +203,7 @@ public sealed partial class PayRunDetailViewModel : InsightsViewModel
         {
             "Approved" => "Paid to {0}".TranslateFormat(people),
             "Void" => "Cancelled on your computer".Translate(),
+            "Reversal" => "Reverses a cancelled pay run".Translate(),
             _ => "Waiting for approval · {0}".TranslateFormat(people)
         };
         (StatusText, StatusKind) = PayrollWords.RunStatus(run.Status);
@@ -259,7 +270,7 @@ public sealed partial class EmployeesViewModel : InsightsViewModel
             .Select((e, i) =>
             {
                 var (text, kind) = PayrollWords.EmployeeStatus(e.Status);
-                return new EmployeeRow(e.Name, string.IsNullOrWhiteSpace(e.Role) ? "Employee".Translate() : e.Role, text, kind) { HasDivider = i > 0 };
+                return new EmployeeRow(e.Name, PayrollWords.Role(e.Role?.Trim()), text, kind) { HasDivider = i > 0 };
             })
             .ToList();
 }

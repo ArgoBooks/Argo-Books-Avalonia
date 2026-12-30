@@ -112,7 +112,8 @@ public static partial class HomeSearch
                 if (score <= 0)
                     continue;
                 var revenue = t.Kind == SnapTransactionKind.Revenue;
-                var detail = string.IsNullOrWhiteSpace(t.CounterpartyName) ? t.CategoryName : FirstText(t.CategoryName, t.Description);
+                var category = Transactions.TransactionRows.CategoryText(t.CategoryName);
+                var detail = string.IsNullOrWhiteSpace(t.CounterpartyName) ? category : FirstText(category, t.Description);
                 hits.Add(new SearchHit(SearchKind.Transactions, FirstText(t.CounterpartyName, t.Description, revenue ? "Revenue".Translate() : "Expense".Translate()),
                     Join(detail, DateText.Day(t.Date, today)), t.Total, revenue ? MoneyDirection.In : MoneyDirection.Out, null, null, null, PillKind.Neutral,
                     null, t.HasReceipt, Routes.Transaction(t.Id), score, t.Date));
@@ -185,8 +186,8 @@ public static partial class HomeSearch
     {
         if (string.IsNullOrWhiteSpace(label))
             return null;
-        var text = label.Trim();
-        return text.Length <= 1 ? text : text[0] + text[1..].ToLowerInvariant();
+        var text = Contacts.ContactsText.StatusText(label.Trim());
+        return text.Length <= 1 ? text : text[0] + text[1..].ToLower(PhoneLanguage.Culture);
     }
 
     [GeneratedRegex(@"^[+\-\u2212]?\d+(\.\d{1,2})?$")]

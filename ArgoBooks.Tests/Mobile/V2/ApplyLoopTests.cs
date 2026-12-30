@@ -52,6 +52,57 @@ public class ApplyLoopTests
     }
 
     [Fact]
+    public async Task TheStoredIdentity_IsSealedOffTheCallersThread()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "argo-identities-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var sync = new DesktopPhoneSync(_server, _host, () => _invoices, () => _snapshots, identities: new PhoneIdentityStore(path));
+
+            var run = sync.RunAsync(_data, new PhoneSyncOptions());
+            var writtenBeforeReturning = File.Exists(path);
+            await run;
+
+            Assert.False(writtenBeforeReturning);
+            Assert.True(File.Exists(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task ARenameTheAppMade_KeepsTheFileReceiving()
+    {
+        Assert.Equal(PhoneSyncStop.None, (await RunAsync()).Stopped);
+        _host.FilePath = Path.Combine(Path.GetTempPath(), "argo-fake-company renamed.argo");
+
+        Assert.True(await _sync.FollowRenameAsync(_data));
+        Queue(1);
+        var run = await RunAsync();
+
+        Assert.Equal(PhoneSyncStop.None, run.Stopped);
+        Assert.Single(_data.Expenses);
+        Assert.True(_data.Settings.MobileSync.ReceiveOnThisCopy);
+    }
+
+    [Fact]
+    public async Task AnUploadTheServerNoLongerTakes_AfterTheLastPhoneLeft_EndsTheRunQuietly()
+    {
+        Queue(1);
+        _server.UploadError = new SyncRequestException("No receiver.", System.Net.HttpStatusCode.Conflict, SyncRequestException.NotReceiver);
+
+        var run = await RunAsync();
+
+        Assert.Equal(PhoneSyncStop.None, run.Stopped);
+        Assert.Equal([1L], _server.Acked);
+        Assert.False(run.Uploaded);
+        Assert.Null(run.UploadError);
+        Assert.Empty(run.Errors);
+    }
+
+    [Fact]
     public async Task ABackupFromBeforeSyncV2_TakesTheIdentityThisComputerUsed_SoItsPhonesStayWithIt()
     {
         var path = Path.Combine(Path.GetTempPath(), "argo-identities-" + Guid.NewGuid().ToString("N") + ".json");

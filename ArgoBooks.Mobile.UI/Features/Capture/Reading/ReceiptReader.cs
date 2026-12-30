@@ -66,7 +66,7 @@ public sealed class AiReceiptReader : IReceiptReader
 }
 
 /// <summary>The month's count from the server for the company's plan, or the phone's own count when the server can't be asked.</summary>
-public sealed class PhoneReadAllowance : IReadAllowance
+public sealed class PhoneReadAllowance(ISecureStore? store = null) : IReadAllowance
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
     private static readonly TimeSpan KeepFor = TimeSpan.FromMinutes(5);
@@ -81,7 +81,7 @@ public sealed class PhoneReadAllowance : IReadAllowance
             return server.Remaining;
         if (!string.Equals(books.Company.Plan, SnapPlans.Free, StringComparison.OrdinalIgnoreCase))
             return null;
-        var used = await ScanUsageStore.GetCountAsync(MobileApp.SecureStore).ConfigureAwait(false);
+        var used = await ScanUsageStore.GetCountAsync(store ?? MobileApp.SecureStore).ConfigureAwait(false);
         return ScanQuota.Remaining(used);
     }
 
@@ -89,7 +89,7 @@ public sealed class PhoneReadAllowance : IReadAllowance
     {
         lock (Sync)
             _known = null;
-        return ScanUsageStore.IncrementAsync(MobileApp.SecureStore);
+        return ScanUsageStore.IncrementAsync(store ?? MobileApp.SecureStore);
     }
 
     /// <summary>Reads the server's answer: true with the reads left on the free plan, or with null on a plan with no count to show.</summary>

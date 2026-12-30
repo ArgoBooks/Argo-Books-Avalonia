@@ -13,7 +13,7 @@ public sealed record TaxPick(TaxOption Option, decimal? Amount = null);
 /// <summary>A changed line, or Remove to take it off.</summary>
 public sealed record LineEdit(string Description, decimal Quantity, decimal UnitPrice, bool Remove = false);
 
-public enum LeaveChoice { Stay, Keep, Discard }
+public enum LeaveChoice { Stay, Keep, Discard, Save }
 
 public enum SeveralChoice { Cancelled, One, Several }
 
@@ -42,6 +42,9 @@ public interface ICaptureSheets
     Task<bool> ConfirmDiscardAsync();
 
     Task<LeaveChoice> AskLeaveAsync(bool canKeep);
+
+    /// <summary>Asks whether changes to an item waiting to send are saved before leaving: Save, Discard or Stay.</summary>
+    Task<LeaveChoice> AskSaveChangesAsync();
 
     Task<SeveralChoice> AskSeveralAsync(int pages, int? readsLeft);
 

@@ -134,4 +134,19 @@ public class PhoneLanguageTests
         }
         Assert.Equal("Added to your books", item.StatusLabel);
     }
+
+    [Fact]
+    public void WagesArriveInThePhonesLanguage()
+    {
+        var json = "{\"id\":\"EXP-1\",\"kind\":\"Expense\",\"date\":\"2026-12-18\",\"description\":\"Wages\",\"isWages\":true}"u8.ToArray();
+        try
+        {
+            SharedText.Translator = text => text == "Wages" ? "Salaires" : text;
+            Assert.Equal("Salaires", ArgoBooks.Shared.Sync.SyncJson.Deserialize<SnapTransaction>(json).Description);
+        }
+        finally
+        {
+            SharedText.Translator = text => text;
+        }
+    }
 }

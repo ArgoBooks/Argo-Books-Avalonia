@@ -201,6 +201,25 @@ public partial class App
         return true;
     }
 
+    /// <summary>Keeps the open company receiving phone items after the app renamed its file.</summary>
+    internal static async Task FollowRenamedCompanyFileAsync()
+    {
+        var companyData = CompanyManager?.CompanyData;
+        if (companyData == null || CompanyManager == null || SyncService is not { } syncService)
+            return;
+        try
+        {
+            if (!await DesktopPhoneSyncFor(syncService).FollowRenameAsync(companyData))
+                return;
+            ReceiverElsewhere.Remove(companyData);
+            await CompanyManager.SaveSettingsNowOrLaterAsync();
+        }
+        catch (Exception ex)
+        {
+            LogMobileSyncError(ex);
+        }
+    }
+
     /// <summary>What a pairing from the open company sends so this file receives phone items when no other file does.</summary>
     internal static async Task<PhoneReceiver?> PhonePairingReceiverAsync(CompanyData companyData, CancellationToken ct)
     {
@@ -381,15 +400,21 @@ public partial class App
     private static void ReportUpload(CompanyData companyData, PhoneSyncRun run)
     {
         if (run.UploadError is { } error)
-        {
-            var reason = error is SyncRequestException { StatusCode: HttpStatusCode.RequestEntityTooLarge }
-                ? "The company is too large for the phone. Older history was left out and it still didn't fit.".Translate()
-                : error.Message;
-            UploadProblems.AddOrUpdate(companyData, new StrongBox<string>(reason));
-        }
+            UploadProblems.AddOrUpdate(companyData, new StrongBox<string>(UploadProblemText(error)));
         else if (run.Uploaded || (run.Stopped == PhoneSyncStop.None && run.Errors.Count == 0))
             UploadProblems.Remove(companyData);
     }
+
+    /// <summary>Why the phone's copy couldn't be updated, in the user's language rather than the server's or .NET's own message.</summary>
+    internal static string UploadProblemText(Exception error) => error switch
+    {
+        SyncRequestException { StatusCode: HttpStatusCode.RequestEntityTooLarge } =>
+            "The company is too large for the phone. Older history was left out and it still didn't fit.".Translate(),
+        OperationCanceledException or TimeoutException or HttpRequestException { StatusCode: null } =>
+            "Argo Books couldn't reach the server. It tries again every few minutes.".Translate(),
+        HttpRequestException => "The server didn't take the update. Argo Books tries again every few minutes.".Translate(),
+        _ => "Argo Books tries again every few minutes.".Translate()
+    };
 
     private static void AnnounceBookedPhoneItems(List<AppliedPhoneItem> booked)
     {

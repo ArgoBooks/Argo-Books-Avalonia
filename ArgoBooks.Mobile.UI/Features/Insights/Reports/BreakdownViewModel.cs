@@ -21,11 +21,8 @@ public sealed record MeterItem(string Label, decimal Amount, double Fraction, st
 /// <summary>One customer's sales in a period.</summary>
 public sealed record CustomerSales(string? CustomerId, string Name, decimal Amount);
 
-/// <summary>Sales in a period by customer, largest first, with the rows still waiting for an exchange rate left out and counted.</summary>
-public sealed record SalesBreakdown(IReadOnlyList<CustomerSales> Customers, decimal Total, int PendingCount)
-{
-    public int Count => Customers.Count;
-}
+/// <summary>Sales in a period by customer as the computer counts them, largest first, with how many customers there are and how many sales wait for an exchange rate.</summary>
+public sealed record SalesBreakdown(IReadOnlyList<CustomerSales> Customers, int Count, decimal Total, int PendingCount);
 
 /// <summary>Spending by category or sales by customer for a period: a meter list of the largest five and the rest, with the whole list a tap away.</summary>
 public sealed partial class BreakdownViewModel : InsightsViewModel
@@ -115,7 +112,7 @@ public sealed partial class BreakdownViewModel : InsightsViewModel
         Snapshot is not { } books ? []
             : Kind == BreakdownKind.Spending
                 ? SnapPeriodKeys.All.Where(k => books.Figures.TopExpenseCategories.Any(c => c.PeriodKey == k)).ToList()
-                : SnapPeriodKeys.All.Where(k => books.Figures.Periods.Any(p => p.Key == k)).ToList();
+                : SnapPeriodKeys.All.Where(k => books.Figures.SalesByCustomer.Any(s => s.PeriodKey == k)).ToList();
 
     public void ShowPeriod(string period)
     {
@@ -155,24 +152,15 @@ public sealed partial class BreakdownViewModel : InsightsViewModel
             ShowPeriod(picked);
     }
 
-    /// <summary>Adds up the revenue rows in a period by customer; rows still waiting for an exchange rate are in another currency, so they are counted apart.</summary>
-    public static SalesBreakdown SalesByCustomer(PhoneSnapshot books, SnapPeriod period)
+    /// <summary>A period's sales by customer as the computer's Sales by Customer report counts them, or null when the books have no figures for it.</summary>
+    public static SalesBreakdown? SalesByCustomer(PhoneSnapshot books, string periodKey)
     {
-        var inPeriod = books.Lists.Transactions
-            .Where(t => t.Kind == SnapTransactionKind.Revenue && t.Date >= period.From && t.Date <= period.To)
+        if (books.Figures.SalesByCustomer.FirstOrDefault(s => s.PeriodKey == periodKey) is not { } figures)
+            return null;
+        var customers = figures.Customers
+            .Select(c => new CustomerSales(c.CustomerId, string.IsNullOrWhiteSpace(c.Name) ? "No customer".Translate() : c.Name, c.Amount))
             .ToList();
-        var customers = inPeriod
-            .Where(t => !t.Pending)
-            .GroupBy(t => string.IsNullOrEmpty(t.CounterpartyId) ? "name:" + (t.CounterpartyName ?? string.Empty) : t.CounterpartyId!)
-            .Select(g => new CustomerSales(
-                g.First().CounterpartyId is { Length: > 0 } id ? id : null,
-                g.Select(t => t.CounterpartyName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? "No customer".Translate(),
-                g.Sum(t => t.Total)))
-            .Where(c => c.Amount != 0)
-            .OrderByDescending(c => c.Amount)
-            .ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
-        return new SalesBreakdown(customers, customers.Sum(c => c.Amount), inPeriod.Count(t => t.Pending));
+        return new SalesBreakdown(customers, figures.CustomerCount, figures.Total, figures.PendingCount);
     }
 
     /// <summary>The meter rows: the largest five then the rest as one line, or every line when showAll is set.</summary>
@@ -245,11 +233,11 @@ public sealed partial class BreakdownViewModel : InsightsViewModel
         }
         else
         {
-            var sales = SalesByCustomer(books, period!);
+            var sales = SalesByCustomer(books, key)!;
             parts = sales.Customers.Select(c => (c.Name, c.Amount, c.CustomerId is null ? null : (string?)Routes.Customer(c.CustomerId))).ToList();
             total = sales.Total;
             HeroLabel = "Sales {0}".TranslateFormat(phrase);
-            HeroCaption = sales.Count == 0 ? null : InsightsFormat.Count(sales.Count, "From 1 customer, tax included".Translate(), "From {0} customers, tax included".Translate());
+            HeroCaption = sales.Count == 0 ? null : "Before tax, as your income statement counts it".Translate();
             Note = sales.PendingCount == 0 ? null
                 : sales.PendingCount == 1 ? "One sale waits for an exchange rate, so it isn't counted yet.".Translate()
                 : "{0} sales wait for an exchange rate, so they aren't counted yet.".TranslateFormat(sales.PendingCount);

@@ -142,24 +142,27 @@ public class InsightsTests
     }
 
     [Fact]
-    public void SalesByCustomerLeavesOutRowsWaitingForARate()
+    public void SalesByCustomerShowsTheComputersFiguresNotTheRows()
     {
         var books = Books(b =>
         {
-            b.Lists.Transactions.Add(new SnapTransaction { Kind = SnapTransactionKind.Revenue, Date = Today, CounterpartyId = "c1", CounterpartyName = "Ann", Total = 100m });
-            b.Lists.Transactions.Add(new SnapTransaction { Kind = SnapTransactionKind.Revenue, Date = Today, CounterpartyId = "c1", CounterpartyName = "Ann", Total = 50m });
-            b.Lists.Transactions.Add(new SnapTransaction { Kind = SnapTransactionKind.Revenue, Date = Today, CounterpartyId = "c2", CounterpartyName = "Bo", Total = 80m, Pending = true });
-            b.Lists.Transactions.Add(new SnapTransaction { Kind = SnapTransactionKind.Expense, Date = Today, CounterpartyName = "Shop", Total = 30m });
-            b.Lists.Transactions.Add(new SnapTransaction { Kind = SnapTransactionKind.Revenue, Date = Today.AddYears(-1), CounterpartyId = "c1", Total = 999m });
+            b.Figures.Periods.Add(new SnapPeriod { Key = SnapPeriodKeys.ThisYear, From = new DateOnly(2026, 1, 1), To = Today });
+            b.Lists.Transactions.Add(new SnapTransaction { Kind = SnapTransactionKind.Revenue, Date = Today, CounterpartyId = "c1", CounterpartyName = "Ann", Total = 1130m });
+            b.Figures.SalesByCustomer.Add(new SnapCustomerTotals
+            {
+                PeriodKey = SnapPeriodKeys.ThisYear, CustomerCount = 2, Total = 600m, PendingCount = 1,
+                Customers = [new SnapCustomerAmount { CustomerId = "c1", Name = "Ann", Amount = 500m }, new SnapCustomerAmount { Amount = 100m }]
+            });
         });
-        var period = new SnapPeriod { Key = SnapPeriodKeys.ThisYear, From = new DateOnly(2026, 1, 1), To = Today };
 
-        var sales = BreakdownViewModel.SalesByCustomer(books, period);
+        var sales = BreakdownViewModel.SalesByCustomer(books, SnapPeriodKeys.ThisYear)!;
+        var screen = new BreakdownViewModel(BreakdownKind.Sales, SnapPeriodKeys.ThisYear, new FakeBooksHub(new FakeBooks(books)));
 
-        var ann = Assert.Single(sales.Customers);
-        Assert.Equal("Ann", ann.Name);
-        Assert.Equal(150m, sales.Total);
-        Assert.Equal(1, sales.PendingCount);
+        Assert.Equal(["Ann", "No customer"], sales.Customers.Select(c => c.Name));
+        Assert.Equal((2, 600m, 1), (sales.Count, sales.Total, sales.PendingCount));
+        Assert.Equal(600m, screen.HeroAmount);
+        Assert.Equal("Before tax, as your income statement counts it", screen.HeroCaption);
+        Assert.Null(BreakdownViewModel.SalesByCustomer(books, SnapPeriodKeys.LastYear));
     }
 
     [Theory]
@@ -230,11 +233,11 @@ public class InsightsTests
         return books;
     }
 
-    private static PendingItem TripItem(FakeBooks books, string id, decimal distance)
+    private static PendingItem TripItem(FakeBooks books, string id, decimal distance, PendingState state = PendingState.Ready)
     {
         var op = books.CreateOp(PhoneOpKinds.TripAdd, new TripAddData { Date = Today, WhereTo = "Client site", Purpose = "Site visit", Distance = distance });
         op.OpId = id;
-        return new PendingItem { Id = id, CompanyUid = books.CompanyUid, Kind = PhoneOpKinds.TripAdd, State = PendingState.Ready, Op = op, CreatedAt = DateTime.UtcNow };
+        return new PendingItem { Id = id, CompanyUid = books.CompanyUid, Kind = PhoneOpKinds.TripAdd, State = state, Op = op, CreatedAt = DateTime.UtcNow };
     }
 
     [Fact]
@@ -247,6 +250,21 @@ public class InsightsTests
         Assert.Equal("op-new", entries[0].Id);
         Assert.Equal("Ford F-150", entries[0].CarName);
         Assert.Equal("t1", entries[1].Id);
+    }
+
+    [Fact]
+    public void RefusedAndDraftTripsAreListedButNotDriven()
+    {
+        var books = MileageBooks();
+        books.SetPending([TripItem(books, "op-new", 42.5m), TripItem(books, "op-refused", 120m, PendingState.Rejected), TripItem(books, "op-draft", 30m, PendingState.Draft)]);
+
+        var model = new MileageViewModel(new FakeBooksHub(books));
+
+        var summary = Assert.IsType<MileageSummary>(model.Items[0]);
+        Assert.Equal(InsightsFormat.Distance(104.3m, "km"), summary.DistanceText);
+        var month = Assert.IsType<TripMonth>(model.Items[1]);
+        Assert.Equal(4, month.Rows.Count);
+        Assert.StartsWith(InsightsFormat.Distance(104.3m, "km"), month.Summary);
     }
 
     [Fact]
@@ -340,5 +358,27 @@ public class InsightsTests
         Assert.Equal(20m, model.YearDeductions);
         Assert.Equal(80m, model.YearNet);
         Assert.Equal(["2027", "2026", "2025"], model.Years.Select(y => y.Title));
+    }
+
+    [Fact]
+    public void AVoidedRunAndItsReversalLeaveThePayrollTotalsAlone()
+    {
+        var books = Books(b =>
+        {
+            b.Company.Features.Payroll = true;
+            b.Lists.PayRuns.Add(new SnapPayRun { Id = "r1", PayDate = Today.AddDays(-10), Status = "Approved", TotalGross = 100m, TotalWithheld = 20m, TotalNetPay = 80m });
+            b.Lists.PayRuns.Add(new SnapPayRun { Id = "r2", PayDate = Today.AddDays(-3), Status = "Void", TotalGross = 50m, TotalWithheld = 10m, TotalNetPay = 40m });
+            b.Lists.PayRuns.Add(new SnapPayRun { Id = "r3", PayDate = Today.AddDays(-3), Status = "Reversal", TotalGross = -50m, TotalWithheld = -10m, TotalNetPay = -40m });
+        });
+        var hub = new FakeBooksHub(new FakeBooks(books));
+
+        var payroll = new PayrollViewModel(hub);
+        var reports = new ReportsViewModel(hub);
+        var reversal = new PayRunDetailViewModel("r3", hub);
+
+        Assert.Equal((100m, 20m, 80m), (payroll.YearGross, payroll.YearDeductions, payroll.YearNet));
+        Assert.Equal(80m, reports.PayrollAmount);
+        Assert.Equal("Reversal", reversal.StatusText);
+        Assert.Equal("Reverses a cancelled pay run", reversal.Subtitle);
     }
 }

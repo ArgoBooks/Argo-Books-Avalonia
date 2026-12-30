@@ -1,4 +1,5 @@
 using ArgoBooks.Mobile.UI.Controls;
+using ArgoBooks.Mobile.UI.Features.Capture.Reading;
 using ArgoBooks.Mobile.UI.Features.Onboarding;
 using ArgoBooks.Mobile.UI.Formatting;
 using ArgoBooks.Mobile.UI.Navigation;
@@ -25,10 +26,12 @@ public sealed partial class SettingsViewModel : BooksViewModel
     private readonly ISecureStore _secureStore;
     private readonly IClock _clock;
     private readonly DisplaySettings _display;
+    private readonly IReadAllowance _allowance;
     private bool _readingDisplay;
 
     public SettingsViewModel(IBooksHub? hub = null, IPreferences? preferences = null, IBiometricUnlock? biometrics = null,
-        ISecureStore? secureStore = null, IClock? clock = null, DisplaySettings? display = null, IAppInfo? appInfo = null)
+        ISecureStore? secureStore = null, IClock? clock = null, DisplaySettings? display = null, IAppInfo? appInfo = null,
+        IReadAllowance? allowance = null)
         : base(hub)
     {
         _preferences = preferences ?? MobileApp.Preferences;
@@ -37,6 +40,7 @@ public sealed partial class SettingsViewModel : BooksViewModel
         _secureStore = secureStore ?? MobileApp.SecureStore;
         _clock = clock ?? MobileApp.Clock;
         _display = display ?? DisplaySettings.Current;
+        _allowance = allowance ?? new PhoneReadAllowance(_secureStore);
         var info = appInfo ?? MobileApp.AppInfo;
         VersionText = "Version {0} ({1})".TranslateFormat(info.VersionName, info.BuildNumber);
         ThemeChoices = ["System".Translate(), "Light".Translate(), "Dark".Translate()];
@@ -216,13 +220,13 @@ public sealed partial class SettingsViewModel : BooksViewModel
             _display.Theme = (ThemePreference)Math.Clamp(value, 0, 2);
     }
 
-    /// <summary>Reads this month's AI receipt reads; the count lives in secure storage, so it is read off the page's first layout.</summary>
+    /// <summary>Reads this month's AI receipt reads the way the scan screen counts them, off the page's first layout; a plan with no limit shows no meter.</summary>
     public async Task LoadScanUsageAsync()
     {
-        int used;
+        int? remaining;
         try
         {
-            used = await ScanUsageStore.GetCountAsync(_secureStore);
+            remaining = await _allowance.RemainingAsync(Snapshot);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -230,10 +234,16 @@ public sealed partial class SettingsViewModel : BooksViewModel
             return;
         }
 
+        if (remaining is not { } left)
+        {
+            ScanUsageKnown = false;
+            return;
+        }
         var limit = Math.Max(1, ScanQuota.FreeMonthlyLimit);
+        var used = Math.Clamp(limit - left, 0, limit);
         var today = DateOnly.FromDateTime(_clock.Now.LocalDateTime);
         var resets = new DateOnly(today.Year, today.Month, 1).AddMonths(1);
-        ScanUsedText = "{0} of {1} used this month".TranslateFormat(Math.Min(used, limit), limit);
+        ScanUsedText = "{0} of {1} used this month".TranslateFormat(used, limit);
         ScanResetText = "Resets {0}".TranslateFormat(DateText.Short(resets, today));
         ScanFraction = Math.Clamp((double)used / limit, 0, 1);
         ScanUsageKnown = true;

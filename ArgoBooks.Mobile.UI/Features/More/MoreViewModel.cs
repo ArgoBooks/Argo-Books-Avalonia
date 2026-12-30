@@ -187,7 +187,7 @@ public sealed partial class MoreViewModel : BooksViewModel
         }
         if (company.Features.Payroll || lists.PayRuns.Count > 0)
         {
-            var last = lists.PayRuns.Where(r => !string.Equals(r.Status, "Void", StringComparison.OrdinalIgnoreCase))
+            var last = lists.PayRuns.Where(r => r.Status is not ("Void" or "Reversal"))
                 .Select(r => (DateOnly?)r.PayDate).DefaultIfEmpty().Max();
             rows.Add(new(MoreSection.Payroll, "Payroll".Translate(), last is { } day ? "Last pay run {0}".TranslateFormat(DateText.Short(day, today)) : "No pay runs yet".Translate(), null, MoreRoutes.Payroll));
         }

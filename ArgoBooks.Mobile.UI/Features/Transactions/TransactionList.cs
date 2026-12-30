@@ -284,8 +284,9 @@ public static class TransactionRows
             Subtitle = isDraft ? SourceText(item.Source) : PhoneSubtitle(entry, title, item),
             LeadingName = named ? entry.CounterpartyName : title,
             Icon = isDraft ? Icons.DocumentScanner : named ? null : KindIcon(entry.IsRevenue),
-            Amount = entry.Amount,
+            Amount = entry.ForeignCurrency is null ? entry.Amount : null,
             Direction = entry.IsRevenue ? MoneyDirection.In : MoneyDirection.Out,
+            ValueText = entry.ForeignCurrency is { } code && entry.Amount is { } amount ? ForeignAmount(amount, code) : null,
             PillText = PendingText.Short(item),
             PillKind = kind,
             PillIcon = icon,
@@ -303,6 +304,10 @@ public static class TransactionRows
     }
 
     public static Geometry KindIcon(bool isRevenue) => isRevenue ? Icons.Payments : Icons.ShoppingBag;
+
+    /// <summary>A category name to show, with the computer's "Uncategorized" in the phone's language.</summary>
+    public static string? CategoryText(string? name) =>
+        string.Equals(name?.Trim(), Uncategorized, StringComparison.OrdinalIgnoreCase) ? "Uncategorized".Translate() : name;
 
     /// <summary>Whether a category name says something; "Uncategorized" doesn't.</summary>
     public static bool IsMeaningful(string? category) =>

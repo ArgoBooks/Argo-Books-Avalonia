@@ -130,9 +130,15 @@ public sealed class TransactionPage : DetailPage, IBackAware, INavigationAware
         return true;
     }
 
-    /// <summary>A form with a photo stays as a draft; a typed form without one asks before it is thrown away.</summary>
+    /// <summary>A form with a photo stays as a draft, a typed form without one asks before it is thrown away, and a changed waiting item asks to save.</summary>
     private async Task LeaveAsync()
     {
+        if (_editor.Mode == EditorMode.EditPending)
+        {
+            if (await _editor.LeavePendingAsync())
+                Close();
+            return;
+        }
         if (_editor.Mode != EditorMode.Manual || !_editor.HasInput)
         {
             Close();

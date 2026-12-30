@@ -354,6 +354,32 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         }
         _loading = false;
         Recompute();
+        _opened = Fingerprint();
+    }
+
+    private string? _opened;
+
+    /// <summary>True when an item waiting to send was changed since it opened, since nothing keeps those changes until Save.</summary>
+    public bool HasUnsavedChanges => Mode == EditorMode.EditPending && _opened != Fingerprint();
+
+    private string Fingerprint() =>
+        $"{IsExpense}|{string.Join('|', Photos)}|{System.Text.Encoding.UTF8.GetString(ArgoBooks.Shared.Sync.SyncJson.Serialize(BuildData()))}";
+
+    /// <summary>Asks before back drops changes to an item waiting to send; true when the page can close now.</summary>
+    public async Task<bool> LeavePendingAsync()
+    {
+        if (!HasUnsavedChanges)
+            return true;
+        switch (await _sheets.AskSaveChangesAsync())
+        {
+            case LeaveChoice.Discard:
+                return true;
+            case LeaveChoice.Save:
+                await SaveCommand.ExecuteAsync(null);
+                return false;
+            default:
+                return false;
+        }
     }
 
     public EditorState CaptureState() => new()
@@ -564,6 +590,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         await books.DiscardAsync(ItemId);
         if (_store is not null && Record is { } record)
             await _store.DeleteAsync(record.CompanyUid, record.DraftId);
+        LetGoOfRecord();
         _nav.Haptic(HapticKind.Confirm);
         Discarded?.Invoke(this, EventArgs.Empty);
     }
@@ -620,6 +647,13 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         await _store.SaveAsync(record);
     }
 
+    /// <summary>Stops keeping this form's edits beside a record that was deleted or moved to another draft.</summary>
+    public void LetGoOfRecord()
+    {
+        _persist?.Cancel();
+        Record = null;
+    }
+
     protected override void OnBooksChanged() => Recompute();
 
     partial void OnKindIndexChanged(int value)
@@ -647,7 +681,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
     partial void OnTotalChanged(decimal value)
     {
         if (!_loading && TaxOption is { Kind: TaxOptionKind.Rates } option)
-            (Tax, _taxLines) = TaxMath.FromTotal(value, option.Rates);
+            (Tax, _taxLines) = TaxMath.FromTotal(value, option.Rates, EntryCurrency.DecimalPlaces);
         Changed(CaptureField.Total);
     }
 
@@ -845,7 +879,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
                 Tax = read.Tax ?? _taxLines.Sum(l => l.Amount);
                 break;
             case TaxOptionKind.Rates:
-                (Tax, _taxLines) = TaxMath.FromTotal(Total, option.Rates);
+                (Tax, _taxLines) = TaxMath.FromTotal(Total, option.Rates, EntryCurrency.DecimalPlaces);
                 break;
             case TaxOptionKind.Other:
                 _taxLines = [];
@@ -960,6 +994,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
                 if (record.FileHashes.Count > 0)
                     await _store.RememberAsync(record.CompanyUid, outcome.Item!.Id, record.FileHashes, DateTime.UtcNow);
             }
+            LetGoOfRecord();
             _nav.Haptic(HapticKind.Confirm);
             LastSavedMessage = message;
             Saved?.Invoke(this, outcome.Item!);

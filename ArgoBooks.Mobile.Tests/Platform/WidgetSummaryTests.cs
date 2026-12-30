@@ -3,6 +3,7 @@ using ArgoBooks.Mobile.Tests.Features.Home;
 using ArgoBooks.Mobile.Tests.UI;
 using ArgoBooks.Mobile.UI;
 using ArgoBooks.Mobile.UI.Formatting;
+using ArgoBooks.Mobile.UI.Localization;
 using ArgoBooks.Mobile.UI.Platform;
 using ArgoBooks.Shared.Mobile.V2;
 using Xunit;
@@ -35,6 +36,25 @@ public sealed class WidgetSummaryTests : IDisposable
         Assert.Equal("3 invoices, 2 overdue", summary.OwedNote);
         Assert.StartsWith("+", summary.MoneyIn);
         Assert.Equal("December", summary.MoneyInNote);
+    }
+
+    [Fact]
+    public void The_widget_words_its_month_and_update_in_the_phones_language()
+    {
+        try
+        {
+            PhoneLanguage.Use("fr");
+            var summary = WidgetSummary.From(FakeBooksHub.FromSnapshot(HomeTestBooks.Make()).Current, hideAmounts: false);
+
+            Assert.Equal("d\u00e9cembre", summary.MoneyInNote);
+            var updated = HeadText.WidgetUpdated(new DateTime(2025, 12, 3, 12, 0, 0, DateTimeKind.Utc), twentyFourHour: true);
+            Assert.StartsWith("Mis \u00e0 jour ", updated);
+            Assert.Contains("d\u00e9c.", updated);
+        }
+        finally
+        {
+            PhoneLanguage.Use("en");
+        }
     }
 
     [Fact]

@@ -60,7 +60,7 @@ public sealed record WidgetSummary(
 
         var month = snapshot.Figures.Periods.FirstOrDefault(p => p.Key == SnapPeriodKeys.ThisMonth);
         var moneyIn = month is null ? null : Amount(month.Revenue, month.RevenuePending, month.Revenue > 0 ? "+" : "");
-        var monthName = month is null ? null : month.From.ToString("MMMM", System.Globalization.CultureInfo.InvariantCulture);
+        var monthName = month is null ? null : month.From.ToString("MMMM", PhoneLanguage.Culture);
 
         return new WidgetSummary(true, snapshot.Company.Name.Length > 0 ? snapshot.Company.Name : books.CompanyName,
             Amount(receivables.Outstanding, receivables.Pending), owedNote, moneyIn, monthName, updated);

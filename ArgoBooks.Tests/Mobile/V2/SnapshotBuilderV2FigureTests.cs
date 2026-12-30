@@ -259,6 +259,7 @@ public class SnapshotBuilderV2FigureTests : ModalViewModelTestBase, IDisposable
         AssertInvoiceAndStockCardsMatch(snapshot, data);
         AssertSalesTaxMatchesThePage(snapshot, rules);
         AssertReportsMatch(snapshot, data, rules);
+        AssertSalesByCustomerMatchesTheReport(snapshot, data, rules);
     }
 
     /// <summary>Each period as the dashboard's Total Revenue, Total Expenses and Net Profit cards show it with that range picked.</summary>
@@ -362,6 +363,25 @@ public class SnapshotBuilderV2FigureTests : ModalViewModelTestBase, IDisposable
             var service = new AccountingReportDataService(data, new ReportFilters { StartDate = start, EndDate = end }) { SalesTaxRules = rules };
             AssertTableMatches(service.GetReportData(AccountingReportType.IncomeStatement), set.ProfitAndLoss);
             AssertTableMatches(service.GetReportData(AccountingReportType.BalanceSheet), set.BalanceSheet);
+        }
+    }
+
+    /// <summary>Each period's customers and total as the Sales by Customer report shows them.</summary>
+    private static void AssertSalesByCustomerMatchesTheReport(PhoneSnapshot snapshot, CompanyData data, SalesTaxRulesService rules)
+    {
+        Assert.Equal(Periods.Select(p => p.Key), snapshot.Figures.SalesByCustomer.Select(s => s.PeriodKey));
+        foreach (var (key, preset) in Periods)
+        {
+            var (start, end) = DatePresetNames.GetDateRange(preset);
+            var report = new AccountingReportDataService(data, new ReportFilters { StartDate = start, EndDate = end }) { SalesTaxRules = rules }
+                .GetReportData(AccountingReportType.SalesByCustomer);
+            var shown = Assert.Single(snapshot.Figures.SalesByCustomer, s => s.PeriodKey == key);
+            var code = snapshot.Company.Currency.Code;
+            string Net(decimal amount) => amount < 0 ? $"({CurrencyInfo.FormatAmount(-amount, code)})" : CurrencyInfo.FormatAmount(amount, code);
+
+            Assert.Equal(Assert.Single(report.Rows, r => r.RowType == AccountingRowType.TotalRow).Values[2], Net(shown.Total));
+            foreach (var customer in shown.Customers.Where(c => c.Name is not null))
+                Assert.Contains(Net(customer.Amount), report.Rows.Where(r => r.Label == customer.Name).Select(r => r.Values[2]));
         }
     }
 

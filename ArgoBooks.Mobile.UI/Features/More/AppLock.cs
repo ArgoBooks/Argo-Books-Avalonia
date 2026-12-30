@@ -25,7 +25,7 @@ public sealed class AppLock
     /// <summary>The lock the app runs with, once Start has been called.</summary>
     public static AppLock? Current { get; private set; }
 
-    /// <summary>Call once when the app starts, after the books are open: it locks a cold start and follows the app going away and coming back.</summary>
+    /// <summary>Call once when the app starts, after the books are open and before any pairing: it locks a cold start and follows the app going away and coming back.</summary>
     public static void Start()
     {
         if (Current is not null)
@@ -37,10 +37,24 @@ public sealed class AppLock
             () => MobileApp.HasRoot && MobileApp.Navigator.IsLocked,
             () => MobileApp.Navigator.Lock());
         Current = appLock;
-        MobileApp.Backgrounded += (_, _) => appLock.OnBackgrounded();
-        MobileApp.Foregrounded += (_, _) => appLock.OnForegrounded();
+        MobileApp.Backgrounded += appLock.Backgrounded;
+        MobileApp.Foregrounded += appLock.Foregrounded;
         appLock.LockIfDue();
     }
+
+    // Tests start the app more than once, so the lock lets go of the app's events between them.
+    internal static void Stop()
+    {
+        if (Current is not { } appLock)
+            return;
+        MobileApp.Backgrounded -= appLock.Backgrounded;
+        MobileApp.Foregrounded -= appLock.Foregrounded;
+        Current = null;
+    }
+
+    private void Backgrounded(object? sender, EventArgs e) => OnBackgrounded();
+
+    private void Foregrounded(object? sender, EventArgs e) => OnForegrounded();
 
     public void OnBackgrounded()
     {

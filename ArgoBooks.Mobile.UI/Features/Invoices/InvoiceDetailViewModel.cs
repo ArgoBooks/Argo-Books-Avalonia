@@ -338,8 +338,8 @@ public sealed partial class InvoiceDetailViewModel : BooksViewModel
     {
         _invoice = invoice;
         var today = DateText.Today;
-        var currency = InvoiceLook.CurrencyOf(invoice);
-        var original = InvoiceLook.OriginalCurrencyOf(invoice);
+        var currency = InvoiceLook.CurrencyOf(invoice, books);
+        var original = InvoiceLook.OriginalCurrencyOf(invoice, books);
         var customer = books.Lists.Customers.FirstOrDefault(c => c.Id == invoice.CustomerId);
         Mode = InvoiceDetailMode.Books;
         Title = string.IsNullOrWhiteSpace(invoice.Number) ? "Invoice".Translate() : invoice.Number;

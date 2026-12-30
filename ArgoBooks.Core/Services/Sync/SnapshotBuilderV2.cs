@@ -120,8 +120,10 @@ public static class SnapshotBuilderV2
     {
         private const int CashFlowMonths = 24;
         private const int MaxCategories = 10;
+        private const int MaxCustomers = 30;
         private const int MaxActivity = 30;
         private const string Uncategorized = "Uncategorized";
+        private const string Wages = "Wages";
 
         private static readonly PaymentMethod[] PaymentMethodChoices =
         [
@@ -141,6 +143,7 @@ public static class SnapshotBuilderV2
         private readonly int _decimals;
         private readonly SalesTaxRulesService? _rules;
         private readonly ILookup<string, Receipt> _receiptsByTransaction;
+        private readonly HashSet<string> _wageIds;
 
         public Builder(CompanyData data, SnapshotV2Context context)
         {
@@ -155,6 +158,7 @@ public static class SnapshotBuilderV2
             _decimals = DecimalsOf(_currency);
             _rules = context.SalesTaxRules;
             _receiptsByTransaction = data.Receipts.Where(r => !string.IsNullOrEmpty(r.TransactionId)).ToLookup(r => r.TransactionId);
+            _wageIds = data.PayRuns.SelectMany(r => r.Lines).Select(l => l.ExpenseId).OfType<string>().Where(id => id.Length > 0).ToHashSet();
         }
 
         public PhoneSnapshot Run() => new()
@@ -256,6 +260,7 @@ public static class SnapshotBuilderV2
                 Payables = PayablesSection(),
                 Stock = StockSection(),
                 TopExpenseCategories = periods.Select(TopCategories).ToList(),
+                SalesByCustomer = periods.Select(CustomerSales).ToList(),
                 SalesTax = SalesTaxRows(),
                 Reports = periods.Where(p => ReportPeriodKeys.Contains(p.Key)).Select(ReportSet).ToList()
             };
@@ -459,6 +464,38 @@ public static class SnapshotBuilderV2
                 Categories = categories,
                 Total = Round(figures.ExpenseByCategoryId.Values.Sum()),
                 Pending = figures.NeedsRates || figures.ConversionsPending
+            };
+        }
+
+        private SnapCustomerTotals CustomerSales(PeriodRange range)
+        {
+            var figures = new AccountingReportDataService(_data, new ReportFilters { StartDate = range.Start, EndDate = range.End })
+            {
+                SalesTaxRules = _rules
+            }.SalesByCustomerIn(_currency);
+
+            // A customer no longer on file joins the sales with no customer, since the phone has no name to show for it.
+            var customers = figures.NetByCustomerId
+                .GroupBy(pair => _data.GetCustomer(pair.Key) is { } known ? known.Id : string.Empty)
+                .Select(g => new SnapCustomerAmount
+                {
+                    CustomerId = g.Key.Length == 0 ? null : g.Key,
+                    Name = g.Key.Length == 0 ? null : _data.GetCustomer(g.Key)?.Name,
+                    Amount = Round(g.Sum(pair => pair.Value))
+                })
+                .Where(c => c.Amount != 0)
+                .OrderByDescending(c => c.Amount)
+                .ThenBy(c => c.Name ?? string.Empty, StringComparer.Ordinal)
+                .ThenBy(c => c.CustomerId ?? string.Empty, StringComparer.Ordinal)
+                .ToList();
+
+            return new SnapCustomerTotals
+            {
+                PeriodKey = range.Key,
+                Customers = customers.Take(MaxCustomers).ToList(),
+                CustomerCount = customers.Count,
+                Total = Round(figures.NetByCustomerId.Values.Sum()),
+                PendingCount = figures.WaitingForRates
             };
         }
 
@@ -722,6 +759,14 @@ public static class SnapshotBuilderV2
             row.IsPaid = expense.IsPaid;
             row.DueDate = expense.DueDate is { } due ? Day(due) : null;
             row.PaidDate = expense.PaidDate is { } paid ? Day(paid) : null;
+            if (_wageIds.Contains(expense.Id))
+            {
+                // Each wage expense is one person's net pay, so the phone sees only that it is wages.
+                row.IsWages = true;
+                row.Description = Wages;
+                row.Lines = [];
+                row.Notes = null;
+            }
             return row;
         }
 
@@ -1128,7 +1173,7 @@ public static class SnapshotBuilderV2
             PayDate = Day(run.PayDate),
             PeriodStart = Day(run.PeriodStart),
             PeriodEnd = Day(run.PeriodEnd),
-            Status = run.Status.ToString(),
+            Status = run.VoidsPayRunId is { Length: > 0 } ? "Reversal" : run.Status.ToString(),
             EmployeeCount = run.Lines.Count,
             TotalGross = Round(run.TotalGross),
             TotalNetPay = Round(run.TotalNetPay),
@@ -1212,7 +1257,7 @@ public static class SnapshotBuilderV2
                 case Expense e:
                 {
                     var supplier = string.IsNullOrEmpty(e.SupplierId) ? null : NullIfBlank(_data.GetSupplier(e.SupplierId)?.Name);
-                    var description = DescriptionOf(e);
+                    var description = _wageIds.Contains(e.Id) ? Wages : DescriptionOf(e);
                     return new SnapActivity
                     {
                         At = at, Kind = PhoneRecordKinds.Expense, RecordId = e.Id,

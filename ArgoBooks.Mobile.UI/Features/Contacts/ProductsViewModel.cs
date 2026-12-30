@@ -106,7 +106,7 @@ public sealed class ProductsViewModel : ContactListViewModel
         var stock = ShowsStock(product) && product.InStock is { } held ? "{0} in stock".TranslateFormat(Quantity(held)) : null;
         var parts = new List<string?> { stock ?? product.Sku, product.CategoryName };
         if (!string.Equals(product.Status, "Active", StringComparison.OrdinalIgnoreCase) && product.Status.Length > 0)
-            parts.Add(product.Status);
+            parts.Add(ContactsText.StatusText(product.Status));
         string? meta = null;
         if (pill is null)
             meta = bought ? (price > 0 ? "Cost".Translate() : null) : product.CostPrice > 0 && price > 0 ? "Cost {0}".TranslateFormat(Money.Display(product.CostPrice)) : null;

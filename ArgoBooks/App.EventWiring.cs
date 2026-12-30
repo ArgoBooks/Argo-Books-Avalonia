@@ -401,6 +401,7 @@ public partial class App
         // A save that renames the file strips the old path from the recent-companies caches but adds the new one only to settings.json, so the caches refresh from disk.
         CompanyManager.CompanyRenamed += async (_, e) =>
         {
+            _ = FollowRenamedCompanyFileAsync();
             MoveBiometricPassword(e.OldFilePath, e.NewFilePath);
             RenameBackupCopies(e.OldFilePath, e.NewFilePath);
             if (SettingsService != null)

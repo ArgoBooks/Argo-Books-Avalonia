@@ -254,4 +254,21 @@ public class CaptureEditorTests
         Assert.Equal("SUP-1", again.Counterparty?.Id);
         Assert.False(again.ShowDuplicate);
     }
+
+    [Fact]
+    public async Task LeavingAChangedItemWaitingToSendAsksToSaveIt()
+    {
+        var (editor, draft) = await ReviewAsync(CaptureSample.BistroRead());
+        await editor.SaveCommand.ExecuteAsync(null);
+        var again = Editor();
+        again.StartPending(_books.FindPending(draft.Id)!);
+        Assert.True(await again.LeavePendingAsync());
+
+        _sheets.Amount = 12m;
+        await again.EditTotalCommand.ExecuteAsync(null);
+        Assert.False(await again.LeavePendingAsync());
+
+        Assert.Equal(1, _sheets.SaveChangesAsked);
+        Assert.Equal(12m, Saved(draft.Id).Total);
+    }
 }

@@ -109,6 +109,7 @@ public static class Strings
     public static string LeaveTitle => "Leave without adding it?".Translate();
     public static string LeaveText => "What you typed won't be kept.".Translate();
     public static string KeepEditing => "Keep editing".Translate();
+    public static string UnsavedChanges => "Unsaved changes".Translate();
 
     public static string DraftsEmptyTitle => "No receipts to finish".Translate();
     public static string DraftsEmptyText => "Receipts you save for later wait here until you add them.".Translate();

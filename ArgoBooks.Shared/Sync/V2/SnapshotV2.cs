@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Shared.Localization;
 
 namespace ArgoBooks.Shared.Sync.V2;
 
@@ -206,6 +207,9 @@ public sealed class SnapFigures
     /// <summary>The largest expense categories of each period, as the Income Statement groups them.</summary>
     [JsonPropertyName("topExpenseCategories")] public List<SnapCategoryTotals> TopExpenseCategories { get; set; } = [];
 
+    /// <summary>The largest customers of each period, as the Sales by Customer report counts their sales.</summary>
+    [JsonPropertyName("salesByCustomer")] public List<SnapCustomerTotals> SalesByCustomer { get; set; } = [];
+
     /// <summary>Each registration's filing periods, newest first, as the Sales Tax page lists them.</summary>
     [JsonPropertyName("salesTax")] public List<SnapSalesTaxRow> SalesTax { get; set; } = [];
 
@@ -376,6 +380,35 @@ public sealed class SnapCategoryAmount
     [JsonPropertyName("amount")] public decimal Amount { get; set; }
 }
 
+public sealed class SnapCustomerTotals
+{
+    /// <summary>One of <see cref="SnapPeriodKeys"/>.</summary>
+    [JsonPropertyName("periodKey")] public string PeriodKey { get; set; } = string.Empty;
+
+    /// <summary>Up to thirty customers, largest first.</summary>
+    [JsonPropertyName("customers")] public List<SnapCustomerAmount> Customers { get; set; } = [];
+
+    /// <summary>How many customers bought something in the period, the ones not listed included.</summary>
+    [JsonPropertyName("customerCount")] public int CustomerCount { get; set; }
+
+    /// <summary>All the period's sales before tax, less refunds, so the rest is this less the customers listed.</summary>
+    [JsonPropertyName("total")] public decimal Total { get; set; }
+
+    /// <summary>The sales still waiting for an exchange rate, which aren't counted yet.</summary>
+    [JsonPropertyName("pendingCount")] public int PendingCount { get; set; }
+}
+
+public sealed class SnapCustomerAmount
+{
+    /// <summary>The customer, or null for sales with no customer on file.</summary>
+    [JsonPropertyName("customerId")] public string? CustomerId { get; set; }
+
+    /// <summary>The customer's name, or null for sales with no customer on file.</summary>
+    [JsonPropertyName("name")] public string? Name { get; set; }
+
+    [JsonPropertyName("amount")] public decimal Amount { get; set; }
+}
+
 public enum SnapSalesTaxStatus
 {
     /// <summary>The period hasn't ended.</summary>
@@ -536,7 +569,7 @@ public enum SnapTransactionKind
 }
 
 /// <summary>An expense or a sale, with its amounts converted to the company's currency and its total as recorded in <see cref="Currency"/>.</summary>
-public sealed class SnapTransaction
+public sealed class SnapTransaction : IJsonOnDeserialized
 {
     [JsonPropertyName("id")] public string Id { get; set; } = string.Empty;
 
@@ -545,6 +578,9 @@ public sealed class SnapTransaction
     [JsonPropertyName("date")] public DateOnly Date { get; set; }
 
     [JsonPropertyName("description")] public string Description { get; set; } = string.Empty;
+
+    /// <summary>A pay run's wages for one person, sent as "Wages" with no name, lines or notes, and shown in the phone's language.</summary>
+    [JsonPropertyName("isWages")] public bool IsWages { get; set; }
 
     /// <summary>The supplier of an expense or the customer of a sale.</summary>
     [JsonPropertyName("counterpartyId")] public string? CounterpartyId { get; set; }
@@ -620,6 +656,12 @@ public sealed class SnapTransaction
 
     /// <summary>The phone's id for it when the phone added it.</summary>
     [JsonPropertyName("phoneUid")] public string? PhoneUid { get; set; }
+
+    void IJsonOnDeserialized.OnDeserialized()
+    {
+        if (IsWages)
+            Description = SharedText.Translate("Wages");
+    }
 }
 
 /// <summary>A line of an expense, sale, invoice or quote, in the company's currency.</summary>
@@ -1061,7 +1103,7 @@ public sealed class SnapPayRun
 
     [JsonPropertyName("periodEnd")] public DateOnly PeriodEnd { get; set; }
 
-    /// <summary>"Draft", "Approved" or "Void".</summary>
+    /// <summary>"Draft", "Approved", "Void", or "Reversal" for the run that cancels a voided one with negative amounts.</summary>
     [JsonPropertyName("status")] public string Status { get; set; } = string.Empty;
 
     [JsonPropertyName("employeeCount")] public int EmployeeCount { get; set; }

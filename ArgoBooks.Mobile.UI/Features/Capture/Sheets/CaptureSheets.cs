@@ -227,7 +227,7 @@ public sealed class CaptureSheets : ICaptureSheets
                     value = Money.Format(read.Tax ?? read.TaxLines.Sum(l => l.Amount), currency: currency);
                     break;
                 case TaxOptionKind.Rates when total > 0:
-                    value = Money.Format(TaxMath.FromTotal(total, option.Rates).Tax, currency: currency);
+                    value = Money.Format(TaxMath.FromTotal(total, option.Rates, currency.DecimalPlaces).Tax, currency: currency);
                     subtitle = "Worked out from the total".Translate();
                     break;
                 case TaxOptionKind.Other:
@@ -347,6 +347,16 @@ public sealed class CaptureSheets : ICaptureSheets
             : SheetKit.Destructive(Strings.Discard, () => MobileApp.Sheets.Close(LeaveChoice.Discard)));
         panel.Children.Add(SheetKit.Text(Strings.KeepEditing, () => MobileApp.Sheets.Close(LeaveChoice.Stay)));
         var result = await MobileApp.Sheets.ShowAsync(panel, new SheetOptions { Title = canKeep ? "Leave this receipt?".Translate() : Strings.LeaveTitle, IsTask = true });
+        return result is LeaveChoice choice ? choice : LeaveChoice.Stay;
+    }
+
+    public async Task<LeaveChoice> AskSaveChangesAsync()
+    {
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(SheetKit.Primary(Strings.SaveChanges, () => MobileApp.Sheets.Close(LeaveChoice.Save)));
+        panel.Children.Add(SheetKit.Destructive(Strings.Discard, () => MobileApp.Sheets.Close(LeaveChoice.Discard)));
+        panel.Children.Add(SheetKit.Text(Strings.KeepEditing, () => MobileApp.Sheets.Close(LeaveChoice.Stay)));
+        var result = await MobileApp.Sheets.ShowAsync(panel, new SheetOptions { Title = Strings.UnsavedChanges, IsTask = true });
         return result is LeaveChoice choice ? choice : LeaveChoice.Stay;
     }
 

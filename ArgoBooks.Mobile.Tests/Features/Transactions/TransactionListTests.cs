@@ -209,6 +209,21 @@ public class TransactionListTests
     }
 
     [Fact]
+    public void APhoneItemInAnotherCurrencyShowsItsOwnCurrency()
+    {
+        var (books, _) = Company();
+        var data = Data(Today, "Cafe de Flore", 84.20m);
+        data.Currency = "EUR";
+        var item = Item(books, "phone-eur", PendingState.Sent, data);
+
+        var entry = Assert.Single(TransactionEntries.Build(books.Snapshot, [item]), e => e.Pending is not null);
+        var row = TransactionRows.For(entry, Today);
+
+        Assert.Null(row.Amount);
+        Assert.Equal("84.20\u00A0EUR", row.ValueText);
+    }
+
+    [Fact]
     public void FiltersCombineCategoryMethodAndReceipt()
     {
         var entries = TransactionEntries.Build(Books(), []);

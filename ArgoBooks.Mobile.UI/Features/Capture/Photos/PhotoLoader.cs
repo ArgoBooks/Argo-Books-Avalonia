@@ -10,6 +10,10 @@ public static class PhotoLoader
 {
     private const int Keep = 40;
     private static readonly object Gate = new();
+    private static long _bytes;
+
+    /// <summary>How much decoded photo memory is kept, since one full-width receipt page takes 10 MB or more.</summary>
+    internal static long Budget { get; set; } = 80L * 1024 * 1024;
     private static readonly Dictionary<(string Path, int Width), Bitmap> Cache = [];
     private static readonly Queue<(string Path, int Width)> Order = new();
 
@@ -44,8 +48,13 @@ public static class PhotoLoader
                 if (Cache.TryAdd((path, width), bitmap))
                 {
                     Order.Enqueue((path, width));
-                    while (Order.Count > Keep && Order.TryDequeue(out var old))
-                        Cache.Remove(old);
+                    _bytes += SizeOf(bitmap);
+                    // Dropped photos aren't disposed, because a screen may still be showing them.
+                    while ((Order.Count > Keep || _bytes > Budget) && Order.Count > 1 && Order.TryDequeue(out var old))
+                    {
+                        if (Cache.Remove(old, out var gone))
+                            _bytes -= SizeOf(gone);
+                    }
                 }
             }
             return bitmap;
@@ -55,4 +64,6 @@ public static class PhotoLoader
             return null;
         }
     }
+
+    internal static long SizeOf(Bitmap bitmap) => (long)bitmap.PixelSize.Width * bitmap.PixelSize.Height * 4;
 }

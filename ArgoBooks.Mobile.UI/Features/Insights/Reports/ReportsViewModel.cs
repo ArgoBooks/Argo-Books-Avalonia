@@ -101,7 +101,7 @@ public sealed partial class ReportsViewModel : InsightsViewModel
         tiles.Add(new ReportTile("reports/spending", "Spending".Translate(), spending?.Total, null,
             "Spent this year".Translate()));
 
-        var sales = thisYear is null ? null : BreakdownViewModel.SalesByCustomer(books, thisYear);
+        var sales = BreakdownViewModel.SalesByCustomer(books, SnapPeriodKeys.ThisYear);
         tiles.Add(new ReportTile("reports/sales", "Sales by customer".Translate(), sales?.Total, null,
             sales is null || sales.Count == 0 ? "This year".Translate() : InsightsFormat.Count(sales.Count, "From 1 customer".Translate(), "From {0} customers".Translate())));
 
@@ -119,7 +119,7 @@ public sealed partial class ReportsViewModel : InsightsViewModel
         MileageText = InsightsFormat.Distance(distance, books.Company.MileageUnit);
 
         ShowPayroll = books.Company.Features.Payroll && (books.Lists.PayRuns.Count > 0 || books.Lists.Employees.Count > 0);
-        var latest = books.Lists.PayRuns.Where(r => r.Status != "Void").OrderByDescending(r => r.PayDate).FirstOrDefault();
+        var latest = books.Lists.PayRuns.Where(r => r.Status == "Approved").OrderByDescending(r => r.PayDate).FirstOrDefault();
         PayrollAmount = latest?.TotalNetPay;
         PayrollMeta = latest is null ? null : "Paid {0}".TranslateFormat(DateText.Short(latest.PayDate));
         OnPropertyChanged(nameof(ShowRecords));

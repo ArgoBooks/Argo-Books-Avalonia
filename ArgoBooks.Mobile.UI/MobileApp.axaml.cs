@@ -166,6 +166,18 @@ public partial class MobileApp : Application
     {
         if (Hub is not { } hub)
             return;
+        if (!await OpenBooksAsync(hub))
+        {
+            root.Navigator.ShowRoot(Routes.Onboarding);
+            return;
+        }
+        if (HasPlatform && DocumentScanner.TakeRecoveredScans() is { Count: > 0 } recovered)
+            root.Navigator.Open(Routes.Scan, recovered);
+    }
+
+    /// <summary>Opens the books and starts the lock, before any pairing so a phone paired in this session is locked too; false while no company is paired.</summary>
+    internal static async Task<bool> OpenBooksAsync(IBooksHub hub)
+    {
         try
         {
             await hub.InitializeAsync();
@@ -175,13 +187,7 @@ public partial class MobileApp : Application
             System.Diagnostics.Debug.WriteLine($"Starting the books failed: {ex}");
         }
 
-        if (hub.Companies.Count == 0)
-        {
-            root.Navigator.ShowRoot(Routes.Onboarding);
-            return;
-        }
         AppLock.Start();
-        if (HasPlatform && DocumentScanner.TakeRecoveredScans() is { Count: > 0 } recovered)
-            root.Navigator.Open(Routes.Scan, recovered);
+        return hub.Companies.Count > 0;
     }
 }

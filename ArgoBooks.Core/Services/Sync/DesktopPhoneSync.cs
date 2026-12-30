@@ -383,6 +383,15 @@ public sealed class DesktopPhoneSync(
         return previous;
     }
 
+    /// <summary>Keeps a file that received phone items receiving them after the app itself renamed it, since the server knows the file by its path; false when the file didn't receive.</summary>
+    public async Task<bool> FollowRenameAsync(CompanyData data, CancellationToken ct = default)
+    {
+        if (!data.Settings.MobileSync.IsConfigured || !data.Settings.MobileSync.ReceiveOnThisCopy)
+            return false;
+        await ClaimAsync(data, ct);
+        return true;
+    }
+
     /// <summary>What a pairing made from this file sends so the file receives when no other file does, or null when the file's identity isn't saved yet.</summary>
     public async Task<PhoneReceiver?> PairingReceiverAsync(CompanyData data, CancellationToken ct = default) =>
         data.Settings.MobileSync.IsConfigured && host.ReceiverPlace(data) is { } place ? await SettledReceiverAsync(data, place, ct) : null;
@@ -412,7 +421,7 @@ public sealed class DesktopPhoneSync(
         var sync = data.Settings.MobileSync;
         if (!string.IsNullOrEmpty(sync.OwnerSecretBase64) && !string.IsNullOrEmpty(sync.LineageId))
         {
-            Remember(run, sync);
+            await RememberAsync(run, sync);
             return;
         }
         if (data.ChangesMade)
@@ -420,7 +429,9 @@ public sealed class DesktopPhoneSync(
 
         var (secret, lineage) = (sync.OwnerSecretBase64, sync.LineageId);
         // A copy saved before sync v2 takes the identity this computer already used for the company, so its phones stay with it.
-        var known = string.IsNullOrEmpty(secret) && string.IsNullOrEmpty(lineage) ? Recall(run, sync) : null;
+        var known = string.IsNullOrEmpty(secret) && string.IsNullOrEmpty(lineage) ? await RecallAsync(run, sync) : null;
+        if (data.ChangesMade || !host.IsCurrent(data))
+            return;
         sync.OwnerSecretBase64 ??= known?.Secret ?? Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         sync.LineageId ??= known?.Lineage ?? Guid.NewGuid().ToString("N");
         _settlingIdentity = data;
@@ -445,14 +456,18 @@ public sealed class DesktopPhoneSync(
             return;
         }
 
-        Remember(run, sync);
+        await RememberAsync(run, sync);
     }
 
-    private (string Secret, string Lineage)? Recall(PhoneSyncRun run, MobileSyncSettings sync)
+    // The stored identity is sealed with a key stretched over 600,000 rounds, so opening or sealing it runs off the UI thread.
+    private async Task<(string Secret, string Lineage)?> RecallAsync(PhoneSyncRun run, MobileSyncSettings sync)
     {
+        if (identities is not { } store)
+            return null;
+        var (companyUid, syncKey) = (sync.CompanyUid!, sync.SyncKeyBase64!);
         try
         {
-            return identities?.Recall(sync.CompanyUid!, sync.SyncKeyBase64!);
+            return await Task.Run(() => store.Recall(companyUid, syncKey));
         }
         catch (Exception ex)
         {
@@ -461,11 +476,14 @@ public sealed class DesktopPhoneSync(
         }
     }
 
-    private void Remember(PhoneSyncRun run, MobileSyncSettings sync)
+    private async Task RememberAsync(PhoneSyncRun run, MobileSyncSettings sync)
     {
+        if (identities is not { } store)
+            return;
+        var (companyUid, syncKey, secret, lineage) = (sync.CompanyUid!, sync.SyncKeyBase64!, sync.OwnerSecretBase64!, sync.LineageId!);
         try
         {
-            identities?.Remember(sync.CompanyUid!, sync.SyncKeyBase64!, sync.OwnerSecretBase64!, sync.LineageId!);
+            await Task.Run(() => store.Remember(companyUid, syncKey, secret, lineage));
         }
         catch (Exception ex)
         {
@@ -712,6 +730,16 @@ public sealed class DesktopPhoneSync(
                 // Too large: the lists go back to the start of this year only, which keeps every open and owing item.
                 compact = true;
                 limitBytes = ex.LimitBytes ?? limitBytes;
+            }
+            catch (SyncRequestException ex) when (ex.ErrorCode == SyncRequestException.NotReceiver)
+            {
+                // Another file took over receiving, or the server dropped the receiver once no phone was left; neither is a failed upload.
+                if (ex.Receiver != null)
+                {
+                    Describe(run, ex.Receiver, syncKey, companyUid);
+                    run.Stopped = PhoneSyncStop.NotReceiver;
+                }
+                return;
             }
             catch (Exception ex)
             {

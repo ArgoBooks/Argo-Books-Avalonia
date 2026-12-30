@@ -1,3 +1,4 @@
+using ArgoBooks.Mobile.UI;
 using ArgoBooks.Mobile.UI.Features.More;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Mobile.UI.Platform;
@@ -100,6 +101,17 @@ public class AppLockTests
             appLock.OnForegrounded();
         }
         Assert.Equal(0, _locks);
+    }
+
+    [Fact]
+    public async Task StartsWhenTheAppOpensToPairing()
+    {
+        MobileApp.UsePlatform(FakePlatform.Create());
+
+        var paired = await MobileApp.OpenBooksAsync(new FakeBooksHub());
+
+        Assert.False(paired);
+        Assert.NotNull(AppLock.Current);
     }
 }
 
