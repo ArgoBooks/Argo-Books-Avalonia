@@ -372,3 +372,57 @@ public class SupplierTdsBookTests
         Assert.Equal(0m, SupplierTdsBook.Withheld(new Expense { Total = 25_000m, Tds = new SupplierTdsDeduction() }, 25_000m));
     }
 }
+
+/// <summary>A bill's TDS rows and the TDS window's records survive a save and a reopen, and a company with no records writes no file for them.</summary>
+public class SupplierTdsPersistenceTests : IDisposable
+{
+    private readonly string _file = Path.Combine(Path.GetTempPath(), $"argo-tds-{Guid.NewGuid():N}.argo");
+    private readonly List<string> _temps = [];
+
+    private static ArgoBooks.Core.Services.FileService Service() =>
+        new(new ArgoBooks.Core.Services.CompressionService(), new ArgoBooks.Core.Services.FooterService(), new ArgoBooks.Core.Services.EncryptionService());
+
+    [Fact]
+    public async Task TdsRowsAndRecords_SurviveASaveAndReopen()
+    {
+        var service = Service();
+        await service.CreateCompanyAsync(_file, "TDS Co");
+        var temp = await service.OpenCompanyAsync(_file);
+        _temps.Add(temp);
+        var path = Path.Combine(temp, "supplierTds.json");
+        var data = new SupplierTdsBookTests().Sample();
+        SupplierTdsBook.MarkFiled(data, 2026, TdsQuarter.Q3, new DateTime(2027, 1, 20), "123456789012345");
+        SupplierTdsBook.MarkSent(data, 2026, TdsQuarter.Q3, "SUP-006", new DateTime(2027, 2, 1));
+        data.Settings.Company.India!.TdsResponsible = new TdsResponsibleDetails { Name = "Anil Deshmukh", Designation = "Proprietor", Pan = "AKXPD4821M" };
+
+        await service.SaveCompanyDataAsync(temp, data);
+        await service.SaveCompanyAsync(_file, temp);
+        var reopened = Service();
+        var temp2 = await reopened.OpenCompanyAsync(_file);
+        _temps.Add(temp2);
+        var loaded = await reopened.LoadCompanyDataAsync(temp2);
+
+        Assert.Equal(data.Expenses.SelectMany(e => e.Tds!.Rows), loaded.Expenses.SelectMany(e => e.Tds!.Rows));
+        Assert.Equal(data.Expenses.Select(e => (e.Tds!.Payment, e.Tds.SectionCode, e.Tds.Base)), loaded.Expenses.Select(e => (e.Tds!.Payment, e.Tds.SectionCode, e.Tds.Base)));
+        Assert.Equal(data.SupplierTds!.Deposits, loaded.SupplierTds!.Deposits);
+        Assert.Equal(data.SupplierTds.Returns, loaded.SupplierTds.Returns);
+        Assert.Equal(data.SupplierTds.Certificates, loaded.SupplierTds.Certificates);
+        Assert.Equal(data.Settings.Company.India.TdsResponsible, loaded.Settings.Company.India!.TdsResponsible);
+        Assert.Equal(TdsReturnState.Filed, SupplierTdsBook.Return(loaded, 2026, TdsQuarter.Q3, SupplierTdsBookTests.Today).State);
+
+        data.SupplierTds = null;
+        await service.SaveCompanyDataAsync(temp, data);
+        Assert.False(File.Exists(path));
+    }
+
+    public void Dispose()
+    {
+        foreach (var temp in _temps)
+        {
+            try { Directory.Delete(temp, true); } catch (IOException) { }
+        }
+
+        try { File.Delete(_file); } catch (IOException) { }
+        GC.SuppressFinalize(this);
+    }
+}
