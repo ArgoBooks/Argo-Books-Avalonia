@@ -6544,5 +6544,14 @@
   "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Nếu bạn đã đưa cho {0} một W-2 ghi “Applied For”, hãy tải lại W-2 của họ, viết “CORRECTED” trên các bản sao mới và đưa chúng cho họ.",
   "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Nếu bạn đã đưa cho bất kỳ ai trong số họ một W-2 ghi “Applied For”, hãy tải lại W-2 của họ, viết “CORRECTED” trên các bản sao mới và đưa chúng cho họ.",
   "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} chưa có số Social Security hợp lệ, nên W-2 của họ ghi “Applied For” ở ô a.",
-  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} chưa có số Social Security hợp lệ, nên các W-2 của họ ghi “Applied For” ở ô a."
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} chưa có số Social Security hợp lệ, nên các W-2 của họ ghi “Applied For” ở ô a.",
+  "108(a)": "108(a)",
+  "108(b)": "108(b)",
+  "142(a)": "142(a)",
+  "147(a)": "147(a)",
+  "147(b)": "147(b)",
+  "156(a)": "156(a)",
+  "156(b)": "156(b)",
+  "Imported from bank statement": "Đã nhập từ sao kê ngân hàng",
+  "Run the customer and supplier contact lists, and the item listing, then use the Export button at the top of each one. Choose Excel, or a CSV file if Excel is not installed.": "Mở danh sách liên hệ khách hàng và nhà cung cấp, cùng danh sách mặt hàng, rồi dùng nút Xuất (Export) ở đầu mỗi danh sách. Chọn Excel, hoặc tệp CSV nếu máy chưa cài Excel."
 }

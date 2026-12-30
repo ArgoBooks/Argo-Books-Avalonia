@@ -6548,5 +6548,14 @@
   "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "اگر آپ نے {0} کو ایسا W-2 دیا ہے جس پر “Applied For” درج ہے، تو ان کا W-2 دوبارہ ڈاؤن لوڈ کریں، نئی کاپیوں پر “CORRECTED” لکھیں اور وہ انہیں دے دیں۔",
   "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "اگر آپ نے ان میں سے کسی کو ایسا W-2 دیا ہے جس پر “Applied For” درج ہے، تو ان کے W-2s دوبارہ ڈاؤن لوڈ کریں، نئی کاپیوں پر “CORRECTED” لکھیں اور وہ انہیں دے دیں۔",
   "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} کا ابھی کوئی درست Social Security نمبر نہیں ہے، اس لیے ان کے W-2 کے خانہ a میں “Applied For” دکھائی دیتا ہے۔",
-  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} کے ابھی درست Social Security نمبر نہیں ہیں، اس لیے ان کے W-2s کے خانہ a میں “Applied For” دکھائی دیتا ہے۔"
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} کے ابھی درست Social Security نمبر نہیں ہیں، اس لیے ان کے W-2s کے خانہ a میں “Applied For” دکھائی دیتا ہے۔",
+  "108(a)": "108(a)",
+  "108(b)": "108(b)",
+  "142(a)": "142(a)",
+  "147(a)": "147(a)",
+  "147(b)": "147(b)",
+  "156(a)": "156(a)",
+  "156(b)": "156(b)",
+  "Imported from bank statement": "بینک اسٹیٹمنٹ سے امپورٹ شدہ",
+  "Run the customer and supplier contact lists, and the item listing, then use the Export button at the top of each one. Choose Excel, or a CSV file if Excel is not installed.": "گاہکوں اور سپلائرز کی رابطہ فہرستیں اور اشیاء کی فہرست کھولیں، پھر ہر ایک کے اوپر موجود ایکسپورٹ (Export) بٹن استعمال کریں۔ Excel منتخب کریں، یا اگر Excel انسٹال نہیں ہے تو CSV فائل منتخب کریں۔"
 }

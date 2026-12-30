@@ -6553,5 +6553,14 @@
   "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "{0} için “Applied For” gösteren bir W-2 verdiyseniz, W-2'yi yeniden indirin, yeni kopyalara “CORRECTED” yazın ve bunları çalışana verin.",
   "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Bunlardan herhangi birine “Applied For” gösteren bir W-2 verdiyseniz, W-2'lerini yeniden indirin, yeni kopyalara “CORRECTED” yazın ve bunları onlara verin.",
   "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} için henüz geçerli bir Sosyal Güvenlik numarası yok, bu yüzden W-2'nin a kutusunda “Applied For” görünür.",
-  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} için henüz geçerli Sosyal Güvenlik numaraları yok, bu yüzden W-2'lerinin a kutusunda “Applied For” görünür."
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} için henüz geçerli Sosyal Güvenlik numaraları yok, bu yüzden W-2'lerinin a kutusunda “Applied For” görünür.",
+  "108(a)": "108(a)",
+  "108(b)": "108(b)",
+  "142(a)": "142(a)",
+  "147(a)": "147(a)",
+  "147(b)": "147(b)",
+  "156(a)": "156(a)",
+  "156(b)": "156(b)",
+  "Imported from bank statement": "Banka ekstresinden içe aktarıldı",
+  "Run the customer and supplier contact lists, and the item listing, then use the Export button at the top of each one. Choose Excel, or a CSV file if Excel is not installed.": "Müşteri ve tedarikçi iletişim listelerini ve kalem listesini oluşturun, ardından her birinin en üstündeki Dışa Aktar düğmesini kullanın. Excel'i seçin, Excel yüklü değilse bir CSV dosyası seçin."
 }

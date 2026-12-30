@@ -6548,5 +6548,14 @@
   "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Якщо ви видали {0} W-2 з позначкою “Applied For”, завантажте цей W-2 знову, напишіть “CORRECTED” на нових копіях і віддайте їх працівникові.",
   "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Якщо ви видали комусь із них W-2 з позначкою “Applied For”, завантажте їхні W-2 знову, напишіть “CORRECTED” на нових копіях і віддайте їх працівникам.",
   "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} ще не має дійсного номера Social Security, тому у графі a W-2 зазначено “Applied For”.",
-  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} ще не мають дійсних номерів Social Security, тому у графі a їхніх W-2 зазначено “Applied For”."
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} ще не мають дійсних номерів Social Security, тому у графі a їхніх W-2 зазначено “Applied For”.",
+  "108(a)": "108(a)",
+  "108(b)": "108(b)",
+  "142(a)": "142(a)",
+  "147(a)": "147(a)",
+  "147(b)": "147(b)",
+  "156(a)": "156(a)",
+  "156(b)": "156(b)",
+  "Imported from bank statement": "Імпортовано з банківської виписки",
+  "Run the customer and supplier contact lists, and the item listing, then use the Export button at the top of each one. Choose Excel, or a CSV file if Excel is not installed.": "Сформуйте списки контактів клієнтів і постачальників, а також список позицій, а потім натисніть кнопку «Експорт» угорі кожного з них. Виберіть Excel або файл CSV, якщо Excel не встановлено."
 }

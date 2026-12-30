@@ -6555,5 +6555,14 @@
   "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Ikiwa ulimpa {0} W-2 inayoonyesha “Applied For”, pakua W-2 yake tena, andika “CORRECTED” kwenye nakala mpya na umpe hizo.",
   "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Ikiwa ulimpa yeyote kati yao W-2 inayoonyesha “Applied For”, pakua W-2 zao tena, andika “CORRECTED” kwenye nakala mpya na uwape hizo.",
   "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} bado hana nambari halali ya Social Security, kwa hivyo W-2 yake inaonyesha “Applied For” kwenye kisanduku a.",
-  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} bado hawana nambari halali za Social Security, kwa hivyo W-2 zao zinaonyesha “Applied For” kwenye kisanduku a."
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} bado hawana nambari halali za Social Security, kwa hivyo W-2 zao zinaonyesha “Applied For” kwenye kisanduku a.",
+  "108(a)": "108(a)",
+  "108(b)": "108(b)",
+  "142(a)": "142(a)",
+  "147(a)": "147(a)",
+  "147(b)": "147(b)",
+  "156(a)": "156(a)",
+  "156(b)": "156(b)",
+  "Imported from bank statement": "Imeingizwa kutoka taarifa ya benki",
+  "Run the customer and supplier contact lists, and the item listing, then use the Export button at the top of each one. Choose Excel, or a CSV file if Excel is not installed.": "Fungua orodha za mawasiliano za wateja na wauzaji, pamoja na orodha ya vitu, kisha tumia kitufe cha Hamisha (Export) kilicho juu ya kila moja. Chagua Excel, au faili ya CSV ikiwa Excel haijasakinishwa."
 }
