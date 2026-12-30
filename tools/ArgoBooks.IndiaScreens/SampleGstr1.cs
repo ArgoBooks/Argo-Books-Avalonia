@@ -20,7 +20,7 @@ internal static class SampleGstr1
 {
     private const string Table = "PRD-TABLE", Chair = "PRD-CHAIR", Stool = "PRD-STOOL", Lamp = "PRD-LAMP", Curtain = "PRD-CURTAIN", Fitting = "PRD-FIT";
     private const string Cafe = "CUS-CAFE", Goa = "CUS-GOA", Ravi = "CUS-RAVI", Kothari = "CUS-KOTHARI", WalkIn = "CUS-WALKIN",
-        GoaHome = "CUS-GOA-HOME", Surat = "CUS-SURAT";
+        GoaHome = "CUS-GOA-HOME", Surat = "CUS-SURAT", Sharma = "CUS-SHARMA";
 
     /// <summary>The GSTR-1 window on December, or on the IFF for November when <paramref name="iff"/> is set and the shop files quarterly.</summary>
     public static Gstr1ModalViewModel Window(bool iff = false, Action<CompanyData>? change = null)
@@ -42,6 +42,62 @@ internal static class SampleGstr1
         var window = new Gstr1ModalViewModel(() => data, SalesTaxRulesService.Shared, () => true, _ => Task.FromResult<string?>(null), _ => { }, _ => { });
         window.Open(entry);
         return window;
+    }
+
+    /// <summary>
+    /// The changes window on December once its GSTR-1 was filed on 10 January (S17): INV/26-27/0430, a ₹16,000 counter sale on 14 December,
+    /// has since been given to Sharma Interiors with its GSTIN; <paramref name="change"/> makes any further change to the books.
+    /// </summary>
+    public static Gstr1ChangesModalViewModel Changes(Action<CompanyData>? change = null)
+    {
+        var data = December();
+        var reg = IndiaCompany.GstRegistration(data)!;
+        var target = InvoiceNumbered(data, 430);
+        var chairAndStools = InvoiceNumbered(data, 413);
+        var fitting = InvoiceNumbered(data, 461);
+        // INV/26-27/0430 takes over a chair, two stools and a fitting so it comes to ₹16,000 at 18% while December's totals stay section 3's.
+        var curtains = target.LineItems.ToList();
+        Relines(target, [.. chairAndStools.LineItems, .. fitting.LineItems]);
+        Relines(chairAndStools, curtains);
+        target.IssueDate = new DateTime(2026, 12, 14);
+        fitting.Status = InvoiceStatus.Cancelled;
+        Customer(data, Sharma, "Sharma Interiors Pvt Ltd", "27AAQCS5512K1ZW", "Pune", "MH");
+
+        var filing = Entry(data, reg, Gstr1.ReturnId, new DateTime(2027, 1, 11));
+        var (filed, _) = GstFilings.Record(data, reg, filing.Return, filing.Figures, new GstFilingDetails(IndiaSampleViewModel.GstR1Filed, "AA2712260012345"));
+        GstFilings.Add(data, filed, null);
+        target.CustomerId = Sharma;
+        change?.Invoke(data);
+
+        var window = new Gstr1ChangesModalViewModel(() => data, SalesTaxRulesService.Shared, () => IndiaSampleViewModel.Today, _ => Task.FromResult<string?>(null), _ => { });
+        window.Open(Entry(data, reg, Gstr1.ReturnId, IndiaSampleViewModel.Today));
+        return window;
+    }
+
+    /// <summary>Marks December's GSTR-3B filed on the books, which closes GSTR-1A.</summary>
+    public static void FileGstr3b(CompanyData data)
+    {
+        var reg = IndiaCompany.GstRegistration(data)!;
+        var entry = Entry(data, reg, "gstr-3b", IndiaSampleViewModel.Today);
+        var (filed, payment) = GstFilings.Record(data, reg, entry.Return, entry.Figures, new GstFilingDetails(new DateTime(2027, 1, 14)));
+        GstFilings.Add(data, filed, payment);
+    }
+
+    /// <summary>Puts a lamp on Café Mocha's INV/26-27/0438, an amount GSTR-1A can take.</summary>
+    public static void AddLampForCafe(CompanyData data) => InvoiceNumbered(data, 438).LineItems.Add(Line(data, Lamp, 1));
+
+    private static GstReturnEntry Entry(CompanyData data, TaxRegistration reg, string returnId, DateTime today) =>
+        GstReturnList.For(data, reg, new DateTime(2026, 4, 1), today, SalesTaxRulesService.Shared, new GstReturnBooks())
+            .Single(e => e.Return.Rule.Id == returnId && e.Return.PeriodStart == new DateTime(2026, 12, 1));
+
+    private static Invoice InvoiceNumbered(CompanyData data, int number) => data.Invoices.Single(i => i.Series?.Number == number);
+
+    private static void Relines(Invoice invoice, List<LineItem> lines)
+    {
+        invoice.LineItems = lines;
+        invoice.Subtotal = lines.Sum(l => l.Subtotal);
+        invoice.Total = lines.Sum(l => Math.Round(l.Subtotal * (1m + (IndiaInvoices.RateInCode(l.TaxCodeId) ?? 0m) / 100m), 2));
+        invoice.Balance = invoice.Total;
     }
 
     private static CompanyData December()

@@ -208,9 +208,6 @@ public sealed record GstHsnRow(string Hsn, string Description, string Unit, stri
 /// <summary>One kind of document in GSTR-1's Documents issued table.</summary>
 public sealed record GstDocumentSeriesRow(string Document, string From, string To, string Total, string Cancelled, string Issued);
 
-/// <summary>A record changed in the books after its GSTR-1 was filed.</summary>
-public sealed record GstChangeRow(string Change, string Document, string Date, string Customer, string Table, string AsFiled, string Now);
-
 public partial class IndiaSampleViewModel
 {
     #region GstReturns: S14 to S24
@@ -220,7 +217,6 @@ public partial class IndiaSampleViewModel
         FillDueDates();
         FillReturnsPage();
         FillPurchaseMatching();
-        FillGstr1Changes();
         FillGstr3b();
         FillComposition();
         FillGstr9();
@@ -506,51 +502,6 @@ public partial class IndiaSampleViewModel
             IsInBooks = isInBooks,
             Actions = actions,
         };
-    }
-
-    #endregion
-
-    #region S17 Changes after filing (GSTR-1A)
-
-    [ObservableProperty]
-    private bool _isGstr1ChangesOpen;
-
-    public string Gstr1ChangesTitle => "Changes after filing · {0}".TranslateFormat("December 2026".Translate());
-
-    public string Gstr1ChangesIntro => "GSTR-1 was filed on {0}. These records have changed in your books since.".TranslateFormat("10 January 2027");
-
-    public IReadOnlyList<GstChangeRow> Gstr1Changes { get; private set; } = [];
-
-    public string Gstr1ChangesEffect => "Effect on tax: none. {0} before and after.".TranslateFormat(Rupees(DecemberSalesTax));
-
-    public string Gstr1ChangesStepsTitle => "GSTR-1A has no upload file, so enter these on the portal:".Translate();
-
-    public IReadOnlyList<GstStep> Gstr1ChangesSteps { get; } =
-    [
-        new("1", "On gst.gov.in, open Returns Dashboard, choose 2026-27 and December, and under GSTR-1A choose Prepare Online.".Translate()),
-        new("2", "In 4A, add {0} for {1} as shown.".TranslateFormat("INV/26-27/0430", "27AAQCS5512K1ZW")),
-        new("3", "In 7, take {0} taxable, {1} CGST and {2} SGST off Maharashtra 18%.".TranslateFormat(Rupees(16_000m), Rupees(1_440m), Rupees(1_440m))),
-        new("4", "File GSTR-1A, then file GSTR-3B.".Translate()),
-    ];
-
-    public string Gstr1ChangesWarning => "GSTR-1A can be filed only once for December, and only before GSTR-3B.".Translate();
-
-    [RelayCommand]
-    private void CloseGstr1Changes() => IsGstr1ChangesOpen = false;
-
-    private void FillGstr1Changes()
-    {
-        Gstr1Changes =
-        [
-            new GstChangeRow(
-                "Customer GSTIN added".Translate(),
-                "INV/26-27/0430",
-                ShortDate(new DateTime(2026, 12, 14)),
-                "Sharma Interiors Pvt Ltd",
-                "7 → 4A",
-                string.Join("\n", "Consumer sale".Translate(), "Maharashtra 18%", "Taxable {0}".TranslateFormat(Amount(16_000m))),
-                string.Join("\n", "27AAQCS5512K1ZW", "Taxable {0}".TranslateFormat(Amount(16_000m)), $"CGST {Amount(1_440m)}", $"SGST {Amount(1_440m)}")),
-        ];
     }
 
     #endregion

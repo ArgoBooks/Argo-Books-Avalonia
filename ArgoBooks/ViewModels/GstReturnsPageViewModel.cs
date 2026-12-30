@@ -203,6 +203,11 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
                     App.Gstr1ModalViewModel?.Open(entry);
             });
         }
+        RegisterOpener("changes:" + Gstr1.ReturnId, entry =>
+        {
+            if (entry != null)
+                App.Gstr1ChangesModalViewModel?.Open(entry);
+        });
     }
 
     /// <param name="data">The books, which the sample screens give directly.</param>

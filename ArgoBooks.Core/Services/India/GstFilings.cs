@@ -128,7 +128,7 @@ public static class GstFilings
         }
     }
 
-    /// <summary>The documents added, removed or changed since a return was filed, then the totals that moved, to the rupee so paise from a new exchange rate don't count.</summary>
+    /// <summary>The documents added, removed or changed since a return was filed, including a GSTR-1 document reported differently, then the totals that moved, to the rupee so paise from a new exchange rate don't count.</summary>
     public static IReadOnlyList<GstLineChange> Changes(GstFiledReturn filed, GstReturnFigures now)
     {
         var before = filed.Lines.GroupBy(l => l.Key).ToDictionary(g => g.Key, g => g.Last());
@@ -140,7 +140,8 @@ public static class GstFilings
             {
                 changes.Add(new GstLineChange(line.Key, line.Label, GstChangeKind.Added, null, line.Amount, true) { NowTaxable = line.Taxable });
             }
-            else if (Rupees(was.Amount) != Rupees(line.Amount) || Rupees(was.Taxable ?? 0m) != Rupees(line.Taxable ?? 0m))
+            else if (Rupees(was.Amount) != Rupees(line.Amount) || Rupees(was.Taxable ?? 0m) != Rupees(line.Taxable ?? 0m)
+                || !Gstr1Amendments.SameFacts(was.Facts, FiledFacts(line.Facts)))
             {
                 changes.Add(new GstLineChange(line.Key, line.Label, GstChangeKind.Changed, was.Amount, line.Amount, true)
                     { FiledTaxable = was.Taxable, NowTaxable = line.Taxable });
@@ -177,7 +178,7 @@ public static class GstFilings
 
     private static string? Trimmed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
-    private static GstFiledFacts? FiledFacts(GstDocumentFacts? facts) => facts == null ? null : new GstFiledFacts
+    internal static GstFiledFacts? FiledFacts(GstDocumentFacts? facts) => facts == null ? null : new GstFiledFacts
     {
         Table = facts.Table, Gstin = facts.Gstin, PlaceOfSupply = facts.PlaceOfSupply, ReverseCharge = facts.ReverseCharge,
         Lines = facts.Lines.Select(l => new GstFiledFactLine

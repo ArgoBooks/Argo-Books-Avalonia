@@ -512,7 +512,7 @@ public partial class Gstr1ModalViewModel : ViewModelBase
             "{0} {1} · {2} · IGST {3} · CGST {4} · SGST {5}".TranslateFormat(r.Quantity.ToString("0.###", CultureInfo.CurrentCulture), r.Unit,
                 Percent(r.Rate), Amount(r.Tax.Igst), Amount(r.Tax.Cgst), Amount(r.Tax.Sgst)), false, [])).ToList());
 
-    private static async Task<string?> PickWithStorageAsync(Gstr1SaveRequest request)
+    internal static async Task<string?> PickWithStorageAsync(Gstr1SaveRequest request)
     {
         if (App.DesktopMainWindow?.StorageProvider is not { } storage)
             return null;
