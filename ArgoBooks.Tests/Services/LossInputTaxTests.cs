@@ -126,6 +126,35 @@ public class LossInputTaxTests
         Assert.Equal(-720m, filing.Amount);
     }
 
+    // The filed return reported what the loss took back, so undoing the loss or moving the day it was found would change that return.
+    [Fact]
+    public void India_AFiledReturn_LocksTheLossItCounted_AndNotOneFoundLater()
+    {
+        var (data, reg, purchase) = India();
+        LostDamaged counted = Assert.Single(Lose(data, purchase, 2, LostDamagedReason.Expired));
+        LostDamaged later = Assert.Single(Lose(data, purchase, 1, LostDamagedReason.Lost, new DateTime(2027, 5, 3)));
+        SalesTaxFiling filing = SalesTaxReturns.NewFiling(data, reg, Q1, Rules);
+        filing.Id = "STX-001";
+        data.SalesTaxFilings.Add(filing);
+        string Print() => FiledPeriodLock.Fingerprints(data, Rules)[filing.Id];
+
+        Assert.Same(filing, FiledPeriodLock.LossLockingFiling(data, counted, Rules));
+        Assert.Null(FiledPeriodLock.LossLockingFiling(data, later, Rules));
+        string before = Print();
+
+        later.DateDiscovered = new DateTime(2027, 3, 30);
+        Assert.NotEqual(before, Print());
+        later.DateDiscovered = new DateTime(2027, 5, 3);
+        Assert.Equal(before, Print());
+
+        counted.DateDiscovered = new DateTime(2027, 4, 2);
+        Assert.NotEqual(before, Print());
+        counted.DateDiscovered = Found;
+
+        TransactionLosses.Remove(data, [counted]);
+        Assert.NotEqual(before, Print());
+    }
+
     // GST/HST input tax credits on goods later lost or stolen are kept.
     [Fact]
     public void Canada_ALoss_ChangesNoTax()

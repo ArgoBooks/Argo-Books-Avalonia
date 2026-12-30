@@ -55,7 +55,7 @@ public static class IntegrationTaxCodes
         return removed;
     }
 
-    /// <summary>Whether a sale, purchase, invoice, quote, recurring template or category names the code.</summary>
+    /// <summary>Whether a sale, purchase, invoice, quote, recurring template, category or bank rule names the code.</summary>
     public static bool InUse(CompanyData data, string codeId)
     {
         bool Names(Transaction? t) => t != null && (TaxCodeCatalog.Names(t.TaxCodeId, codeId) || t.LineItems.Any(l => TaxCodeCatalog.Names(l.TaxCodeId, codeId)));
@@ -67,7 +67,8 @@ public static class IntegrationTaxCodes
                || data.Quotes.Any(q => LinesName(q.LineItems))
                || data.RecurringTransactions.Any(r => Names(r.RevenueTemplate) || Names(r.ExpenseTemplate))
                || data.RecurringInvoices.Any(r => LinesName(r.Template?.LineItems))
-               || data.Categories.Any(c => c.TaxCodeId == codeId);
+               || data.Categories.Any(c => c.TaxCodeId == codeId)
+               || data.Settings.BankCategoryRules.Any(r => TaxCodeCatalog.Names(r.TaxCodeId, codeId));
     }
 
     private static bool SameCountry(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);

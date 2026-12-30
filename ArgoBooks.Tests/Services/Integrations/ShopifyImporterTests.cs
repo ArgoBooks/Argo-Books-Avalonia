@@ -390,6 +390,31 @@ public class ShopifyImporterTests
         Assert.Equal(code.Id, Assert.Single(_data.Revenues).TaxCodeId);
     }
 
+    // A phone receipt can be given a code a sync made while that sync is still the last step to undo.
+    [Fact]
+    public void UndoingASync_KeepsACodeItMadeThatAnotherRecordNowNames()
+    {
+        ShopifyImportCreation creation = Import(ShopifyTestData.Preview([ShopifyTestData.Levy()]));
+        TaxCode code = Assert.Single(creation.TaxCodes);
+        _data.Expenses.Add(new ArgoBooks.Core.Models.Transactions.Expense { Id = "PUR-9", Date = ShopifyTestData.Date, TaxCodeId = code.Id });
+
+        creation.Undo(_data);
+
+        Assert.Empty(_data.Revenues);
+        Assert.Contains(code, _data.TaxCodes);
+    }
+
+    [Fact]
+    public void UndoingASync_TakesAwayACodeItMadeThatNothingNames()
+    {
+        ShopifyImportCreation creation = Import(ShopifyTestData.Preview([ShopifyTestData.Levy()]));
+        TaxCode code = Assert.Single(creation.TaxCodes);
+
+        creation.Undo(_data);
+
+        Assert.DoesNotContain(code, _data.TaxCodes);
+    }
+
     [Fact]
     public void ASaleWithNoTax_GetsTheSameCodeFromShopifyAsFromStripe()
     {
@@ -449,6 +474,21 @@ public class ShopifyImporterTests
         Assert.Equal(new[] { bought.Id }, creation.ClaimedOrderIds);
         Assert.Equal(new[] { bought.Id }, creation.SkippedOrderIds);
         Assert.True(creation.EveryOrderWasInTheBooks);
+    }
+
+    // A sync that fails to claim its orders offers them again, and an order of only gift cards has no sale to show it is in the books.
+    [Fact]
+    public void OnlyAGiftCard_OfferedAgain_KeepsItsOneFee()
+    {
+        ShopifyOrder bought = ShopifyTestData.GiftCardOrder();
+        Import(ShopifyTestData.Preview([bought]));
+
+        ShopifyImportCreation again = Import(ShopifyTestData.Preview([bought]));
+
+        Assert.Single(_data.Expenses);
+        Assert.False(again.AnyCreated);
+        Assert.Equal(new[] { bought.Id }, again.SkippedOrderIds);
+        Assert.True(again.EveryOrderWasInTheBooks);
     }
 
     [Fact]

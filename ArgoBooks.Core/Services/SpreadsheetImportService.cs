@@ -1132,12 +1132,20 @@ public class SpreadsheetImportService
         return true;
     }
 
+    /// <summary>Whether a row changes a loss whose taken-back tax a filed return counted, or moves such a loss to a day in a filed period.</summary>
+    private static bool LossTouchesFiledPeriod(CompanyData data, LostDamaged? existing, DateTime? newDate) =>
+        existing is { ReversedTax.Count: > 0 } && TouchesFiledPeriod(data, FiledPeriodLock.LossLockingFiling(data, existing) != null, newDate);
+
+    /// <summary>The day a lost or damaged row says the loss was found, from its own column or else the plain date column.</summary>
+    private DateTime LossFoundOn(List<object?> row, List<string> headers) =>
+        GetDateTime(row, headers, "Date Discovered") is var found && found != DateTime.MinValue ? found : GetDateTime(row, headers, "Date");
+
     /// <summary>The rows of a sheet the import would leave out as being in a filed period; the company is not changed.</summary>
     public int CountFiledPeriodRows(CompanyData data, SpreadsheetSheetType type, List<string> headers, List<List<object?>> rows)
     {
         ArgumentNullException.ThrowIfNull(data);
         if (data.SalesTaxFilings.All(f => f.Unlocked) || type is not (SpreadsheetSheetType.Expenses or SpreadsheetSheetType.Revenue
-                or SpreadsheetSheetType.Payments or SpreadsheetSheetType.Invoices))
+                or SpreadsheetSheetType.Payments or SpreadsheetSheetType.Invoices or SpreadsheetSheetType.LostDamaged))
             return 0;
 
         BeginSheet(rows);
@@ -1158,6 +1166,8 @@ public class SpreadsheetImportService
                 SpreadsheetSheetType.Payments => data.Payments.FirstOrDefault(p => hasId && p.Id == id) is var payment
                     && TouchesFiledPeriod(data, payment is { IsRefund: true } && FiledPeriodLock.IsLocked(data, payment),
                         payment is { IsRefund: true } ? GetDateTime(row, headers, "Date") : null),
+                SpreadsheetSheetType.LostDamaged => LossTouchesFiledPeriod(data, data.LostDamaged.FirstOrDefault(l => hasId && l.Id == id),
+                    headers.Contains("Date Discovered") || headers.Contains("Date") ? LossFoundOn(row, headers) : null),
                 _ => data.Invoices.FirstOrDefault(i => hasId && i.Id == id) is var invoice
                     && TouchesFiledPeriod(data, invoice != null && FiledPeriodLock.IsInvoiceLocked(data, invoice), GetDateTime(row, headers, "Issue Date"))
             };
@@ -1210,6 +1220,12 @@ public class SpreadsheetImportService
                     var isRefund = payment.IsRefund || existing is { IsRefund: true };
                     return TouchesFiledPeriod(data, existing is { IsRefund: true } && FiledPeriodLock.IsLocked(data, existing),
                         isRefund && given.Contains("date") ? payment.Date : null);
+                }
+                case SpreadsheetSheetType.LostDamaged:
+                {
+                    if (JsonSerializer.Deserialize<LostDamaged>(raw, ImportJsonOptions) is not { } loss) return false;
+                    var existing = string.IsNullOrEmpty(loss.Id) ? null : data.LostDamaged.FirstOrDefault(l => l.Id == loss.Id);
+                    return LossTouchesFiledPeriod(data, existing, given.Contains("dateDiscovered") ? loss.DateDiscovered : null);
                 }
                 case SpreadsheetSheetType.Invoices:
                 {
@@ -6051,10 +6067,17 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             var existing = data.LostDamaged.FirstOrDefault(ld => ld.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
 
-            var lostDamaged = existing ?? new LostDamaged();
-
             // Updating a loss changes only what the sheet has columns for; a new one takes every field.
             bool Set(params string[] columns) => existing == null || columns.Any(headers.Contains);
+
+            if (options?.SkipFiledPeriods == true
+                && LossTouchesFiledPeriod(data, existing, Set("Date Discovered", "Date") ? LossFoundOn(row, headers) : null))
+            {
+                options.LockedSkippedCount++;
+                continue;
+            }
+
+            var lostDamaged = existing ?? new LostDamaged();
 
             lostDamaged.Id = id;
 
@@ -6086,11 +6109,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             if (Set("Reason"))
                 lostDamaged.Reason = ParseEnum(GetString(row, headers, "Reason"), LostDamagedReason.Damaged);
             if (Set("Date Discovered", "Date"))
-            {
-                lostDamaged.DateDiscovered = GetDateTime(row, headers, "Date Discovered");
-                if (lostDamaged.DateDiscovered == DateTime.MinValue)
-                    lostDamaged.DateDiscovered = GetDateTime(row, headers, "Date");
-            }
+                lostDamaged.DateDiscovered = LossFoundOn(row, headers);
             if (Set("Value Lost"))
                 lostDamaged.ValueLost = GetDecimal(row, headers, "Value Lost");
             if (Set("Notes"))

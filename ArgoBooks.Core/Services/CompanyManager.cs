@@ -2187,6 +2187,9 @@ public class CompanyManager : IDisposable
             if (run.QuebecRemittanceExpenseId == oldId) run.QuebecRemittanceExpenseId = trimmed;
             foreach (var agency in run.IndiaRemittanceExpenseIds?.Where(p => p.Value == oldId).Select(p => p.Key).ToList() ?? [])
                 run.IndiaRemittanceExpenseIds![agency] = trimmed;
+            if (run.UsRemittanceExpenseIds is { } usRemittances)
+                foreach (var agency in usRemittances.Where(p => p.Value == oldId).Select(p => p.Key).ToList())
+                    usRemittances[agency] = trimmed;
         }
 
         foreach (var payment in CompanyData.IndiaPayrollFilings?.Payments ?? [])

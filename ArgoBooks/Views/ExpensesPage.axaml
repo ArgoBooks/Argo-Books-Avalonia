@@ -563,7 +563,9 @@
                                                     </Button>
                                                     <!-- Undo Lost/Damaged (shown when already marked as lost/damaged) -->
                                                     <Button Classes="icon-button warning"
-                                                            ToolTip.Tip="{loc:Loc 'Undo Lost / Damaged'}"
+                                                            ToolTip.Tip="{Binding UndoLostTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsUndoLostLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:ExpensesPageViewModel)DataContext).UndoLostDamagedCommand}"
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding IsLostDamaged}">

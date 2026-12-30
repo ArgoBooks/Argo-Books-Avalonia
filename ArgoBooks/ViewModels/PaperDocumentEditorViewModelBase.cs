@@ -887,6 +887,7 @@ public abstract partial class PaperDocumentEditorViewModelBase<TLine> : ViewMode
                 {
                     rc = reverseCharge,
                     percent = code.Percent,
+                    exempt = code.ExemptPerItem,
                     parts = code.Parts.Select(p => new { key = TaxPartMath.KeyOf(p, reverseCharge), percent = p.Percent, label = InvoiceHtmlRenderer.PartLabel(p.Name, p.Percent) })
                 };
                 names[id] = code.Name;

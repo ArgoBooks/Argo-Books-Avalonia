@@ -119,6 +119,22 @@ public class TaxCodePickerViewModelTests : ModalViewModelTestBase
         Assert.Contains(Company.TaxCodes, c => c.Id == Austin);
     }
 
+    // A bank import starts a merchant's lines with its rule's code, and a missing code there falls back to the default and claims tax on exempt buys.
+    [Fact]
+    public void RemoveCode_ACodeOnlyABankRuleNames_IsNotOffered()
+    {
+        var picker = TexasPicker();
+        Company.Settings.BankCategoryRules.Add(new ArgoBooks.Core.Models.BankMatching.BankCategoryRule
+        {
+            Id = "RULE-1", Pattern = "DALLAS SUPPLY", CategoryId = "CAT-1", TaxCodeId = Dallas
+        });
+        picker.SelectedOption = picker.Options.First(o => o.Id == Dallas);
+
+        Assert.False(picker.CanRemoveSelected);
+        picker.RemoveCodeCommand.Execute(null);
+        Assert.Contains(Company.TaxCodes, c => c.Id == Dallas);
+    }
+
     [Fact]
     public void ACodeFromTheRules_CannotBeManaged()
     {

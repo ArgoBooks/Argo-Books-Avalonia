@@ -30,6 +30,14 @@ public static class FiledPeriodText
     public static string? UndoReturnTooltip(CompanyData? data, string transactionId) =>
         data != null && TransactionReturns.LatestFor(data, transactionId) is { } latest ? ReturnTooltip(data, latest) : null;
 
+    /// <summary>Why a loss can't be undone, or null when no filed return counted the tax it took back.</summary>
+    public static string? LossTooltip(CompanyData? data, LostDamaged loss) =>
+        data != null && FiledPeriodLock.LossLockingFiling(data, loss) is { } filing ? TooltipFor(filing) : null;
+
+    /// <summary>Why a purchase's losses can't be undone, or null when no filed return counted the tax any of them took back.</summary>
+    public static string? UndoLostTooltip(CompanyData? data, string purchaseId) =>
+        data != null && FiledPeriodLock.PurchaseLossesLockingFiling(data, purchaseId) is { } filing ? TooltipFor(filing) : null;
+
     /// <summary>Why a loan entry can't be deleted, or null when its interest expense isn't in a filed period.</summary>
     public static string? LoanEntryTooltip(CompanyData? data, LoanEntry entry) =>
         data != null && FiledPeriodLock.LoanEntryLockingFiling(data, entry) is { } filing ? TooltipFor(filing) : null;

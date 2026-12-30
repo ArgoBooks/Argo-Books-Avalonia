@@ -1,5 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ClosedXML.Excel;
@@ -94,5 +96,43 @@ public class SpreadsheetImportFiledPeriodTests : IDisposable
 
         Assert.Equal(2, count);
         Assert.Equal(before, data.Expenses.Count);
+    }
+
+    private static LostDamaged Loss(string id, DateTime found, bool tookTaxBack) => new()
+    {
+        Id = id, InventoryItemId = "PUR-001", Quantity = 1, DateDiscovered = found,
+        ReversedTax = tookTaxBack
+            ? [new RecordedTaxPart { AgencyId = "zz-tax", PartId = "zz-vat", Name = "VAT", Percent = 20m, Taxable = 10m, Amount = 2m }]
+            : null
+    };
+
+    // January's return counted the tax a loss took back, so a row may neither change such a loss nor move one into January.
+    [Fact]
+    public async Task Import_LeavesALossThatTookTaxBack_OutOfTheFiledPeriod()
+    {
+        var data = BooksWithJanuaryFiled();
+        data.Expenses.Add(new Expense { Id = "PUR-001", Date = new DateTime(2025, 12, 20), Total = 120m, TaxAmount = 20m });
+        data.LostDamaged.AddRange([
+            Loss("LOST-001", new DateTime(2026, 1, 10), tookTaxBack: true),
+            Loss("LOST-002", new DateTime(2026, 2, 12), tookTaxBack: true),
+            Loss("LOST-003", new DateTime(2026, 2, 14), tookTaxBack: false)
+        ]);
+        string[] headers = ["ID", "Date Discovered", "Quantity"];
+        object[][] rows =
+        [
+            ["LOST-001", new DateTime(2026, 2, 10), 1],
+            ["LOST-002", new DateTime(2026, 1, 15), 1],
+            ["LOST-003", new DateTime(2026, 1, 16), 1]
+        ];
+
+        var counted = new SpreadsheetImportService().CountFiledPeriodRows(data, SpreadsheetSheetType.LostDamaged, [.. headers],
+            rows.Select(r => r.Cast<object?>().ToList()).ToList());
+        var options = await ImportAsync(data, "Lost Damaged", true, headers, rows);
+
+        Assert.Equal(2, counted);
+        Assert.Equal(2, options.LockedSkippedCount);
+        Assert.Equal(new DateTime(2026, 1, 10), data.LostDamaged.Single(l => l.Id == "LOST-001").DateDiscovered);
+        Assert.Equal(new DateTime(2026, 2, 12), data.LostDamaged.Single(l => l.Id == "LOST-002").DateDiscovered);
+        Assert.Equal(new DateTime(2026, 1, 16), data.LostDamaged.Single(l => l.Id == "LOST-003").DateDiscovered);
     }
 }

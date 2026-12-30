@@ -1,8 +1,10 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Mileage;
+using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Services.Sync;
 using ArgoBooks.Shared.Sync.V2;
 using Xunit;
@@ -251,6 +253,40 @@ public class ApplyKindTests
         Assert.Empty(data.Payments);
         Assert.Equal(PhoneOpCodes.Conflict, Assert.Single(data.PhoneSync.RecentResults).Code);
     }
+
+    // A cash-basis return counts the tax each payment pays on the day it is made, so a payment dated in a filed return would change it.
+    [Fact]
+    public void PaymentRecord_DatedInAFiledCashBasisReturn_IsAConflict()
+    {
+        var rules = ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service();
+        var data = ApplyKit.Company("EUR");
+        var zz = new TaxRegistration { Id = "zz", Country = "ZZ", AgencyId = "zz-tax", Frequency = SalesTaxFrequency.Quarterly, IsHome = true, CashBasis = true };
+        data.Settings.Company.Country = "Zedland";
+        data.Settings.Company.SalesTaxRegistrations.Add(zz);
+        var invoice = Invoice("INV-1", 1200m, "EUR");
+        invoice.IssueDate = new DateTime(2026, 8, 3);
+        invoice.TaxAmount = 200m;
+        invoice.TaxParts = TaxPartMath.Compute(new TaxCodeCatalog(data, rules).Resolve("ZZ:standard", invoice.IssueDate)!, 1000m, amountIncludesTax: false);
+        data.Invoices.Add(invoice);
+        data.Revenues.Add(new Revenue
+        {
+            Id = "SAL-1", InvoiceId = "INV-1", Date = invoice.IssueDate, OriginalCurrency = "EUR", Total = 1200m, TaxAmount = 200m,
+            TaxCodeId = "ZZ:standard", TaxParts = invoice.TaxParts.Select(p => p.Clone()).ToList(), PaymentStatus = RevenuePaymentStatus.Unpaid
+        });
+        var q3 = SalesTaxReturns.NewFiling(data, zz, new SalesTaxPeriods.Period(new DateTime(2026, 7, 1), new DateTime(2026, 9, 30), null), rules);
+        q3.Id = "STX-001";
+        data.SalesTaxFilings.Add(q3);
+        var september = PayOn("INV-1", 600m, new DateOnly(2026, 9, 20));
+        var october = PayOn("INV-1", 600m, new DateOnly(2026, 10, 5));
+
+        ApplyKit.Apply(ApplyKit.Applier(data, rules: rules), ApplyKit.Item(1, september), ApplyKit.Item(2, october));
+
+        Assert.Equal(PhoneOpCodes.Conflict, data.PhoneSync.RecentResults.Single(r => r.OpId == september.OpId).Code);
+        Assert.Equal(new DateTime(2026, 10, 5), Assert.Single(data.Payments).Date);
+    }
+
+    private static PhoneOp PayOn(string invoiceId, decimal amount, DateOnly date) =>
+        ApplyKit.Op(PhoneOpKinds.PaymentRecord, new PaymentRecordData { InvoiceId = invoiceId, Date = date, Amount = amount, PaymentMethod = "BankTransfer" });
 
     private static Invoice Invoice(string id, decimal total, string currency = "USD") => new()
     {

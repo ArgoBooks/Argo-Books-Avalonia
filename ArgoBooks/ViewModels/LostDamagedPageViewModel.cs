@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Helpers;
+using ArgoBooks.Localization;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Services;
@@ -286,7 +287,8 @@ public partial class LostDamagedPageViewModel : SortablePageViewModelBase
             ValueLostFormatted = value.HasValue ? CurrencyService.Format(value.Value) : CurrencyService.PendingMarker,
             Notes = item.Notes,
             Quantity = item.Quantity,
-            InsuranceClaim = item.InsuranceClaim
+            InsuranceClaim = item.InsuranceClaim,
+            LockedTooltip = FiledPeriodText.LossTooltip(companyData, item)
         };
     }
 
@@ -392,5 +394,12 @@ public partial class LostDamagedDisplayItem : ObservableObject
     public string DateFormatted => DateDiscovered.ToString(Core.Data.DateFormats.Short);
     public string ValueLostFormatted { get; init; } = string.Empty;
     public string QuantityFormatted => $"{StockUnits.Format(Quantity)} unit(s)";
+
+    /// <summary>Why a filed return keeps the loss from being undone, or null when no filed return counted the tax it took back.</summary>
+    public string? LockedTooltip { get; init; }
+
+    public bool IsLocked => LockedTooltip != null;
+
+    public string UndoTip => LockedTooltip ?? "Undo".Translate();
 
 }
