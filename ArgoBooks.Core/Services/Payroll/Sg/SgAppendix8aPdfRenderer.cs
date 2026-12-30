@@ -94,7 +94,7 @@ public static class SgAppendix8aPdfRenderer
             ],
             [
                 new SgFormField(t.Translate("Full name as on NRIC, FIN or passport"), employee.Name.Trim()),
-                new SgFormField(t.Translate("Employee's tax ref. no."), SgFormPdf.TaxReference(sg.IdType, sg.IdNumber, t)),
+                new SgFormField(t.Translate("Employee's tax ref. no."), SgFormPdf.TaxReference(SgIds.TypeOf(sg), sg.IdNumber, t)),
             ],
             sections,
             t.Translate("Give this with the employee's Form IR8A. Do not send it to IRAS unless IRAS asks for it."));

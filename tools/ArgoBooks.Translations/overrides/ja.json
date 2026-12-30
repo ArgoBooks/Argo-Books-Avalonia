@@ -6728,9 +6728,7 @@
   "Citizens and permanent residents earning over {0} a month.": "月収が{0}を超える市民および永住者。",
   "Add your UEN.": "UENを追加してください。",
   "Add your CPF Submission Number.": "CPF提出番号を追加してください。",
-  "You had {0} employees this year, so AIS is required.": "今年の従業員数は{0}人のため、AISへの参加が必要です。",
   "Below {0} employees, AIS is your choice.": "従業員数が{0}人未満の場合、AISへの参加は任意です。",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "今年の従業員数は{0}人のため、AISへの参加が必要です。{1}までにmyTax Portalで登録してください。",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "従業員数が{0}人未満の場合、AISへの参加は任意です。参加しない場合は、{1}までに各従業員にIR8Aを渡してください。",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "UENは9桁または10桁の英数字です（例：201912345K）。",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "CPF提出番号は、UEN、支払い種別、2桁の数字で構成されます（例：201912345KPTE01）。",
@@ -7949,5 +7947,8 @@
   "Annual EMP501 for {0}": "{0} の年次 EMP501",
   "COIDA Return of Earnings for {0}": "{0} の COIDA Return of Earnings",
   "Sample": "サンプル",
-  "Saving again replaces the file you sent (same name).": "もう一度保存すると、送信済みのファイルが置き換えられます（同じ名前）。"
+  "Saving again replaces the file you sent (same name).": "もう一度保存すると、送信済みのファイルが置き換えられます（同じ名前）。",
+  "You had {0} employees in {1}, so AIS is required.": "{1}年の従業員数は{0}人のため、AISへの参加が必要です。",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "{1}年の従業員数は{0}人のため、AISへの参加が必要です。{2}までにmyTax Portalで登録してください。",
+  "Choose their sex.": "性別を選択してください。"
 }

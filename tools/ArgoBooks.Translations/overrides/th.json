@@ -6725,9 +6725,7 @@
   "Citizens and permanent residents earning over {0} a month.": "พลเมืองและผู้มีถิ่นที่อยู่ถาวรที่มีรายได้เกิน {0} ต่อเดือน.",
   "Add your UEN.": "เพิ่ม UEN ของคุณ.",
   "Add your CPF Submission Number.": "เพิ่มหมายเลขนำส่ง CPF ของคุณ.",
-  "You had {0} employees this year, so AIS is required.": "ปีนี้คุณมีพนักงาน {0} คน จึงต้องใช้ AIS.",
   "Below {0} employees, AIS is your choice.": "หากมีพนักงานน้อยกว่า {0} คน จะใช้ AIS หรือไม่ก็ได้.",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "ปีนี้คุณมีพนักงาน {0} คน จึงต้องใช้ AIS ลงทะเบียนบน myTax Portal ภายใน {1}.",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "หากมีพนักงานน้อยกว่า {0} คน จะใช้ AIS หรือไม่ก็ได้ หากไม่ใช้ ให้มอบ IR8A แก่พนักงานแต่ละคนภายใน {1}.",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "UEN มีตัวอักษรและตัวเลข 9 หรือ 10 ตัว เช่น 201912345K.",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "หมายเลขนำส่ง CPF คือ UEN ของคุณ ตามด้วยประเภทการชำระเงินและตัวเลข 2 หลัก เช่น 201912345KPTE01.",
@@ -7946,5 +7944,8 @@
   "Annual EMP501 for {0}": "EMP501 ประจำปีสำหรับ {0}",
   "COIDA Return of Earnings for {0}": "COIDA Return of Earnings สำหรับ {0}",
   "Sample": "ตัวอย่าง",
-  "Saving again replaces the file you sent (same name).": "การบันทึกอีกครั้งจะแทนที่ไฟล์ที่ส่งไปแล้ว (ชื่อเดิม)"
+  "Saving again replaces the file you sent (same name).": "การบันทึกอีกครั้งจะแทนที่ไฟล์ที่ส่งไปแล้ว (ชื่อเดิม)",
+  "You had {0} employees in {1}, so AIS is required.": "ในปี {1} คุณมีพนักงาน {0} คน จึงต้องใช้ AIS.",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "ในปี {1} คุณมีพนักงาน {0} คน จึงต้องใช้ AIS ลงทะเบียนบน myTax Portal ภายใน {2}.",
+  "Choose their sex.": "เลือกเพศ."
 }

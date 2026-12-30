@@ -6726,9 +6726,7 @@
   "Citizens and permanent residents earning over {0} a month.": "شهروندان و مقیمان دائم با درآمد بیش از {0} در ماه.",
   "Add your UEN.": "UEN خود را اضافه کنید.",
   "Add your CPF Submission Number.": "شماره ارسال CPF خود را اضافه کنید.",
-  "You had {0} employees this year, so AIS is required.": "امسال {0} کارمند داشتید، پس AIS الزامی است.",
   "Below {0} employees, AIS is your choice.": "با کمتر از {0} کارمند، AIS اختیاری است.",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "امسال {0} کارمند داشتید، پس AIS الزامی است. تا {1} در myTax Portal ثبت‌نام کنید.",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "با کمتر از {0} کارمند، AIS اختیاری است. بدون آن، تا {1} فرم IR8A هر کارمند را به او بدهید.",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "UEN شامل 9 یا 10 حرف و رقم است، مانند 201912345K.",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "شماره ارسال CPF از UEN شما، نوع پرداخت و 2 رقم تشکیل می‌شود، مانند 201912345KPTE01.",
@@ -7947,5 +7945,8 @@
   "Annual EMP501 for {0}": "EMP501 سالانه برای {0}",
   "COIDA Return of Earnings for {0}": "اظهارنامه درآمد COIDA برای {0}",
   "Sample": "نمونه",
-  "Saving again replaces the file you sent (same name).": "ذخیره دوباره، فایل ارسال‌شده را جایگزین می‌کند (همان نام)."
+  "Saving again replaces the file you sent (same name).": "ذخیره دوباره، فایل ارسال‌شده را جایگزین می‌کند (همان نام).",
+  "You had {0} employees in {1}, so AIS is required.": "در سال {1} {0} کارمند داشتید، پس AIS الزامی است.",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "در سال {1} {0} کارمند داشتید، پس AIS الزامی است. تا {2} در myTax Portal ثبت‌نام کنید.",
+  "Choose their sex.": "جنسیت را انتخاب کنید."
 }

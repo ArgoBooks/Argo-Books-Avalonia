@@ -6729,9 +6729,7 @@
   "Citizens and permanent residents earning over {0} a month.": "Bierger a permanent Awunner, déi méi wéi {0} de Mount verdéngen.",
   "Add your UEN.": "Setzt Är UEN derbäi.",
   "Add your CPF Submission Number.": "Setzt Är CPF-Ofginnnummer derbäi.",
-  "You had {0} employees this year, so AIS is required.": "Dir hat dëst Joer {0} Mataarbechter, dofir ass AIS obligatoresch.",
   "Below {0} employees, AIS is your choice.": "Mat manner wéi {0} Mataarbechter ass AIS fräiwëlleg.",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "Dir hat dëst Joer {0} Mataarbechter, dofir ass AIS obligatoresch. Registréiert Iech bis den {1} op myTax Portal.",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "Mat manner wéi {0} Mataarbechter ass AIS fräiwëlleg. Ouni AIS gitt Dir all Mataarbechter säin IR8A bis den {1}.",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "Eng UEN huet 9 oder 10 Buschtawen an Zifferen, z. B. 201912345K.",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "Eng CPF-Ofginnnummer besteet aus Ärer UEN, dem Bezuelungstyp an 2 Zifferen, z. B. 201912345KPTE01.",
@@ -7950,5 +7948,8 @@
   "Annual EMP501 for {0}": "Jäerlechen EMP501 fir {0}",
   "COIDA Return of Earnings for {0}": "COIDA Return of Earnings fir {0}",
   "Sample": "Beispill",
-  "Saving again replaces the file you sent (same name).": "Nach eng Kéier späicheren ersetzt déi geschéckt Datei (selwechten Numm)."
+  "Saving again replaces the file you sent (same name).": "Nach eng Kéier späicheren ersetzt déi geschéckt Datei (selwechten Numm).",
+  "You had {0} employees in {1}, so AIS is required.": "Dir hat am Joer {1} {0} Mataarbechter, dofir ass AIS obligatoresch.",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Dir hat am Joer {1} {0} Mataarbechter, dofir ass AIS obligatoresch. Registréiert Iech bis den {2} op myTax Portal.",
+  "Choose their sex.": "Wielt d'Geschlecht."
 }

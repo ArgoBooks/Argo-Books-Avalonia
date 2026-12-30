@@ -54,6 +54,10 @@ public static partial class SgIds
         return new SgIdCheck(type, true, ExpectedLetter(value) == value[8]);
     }
 
+    /// <summary>NRIC or FIN when the number is one of those, read from its first letter; otherwise the type saved with the employee.</summary>
+    public static SgIdType TypeOf(SgEmployee sg) =>
+        Check(sg.IdNumber) is { Shape: true, Type: SgIdType type and (SgIdType.Nric or SgIdType.Fin) } ? type : sg.IdType;
+
     private static char ExpectedLetter(string value)
     {
         int sum = 0;

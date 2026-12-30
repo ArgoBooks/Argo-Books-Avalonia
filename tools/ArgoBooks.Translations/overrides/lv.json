@@ -6727,9 +6727,7 @@
   "Citizens and permanent residents earning over {0} a month.": "Pilsoņi un pastāvīgie iedzīvotāji, kas pelna vairāk nekā {0} mēnesī.",
   "Add your UEN.": "Pievienojiet savu UEN.",
   "Add your CPF Submission Number.": "Pievienojiet savu CPF iesniegšanas numuru.",
-  "You had {0} employees this year, so AIS is required.": "Šogad jums bija {0} darbinieki, tāpēc AIS ir obligāts.",
   "Below {0} employees, AIS is your choice.": "Ja darbinieku ir mazāk par {0}, AIS ir pēc jūsu izvēles.",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "Šogad jums bija {0} darbinieki, tāpēc AIS ir obligāts. Reģistrējieties myTax Portal līdz {1}.",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "Ja darbinieku ir mazāk par {0}, AIS ir pēc jūsu izvēles. Bez tā izsniedziet katram darbiniekam viņa IR8A līdz {1}.",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "UEN sastāv no 9 vai 10 burtiem un cipariem, piemēram, 201912345K.",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "CPF iesniegšanas numurs ir jūsu UEN, maksājuma veids un 2 cipari, piemēram, 201912345KPTE01.",
@@ -7948,5 +7946,8 @@
   "Annual EMP501 for {0}": "Gada EMP501 par {0}",
   "COIDA Return of Earnings for {0}": "COIDA Return of Earnings par {0}",
   "Sample": "Paraugs",
-  "Saving again replaces the file you sent (same name).": "Saglabājot vēlreiz, nosūtītais fails tiek aizstāts (tas pats nosaukums)."
+  "Saving again replaces the file you sent (same name).": "Saglabājot vēlreiz, nosūtītais fails tiek aizstāts (tas pats nosaukums).",
+  "You had {0} employees in {1}, so AIS is required.": "{1}. gadā jums bija {0} darbinieki, tāpēc AIS ir obligāts.",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "{1}. gadā jums bija {0} darbinieki, tāpēc AIS ir obligāts. Reģistrējieties myTax Portal līdz {2}.",
+  "Choose their sex.": "Izvēlieties dzimumu."
 }

@@ -6736,9 +6736,7 @@
   "Citizens and permanent residents earning over {0} a month.": "हर महीने {0} से अधिक कमाने वाले नागरिक और स्थायी निवासी।",
   "Add your UEN.": "अपना UEN जोड़ें।",
   "Add your CPF Submission Number.": "अपना CPF सबमिशन नंबर जोड़ें।",
-  "You had {0} employees this year, so AIS is required.": "इस साल आपके {0} कर्मचारी थे, इसलिए AIS ज़रूरी है।",
   "Below {0} employees, AIS is your choice.": "{0} से कम कर्मचारियों पर AIS आपकी मर्ज़ी पर है।",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "इस साल आपके {0} कर्मचारी थे, इसलिए AIS ज़रूरी है। {1} तक myTax Portal पर पंजीकरण करें।",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "{0} से कम कर्मचारियों पर AIS आपकी मर्ज़ी पर है। इसके बिना, हर कर्मचारी को {1} तक उसका IR8A दें।",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "UEN में 9 या 10 अक्षर और अंक होते हैं, जैसे 201912345K।",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "CPF सबमिशन नंबर आपका UEN, भुगतान का प्रकार और 2 अंक होता है, जैसे 201912345KPTE01।",
@@ -7957,5 +7955,8 @@
   "Annual EMP501 for {0}": "{0} के लिए वार्षिक EMP501",
   "COIDA Return of Earnings for {0}": "{0} के लिए COIDA Return of Earnings",
   "Sample": "नमूना",
-  "Saving again replaces the file you sent (same name).": "फिर से सहेजने पर भेजी गई फ़ाइल बदल जाती है (वही नाम)।"
+  "Saving again replaces the file you sent (same name).": "फिर से सहेजने पर भेजी गई फ़ाइल बदल जाती है (वही नाम)।",
+  "You had {0} employees in {1}, so AIS is required.": "{1} में आपके {0} कर्मचारी थे, इसलिए AIS ज़रूरी है।",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "{1} में आपके {0} कर्मचारी थे, इसलिए AIS ज़रूरी है। {2} तक myTax Portal पर पंजीकरण करें।",
+  "Choose their sex.": "लिंग चुनें।"
 }

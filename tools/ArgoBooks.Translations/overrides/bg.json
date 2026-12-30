@@ -6726,9 +6726,7 @@
   "Citizens and permanent residents earning over {0} a month.": "Граждани и постоянно пребиваващи, които печелят над {0} на месец.",
   "Add your UEN.": "Добавете своя UEN.",
   "Add your CPF Submission Number.": "Добавете своя номер за подаване в CPF.",
-  "You had {0} employees this year, so AIS is required.": "Тази година сте имали {0} служители, затова AIS е задължителна.",
   "Below {0} employees, AIS is your choice.": "При по-малко от {0} служители AIS е по ваш избор.",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "Тази година сте имали {0} служители, затова AIS е задължителна. Регистрирайте се в myTax Portal до {1}.",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "При по-малко от {0} служители AIS е по ваш избор. Без нея дайте на всеки служител неговия IR8A до {1}.",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "UEN се състои от 9 или 10 букви и цифри, например 201912345K.",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "Номерът за подаване в CPF е вашият UEN, видът плащане и 2 цифри, например 201912345KPTE01.",
@@ -7947,5 +7945,8 @@
   "Annual EMP501 for {0}": "Годишен EMP501 за {0}",
   "COIDA Return of Earnings for {0}": "COIDA Return of Earnings за {0}",
   "Sample": "Образец",
-  "Saving again replaces the file you sent (same name).": "Повторното запазване заменя изпратения файл (същото име)."
+  "Saving again replaces the file you sent (same name).": "Повторното запазване заменя изпратения файл (същото име).",
+  "You had {0} employees in {1}, so AIS is required.": "През {1} г. сте имали {0} служители, затова AIS е задължителна.",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "През {1} г. сте имали {0} служители, затова AIS е задължителна. Регистрирайте се в myTax Portal до {2}.",
+  "Choose their sex.": "Изберете пол."
 }

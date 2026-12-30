@@ -6725,9 +6725,7 @@
   "Citizens and permanent residents earning over {0} a month.": "Državljani i stalni rezidenti koji zarađuju više od {0} mjesečno.",
   "Add your UEN.": "Dodajte svoj UEN.",
   "Add your CPF Submission Number.": "Dodajte svoj CPF broj za predaju.",
-  "You had {0} employees this year, so AIS is required.": "Ove ste godine imali {0} zaposlenika, pa je AIS obavezan.",
   "Below {0} employees, AIS is your choice.": "Ispod {0} zaposlenika AIS je po vašem izboru.",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "Ove ste godine imali {0} zaposlenika, pa je AIS obavezan. Registrirajte se na myTax Portal do {1}.",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "Ispod {0} zaposlenika AIS je po vašem izboru. Bez njega svakom zaposleniku predajte njegov IR8A do {1}.",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "UEN ima 9 ili 10 slova i znamenki, npr. 201912345K.",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "CPF broj za predaju čine vaš UEN, vrsta plaćanja i 2 znamenke, npr. 201912345KPTE01.",
@@ -7946,5 +7944,8 @@
   "Annual EMP501 for {0}": "Godišnji EMP501 za {0}",
   "COIDA Return of Earnings for {0}": "Izvješće o primanjima za COIDA za {0}",
   "Sample": "Primjer",
-  "Saving again replaces the file you sent (same name).": "Ponovno spremanje zamjenjuje poslanu datoteku (isti naziv)."
+  "Saving again replaces the file you sent (same name).": "Ponovno spremanje zamjenjuje poslanu datoteku (isti naziv).",
+  "You had {0} employees in {1}, so AIS is required.": "U {1}. godini imali ste {0} zaposlenika, pa je AIS obavezan.",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "U {1}. godini imali ste {0} zaposlenika, pa je AIS obavezan. Registrirajte se na myTax Portal do {2}.",
+  "Choose their sex.": "Odaberite spol."
 }

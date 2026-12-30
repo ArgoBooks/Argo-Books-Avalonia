@@ -105,11 +105,11 @@ public class SgPayrollSetupModalViewModelTests : ModalViewModelTestBase
         var setup = Open();
 
         Assert.False(setup.AisRegistered);
-        Assert.StartsWith("You had 7 employees this year, so AIS is required. Register on myTax Portal by ", setup.AisNote);
+        Assert.StartsWith("You had 7 employees in 2026, so AIS is required. Register on myTax Portal by ", setup.AisNote);
 
         setup.AisRegistered = true;
 
-        Assert.Equal("You had 7 employees this year, so AIS is required.", setup.AisNote);
+        Assert.Equal("You had 7 employees in 2026, so AIS is required.", setup.AisNote);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class SgPayrollSetupModalViewModelTests : ModalViewModelTestBase
 
         var setup = Open();
 
-        Assert.StartsWith("You had 6 employees this year, so AIS is required.", setup.AisNote);
+        Assert.StartsWith("You had 6 employees in 2026, so AIS is required.", setup.AisNote);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class SgPayrollSetupModalViewModelTests : ModalViewModelTestBase
 
         var setup = Open(new DateTime(2027, 1, 10));
 
-        Assert.Equal("You had 5 employees this year, so AIS is required. Register on myTax Portal by 1 March.", setup.AisNote);
+        Assert.Equal("You had 5 employees in 2026, so AIS is required. Register on myTax Portal by 1 March.", setup.AisNote);
     }
 
     [Fact]

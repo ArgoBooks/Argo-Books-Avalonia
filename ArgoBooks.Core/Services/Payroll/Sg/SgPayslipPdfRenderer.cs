@@ -102,7 +102,7 @@ public static class SgPayslipPdfRenderer
 
         string id = sg.IdNumber.Trim();
         slip.Fields.Add(new Field(t.Translate("Employee"), line.EmployeeName));
-        slip.Fields.Add(new Field(IdLabel(sg.IdType, t), id.Length > 0 ? SgIds.Mask(id) : ""));
+        slip.Fields.Add(new Field(IdLabel(SgIds.TypeOf(sg), t), id.Length > 0 ? SgIds.Mask(id) : ""));
         slip.Fields.Add(new Field(t.Translate("Designation"), sg.JobTitle.Trim()));
         slip.Fields.Add(new Field(t.Translate("Pay period"), Period(run.PeriodStart, run.PeriodEnd, t)));
         slip.Fields.Add(new Field(t.Translate("Date of payment"), Date(run.PayDate)));

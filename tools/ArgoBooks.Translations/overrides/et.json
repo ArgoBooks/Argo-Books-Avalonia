@@ -6729,9 +6729,7 @@
   "Citizens and permanent residents earning over {0} a month.": "Kodanikud ja alalised elanikud, kes teenivad üle {0} kuus.",
   "Add your UEN.": "Lisage oma UEN.",
   "Add your CPF Submission Number.": "Lisage oma CPF-i esitamisnumber.",
-  "You had {0} employees this year, so AIS is required.": "Teil oli sel aastal {0} töötajat, seega on AIS kohustuslik.",
   "Below {0} employees, AIS is your choice.": "Alla {0} töötaja korral on AIS vabatahtlik.",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "Teil oli sel aastal {0} töötajat, seega on AIS kohustuslik. Registreeruge myTax Portalis hiljemalt {1}.",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "Alla {0} töötaja korral on AIS vabatahtlik. Ilma selleta andke igale töötajale tema IR8A hiljemalt {1}.",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "UEN koosneb 9 või 10 tähest ja numbrist, näiteks 201912345K.",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "CPF-i esitamisnumber koosneb teie UEN-ist, maksetüübist ja 2 numbrist, näiteks 201912345KPTE01.",
@@ -7950,5 +7948,8 @@
   "Annual EMP501 for {0}": "EMP501 aastaaruanne {0}",
   "COIDA Return of Earnings for {0}": "COIDA Return of Earnings {0}",
   "Sample": "Näidis",
-  "Saving again replaces the file you sent (same name).": "Uuesti salvestamine asendab saadetud faili (sama nimi)."
+  "Saving again replaces the file you sent (same name).": "Uuesti salvestamine asendab saadetud faili (sama nimi).",
+  "You had {0} employees in {1}, so AIS is required.": "Teil oli {1}. aastal {0} töötajat, seega on AIS kohustuslik.",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Teil oli {1}. aastal {0} töötajat, seega on AIS kohustuslik. Registreeruge myTax Portalis hiljemalt {2}.",
+  "Choose their sex.": "Valige sugu."
 }

@@ -6729,9 +6729,7 @@
   "Citizens and permanent residents earning over {0} a month.": "Warga negara dan penduduk tetap yang berpenghasilan lebih dari {0} sebulan.",
   "Add your UEN.": "Tambahkan UEN Anda.",
   "Add your CPF Submission Number.": "Tambahkan Nomor Pengiriman CPF Anda.",
-  "You had {0} employees this year, so AIS is required.": "Anda punya {0} karyawan tahun ini, jadi AIS wajib.",
   "Below {0} employees, AIS is your choice.": "Di bawah {0} karyawan, AIS bersifat pilihan.",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "Anda punya {0} karyawan tahun ini, jadi AIS wajib. Daftar di myTax Portal paling lambat {1}.",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "Di bawah {0} karyawan, AIS bersifat pilihan. Tanpa AIS, berikan IR8A kepada setiap karyawan paling lambat {1}.",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "UEN terdiri dari 9 atau 10 huruf dan angka, seperti 201912345K.",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "Nomor Pengiriman CPF adalah UEN Anda, jenis pembayaran, dan 2 angka, seperti 201912345KPTE01.",
@@ -7950,5 +7948,8 @@
   "Annual EMP501 for {0}": "EMP501 tahunan untuk {0}",
   "COIDA Return of Earnings for {0}": "COIDA Return of Earnings untuk {0}",
   "Sample": "Contoh",
-  "Saving again replaces the file you sent (same name).": "Menyimpan lagi akan mengganti berkas yang Anda kirim (nama sama)."
+  "Saving again replaces the file you sent (same name).": "Menyimpan lagi akan mengganti berkas yang Anda kirim (nama sama).",
+  "You had {0} employees in {1}, so AIS is required.": "Anda punya {0} karyawan pada {1}, jadi AIS wajib.",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Anda punya {0} karyawan pada {1}, jadi AIS wajib. Daftar di myTax Portal paling lambat {2}.",
+  "Choose their sex.": "Pilih jenis kelamin."
 }

@@ -6729,9 +6729,7 @@
   "Citizens and permanent residents earning over {0} a month.": "Citoyens et résidents permanents gagnant plus de {0} par mois.",
   "Add your UEN.": "Ajoutez votre UEN.",
   "Add your CPF Submission Number.": "Ajoutez votre numéro de soumission CPF.",
-  "You had {0} employees this year, so AIS is required.": "Vous avez eu {0} employés cette année, l’AIS est donc obligatoire.",
   "Below {0} employees, AIS is your choice.": "Sous {0} employés, l’AIS est facultatif.",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "Vous avez eu {0} employés cette année, l’AIS est donc obligatoire. Inscrivez-vous sur myTax Portal avant le {1}.",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "Sous {0} employés, l’AIS est facultatif. Sans lui, remettez à chaque employé son IR8A avant le {1}.",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "Un UEN compte 9 ou 10 lettres et chiffres, comme 201912345K.",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "Un numéro de soumission CPF se compose de votre UEN, du type de paiement et de 2 chiffres, comme 201912345KPTE01.",
@@ -7950,5 +7948,8 @@
   "Annual EMP501 for {0}": "EMP501 annuel pour {0}",
   "COIDA Return of Earnings for {0}": "COIDA Return of Earnings pour {0}",
   "Sample": "Exemple",
-  "Saving again replaces the file you sent (same name).": "Enregistrer à nouveau remplace le fichier envoyé (même nom)."
+  "Saving again replaces the file you sent (same name).": "Enregistrer à nouveau remplace le fichier envoyé (même nom).",
+  "You had {0} employees in {1}, so AIS is required.": "Vous avez eu {0} employés en {1}, l’AIS est donc obligatoire.",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Vous avez eu {0} employés en {1}, l’AIS est donc obligatoire. Inscrivez-vous sur myTax Portal avant le {2}.",
+  "Choose their sex.": "Choisissez le sexe."
 }

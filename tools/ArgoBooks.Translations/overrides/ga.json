@@ -6729,9 +6729,7 @@
   "Citizens and permanent residents earning over {0} a month.": "Saoránaigh agus cónaitheoirí buana a thuilleann os cionn {0} sa mhí.",
   "Add your UEN.": "Cuir do UEN leis.",
   "Add your CPF Submission Number.": "Cuir d’Uimhir Aighneachta CPF leis.",
-  "You had {0} employees this year, so AIS is required.": "Bhí {0} fostaí agat i mbliana, mar sin tá AIS riachtanach.",
   "Below {0} employees, AIS is your choice.": "Faoi bhun {0} fostaí, is fút féin AIS.",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "Bhí {0} fostaí agat i mbliana, mar sin tá AIS riachtanach. Cláraigh ar myTax Portal faoi {1}.",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "Faoi bhun {0} fostaí, is fút féin AIS. Gan é, tabhair a IR8A do gach fostaí faoi {1}.",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "Is éard atá in UEN ná 9 nó 10 litir agus digit, mar shampla 201912345K.",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "Is éard atá in Uimhir Aighneachta CPF ná do UEN, an cineál íocaíochta agus 2 dhigit, mar shampla 201912345KPTE01.",
@@ -7950,5 +7948,8 @@
   "Annual EMP501 for {0}": "EMP501 bliantúil do {0}",
   "COIDA Return of Earnings for {0}": "Tuairisceán Tuillimh COIDA do {0}",
   "Sample": "Sampla",
-  "Saving again replaces the file you sent (same name).": "Má shábhálann tú arís, tiocfaidh sé in ionad an chomhaid a sheol tú (an t-ainm céanna)."
+  "Saving again replaces the file you sent (same name).": "Má shábhálann tú arís, tiocfaidh sé in ionad an chomhaid a sheol tú (an t-ainm céanna).",
+  "You had {0} employees in {1}, so AIS is required.": "Bhí {0} fostaí agat sa bhliain {1}, mar sin tá AIS riachtanach.",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Bhí {0} fostaí agat sa bhliain {1}, mar sin tá AIS riachtanach. Cláraigh ar myTax Portal faoi {2}.",
+  "Choose their sex.": "Roghnaigh an gnéas."
 }

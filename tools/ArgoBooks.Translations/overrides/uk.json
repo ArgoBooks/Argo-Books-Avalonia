@@ -6729,9 +6729,7 @@
   "Citizens and permanent residents earning over {0} a month.": "Громадяни та постійні мешканці, які заробляють понад {0} на місяць.",
   "Add your UEN.": "Додайте свій UEN.",
   "Add your CPF Submission Number.": "Додайте свій номер подання CPF.",
-  "You had {0} employees this year, so AIS is required.": "Цього року у вас було {0} працівників, тому AIS обов'язкова.",
   "Below {0} employees, AIS is your choice.": "Якщо працівників менше ніж {0}, AIS — на ваш вибір.",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "Цього року у вас було {0} працівників, тому AIS обов'язкова. Зареєструйтеся на myTax Portal до {1}.",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "Якщо працівників менше ніж {0}, AIS — на ваш вибір. Без неї видайте кожному працівникові його IR8A до {1}.",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "UEN складається з 9 або 10 літер і цифр, наприклад 201912345K.",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "Номер подання CPF — це ваш UEN, тип платежу та 2 цифри, наприклад 201912345KPTE01.",
@@ -7950,5 +7948,8 @@
   "Annual EMP501 for {0}": "Річна EMP501 за {0}",
   "COIDA Return of Earnings for {0}": "COIDA Return of Earnings за {0}",
   "Sample": "Зразок",
-  "Saving again replaces the file you sent (same name).": "Повторне збереження замінює надісланий файл (та сама назва)."
+  "Saving again replaces the file you sent (same name).": "Повторне збереження замінює надісланий файл (та сама назва).",
+  "You had {0} employees in {1}, so AIS is required.": "У {1} році у вас було {0} працівників, тому AIS обов'язкова.",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "У {1} році у вас було {0} працівників, тому AIS обов'язкова. Зареєструйтеся на myTax Portal до {2}.",
+  "Choose their sex.": "Виберіть стать."
 }

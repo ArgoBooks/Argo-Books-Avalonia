@@ -83,7 +83,7 @@
                                                     <StackPanel Grid.Column="2" Spacing="4">
                                                         <TextBlock Text="{loc:Loc 'Paid on'}" FontSize="12" FontWeight="Medium"
                                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                        <DatePicker Classes="form-datepicker" Width="170" SelectedDate="{Binding PaidOn, Mode=TwoWay}" />
+                                                        <DatePicker Classes="form-datepicker" Width="200" SelectedDate="{Binding PaidOn, Mode=TwoWay}" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="4" Spacing="4">
                                                         <TextBlock Text="{Binding ReferenceLabel}" FontSize="12" FontWeight="Medium"

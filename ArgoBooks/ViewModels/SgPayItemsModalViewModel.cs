@@ -162,9 +162,6 @@ public partial class SgPayItemsModalViewModel : ViewModelBase
 {
     private string _snapshot = string.Empty;
 
-    /// <summary>The date the screens tool sets on every window; the pay items read no dates.</summary>
-    public DateTime? AsOf { get; set; }
-
     /// <summary>Raised after a save or its undo, so the pages and windows showing pay items can refresh.</summary>
     public event EventHandler? ItemsSaved;
 

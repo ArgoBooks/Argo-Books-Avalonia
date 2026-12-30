@@ -6726,9 +6726,7 @@
   "Citizens and permanent residents earning over {0} a month.": "Statsborgere og fast bosatte som tjener over {0} i måneden.",
   "Add your UEN.": "Legg til UEN-en din.",
   "Add your CPF Submission Number.": "Legg til CPF-innsendingsnummeret ditt.",
-  "You had {0} employees this year, so AIS is required.": "Du hadde {0} ansatte i år, så AIS er påkrevd.",
   "Below {0} employees, AIS is your choice.": "Under {0} ansatte er AIS valgfritt.",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "Du hadde {0} ansatte i år, så AIS er påkrevd. Registrer deg på myTax Portal innen {1}.",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "Under {0} ansatte er AIS valgfritt. Uten AIS må du gi hver ansatt sin IR8A innen {1}.",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "En UEN består av 9 eller 10 bokstaver og sifre, for eksempel 201912345K.",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "Et CPF-innsendingsnummer består av UEN-en din, betalingstypen og 2 sifre, for eksempel 201912345KPTE01.",
@@ -7947,5 +7945,8 @@
   "Annual EMP501 for {0}": "EMP501 årsavstemming for {0}",
   "COIDA Return of Earnings for {0}": "COIDA Return of Earnings for {0}",
   "Sample": "Eksempel",
-  "Saving again replaces the file you sent (same name).": "Lagres det på nytt, erstattes filen du sendte (samme navn)."
+  "Saving again replaces the file you sent (same name).": "Lagres det på nytt, erstattes filen du sendte (samme navn).",
+  "You had {0} employees in {1}, so AIS is required.": "Du hadde {0} ansatte i {1}, så AIS er påkrevd.",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Du hadde {0} ansatte i {1}, så AIS er påkrevd. Registrer deg på myTax Portal innen {2}.",
+  "Choose their sex.": "Velg kjønn."
 }

@@ -6728,9 +6728,7 @@
   "Citizens and permanent residents earning over {0} a month.": "Občania a osoby s trvalým pobytom so zárobkom nad {0} mesačne.",
   "Add your UEN.": "Pridajte svoje UEN.",
   "Add your CPF Submission Number.": "Pridajte svoje číslo podania CPF (CSN).",
-  "You had {0} employees this year, so AIS is required.": "Tento rok ste mali {0} zamestnancov, preto je AIS povinný.",
   "Below {0} employees, AIS is your choice.": "Pri menej ako {0} zamestnancoch je AIS na vašom rozhodnutí.",
-  "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.": "Tento rok ste mali {0} zamestnancov, preto je AIS povinný. Zaregistrujte sa na myTax Portal do {1}.",
   "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.": "Pri menej ako {0} zamestnancoch je AIS na vašom rozhodnutí. Bez neho odovzdajte každému zamestnancovi jeho IR8A do {1}.",
   "A UEN is 9 or 10 letters and digits, like 201912345K.": "UEN má 9 alebo 10 písmen a číslic, napríklad 201912345K.",
   "A CPF Submission Number is your UEN, the payment type and 2 digits, like 201912345KPTE01.": "Číslo podania CPF (CSN) je vaše UEN, typ platby a 2 číslice, napríklad 201912345KPTE01.",
@@ -7949,5 +7947,8 @@
   "Annual EMP501 for {0}": "Ročné EMP501 za {0}",
   "COIDA Return of Earnings for {0}": "COIDA Return of Earnings za {0}",
   "Sample": "Ukážka",
-  "Saving again replaces the file you sent (same name).": "Opätovné uloženie nahradí odoslaný súbor (rovnaký názov)."
+  "Saving again replaces the file you sent (same name).": "Opätovné uloženie nahradí odoslaný súbor (rovnaký názov).",
+  "You had {0} employees in {1}, so AIS is required.": "V roku {1} ste mali {0} zamestnancov, preto je AIS povinný.",
+  "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "V roku {1} ste mali {0} zamestnancov, preto je AIS povinný. Zaregistrujte sa na myTax Portal do {2}.",
+  "Choose their sex.": "Vyberte pohlavie."
 }
