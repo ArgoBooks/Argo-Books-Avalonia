@@ -150,6 +150,7 @@ public sealed class GstReturnBooks
         "cmp-08" => CompositionReturns.Cmp08Figures(query),
         "gstr-4" => CompositionReturns.Gstr4Figures(query),
         "gstr-2b" => Gstr2bMatching.Figures(query),
+        Gstr9.ReturnId => Gstr9.Figures(query),
         _ when query.Return.Rule.Kind == ReturnRule.KindStatement => new GstReturnFigures(),
         _ => Annual(query)
     };

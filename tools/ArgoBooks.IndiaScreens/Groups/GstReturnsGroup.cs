@@ -210,6 +210,15 @@ internal sealed class GstReturnsGroup : IScreenGroup
             context.ScrollToEnd(modal);
         });
 
+        screens.Add("S22-gstr9-hsn", "GSTR-9 for 2025-26, the HSN summary shown", async context =>
+        {
+            ShowReturnsPage(context);
+            var modal = OpenGstr9(context);
+            ((Gstr9ModalViewModel)modal.DataContext!).ToggleHsnCommand.Execute(null);
+            await context.WaitAsync(800);
+            context.ScrollTo("HSN summary of sales (17)");
+        });
+
         screens.Add("S23-due-dates", "Due dates, the next 60 days", context =>
         {
             ShowReturnsPage(context);
@@ -282,12 +291,8 @@ internal sealed class GstReturnsGroup : IScreenGroup
         return modal;
     }
 
-    private static Gstr9Modal OpenGstr9(ScreenContext context)
-    {
-        var modal = context.AddModals(new Gstr9Modal { DataContext = context.Sample });
-        context.Sample.IsGstr9Open = true;
-        return modal;
-    }
+    /// <summary>Opens the GSTR-9 window on the shop's 2025-26, filed on 29 December 2026.</summary>
+    private static Gstr9Modal OpenGstr9(ScreenContext context) => context.AddModals(new Gstr9Modal { DataContext = SampleGstr9.Window() });
 
     /// <summary>Shows Sai Kirana Stores, the design's composition dealer, in the sidebar for this screen only.</summary>
     private static void UseCompositionShop(ScreenContext context)

@@ -195,6 +195,7 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
             import.Open(IsMatchingTab ? matching.SelectedMonth : null);
         });
         CompositionReturnModalViewModel.RegisterOpeners();
+        Gstr9ModalViewModel.RegisterOpeners();
         foreach (var id in new[] { Gstr1.ReturnId, Gstr1.IffId })
         {
             RegisterOpener("see:" + id, entry =>
