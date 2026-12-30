@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
@@ -269,13 +270,28 @@ public sealed partial class DocumentNumbering(CompanyData data)
     {
         var pattern = PatternOf(kind);
         var lastGiven = Stored(kind)?.Last.GetValueOrDefault(KeyFor(year, restart)) ?? 0;
-        var running = checked(Math.Max(lastGiven, HighestUsed(kind, year, restart)?.Series.Number ?? 0) + 1);
+        var running = checked(Math.Max(lastGiven, Highest(kind, year, restart, taken)) + 1);
         var used = taken ?? UsedNumbers();
 
         var number = Format(pattern, year, running);
         while (used.Contains(number))
             number = Format(pattern, year, running = checked(running + 1));
         return (number, running);
+    }
+
+    private static readonly ConditionalWeakTable<ISet<string>, Dictionary<(CompanyData, IndiaDocumentKind, bool, int), int>> HighestWhileTaken = new();
+
+    // Documents numbered with a taken set take numbers from these claims, so the books' highest can't pass the last number given while the set is in use.
+    private int Highest(IndiaDocumentKind kind, int year, bool restart, ISet<string>? taken)
+    {
+        if (taken == null)
+            return HighestUsed(kind, year, restart)?.Series.Number ?? 0;
+
+        var known = HighestWhileTaken.GetOrCreateValue(taken);
+        var key = (data, SeriesOf(kind), restart, KeyFor(year, restart));
+        if (!known.TryGetValue(key, out int highest))
+            known[key] = highest = HighestUsed(kind, year, restart)?.Series.Number ?? 0;
+        return highest;
     }
 
     // With numbers that don't start again each April, the whole series counts, whatever year each document is in.
