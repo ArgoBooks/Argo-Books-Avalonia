@@ -1,0 +1,14 @@
+{
+  "rate": 0.01,
+  "payBillThreshold": 500000,
+  "sources": [
+    {
+      "covers": "SDL of 1% of the leviable amount after retirement fund deductions",
+      "url": "https://www.sars.gov.za/sdl-gen-01-g01-guide-for-employers-in-respect-of-skills-development-levy-external-guide"
+    },
+    {
+      "covers": "No SDL registration when pay over the next 12 months will not exceed R500,000",
+      "url": "https://www.sars.gov.za/types-of-tax/skills-development-levy/"
+    }
+  ]
+}

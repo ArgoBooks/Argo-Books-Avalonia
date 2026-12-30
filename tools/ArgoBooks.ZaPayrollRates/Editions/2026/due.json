@@ -1,0 +1,36 @@
+{
+  "monthlyDay": 7,
+  "interimOpens": "2025-09-22",
+  "interimCloses": "2025-10-31",
+  "annualOpens": "2026-04-01",
+  "annualCloses": "2026-05-31",
+  "leaverDays": 14,
+  "yearEndCertificateDays": 60,
+  "coidaCloses": "2026-06-30",
+  "sources": [
+    {
+      "covers": "EMP201, payment and UIF by the 7th of the next month",
+      "url": "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/PAYE-GEN-01-G20-Guide-for-Employers-iro-Employees-Tax-for-2026-External-Guide.pdf"
+    },
+    {
+      "covers": "Interim EMP501 from 22 September to 31 October 2025",
+      "url": "https://www.sars.gov.za/latest-news/key-changes-for-employer-interim-declarations-emp501-22-september-2025-to-31-october-2025/"
+    },
+    {
+      "covers": "Annual EMP501 from 1 April to 31 May 2026",
+      "url": "https://www.sars.gov.za/latest-news/employer-annual-reconciliation-emp501-1-april-31-may-2026/"
+    },
+    {
+      "covers": "Certificates within 14 days of leaving and 60 days after the tax year",
+      "url": "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/PAYE-AE-06-G08-Guide-for-Completion-and-Submission-of-Employees-Tax-Certificates-2027-External-Guide.pdf"
+    },
+    {
+      "covers": "UIF declaration by the 7th of each month",
+      "url": "https://ufiling.labour.gov.za/uif/how-to-declare-and-pay"
+    },
+    {
+      "covers": "Return of Earnings for 1 March 2025 to 28 February 2026 open from 1 April to 30 June 2026",
+      "url": "https://www.gov.za/sites/default/files/gcis_document/202604/54524gen3894.pdf"
+    }
+  ]
+}
