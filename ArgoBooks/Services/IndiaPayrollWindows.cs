@@ -21,17 +21,13 @@ public static class IndiaPayrollWindows
     public static void OpenSalaryComponents() => App.IndiaSalaryComponentsModalViewModel?.Open();
 
     /// <summary>The final settlement window for someone leaving: last pay, leave encashment, gratuity and the dues to clear.</summary>
-    public static void OpenFinalSettlement(Employee employee)
-    {
-    }
+    public static void OpenFinalSettlement(Employee employee) => App.IndiaFinalSettlementModalViewModel?.Open(employee);
 
     /// <summary>The India pay run window: attendance, pay and review.</summary>
     public static void OpenRunPayroll() => App.IndiaPayRunModalViewModel?.Open();
 
     /// <summary>The bonus and gratuity window: the year's statutory bonus and gratuity owed to each employee.</summary>
-    public static void OpenBonusAndGratuity()
-    {
-    }
+    public static void OpenBonusAndGratuity() => App.IndiaBonusGratuityModalViewModel?.Open();
 
     /// <summary>The window that records paying PF, ESI, TDS, Professional Tax and the welfare fund.</summary>
     public static void OpenRecordPayments()

@@ -178,6 +178,19 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
     [RelayCommand]
     private void Close() => IsOpen = false;
 
+    /// <summary>Opens the final settlement for the employee, after asking about unsaved changes.</summary>
+    [RelayCommand]
+    private async Task LeavingAsync()
+    {
+        if (_editing is not { } employee)
+            return;
+        if (!IsLoadingRates && HasChanges && !await ConfirmDiscardEditsAsync())
+            return;
+
+        Close();
+        IndiaPayrollWindows.OpenFinalSettlement(employee);
+    }
+
     #endregion
 
     #region Details

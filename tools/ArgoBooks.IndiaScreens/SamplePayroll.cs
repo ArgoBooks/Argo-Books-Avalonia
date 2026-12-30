@@ -60,14 +60,34 @@ internal static class SamplePayroll
     /// <summary>The December payslip the app prints for one of the sample staff, from a copy of the company so the open one is left alone.</summary>
     public static async Task<IndiaPayslip> DecemberPayslipAsync(string name)
     {
+        var data = await CopyAsync();
+        var run = data.PayRuns.Single(r => r.PeriodEnd.Month == 12);
+        return IndiaPayslips.For(data, run, run.Lines.Single(l => l.EmployeeName == name));
+    }
+
+    /// <summary>The statement the app prints for Amit Shinde's final settlement, from a copy of the company so the open one is left alone.</summary>
+    public static async Task<IndiaSettlementStatement> SettlementStatementAsync()
+    {
+        var data = await CopyAsync();
+        var amit = data.Employees.Single(e => e.Name == "Amit Shinde");
+        var draft = new IndiaFinalSettlement().Draft(data, amit, new IndiaSettlementRequest
+        {
+            LastWorkingDay = amit.EndDate!.Value,
+            Reason = IndiaLeavingReason.Resigned,
+            Today = IndiaSampleViewModel.Today,
+        }) ?? throw new InvalidOperationException("No India rates for Amit Shinde's settlement.");
+        return IndiaSettlementStatements.For(data, draft.Run!, draft.Line!);
+    }
+
+    private static async Task<CompanyData> CopyAsync()
+    {
         var open = App.CompanyManager!.CompanyData!.Settings.Company;
         var data = new CompanyData();
         var company = data.Settings.Company;
         (company.Name, company.Address, company.City, company.ProvinceState, company.PostalCode, company.Country) =
             (open.Name, open.Address, open.City, open.ProvinceState, open.PostalCode, open.Country);
         await FillAsync(data, withDecember: true);
-        var run = data.PayRuns.Single(r => r.PeriodEnd.Month == 12);
-        return IndiaPayslips.For(data, run, run.Lines.Single(l => l.EmployeeName == name));
+        return data;
     }
 
     private static async Task FillAsync(CompanyData data, bool withDecember)
@@ -181,6 +201,10 @@ internal static class SamplePayroll
             india.Uan = "100987654321";
         if (sample.Name == "Rahul Patil")
             india.StateLevies.Role = IndiaLwfRole.Manager;
+
+        // Section 3's final settlement pays Amit for the 6 days of leave he hasn't taken.
+        if (sample.Name == "Amit Shinde")
+            india.UnusedLeaveDays = 6;
 
         // Priya's raise on 1 April 2026 is the one earlier salary the design shows.
         if (sample.Name == "Priya Kulkarni")

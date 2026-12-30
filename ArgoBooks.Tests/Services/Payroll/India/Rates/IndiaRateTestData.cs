@@ -19,6 +19,7 @@ internal static class IndiaRateTestData
             ProvidentFund = ProvidentFund(start),
             Esi = Esi(),
             Wages = Wages(),
+            Leaving = Leaving(),
         };
         foreach (string state in states)
         {
@@ -79,6 +80,33 @@ internal static class IndiaRateTestData
         DisabilityWageCeiling = 25_000m,
         NoEmployeeShareDailyWage = 176m,
         PeriodStartMonths = [4, 10],
+    };
+
+    /// <summary>The 2026-27 bonus, gratuity and final pay figures.</summary>
+    public static IndiaLeavingRules Leaving() => new()
+    {
+        BonusWageCeiling = 21_000m,
+        BonusCalculationCeiling = 7_000m,
+        BonusMinimumDays = 30,
+        BonusMinimumPercent = 8.33m,
+        BonusMaximumPercent = 20m,
+        BonusPayWithinMonths = 8,
+        BonusRequiredAtStaff = 20,
+        GratuityDaysPerYear = 15m,
+        GratuityDaysPerMonth = 26m,
+        GratuityMinimumYears = 5,
+        GratuityFixedTermYears = 1,
+        GratuityCeiling = 20_00_000m,
+        GratuityPayWithinDays = 30,
+        GratuityRequiredAtStaff = 10,
+        FinalPayWorkingDays = 2,
+        MonthlyPayByDay = 7,
+        LeaveDaysPerMonth = 26m,
+        NoticeDaysPerMonth = 30m,
+        GratuityTaxFreeLimit = 20_00_000m,
+        LeaveTaxFreeLimit = 25_00_000m,
+        LeaveTaxFreeDaysPerYear = 30m,
+        LeaveTaxFreeMonths = 10,
     };
 
     public static IndiaWageRules Wages() => new()

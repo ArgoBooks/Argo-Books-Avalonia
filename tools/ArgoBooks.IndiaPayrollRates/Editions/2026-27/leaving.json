@@ -1,0 +1,74 @@
+{
+  "bonusWageCeiling": 21000,
+  "bonusCalculationCeiling": 7000,
+  "bonusMinimumDays": 30,
+  "bonusMinimumPercent": 8.33,
+  "bonusMaximumPercent": 20,
+  "bonusPayWithinMonths": 8,
+  "bonusRequiredAtStaff": 20,
+  "gratuityDaysPerYear": 15,
+  "gratuityDaysPerMonth": 26,
+  "gratuityMinimumYears": 5,
+  "gratuityFixedTermYears": 1,
+  "gratuityCeiling": 2000000,
+  "gratuityPayWithinDays": 30,
+  "gratuityRequiredAtStaff": 10,
+  "finalPayWorkingDays": 2,
+  "monthlyPayByDay": 7,
+  "leaveDaysPerMonth": 26,
+  "noticeDaysPerMonth": 30,
+  "gratuityTaxFreeLimit": 2000000,
+  "leaveTaxFreeLimit": 2500000,
+  "leaveTaxFreeDaysPerYear": 30,
+  "leaveTaxFreeMonths": 10,
+  "sources": [
+    {
+      "figure": "bonus",
+      "covers": "Bonus of 8.33% to 20% for anyone with 30 days' work, paid within 8 months of the year's end, at 20 or more staff (Code on Wages 2019, sections 26, 29, 39 and 41); the Rs 21,000 and Rs 7,000 ceilings (S.O. 4711(E) and S.O. 4710(E), 25 August 2026)",
+      "url": "https://egazette.gov.in/WriteReadData/2026/275747.pdf",
+      "checked": true
+    },
+    {
+      "figure": "gratuity",
+      "covers": "15 days' wages a year at the monthly rate divided by 26, after 5 years or on death or disablement, paid within 30 days, at 10 or more staff (Code on Social Security 2020, sections 53, 56 and the First Schedule); fixed-term staff after 1 year (Social Security Central Rules 2026, rule 33)",
+      "url": "https://egazette.gov.in/WriteReadData/2026/272366.pdf",
+      "checked": true
+    },
+    {
+      "figure": "gratuity",
+      "covers": "The Rs 20,00,000 gratuity ceiling, notified as S.O. 1420(E) of 29 March 2018 and kept by section 164 of the Code on Social Security; the notification itself was not read",
+      "url": "https://egazette.gov.in/WriteReadData/2020/222111.pdf",
+      "checked": false
+    },
+    {
+      "figure": "finalPay",
+      "covers": "Final pay within 2 working days of resigning, dismissal or retrenchment, otherwise by the 7th of the next month (Code on Wages 2019, section 17)",
+      "url": "https://egazette.gov.in/WriteReadData/2019/210356.pdf",
+      "checked": true
+    },
+    {
+      "figure": "leaveRate",
+      "covers": "Leave not taken paid at a month's Code wages divided by 26 days; the state's rules on leave pay not yet read",
+      "url": "https://egazette.gov.in/WriteReadData/2026/272365.pdf",
+      "checked": false
+    },
+    {
+      "figure": "noticeRate",
+      "covers": "Notice paid or recovered at a thirtieth of monthly pay a day, the usual contract term rather than a figure in law",
+      "url": "https://egazette.gov.in/WriteReadData/2019/210356.pdf",
+      "checked": false
+    },
+    {
+      "figure": "taxFree",
+      "covers": "Gratuity and leave pay free of tax: the least of the amounts in section 19, Table items 5, 6 and 14 of the Income-tax Act 2025, read on the department's page",
+      "url": "https://wm.incometaxindia.gov.in/w/section-19-206",
+      "checked": true
+    },
+    {
+      "figure": "taxFree",
+      "covers": "The Rs 20,00,000 gratuity and Rs 25,00,000 leave pay tax-free limits, notified under the 1961 Act and not yet read again under the 2025 Act",
+      "url": "https://wm.incometaxindia.gov.in/w/section-19-206",
+      "checked": false
+    }
+  ]
+}

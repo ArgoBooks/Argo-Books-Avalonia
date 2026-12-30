@@ -575,6 +575,7 @@
 
                         <Border Classes="modal-footer" Grid.Row="3">
                             <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Leaving}" Command="{Binding LeavingCommand}" IsVisible="{Binding !IsAdding}" />
                                 <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding RequestCloseCommand}" />
                                 <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveCommand}" />
                             </StackPanel>

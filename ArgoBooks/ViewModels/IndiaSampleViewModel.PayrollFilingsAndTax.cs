@@ -104,20 +104,6 @@ public sealed class IndiaAmountLine
     public bool IsPlain => !IsTotal && !IsDeduction;
 }
 
-/// <summary>An employee's line on the Bonus tab.</summary>
-public sealed class IndiaBonusRow
-{
-    public required string Employee { get; init; }
-
-    public required string CanGetIt { get; init; }
-
-    public required string Wages { get; init; }
-
-    public required string Bonus { get; init; }
-
-    public bool IsEligible { get; init; }
-}
-
 /// <summary>An employee's line on the Gratuity tab: what they would get if they left on the day shown.</summary>
 public sealed class IndiaGratuityRow
 {
@@ -275,8 +261,6 @@ public partial class IndiaSampleViewModel
     {
         FillPayDues();
         FillPayrollFilings();
-        FillFinalSettlement();
-        FillBonusAndGratuity();
         FillTds();
         FillIncomeTax();
     }
@@ -564,124 +548,6 @@ public partial class IndiaSampleViewModel
             Tone = IndiaTone.Info,
             CanMarkFiled = true,
         });
-    }
-
-    #endregion
-
-    #region P10 Final settlement
-
-    [ObservableProperty]
-    private bool _isFinalSettlementOpen;
-
-    public string SettlementTitle { get; } = "Final settlement · {0}".TranslateFormat("Amit Shinde");
-
-    [ObservableProperty]
-    private DateTimeOffset? _lastWorkingDay = new DateTimeOffset(new DateTime(2027, 1, 15));
-
-    public IReadOnlyList<string> LeavingReasons { get; } =
-    [
-        "Resigned".Translate(), "Dismissed".Translate(), "Retrenched".Translate(), "Retired".Translate(),
-        "Contract ended".Translate(), "Death or disability".Translate(),
-    ];
-
-    [ObservableProperty]
-    private string _leavingReason = "Resigned".Translate();
-
-    public string SettlementPayBy { get; } = "Pay by {0}: final pay is due within 2 working days.".TranslateFormat("Monday 18 January 2027");
-
-    public ObservableCollection<IndiaAmountLine> SettlementEarnings { get; } = [];
-
-    public ObservableCollection<IndiaAmountLine> SettlementDeductions { get; } = [];
-
-    public string SettlementAdvances { get; } = Amount(0m);
-
-    public string SettlementNet { get; } = Amount(20_403m);
-
-    public IReadOnlyList<string> SettlementAfterPaying { get; } =
-    [
-        "Mark his exit on the EPFO portal: date of exit {0}, reason \"{1}\".".TranslateFormat("15-01-2027", "Cessation (short service)"),
-        "January's ESI file will show 15 days, \"Left service\", and his last working day.".Translate(),
-        "His salary and tax statement for {0} comes with everyone's in June.".TranslateFormat("2026-27"),
-    ];
-
-    [RelayCommand]
-    private void CloseFinalSettlement() => IsFinalSettlementOpen = false;
-
-    private void FillFinalSettlement()
-    {
-        // Leave is paid at Code wages ÷ 26 a day, and the bonus counts the half of January he worked.
-        SettlementEarnings.Add(new IndiaAmountLine { Name = "Pay for 1–15 January (15 of 31 days)".Translate(), Amount = Amount(8_710m) });
-        SettlementEarnings.Add(new IndiaAmountLine { Name = "Leave not taken (6 days)".Translate(), Amount = Amount(2_862m) });
-        SettlementEarnings.Add(new IndiaAmountLine { Name = "Bonus for {0} so far ({1})".TranslateFormat("2026-27", "8.33%"), Amount = Amount(9_796m) });
-        SettlementEarnings.Add(new IndiaAmountLine { Name = "Gratuity: not due. He has 3 years 10 months; it needs 5.".Translate(), Amount = Amount(0m) });
-        SettlementEarnings.Add(new IndiaAmountLine { Name = "Gross".Translate(), Amount = Amount(21_368m), IsTotal = true });
-
-        SettlementDeductions.Add(new IndiaAmountLine { Name = "PF".Translate(), Amount = Amount(-720m), IsDeduction = true });
-        SettlementDeductions.Add(new IndiaAmountLine { Name = "ESI".Translate(), Amount = Amount(-45m), IsDeduction = true });
-        SettlementDeductions.Add(new IndiaAmountLine { Name = "Professional Tax (January)".Translate(), Amount = Amount(-200m), IsDeduction = true });
-        SettlementDeductions.Add(new IndiaAmountLine { Name = "Income tax (TDS)".Translate(), Amount = Amount(0m), IsDeduction = true });
-    }
-
-    #endregion
-
-    #region P11 Bonus and gratuity
-
-    [ObservableProperty]
-    private bool _isBonusGratuityOpen;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBonusTab), nameof(IsGratuityTab))]
-    private int _bonusGratuityTab;
-
-    public bool IsBonusTab => BonusGratuityTab == 0;
-
-    public bool IsGratuityTab => BonusGratuityTab == 1;
-
-    [ObservableProperty]
-    private string _bonusPercent = "8.33";
-
-    public ObservableCollection<IndiaBonusRow> BonusRows { get; } = [];
-
-    public string BonusTotal { get; } = Amount(38_084m);
-
-    public ObservableCollection<IndiaGratuityRow> GratuityRows { get; } = [];
-
-    public string GratuityTotal { get; } = Amount(2_30_769m);
-
-    [RelayCommand]
-    private void CloseBonusGratuity() => IsBonusGratuityOpen = false;
-
-    private void FillBonusAndGratuity()
-    {
-        var over = "No: wages over {0}".TranslateFormat(RupeesWhole(21_000m));
-        BonusRows.Add(new IndiaBonusRow { Employee = "Rahul Patil", CanGetIt = over, Wages = "–", Bonus = "–" });
-        BonusRows.Add(new IndiaBonusRow { Employee = "Priya Kulkarni", CanGetIt = over, Wages = "–", Bonus = "–" });
-        BonusRows.Add(new IndiaBonusRow { Employee = "Sneha Joshi", CanGetIt = "Yes".Translate(), Wages = Amount(1_21_050m), Bonus = Amount(10_083m), IsEligible = true });
-        BonusRows.Add(new IndiaBonusRow
-        {
-            Employee = "Amit Shinde", CanGetIt = "Yes (paid in his final settlement)".Translate(), Wages = Amount(1_11_600m), Bonus = Amount(9_296m), IsEligible = true,
-        });
-        BonusRows.Add(new IndiaBonusRow { Employee = "Vikas More", CanGetIt = "Yes".Translate(), Wages = Amount(1_21_050m), Bonus = Amount(10_083m), IsEligible = true });
-        BonusRows.Add(new IndiaBonusRow { Employee = "Meena Gaikwad", CanGetIt = "Yes".Translate(), Wages = Amount(1_03_500m), Bonus = Amount(8_622m), IsEligible = true });
-
-        // Service runs to the end of 31 December, so someone who joined on the 1st of a month has whole months.
-        GratuityRows.Add(new IndiaGratuityRow
-        {
-            Employee = "Rahul Patil", Joined = "01-06-2019", Service = "7 years 7 months".Translate(), CountsAs = "(counts as {0})".TranslateFormat(8),
-            CodeWages = Amount(39_000m), Gratuity = Amount(1_80_000m),
-        });
-        GratuityRows.Add(new IndiaGratuityRow
-        {
-            Employee = "Vikas More", Joined = "05-08-2021", Service = "5 years 4 months".Translate(), CountsAs = "(counts as {0})".TranslateFormat(5),
-            CodeWages = Amount(17_600m), Gratuity = Amount(50_769m),
-        });
-        GratuityRows.Add(new IndiaGratuityRow
-        {
-            Employee = "Amit Shinde", Joined = "10-03-2023", Service = "3 years 9 months".Translate(), NotYet = "Not yet: needs 5 years".Translate(),
-        });
-        GratuityRows.Add(new IndiaGratuityRow { Employee = "Priya Kulkarni", Joined = "15-07-2024", Service = "2 years 5 months".Translate(), NotYet = "Not yet".Translate() });
-        GratuityRows.Add(new IndiaGratuityRow { Employee = "Sneha Joshi", Joined = "01-02-2025", Service = "1 year 11 months".Translate(), NotYet = "Not yet".Translate() });
-        GratuityRows.Add(new IndiaGratuityRow { Employee = "Meena Gaikwad", Joined = "01-04-2026", Service = "9 months".Translate(), NotYet = "Not yet".Translate() });
     }
 
     #endregion

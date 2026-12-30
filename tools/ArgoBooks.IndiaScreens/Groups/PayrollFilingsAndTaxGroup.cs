@@ -40,9 +40,14 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         screens.Add("P10-final-settlement", "Final settlement for Amit Shinde", async context =>
         {
             await SamplePayroll.ShowEmployeesAsync(context);
-            context.AddModals(new IndiaFinalSettlementModal { DataContext = context.Sample });
-            context.Sample.IsFinalSettlementOpen = true;
+            var window = context.Shell.IndiaFinalSettlementModalViewModel;
+            window.AsOf = IndiaSampleViewModel.Today;
+            context.OnDone(() => window.AsOf = null);
+            window.Open(App.CompanyManager!.CompanyData!.Employees.Single(e => e.Name == "Amit Shinde"));
         });
+
+        screens.AddDocument("P10-settlement-statement", "Amit Shinde's final settlement statement", async context =>
+            await context.SavePdfAsync(IndiaSettlementPdfRenderer.Render(await SamplePayroll.SettlementStatementAsync(), TranslationProvider())));
 
         AddBonusGratuity(screens, "P11-bonus", "Bonus for 2026-27 so far", 0);
         AddBonusGratuity(screens, "P11-gratuity", "Gratuity if everyone left on 31 December", 1);
@@ -141,9 +146,10 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         screens.Add(name, description, async context =>
         {
             await SamplePayroll.ShowPayRunsAsync(context);
-            context.Sample.BonusGratuityTab = tab;
-            context.AddModals(new IndiaBonusGratuityModal { DataContext = context.Sample });
-            context.Sample.IsBonusGratuityOpen = true;
+            var window = context.Shell.IndiaBonusGratuityModalViewModel;
+            window.AsOf = IndiaSampleViewModel.Today;
+            context.OnDone(() => window.AsOf = null);
+            window.Open(tab);
         });
 
     /// <summary>The TDS window on the books, with section 3's three bills and the October and December challans; the TCS tab shows the sample's sale.</summary>

@@ -342,6 +342,8 @@
         <modals:PayrollModals DataContext="{Binding PayrollModalsViewModel}" />
         <modals:UsEmployeeModal DataContext="{Binding UsEmployeeModalViewModel}" />
         <modals:IndiaPayRunModal DataContext="{Binding IndiaPayRunModalViewModel}" />
+        <modals:IndiaFinalSettlementModal DataContext="{Binding IndiaFinalSettlementModalViewModel}" />
+        <modals:IndiaBonusGratuityModal DataContext="{Binding IndiaBonusGratuityModalViewModel}" />
         <modals:IndiaEmployeeModal DataContext="{Binding IndiaEmployeeModalViewModel}" />
         <modals:IndiaPayrollSetupModal DataContext="{Binding IndiaPayrollSetupModalViewModel}" />
         <modals:SalaryComponentsModal DataContext="{Binding IndiaSalaryComponentsModalViewModel}" />

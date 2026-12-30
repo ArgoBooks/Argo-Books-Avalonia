@@ -112,7 +112,7 @@ public static class IndiaWages
 
         foreach (IndiaComponentAmount oneOff in india.OneOffs.Where(o => o.Amount != 0m))
         {
-            earnings.Add(Earning(Component(setup, oneOff.ComponentId), 0m, oneOff.Amount));
+            earnings.Add(Earning(Component(setup, oneOff.ComponentId), 0m, oneOff.Amount, oneOff.TaxExempt));
         }
 
         IndiaCodeWages codeWages = IndiaCodeWages.Of(earnings.Select(e => (e.CodeWages, e.Amount)), rules.ExcludedShareLimit);
@@ -170,9 +170,9 @@ public static class IndiaWages
     }
 
     private static IndiaSalaryComponent? Default(string id) =>
-        IndiaSalaryComponent.Defaults().FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.OrdinalIgnoreCase));
+        IndiaSalaryComponent.Defaults().Concat(IndiaSalaryComponent.Leaving()).FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.OrdinalIgnoreCase));
 
-    private static IndiaEarning Earning(IndiaSalaryComponent component, decimal rate, decimal amount) => new()
+    private static IndiaEarning Earning(IndiaSalaryComponent component, decimal rate, decimal amount, decimal taxExempt = 0m) => new()
     {
         ComponentId = component.Id,
         Name = component.Name,
@@ -181,5 +181,6 @@ public static class IndiaWages
         PaidAs = component.PaidAs,
         MonthlyRate = rate,
         Amount = amount,
+        TaxExempt = taxExempt,
     };
 }

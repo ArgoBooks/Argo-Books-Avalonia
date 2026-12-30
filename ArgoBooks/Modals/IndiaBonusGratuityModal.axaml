@@ -8,10 +8,10 @@
              xmlns:loc="using:ArgoBooks.Localization"
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="800"
              x:Class="ArgoBooks.Modals.IndiaBonusGratuityModal"
-             x:DataType="vm:IndiaSampleViewModel">
+             x:DataType="vm:IndiaBonusGratuityModalViewModel">
 
     <Design.DataContext>
-        <vm:IndiaSampleViewModel />
+        <vm:IndiaBonusGratuityModalViewModel />
     </Design.DataContext>
 
     <UserControl.Styles>
@@ -22,17 +22,17 @@
     </UserControl.Styles>
 
     <Panel>
-        <controls:ModalOverlay IsOpen="{Binding IsBonusGratuityOpen}" ClosingCommand="{Binding CloseBonusGratuityCommand}">
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
             <controls:ModalOverlay.ModalContent>
                 <Border Classes="modal-card" Width="820" MaxHeight="780">
                     <Grid RowDefinitions="Auto,Auto,*,Auto">
 
                         <controls:ModalHeader Grid.Row="0"
                                               Title="{loc:Loc 'Bonus and gratuity'}"
-                                              CloseCommand="{Binding CloseBonusGratuityCommand}" />
+                                              CloseCommand="{Binding CloseCommand}" />
 
                         <TabControl Grid.Row="1" Classes="page-tabs" Margin="0" Padding="0" HorizontalAlignment="Left"
-                                    SelectedIndex="{Binding BonusGratuityTab}">
+                                    SelectedIndex="{Binding Tab}">
                             <TabItem Header="{loc:Loc Bonus}" />
                             <TabItem Header="{loc:Loc Gratuity}" />
                         </TabControl>
@@ -44,18 +44,20 @@
                                 <StackPanel Spacing="16" IsVisible="{Binding IsBonusTab}">
                                     <StackPanel Margin="24,0" Spacing="8">
                                         <StackPanel Orientation="Horizontal" Spacing="10">
-                                            <TextBlock Text="{loc:Loc 'Bonus for 2026-27 at'}" FontSize="14" VerticalAlignment="Center"
+                                            <TextBlock Text="{Binding BonusTitle}" FontSize="14" VerticalAlignment="Center"
                                                        Foreground="{DynamicResource TextPrimaryBrush}" />
-                                            <TextBox Text="{Binding BonusPercent}" Classes="form-input" Width="96" MaxLength="5">
+                                            <TextBox Text="{Binding BonusPercent, Mode=TwoWay}" Classes="form-input" Width="96" MaxLength="5">
                                                 <TextBox.InnerRightContent>
                                                     <TextBlock Text="%" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"
                                                                Foreground="{DynamicResource TextTertiaryBrush}" />
                                                 </TextBox.InnerRightContent>
                                             </TextBox>
-                                            <TextBlock Text="{loc:Loc '8.33% is the legal minimum, 20% the most.'}" FontSize="13" VerticalAlignment="Center"
+                                            <TextBlock Text="{Binding BonusRange}" FontSize="13" VerticalAlignment="Center"
                                                        Foreground="{DynamicResource TextTertiaryBrush}" />
                                         </StackPanel>
-                                        <TextBlock Text="{loc:Loc 'Pay by 30 November 2027. Worked out on Code wages up to the ₹13,450 minimum wage.'}"
+                                        <TextBlock Text="{Binding BonusError}" FontSize="13" TextWrapping="Wrap" IsVisible="{Binding HasBonusError}"
+                                                   Foreground="{DynamicResource ErrorBrush}" />
+                                        <TextBlock Text="{Binding BonusPayBy}"
                                                    FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>
 
@@ -64,9 +66,10 @@
                                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1"
                                                 Padding="24,0,0,0">
                                             <StackPanel Orientation="Horizontal">
+                                                <Panel Width="40" />
                                                 <table:ArgoTableHeader Header="{loc:Loc Employee}" ColumnName="Employee" ColumnWidth="180"
                                                                        IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc 'Can get it'}" ColumnName="CanGetIt" ColumnWidth="290"
+                                                <table:ArgoTableHeader Header="{loc:Loc 'Can get it'}" ColumnName="CanGetIt" ColumnWidth="250"
                                                                        IsSortable="False" IsResizable="False" />
                                                 <table:ArgoTableHeader Header="{loc:Loc 'Wages counted so far'}" ColumnName="Wages" ColumnWidth="170"
                                                                        IsSortable="False" IsResizable="False" />
@@ -76,12 +79,16 @@
                                         </Border>
                                         <ItemsControl ItemsSource="{Binding BonusRows}">
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:IndiaBonusRow">
+                                                <DataTemplate x:DataType="vm:IndiaBonusPayRow">
                                                     <Border Padding="24,0,0,0" MinHeight="48"
                                                             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                                                         <StackPanel Orientation="Horizontal">
+                                                            <Panel Width="40">
+                                                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsVisible="{Binding CanPay}"
+                                                                          VerticalAlignment="Center" />
+                                                            </Panel>
                                                             <table:ArgoTableCell Text="{Binding Employee}" ColumnWidth="180" />
-                                                            <table:ArgoTableCell ColumnWidth="290">
+                                                            <table:ArgoTableCell ColumnWidth="250">
                                                                 <table:ArgoTableCell.CellContent>
                                                                     <Panel>
                                                                         <TextBlock Text="{Binding CanGetIt}" FontSize="14" TextWrapping="Wrap"
@@ -108,18 +115,18 @@
                                         </Border>
                                     </StackPanel>
 
-                                    <TextBlock Margin="24,0" Text="{loc:Loc 'Bonus is required once you have 20 employees. You','ve turned it on by choice.'}"
+                                    <TextBlock Margin="24,0" Text="{Binding BonusRequired}"
                                                FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
                                 </StackPanel>
 
                                 <!-- Gratuity -->
                                 <StackPanel Spacing="16" IsVisible="{Binding IsGratuityTab}">
                                     <StackPanel Margin="24,0" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'What each employee would get if they left on 31 December 2026.'}"
+                                        <TextBlock Text="{Binding GratuityAsOf}"
                                                    FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <TextBlock Text="{loc:Loc '15 days',' wages for each year of service: Code wages × 15 ÷ 26 × years.'}"
+                                        <TextBlock Text="{Binding GratuityFormula}"
                                                    FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                        <TextBlock Text="{loc:Loc 'Over 6 months counts as a full year. The most is ₹20,00,000.'}"
+                                        <TextBlock Text="{Binding GratuityCeiling}"
                                                    FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>
 
@@ -180,11 +187,30 @@
                                     </StackPanel>
 
                                     <StackPanel Margin="24,0" Spacing="4">
-                                        <TextBlock Text="{loc:Loc 'Gratuity is required once you have 10 employees. You','ve turned it on by choice.'}"
+                                        <TextBlock Text="{Binding GratuityRequired}"
                                                    FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
-                                        <TextBlock Text="{loc:Loc 'Fixed-term employees qualify after 1 year.'}"
+                                        <TextBlock Text="{Binding GratuityFixedTerm}"
                                                    FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     </StackPanel>
+
+                                    <Border Margin="24,0" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16"
+                                            IsVisible="{Binding HasGratuityOwed}">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{loc:Loc 'Owed to people who have left'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <ItemsControl ItemsSource="{Binding GratuityOwed}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:IndiaGratuityOwedRow">
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,2">
+                                                            <TextBlock Grid.Column="0" Text="{Binding Text}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc Pay}" Command="{Binding PayCommand}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
@@ -192,8 +218,9 @@
                         <Border Classes="modal-footer" Grid.Row="3">
                             <StackPanel Classes="modal-actions">
                                 <Button Classes="secondary-button" Content="{loc:Loc Close}"
-                                        Command="{Binding CloseBonusGratuityCommand}" />
-                                <Button Classes="primary-button" Content="{loc:Loc 'Add to a pay run'}" IsVisible="{Binding IsBonusTab}" />
+                                        Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Add to a pay run'}" IsVisible="{Binding IsBonusTab}"
+                                        Command="{Binding AddToPayRunCommand}" />
                             </StackPanel>
                         </Border>
                     </Grid>

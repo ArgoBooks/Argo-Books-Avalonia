@@ -12,6 +12,24 @@ public class IndiaPayLine
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IndiaTaxWorking? IncomeTax { get; set; }
 
+    /// <summary>The leaving details when the line is someone's final settlement; null on every other line.</summary>
+    [JsonPropertyName("settlement")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IndiaSettlement? Settlement { get; set; }
+
+    /// <summary>Amounts taken from pay that stay with the business, such as an advance repaid or notice not served.</summary>
+    [JsonPropertyName("recoveries")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<IndiaRecovery>? Recoveries { get; set; }
+
+    /// <summary>The accounting year, such as 2026-27, when the line's bonus is the statutory bonus for it.</summary>
+    [JsonPropertyName("bonusYear")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BonusYear { get; set; }
+
+    [JsonIgnore]
+    public decimal TotalRecovered => Recoveries?.Sum(r => r.Amount) ?? 0m;
+
     /// <summary>Everything owed to government for the line, the employee's and the employer's.</summary>
     [JsonIgnore]
     public decimal TotalStatutory => Statutory.Sum(s => s.Employee + s.Employer);
@@ -104,6 +122,11 @@ public class IndiaEarning
 
     [JsonPropertyName("amount")]
     public decimal Amount { get; set; }
+
+    /// <summary>The part of the amount that is free of income tax, such as gratuity within the tax-free limit.</summary>
+    [JsonPropertyName("taxExempt")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal TaxExempt { get; set; }
 }
 
 /// <summary>One statutory amount on a pay run line, with the body it is paid to.</summary>

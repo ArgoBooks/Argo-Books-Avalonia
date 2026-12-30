@@ -8,10 +8,10 @@
              xmlns:loc="using:ArgoBooks.Localization"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="800"
              x:Class="ArgoBooks.Modals.IndiaFinalSettlementModal"
-             x:DataType="vm:IndiaSampleViewModel">
+             x:DataType="vm:IndiaFinalSettlementModalViewModel">
 
     <Design.DataContext>
-        <vm:IndiaSampleViewModel />
+        <vm:IndiaFinalSettlementModalViewModel />
     </Design.DataContext>
 
     <UserControl.Styles>
@@ -29,14 +29,14 @@
     </UserControl.Styles>
 
     <Panel>
-        <controls:ModalOverlay IsOpen="{Binding IsFinalSettlementOpen}" ClosingCommand="{Binding CloseFinalSettlementCommand}">
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
             <controls:ModalOverlay.ModalContent>
                 <Border Classes="modal-card" Width="680" MaxHeight="780">
                     <Grid RowDefinitions="Auto,*,Auto">
 
                         <controls:ModalHeader Grid.Row="0"
-                                              Title="{Binding SettlementTitle}"
-                                              CloseCommand="{Binding CloseFinalSettlementCommand}" />
+                                              Title="{Binding Title}"
+                                              CloseCommand="{Binding CloseCommand}" />
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="24,20,24,20" Spacing="16">
@@ -49,22 +49,42 @@
                                     <StackPanel Grid.Column="2" Spacing="6">
                                         <TextBlock Text="{loc:Loc Reason}" FontSize="13" FontWeight="Medium"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
-                                        <ComboBox ItemsSource="{Binding LeavingReasons}" SelectedItem="{Binding LeavingReason, Mode=TwoWay}"
+                                        <ComboBox ItemsSource="{Binding LeavingReasons}" SelectedIndex="{Binding ReasonIndex, Mode=TwoWay}"
                                                   Classes="form-combobox" HorizontalAlignment="Stretch" />
                                     </StackPanel>
                                 </Grid>
 
-                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8">
+                                <CheckBox IsChecked="{Binding Misconduct, Mode=TwoWay}" IsVisible="{Binding IsDismissed}"
+                                          Content="{loc:Loc 'Dismissed for fraud, violence, theft or sabotage: no bonus or gratuity'}" />
+
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Notice days paid in place of working them'}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBox Text="{Binding NoticePaidDays, Mode=TwoWay}" Classes="form-input" PlaceholderText="0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Notice days not served'}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBox Text="{Binding NoticeShortDays, Mode=TwoWay}" Classes="form-input" PlaceholderText="0" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Text="{Binding Error}" FontSize="14" TextWrapping="Wrap" IsVisible="{Binding HasError}"
+                                           Foreground="{DynamicResource ErrorBrush}" />
+
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8"
+                                        IsVisible="{Binding PayByNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                                     <Grid ColumnDefinitions="Auto,8,*">
                                         <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0"
                                                   Foreground="{DynamicResource WarningNoticeTextBrush}" />
-                                        <TextBlock Grid.Column="2" Text="{Binding SettlementPayBy}" FontSize="13" TextWrapping="Wrap"
+                                        <TextBlock Grid.Column="2" Text="{Binding PayByNote}" FontSize="13" TextWrapping="Wrap"
                                                    Foreground="{DynamicResource WarningNoticeTextBrush}" />
                                     </Grid>
                                 </Border>
 
-                                <StackPanel Spacing="6">
-                                    <ItemsControl ItemsSource="{Binding SettlementEarnings}">
+                                <StackPanel Spacing="6" IsVisible="{Binding CanApprove}">
+                                    <ItemsControl ItemsSource="{Binding Earnings}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:IndiaAmountLine">
                                                 <StackPanel>
@@ -78,7 +98,14 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
 
-                                    <ItemsControl ItemsSource="{Binding SettlementDeductions}" Margin="12,4,0,0">
+                                    <StackPanel Spacing="6" Margin="0,2,0,4" IsVisible="{Binding IsGratuityDue}">
+                                        <TextBlock Text="{Binding GratuityNote}" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <CheckBox IsChecked="{Binding GratuityLater, Mode=TwoWay}"
+                                                  Content="{loc:Loc 'Pay the gratuity later from Bonus and gratuity'}" />
+                                    </StackPanel>
+
+                                    <ItemsControl ItemsSource="{Binding Deductions}" Margin="12,4,0,0">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:IndiaAmountLine">
                                                 <Grid ColumnDefinitions="*,24,Auto" Margin="0,3">
@@ -91,7 +118,7 @@
 
                                     <Grid ColumnDefinitions="*,24,Auto" Margin="12,2,0,0">
                                         <TextBlock Grid.Column="0" Text="{loc:Loc 'Advances to recover'}" VerticalAlignment="Center" Classes="line deduction" />
-                                        <TextBox Grid.Column="2" Text="{Binding SettlementAdvances, Mode=OneWay}" Classes="form-input" Width="120"
+                                        <TextBox Grid.Column="2" Text="{Binding Advances, Mode=TwoWay}" Classes="form-input" Width="120" PlaceholderText="0.00"
                                                  HorizontalContentAlignment="Right" />
                                     </Grid>
 
@@ -99,16 +126,25 @@
                                     <Grid ColumnDefinitions="*,24,Auto">
                                         <TextBlock Grid.Column="0" Text="{loc:Loc 'Net pay'}" FontSize="16" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <TextBlock Grid.Column="2" Text="{Binding SettlementNet}" FontSize="16" FontWeight="SemiBold"
+                                        <TextBlock Grid.Column="2" Text="{Binding NetPay}" FontSize="16" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                                     </Grid>
                                 </StackPanel>
 
-                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+                                <ItemsControl ItemsSource="{Binding Checks}" IsVisible="{Binding CanApprove}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Margin="0,2"
+                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16" IsVisible="{Binding CanApprove}">
                                     <StackPanel Spacing="8">
                                         <TextBlock Text="{loc:Loc 'After paying'}" FontSize="14" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <ItemsControl ItemsSource="{Binding SettlementAfterPaying}">
+                                        <ItemsControl ItemsSource="{Binding AfterPaying}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="x:String">
                                                     <TextBlock Text="{Binding}" FontSize="13" TextWrapping="Wrap" Margin="0,2"
@@ -124,8 +160,8 @@
                         <Border Classes="modal-footer" Grid.Row="2">
                             <StackPanel Classes="modal-actions">
                                 <Button Classes="secondary-button" Content="{loc:Loc Cancel}"
-                                        Command="{Binding CloseFinalSettlementCommand}" />
-                                <Button Classes="primary-button" Content="{loc:Loc 'Approve and pay'}" />
+                                        Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Approve and pay'}" Command="{Binding ApproveCommand}" />
                             </StackPanel>
                         </Border>
                     </Grid>
