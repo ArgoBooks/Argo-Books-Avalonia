@@ -100,7 +100,7 @@ public class SgPayrollDueDatesTests
         using var _ = new PayrollReleaseScope(southAfrica: false, singapore: true);
         CompanyData data = Bakery();
         SgEmployee rizal = data.Employees.Single(e => e.Id == RizalId).Sg!;
-        rizal.Leaving!.Ir21 = new SgIr21 { Exemptions = ["worked-60-days-or-less"] };
+        rizal.Leaving!.Ir21 = new SgIr21 { Exemptions = [ArgoBooks.Core.Services.Payroll.Sg.SgLeaving.SixtyDays] };
         Employee tan = data.Employees.Single(e => e.Id == TanId);
         tan.Sg!.Leaving = new() { LastDay = new DateTime(2027, 3, 31), Reason = SgLeavingReason.Resigned };
 
