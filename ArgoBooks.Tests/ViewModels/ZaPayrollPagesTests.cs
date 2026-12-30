@@ -1,5 +1,7 @@
+using System.Reflection;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Za;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll.Za;
 using ArgoBooks.Services;
@@ -122,6 +124,47 @@ public sealed class ZaPayrollPagesTests : IDisposable
         Assert.Equal("R0.00", page.YearToDateRemittance);
         Assert.False(page.HasRemittanceOwing);
         Assert.Equal("Nothing due", page.RemittanceDue);
+    }
+
+    [Fact]
+    public async Task VoidingAFinalPay_TakesTheLeavingBackAndUndoPutsItBack()
+    {
+        CompanyData data = ZaSampleYear.Build(ZaSampleYear.AyeshasLastDay);
+        Employee ayesha = ZaSampleYear.Find(data, "Ayesha");
+        ZaLeaving leaving = ayesha.Za!.Leaving!;
+        PayRun finalPay = data.PayRuns.Single(r => r.Status == PayRunStatus.Approved && r.Lines is [{ } line] && line.EmployeeId == ayesha.Id);
+        Use(data);
+        var page = new PayRunsPageViewModel { ZaAsOf = ZaSampleYear.AyeshasLastDay, ZaEditionFor = ZaSampleYear.EditionFor, HasPayroll = true };
+        PropertyInfo dialog = typeof(App).GetProperty(nameof(App.ConfirmationDialog))!;
+        object? priorDialog = dialog.GetValue(null);
+        Func<bool> hasPayroll = ZaPayrollWindows.HasPayroll;
+        dialog.SetValue(null, null);
+        ZaPayrollWindows.HasPayroll = () => true;
+        try
+        {
+            await page.VoidRunCommand.ExecuteAsync(page.PayRuns.Single(r => r.Id == finalPay.Id));
+
+            Assert.Equal(PayRunStatus.Void, finalPay.Status);
+            Assert.Null(ayesha.EndDate);
+            Assert.Null(ayesha.Za.Leaving);
+
+            App.UndoRedoManager.Undo();
+
+            Assert.Equal(PayRunStatus.Approved, finalPay.Status);
+            Assert.Equal(ZaSampleYear.AyeshasLastDay, ayesha.EndDate);
+            Assert.Same(leaving, ayesha.Za.Leaving);
+
+            App.UndoRedoManager.Redo();
+
+            Assert.Null(ayesha.EndDate);
+            Assert.Null(ayesha.Za.Leaving);
+        }
+        finally
+        {
+            dialog.SetValue(null, priorDialog);
+            ZaPayrollWindows.HasPayroll = hasPayroll;
+            page.Cleanup();
+        }
     }
 
     [Fact]

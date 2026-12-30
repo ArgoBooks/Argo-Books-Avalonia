@@ -181,6 +181,50 @@ public class ZaFinalPayTests
     }
 
     [Fact]
+    public void VoidingHerFinalPayTakesHerLeavingBack()
+    {
+        ZaFinalPayDraft draft = Draft();
+        ZaFinalPay.Approve(_data, draft.Run, Ayesha, ZaSampleYear.ResignedStatus, LastDay);
+
+        Assert.NotNull(ZaPayrollService.Shared.Void(_data, draft.Run));
+
+        Assert.Null(Ayesha.EndDate);
+        Assert.Null(Ayesha.Za!.Leaving);
+        Assert.False(Ayesha.IsArchived);
+        Assert.Equal(new DateTime(2027, 1, 1), Draft().Run.PeriodStart);
+        PayRun february = ZaPayrollService.Shared.CreateDraft(_data, PayFrequency.Monthly, new DateTime(2027, 2, 1), new DateTime(2027, 2, 28), new DateTime(2027, 2, 25));
+        Assert.Contains(february.Lines, l => l.EmployeeId == Ayesha.Id);
+    }
+
+    [Fact]
+    public void VoidingHerFinalPayAfterJanuarysRunTakesHerLeavingBack()
+    {
+        ZaPayrollService service = ZaPayrollService.Shared;
+        service.ApproveAndRecord(_data, service.CreateDraft(_data, PayFrequency.Monthly, new DateTime(2027, 1, 1), new DateTime(2027, 1, 31), new DateTime(2027, 1, 25)));
+        ZaFinalPayDraft draft = Draft();
+        ZaFinalPay.Approve(_data, draft.Run, Ayesha, ZaSampleYear.ResignedStatus, LastDay);
+
+        service.Void(_data, draft.Run);
+
+        Assert.Null(Ayesha.EndDate);
+        Assert.Null(Ayesha.Za!.Leaving);
+    }
+
+    [Fact]
+    public void VoidingJanuarysRunBeforeHerFinalPayKeepsHerLeaving()
+    {
+        ZaPayrollService service = ZaPayrollService.Shared;
+        PayRun january = service.CreateDraft(_data, PayFrequency.Monthly, new DateTime(2027, 1, 1), new DateTime(2027, 1, 31), new DateTime(2027, 1, 25));
+        service.ApproveAndRecord(_data, january);
+        ZaFinalPay.Approve(_data, Draft().Run, Ayesha, ZaSampleYear.ResignedStatus, LastDay);
+
+        service.Void(_data, january);
+
+        Assert.Equal(LastDay, Ayesha.EndDate);
+        Assert.Equal(LastDay, Ayesha.Za!.Leaving!.LastDay);
+    }
+
+    [Fact]
     public void AFinalPayNeedsAReason()
     {
         Assert.Throws<ArgumentException>(() => ZaFinalPay.Draft(_data, Ayesha, LastDay, " ", LastDay, null, false, 6.5m));

@@ -816,6 +816,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
         List<(PayRunLine Line, string? ExpenseId)> expenseIds =
             run.Lines.Select(l => (l, l.ExpenseId)).ToList();
+        Action leavingBefore = ZaLeavingAsNow(data, run);
 
         PayRun? reversal = PayrollCountry.For(data) switch
         {
@@ -831,6 +832,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         }
 
         App.CompanyManager?.MarkAsChanged();
+        Action leavingAfter = ZaLeavingAsNow(data, run);
 
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Void pay run {run.Id}",
@@ -844,6 +846,8 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                     line.ExpenseId = expenseId;
                 }
 
+                leavingBefore();
+
                 App.CompanyManager?.MarkAsChanged();
                 Load();
             },
@@ -856,6 +860,8 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 {
                     line.ExpenseId = null;
                 }
+
+                leavingAfter();
 
                 App.CompanyManager?.MarkAsChanged();
                 Load();
