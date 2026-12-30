@@ -1,5 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -306,6 +308,24 @@ public class GstReturnListTests
         Assert.Null(Entry(list, "pmt-06", 10).LateFee);
         Assert.Equal(18_000m, Entry(list, "pmt-06", 10).Figures.Amount);
         Assert.Equal(new DateTime(2027, 1, 22), Entry(list, "gstr-3b", 10).Return.Due);
+    }
+
+    [Fact]
+    public void AnIffPastItsDueDate_IsNotFiled_EvenWithSomethingToFix()
+    {
+        var data = IndiaSampleBooks.Books();
+        Reg(data).Frequency = SalesTaxFrequency.Quarterly;
+        data.Customers.Add(new Customer { Id = "CUS-SHAH", Name = "Shah Traders", India = new CustomerIndia { GstStatus = GstStatus.Registered } });
+        var invoice = Gstr1SampleBooks.Sale(data, 1, 4, "CUS-SHAH", IndiaSampleBooks.Line(data, IndiaSampleBooks.Chair, 1));
+        invoice.IssueDate = new DateTime(2026, 10, 4);
+        data.Revenues.Add(new Revenue { Id = "REV-1", Date = invoice.IssueDate, InvoiceId = invoice.Id, OriginalCurrency = "INR", Total = invoice.Total, TotalUSD = invoice.Total });
+
+        var open = Entry(List(data, new DateTime(2026, 11, 10)), "iff", 10);
+        var expired = Entry(List(data, new DateTime(2026, 11, 20)), "iff", 10);
+
+        Assert.Equal(GstReturnStatus.NeedsFixing, open.Status);
+        Assert.Equal((GstReturnStatus.NotFiled, false), (expired.Status, expired.CanMarkFiled));
+        Assert.DoesNotContain(GstReturnList.StillToFile(data, Reg(data), new DateTime(2026, 11, 20), Rules, new GstReturnBooks()), e => e.Return.Rule.Id == "iff");
     }
 
     [Fact]
