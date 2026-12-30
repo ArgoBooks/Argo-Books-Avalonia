@@ -34,6 +34,9 @@ public static class Gstr9
     /// <summary>Part V: the year's sales and credit that returns of the next year declared, and table 14, the tax on 10 and 11.</summary>
     public static IReadOnlyList<string> NextYearRows { get; } = ["10", "11", "12", "13", "14"];
 
+    /// <summary>Rows the form marks (−). They are held below zero so the totals add up, and the form, the offline tool and the portal take them above zero and subtract them.</summary>
+    public static IReadOnlySet<string> SubtractedRows { get; } = new HashSet<string>(StringComparer.Ordinal) { "4I", "4L", "5H", "5K", "11" };
+
     /// <summary>Rows the portal fills from GSTR-2B, which the books can't give.</summary>
     public static IReadOnlyList<string> PortalRows { get; } = ["8A", "8D"];
 

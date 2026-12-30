@@ -1,4 +1,6 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.Services;
@@ -54,7 +56,7 @@ public class Gstr9ModalViewModelTests : ModalViewModelTestBase
             ("4A", "Sales to consumers", "1,33,20,000.00", "3,24,000.00", "9,84,800.00", "9,84,800.00"),
             ("4B", "Sales to registered businesses", "1,09,20,000.00", "4,32,000.00", "7,66,800.00", "7,66,800.00"),
             ("4G", "Reverse-charge purchases", "7,20,000.00", "0.00", "64,800.00", "64,800.00"),
-            ("4I", "Credit notes", "-2,40,000.00", "0.00", "-21,600.00", "-21,600.00"),
+            ("4I", "Credit notes (−)", "2,40,000.00", "0.00", "21,600.00", "21,600.00"),
             ("4N", "Total", "2,47,20,000.00", "7,56,000.00", "17,94,800.00", "17,94,800.00"),
         ], Rows(Part(window, "Part II")));
         Assert.Equal(
@@ -132,6 +134,42 @@ public class Gstr9ModalViewModelTests : ModalViewModelTestBase
             ("14", "Extra tax on 10 and 11", "", "3,600.00", "0.00", "0.00"),
         ], Rows(Part(window, "Part V")));
     }
+
+    [Fact(DisplayName = "Rows the form marks (−) show above zero in the window and the PDF, as the offline tool and the portal take them, and the totals stay")]
+    public void SubtractedRows_ShowAboveZero()
+    {
+        var data = Sample.Books();
+        Sample.Sale(data, Sample.Kothari, 1, 2026).LineItems[2].UnitPrice = 4_000m;
+        Sample.Amend(data, new DateTime(2026, 1, 1), new DateTime(2026, 3, 11));
+        Sample.Sale(data, Goa, 2, 2026).LineItems[2].UnitPrice = 1_200m;
+        Sample.Amend(data, new DateTime(2026, 2, 1), new DateTime(2026, 5, 11));
+        CreditNoteOn(data, Sample.Sale(data, Sample.Kothari, 3, 2026), new DateTime(2026, 3, 25));
+        var window = Window(data);
+
+        window.Open(Entry(data));
+
+        var sales = Part(window, "Part II").Lines.ToDictionary(l => l.Number);
+        Assert.Equal(("Credit notes (−)", "2,40,000.00", "21,600.00"), (sales["4I"].Label, sales["4I"].A1, sales["4I"].A3));
+        Assert.Equal(("2,41,000.00", "21,690.00"), (sales["4I"].B1, sales["4I"].B3));
+        Assert.Equal(("Amendments that reduce (−)", "6,000.00", "540.00"), (sales["4L"].Label, sales["4L"].A1, sales["4L"].A3));
+        Assert.Equal(("2,47,14,000.00", "17,94,260.00"), (sales["4N"].A1, sales["4N"].A3));
+        var reduced = Part(window, "Part V").Lines.Single(l => l.Number == "11");
+        Assert.Equal(("Sales reduced in the next year's returns (−)", "2,000.00", "360.00"), (reduced.Label, reduced.A1, reduced.A2));
+
+        var pdf = window.Print(data).Sections.SelectMany(s => s.Lines).ToDictionary(l => l.Number + l.Label);
+        Assert.Equal(["6,000.00", "0.00", "540.00", "540.00"], pdf["4LAmendments that reduce (−)"].Columns);
+        Assert.Equal(["2,41,000.00", "0.00", "21,690.00", "21,690.00"], Assert.Single(pdf["4ICredit notes (−)"].Sources).Columns);
+    }
+
+    /// <summary>A credit note of ₹1,000 of fitting, with ₹90 each of CGST and SGST.</summary>
+    private static void CreditNoteOn(CompanyData data, Invoice invoice, DateTime date) =>
+        (data.GstNotes ??= []).Add(new GstNote
+        {
+            Id = "CN/25-26/0900", Number = "CN/25-26/0900", Kind = IndiaDocumentKind.CreditNote, Date = date, InvoiceId = invoice.Id,
+            CustomerId = Sample.Kothari, Status = GstNoteStatus.Issued, Series = new SeriesNumber { Kind = IndiaDocumentKind.CreditNote, Year = 2025, Number = 900 },
+            Lines = [new GstNoteLine { LineIndex = 2, Hsn = "9987", GstRate = 18m, TaxCodeId = "IN:cgst-sgst-18", Taxable = 1_000m }],
+            Taxable = 1_000m, Tax = 180m, Total = 1_180m
+        });
 
     [Fact(DisplayName = "S22: Part VI's Show opens the HSN summary of the year's sales")]
     public void Hsn_ShowsAndHides()
