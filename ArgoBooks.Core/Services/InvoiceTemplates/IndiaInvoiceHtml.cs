@@ -179,13 +179,11 @@ public static class IndiaInvoiceHtml
                     : [new TaxColumn("IGST", 1m)];
             // Prices that include the tax are split so the taxable value and the GST add back up to what was charged.
             _inclusive = invoice.PricesIncludeTax && ChargesGst && !india.ReverseCharge;
-            var rows = invoice.LineItems.Select((item, i) =>
-            {
-                var details = i < india.Lines.Count ? india.Lines[i] : new IndiaLineDetails("", null, 0);
-                var taxable = Services.India.IndiaInvoices.Taxable(item, details.GstRate, _inclusive);
-                return new Row(item, details, taxable, _columns.Select(c => TaxOn(taxable, details.GstRate, c)).ToArray());
-            }).ToList();
-            _rows = _inclusive ? AddingUpToTheRates(rows) : rows;
+            var details = invoice.LineItems.Select((_, i) => i < india.Lines.Count ? india.Lines[i] : new IndiaLineDetails("", null, 0)).ToList();
+            var taxables = Services.India.IndiaInvoices.Taxables(
+                invoice.LineItems.Select((item, i) => (item, details[i].GstRate)).ToList(), _inclusive, _columns.Select(c => c.Share).ToList());
+            _rows = invoice.LineItems.Select((item, i) => new Row(item, details[i], taxables[i],
+                _columns.Select(c => TaxOn(taxables[i], details[i].GstRate, c)).ToArray())).ToList();
             _tcs = TcsRows();
         }
 
@@ -224,23 +222,8 @@ public static class IndiaInvoiceHtml
         // Tax inside prices is taken out of the rate's whole amount and rounded once, as the books record it, so the taxable value is what is left.
         private decimal TaxOf(IEnumerable<Row> rows, decimal rate, TaxColumn column) =>
             _inclusive
-                ? Math.Round(rows.Sum(r => r.Item.Subtotal) * rate * column.Share / (100 + rate), 2, MidpointRounding.AwayFromZero)
+                ? Services.India.IndiaInvoices.TaxInside(rows.Sum(r => r.Item.Subtotal), rate, column.Share)
                 : TaxOn(rows.Sum(r => r.Taxable), rate, column);
-
-        // Each line's taxable value is rounded on its own, so the paisa left over against its rate's taxable value goes on the largest line.
-        private List<Row> AddingUpToTheRates(List<Row> rows)
-        {
-            foreach (var group in rows.GroupBy(r => r.Details.GstRate).Where(g => g.Key != 0))
-            {
-                var taxable = group.Sum(r => r.Item.Subtotal) - _columns.Sum(c => TaxOf(group, group.Key, c));
-                var leftover = taxable - group.Sum(r => r.Taxable);
-                if (leftover == 0)
-                    continue;
-                var largest = group.MaxBy(r => r.Taxable)!;
-                rows[rows.IndexOf(largest)] = largest with { Taxable = largest.Taxable + leftover };
-            }
-            return rows;
-        }
 
         private bool IsExport => _india.PlaceOfSupply.Code == GstStates.OtherCountryCode;
 

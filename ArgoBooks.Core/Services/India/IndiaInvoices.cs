@@ -157,6 +157,26 @@ public static class IndiaInvoices
     public static decimal Taxable(LineItem line, decimal rate, bool pricesIncludeTax) =>
         pricesIncludeTax && rate > 0 ? Math.Round(line.Subtotal * 100m / (100m + rate), 2, MidpointRounding.AwayFromZero) : line.Subtotal;
 
+    /// <summary>One tax's share of the GST inside a price that includes it: CGST and SGST each take half, IGST takes all.</summary>
+    public static decimal TaxInside(decimal gross, decimal rate, decimal share) =>
+        Math.Round(gross * rate * share / (100m + rate), 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>Each line's amount before GST, for an invoice whose taxes take <paramref name="shares"/> of the rate.</summary>
+    public static decimal[] Taxables(IReadOnlyList<(LineItem Line, decimal Rate)> lines, bool pricesIncludeTax, IReadOnlyList<decimal> shares)
+    {
+        var taxables = lines.Select(l => Taxable(l.Line, l.Rate, pricesIncludeTax)).ToArray();
+        if (!pricesIncludeTax)
+            return taxables;
+        // The books take the tax out of each rate's whole amount, so the paisa the lines lose to rounding goes on the rate's largest line.
+        foreach (var rate in Enumerable.Range(0, lines.Count).GroupBy(i => lines[i].Rate).Where(g => g.Key != 0))
+        {
+            var gross = rate.Sum(i => lines[i].Line.Subtotal);
+            var leftover = gross - shares.Sum(s => TaxInside(gross, rate.Key, s)) - rate.Sum(i => taxables[i]);
+            taxables[rate.MaxBy(i => taxables[i])] += leftover;
+        }
+        return taxables;
+    }
+
     /// <summary>Whether the goods on an invoice need an e-way bill: goods with tax over the limit, which inside one state is that state's own where it set one.</summary>
     public static EwayBillCheck EwayBill(IEnumerable<(LineItem Line, Product? Product)> lines, bool pricesIncludeTax, bool chargesGst,
         GstState home, GstState destination, EwayBillRule rule)

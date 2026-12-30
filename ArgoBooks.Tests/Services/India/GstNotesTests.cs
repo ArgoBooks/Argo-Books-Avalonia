@@ -89,6 +89,34 @@ public class GstNotesTests
         Assert.Equal("CN/26-27/0009", GstNotes.PeekNumber(data, IndiaDocumentKind.CreditNote, NoteDate));
     }
 
+    [Fact(DisplayName = "Prices with GST in them: a full credit note for a ₹1,450 curtain panel gives back the ₹1,380.96 taxable value and ₹69.04 of GST the invoice charged, ₹1,450 in all")]
+    public void InclusivePrices_AFullCreditNoteAddsUpToTheInvoice()
+    {
+        var data = Books();
+        var date = new DateTime(2026, 12, 10);
+        var parts = TaxPartMath.Compute(new TaxCodeCatalog(data, Rules).Resolve("IN:cgst-sgst-5", date)!, 1_450m, amountIncludesTax: true);
+        var invoice = Invoice("INV/26-27/0430", Cafe, 1_450m, Line(data, Curtain, 1, code: "IN:cgst-sgst-5"));
+        invoice.IssueDate = date;
+        invoice.PricesIncludeTax = true;
+        invoice.TaxParts = parts;
+        invoice.TaxAmount = TaxPartMath.Tax(parts);
+        invoice.Status = InvoiceStatus.Sent;
+        invoice.Series = new SeriesNumber { Kind = IndiaDocumentKind.TaxInvoice, Year = 2026, Number = 430 };
+        invoice.India = new InvoiceIndia { Kind = IndiaDocumentKind.TaxInvoice };
+        data.Invoices.Add(invoice);
+        Assert.Equal(new[] { 34.52m, 34.52m }, parts.Select(p => p.Amount));
+
+        var source = Assert.Single(GstNotes.Lines(data, invoice));
+        Assert.Equal(1_380.96m, source.Taxable);
+        var note = GstNotes.Start(data, invoice, IndiaDocumentKind.CreditNote, NoteDate);
+        note.Lines[0].Quantity = 1;
+        note.Lines[0].Taxable = source.TaxableLeft;
+        GstNotes.Figure(data, invoice, note, roundToRupees: false, Rules);
+
+        Assert.Equal(69.04m, note.Tax);
+        Assert.Equal(1_450m, note.Total);
+    }
+
     [Fact]
     public void IssuingTheCreditNote_TakesItOffWhatKothariOwes()
     {

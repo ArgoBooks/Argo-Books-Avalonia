@@ -42,11 +42,17 @@ public static class GstNotes
             .Where(n => n.Kind == IndiaDocumentKind.CreditNote && n.Status == GstNoteStatus.Issued && n.Id != leaveOut)
             .SelectMany(n => n.Lines)
             .ToList();
-        return invoice.LineItems.Select((line, i) =>
+        var lines = invoice.LineItems.Select(line =>
         {
             var product = line.ProductId is { Length: > 0 } id ? data.GetProduct(id) : null;
-            var rate = IndiaInvoices.GstRate(line, product);
-            var taxable = IndiaInvoices.Taxable(line, rate, invoice.PricesIncludeTax);
+            return (Line: line, Product: product, Rate: IndiaInvoices.GstRate(line, product));
+        }).ToList();
+        decimal[] shares = lines.Any(l => l.Line.TaxCodeId?.StartsWith("IN:igst-", StringComparison.Ordinal) == true) ? [1m] : [0.5m, 0.5m];
+        var taxables = IndiaInvoices.Taxables(lines.Select(l => (l.Line, l.Rate)).ToList(), invoice.PricesIncludeTax, shares);
+        return lines.Select((entry, i) =>
+        {
+            var (line, product, rate) = entry;
+            var taxable = taxables[i];
             var mine = credited.Where(l => l.LineIndex == i).ToList();
             return new GstNoteSource(i, line.Description, line.ProductId, IndiaInvoices.Hsn(line, product), IndiaInvoices.GstUnit(line, product),
                 rate, line.TaxCodeId, IndiaInvoices.IsGoods(line, product), line.Quantity,
