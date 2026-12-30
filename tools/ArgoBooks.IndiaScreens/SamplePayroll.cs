@@ -60,14 +60,24 @@ internal static class SamplePayroll
     /// <summary>The December payslip the app prints for one of the sample staff, from a copy of the company so the open one is left alone.</summary>
     public static async Task<IndiaPayslip> DecemberPayslipAsync(string name)
     {
+        var data = await CompanyAsync(withIds: false);
+        var run = data.PayRuns.Single(r => r.PeriodEnd.Month == 12);
+        return IndiaPayslips.For(data, run, run.Lines.Single(l => l.EmployeeName == name));
+    }
+
+    /// <summary>A copy of the open company with the sample payroll to December, so documents drawn from it leave the open one alone.</summary>
+    /// <param name="withIds">Whether to copy the company's PAN and TAN, which the tax statements print.</param>
+    public static async Task<CompanyData> CompanyAsync(bool withIds = true)
+    {
         var open = App.CompanyManager!.CompanyData!.Settings.Company;
         var data = new CompanyData();
         var company = data.Settings.Company;
         (company.Name, company.Address, company.City, company.ProvinceState, company.PostalCode, company.Country) =
             (open.Name, open.Address, open.City, open.ProvinceState, open.PostalCode, open.Country);
+        if (withIds)
+            company.India = open.India;
         await FillAsync(data, withDecember: true);
-        var run = data.PayRuns.Single(r => r.PeriodEnd.Month == 12);
-        return IndiaPayslips.For(data, run, run.Lines.Single(l => l.EmployeeName == name));
+        return data;
     }
 
     private static async Task FillAsync(CompanyData data, bool withDecember)

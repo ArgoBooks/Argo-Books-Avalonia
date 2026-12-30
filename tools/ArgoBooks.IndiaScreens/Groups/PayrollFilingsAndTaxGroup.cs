@@ -2,10 +2,13 @@ using ArgoBooks.Controls;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.India;
+using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.Payroll.India;
+using ArgoBooks.Core.Services.Payroll.India.Rates;
+using ArgoBooks.Core.Services.Tds;
 using ArgoBooks.Modals;
 using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
@@ -36,6 +39,18 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         AddFilings(screens, "P9-filings-monthly", "Payroll filings, the monthly PF and ESI files", 0);
         AddFilings(screens, "P9-filings-quarterly", "Payroll filings, Form 138 each quarter", 1);
         AddFilings(screens, "P9-filings-yearly", "Payroll filings, the yearly returns", 2);
+        AddFilings(screens, "P9-filings-statements", "Payroll filings, the salary and tax statements (Form 130 Part C)", 2, worksheet: 0);
+        AddFilings(screens, "P9-filings-pt-return", "Payroll filings, Maharashtra's Professional Tax return worksheet", 2, worksheet: 1);
+        AddFilings(screens, "P9-filings-lwf-return", "Payroll filings, Maharashtra's Labour Welfare Fund return worksheet", 2, worksheet: 2);
+
+        screens.AddDocument("P9-salary-statement", "Priya Kulkarni's salary and tax statement (Form 130 Part C)", async context =>
+        {
+            var data = await SamplePayroll.CompanyAsync();
+            var table = IndiaPayrollRateService.Shared.GetForDate(new DateTime(2026, 4, 1))!;
+            var priya = data.Employees.Single(e => e.Name == "Priya Kulkarni");
+            var statement = IndiaSalaryStatements.Statement(data, priya, table, 2026, IndiaSalaryStatements.MarchPaid(data, 2026));
+            await context.SavePdfAsync(IndiaWorksheetPdfRenderer.Render([IndiaSalaryStatements.Worksheet(data, statement, TranslationProvider())]));
+        });
 
         screens.Add("P10-final-settlement", "Final settlement for Amit Shinde", async context =>
         {
@@ -128,13 +143,33 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         return ganesh.Id;
     }
 
-    private static void AddFilings(ScreenList screens, string name, string description, int tab) =>
+    /// <summary>The Payroll filings window on the sample's pay runs, with April to September's Form 138 and January to June's welfare fund return filed, and October to December's challans recorded.</summary>
+    /// <param name="worksheet">The Yearly tab's card whose worksheet to open, or null for the tab itself.</param>
+    private static void AddFilings(ScreenList screens, string name, string description, int tab, int? worksheet = null) =>
         screens.Add(name, description, async context =>
         {
             await SamplePayroll.ShowPayRunsAsync(context);
-            context.Sample.PayrollFilingsTab = tab;
-            context.AddModals(new IndiaPayrollFilingsModal { DataContext = context.Sample });
-            context.Sample.IsPayrollFilingsOpen = true;
+            var data = App.CompanyManager!.CompanyData!;
+            var postalCode = data.Settings.Company.PostalCode;
+            data.Settings.Company.PostalCode = "411004";
+            context.OnDone(() =>
+            {
+                data.IndiaPayrollFilings = null;
+                data.Settings.Company.PostalCode = postalCode;
+            });
+            IndiaSalaryTdsReturns.MarkFiled(data, 2026, TdsQuarter.Q1, new DateTime(2026, 7, 28), "482915630741206");
+            IndiaSalaryTdsReturns.MarkFiled(data, 2026, TdsQuarter.Q2, new DateTime(2026, 10, 27), "482915630988314");
+            foreach (var (month, serial) in new[] { (10, "00296"), (11, "00351"), (12, "00412") })
+            {
+                IndiaSalaryTdsReturns.RecordChallan(data, new IndiaSalaryTdsChallan { Month = new DateTime(2026, month, 1), BsrCode = "0510308", ChallanNumber = serial });
+            }
+            IndiaStateReturns.MarkFiled(data, IndiaPayrollReturnKind.LabourWelfareFund, "MH|Form A-1|2026-06", new DateTime(2026, 7, 28), "");
+
+            var window = new IndiaPayrollFilingsModalViewModel(() => data, () => IndiaSampleViewModel.Today, () => true, null);
+            context.AddModals(new IndiaPayrollFilingsModal { DataContext = window });
+            window.Open(tab);
+            if (worksheet is { } index)
+                window.YearlyFilings[index].ViewWorksheetCommand.Execute(null);
         });
 
     private static void AddBonusGratuity(ScreenList screens, string name, string description, int tab) =>

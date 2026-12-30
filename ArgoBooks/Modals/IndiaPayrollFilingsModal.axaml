@@ -8,12 +8,13 @@
              xmlns:local="using:ArgoBooks.Converters"
              xmlns:icons="using:ArgoBooks"
              xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:pay="using:ArgoBooks.Core.Services.Payroll.India"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
              x:Class="ArgoBooks.Modals.IndiaPayrollFilingsModal"
-             x:DataType="vm:IndiaSampleViewModel">
+             x:DataType="vm:IndiaPayrollFilingsModalViewModel">
 
     <Design.DataContext>
-        <vm:IndiaSampleViewModel />
+        <vm:IndiaPayrollFilingsModalViewModel />
     </Design.DataContext>
 
     <UserControl.Styles>
@@ -30,6 +31,45 @@
             <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Courier New" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="Border.form-card">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="Margin" Value="24,0" />
+        </Style>
+        <Style Selector="TextBlock.worksheet-number">
+            <Setter Property="Width" Value="48" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.worksheet-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.worksheet-value">
+            <Setter Property="Width" Value="110" />
+            <Setter Property="TextAlignment" Value="Right" />
+        </Style>
+        <Style Selector="TextBlock.strong">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="ItemsControl.strong">
+            <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
     </UserControl.Styles>
 
@@ -218,28 +258,28 @@
                                                                        IsSortable="False" IsResizable="False" />
                                                 <table:ArgoTableHeader Header="{loc:Loc Due}" ColumnName="Due" ColumnWidth="110"
                                                                        IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc 'Salary paid'}" ColumnName="Paid" ColumnWidth="130"
+                                                <table:ArgoTableHeader Header="{loc:Loc 'Salary paid'}" ColumnName="Paid" ColumnWidth="120"
                                                                        IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc 'TDS taken'}" ColumnName="Taken" ColumnWidth="110"
+                                                <table:ArgoTableHeader Header="{loc:Loc 'TDS taken'}" ColumnName="Taken" ColumnWidth="100"
                                                                        IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc 'TDS paid'}" ColumnName="Deposited" ColumnWidth="110"
+                                                <table:ArgoTableHeader Header="{loc:Loc 'TDS paid'}" ColumnName="Deposited" ColumnWidth="100"
                                                                        IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" ColumnWidth="314"
+                                                <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" ColumnWidth="344"
                                                                        IsSortable="False" IsResizable="False" ShowSeparator="False" />
                                             </StackPanel>
                                         </Border>
                                         <ItemsControl ItemsSource="{Binding SalaryTdsQuarters}">
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:IndiaQuarterlyTdsRow">
+                                                <DataTemplate x:DataType="vm:IndiaSalaryTdsQuarterRow">
                                                     <Border Padding="24,0,0,0" MinHeight="56"
                                                             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                                                         <StackPanel Orientation="Horizontal">
                                                             <table:ArgoTableCell Text="{Binding Quarter}" ColumnWidth="100" />
                                                             <table:ArgoTableCell Text="{Binding Due}" ColumnWidth="110" />
-                                                            <table:ArgoTableCell Text="{Binding Paid}" NullValue="" ColumnWidth="130" />
-                                                            <table:ArgoTableCell Text="{Binding Taken}" NullValue="" ColumnWidth="110" />
-                                                            <table:ArgoTableCell Text="{Binding Deposited}" NullValue="" ColumnWidth="110" />
-                                                            <table:ArgoTableCell ColumnWidth="314" ShowSeparator="False">
+                                                            <table:ArgoTableCell Text="{Binding Paid}" NullValue="" ColumnWidth="120" />
+                                                            <table:ArgoTableCell Text="{Binding Taken}" NullValue="" ColumnWidth="100" />
+                                                            <table:ArgoTableCell Text="{Binding Deposited}" NullValue="" ColumnWidth="100" />
+                                                            <table:ArgoTableCell ColumnWidth="344" ShowSeparator="False">
                                                                 <table:ArgoTableCell.CellContent>
                                                                     <StackPanel Spacing="4" Margin="0,8">
                                                                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -248,8 +288,12 @@
                                                                                 <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="Medium"
                                                                                            Foreground="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
                                                                             </Border>
-                                                                            <Button Classes="secondary-button medium" Content="{loc:Loc 'Create file'}" IsVisible="{Binding IsReady}" />
-                                                                            <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as filed'}" IsVisible="{Binding IsReady}" />
+                                                                            <Button Classes="secondary-button medium" Content="{loc:Loc 'Create file'}" IsVisible="{Binding CanCreateFile}"
+                                                                                    Command="{Binding CreateFileCommand}" />
+                                                                            <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as filed'}" IsVisible="{Binding CanMarkFiled}"
+                                                                                    Command="{Binding MarkFiledCommand}" />
+                                                                            <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as not filed'}" IsVisible="{Binding IsFiled}"
+                                                                                    Command="{Binding UnmarkFiledCommand}" />
                                                                         </StackPanel>
                                                                         <TextBlock Text="{Binding StatusDetail}" FontSize="12"
                                                                                    Foreground="{DynamicResource TextTertiaryBrush}"
@@ -265,8 +309,79 @@
                                     </StackPanel>
 
                                     <TextBlock Margin="24,0" FontSize="13" TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding IsWaitingForFormat}"
                                                Text="{loc:Loc 'The government hasn','t published the file format for the January–March return yet. Argo Books will make it once it does.'}" />
+
+                                    <Border Classes="form-card" IsVisible="{Binding IsMarkingFiled}">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{Binding MarkingFiledTitle}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <Grid ColumnDefinitions="220,12,*,12,Auto,8,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Filed on'}" Classes="field-label" />
+                                                    <DatePicker SelectedDate="{Binding FiledOn, Mode=TwoWay}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Token number'}" Classes="field-label" />
+                                                    <TextBox Text="{Binding Token, Mode=TwoWay}" Classes="form-input" MaxLength="20" />
+                                                </StackPanel>
+                                                <Button Grid.Column="4" Classes="secondary-button" VerticalAlignment="Bottom" Content="{loc:Loc Cancel}"
+                                                        Command="{Binding CancelFiledCommand}" />
+                                                <Button Grid.Column="6" Classes="primary-button" VerticalAlignment="Bottom" Content="{loc:Loc Save}"
+                                                        Command="{Binding SaveFiledCommand}" />
+                                            </Grid>
+                                            <TextBlock Text="{Binding FilingError}" Classes="error" IsVisible="{Binding HasFilingError}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Classes="form-card" IsVisible="{Binding HasFilingProblems}">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Fix these before filing'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <ItemsControl ItemsSource="{Binding FilingProblems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <TextBlock Text="{Binding}" FontSize="13" TextWrapping="Wrap" Margin="0,2"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- The challan's BSR code and serial number are what the return uses to find each month's payment. -->
+                                    <Border Classes="form-card" IsVisible="{Binding NeedsChallans}">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{loc:Loc 'Challan details'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <Grid ColumnDefinitions="*,10,180,10,110,10,90,10,100,10,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc For}" Classes="field-label" />
+                                                    <ComboBox ItemsSource="{Binding ChallanMonths}" SelectedItem="{Binding ChallanMonth, Mode=TwoWay}"
+                                                              Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Paid on'}" Classes="field-label" />
+                                                    <DatePicker SelectedDate="{Binding ChallanPaidOn, Mode=TwoWay}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="4" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'BSR code'}" Classes="field-label" />
+                                                    <TextBox Text="{Binding ChallanBsrCode, Mode=TwoWay}" Classes="form-input" MaxLength="7" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="6" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Challan no.'}" Classes="field-label" />
+                                                    <TextBox Text="{Binding ChallanSerial, Mode=TwoWay}" Classes="form-input" MaxLength="5" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="8" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc Interest}" Classes="field-label" />
+                                                    <TextBox Text="{Binding ChallanInterest, Mode=TwoWay}" Classes="form-input" MaxLength="12" PlaceholderText="0" />
+                                                </StackPanel>
+                                                <Button Grid.Column="10" Classes="primary-button" VerticalAlignment="Bottom" Content="{loc:Loc Save}"
+                                                        Command="{Binding SaveChallanCommand}" />
+                                            </Grid>
+                                            <TextBlock Text="{Binding ChallanError}" Classes="error" IsVisible="{Binding HasChallanError}" />
+                                        </StackPanel>
+                                    </Border>
 
                                     <Border Margin="24,4,24,0" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
                                         <StackPanel Spacing="6">
@@ -285,35 +400,167 @@
                                 </StackPanel>
 
                                 <!-- Yearly: statements and the state returns -->
-                                <ItemsControl Margin="24,0" IsVisible="{Binding IsFilingsYearlyTab}" ItemsSource="{Binding YearlyFilings}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:IndiaYearlyFiling">
-                                            <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
-                                                    CornerRadius="8" Padding="16" Margin="0,0,0,12">
-                                                <Grid ColumnDefinitions="*,16,Auto">
-                                                    <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
-                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                        <TextBlock Text="{Binding Detail}" FontSize="13" TextWrapping="Wrap"
-                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                        <TextBlock Text="{Binding Note}" FontSize="12" TextWrapping="Wrap"
-                                                                   Foreground="{DynamicResource TextTertiaryBrush}"
-                                                                   IsVisible="{Binding HasNote}" />
+                                <StackPanel Spacing="12" IsVisible="{Binding ShowsYearlyFilings}">
+                                    <ItemsControl Margin="24,0" ItemsSource="{Binding YearlyFilings}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:IndiaYearlyFilingRow">
+                                                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                        CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                                    <Grid ColumnDefinitions="*,16,Auto">
+                                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Text="{Binding Detail}" FontSize="13" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBlock Text="{Binding Note}" FontSize="12" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                       IsVisible="{Binding HasNote}" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                            <Border VerticalAlignment="Center" Padding="8,4" CornerRadius="4"
+                                                                    Background="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneBackground}}">
+                                                                <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="Medium"
+                                                                           Foreground="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
+                                                            </Border>
+                                                            <Button Classes="secondary-button medium" Content="{loc:Loc 'View worksheet'}"
+                                                                    Command="{Binding ViewWorksheetCommand}" />
+                                                            <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as filed'}" IsVisible="{Binding CanMarkFiled}"
+                                                                    Command="{Binding MarkFiledCommand}" />
+                                                            <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as not filed'}" IsVisible="{Binding IsFiled}"
+                                                                    Command="{Binding UnmarkFiledCommand}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Border Classes="form-card" IsVisible="{Binding IsMarkingReturnFiled}">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{Binding MarkingReturnTitle}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <Grid ColumnDefinitions="220,12,*,12,Auto,8,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Filed on'}" Classes="field-label" />
+                                                    <DatePicker SelectedDate="{Binding ReturnFiledOn, Mode=TwoWay}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Acknowledgement number (optional)'}" Classes="field-label" />
+                                                    <TextBox Text="{Binding ReturnReference, Mode=TwoWay}" Classes="form-input" MaxLength="40" />
+                                                </StackPanel>
+                                                <Button Grid.Column="4" Classes="secondary-button" VerticalAlignment="Bottom" Content="{loc:Loc Cancel}"
+                                                        Command="{Binding CancelReturnFiledCommand}" />
+                                                <Button Grid.Column="6" Classes="primary-button" VerticalAlignment="Bottom" Content="{loc:Loc Save}"
+                                                        Command="{Binding SaveReturnFiledCommand}" />
+                                            </Grid>
+                                            <TextBlock Text="{Binding ReturnFilingError}" Classes="error" IsVisible="{Binding HasReturnFilingError}" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- A statement or return worked out to fill the form from, in place of the cards -->
+                                <StackPanel Spacing="12" IsVisible="{Binding ShowsWorksheet}">
+                                    <Grid Margin="24,0" ColumnDefinitions="Auto,12,*,12,Auto">
+                                        <Button Grid.Column="0" Classes="secondary-button medium" Content="{loc:Loc Back}"
+                                                Command="{Binding CloseWorksheetCommand}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding WorksheetTitle}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                   TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <Button Grid.Column="4" Classes="primary-button medium" Content="{loc:Loc 'Download PDF'}"
+                                                Command="{Binding DownloadWorksheetCommand}" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Worksheets}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="pay:IndiaWorksheet">
+                                                <Border Classes="form-card" Margin="24,0,24,12">
+                                                    <StackPanel Spacing="12">
+                                                        <StackPanel Spacing="2">
+                                                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Text="{Binding Subtitle}" FontSize="13" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        </StackPanel>
+                                                        <ItemsControl ItemsSource="{Binding Fields}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <UniformGrid Columns="2" />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="pay:IndiaWorksheetField">
+                                                                    <Grid ColumnDefinitions="170,*" Margin="0,2,12,2">
+                                                                        <TextBlock Text="{Binding Label}" FontSize="13" TextWrapping="Wrap"
+                                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" TextWrapping="Wrap"
+                                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <ItemsControl ItemsSource="{Binding Sections}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="pay:IndiaWorksheetSection">
+                                                                    <StackPanel Spacing="2" Margin="0,6,0,0">
+                                                                        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,2">
+                                                                            <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                            <ItemsControl Grid.Column="1" ItemsSource="{Binding Columns}">
+                                                                                <ItemsControl.ItemsPanel>
+                                                                                    <ItemsPanelTemplate>
+                                                                                        <StackPanel Orientation="Horizontal" />
+                                                                                    </ItemsPanelTemplate>
+                                                                                </ItemsControl.ItemsPanel>
+                                                                                <ItemsControl.ItemTemplate>
+                                                                                    <DataTemplate x:DataType="x:String">
+                                                                                        <TextBlock Classes="worksheet-value" Text="{Binding}" FontSize="12"
+                                                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                                    </DataTemplate>
+                                                                                </ItemsControl.ItemTemplate>
+                                                                            </ItemsControl>
+                                                                        </Grid>
+                                                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                                                            <ItemsControl.ItemTemplate>
+                                                                                <DataTemplate x:DataType="pay:IndiaWorksheetRow">
+                                                                                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,4">
+                                                                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                                                                            <TextBlock Classes="worksheet-number" Classes.strong="{Binding Bold}" Text="{Binding Number}"
+                                                                                                       IsVisible="{Binding Number, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                                                            <TextBlock Grid.Column="1" Classes="worksheet-label" Classes.strong="{Binding Bold}" Text="{Binding Label}" />
+                                                                                            <ItemsControl Grid.Column="2" Classes.strong="{Binding Bold}" ItemsSource="{Binding Values}">
+                                                                                                <ItemsControl.ItemsPanel>
+                                                                                                    <ItemsPanelTemplate>
+                                                                                                        <StackPanel Orientation="Horizontal" />
+                                                                                                    </ItemsPanelTemplate>
+                                                                                                </ItemsControl.ItemsPanel>
+                                                                                                <ItemsControl.ItemTemplate>
+                                                                                                    <DataTemplate x:DataType="x:String">
+                                                                                                        <TextBlock Classes="worksheet-value" Text="{Binding}" FontSize="13"
+                                                                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                                                    </DataTemplate>
+                                                                                                </ItemsControl.ItemTemplate>
+                                                                                            </ItemsControl>
+                                                                                        </Grid>
+                                                                                    </Border>
+                                                                                </DataTemplate>
+                                                                            </ItemsControl.ItemTemplate>
+                                                                        </ItemsControl>
+                                                                        <TextBlock Text="{Binding Note}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                                                                   Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                                   IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <TextBlock Text="{Binding Footer}" FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
                                                     </StackPanel>
-                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                                        <Border VerticalAlignment="Center" Padding="8,4" CornerRadius="4"
-                                                                Background="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneBackground}}">
-                                                            <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="Medium"
-                                                                       Foreground="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
-                                                        </Border>
-                                                        <Button Classes="secondary-button medium" Content="{loc:Loc 'View worksheet'}" />
-                                                        <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as filed'}" IsVisible="{Binding CanMarkFiled}" />
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <TextBlock Margin="24,0" Text="{Binding StatusMessage}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding HasStatusMessage}" />
                             </StackPanel>
                         </ScrollViewer>
 

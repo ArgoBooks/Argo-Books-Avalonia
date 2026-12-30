@@ -81,6 +81,10 @@ public class CompanyData
     [JsonPropertyName("supplierTds")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Models.India.SupplierTdsRecords? SupplierTds { get; set; }
+    /// <summary>The Indian company's salary TDS challans and the payroll returns it marked as filed: Form 138 and the state Professional Tax and welfare fund returns. Null until the first is recorded.</summary>
+    [JsonPropertyName("indiaPayrollFilings")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Payroll.India.IndiaPayrollFilingRecords? IndiaPayrollFilings { get; set; }
     /// <summary>The GST credit and debit notes the business has made. Null until the first one is.</summary>
     [JsonPropertyName("gstNotes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
