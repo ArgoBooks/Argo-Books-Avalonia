@@ -386,6 +386,44 @@ public class UsPayRunModalsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void TheReviewNamesEachTaxFromItsCodeAndKeepsAreaNames()
+    {
+        UsCompany();
+        var vm = Opened(calculator: new RenamingCalculator());
+        vm.NextCommand.Execute(null);
+        vm.NextCommand.Execute(null);
+
+        var names = vm.ReviewRows.Single(r => r.EmployeeName == "Pat Lee").UsLines.Select(l => l.Name).ToList();
+        Assert.Contains("Federal income tax", names);
+        Assert.Contains("Social Security", names);
+        Assert.Contains("Medicare", names);
+        Assert.Contains("Pennsylvania income tax", names);
+        Assert.Contains("Pennsylvania unemployment tax", names);
+        Assert.Contains("Stored local:PA-510101", names);
+    }
+
+    /// <summary>The test engine, with every tax line's stored name replaced, so the review shows whether it reads the name or the code, and an employee share of unemployment tax as some states take.</summary>
+    private sealed class RenamingCalculator : IUsPayrollCalculator
+    {
+        private readonly UsPayrollEngine _engine = UsTestPayroll.Engine();
+
+        public UsPayResult Calculate(UsPayInput input)
+        {
+            UsPayResult result = _engine.Calculate(input);
+            foreach (UsTaxLine t in result.Taxes)
+            {
+                t.Name = $"Stored {t.Code}";
+                if (t.Code.StartsWith("sui:", StringComparison.Ordinal))
+                {
+                    t.Employee = 1m;
+                }
+            }
+
+            return result;
+        }
+    }
+
+    [Fact]
     public void AFaultCheckingWhoCanBePaidIsShownInPlainWords()
     {
         UsCompany();
