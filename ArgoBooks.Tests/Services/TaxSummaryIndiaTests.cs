@@ -351,6 +351,20 @@ public class TaxSummaryIndiaTests : IDisposable
     }
 
     [Fact]
+    public async Task MissedInstalments_ShowTheAmountOnlyOnTheLatestOneInDueDates()
+    {
+        var data = Deshmukh();
+        Inputs(data).IndiaPresumptive = false;
+        Inputs(data).IndiaDepreciation = 3_00_000m;
+        await UseRatesAsync(data, Year);
+
+        var items = new AdvanceTaxDueDates().DueDates(new DueDateQuery(data, Today, new DateTime(2027, 3, 31))).ToList();
+
+        Assert.Equal([null, null, 3_04_200m, 4_05_600m], items.Select(i => i.Amount));
+        Assert.All(items, i => Assert.Null(i.DoneOn));
+    }
+
+    [Fact]
     public async Task BooksWithMuchCashPaidOut_NeedATaxAuditAndAreDueInOctober()
     {
         var data = Deshmukh();
