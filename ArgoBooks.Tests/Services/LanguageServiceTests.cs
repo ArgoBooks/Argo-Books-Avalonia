@@ -1,4 +1,7 @@
+using ArgoBooks.Data;
+using ArgoBooks.Localization;
 using ArgoBooks.Services;
+using Avalonia.Media;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
@@ -94,6 +97,38 @@ public class LanguageServiceTests
     public void CurrentLanguage_DefaultIsEnglish()
     {
         Assert.Equal("English", LanguageService.Instance.CurrentLanguage);
+    }
+
+    #endregion
+
+    #region FlowDirection Tests
+
+    public static TheoryData<string> EveryLanguage => new(Languages.All);
+
+    [Theory]
+    [MemberData(nameof(EveryLanguage))]
+    public void FlowDirection_RightToLeftOnlyForArabicHebrewPersianAndUrdu(string language)
+    {
+        var expected = language is "Arabic" or "Hebrew" or "Persian" or "Urdu"
+            ? FlowDirection.RightToLeft
+            : FlowDirection.LeftToRight;
+
+        Assert.Equal(expected, LanguageService.FlowDirectionFor(Languages.GetIsoCode(language)));
+    }
+
+    [Theory]
+    [InlineData("-$1,234.56", true)]
+    [InlineData("INV-0042", true)]
+    [InlineData("2026-12-30", true)]
+    [InlineData("name@example.com", true)]
+    [InlineData("+1 (555) 123-4567", true)]
+    [InlineData("فاتورة INV-0042", false)]
+    [InlineData("חשבונית", false)]
+    [InlineData("", false)]
+    [InlineData("   ", false)]
+    public void IsLeftToRightText_OnlyTextWithNoRightToLeftLetters(string text, bool expected)
+    {
+        Assert.Equal(expected, RightToLeftLayout.IsLeftToRightText(text));
     }
 
     #endregion
