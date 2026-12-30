@@ -1,6 +1,8 @@
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Za;
 
 namespace ArgoBooks.Core.Models.Payroll;
 
@@ -136,15 +138,25 @@ public class Employee : BaseEntity
     [JsonPropertyName("notes")]
     public string Notes { get; set; } = string.Empty;
 
-    /// <summary>The US-only details. Null for a Canadian employee; a US employee's work state is in <see cref="Province"/>.</summary>
+    /// <summary>The US-only details. Null for every other country; a US employee's work state is in <see cref="Province"/>.</summary>
     [JsonPropertyName("us")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public UsEmployee? Us { get; set; }
 
-    /// <summary>The India-only details. Null for a Canadian or US employee; an Indian employee's work state is in <see cref="Province"/>.</summary>
+    /// <summary>The India-only details. Null for every other country; an Indian employee's work state is in <see cref="Province"/>.</summary>
     [JsonPropertyName("india")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IndiaEmployee? India { get; set; }
+
+    /// <summary>The South Africa-only details. Null for every other country.</summary>
+    [JsonPropertyName("za")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ZaEmployee? Za { get; set; }
+
+    /// <summary>The Singapore-only details. Null for every other country.</summary>
+    [JsonPropertyName("sg")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SgEmployee? Sg { get; set; }
 
     /// <summary>Pay already made this year before the business started using Argo Books.</summary>
     [JsonPropertyName("earlierThisYear")]

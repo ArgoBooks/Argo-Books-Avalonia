@@ -85,6 +85,14 @@ public class CompanyData
     [JsonPropertyName("indiaPayrollFilings")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Models.Payroll.India.IndiaPayrollFilingRecords? IndiaPayrollFilings { get; set; }
+    /// <summary>The South African company's payroll payments and the returns it marked as filed. Null until the first is recorded.</summary>
+    [JsonPropertyName("zaPayrollFilings")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Payroll.Za.ZaPayrollFilingRecords? ZaPayrollFilings { get; set; }
+    /// <summary>The Singapore company's payroll payments and the returns it marked as filed. Null until the first is recorded.</summary>
+    [JsonPropertyName("sgPayrollFilings")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Payroll.Sg.SgPayrollFilingRecords? SgPayrollFilings { get; set; }
     /// <summary>The GST credit and debit notes the business has made. Null until the first one is.</summary>
     [JsonPropertyName("gstNotes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

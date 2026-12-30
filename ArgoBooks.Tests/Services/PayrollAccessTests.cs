@@ -64,6 +64,30 @@ public class PayrollAccessTests
     }
 
     [Fact]
+    public void NoCountry_WithOnlySouthAfricanOrSingaporePayroll_IsNotCanadian()
+    {
+        var staff = new CompanyData();
+        staff.Employees.Add(new Employee { Id = "EMP-001", Name = "Wei", Sg = new ArgoBooks.Core.Models.Payroll.Sg.SgEmployee() });
+        staff.Employees.Add(new Employee { Id = "EMP-002", Name = "Thandi", Za = new ArgoBooks.Core.Models.Payroll.Za.ZaEmployee() });
+        var runs = new CompanyData();
+        runs.PayRuns.Add(new PayRun
+        {
+            Id = "PR-0001",
+            Lines =
+            [
+                new PayRunLine { EmployeeId = "EMP-001", Sg = new ArgoBooks.Core.Models.Payroll.Sg.SgPayLine() },
+                new PayRunLine { EmployeeId = "EMP-002", Za = new ArgoBooks.Core.Models.Payroll.Za.ZaPayLine() },
+            ]
+        });
+
+        Assert.Null(PayrollAccess.CountryFor(staff));
+        Assert.Null(PayrollAccess.CountryFor(runs));
+
+        staff.Employees.Add(new Employee { Id = "EMP-003", Name = "Sam" });
+        Assert.Equal("Canada", PayrollAccess.CountryFor(staff));
+    }
+
+    [Fact]
     public void ASetCountry_IsKept()
     {
         var data = new CompanyData();

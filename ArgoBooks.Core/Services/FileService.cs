@@ -31,6 +31,8 @@ public class FileService(
     private const string Gstr2bStatementsFile = "gstr2bStatements.json";
     private const string SupplierTdsFile = "supplierTds.json";
     private const string IndiaPayrollFilingsFile = "indiaPayrollFilings.json";
+    private const string ZaPayrollFilingsFile = "zaPayrollFilings.json";
+    private const string SgPayrollFilingsFile = "sgPayrollFilings.json";
     private const string GstNotesFile = "gstNotes.json";
     internal const string PhoneSyncFile = "phoneSync.json";
 
@@ -514,6 +516,8 @@ public class FileService(
         var gstr2bStatementsTask  = ReadJsonAsync<List<Models.India.Gstr2bStatement>>(tempDirectory, Gstr2bStatementsFile, cancellationToken);
         var supplierTdsTask       = ReadJsonAsync<Models.India.SupplierTdsRecords>(tempDirectory, SupplierTdsFile, cancellationToken);
         var indiaPayrollFilingsTask = ReadJsonAsync<Models.Payroll.India.IndiaPayrollFilingRecords>(tempDirectory, IndiaPayrollFilingsFile, cancellationToken);
+        var zaPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Za.ZaPayrollFilingRecords>(tempDirectory, ZaPayrollFilingsFile, cancellationToken);
+        var sgPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Sg.SgPayrollFilingRecords>(tempDirectory, SgPayrollFilingsFile, cancellationToken);
         var gstNotesTask          = ReadJsonAsync<List<Models.Invoices.GstNote>>(tempDirectory, GstNotesFile, cancellationToken);
 
         // The version is checked before the rest is awaited, because a file from a newer build may hold enum values this one cannot deserialise.
@@ -530,7 +534,8 @@ public class FileService(
             employeesTask, payRunsTask, assetsTask, salesTaxFilingsTask, taxCodesTask, ownerMoneyTask, loansTask, loanEntriesTask, contractorSlipAmountsTask,
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
             pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask, gstFiledReturnsTask,
-            gstr2bStatementsTask, supplierTdsTask, gstNotesTask, indiaPayrollFilingsTask
+            gstr2bStatementsTask, supplierTdsTask, gstNotesTask, indiaPayrollFilingsTask,
+            zaPayrollFilingsTask, sgPayrollFilingsTask
         ];
 
         var settings = await settingsTask;
@@ -601,6 +606,8 @@ public class FileService(
             Gstr2bStatements = gstr2bStatementsTask.Result,
             SupplierTds = supplierTdsTask.Result,
             IndiaPayrollFilings = indiaPayrollFilingsTask.Result,
+            ZaPayrollFilings = zaPayrollFilingsTask.Result,
+            SgPayrollFilings = sgPayrollFilingsTask.Result,
             GstNotes = gstNotesTask.Result
         };
     }
@@ -693,6 +700,10 @@ public class FileService(
             Add(SupplierTdsFile, data.SupplierTds);
         if (data.IndiaPayrollFilings != null)
             Add(IndiaPayrollFilingsFile, data.IndiaPayrollFilings);
+        if (data.ZaPayrollFilings != null)
+            Add(ZaPayrollFilingsFile, data.ZaPayrollFilings);
+        if (data.SgPayrollFilings != null)
+            Add(SgPayrollFilingsFile, data.SgPayrollFilings);
         if (data.GstNotes != null)
             Add(GstNotesFile, data.GstNotes);
 
@@ -716,6 +727,10 @@ public class FileService(
                 File.Delete(Path.Combine(companyDirectory, SupplierTdsFile));
             if (data.IndiaPayrollFilings == null)
                 File.Delete(Path.Combine(companyDirectory, IndiaPayrollFilingsFile));
+            if (data.ZaPayrollFilings == null)
+                File.Delete(Path.Combine(companyDirectory, ZaPayrollFilingsFile));
+            if (data.SgPayrollFilings == null)
+                File.Delete(Path.Combine(companyDirectory, SgPayrollFilingsFile));
             if (data.GstNotes == null)
                 File.Delete(Path.Combine(companyDirectory, GstNotesFile));
         }, cancellationToken);
