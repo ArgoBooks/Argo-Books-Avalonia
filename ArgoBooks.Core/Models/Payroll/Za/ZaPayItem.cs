@@ -70,6 +70,11 @@ public class ZaSeverance
     [JsonPropertyName("directiveNumber")]
     public string DirectiveNumber { get; set; } = string.Empty;
 
+    /// <summary>The date SARS issued the directive, certificate code 3231.</summary>
+    [JsonPropertyName("directiveIssuedOn")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? DirectiveIssuedOn { get; set; }
+
     [JsonPropertyName("amount")]
     public decimal Amount { get; set; }
 

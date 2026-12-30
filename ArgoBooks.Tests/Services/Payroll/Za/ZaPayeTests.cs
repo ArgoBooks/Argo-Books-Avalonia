@@ -210,4 +210,27 @@ public class ZaPayeTests
     {
         Assert.Equal(0.00m, ZaPaye.Rework([MarchLine()], 40, Rates));
     }
+
+    [Fact]
+    public void AVoidedLineAndItsReversalCancelSoOnlyTheReplacementIsReworked()
+    {
+        ZaPayrollRateTable copy = ZaRateFile.Copy(Edition);
+        copy.IncomeTax.Rebates.Primary = 18_000m;
+        ZaTaxWorking march = MarchLine();
+        ZaTaxWorking reversal = march with
+        {
+            Remuneration = -march.Remuneration,
+            Balance = -march.Balance,
+            AnnualEquivalent = -march.AnnualEquivalent,
+            AnnualTax = -march.AnnualTax,
+            PeriodTax = -march.PeriodTax,
+            TaxBeforeCredits = -march.TaxBeforeCredits,
+            MedicalCredit = -march.MedicalCredit,
+            MedicalCreditUsed = -march.MedicalCreditUsed,
+            Paye = -march.Paye,
+        };
+
+        Assert.Equal(0.00m, ZaPaye.Rework([march, reversal], 40, copy.IncomeTax));
+        Assert.Equal(-15.00m, ZaPaye.Rework([march, reversal, MarchLine()], 40, copy.IncomeTax));
+    }
 }

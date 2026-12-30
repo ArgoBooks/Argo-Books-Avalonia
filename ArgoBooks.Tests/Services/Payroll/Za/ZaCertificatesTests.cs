@@ -404,5 +404,24 @@ public class ZaCertificatesTests
         Assert.Empty(ZaCertificates.Missing(ZaCertificates.Build(data, 2027, "08", Edition()).Single()));
     }
 
+    [Fact]
+    public void ASeveranceDirectiveCarriesItsIssueDateSourceCodeAndAmountAndNeedsTheDate()
+    {
+        CompanyData data = Company(nextCertificate: 7);
+        AyeshaToLeaving(data);
+        Employee ayesha = Find(data, "Ayesha");
+        var severance = new ZaSeverance { DirectiveNumber = "7012345", Amount = 30_000.40m, Tax = 2_500.00m };
+        data.PayRuns[^1].Lines.Single(l => l.EmployeeId == ayesha.Id).Za!.Severance = severance;
+
+        ZaCertificate undated = ZaCertificates.ForLeaver(data, ayesha, Edition());
+        severance.DirectiveIssuedOn = new DateTime(2027, 1, 20);
+        ZaCertificate dated = ZaCertificates.ForLeaver(data, ayesha, Edition());
+
+        Assert.Equal([new ZaCertificateDirective("7012345", null, "3901", 30_000m)], undated.Directives);
+        Assert.Contains(ZaCertificates.MissingDirectiveIssueDate, ZaCertificates.Missing(undated));
+        Assert.Equal([new ZaCertificateDirective("7012345", new DateTime(2027, 1, 20), "3901", 30_000m)], dated.Directives);
+        Assert.DoesNotContain(ZaCertificates.MissingDirectiveIssueDate, ZaCertificates.Missing(dated));
+    }
+
     #endregion
 }

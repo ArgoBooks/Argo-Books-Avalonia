@@ -40,6 +40,7 @@ public static partial class ZaCertificates
     public const string MissingWorkNumber = "Add {0}'s work phone number.";
     public const string MissingWorkAddress = "Add the business's street address and postal code.";
     public const string MissingIndustryCode = "Add the business's industry code in payroll setup.";
+    public const string MissingDirectiveIssueDate = "Add the issue date of {0}'s severance directive.";
 
     #endregion
 
@@ -223,6 +224,11 @@ public static partial class ZaCertificates
             missing.Add(MissingIndustryCode);
         }
 
+        if (certificate.Directives.Any(d => d.SourceCode != null && d.IssuedOn == null))
+        {
+            missing.Add(MissingDirectiveIssueDate);
+        }
+
         return missing;
     }
 
@@ -366,8 +372,7 @@ public static partial class ZaCertificates
             Uif = Cents(uif),
             Sdl = Cents(sdl),
             TotalTax = Cents(paye + severanceTax + uif + sdl),
-            Directives = zaLines.Select(l => l.Tax.DirectiveNumber).Concat(zaLines.Select(l => l.Severance?.DirectiveNumber))
-                .Select(Blank).OfType<string>().Distinct().Take(5).Select(n => new ZaCertificateDirective(n)).ToList(),
+            Directives = Directives(zaLines),
             FixedRate = zaLines.Any(l => l.Tax.Method is ZaTaxMethod.Casual or ZaTaxMethod.DirectivePercent or ZaTaxMethod.NonResidentDirector),
             Voluntary = za.Tax.ExtraPerPay > 0m,
         };
@@ -460,6 +465,21 @@ public static partial class ZaCertificates
         }
 
         return WholeRand(totals);
+    }
+
+    /// <summary>The fixed-rate tax directives by number, then each severance directive with its issue date and the severance it covers, at most five as SARS allows.</summary>
+    private static List<ZaCertificateDirective> Directives(List<ZaPayLine> lines)
+    {
+        IEnumerable<ZaCertificateDirective> taxDirectives = lines
+            .Select(l => Blank(l.Tax.DirectiveNumber)).OfType<string>().Distinct()
+            .Select(n => new ZaCertificateDirective(n));
+        IEnumerable<ZaCertificateDirective> severanceDirectives = lines
+            .Select(l => l.Severance).OfType<ZaSeverance>()
+            .Where(s => Blank(s.DirectiveNumber) != null)
+            .GroupBy(s => s.DirectiveNumber.Trim(), StringComparer.Ordinal)
+            .Select(g => new ZaCertificateDirective(
+                g.Key, g.Select(s => s.DirectiveIssuedOn).LastOrDefault(d => d != null)?.Date, ZaIrp5Codes.Severance, Math.Floor(g.Sum(s => s.Amount))));
+        return taxDirectives.Concat(severanceDirectives).DistinctBy(d => d.Number, StringComparer.Ordinal).Take(5).ToList();
     }
 
     private static ZaEtiCertificateMonth EtiMonth(

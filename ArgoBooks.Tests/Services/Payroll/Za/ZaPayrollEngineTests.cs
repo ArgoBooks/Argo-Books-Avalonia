@@ -416,6 +416,28 @@ public class ZaPayrollEngineTests
         Assert.Equal(54.00m, Statutory(result.Line, ZaStatutoryCodes.Uif).Employee);
     }
 
+    [Fact]
+    public void ASalariedJoinersHoursArePartOfAMonthSoEtiIsScaledDown()
+    {
+        (CompanyData data, Employee sipho) = Staff("Sipho");
+        sipho.PayRate = 5_400m * 12;
+        sipho.StandardHoursPerWeek = 45m;
+        sipho.StartDate = new DateTime(2026, 6, 15);
+        sipho.Za!.PayChanges.Clear();
+        sipho.Za.Eti = sipho.Za.Eti with { EmployedFrom = null, MonthsBeforeArgo = 0 };
+        sipho.Za.Minimum = new ZaWageMeasure { Kind = ZaWageMeasureKind.Own };
+        DateTime june = new(2026, 6, 1), payDate = new(2026, 6, 25);
+
+        ZaPayLine line = Engine.Calculate(new ZaPayInput(
+            sipho, data.Settings.Company.ZaPayroll!, PayFrequency.Monthly, june, new DateTime(2026, 6, 30), payDate,
+            new ZaPayEntries(), [], [], 0m, 0m, false, Edition(payDate), [])).Line;
+        ZaEtiEmployeeMonth month = ZaEti.MonthFor(data, sipho, june, ZaPayrollRateService.Shared.GetForDate, [new PayRunLine { EmployeeId = sipho.Id, Za = line }]);
+
+        Assert.Equal(2_880.00m, Item(line, ZaPayItemKind.Salary));
+        Assert.Equal(104.00m, line.OrdinaryHours);
+        Assert.Equal(975.00m, ZaEti.ForMonth(month, Edition(payDate).Eti, true).Amount);
+    }
+
     /// <summary>An earlier pay of the tax year by its tax working alone, as the final tax-period calculation reads it.</summary>
     private static PayRunLine TaxLine(
         Employee employee, decimal remuneration, decimal balance, decimal irregular, decimal paye, decimal? taxBeforeCredits = null, decimal credit = 0m) => new()

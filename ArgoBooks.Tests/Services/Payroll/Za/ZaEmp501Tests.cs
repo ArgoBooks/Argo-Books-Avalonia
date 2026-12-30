@@ -81,14 +81,43 @@ public class ZaEmp501Tests
     }
 
     [Fact]
-    public void TaxFromBeforeArgoBooksIsOnTheCertificatesButNotTheEmp201s()
+    public void TaxFromBeforeArgoBooksIsInTheCertificateTotalsButNotADifference()
     {
         ZaOwedTestRuns.Find(_bakery, "Sipho").Za!.BeforeArgo = new ZaBeforeArgo { TaxYear = 2027, PeriodsPaid = 1, Paye = 0.04m };
 
         ZaEmp501Summary summary = Summary();
 
         Assert.Equal(130_315.80m, summary.CertificatePaye);
-        Assert.Equal(["PAYE on certificates is R0.04 more than on the EMP201s for August 2026."], summary.Differences);
+        Assert.Empty(summary.Differences);
+    }
+
+    [Fact]
+    public void PayrollStartedInJuneWithMarchToMayTypedOnBeforeArgoShowsNoDifference()
+    {
+        _bakery.PayRuns.RemoveAll(r => r.PayDate < new DateTime(2026, 6, 1));
+        _bakery.ZaPayrollFilings!.Payments.RemoveAll(p => p.PeriodStart < new DateTime(2026, 6, 1));
+        ZaOwedTestRuns.Find(_bakery, "Naledi").Za!.BeforeArgo = new ZaBeforeArgo
+        {
+            TaxYear = 2027, PeriodsPaid = 3, Paye = 65_163.57m, Sdl = 3_907.28m, UifEmployee = 1_972.08m,
+        };
+
+        ZaEmp501Summary summary = Summary();
+
+        Assert.Equal((130_315.76m, 7_929.33m, 8_118.72m), (summary.CertificatePaye, summary.CertificateSdl, summary.CertificateUif));
+        Assert.Empty(summary.Differences);
+    }
+
+    [Fact]
+    public void SeveranceTaxOnACertificateCountsAsPayeAgainstTheEmp201s()
+    {
+        ZaCertificate[] certificates = Certificates(130_315.76m, 7_929.33m, 8_118.72m);
+        certificates[0].Paye -= 5_000.00m;
+        certificates[0].Severance = 5_000.00m;
+
+        ZaEmp501Summary summary = Summary(certificates);
+
+        Assert.Equal(130_315.76m, summary.CertificatePaye);
+        Assert.Empty(summary.Differences);
     }
 
     [Fact]

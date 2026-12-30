@@ -57,16 +57,21 @@ public static class ZaEmp501
             })
             .ToList();
 
+        // SARS reconciles severance tax (4115) with the PAYE on the EMP201s, as the pay lines carry it.
         (decimal paye, decimal sdl, decimal uif) = certificates == null
             ? FromLines(data, taxYear, start, start.AddMonths(count))
-            : (certificates.Sum(c => c.Paye), certificates.Sum(c => c.Sdl), certificates.Sum(c => c.Uif));
+            : (certificates.Sum(c => c.Paye + c.Severance), certificates.Sum(c => c.Sdl), certificates.Sum(c => c.Uif));
+
+        // Pay from before Argo Books is on the certificates but on no EMP201 Argo Books made, so it is left out of the comparison only.
+        List<ZaBeforeArgo> before = BeforeArgo(data, taxYear, certificates);
+        decimal beforePaye = before.Sum(b => b.Paye), beforeSdl = before.Sum(b => b.Sdl), beforeUif = before.Sum(b => 2m * b.UifEmployee);
 
         // A certificate covers the whole period, so a difference is named for its last month, the EMP201 the period's figures end on.
         string last = months[^1].Month.ToString("MMMM yyyy", culture);
         var differences = new List<string>();
-        Compare(differences, paye - months.Sum(m => m.Paye), PayeMore, PayeLess, last, t, culture);
-        Compare(differences, sdl - months.Sum(m => m.Sdl), SdlMore, SdlLess, last, t, culture);
-        Compare(differences, uif - months.Sum(m => m.Uif), UifMore, UifLess, last, t, culture);
+        Compare(differences, paye - beforePaye - months.Sum(m => m.Paye), PayeMore, PayeLess, last, t, culture);
+        Compare(differences, sdl - beforeSdl - months.Sum(m => m.Sdl), SdlMore, SdlLess, last, t, culture);
+        Compare(differences, uif - beforeUif - months.Sum(m => m.Uif), UifMore, UifLess, last, t, culture);
         foreach (ZaEmp501Month month in months)
         {
             Compare(differences, month.Paid - (month.Paye + month.Sdl + month.Uif - month.Eti), PaidMore, PaidLess,
@@ -99,15 +104,20 @@ public static class ZaEmp501
             .SelectMany(r => r.Lines)
             .SelectMany(l => l.Za?.Statutory ?? [])
             .ToList();
-        List<ZaBeforeArgo> before = data.Employees
-            .Select(e => e.Za?.BeforeArgo)
-            .OfType<ZaBeforeArgo>()
-            .Where(b => b.TaxYear == taxYear)
-            .ToList();
+        List<ZaBeforeArgo> before = BeforeArgo(data, taxYear, null);
 
         decimal Sum(string code) => statutory.Where(s => s.Code == code).Sum(s => s.Employee + s.Employer);
         return (Sum(ZaStatutoryCodes.Paye) + before.Sum(b => b.Paye),
                 Sum(ZaStatutoryCodes.Sdl) + before.Sum(b => b.Sdl),
                 Sum(ZaStatutoryCodes.Uif) + before.Sum(b => 2m * b.UifEmployee));
     }
+
+    /// <summary>The tax year's figures from before Argo Books, of the employees the certificates are for when they are given, else of everyone.</summary>
+    private static List<ZaBeforeArgo> BeforeArgo(CompanyData data, int taxYear, IReadOnlyList<ZaCertificate>? certificates) =>
+        data.Employees
+            .Where(e => certificates == null || certificates.Any(c => c.EmployeeId == e.Id))
+            .Select(e => e.Za?.BeforeArgo)
+            .OfType<ZaBeforeArgo>()
+            .Where(b => b.TaxYear == taxYear)
+            .ToList();
 }

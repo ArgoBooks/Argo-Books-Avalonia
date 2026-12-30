@@ -112,7 +112,7 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
                 UifBase = ZaUif.Base(_items, remuneration),
                 UifCapped = uif.Capped,
                 SdlBase = sdlBase,
-                OrdinaryHours = _hourly ? _input.Entries.OrdinaryHours : Math.Round(HoursPerWeek * 52m / _periods, 2, MidpointRounding.AwayFromZero),
+                OrdinaryHours = _hourly ? _input.Entries.OrdinaryHours : SalariedHours(),
                 OvertimeHours = _input.Entries.OvertimeHours,
                 SundayHours = _input.Entries.SundayHours,
                 HolidayHours = _input.Entries.HolidayHours,
@@ -276,6 +276,14 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
                     Add(ZaIrp5Codes.Salary, ZaPayItemKind.OtherPay, ZaPayItemNames.OtherPay, oneOff.Amount, covers: covers);
                     break;
             }
+        }
+
+        /// <summary>A salaried period's usual hours, cut by the same share as the salary when the employee joined or left during it, since ETI counts the hours employed.</summary>
+        private decimal SalariedHours()
+        {
+            decimal fullHours = HoursPerWeek * 52m / _periods;
+            decimal share = _fullSalary == 0m ? 1m : ForDaysEmployed(_fullSalary) / _fullSalary;
+            return Math.Round(fullHours * share, 2, MidpointRounding.AwayFromZero);
         }
 
         /// <summary>The amount for the calendar days employed in the period, the whole amount when the employee was there on every working day of it.</summary>

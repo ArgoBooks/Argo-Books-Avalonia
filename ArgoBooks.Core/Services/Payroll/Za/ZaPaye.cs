@@ -135,19 +135,37 @@ public static class ZaPaye
                 continue;
             }
 
-            int periods = line.PeriodsInYear;
-            decimal regularTax = ZaIncomeTax.AnnualTax(line.Balance * periods, age, newRates) / periods;
-
-            // The working keeps one irregular total and can't tell a bonus from pay spread over periods, so that part keeps the tax it was worked with.
-            decimal reworked = Math.Max(0m, Round(regularTax + line.IrregularTax) - line.MedicalCredit - line.AdditionalMedicalCredit);
-
-            // The PAYE the line took on the tables, leaving out any extra the employee asked for, which new tables don't change.
-            decimal taken = line.TaxBeforeCredits - line.MedicalCreditUsed - line.AdditionalMedicalCreditUsed + line.Adjustment;
-            difference += reworked - taken;
+            // A void's reversal holds its original's figures negated, and the tax isn't linear, so it takes back the original's own difference.
+            difference += line.Remuneration < 0m ? -Reworked(Negated(line), age, newRates) : Reworked(line, age, newRates);
         }
 
         return difference;
     }
+
+    private static decimal Reworked(ZaTaxWorking line, int age, ZaIncomeTaxRates newRates)
+    {
+        int periods = line.PeriodsInYear;
+        decimal regularTax = ZaIncomeTax.AnnualTax(line.Balance * periods, age, newRates) / periods;
+
+        // The working keeps one irregular total and can't tell a bonus from pay spread over periods, so that part keeps the tax it was worked with.
+        decimal reworked = Math.Max(0m, Round(regularTax + line.IrregularTax) - line.MedicalCredit - line.AdditionalMedicalCredit);
+
+        // The PAYE the line took on the tables, leaving out any extra the employee asked for, which new tables don't change.
+        decimal taken = line.TaxBeforeCredits - line.MedicalCreditUsed - line.AdditionalMedicalCreditUsed + line.Adjustment;
+        return reworked - taken;
+    }
+
+    private static ZaTaxWorking Negated(ZaTaxWorking line) => line with
+    {
+        Balance = -line.Balance,
+        IrregularTax = -line.IrregularTax,
+        TaxBeforeCredits = -line.TaxBeforeCredits,
+        MedicalCredit = -line.MedicalCredit,
+        AdditionalMedicalCredit = -line.AdditionalMedicalCredit,
+        MedicalCreditUsed = -line.MedicalCreditUsed,
+        AdditionalMedicalCreditUsed = -line.AdditionalMedicalCreditUsed,
+        Adjustment = -line.Adjustment,
+    };
 
     private static decimal FlatTax(ZaPayeInput input, decimal deduction, ZaIncomeTaxRates rates) => input.Method switch
     {

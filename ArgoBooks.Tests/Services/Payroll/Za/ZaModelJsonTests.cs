@@ -206,7 +206,7 @@ public class ZaModelJsonTests
         Code = code, Name = code, AgencyId = agency, AgencyName = agency, Employee = employee, Employer = employer, Wages = wages,
     };
 
-    private static ZaSeverance Severance() => new() { DirectiveNumber = "0000123456789AB", Amount = 50_000m, Tax = 4_500m };
+    private static ZaSeverance Severance() => new() { DirectiveNumber = "0000123456789AB", DirectiveIssuedOn = new DateTime(2027, 1, 20), Amount = 50_000m, Tax = 4_500m };
 
     private static ZaPayLine EveryPayLineField() => new()
     {
