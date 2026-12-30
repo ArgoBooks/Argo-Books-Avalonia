@@ -73,7 +73,7 @@ public partial class SgPayrollFilingsModalViewModel
             : "IR8A for {0} · due {1}".TranslateFormat(year, due);
         Ir8aHowToSubmit = setup.AisRegistered
             ? "On myTax Portal, open Submit Employment Income Records, choose Import file, upload the file, check the totals the portal shows, and submit. Keep a copy of the file.".Translate()
-            : "Give each employee their IR8A by {0}.".TranslateFormat(SgDueDays.Ir8aDue(table.Ir8a, year).ToString("d MMMM", CultureInfo.InvariantCulture));
+            : "Give each employee their IR8A by {0}.".TranslateFormat(SgEmployeeText.DayFullMonth(SgDueDays.Ir8aDue(table.Ir8a, year)));
 
         IReadOnlyList<SgIr8aFigures> figures = SgIr8a.For(data, year);
         foreach (SgIr8aFigures row in figures)
@@ -124,7 +124,7 @@ public partial class SgPayrollFilingsModalViewModel
         if (employee.Sg is not { Leaving: { } leaving } sg || !SgLeaving.NeedsIr21(sg) || leaving.LastDay.Year <= year)
             return string.Empty;
 
-        string last = leaving.LastDay.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+        string last = $"{SgEmployeeText.DayMonth(leaving.LastDay)} {leaving.LastDay.Year}";
         return sg.Sex == SgSex.Male
             ? "Leaving {0}. If his IR21 is filed before you submit this, put {1} on the IR21 and Argo Books leaves him out here.".TranslateFormat(last, year)
             : "Leaving {0}. If her IR21 is filed before you submit this, put {1} on the IR21 and Argo Books leaves her out here.".TranslateFormat(last, year);

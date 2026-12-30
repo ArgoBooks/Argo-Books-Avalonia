@@ -6556,5 +6556,16 @@
   "4j. Other benefits": "4j. Inne świadczenia",
   "MBF": "MBF",
   "Sharing": "Liczba dzielących lokal",
-  "Utilities": "Media"
+  "Utilities": "Media",
+  "Jan": "sty",
+  "Feb": "lut",
+  "Mar": "mar",
+  "Apr": "kwi",
+  "Jun": "cze",
+  "Jul": "lip",
+  "Aug": "sie",
+  "Sep": "wrz",
+  "Oct": "paź",
+  "Nov": "lis",
+  "Dec": "gru"
 }

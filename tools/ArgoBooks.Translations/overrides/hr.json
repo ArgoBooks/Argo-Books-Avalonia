@@ -6550,5 +6550,16 @@
   "4j. Other benefits": "4j. Ostale pogodnosti",
   "MBF": "MBF",
   "Sharing": "Zajedničko korištenje",
-  "Utilities": "Režije"
+  "Utilities": "Režije",
+  "Jan": "sij",
+  "Feb": "vlj",
+  "Mar": "ožu",
+  "Apr": "tra",
+  "Jun": "lip",
+  "Jul": "srp",
+  "Aug": "kol",
+  "Sep": "ruj",
+  "Oct": "lis",
+  "Nov": "stu",
+  "Dec": "pro"
 }

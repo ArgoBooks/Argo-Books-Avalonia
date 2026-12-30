@@ -32,6 +32,12 @@ internal static class SgEmployeeText
 
     public static string MonthYear(DateTime month) => $"{month.ToString("MMMM", CultureInfo.InvariantCulture).Translate()} {month.Year}";
 
+    public static string ShortMonth(DateTime date) => date.ToString("MMM", CultureInfo.InvariantCulture).Translate();
+
+    public static string DayMonth(DateTime date) => $"{date.Day} {ShortMonth(date)}";
+
+    public static string DayFullMonth(DateTime date) => $"{date.Day} {date.ToString("MMMM", CultureInfo.InvariantCulture).Translate()}";
+
     /// <summary>A rate the edition gives as a percent, such as 12.5 for 12.5%.</summary>
     public static string Percent(decimal percent) => percent.ToString("0.##", CultureInfo.InvariantCulture) + "%";
 
@@ -230,7 +236,7 @@ public sealed partial class SgEmployeeEarlierMonthRow : ObservableObject
 
     public DateTime Month { get; }
 
-    public string MonthLabel => Month.ToString("MMM yyyy", CultureInfo.InvariantCulture);
+    public string MonthLabel => $"{SgEmployeeText.ShortMonth(Month)} {Month.Year}";
 
     [ObservableProperty]
     private string _ow;

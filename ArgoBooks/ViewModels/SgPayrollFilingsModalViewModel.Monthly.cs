@@ -79,7 +79,7 @@ public partial class SgPayrollFilingsModalViewModel
         if (ready)
         {
             DateTime due = SgRemittances.DueOn(month, _rates);
-            string day = due.ToString("d MMM", CultureInfo.InvariantCulture);
+            string day = SgEmployeeText.DayMonth(due);
             late = Today > due.Date;
             text = late ? "File overdue · was due {0}".TranslateFormat(day) : "File ready · due {0}".TranslateFormat(day);
         }

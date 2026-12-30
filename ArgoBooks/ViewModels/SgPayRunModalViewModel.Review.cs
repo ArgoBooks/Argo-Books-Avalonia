@@ -399,7 +399,7 @@ public partial class SgPayRunModalViewModel
 
     private static string SgDate(DateTime date) => date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
 
-    private static string ShortDate(DateTime date) => date.ToString("d MMM", CultureInfo.InvariantCulture);
+    private static string ShortDate(DateTime date) => SgEmployeeText.DayMonth(date);
 
     private static string MonthName(DateTime month) => month.ToString("MMMM", CultureInfo.InvariantCulture).Translate();
 

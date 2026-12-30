@@ -6557,5 +6557,16 @@
   "4j. Other benefits": "4j. Muut edut",
   "MBF": "MBF",
   "Sharing": "Jakajat",
-  "Utilities": "Käyttökulut"
+  "Utilities": "Käyttökulut",
+  "Jan": "tammi",
+  "Feb": "helmi",
+  "Mar": "maalis",
+  "Apr": "huhti",
+  "Jun": "kesä",
+  "Jul": "heinä",
+  "Aug": "elo",
+  "Sep": "syys",
+  "Oct": "loka",
+  "Nov": "marras",
+  "Dec": "joulu"
 }

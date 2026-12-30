@@ -613,7 +613,7 @@ public partial class SgLeavingModalViewModel : ViewModelBase, ICompanyWindow
         }
         else if (SgLeaving.HoldFrom(preview) is { } from)
         {
-            string day = from.ToString("d MMMM", CultureInfo.InvariantCulture);
+            string day = SgEmployeeText.DayFullMonth(from);
             HoldLine = male
                 ? "Hold everything due to him from {0} until IRAS replies.".TranslateFormat(day)
                 : "Hold everything due to her from {0} until IRAS replies.".TranslateFormat(day);

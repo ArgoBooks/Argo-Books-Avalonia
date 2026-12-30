@@ -154,7 +154,7 @@ public partial class PayRunsPageViewModel
     internal static string SgMonth(DateTime month) =>
         $"{CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(month.Month).Translate()} {month.Year.ToString(CultureInfo.InvariantCulture)}";
 
-    private static string SgShortDate(DateTime date) => date.ToString("d MMM", CultureInfo.InvariantCulture);
+    private static string SgShortDate(DateTime date) => SgEmployeeText.DayMonth(date);
 }
 
 public partial class PayRunDisplayItem

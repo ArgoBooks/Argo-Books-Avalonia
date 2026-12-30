@@ -6548,5 +6548,16 @@
   "4j. Other benefits": "4j. Kitos naudos",
   "MBF": "MBF",
   "Sharing": "Dalijasi",
-  "Utilities": "Komunalinės paslaugos"
+  "Utilities": "Komunalinės paslaugos",
+  "Jan": "saus.",
+  "Feb": "vas.",
+  "Mar": "kov.",
+  "Apr": "bal.",
+  "Jun": "birž.",
+  "Jul": "liep.",
+  "Aug": "rugp.",
+  "Sep": "rugs.",
+  "Oct": "spal.",
+  "Nov": "lapkr.",
+  "Dec": "gruod."
 }
