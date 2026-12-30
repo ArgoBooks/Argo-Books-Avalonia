@@ -178,6 +178,19 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
     [RelayCommand]
     private void Close() => IsOpen = false;
 
+    /// <summary>Opens the final settlement for the employee, after asking about unsaved changes.</summary>
+    [RelayCommand]
+    private async Task LeavingAsync()
+    {
+        if (_editing is not { } employee)
+            return;
+        if (!IsLoadingRates && HasChanges && !await ConfirmDiscardEditsAsync())
+            return;
+
+        Close();
+        IndiaPayrollWindows.OpenFinalSettlement(employee);
+    }
+
     #endregion
 
     #region Details
@@ -691,12 +704,6 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
             IndiaProfessionalTaxRates? pt = rates?.ProfessionalTaxFor(state, Today);
             IndiaLabourWelfareFundRates? lwf = rates?.LabourWelfareFundFor(state, Today, Setup.StateLevies.WelfareFunds.GetValueOrDefault(state));
 
-            IEnumerable<IndiaPtExemptReason> reasons = pt is { Levied: true }
-                ? pt.ExemptionReasons.Count > 0 ? pt.ExemptionReasons : Enum.GetValues<IndiaPtExemptReason>()
-                : [];
-            PtReasons = reasons.Select(r => new IndiaChoice<IndiaPtExemptReason>(r, ReasonLabel(r, pt))).ToList();
-            PtReasonIndex = Math.Max(0, PtReasons.ToList().FindIndex(r => r.Value == levies.ProfessionalTaxExemptReason));
-
             if (pt is { Levied: true, LocalBodies.Count: > 0 })
             {
                 string setupBody = Setup.StateLevies.ProfessionalTaxLocalBodies.GetValueOrDefault(state) ?? pt.DefaultLocalBody ?? string.Empty;
@@ -714,6 +721,7 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
                 LocalBodyIndex = 0;
             }
 
+            LoadPtReasons(levies.ProfessionalTaxExemptReason);
             StateIds.Clear();
             if (pt is { Levied: true, EmployeeId: { } ptId })
             {
@@ -728,6 +736,33 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
             }
 
             OnPropertyChanged(nameof(HasStateIds));
+        }
+        finally
+        {
+            _loading = was;
+        }
+    }
+
+    /// <summary>The PT exemption reasons of the employee's local body, or the business's for someone with none of their own, where it sets its own, and the state's otherwise.</summary>
+    private void LoadPtReasons(IndiaPtExemptReason? chosen)
+    {
+        bool was = _loading;
+        _loading = true;
+        try
+        {
+            string state = State;
+            IndiaProfessionalTaxRates? pt = Rates?.ProfessionalTaxFor(state, Today);
+            if (pt is { Levied: true, LocalBodies.Count: > 0 })
+            {
+                string? own = LocalBodyIndex > 0 && LocalBodyIndex < LocalBodies.Count ? LocalBodies[LocalBodyIndex].Value : null;
+                pt = pt.ForLocalBody(own ?? Setup.StateLevies.ProfessionalTaxLocalBodies.GetValueOrDefault(state));
+            }
+
+            IEnumerable<IndiaPtExemptReason> reasons = pt is { Levied: true }
+                ? pt.ExemptionReasons.Count > 0 ? pt.ExemptionReasons : Enum.GetValues<IndiaPtExemptReason>()
+                : [];
+            PtReasons = reasons.Select(r => new IndiaChoice<IndiaPtExemptReason>(r, ReasonLabel(r, pt))).ToList();
+            PtReasonIndex = Math.Max(0, PtReasons.ToList().FindIndex(r => r.Value == chosen));
         }
         finally
         {
@@ -844,6 +879,8 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
             return;
         if (e.PropertyName == nameof(WorkStateIndex))
             LoadStateChoices(BuildIndia(new IndiaEmployee()).StateLevies);
+        else if (e.PropertyName == nameof(LocalBodyIndex))
+            LoadPtReasons(PtReasonIndex >= 0 && PtReasonIndex < PtReasons.Count ? PtReasons[PtReasonIndex].Value : null);
         Refresh();
     }
 

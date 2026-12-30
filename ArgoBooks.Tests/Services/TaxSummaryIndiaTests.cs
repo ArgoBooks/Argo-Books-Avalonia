@@ -332,6 +332,38 @@ public class TaxSummaryIndiaTests : IDisposable
         Assert.Equal(IndiaFormReason.NotOpenToHuf, summary.Reason);
     }
 
+    [Theory]
+    // ₹1.995 crore for the year is under ₹2 crore, though its parts round up to ₹2.09 crore.
+    [InlineData(1_35_75_000, 13_87_500)]
+    // ₹12.1 lakh of cash is 4.8% of the year's ₹2.52 crore, so the ₹3 crore limit applies, though rounded up it is 5.1%.
+    [InlineData(1_80_00_000, 9_07_500)]
+    public async Task ThePresumptiveLimits_AreTestedOnTheEstimateBeforeItIsRounded(int digital, int cash)
+    {
+        var data = Company();
+        Sell(data, new DateTime(2026, 4, 15), digital, PaymentMethod.BankTransfer);
+        Sell(data, new DateTime(2026, 5, 15), cash, PaymentMethod.Cash);
+        await UseRatesAsync(data, Year);
+
+        var summary = IndiaIncomeTax.Build(data, Year, Today);
+
+        Assert.True(summary.CanUsePresumptive);
+        Assert.Equal(TaxForm.Itr4, summary.Form);
+    }
+
+    [Fact]
+    public async Task MissedInstalments_ShowTheAmountOnlyOnTheLatestOneInDueDates()
+    {
+        var data = Deshmukh();
+        Inputs(data).IndiaPresumptive = false;
+        Inputs(data).IndiaDepreciation = 3_00_000m;
+        await UseRatesAsync(data, Year);
+
+        var items = new AdvanceTaxDueDates().DueDates(new DueDateQuery(data, Today, new DateTime(2027, 3, 31))).ToList();
+
+        Assert.Equal([null, null, 3_04_200m, 4_05_600m], items.Select(i => i.Amount));
+        Assert.All(items, i => Assert.Null(i.DoneOn));
+    }
+
     [Fact]
     public async Task BooksWithMuchCashPaidOut_NeedATaxAuditAndAreDueInOctober()
     {

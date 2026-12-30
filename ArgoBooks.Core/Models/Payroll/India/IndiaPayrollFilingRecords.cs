@@ -1,9 +1,6 @@
 namespace ArgoBooks.Core.Models.Payroll.India;
 
-/// <summary>
-/// What an Indian company has done about its payroll returns: the challans its salary TDS was paid with, the receipts for what it paid
-/// EPFO, ESIC and the states, and each return marked as filed.
-/// </summary>
+/// <summary>What an Indian company has done about its payroll returns: the salary TDS challans, the receipts for paying EPFO, ESIC and the states, and each return marked as filed.</summary>
 public sealed record IndiaPayrollFilingRecords
 {
     [JsonPropertyName("salaryTdsChallans")]
@@ -27,10 +24,7 @@ public sealed record IndiaPayrollFilingRecords
     };
 }
 
-/// <summary>
-/// One payment to EPFO, ESIC or a state, such as December's PF, with the reference its receipt carries.
-/// Salary TDS is paid by challan, which <see cref="IndiaSalaryTdsChallan"/> keeps instead.
-/// </summary>
+/// <summary>One payment to EPFO, ESIC or a state, with its receipt's reference; salary TDS challans go in <see cref="IndiaSalaryTdsChallan"/>.</summary>
 public sealed record IndiaStatutoryPayment
 {
     [JsonPropertyName("id")]

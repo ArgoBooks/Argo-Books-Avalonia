@@ -94,9 +94,9 @@ public static class IndiaSalaryTds
             foreach (IndiaEarning earning in earnings.Where(e => e.Taxable != IndiaTaxTreatment.Exempt))
             {
                 if (earning.PaidAs == IndiaComponentPaidAs.Monthly)
-                    regular += earning.Amount;
+                    regular += earning.Amount - earning.TaxExempt;
                 else
-                    oneOff += earning.Amount;
+                    oneOff += earning.Amount - earning.TaxExempt;
                 if (earning.Taxable == IndiaTaxTreatment.HraOldRegime)
                     hra += earning.Amount;
                 if (earning.CodeWages.IsBasicPay())
@@ -136,7 +136,7 @@ public static class IndiaSalaryTds
         Employee employee = basis.Employee;
         DateTime payDate = basis.PayDate;
         IReadOnlyList<PayRunLine> earlier = basis.EarlierThisTaxYear;
-        IndiaIncomeTaxRates rates = basis.Rates.IncomeTax;
+        IndiaIncomeTaxRates rates = basis.TdsRates.IncomeTax;
         if (rates.NewRegime.Slabs.Count == 0 || rates.OldRegime.Slabs.Count == 0)
             throw new IndiaPayrollNotSupportedException("The payroll tables have no income tax figures.");
 
@@ -163,7 +163,12 @@ public static class IndiaSalaryTds
             if (line.BasePay == 0m && india.Salaries.Count == 0)
                 line.BasePay = current.Regular;
 
-            IndiaPayInput month = basis with { Line = line, PayDate = date, PeriodStart = FirstOf(date), PeriodEnd = LastOf(date), EarlierThisTaxYear = [.. seen] };
+            // A month to come is paid and earned in the pay date's year, so its levies go by that year's edition and months too.
+            IndiaPayInput month = basis with
+            {
+                Line = line, PayDate = date, PeriodStart = FirstOf(date), PeriodEnd = LastOf(date), Rates = basis.TdsRates, PayDateRates = null,
+                EarlierThisTaxYear = [.. seen], EarlierThisWageYear = null,
+            };
             IndiaWageBreakdown wages = IndiaWages.For(month);
             var statutory = IndiaSocialSecurity.Calculate(month, wages).Concat(IndiaStateLevies.Calculate(month, wages.Gross, IndiaStateLevies.ContextFor(month, wages))).ToList();
             coming += Pay.Of(wages.Earnings);

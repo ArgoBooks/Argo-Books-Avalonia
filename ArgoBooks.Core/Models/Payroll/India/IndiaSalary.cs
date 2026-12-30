@@ -22,6 +22,11 @@ public class IndiaComponentAmount
 
     [JsonPropertyName("amount")]
     public decimal Amount { get; set; }
+
+    /// <summary>The part of a one-off amount that is free of income tax, such as gratuity within the tax-free limit.</summary>
+    [JsonPropertyName("taxExempt")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal TaxExempt { get; set; }
 }
 
 /// <summary>What an employee's Provident Fund is worked out on.</summary>

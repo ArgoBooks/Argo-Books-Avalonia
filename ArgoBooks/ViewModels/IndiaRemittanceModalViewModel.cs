@@ -97,10 +97,7 @@ public sealed partial class IndiaPaymentCard : ObservableObject
     private Task DownloadFile() => _downloadFile(this);
 }
 
-/// <summary>
-/// Record what you paid, for a company in India: a card for each payment to EPFO, ESIC, the Income Tax Department and the states,
-/// each recorded as the payroll remittance expense with its receipt or challan details.
-/// </summary>
+/// <summary>Record what you paid for an Indian company: a card for each payment to EPFO, ESIC, the Income Tax Department and the states.</summary>
 public partial class IndiaRemittanceModalViewModel : ViewModelBase
 {
     /// <summary>How many days ahead a payment whose period is still running can be recorded, and how long a paid one of the business's own stays listed.</summary>
@@ -181,10 +178,7 @@ public partial class IndiaRemittanceModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasNothingToRecord));
     }
 
-    /// <summary>
-    /// Everything owed, then what was paid for the latest month's pay, then the business's own Professional Tax while it is near:
-    /// due within <see cref="RecordAheadDays"/> days, late, or paid in the last <see cref="RecordAheadDays"/> days.
-    /// </summary>
+    /// <summary>Everything owed, what was paid for the latest month, and the business's own Professional Tax within <see cref="RecordAheadDays"/> days.</summary>
     private List<IndiaAgencyOwed> Shown(CompanyData data)
     {
         DateTime today = Today;

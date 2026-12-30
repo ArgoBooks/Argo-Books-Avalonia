@@ -21,11 +21,7 @@ public enum IndiaEsiIssue
 
 public sealed record IndiaEsiProblem(string EmployeeName, IndiaEsiIssue Issue);
 
-/// <summary>
-/// The monthly contribution file ESIC's employer portal takes under Monthly Contributions: an Excel 97-2003 workbook with a heading row,
-/// then the IP number, name, days paid, wages, reason code and last working day of each insured person.
-/// The layout comes from copies of ESIC's template, not an official page, so <see cref="IsLayoutChecked"/> is false.
-/// </summary>
+/// <summary>The monthly .xls contribution file for ESIC's portal, laid out from copies of ESIC's template rather than an official page.</summary>
 public static class IndiaEsiContributionFile
 {
     /// <summary>False until the template's columns and reason codes are read on an official ESIC page; the window asks the owner to compare the file with the portal's template.</summary>

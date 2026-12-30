@@ -134,6 +134,11 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         {
             india.EmployeeSaved += OnEmployeeSaved;
         }
+
+        if (App.IndiaFinalSettlementModalViewModel is { } settlement)
+        {
+            settlement.SettlementChanged += OnEmployeeSaved;
+        }
     }
 
     public override void Cleanup()
@@ -155,6 +160,11 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         if (App.IndiaEmployeeModalViewModel is { } india)
         {
             india.EmployeeSaved -= OnEmployeeSaved;
+        }
+
+        if (App.IndiaFinalSettlementModalViewModel is { } settlement)
+        {
+            settlement.SettlementChanged -= OnEmployeeSaved;
         }
     }
 

@@ -170,6 +170,16 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             indiaPayments.Recorded += OnPayRunChanged;
         }
 
+        if (App.IndiaFinalSettlementModalViewModel is { } settlement)
+        {
+            settlement.SettlementChanged += OnPayRunChanged;
+        }
+
+        if (App.IndiaBonusGratuityModalViewModel is { } bonus)
+        {
+            bonus.PayRunChanged += OnPayRunChanged;
+        }
+
         App.PlanStatusChanged += OnPlanStatusChanged;
     }
 
@@ -195,6 +205,16 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         if (App.IndiaRemittanceModalViewModel is { } indiaPayments)
         {
             indiaPayments.Recorded -= OnPayRunChanged;
+        }
+
+        if (App.IndiaFinalSettlementModalViewModel is { } settlement)
+        {
+            settlement.SettlementChanged -= OnPayRunChanged;
+        }
+
+        if (App.IndiaBonusGratuityModalViewModel is { } bonus)
+        {
+            bonus.PayRunChanged -= OnPayRunChanged;
         }
 
         App.PlanStatusChanged -= OnPlanStatusChanged;
@@ -564,7 +584,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
                     if (isIndia)
                     {
-                        return IndiaPayslipPdfRenderer.Render(IndiaPayslips.For(data, run, line), LanguageServiceTranslationProvider.Instance);
+                        return IndiaSettlementPdfRenderer.RenderFor(data, run, line, LanguageServiceTranslationProvider.Instance);
                     }
 
                     PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
@@ -637,7 +657,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 }
                 else if (run.RateEditionId.StartsWith("IN-", StringComparison.Ordinal))
                 {
-                    bytes = await Task.Run(() => IndiaPayslipPdfRenderer.Render(IndiaPayslips.For(data, run, line), LanguageServiceTranslationProvider.Instance));
+                    bytes = await Task.Run(() => IndiaSettlementPdfRenderer.RenderFor(data, run, line, LanguageServiceTranslationProvider.Instance));
                 }
                 else
                 {

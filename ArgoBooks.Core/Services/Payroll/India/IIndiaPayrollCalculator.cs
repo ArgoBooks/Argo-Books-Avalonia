@@ -6,7 +6,8 @@ namespace ArgoBooks.Core.Services.Payroll.India;
 
 /// <summary>Everything the engine needs to work out one employee's pay for one month.</summary>
 /// <param name="Line">The pay run line being worked out, holding what was entered for the month.</param>
-/// <param name="EarlierThisTaxYear">The employee's recorded lines from earlier pay dates in the same tax year, a voided run's and its reversal's included so they cancel out.</param>
+/// <param name="Rates">The edition covering the wage month, which PF, ESI, Professional Tax and the welfare fund go by.</param>
+/// <param name="EarlierThisTaxYear">The employee's recorded lines from earlier pay dates in the pay date's tax year, which salary TDS goes by, a voided run's and its reversal's included so they cancel out.</param>
 public record IndiaPayInput(
     Employee Employee,
     PayRunLine Line,
@@ -21,6 +22,18 @@ public record IndiaPayInput(
 
     /// <summary>The most people the business employed in each state in any month of the twelve to this one, for the welfare funds' headcount tests.</summary>
     public IReadOnlyDictionary<string, int> StaffByState { get; init; } = new Dictionary<string, int>();
+
+    /// <summary>The edition covering the pay date where it isn't <see cref="Rates"/>, as for March's wages paid in April.</summary>
+    public IndiaPayrollRateTable? PayDateRates { get; init; }
+
+    /// <summary>The employee's recorded lines for the wage month's tax year up to the wage month, where they aren't <see cref="EarlierThisTaxYear"/>.</summary>
+    public IReadOnlyList<PayRunLine>? EarlierThisWageYear { get; init; }
+
+    /// <summary>The edition salary TDS goes by, since tax on salary is deducted at the rates of the year it is paid in.</summary>
+    public IndiaPayrollRateTable TdsRates => PayDateRates ?? Rates;
+
+    /// <summary>The earlier lines PF, ESI, Professional Tax and the welfare fund count, which go by the year the wages are for.</summary>
+    public IReadOnlyList<PayRunLine> EarlierInWageYear => EarlierThisWageYear ?? EarlierThisTaxYear;
 }
 
 /// <summary>What one employee's month works out to.</summary>

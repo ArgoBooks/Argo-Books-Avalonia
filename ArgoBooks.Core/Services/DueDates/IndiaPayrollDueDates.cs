@@ -6,10 +6,7 @@ using ArgoBooks.Core.Services.Payroll.India.Rates;
 
 namespace ArgoBooks.Core.Services.DueDates;
 
-/// <summary>
-/// What the pay runs owe each payroll body and by when: PF and ESI on the 15th, salary TDS on the 7th beside supplier TDS, and each state's levies;
-/// then the returns: each quarter's Form 138 and the states' Professional Tax and welfare fund returns.
-/// </summary>
+/// <summary>Payroll due dates: PF and ESI on the 15th, salary TDS on the 7th beside supplier TDS, the states' levies, Form 138 and the state returns.</summary>
 public sealed class IndiaPayrollDueDates(IndiaPayrollRateService? rates = null) : IDueDateProvider
 {
     /// <summary>The Record what you paid window, which the app registers an opener for.</summary>

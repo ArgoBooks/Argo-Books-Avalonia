@@ -132,6 +132,19 @@ public static class IndiaStateLevies
         return lines;
     }
 
+    /// <summary>The month's levies on all its pay so far, less what the employee's earlier runs for the wage month took.</summary>
+    public static IReadOnlyList<IndiaStatutoryLine> ForWageMonth(IndiaPayInput input, IndiaWageBreakdown wages)
+    {
+        List<PayRunLine> earlier = IndiaWageMonthRuns.Earlier(input, wages.WageMonth);
+        if (earlier.Count == 0)
+            return Calculate(input, wages.Gross, ContextFor(input, wages));
+
+        // The earlier runs join this month's pay rather than counting as earlier months of the year.
+        IndiaWageBreakdown month = wages with { Earnings = [.. wages.Earnings, .. IndiaWageMonthRuns.EarningsOf(earlier)] };
+        IndiaPayInput rest = input with { EarlierThisWageYear = [.. input.EarlierInWageYear.Except(earlier)] };
+        return IndiaWageMonthRuns.Less(Calculate(rest, month.Gross, ContextFor(rest, month)), earlier, keepWages: false);
+    }
+
     /// <summary>The context for a month from the business's payroll setup and the month's pay by component.</summary>
     public static IndiaStateLevyContext ContextFor(IndiaPayInput input, IndiaWageBreakdown? wages)
     {
@@ -563,7 +576,7 @@ public static class IndiaStateLevies
         }
 
         decimal smallestLump = lump.Amount ?? bands.Where(b => b.LumpSum > 0).Select(b => b.LumpSum!.Value).DefaultIfEmpty(decimal.MaxValue).Min();
-        bool paidLump = input.EarlierThisTaxYear.SelectMany(l => l.India?.Statutory ?? [])
+        bool paidLump = input.EarlierInWageYear.SelectMany(l => l.India?.Statutory ?? [])
             .Any(s => s.Code == IndiaStatutoryCodes.ProfessionalTax(pt.State) && s.Employee >= smallestLump);
         return paidLump ? 0m : null;
     }
@@ -777,7 +790,7 @@ public static class IndiaStateLevies
     {
         DateTime month = new(input.PeriodEnd.Year, input.PeriodEnd.Month, 1);
         int monthsLeft = Math.Max(1, MonthsEmployed(input.Employee, month, IndiaTaxYear.Start(month).AddMonths(11)));
-        return input.EarlierThisTaxYear.Sum(earlierPay) + monthPay * monthsLeft;
+        return input.EarlierInWageYear.Sum(earlierPay) + monthPay * monthsLeft;
     }
 
     // An earlier month's banded wage is on its Professional Tax line; a month with no tax taken falls back to its gross pay less the kinds the state leaves out.
@@ -804,7 +817,7 @@ public static class IndiaStateLevies
         DateTime month = MonthOf(input.PeriodEnd);
         DateTime yearStart = IndiaTaxYear.Start(month);
         var months = new SortedDictionary<DateTime, List<PayRunLine>>();
-        foreach (PayRunLine line in input.EarlierThisTaxYear)
+        foreach (PayRunLine line in input.EarlierInWageYear)
         {
             if (line.India is not { } india || india.WageMonth == default)
             {
@@ -865,7 +878,7 @@ public static class IndiaStateLevies
     }
 
     private static decimal Taken(IndiaPayInput input, string code) =>
-        input.EarlierThisTaxYear.SelectMany(l => l.India?.Statutory ?? []).Where(s => s.Code == code).Sum(s => s.Employee);
+        input.EarlierInWageYear.SelectMany(l => l.India?.Statutory ?? []).Where(s => s.Code == code).Sum(s => s.Employee);
 
     private static int MonthsEmployed(Employee employee, DateTime firstMonth, DateTime lastMonth)
     {

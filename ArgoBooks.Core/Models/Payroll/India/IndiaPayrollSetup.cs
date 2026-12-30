@@ -127,6 +127,24 @@ public class IndiaSalaryComponent
         new() { Id = BonusId, Name = "Bonus", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.Bonus },
         new() { Id = "commission", Name = "Commission", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.Commission },
     ];
+
+    public const string LeaveNotTakenId = "leave-not-taken";
+
+    public const string NoticePayId = "notice-pay";
+
+    /// <summary>The year's bonus paid in a final settlement, kept apart from a pay run's bonus because it is not pay for the last month.</summary>
+    public const string SettlementBonusId = "settlement-bonus";
+
+    public const string GratuityId = "gratuity";
+
+    /// <summary>The components a final settlement pays under, which never appear in the salary components window.</summary>
+    public static List<IndiaSalaryComponent> Leaving() =>
+    [
+        new() { Id = LeaveNotTakenId, Name = "Leave not taken", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
+        new() { Id = NoticePayId, Name = "Pay in place of notice", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
+        new() { Id = SettlementBonusId, Name = "Bonus", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
+        new() { Id = GratuityId, Name = "Gratuity", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.Gratuity },
+    ];
 }
 
 public enum IndiaComponentPaidAs
@@ -179,6 +197,9 @@ public enum IndiaCodeWagesTreatment
 
     /// <summary>A travelling allowance, which the Code on Wages leaves out with conveyance.</summary>
     TravellingAllowance,
+
+    /// <summary>Paid because employment ends, such as leave not taken, notice pay or the year's bonus in a final settlement, which is not pay for the last month and so stays out of its half-of-pay test.</summary>
+    PaidOnLeaving,
 }
 
 /// <summary>How income tax treats a component.</summary>
@@ -204,7 +225,7 @@ public static class IndiaCodeWagesTreatmentExtensions
     public static bool IsBasicPay(this IndiaCodeWagesTreatment treatment) => treatment is
         IndiaCodeWagesTreatment.Basic or IndiaCodeWagesTreatment.DearnessAllowance or IndiaCodeWagesTreatment.RetainingAllowance;
 
-    /// <summary>True for the left-out items whose total above half of pay is added back to wages; gratuity is outside that test.</summary>
+    /// <summary>True for the left-out items whose total above half of pay is added back to wages; gratuity and pay on leaving are outside that test.</summary>
     public static bool CountsTowardsHalf(this IndiaCodeWagesTreatment treatment) =>
-        !treatment.IsIncluded() && treatment != IndiaCodeWagesTreatment.Gratuity;
+        !treatment.IsIncluded() && treatment is not (IndiaCodeWagesTreatment.Gratuity or IndiaCodeWagesTreatment.PaidOnLeaving);
 }

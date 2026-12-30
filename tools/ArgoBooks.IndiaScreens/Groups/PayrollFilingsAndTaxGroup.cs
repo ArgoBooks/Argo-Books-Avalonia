@@ -61,9 +61,14 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         screens.Add("P10-final-settlement", "Final settlement for Amit Shinde", async context =>
         {
             await SamplePayroll.ShowEmployeesAsync(context);
-            context.AddModals(new IndiaFinalSettlementModal { DataContext = context.Sample });
-            context.Sample.IsFinalSettlementOpen = true;
+            var window = context.Shell.IndiaFinalSettlementModalViewModel;
+            window.AsOf = IndiaSampleViewModel.Today;
+            context.OnDone(() => window.AsOf = null);
+            window.Open(App.CompanyManager!.CompanyData!.Employees.Single(e => e.Name == "Amit Shinde"));
         });
+
+        screens.AddDocument("P10-settlement-statement", "Amit Shinde's final settlement statement", async context =>
+            await context.SavePdfAsync(IndiaSettlementPdfRenderer.Render(await SamplePayroll.SettlementStatementAsync(), TranslationProvider())));
 
         AddBonusGratuity(screens, "P11-bonus", "Bonus for 2026-27 so far", 0);
         AddBonusGratuity(screens, "P11-gratuity", "Gratuity if everyone left on 31 December", 1);
@@ -150,10 +155,7 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         return ganesh.Id;
     }
 
-    /// <summary>
-    /// P8's December: Professional Tax still owed for the year, as Maharashtra takes it with the return by 15 March, and December's TDS and
-    /// welfare fund recorded through the window with section 3's challan and receipt.
-    /// </summary>
+    /// <summary>P8's December: the year's Professional Tax still owed, and December's TDS and welfare fund paid with section 3's challan and receipt.</summary>
     private static void RecordDecemberPayments(Core.Data.CompanyData data)
     {
         var december = data.PayRuns.Single(r => r.PeriodEnd.Month == 12);
@@ -171,10 +173,7 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
             new IndiaPaymentDetails(new DateTime(2027, 1, 12), "MLWB2601120457"));
     }
 
-    /// <summary>
-    /// The Payroll filings window on the sample's pay runs, with October's and November's PF and ESI uploads marked as filed, April to September's
-    /// Form 138 and January to June's welfare fund return filed, and October to December's challans recorded.
-    /// </summary>
+    /// <summary>The Payroll filings window on the sample's pay runs, with the PF and ESI uploads, Form 138, welfare fund return and challans the design shows.</summary>
     /// <param name="worksheet">The Yearly tab's card whose worksheet to open, or null for the tab itself.</param>
     /// <param name="scrollToEnd">Whether to scroll down to the file previews under the Monthly tab's table, both opened.</param>
     private static void AddFilings(ScreenList screens, string name, string description, int tab, int? worksheet = null, bool scrollToEnd = false) =>
@@ -225,9 +224,10 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         screens.Add(name, description, async context =>
         {
             await SamplePayroll.ShowPayRunsAsync(context);
-            context.Sample.BonusGratuityTab = tab;
-            context.AddModals(new IndiaBonusGratuityModal { DataContext = context.Sample });
-            context.Sample.IsBonusGratuityOpen = true;
+            var window = context.Shell.IndiaBonusGratuityModalViewModel;
+            window.AsOf = IndiaSampleViewModel.Today;
+            context.OnDone(() => window.AsOf = null);
+            window.Open(tab);
         });
 
     /// <summary>The TDS window on the books, with section 3's three bills and the October and December challans.</summary>

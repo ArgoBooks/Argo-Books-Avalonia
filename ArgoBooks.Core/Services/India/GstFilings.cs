@@ -84,7 +84,7 @@ public static class GstFilings
             Amount = figures.AmountKind == GstAmountKind.None ? null : figures.Amount,
             Lines = figures.Lines.Select(l => new GstFiledLine
             {
-                Key = l.Key, Label = l.Label, Amount = l.Amount, Taxable = l.Taxable, Document = l.IsDocument
+                Key = l.Key, Label = l.Label, Amount = l.Amount, Taxable = l.Taxable, Document = l.IsDocument, Facts = FiledFacts(l.Facts)
             }).ToList()
         };
 
@@ -176,6 +176,15 @@ public static class GstFilings
     private static decimal Rupees(decimal amount) => Math.Round(amount, 0, MidpointRounding.AwayFromZero);
 
     private static string? Trimmed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private static GstFiledFacts? FiledFacts(GstDocumentFacts? facts) => facts == null ? null : new GstFiledFacts
+    {
+        Table = facts.Table, Gstin = facts.Gstin, PlaceOfSupply = facts.PlaceOfSupply, ReverseCharge = facts.ReverseCharge,
+        Lines = facts.Lines.Select(l => new GstFiledFactLine
+        {
+            Hsn = l.Hsn, Rate = l.Rate, Taxable = l.Taxable, Igst = l.Tax.Igst, Cgst = l.Tax.Cgst, Sgst = l.Tax.Sgst
+        }).ToList()
+    };
 }
 
 /// <summary>The SMS that files a nil GSTR-1, GSTR-3B or CMP-08: sent to 14409 from the mobile number registered on the GST portal, then confirmed with the code it texts back.</summary>

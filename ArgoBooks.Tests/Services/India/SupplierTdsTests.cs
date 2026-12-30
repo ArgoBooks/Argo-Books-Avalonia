@@ -191,6 +191,30 @@ public class SupplierTdsTests
         Assert.Equal(new DateTime(2027, 4, 30), working.DepositDue);
     }
 
+    [Fact(DisplayName = "A small bill that passes the limit takes at most its own total, and the next bill takes the TDS left on the earlier bill")]
+    public void ASmallBillPassingTheLimit_TakesAtMostItsTotal()
+    {
+        var data = Deshmukh();
+        AddSupplier(data, "SUP-009", TdsPayment.ProfessionalFees, "AAFFJ6610B");
+        var june = Enter(data, "SUP-009", new DateTime(2026, 6, 30), 49_000m);
+        var july = Enter(data, "SUP-009", new DateTime(2026, 7, 10), 2_000m, gst: 360m);
+        var working = SupplierTds.ForExpense(data, july)!;
+
+        Assert.Equal(200m, july.Tds!.OnThisBill);
+        Assert.Equal(2_160m, july.Tds.OnEarlierBills);
+        Assert.Equal(21_600m, july.Tds.Rows.Single(r => r.EarlierBillId == june.Id).Base);
+        Assert.Equal(0m, working.PayTheSupplier);
+        Assert.Equal(27_400m, working.LeftForNextBill);
+        Assert.Equal($"Pay the ₹2,360 to the government by {new DateTime(2026, 8, 7):d MMMM yyyy}. The TDS on the other ₹27,400 of earlier bills comes off this supplier's next bill, as it can't be more than this bill.",
+            new ArgoBooks.ViewModels.SupplierTdsCardViewModel { Working = working }.TdsDepositNote);
+
+        var august = Enter(data, "SUP-009", new DateTime(2026, 8, 10), 10_000m, gst: 1_800m);
+
+        Assert.Equal(1_000m, august.Tds!.OnThisBill);
+        Assert.Equal(27_400m, august.Tds.Rows.Single(r => r.EarlierBillId == june.Id).Base);
+        Assert.Equal(6_100m, data.Expenses.Sum(e => e.Tds?.Total ?? 0m));
+    }
+
     [Theory(DisplayName = "Technical services take 2% over ₹50,000 a year, commission 2% over ₹20,000")]
     [InlineData(TdsPayment.TechnicalServices, 50_000, 0, "1026")]
     [InlineData(TdsPayment.TechnicalServices, 50_001, 1_000, "1026")]

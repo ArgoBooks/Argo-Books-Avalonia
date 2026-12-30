@@ -214,8 +214,9 @@ public static class IndiaIncomeTax
     {
         public decimal Total => Digital + Cash + Other;
 
-        public Turnover Estimate(decimal factor) =>
-            new(RoundUpTwoFigures(Digital * factor), RoundUpTwoFigures(Cash * factor), RoundUpTwoFigures(Other * factor));
+        public Turnover Scaled(decimal factor) => new(Digital * factor, Cash * factor, Other * factor);
+
+        public Turnover RoundedUp() => new(RoundUpTwoFigures(Digital), RoundUpTwoFigures(Cash), RoundUpTwoFigures(Other));
     }
 
     private sealed class Work(
@@ -252,24 +253,27 @@ public static class IndiaIncomeTax
             var factor = months > 0 ? 12m / months : ((_end - _start).Days + 1m) / ((_through - _start).Days + 1m);
             var baseEnd = months > 0 ? _start.AddMonths(months).AddDays(-1) : _through;
             Turnover full;
+            // The limits are tested on the estimate before it is rounded up, so the rounding can't push a business over one.
+            Turnover tested;
             TaxSummary? booksBase = null;
             if (!_running)
-                full = soFar;
+                full = tested = soFar;
             else
             {
                 var baseFigures = months > 0 ? Figures(baseEnd) : soFarFigures;
                 if (baseFigures == null)
                     return new IndiaTaxReturn { Year = year, YearName = name, Rules = rules, NeedsRates = true, Running = _running };
-                full = Split(baseEnd, Takings(baseFigures), cutoff).Turnover.Estimate(factor);
+                tested = Split(baseEnd, Takings(baseFigures), cutoff).Turnover.Scaled(factor);
+                full = tested.RoundedUp();
                 booksBase = months > 0 ? TaxSummaryService.Build(data, TaxForm.Itr3, year, salesTax, baseEnd) : books;
             }
 
-            var cashShare = full.Total > 0m ? full.Cash / full.Total * 100m : 0m;
+            var cashShare = tested.Total > 0m ? tested.Cash / tested.Total * 100m : 0m;
             var lowCash = cashShare <= p.CashSharePercent;
             var limit = profession ? (lowCash ? p.ProfessionLimitLowCash : p.ProfessionLimit) : (lowCash ? p.BusinessLimitLowCash : p.BusinessLimit);
             // The professions' scheme of section 58(2) is for an individual or a firm, so an HUF in a profession keeps books.
             var hufProfession = profession && BusinessTypes.Is(data.Settings.Company.BusinessType, CompanyInfo.HinduUndividedFamily);
-            var canUse = full.Total <= limit && !hufProfession;
+            var canUse = tested.Total <= limit && !hufProfession;
             var presumptive = canUse && (inputs.IndiaPresumptive ?? true);
 
             decimal Presumed(Turnover t) => profession
@@ -304,7 +308,7 @@ public static class IndiaIncomeTax
                             Limit(limit), Percent(p.ProfessionPercent))
                         : lowCash && limit > p.BusinessLimit
                             ? new DueText("ITR-4 (Sugam), presumptive scheme: your turnover is under {0} and {1} of it came in by bank, UPI or card, so you can declare {2} of it as profit ({3} of cash sales) and skip full accounts.",
-                                Limit(limit), Percent(Math.Floor(full.Total > 0m ? (full.Total - full.Cash) / full.Total * 100m : 100m)), Percent(p.DigitalPercent), Percent(p.OtherPercent))
+                                Limit(limit), Percent(Math.Floor(tested.Total > 0m ? (tested.Total - tested.Cash) / tested.Total * 100m : 100m)), Percent(p.DigitalPercent), Percent(p.OtherPercent))
                             : new DueText("ITR-4 (Sugam), presumptive scheme: your turnover is under {0}, so you can declare {1} of it as profit ({2} of cash sales) and skip full accounts.",
                                 Limit(limit), Percent(p.DigitalPercent), Percent(p.OtherPercent));
             }
@@ -320,7 +324,7 @@ public static class IndiaIncomeTax
                         ? new DueText("ITR-3, from your books: your receipts are over {0}, so the presumptive scheme isn't open to you this year.", Limit(limit))
                         : new DueText("ITR-3, from your books: your turnover is over {0}, so the presumptive scheme isn't open to you this year.", Limit(limit));
                 income = BooksSections(sections, books, booksBase, inputs, factor);
-                needsAudit = NeedsAudit(profession, full, cashShare);
+                needsAudit = NeedsAudit(profession, tested, cashShare);
                 _notes.AddRange(books.Notes.Select(n => new DueText(n)));
             }
 

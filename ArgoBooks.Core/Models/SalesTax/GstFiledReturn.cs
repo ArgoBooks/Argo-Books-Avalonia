@@ -92,4 +92,57 @@ public class GstFiledLine
     [JsonPropertyName("document")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Document { get; set; }
+
+    /// <summary>For a GSTR-1 document, what it was reported as.</summary>
+    [JsonPropertyName("facts")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GstFiledFacts? Facts { get; set; }
+}
+
+/// <summary>What GSTR-1 reported a document as: its table, the buyer's GSTIN, the place of supply and its lines.</summary>
+public class GstFiledFacts
+{
+    /// <summary>The table's number, such as 4A or 7.</summary>
+    [JsonPropertyName("table")]
+    public string Table { get; set; } = string.Empty;
+
+    [JsonPropertyName("gstin")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Gstin { get; set; }
+
+    /// <summary>The state code, such as 27.</summary>
+    [JsonPropertyName("placeOfSupply")]
+    public string PlaceOfSupply { get; set; } = string.Empty;
+
+    [JsonPropertyName("reverseCharge")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ReverseCharge { get; set; }
+
+    [JsonPropertyName("lines")]
+    public List<GstFiledFactLine> Lines { get; set; } = [];
+}
+
+/// <summary>A reported line: its HSN code and rate, with the value before tax and each head of GST, in rupees.</summary>
+public class GstFiledFactLine
+{
+    [JsonPropertyName("hsn")]
+    public string Hsn { get; set; } = string.Empty;
+
+    [JsonPropertyName("rate")]
+    public decimal Rate { get; set; }
+
+    [JsonPropertyName("taxable")]
+    public decimal Taxable { get; set; }
+
+    [JsonPropertyName("igst")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal Igst { get; set; }
+
+    [JsonPropertyName("cgst")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal Cgst { get; set; }
+
+    [JsonPropertyName("sgst")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal Sgst { get; set; }
 }

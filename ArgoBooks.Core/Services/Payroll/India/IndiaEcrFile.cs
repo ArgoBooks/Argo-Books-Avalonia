@@ -23,10 +23,7 @@ public enum IndiaEcrIssue
 
 public sealed record IndiaEcrProblem(string EmployeeName, IndiaEcrIssue Issue);
 
-/// <summary>
-/// The monthly ECR text file EPFO's employer portal takes under Payments › ECR Upload: one line per PF member, fields separated by "#~#",
-/// whole rupees, no header line (EPFO's ECR 2.0 introduction and its ECR file structure).
-/// </summary>
+/// <summary>The monthly ECR text file for EPFO's ECR Upload: one line per PF member, fields joined by "#~#", whole rupees, no header (ECR 2.0 file structure).</summary>
 public static class IndiaEcrFile
 {
     public const string Separator = "#~#";

@@ -35,6 +35,10 @@ public class IndiaPayrollRateTable
     [JsonPropertyName("wages")]
     public IndiaWageRules Wages { get; set; } = new();
 
+    /// <summary>Statutory bonus, gratuity and the final pay of someone who leaves.</summary>
+    [JsonPropertyName("leaving")]
+    public IndiaLeavingRules Leaving { get; set; } = new();
+
     /// <summary>Each state's Professional Tax as dated versions, keyed by the state's code; a state missing here has none.</summary>
     [JsonPropertyName("professionalTax")]
     public Dictionary<string, List<IndiaProfessionalTaxRates>> ProfessionalTax { get; set; } = new(StringComparer.OrdinalIgnoreCase);

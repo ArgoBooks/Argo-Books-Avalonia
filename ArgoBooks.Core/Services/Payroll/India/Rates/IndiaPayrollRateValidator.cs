@@ -24,6 +24,7 @@ public static partial class IndiaPayrollRateValidator
         }
 
         CheckIncomeTax(table.IncomeTax, problems);
+        CheckLeaving(table.Leaving, problems);
 
         Match id = EditionIdPattern().Match(table.EditionId);
         if (!id.Success)

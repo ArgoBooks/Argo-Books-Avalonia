@@ -52,6 +52,8 @@ public partial class AppShellViewModel : ViewModelBase
     private IndiaPayRunModalViewModel? _indiaPayRunModalViewModel;
     private IndiaPayrollFilingsModalViewModel? _indiaPayrollFilingsModalViewModel;
     private IndiaRemittanceModalViewModel? _indiaRemittanceModalViewModel;
+    private IndiaFinalSettlementModalViewModel? _indiaFinalSettlementModalViewModel;
+    private IndiaBonusGratuityModalViewModel? _indiaBonusGratuityModalViewModel;
     private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
     private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
     private UsYearEndModalViewModel? _usYearEndModalViewModel;
@@ -68,6 +70,7 @@ public partial class AppShellViewModel : ViewModelBase
     private NilReturnSmsModalViewModel? _nilReturnSmsModalViewModel;
     private ImportGstr2bModalViewModel? _importGstr2bModalViewModel;
     private CompositionReturnModalViewModel? _compositionReturnModalViewModel;
+    private Gstr1ModalViewModel? _gstr1ModalViewModel;
     private ShareOnWhatsAppViewModel? _shareOnWhatsAppViewModel;
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
     private StockAdjustmentsModalsViewModel? _stockAdjustmentsModalsViewModel;
@@ -684,6 +687,32 @@ public partial class AppShellViewModel : ViewModelBase
         }
     }
 
+    public IndiaFinalSettlementModalViewModel IndiaFinalSettlementModalViewModel
+    {
+        get
+        {
+            if (_indiaFinalSettlementModalViewModel == null)
+            {
+                _indiaFinalSettlementModalViewModel = new IndiaFinalSettlementModalViewModel();
+                OnPropertyChanged();
+            }
+            return _indiaFinalSettlementModalViewModel;
+        }
+    }
+
+    public IndiaBonusGratuityModalViewModel IndiaBonusGratuityModalViewModel
+    {
+        get
+        {
+            if (_indiaBonusGratuityModalViewModel == null)
+            {
+                _indiaBonusGratuityModalViewModel = new IndiaBonusGratuityModalViewModel();
+                OnPropertyChanged();
+            }
+            return _indiaBonusGratuityModalViewModel;
+        }
+    }
+
     /// <summary>
     /// Gets the pay run modal view model.
     /// </summary>
@@ -855,6 +884,19 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _compositionReturnModalViewModel;
+        }
+    }
+
+    public Gstr1ModalViewModel Gstr1ModalViewModel
+    {
+        get
+        {
+            if (_gstr1ModalViewModel == null)
+            {
+                _gstr1ModalViewModel = new Gstr1ModalViewModel();
+                OnPropertyChanged();
+            }
+            return _gstr1ModalViewModel;
         }
     }
 

@@ -104,10 +104,7 @@ public static class IndiaRemittances
         public decimal Amount => Employee + Employer;
     }
 
-    /// <summary>
-    /// Every payment the pay runs make up, owed or paid: unpaid amounts grouped by body and due date, paid ones by the expense that paid them,
-    /// in the order the window lists them.
-    /// </summary>
+    /// <summary>Every payment the pay runs make up, unpaid ones grouped by body and due date and paid ones by their expense, in the window's order.</summary>
     /// <param name="tables">The rate edition for a pay date, which gives the states' due dates.</param>
     /// <param name="asOf">Only runs paid by this day; null takes every recorded run.</param>
     public static List<IndiaAgencyOwed> ForRuns(CompanyData data, Func<DateTime, IndiaPayrollRateTable?> tables, DateTime? asOf = null)
@@ -196,10 +193,7 @@ public static class IndiaRemittances
             && data.Expenses.Any(e => e.Id == p.ExpenseId));
     }
 
-    /// <summary>
-    /// What a state's Professional Tax will still take from pay before the period ends, on each employee's salary now, for a period
-    /// such as Maharashtra's March to February whose return covers months not yet paid.
-    /// </summary>
+    /// <summary>What a state's Professional Tax will still take from pay before its period ends, on each employee's salary now.</summary>
     public static decimal ProfessionalTaxStillToTake(CompanyData data, IndiaAgencyOwed owed, Func<DateTime, IndiaPayrollRateTable?> tables)
     {
         if (owed.IsPaid || owed.State is not { } state || !owed.Code.StartsWith(IndiaStatutoryCodes.ProfessionalTaxPrefix, StringComparison.Ordinal)

@@ -94,6 +94,32 @@ public class IndiaEmployeeWindowsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ATamilNaduVillagePanchayatListsItsOwnExemptionReasons()
+    {
+        var window = Window();
+        window.OpenEdit(Staff("Rahul Patil"));
+        window.WorkStateIndex = window.WorkStates.ToList().FindIndex(s => s.Value == "TN");
+        Assert.Contains(window.PtReasons, r => r.Value == IndiaPtExemptReason.CentralArmedPolice);
+
+        window.LocalBodyIndex = window.LocalBodies.ToList().FindIndex(b => b.Value == "village-panchayat");
+
+        Assert.DoesNotContain(window.PtReasons, r => r.Value == IndiaPtExemptReason.CentralArmedPolice);
+        Assert.Contains(window.PtReasons, r => r.Value == IndiaPtExemptReason.Other);
+    }
+
+    [Fact]
+    public void TheBusinessesLocalBodySetsTheReasonsForSomeoneWithNoneOfTheirOwn()
+    {
+        Company.Settings.Company.IndiaPayroll!.StateLevies.ProfessionalTaxLocalBodies["TN"] = "village-panchayat";
+        var window = Window();
+        window.OpenEdit(Staff("Rahul Patil"));
+        window.WorkStateIndex = window.WorkStates.ToList().FindIndex(s => s.Value == "TN");
+
+        Assert.Equal(0, window.LocalBodyIndex);
+        Assert.DoesNotContain(window.PtReasons, r => r.Value == IndiaPtExemptReason.CentralArmedPolice);
+    }
+
+    [Fact]
     public void PriyasTaxCardMatchesTheDesign()
     {
         PayPriyaAprilToDecember();

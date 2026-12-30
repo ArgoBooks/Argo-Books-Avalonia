@@ -242,6 +242,24 @@ public class IndiaSocialSecurityTests : IDisposable
     }
 
     [Fact]
+    public void AVoidedRunAndItsReversalGiveNoEsiCover()
+    {
+        CompanyData data = IndiaSampleStaff.Company();
+        IndiaPayrollService service = Service();
+        PayRun october = service.CreateDraft(data, new DateTime(2026, 10, 31), new DateTime(2026, 10, 1), new DateTime(2026, 10, 31))!;
+        data.PayRuns.Add(october);
+        service.ApproveAndRecord(data, october);
+
+        // October went out on Sneha's old salary, so it is voided and paid again on the ₹28,000 she was on from the 1st.
+        data.Employees.Single(e => e.Id == "EMP-003").India!.Salaries
+            .Add(IndiaSampleStaff.Salary(new DateTime(2026, 10, 1), ("basic", 14_000m), ("hra", 5_000m), ("special", 9_000m)));
+        service.Void(data, october);
+        PayRun again = service.CreateDraft(data, new DateTime(2026, 10, 31), new DateTime(2026, 10, 1), new DateTime(2026, 10, 31))!;
+
+        Assert.False(again.Lines.Single(l => l.EmployeeId == "EMP-003").India!.EsiCovered);
+    }
+
+    [Fact]
     public void WagesAboveTheEsiCeilingAtTheStartOfAPeriodAreNotCovered()
     {
         CompanyData data = IndiaSampleStaff.Company();
@@ -274,6 +292,26 @@ public class IndiaSocialSecurityTests : IDisposable
         Assert.Equal(500m, settlementAdmin);
         Assert.Equal(Math.Max(500m, Math.Round((restWages + settlementWages) * 0.005m, MidpointRounding.AwayFromZero)) - 500m,
             rest.Lines.Sum(l => Employer(l, IndiaStatutoryCodes.PfAdmin)));
+    }
+
+    [Fact]
+    public void PayingTheSamePersonTwiceInAMonthTakesOnlyWhatTheWholeMonthStillOwes()
+    {
+        CompanyData data = IndiaSampleStaff.Company();
+        IndiaPayrollService service = Service();
+        PayRun first = service.CreateDraft(data, IndiaSampleStaff.PayDate, IndiaSampleStaff.PeriodStart, IndiaSampleStaff.PayDate, ["EMP-005"])!;
+        data.PayRuns.Add(first);
+        service.ApproveAndRecord(data, first);
+
+        PayRunLine line = service.CreateDraft(data, IndiaSampleStaff.PayDate, IndiaSampleStaff.PeriodStart, IndiaSampleStaff.PayDate, ["EMP-005"])!.Lines.Single();
+
+        // The month's ₹35,200 of Code wages reaches the ₹25,000 ceiling, of which the first run already took PF on ₹17,600.
+        Assert.Equal(7_400m, line.India!.Statutory.Single(s => s.Code == IndiaStatutoryCodes.ProvidentFund).Wages);
+        Assert.Equal(888m, Employee(line, IndiaStatutoryCodes.ProvidentFund));
+        Assert.Equal(617m, Employer(line, IndiaStatutoryCodes.Pension));
+        Assert.Equal(7_400m, line.India.Statutory.Single(s => s.Code == IndiaStatutoryCodes.Edli).Wages);
+        Assert.DoesNotContain(line.India.Statutory, s => s.Code == IndiaStatutoryCodes.ProfessionalTax("MH"));
+        Assert.DoesNotContain(line.India.Statutory, s => s.Code == IndiaStatutoryCodes.LabourWelfareFund("MH"));
     }
 
     [Fact]

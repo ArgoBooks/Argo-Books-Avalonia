@@ -26,6 +26,8 @@ public partial class IndiaPayRunModalViewModel : ViewModelBase
     private PayRun? _draft;
     private int _openRequests;
     private bool _applying;
+    private IReadOnlyDictionary<string, decimal>? _bonuses;
+    private string? _bonusYear;
 
     public IndiaPayRunModalViewModel(IndiaPayrollRateService? rates = null, DateTime? asOf = null)
     {
@@ -201,6 +203,7 @@ public partial class IndiaPayRunModalViewModel : ViewModelBase
     {
         int request = ++_openRequests;
         _draft = null;
+        _bonuses = null;
         Step = 1;
         Attendance.Clear();
         ClearReview();
@@ -218,6 +221,14 @@ public partial class IndiaPayRunModalViewModel : ViewModelBase
         IsLoadingRates = true;
         RateEditionNote = "Loading the Indian payroll rates...".Translate();
         RatesLoaded = LoadOnceReadAsync(request);
+    }
+
+    /// <summary>Opens the window with the statutory bonus for the year filled in for each employee, ready to pay in the next pay run.</summary>
+    public void OpenWithBonuses(IReadOnlyDictionary<string, decimal> bonuses, string year)
+    {
+        Open();
+        _bonuses = bonuses;
+        _bonusYear = year;
     }
 
     private async Task LoadOnceReadAsync(int request)
@@ -277,7 +288,7 @@ public partial class IndiaPayRunModalViewModel : ViewModelBase
     private DateTime NextMonthToPay(CompanyData data, IndiaPayrollSetup setup)
     {
         DateTime? lastPaid = data.PayRuns
-            .Where(r => r.Status == PayRunStatus.Approved && r.VoidsPayRunId is not { Length: > 0 } && r.Lines.Any(l => l.India != null))
+            .Where(r => r.Status == PayRunStatus.Approved && r.VoidsPayRunId is not { Length: > 0 } && r.Lines.Any(l => l.India is { Settlement: null }))
             .Select(r => (DateTime?)r.PeriodEnd)
             .Max();
         if (lastPaid is { } last)
@@ -450,10 +461,15 @@ public partial class IndiaPayRunModalViewModel : ViewModelBase
         _applying = true;
         foreach (PayRunLine line in _draft.Lines)
         {
-            Attendance.Add(new IndiaPayRunAttendanceRow(line.EmployeeId, line.EmployeeName, ApplyAttendance));
+            var row = new IndiaPayRunAttendanceRow(line.EmployeeId, line.EmployeeName, ApplyAttendance);
+            if (_bonuses?.GetValueOrDefault(line.EmployeeId) is > 0m and var bonus)
+                row.Bonus = IndiaPayText.Typed(bonus);
+            Attendance.Add(row);
         }
 
         _applying = false;
+        if (_bonuses is { Count: > 0 })
+            ApplyAttendance();
         ShowWorkedOut();
 
         DateTime wageEnd = MonthOf(_draft.PeriodEnd).AddMonths(1).AddDays(-1);
@@ -515,6 +531,7 @@ public partial class IndiaPayRunModalViewModel : ViewModelBase
             india.DaysWithoutPay = days;
             india.OvertimeHours = hours;
             line.Bonus = bonus;
+            india.BonusYear = bonus > 0m && _bonuses?.ContainsKey(line.EmployeeId) == true ? _bonusYear : null;
             india.OneOffs = otherPay > 0m ? [new IndiaComponentAmount { ComponentId = other, Amount = otherPay }] : [];
         }
 

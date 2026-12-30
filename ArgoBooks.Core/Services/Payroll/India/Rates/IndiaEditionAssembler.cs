@@ -9,7 +9,7 @@ public static class IndiaEditionAssembler
 
     public const string LabourWelfareFundFolder = "labour-welfare-fund";
 
-    /// <summary>Reads edition.json, income-tax.json, provident-fund.json, esi.json, wages.json, every professional-tax/*.json and every labour-welfare-fund/*.json in the folder.</summary>
+    /// <summary>Reads edition.json, income-tax.json, provident-fund.json, esi.json, wages.json, leaving.json, every professional-tax/*.json and every labour-welfare-fund/*.json in the folder.</summary>
     public static IndiaPayrollRateTable Assemble(string editionFolder)
     {
         var table = Read<IndiaPayrollRateTable>(Path.Combine(editionFolder, "edition.json"));
@@ -18,6 +18,7 @@ public static class IndiaEditionAssembler
         table.ProvidentFund = Read<IndiaProvidentFundRates>(Path.Combine(editionFolder, "provident-fund.json"));
         table.Esi = Read<IndiaEsiRates>(Path.Combine(editionFolder, "esi.json"));
         table.Wages = Read<IndiaWageRules>(Path.Combine(editionFolder, "wages.json"));
+        table.Leaving = Read<IndiaLeavingRules>(Path.Combine(editionFolder, "leaving.json"));
 
         AddStates(table.ProfessionalTax, Path.Combine(editionFolder, ProfessionalTaxFolder));
         AddStates(table.LabourWelfareFund, Path.Combine(editionFolder, LabourWelfareFundFolder));
