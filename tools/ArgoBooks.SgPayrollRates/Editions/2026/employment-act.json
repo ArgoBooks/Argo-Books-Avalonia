@@ -1,0 +1,32 @@
+{
+  "sources": [
+    "https://www.mom.gov.sg/employment-practices/employment-act/who-is-covered",
+    "https://www.mom.gov.sg/employment-practices/hours-of-work-overtime-and-rest-days",
+    "https://www.mom.gov.sg/employment-practices/salary/monthly-and-daily-salary",
+    "https://www.mom.gov.sg/employment-practices/salary/paying-salary",
+    "https://www.mom.gov.sg/employment-practices/salary/salary-deductions",
+    "https://www.mom.gov.sg/employment-practices/leave/annual-leave/eligibility-and-entitlement"
+  ],
+  "workmanBasicLimit": 4500,
+  "nonWorkmanBasicLimit": 2600,
+  "nonWorkmanHourlyCap": 13.6,
+  "overtimeMultiplier": 1.5,
+  "hoursPerWeek": 44,
+  "monthlyOvertimeLimit": 72,
+  "payWithinDays": 7,
+  "overtimePayWithinDays": 14,
+  "damageLimitPercent": 25,
+  "accommodationLimitPercent": 25,
+  "advanceLimitPercent": 25,
+  "totalDeductionLimitPercent": 50,
+  "annualLeaveDays": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+  ]
+}
