@@ -162,6 +162,32 @@ public class ZaFinalPayWindowTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public async Task AFinalPayApprovedEarlierStillPrintsItsPapers()
+    {
+        var again = Open();
+        again.ApproveCommand.Execute(null);
+        again.Open(Ayesha);
+        again.PrintReason = true;
+
+        Assert.True(again.IsRecorded);
+        Assert.True(again.ShowsPapers);
+        Assert.True(again.ShowsPrintReason);
+        Assert.False(again.IsEditable);
+        Assert.False(again.ApproveCommand.CanExecute(null));
+        await again.PrintIrp5Command.ExecuteAsync(null);
+        await again.PrintUi19Command.ExecuteAsync(null);
+        await again.PrintServiceCertificateCommand.ExecuteAsync(null);
+        Assert.Equal(["IRP5 Ayesha Patel", "UI-19 Ayesha Patel", "Certificate of service Ayesha Patel True"], _printed);
+
+        Undo();
+
+        Assert.False(again.IsRecorded);
+        Assert.True(again.IsEditable);
+        Assert.False(again.PrintIrp5Command.CanExecute(null));
+        Assert.True(again.ApproveCommand.CanExecute(null));
+    }
+
+    [Fact]
     public void ClosingForACompanyChangeDropsTheDraft()
     {
         var window = Open();

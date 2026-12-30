@@ -88,7 +88,8 @@ public partial class ZaPayrollFilingsModalViewModel : ViewModelBase, ICompanyWin
 
     /// <summary>Opens on a tab and the tax year of last month, so in March it still shows the year just ended.</summary>
     /// <param name="tab">0 Monthly, 1 Reconciliation, 2 COIDA.</param>
-    public void Open(int tab = 0)
+    /// <param name="taxYear">The tax year to show instead, named by the year it ends, as a Due dates row gives it.</param>
+    public void Open(int tab = 0, int? taxYear = null)
     {
         if (_company() is not { } data || !CraFormat.IsSouthAfrica(data.Settings.Company.Country))
             return;
@@ -97,14 +98,15 @@ public partial class ZaPayrollFilingsModalViewModel : ViewModelBase, ICompanyWin
         _years.Clear();
         TaxYears.Clear();
         int current = ZaTaxYear.For(Today.AddMonths(-1));
+        int shown = taxYear ?? current;
         int first = ZaRuns(data).Select(r => ZaTaxYear.For(r.PayDate)).DefaultIfEmpty(current).Min();
-        for (int year = Math.Max(current, ZaTaxYear.For(Today)); year >= Math.Min(first, current); year--)
+        for (int year = Math.Max(Math.Max(current, ZaTaxYear.For(Today)), shown); year >= Math.Min(Math.Min(first, current), shown); year--)
         {
             _years.Add(year);
             TaxYears.Add(ZaTaxYear.Label(year));
         }
 
-        TaxYear = TaxYears[_years.IndexOf(current)];
+        TaxYear = TaxYears[_years.IndexOf(shown)];
         _refreshing = false;
 
         Tab = tab;

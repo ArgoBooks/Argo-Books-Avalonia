@@ -129,10 +129,10 @@
                                     </Grid>
                                 </StackPanel>
 
-                                <CheckBox IsChecked="{Binding PrintReason, Mode=TwoWay}" IsVisible="{Binding HasDraft}"
+                                <CheckBox IsChecked="{Binding PrintReason, Mode=TwoWay}" IsVisible="{Binding ShowsPrintReason}"
                                           Content="{loc:Loc 'Print the reason on the certificate of service'}" />
 
-                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16" IsVisible="{Binding HasDraft}">
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16" IsVisible="{Binding HasPapersNote}">
                                     <TextBlock Text="{Binding PapersNote}" FontSize="13" TextWrapping="Wrap"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </Border>
@@ -146,7 +146,7 @@
                                             Command="{Binding CloseCommand}" />
                                     <Button Classes="primary-button" Content="{loc:Loc 'Approve final pay'}" Command="{Binding ApproveCommand}" />
                                 </StackPanel>
-                                <StackPanel Classes="modal-actions" IsVisible="{Binding IsApproved}">
+                                <StackPanel Classes="modal-actions" IsVisible="{Binding ShowsPapers}">
                                     <Button Classes="secondary-button" Content="{loc:Loc 'Print IRP5'}" Command="{Binding PrintIrp5Command}" />
                                     <Button Classes="secondary-button" Content="{loc:Loc 'Print UI-19'}" Command="{Binding PrintUi19Command}" />
                                     <Button Classes="secondary-button" Content="{loc:Loc 'Print certificate of service'}"

@@ -131,7 +131,10 @@ public partial class ZaFinalPayModalViewModel : ViewModelBase, ICompanyWindow
     private string _netPay = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPapersNote))]
     private string _papersNote = string.Empty;
+
+    public bool HasPapersNote => PapersNote.Length > 0;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
@@ -140,6 +143,7 @@ public partial class ZaFinalPayModalViewModel : ViewModelBase, ICompanyWindow
     public bool HasError => Error.Length > 0;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPrintReason))]
     private bool _hasDraft;
 
     [ObservableProperty]
@@ -147,12 +151,23 @@ public partial class ZaFinalPayModalViewModel : ViewModelBase, ICompanyWindow
     private bool _canApprove;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEditable))]
+    [NotifyPropertyChangedFor(nameof(IsEditable), nameof(ShowsPapers))]
     [NotifyCanExecuteChangedFor(nameof(ApproveCommand), nameof(PrintIrp5Command), nameof(PrintUi19Command), nameof(PrintServiceCertificateCommand))]
     private bool _isApproved;
 
-    /// <summary>The boxes take typing until the final pay is approved.</summary>
-    public bool IsEditable => !IsApproved;
+    /// <summary>The employee's final pay was approved before the window opened, so the window only prints the papers.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEditable), nameof(ShowsPapers), nameof(ShowsPrintReason))]
+    [NotifyCanExecuteChangedFor(nameof(PrintIrp5Command), nameof(PrintUi19Command), nameof(PrintServiceCertificateCommand))]
+    private bool _isRecorded;
+
+    /// <summary>The boxes take typing until the final pay is in the books.</summary>
+    public bool IsEditable => !ShowsPapers;
+
+    /// <summary>The footer offers the IRP5, UI-19 and certificate of service once the final pay is in the books.</summary>
+    public bool ShowsPapers => IsApproved || IsRecorded;
+
+    public bool ShowsPrintReason => HasDraft || IsRecorded;
 
     public ObservableCollection<ZaFinalPayRow> Earnings { get; } = [];
 
@@ -180,6 +195,7 @@ public partial class ZaFinalPayModalViewModel : ViewModelBase, ICompanyWindow
         RecoverLoan = false;
         PrintReason = false;
         IsApproved = false;
+        IsRecorded = false;
         _loading = false;
         IsOpen = true;
         Recalculate();
@@ -199,6 +215,7 @@ public partial class ZaFinalPayModalViewModel : ViewModelBase, ICompanyWindow
         _draft = null;
         _approval = null;
         IsApproved = false;
+        IsRecorded = false;
         Clear();
     }
 
@@ -241,6 +258,7 @@ public partial class ZaFinalPayModalViewModel : ViewModelBase, ICompanyWindow
 
         Clear();
         _draft = null;
+        IsRecorded = false;
         if (LastDay is not { } lastDay)
         {
             Error = "Enter the last day.".Translate();
@@ -262,6 +280,7 @@ public partial class ZaFinalPayModalViewModel : ViewModelBase, ICompanyWindow
         if (employee.Za?.Leaving is { } leaving && ZaFinalPay.PaidThrough(data, employee.Id) is { } paidThrough && paidThrough >= leaving.LastDay.Date)
         {
             Error = "{0}'s final pay is already approved. Void that pay run first to pay it again.".TranslateFormat(FirstName(employee));
+            IsRecorded = true;
             return;
         }
 
@@ -394,6 +413,10 @@ public partial class ZaFinalPayModalViewModel : ViewModelBase, ICompanyWindow
                     IsApproved = false;
                     Recalculate();
                 }
+                else if (IsRecorded && ReferenceEquals(_employee, employee))
+                {
+                    Recalculate();
+                }
 
                 Changed();
             },
@@ -438,11 +461,11 @@ public partial class ZaFinalPayModalViewModel : ViewModelBase, ICompanyWindow
     private Task PrintCertificateOfService() =>
         _employee is { } employee && PrintServiceCertificate is { } print ? print(employee, PrintReason) : Task.CompletedTask;
 
-    private bool CanPrintIrp5() => IsApproved && PrintIrp5 != null;
+    private bool CanPrintIrp5() => ShowsPapers && PrintIrp5 != null;
 
-    private bool CanPrintUi19() => IsApproved && PrintUi19 != null;
+    private bool CanPrintUi19() => ShowsPapers && PrintUi19 != null;
 
-    private bool CanPrintServiceCertificate() => IsApproved && PrintServiceCertificate != null;
+    private bool CanPrintServiceCertificate() => ShowsPapers && PrintServiceCertificate != null;
 
     /// <summary>The IRP5 button, enabled once the final pay is approved.</summary>
     public IAsyncRelayCommand PrintIrp5Command => PrintIrp5PapersCommand;

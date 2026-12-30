@@ -373,7 +373,7 @@ public sealed class ZaPayrollService(IZaPayrollCalculator? calculator = null, Za
     };
 
     private static ZaSeverance? Negate(ZaSeverance? severance) =>
-        severance == null ? null : new ZaSeverance { DirectiveNumber = severance.DirectiveNumber, Amount = -severance.Amount, Tax = -severance.Tax };
+        severance == null ? null : new ZaSeverance { DirectiveNumber = severance.DirectiveNumber, DirectiveIssuedOn = severance.DirectiveIssuedOn, Amount = -severance.Amount, Tax = -severance.Tax };
 
     #endregion
 
