@@ -357,6 +357,7 @@ public partial class AssetModalsViewModel : ViewModelBase
             var before = asset.Clone();
             asset.CopyFrom(formAsset);
             var after = asset.Clone();
+            HistoryFields.Asset.Note(before, after);
             Record($"Edit asset '{asset.Name}'", () => asset.CopyFrom(before), () => asset.CopyFrom(after));
         }
         else
@@ -590,6 +591,7 @@ public partial class AssetModalsViewModel : ViewModelBase
         asset.SalePrice = IsSale ? DisposeSalePrice ?? 0m : 0m;
         asset.UpdatedAt = DateTime.UtcNow;
         var after = asset.Clone();
+        HistoryFields.Asset.Note(before, after);
         Record(IsSale ? $"Edit asset '{asset.Name}' to record its sale" : $"Edit asset '{asset.Name}' to record its disposal",
             () => asset.CopyFrom(before), () => asset.CopyFrom(after));
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.AssetDisposed, IsSale ? "sold" : "scrapped");
@@ -632,6 +634,7 @@ public partial class AssetModalsViewModel : ViewModelBase
         asset.SalePrice = 0m;
         asset.UpdatedAt = DateTime.UtcNow;
         var after = asset.Clone();
+        HistoryFields.Asset.Note(before, after);
         Record($"Edit asset '{asset.Name}' to put it back on the books", () => asset.CopyFrom(before), () => asset.CopyFrom(after));
     }
 

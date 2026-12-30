@@ -289,7 +289,9 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         if (sale == null || !string.IsNullOrEmpty(sale.InvoiceId) || RevenueAggregator.IsCollected(sale)) return;
 
         var before = sale.PaymentStatus;
+        var history = HistoryFields.Revenue.Capture(sale);
         sale.PaymentStatus = RevenuePaymentStatus.Paid;
+        HistoryFields.Revenue.Note(history, sale);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Mark revenue {sale.Id} as paid",
             () => { sale.PaymentStatus = before; RaiseTransactionSaved(); },
@@ -404,6 +406,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
         var revenue = companyData.Revenues.FirstOrDefault(s => s.Id == EditingTransactionId);
         if (revenue == null) return false;
 
+        var history = HistoryFields.Revenue.Capture(revenue);
         var oldId = revenue.Id;
         var renamedId = RequestedId ?? oldId;
         if (renamedId != oldId)
@@ -498,6 +501,7 @@ public partial class RevenueModalsViewModel : TransactionModalsViewModelBase<Rev
                 RaiseTransactionSaved();
             });
 
+        HistoryFields.Revenue.Note(history, revenue);
         App.UndoRedoManager.RecordAction(action);
         App.CompanyManager?.MarkAsChanged();
         RaiseTransactionSaved();

@@ -56,8 +56,10 @@ public static class ReceiptTypeSwitchService
 
             if (result != ConfirmationResult.Primary) return false;
 
+            var history = HistoryFields.Receipt.Capture(receipt);
             var switched = ReceiptTypeConverter.Switch(companyData, receipt);
 
+            HistoryFields.Receipt.Note(history, receipt);
             App.UndoRedoManager.RecordAction(new DelegateAction(
                 $"Change receipt {receipt.Id} to {target.ToLowerInvariant()}",
                 () => ReceiptTypeConverter.Revert(companyData, receipt, switched),

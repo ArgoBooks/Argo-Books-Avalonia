@@ -619,6 +619,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         if (order == null) return null;
         if (!HasEditModalChanges) return order.Id;
 
+        var history = HistoryFields.PurchaseOrder.Capture(order);
         // Store old values for undo
         var oldSupplierId = order.SupplierId;
         var oldOrderDate = order.OrderDate;
@@ -667,6 +668,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         var newOriginalCurrency = order.OriginalCurrency;
         var newTotalUSD = order.TotalUSD;
         var newIsPendingConversion = order.IsPendingConversion;
+        HistoryFields.PurchaseOrder.Note(history, order);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Edit order '{order.PoNumber}'",
             () =>
@@ -861,6 +863,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         var order = companyData?.PurchaseOrders.FirstOrDefault(o => o.Id == ReceivingOrder.Id);
         if (companyData == null || order == null) return;
 
+        var history = HistoryFields.PurchaseOrder.Capture(order);
         // Store old values for undo
         var oldLineItemReceived = order.LineItems.Select(li => li.QuantityReceived).ToList();
         var oldStatus = order.Status;
@@ -897,6 +900,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
         var newLineItemReceived = order.LineItems.Select(li => li.QuantityReceived).ToList();
         var newStatus = order.Status;
 
+        HistoryFields.PurchaseOrder.Note(history, order);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Receive items for '{order.PoNumber}'",
             () =>
@@ -1362,12 +1366,14 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
                 return;
             }
 
+            var history = HistoryFields.PurchaseOrder.Capture(SendingOrder);
             var oldStatus = SendingOrder.Status;
             SendingOrder.Status = PurchaseOrderStatus.Sent;
             SendingOrder.UpdatedAt = DateTime.UtcNow;
             companyData.MarkAsModified();
 
             var sentOrder = SendingOrder;
+            HistoryFields.PurchaseOrder.Note(history, sentOrder);
             App.UndoRedoManager.RecordAction(new DelegateAction(
                 $"Send order '{sentOrder.PoNumber}'",
                 () =>
@@ -1392,6 +1398,7 @@ public partial class PurchaseOrdersModalsViewModel : ViewModelBase
                 supplierToUpdate.UpdatedAt = DateTime.UtcNow;
                 companyData.MarkAsModified();
 
+                HistoryFields.Note(new() { ["Email"] = new() { OldValue = oldEmail, NewValue = newEmail } });
                 App.UndoRedoManager.RecordAction(new DelegateAction(
                     $"Update supplier '{supplierToUpdate.Name}' email",
                     () =>

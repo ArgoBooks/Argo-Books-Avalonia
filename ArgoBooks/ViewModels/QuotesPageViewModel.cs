@@ -443,6 +443,7 @@ public partial class QuotesPageViewModel : SortablePageViewModelBase
 
         if (!await ConfirmAnswerAsync(item, quote, status, oldStatus)) return;
 
+        var history = HistoryFields.Quote.Capture(quote);
         var respondedAt = DateTime.UtcNow;
         quote.Status = status;
         quote.RespondedAt = respondedAt;
@@ -455,6 +456,7 @@ public partial class QuotesPageViewModel : SortablePageViewModelBase
         });
         companyData.MarkAsModified();
 
+        HistoryFields.Quote.Note(history, quote);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Mark quote '{item.QuoteNumber}' {status.ToString().ToLowerInvariant()}",
             () =>
@@ -550,6 +552,7 @@ public partial class QuotesPageViewModel : SortablePageViewModelBase
             if (!confirmed) return;
         }
 
+        var history = HistoryFields.Quote.Capture(quote);
         var oldStatus = quote.Status;
         var oldConvertedId = quote.ConvertedInvoiceId;
 
@@ -568,6 +571,7 @@ public partial class QuotesPageViewModel : SortablePageViewModelBase
         companyData.MarkAsModified();
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.QuoteConverted);
 
+        HistoryFields.Quote.Note(history, quote);
         // Sending the draft records no undo step of its own, so this one can still be on top of the stack after the invoice has gone to the customer.
         App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
             $"Convert quote '{item.QuoteNumber}' to invoice",

@@ -656,9 +656,11 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         var line = row.Line;
 
         var before = CaptureMatchState(line);
+        var bills = CaptureBills(data, (line.MatchedRecordType, line.MatchedRecordId));
         _matcher.UnlinkMatch(line, data);
         var after = CaptureMatchState(line);
 
+        NoteBills(bills);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Unlink bank match".Translate(),
             () => { RestoreMatchState(line, before, data); RefreshAfterMatchChange(line); },
@@ -823,6 +825,7 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         var line = row.Line;
 
         var before = CaptureMatchState(line);
+        var bills = CaptureBills(data, (candidate.RecordType, candidate.RecordId), (line.MatchedRecordType, line.MatchedRecordId));
         if (!_matcher.ConfirmMatch(line, candidate, data))
         {
             DropRecordFromCandidates(candidate.RecordType, candidate.RecordId);
@@ -842,6 +845,7 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         DropRecordFromCandidates(candidate.RecordType, candidate.RecordId);
         var after = CaptureMatchState(line);
 
+        NoteBills(bills);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Match bank line".Translate(),
             () =>
@@ -859,6 +863,20 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
 
         RefreshAfterMatchChange(line);
     }
+
+    /// <summary>The bills among the records, taken before a match or unlink that can pay them or owe them again.</summary>
+    private static List<(Expense Bill, HistoryValues Before)> CaptureBills(CompanyData data, params (BookRecordType? Type, string? Id)[] records) =>
+    [
+        .. records
+            .Where(r => r.Type == BookRecordType.Expense && r.Id != null)
+            .Select(r => data.Expenses.FirstOrDefault(e => e.Id == r.Id))
+            .OfType<Expense>()
+            .Distinct()
+            .Select(bill => (bill, HistoryFields.Expense.Capture(bill)))
+    ];
+
+    private static void NoteBills(List<(Expense Bill, HistoryValues Before)> bills) =>
+        HistoryFields.Note(HistoryFields.ForEach(bills.Select(b => (b.Bill.Id, HistoryFields.Expense.Changes(b.Before, b.Bill)))));
 
     /// <summary>The unmatched lines suggesting a record, captured so undoing its match can give it back to them.</summary>
     private List<OfferingLine> CaptureLinesOffering(BookRecordType type, string id)

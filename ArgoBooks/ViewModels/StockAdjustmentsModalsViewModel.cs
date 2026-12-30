@@ -245,6 +245,7 @@ public partial class StockAdjustmentsModalsViewModel : ViewModelBase
         var inventoryItem = companyData?.Inventory.FirstOrDefault(i => i.Id == SelectedInventoryItem!.Id);
         if (inventoryItem == null) return;
 
+        var history = HistoryFields.StockLevel.Capture(inventoryItem);
         // Store old values for undo
         var oldInStock = inventoryItem.InStock;
         var oldStatus = inventoryItem.Status;
@@ -308,6 +309,7 @@ public partial class StockAdjustmentsModalsViewModel : ViewModelBase
 
             // Record undo action
             var itemToUndo = inventoryItem;
+            HistoryFields.StockLevel.Note(history, inventoryItem);
             App.UndoRedoManager.RecordAction(new DelegateAction(
                 $"Adjust stock for '{productName}'",
                 () =>
