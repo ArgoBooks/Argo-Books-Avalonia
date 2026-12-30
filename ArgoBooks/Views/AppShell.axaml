@@ -342,6 +342,7 @@
         <modals:PayrollModals DataContext="{Binding PayrollModalsViewModel}" />
         <modals:UsEmployeeModal DataContext="{Binding UsEmployeeModalViewModel}" />
         <modals:IndiaPayRunModal DataContext="{Binding IndiaPayRunModalViewModel}" />
+        <modals:IndiaPayrollFilingsModal DataContext="{Binding IndiaPayrollFilingsModalViewModel}" />
         <modals:IndiaEmployeeModal DataContext="{Binding IndiaEmployeeModalViewModel}" />
         <modals:IndiaPayrollSetupModal DataContext="{Binding IndiaPayrollSetupModalViewModel}" />
         <modals:SalaryComponentsModal DataContext="{Binding IndiaSalaryComponentsModalViewModel}" />

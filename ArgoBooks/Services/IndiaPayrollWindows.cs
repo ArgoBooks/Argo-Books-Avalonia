@@ -39,7 +39,5 @@ public static class IndiaPayrollWindows
     }
 
     /// <summary>The payroll filings window: the monthly, quarterly and yearly returns and statements.</summary>
-    public static void OpenFilings()
-    {
-    }
+    public static void OpenFilings() => App.IndiaPayrollFilingsModalViewModel?.Open();
 }

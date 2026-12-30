@@ -449,7 +449,7 @@ public static class SupplierTdsBook
         };
     }
 
-    private static TdsDeductorType DeductorType(string? businessType) => businessType switch
+    internal static TdsDeductorType DeductorType(string? businessType) => businessType switch
     {
         null or CompanyInfo.SoleProprietorship or CompanyInfo.HinduUndividedFamily => TdsDeductorType.IndividualOrHuf,
         CompanyInfo.Partnership or CompanyInfo.Llp => TdsDeductorType.Firm,

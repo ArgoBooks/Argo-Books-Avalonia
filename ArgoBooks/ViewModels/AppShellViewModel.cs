@@ -50,6 +50,7 @@ public partial class AppShellViewModel : ViewModelBase
     private IndiaPayrollSetupModalViewModel? _indiaPayrollSetupModalViewModel;
     private IndiaSalaryComponentsModalViewModel? _indiaSalaryComponentsModalViewModel;
     private IndiaPayRunModalViewModel? _indiaPayRunModalViewModel;
+    private IndiaPayrollFilingsModalViewModel? _indiaPayrollFilingsModalViewModel;
     private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
     private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
     private UsYearEndModalViewModel? _usYearEndModalViewModel;
@@ -650,6 +651,19 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _indiaPayRunModalViewModel;
+        }
+    }
+
+    public IndiaPayrollFilingsModalViewModel IndiaPayrollFilingsModalViewModel
+    {
+        get
+        {
+            if (_indiaPayrollFilingsModalViewModel == null)
+            {
+                _indiaPayrollFilingsModalViewModel = new IndiaPayrollFilingsModalViewModel();
+                OnPropertyChanged();
+            }
+            return _indiaPayrollFilingsModalViewModel;
         }
     }
 
