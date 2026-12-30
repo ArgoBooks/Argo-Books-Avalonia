@@ -144,6 +144,22 @@ public class EwayBillsTests
         Assert.Equal(45_000m, Assert.Single(InDecember(data)).GoodsValue);
     }
 
+    [Theory(DisplayName = "CGST Rules 138(1) Explanation 2: ₹10,000 of exempt or nil-rated goods stay out of the value, so ₹47,200 of stools to Goa with them needs no e-way bill")]
+    [InlineData("IN:exempt")]
+    [InlineData("IN:nil-rated")]
+    [InlineData("IN:books-exempt")]
+    public void InMonth_LeavesExemptGoodsOutOfTheValue(string code)
+    {
+        var data = Books();
+        var catalogues = new LineItem { Description = "Printed furniture catalogues", Quantity = 100, UnitPrice = 100m, TaxCodeId = code, HsnCode = "4901", GstUnit = "NOS" };
+        var invoice = Sent(Invoice("INV/26-27/0453", Goa, 57_200m, Line(data, Stool, 8, 5_000m, "IN:igst-18"), catalogues), "30", new DateTime(2026, 12, 24));
+        data.Invoices.Add(invoice);
+
+        Assert.Empty(InDecember(data));
+        invoice.India!.EwayBillNumber = "1412 2233 4466";
+        Assert.Equal(47_200m, Assert.Single(InDecember(data)).GoodsValue);
+    }
+
     [Fact(DisplayName = "An invoice under the limit that already has an e-way bill number is still listed")]
     public void InMonth_ListsAnyInvoiceWithANumber()
     {

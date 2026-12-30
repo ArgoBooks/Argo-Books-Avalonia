@@ -128,6 +128,12 @@ public static class IndiaInvoices
         return number != null && decimal.TryParse(number, NumberStyles.Number, CultureInfo.InvariantCulture, out var rate) ? rate : null;
     }
 
+    /// <summary>True for a code of an exempt supply as CGST Act s.2(47) defines it: exempt or nil-rated, or outside GST like alcoholic liquor.</summary>
+    public static bool IsExemptSupply(string? codeId) =>
+        RateInCode(codeId) == 0m
+        || codeId != null && codeId.StartsWith(Country + ":", StringComparison.Ordinal)
+        && (codeId.EndsWith("-exempt", StringComparison.Ordinal) || codeId == Country + ":alcohol");
+
     /// <summary>A line's GST rate: its code's, else the one kept on the line, else its product's.</summary>
     public static decimal GstRate(LineItem line, Product? product) =>
         RateInCode(line.TaxCodeId) ?? line.GstRate ?? product?.India?.GstRate ?? 0m;
@@ -156,7 +162,8 @@ public static class IndiaInvoices
         GstState home, GstState destination, EwayBillRule rule)
     {
         var goods = lines.Where(l => IsGoods(l.Line, l.Product)).ToList();
-        var value = goods.Sum(l =>
+        // The value leaves out exempt goods sold with taxable ones (CGST Rules, rule 138(1), Explanation 2).
+        var value = goods.Where(l => !IsExemptSupply(l.Line.TaxCodeId)).Sum(l =>
         {
             // The consignment value counts only the GST the document charges (CGST Rules, rule 138(1), Explanation 2).
             var rate = chargesGst ? GstRate(l.Line, l.Product) : 0m;
