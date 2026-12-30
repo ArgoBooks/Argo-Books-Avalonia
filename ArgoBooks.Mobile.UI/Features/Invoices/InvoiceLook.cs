@@ -159,20 +159,21 @@ public static class InvoiceLook
     }
 
     /// <summary>The currency an invoice's amounts are in: the company's, or its own while the exchange rate is pending.</summary>
-    public static CurrencyInfo CurrencyOf(SnapInvoice invoice) =>
-        invoice.Pending ? ForCode(invoice.Currency) : DisplaySettings.Current.Currency;
+    public static CurrencyInfo CurrencyOf(SnapInvoice invoice, PhoneSnapshot? books = null) =>
+        invoice.Pending ? ForCode(invoice.Currency, books) : DisplaySettings.Current.Currency;
 
     /// <summary>The currency of OriginalBalance, which a payment from the phone is measured in.</summary>
-    public static CurrencyInfo OriginalCurrencyOf(SnapInvoice invoice) => ForCode(invoice.Currency);
+    public static CurrencyInfo OriginalCurrencyOf(SnapInvoice invoice, PhoneSnapshot? books = null) => ForCode(invoice.Currency, books);
 
     /// <summary>The company's currency for its own code; any other shows its code, so it is never mistaken for the company's.</summary>
-    public static CurrencyInfo ForCode(string? code)
+    public static CurrencyInfo ForCode(string? code, PhoneSnapshot? books = null)
     {
         var company = DisplaySettings.Current.Currency;
         if (string.IsNullOrWhiteSpace(code) || string.Equals(code, company.Code, StringComparison.OrdinalIgnoreCase))
             return company;
         var upper = code.Trim().ToUpperInvariant();
-        return new CurrencyInfo(upper, upper + " ", NoDecimals.Contains(upper) ? 0 : 2);
+        // The computer's own list says how many decimals each currency has; the guess is for books that list none.
+        return new CurrencyInfo(upper, upper + " ", Capture.Logic.CurrencyChoices.Find(books, upper)?.DecimalPlaces ?? (NoDecimals.Contains(upper) ? 0 : 2));
     }
 
     /// <summary>"GST (5%)"; a rate of 7.5 shows as 7.5%.</summary>

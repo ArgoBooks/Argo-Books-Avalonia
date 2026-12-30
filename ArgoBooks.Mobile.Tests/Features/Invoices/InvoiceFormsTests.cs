@@ -217,6 +217,22 @@ public class RecordPaymentTests
     }
 
     [Fact]
+    public void AnInvoiceInAnotherCurrencyTakesThatCurrencysDecimalsFromTheComputer()
+    {
+        var snapshot = InvoiceTestBooks.Create();
+        snapshot.Capabilities.Currencies = [new SnapCurrency { Code = "HUF", Symbol = "Ft", DecimalPlaces = 0, Name = "Hungarian Forint" }];
+        var invoice = snapshot.Lists.Invoices.First(i => i.Id == "INV-004");
+        invoice.Currency = "HUF";
+        invoice.OriginalBalance = 50000m;
+        var (_, hub) = InvoiceTestBooks.Fake(snapshot);
+
+        var model = new RecordPaymentViewModel("INV-004", hub: hub, ui: new FakeInvoiceUi());
+
+        Assert.Equal("HUF", model.Currency.Code);
+        Assert.Equal(0, model.Currency.DecimalPlaces);
+    }
+
+    [Fact]
     public void AsksForAnAmount()
     {
         var (_, hub) = InvoiceTestBooks.Fake();

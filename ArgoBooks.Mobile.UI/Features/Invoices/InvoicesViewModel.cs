@@ -465,7 +465,7 @@ public sealed partial class InvoicesViewModel : BooksViewModel
 
     private InvoiceRowItem BookRow(SnapInvoice invoice, DateOnly today, PendingItem? paymentOnItsWay)
     {
-        var currency = InvoiceLook.CurrencyOf(invoice);
+        var currency = InvoiceLook.CurrencyOf(invoice, Snapshot);
         var detail = string.IsNullOrWhiteSpace(invoice.Number) ? "Invoice".Translate() : invoice.Number;
         if (invoice.Pending)
             detail += " \u00B7 " + "In {0}, rate pending".TranslateFormat(invoice.Currency);
@@ -477,7 +477,7 @@ public sealed partial class InvoicesViewModel : BooksViewModel
             CustomerName = string.IsNullOrWhiteSpace(invoice.CustomerName) ? "Customer".Translate() : invoice.CustomerName,
             Subtitle = InvoiceLook.DueText(invoice, today),
             Detail = detail,
-            Note = paymentOnItsWay is null ? null : InvoiceLook.PendingPaymentNote(paymentOnItsWay, InvoiceLook.OriginalCurrencyOf(invoice)),
+            Note = paymentOnItsWay is null ? null : InvoiceLook.PendingPaymentNote(paymentOnItsWay, InvoiceLook.OriginalCurrencyOf(invoice, Snapshot)),
             Amount = invoice.IsOpen ? invoice.Balance : invoice.Total,
             Currency = currency,
             Pill = InvoiceLook.Pill(invoice, today),

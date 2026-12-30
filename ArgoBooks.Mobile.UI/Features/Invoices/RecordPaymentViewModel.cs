@@ -86,7 +86,7 @@ public sealed partial class RecordPaymentViewModel : BooksViewModel, ISheetPage
             return;
         }
 
-        Currency = InvoiceLook.OriginalCurrencyOf(invoice);
+        Currency = InvoiceLook.OriginalCurrencyOf(invoice, books);
         var foreign = !string.Equals(invoice.Currency, DisplaySettings.Current.Currency.Code, StringComparison.OrdinalIgnoreCase) && invoice.Currency.Length > 0;
         if (!foreign)
             Currency = DisplaySettings.Current.Currency;
