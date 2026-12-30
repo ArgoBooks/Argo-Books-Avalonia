@@ -2,12 +2,21 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.Tds;
 using ArgoBooks.Core.Validation;
 
 namespace ArgoBooks.Core.Services.India;
 
 /// <summary>A bill from a supplier as the TDS rules see it: its date, when it was entered, its amount before GST and its total, in rupees.</summary>
 public sealed record TdsBill(string? Id, DateTime Date, DateTime EnteredAt, decimal Base, decimal Total, SupplierTdsDeduction? Deduction = null);
+
+/// <summary>A later bill whose TDS was worked out again, with what it held before and holds now.</summary>
+public sealed record TdsRework(Expense Bill, SupplierTdsDeduction? Before, SupplierTdsDeduction? After)
+{
+    public void Undo() => Bill.Tds = Before?.Copy();
+
+    public void Redo() => Bill.Tds = After?.Copy();
+}
 
 /// <summary>Where a bill stands with TDS for a supplier the business deducts TDS from.</summary>
 public enum SupplierTdsState
@@ -223,6 +232,49 @@ public static class SupplierTds
             LaterBillDate = takenLater.Select(t => (DateTime?)t.Bill.Date.Date).Min()
         };
     }
+
+    /// <summary>Works the TDS out again on the supplier's unpaid bills after <paramref name="saved"/> in its year, or month for rent, in quarters not yet filed, and returns each that changed.</summary>
+    public static IReadOnlyList<TdsRework> RedoLaterBills(CompanyData data, Expense saved)
+    {
+        if (!IndiaCompany.Is(data) || string.IsNullOrEmpty(saved.SupplierId)
+            || data.GetSupplier(saved.SupplierId)?.India is not { DeductTds: true, TdsPayment: { } payment })
+            return [];
+        var start = IndiaTds.IsMonthly(payment) ? new DateTime(saved.Date.Year, saved.Date.Month, 1) : new DateTime(DocumentNumbering.FinancialYearOf(saved.Date), 4, 1);
+        var end = IndiaTds.IsMonthly(payment) ? start.AddMonths(1) : start.AddYears(1);
+        var form141 = payment != TdsPayment.BuyingGoods && !IndiaTds.MustDeduct(data.Settings.Company);
+        var later = data.Expenses
+            .Where(e => e.SupplierId == saved.SupplierId && e.Id != saved.Id && !e.IsPaid && e.Date.Date < end
+                && (e.Date.Date > saved.Date.Date || (e.Date.Date == saved.Date.Date && e.CreatedAt > saved.CreatedAt))
+                && !IsFiled(data, e, form141))
+            .OrderBy(e => e.Date.Date).ThenBy(e => e.CreatedAt)
+            .ToList();
+
+        var changed = new List<TdsRework>();
+        foreach (var bill in later)
+        {
+            var after = DeductionFor(data, bill);
+            if (Same(bill.Tds, after))
+                continue;
+            changed.Add(new TdsRework(bill, bill.Tds?.Copy(), after?.Copy()));
+            bill.Tds = after;
+        }
+        return changed;
+    }
+
+    // A filed Form 140, or for a payer without a TAN the Form 141 that pays the supplier's month, has already reported the bill.
+    private static bool IsFiled(CompanyData data, Expense bill, bool form141)
+    {
+        if (form141)
+            return data.SupplierTds?.Deposits.Any(d => d.Form141Supplier == bill.SupplierId && d.Month.Year == bill.Date.Year && d.Month.Month == bill.Date.Month) == true;
+        var (taxYear, quarter) = TdsQuarters.Of(DateOnly.FromDateTime(bill.Date));
+        return SupplierTdsBook.Filed(data, taxYear, quarter) != null;
+    }
+
+    private static bool Same(SupplierTdsDeduction? a, SupplierTdsDeduction? b) =>
+        a == null || b == null
+            ? a == b
+            : a.Payment == b.Payment && a.SectionCode == b.SectionCode && a.Base == b.Base && a.NoPan == b.NoPan && a.Form141 == b.Form141
+              && a.Rows.SequenceEqual(b.Rows);
 
     /// <summary>What the supplier is paid for an expense: its total less the TDS taken from it.</summary>
     public static decimal PaidToSupplier(Expense expense) => expense.Total - (expense.Tds?.Total ?? 0m);
