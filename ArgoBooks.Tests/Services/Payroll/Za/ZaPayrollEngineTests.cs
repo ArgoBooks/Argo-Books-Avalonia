@@ -381,6 +381,20 @@ public class ZaPayrollEngineTests
     }
 
     [Fact]
+    public void KilometrePayWithoutSarssRateIsRefusedWithItsOwnReason()
+    {
+        (CompanyData data, Employee sipho) = Staff("Sipho");
+        ZaPayrollRateTable edition = ZaRateFile.Copy(Edition(ChristmasEve));
+        edition.Allowances.KilometreRate = 0m;
+
+        var refused = Assert.Throws<ZaPayrollNotSupportedException>(() => Engine.Calculate(new ZaPayInput(
+            sipho, data.Settings.Company.ZaPayroll!, PayFrequency.Monthly, DecemberStart, DecemberEnd, ChristmasEve,
+            new ZaPayEntries(), [], [], 1_000m, 5_500m, false, edition, [])));
+
+        Assert.Equal(ZaPayRefusals.NoKilometreRate, refused.Message);
+    }
+
+    [Fact]
     public void ASalariedEmployeeGetsOnlyThePremiumForPublicHolidayHours()
     {
         ZaPayLine line = December("Thabo", new ZaPayEntries { HolidayHours = 8m }).Line;

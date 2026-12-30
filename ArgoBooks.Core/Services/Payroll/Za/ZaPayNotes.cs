@@ -67,8 +67,12 @@ public static class ZaPayRefusals
     public const string NoRates = "Argo Books doesn't have South Africa's payroll rates for this pay date yet.";
     public const string MissingFigure = "Argo Books doesn't have one of SARS's figures this pay needs for its pay date yet.";
     public const string MissingFund = "An employee belongs to a fund that isn't in payroll setup any more. Add the fund back, or take it off the employee.";
+    public const string NoKilometreRate = "Argo Books doesn't have SARS's rate a kilometre for this tax year.";
+    public const string NoCompanyCarRates = "Argo Books doesn't have SARS's company car rates for this tax year.";
+    public const string NoFirstFortnightlyPayDay = "Fortnightly pay needs the first fortnightly pay day in payroll setup.";
 
-    internal static bool IsRefusal(string message) => message is TwiceMonthly or NoRates or MissingFigure or MissingFund;
+    internal static bool IsRefusal(string message) =>
+        message is TwiceMonthly or NoRates or MissingFigure or MissingFund or NoKilometreRate or NoCompanyCarRates or NoFirstFortnightlyPayDay;
 }
 
 /// <summary>The English names the pay engine gives the items and recoveries on a line, stored in English and translated on screen.</summary>

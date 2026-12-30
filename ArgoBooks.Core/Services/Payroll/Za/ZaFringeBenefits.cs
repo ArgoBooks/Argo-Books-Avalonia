@@ -27,7 +27,7 @@ public static class ZaFringeBenefits
     {
         decimal rate = car.MaintenancePlan ? r.CarRateWithPlan : r.CarRate;
         if (rate <= 0m)
-            throw new ZaPayrollNotSupportedException("Argo Books doesn't have SARS's company car rates for this tax year.");
+            throw new ZaPayrollNotSupportedException(ZaPayRefusals.NoCompanyCarRates);
 
         decimal monthly = Math.Max(0m, car.DeterminedValue * rate - car.EmployeePaysMonthly);
         decimal value = monthly * 12m / periodsInYear;

@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Services.Payroll.Za;
 using ArgoBooks.Translations;
 using Xunit;
 
@@ -250,5 +251,30 @@ public class TranslationGeneratorShapeTests
         Assert.Contains("Dearness allowance", components);
         Assert.Contains("Trading account", sections);
         Assert.Contains("Business income (presumptive, section 44AD)", sections);
+    }
+
+    [Fact]
+    public void TheSouthAfricanDatesHandTheirShortMonthAndDayNamesToTheTranslator()
+    {
+        List<string> text = CollectFile("ArgoBooks", "ViewModels", "ZaEmployeeModalRows.cs");
+
+        Assert.Contains("Jan", text);
+        Assert.Contains("May", text);
+        Assert.Contains("Sep", text);
+        Assert.Contains("Dec", text);
+        Assert.Contains("Sun", text);
+        Assert.Contains("Thu", text);
+    }
+
+    [Fact]
+    public void TheSouthAfricanPayRefusalsAreCollected()
+    {
+        List<string> refusals = CollectFile("ArgoBooks.Core", "Services", "Payroll", "Za", "ZaPayNotes.cs");
+        List<string> taxYear = CollectFile("ArgoBooks.Core", "Services", "Payroll", "Za", "ZaTaxYear.cs");
+
+        Assert.Contains(ZaPayRefusals.NoKilometreRate, refusals);
+        Assert.Contains(ZaPayRefusals.NoCompanyCarRates, refusals);
+        Assert.Contains(ZaPayRefusals.NoFirstFortnightlyPayDay, refusals);
+        Assert.Contains(ZaPayRefusals.TwiceMonthly, taxYear);
     }
 }

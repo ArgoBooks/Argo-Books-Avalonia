@@ -42,7 +42,7 @@ public partial class ZaPayrollFilingsModalViewModel
         _coidaYear = year;
         DateTime start = ZaTaxYear.Start(year);
         DateTime end = ZaTaxYear.End(year);
-        CoidaTitle = "Return of Earnings {0} ({1} to {2})".TranslateFormat(ZaTaxYear.Label(year), LongDate(start), LongDate(end));
+        CoidaTitle = "Return of Earnings {0} ({1} to {2})".TranslateFormat(ZaTaxYear.Label(year), ZaPayText.LongDate(start), ZaPayText.LongDate(end));
 
         if (_editionFor(end) is not { } edition)
         {
@@ -53,7 +53,7 @@ public partial class ZaPayrollFilingsModalViewModel
 
         CoidaError = string.Empty;
         ZaCoidaReturn figures = ZaCoida.Return(data, year, edition, Today);
-        CoidaDue = edition.Due.CoidaCloses is { } closes ? "Due {0}".TranslateFormat(LongDate(closes)) : string.Empty;
+        CoidaDue = edition.Due.CoidaCloses is { } closes ? "Due {0}".TranslateFormat(ZaPayText.LongDate(closes)) : string.Empty;
         CoidaEmployeesCount = People(figures.Employees.Count);
         CoidaEmployeesEarnings = "{0} so far".TranslateFormat(Rand(figures.EmployeesTotal));
         CoidaDirectorsCount = People(figures.Directors.Count);

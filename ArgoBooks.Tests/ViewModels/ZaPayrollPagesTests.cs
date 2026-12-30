@@ -125,29 +125,14 @@ public sealed class ZaPayrollPagesTests : IDisposable
     }
 
     [Fact]
-    public void WithoutThePayrollPlan_PayslipsAndVoidOfferThePlanAndDoNothing()
+    public void WithoutThePayrollPlan_PayslipsAndVoidStillWork()
     {
         CompanyData data = ZaSampleYear.Build(Today);
         PayRun run = data.PayRuns.Single(r => r.PayDate == new DateTime(2026, 12, 31) && r.Status == PayRunStatus.Approved);
         int runs = data.PayRuns.Count;
-        int upgrades = 0;
-        Func<bool> hasPayroll = ZaPayrollWindows.HasPayroll;
-        Action openUpgrade = ZaPayrollWindows.OpenUpgrade;
-        ZaPayrollWindows.HasPayroll = () => false;
-        ZaPayrollWindows.OpenUpgrade = () => upgrades++;
-        try
-        {
-            Assert.Empty(ZaPayrollWindows.PayslipPdf(data, run, run.Lines[0]));
-            Assert.Null(ZaPayrollWindows.VoidRun(data, run));
 
-            Assert.Equal(2, upgrades);
-            Assert.Equal(PayRunStatus.Approved, run.Status);
-            Assert.Equal(runs, data.PayRuns.Count);
-        }
-        finally
-        {
-            ZaPayrollWindows.HasPayroll = hasPayroll;
-            ZaPayrollWindows.OpenUpgrade = openUpgrade;
-        }
+        Assert.NotEmpty(ZaPayrollWindows.PayslipPdf(data, run, run.Lines[0]));
+        Assert.NotNull(ZaPayrollWindows.VoidRun(data, run));
+        Assert.Equal(runs + 1, data.PayRuns.Count);
     }
 }

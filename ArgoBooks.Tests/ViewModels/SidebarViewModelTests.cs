@@ -201,9 +201,9 @@ public class SidebarViewModelTests
     [Fact]
     public void CompanyName_WhenChanged_UpdatesCompanyInitial()
     {
-        _viewModel.CompanyName = "Bravo Corp";
+        _viewModel.CompanyName = "Bravo Bakery";
 
-        Assert.Equal("BC", _viewModel.CompanyInitial);
+        Assert.Equal("BB", _viewModel.CompanyInitial);
     }
 
     #endregion

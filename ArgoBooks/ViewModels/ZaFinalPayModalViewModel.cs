@@ -386,7 +386,7 @@ public partial class ZaFinalPayModalViewModel : ViewModelBase, ICompanyWindow
         decimal rate = employee.Za?.PayChanges.Where(c => c.From.Date <= run.PeriodStart.Date).MaxBy(c => c.From)?.Rate ?? employee.PayRate;
         decimal full = Math.Round(rate / ZaTaxYear.PeriodsInYear(employee.PayFrequency), 2, MidpointRounding.AwayFromZero);
         return item.Amount == full && employee.PayFrequency == PayFrequency.Monthly
-            ? "Salary to the last day ({0} in full)".TranslateFormat(run.PeriodStart.ToString("MMMM", CultureInfo.InvariantCulture))
+            ? "Salary to the last day ({0} in full)".TranslateFormat(ZaPayText.MonthName(run.PeriodStart.Month))
             : "Salary to the last day".Translate();
     }
 

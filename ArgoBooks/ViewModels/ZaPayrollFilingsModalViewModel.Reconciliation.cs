@@ -88,11 +88,11 @@ public partial class ZaPayrollFilingsModalViewModel
         else if (opens is not { } from || closes is not { } to)
             status = "SARS hasn't announced the dates yet.".Translate();
         else if (Today < from.Date)
-            status = "Opens {0}, due {1}".TranslateFormat(LongDate(from), LongDate(to));
+            status = "Opens {0}, due {1}".TranslateFormat(ZaPayText.LongDate(from), ZaPayText.LongDate(to));
         else if (Today <= to.Date)
-            status = "Open now, due {0}".TranslateFormat(LongDate(to));
+            status = "Open now, due {0}".TranslateFormat(ZaPayText.LongDate(to));
         else
-            status = "Was due {0}".TranslateFormat(LongDate(to));
+            status = "Was due {0}".TranslateFormat(ZaPayText.LongDate(to));
 
         return new ZaReconciliationRow(title, status, filed != null, () => OpenEmp501?.Invoke(year, period));
     }

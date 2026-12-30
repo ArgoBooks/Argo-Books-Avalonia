@@ -36,5 +36,5 @@ public static class ZaTaxYear
     /// <summary>The year as SARS writes it, such as 2026/27.</summary>
     public static string Label(int taxYear) => $"{taxYear - 1:D4}/{taxYear % 100:D2}";
 
-    internal const string NoTwiceMonthlyTables = "SARS has no tax tables for pay twice a month, so South African staff are paid weekly, fortnightly or monthly.";
+    public const string NoTwiceMonthlyTables = "SARS has no tax tables for pay twice a month, so South African staff are paid weekly, fortnightly or monthly.";
 }

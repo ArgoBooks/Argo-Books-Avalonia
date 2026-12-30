@@ -264,7 +264,7 @@ public partial class ZaEmp501ModalViewModel : ViewModelBase, ICompanyWindow
     {
         foreach (ZaEmp501Month month in summary.Months)
         {
-            Months.Add(new ZaEmp501MonthRow(month.Month.ToString("MMM yyyy", CultureInfo.InvariantCulture), Amount(month.Paye), Amount(month.Sdl),
+            Months.Add(new ZaEmp501MonthRow($"{ZaPayText.ShortMonth(month.Month)} {month.Month.Year}", Amount(month.Paye), Amount(month.Sdl),
                 Amount(month.Uif), Amount(month.Eti), Amount(month.Paid)));
         }
 
