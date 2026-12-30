@@ -150,4 +150,39 @@ public sealed class ZaPayrollPagesTests : IDisposable
             ZaPayrollWindows.OpenUpgrade = openUpgrade;
         }
     }
+
+    [Fact]
+    public async Task WithoutThePayrollPlan_ThePayRunsPageOffersThePlanForViewDownloadAndVoid()
+    {
+        CompanyData data = ZaSampleYear.Build(Today);
+        PayRun run = data.PayRuns.Single(r => r.PayDate == new DateTime(2026, 12, 31) && r.Status == PayRunStatus.Approved);
+        int runs = data.PayRuns.Count;
+        Use(data);
+        int windowUpgrades = 0;
+        Func<bool> hasPayroll = ZaPayrollWindows.HasPayroll;
+        Action openUpgrade = ZaPayrollWindows.OpenUpgrade;
+        ZaPayrollWindows.HasPayroll = () => false;
+        ZaPayrollWindows.OpenUpgrade = () => windowUpgrades++;
+        try
+        {
+            var page = new PayRunsPageViewModel { ZaAsOf = Today, ZaEditionFor = ZaSampleYear.EditionFor, HasPayroll = false };
+            int offered = 0;
+            page.UpgradeRequested += (_, _) => offered++;
+            PayRunDisplayItem item = page.PayRuns.Single(r => r.Id == run.Id);
+
+            page.ViewStubsCommand.Execute(item);
+            await page.DownloadStubsCommand.ExecuteAsync(item);
+            await page.VoidRunCommand.ExecuteAsync(item);
+
+            Assert.Equal(3, offered);
+            Assert.Equal(0, windowUpgrades);
+            Assert.Equal(PayRunStatus.Approved, run.Status);
+            Assert.Equal(runs, data.PayRuns.Count);
+        }
+        finally
+        {
+            ZaPayrollWindows.HasPayroll = hasPayroll;
+            ZaPayrollWindows.OpenUpgrade = openUpgrade;
+        }
+    }
 }
