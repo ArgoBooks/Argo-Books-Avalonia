@@ -81,6 +81,26 @@ public class SgPayRunModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void AnArchivedLeaverWhoseLastMonthIsPaidIsLeftOffStepOne()
+    {
+        using PayrollReleaseScope release = Singapore();
+        var lastDay = new DateTime(2026, 12, 26);
+        Employee rizal = Company.Employees.Single(e => e.Id == SgSampleStaff.RizalId);
+        rizal.Sg!.Leaving = new ArgoBooks.Core.Models.Payroll.Sg.SgLeaving { LastDay = lastDay };
+        var service = new SgPayrollService(rates: _rates);
+        PayRun final = service.CreateDraft(Company, SgSampleStaff.December, lastDay, [SgSampleStaff.RizalId])!;
+        Company.PayRuns.Add(final);
+        service.ApproveAndRecord(Company, final);
+        rizal.EndDate = lastDay;
+        rizal.IsArchived = true;
+
+        SgPayRunModalViewModel window = OpenDecember();
+
+        Assert.Equal(6, window.SelectableEmployees.Count);
+        Assert.DoesNotContain(window.SelectableEmployees, e => e.Id == SgSampleStaff.RizalId);
+    }
+
+    [Fact]
     public void DecemberStepTwoShowsTheSevenEmployees()
     {
         using PayrollReleaseScope release = Singapore();

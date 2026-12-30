@@ -230,7 +230,7 @@ public class SgPayrollService(ISgPayrollCalculator? calculator = null, SgPayroll
     }
 
     // Someone archived once their final pay was approved still gets a month they worked in and were never paid for.
-    private static bool OnPayroll(CompanyData data, Employee employee, DateTime month)
+    public static bool OnPayroll(CompanyData data, Employee employee, DateTime month)
     {
         DateTime monthEnd = month.AddMonths(1).AddDays(-1);
         DateTime? lastDay = SgEarnings.LastDay(employee);

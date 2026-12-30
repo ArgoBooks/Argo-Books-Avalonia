@@ -296,13 +296,9 @@ public partial class SgPayRunModalViewModel : ViewModelBase, ICompanyWindow
     {
         SelectableEmployees.Clear();
         NoEmployeesMessage = string.Empty;
-        DateTime monthEnd = month.AddMonths(1).AddDays(-1);
-        foreach (Employee e in data.Employees.Where(e => e.StartDate?.Date <= monthEnd || e.StartDate == null))
+        foreach (Employee e in data.Employees.Where(e => SgPayrollService.OnPayroll(data, e, month)))
         {
             DateTime? lastDay = SgEarnings.LastDay(e);
-            if (lastDay < month || (e.IsArchived && lastDay == null))
-                continue;
-
             string job = e.Sg?.JobTitle ?? string.Empty;
             SelectableEmployees.Add(new PayRunEmployeeSelection
             {
