@@ -51,7 +51,10 @@ public enum Gstr1AState
     Filed,
 
     /// <summary>GSTR-3B for the period is filed, which closes GSTR-1A.</summary>
-    Closed
+    Closed,
+
+    /// <summary>The return has no GSTR-1A of its own: the IFF's changes go in the next IFF or the quarter's GSTR-1.</summary>
+    NotAvailable
 }
 
 /// <summary>A document whose GSTR-1 figures differ from the books: what the portal holds for it and what the books give now.</summary>
@@ -124,6 +127,9 @@ public sealed record Gstr1AmendmentPlan
     public required decimal TaxAsFiled { get; init; }
 
     public required decimal TaxNow { get; init; }
+
+    /// <summary>True for the changes since an IFF was filed, rather than a GSTR-1.</summary>
+    public bool IsIff => Entry.Return.Rule.Id == Gstr1.IffId;
 
     public IReadOnlyList<Gstr1Change> In(Gstr1AmendIn target) => Changes.Where(c => c.AmendIn == target).ToList();
 
@@ -213,11 +219,11 @@ public static class Gstr1Amendments
     /// <summary>GSTN's GSTR-1A FAQ: the recipient's GSTIN can't be amended in GSTR-1A, only in a later GSTR-1.</summary>
     public static readonly DueText GstinReason = new("GSTR-1A can't change a customer's GSTIN, so this goes in your next GSTR-1.");
 
-    /// <summary>The GSTR-1A and amendment copies recorded for a filed GSTR-1, oldest first.</summary>
+    /// <summary>The GSTR-1A and amendment copies recorded for a filed GSTR-1 or IFF, oldest first; an IFF's month is never a GSTR-1's period, so their copies stay apart.</summary>
     public static IReadOnlyList<GstFiledReturn> CopiesOf(CompanyData data, GstFiledReturn filed)
     {
         var all = data.GstFiledReturns;
-        if (all == null || filed.ReturnId != Gstr1.ReturnId)
+        if (all == null || filed.ReturnId is not (Gstr1.ReturnId or Gstr1.IffId))
             return [];
 
         int at = all.IndexOf(filed);
@@ -230,23 +236,33 @@ public static class Gstr1Amendments
             .ToList();
     }
 
-    /// <summary>The latest copy of what the portal holds for a filed return: for a GSTR-1, the last GSTR-1A or amendment recorded since; otherwise the return itself.</summary>
+    /// <summary>The latest copy of what the portal holds for a filed return: for a GSTR-1 or IFF, the last GSTR-1A or amendment recorded since; otherwise the return itself.</summary>
     public static GstFiledReturn LatestCopy(CompanyData data, GstFiledReturn filed) => CopiesOf(data, filed).LastOrDefault() ?? filed;
 
-    /// <summary>The changes since a filed GSTR-1 and where each goes on the portal, or null for a return that isn't a filed GSTR-1.</summary>
+    /// <summary>The changes the GST Returns page counts for a filed return, against the latest copy of what the portal holds.</summary>
+    public static IReadOnlyList<GstLineChange> ChangesSince(CompanyData data, GstFiledReturn filed, GstReturnFigures now)
+    {
+        var changes = GstFilings.Changes(LatestCopy(data, filed), now);
+        // A sale added after the IFF goes in the quarter's GSTR-1 as a new record, so only the records the IFF filed can change.
+        return filed.ReturnId == Gstr1.IffId ? changes.Where(c => c.IsDocument && c.Kind != GstChangeKind.Added).ToList() : changes;
+    }
+
+    /// <summary>The changes since a filed GSTR-1 or IFF and where each goes on the portal, or null for a return that isn't one of them filed.</summary>
     public static Gstr1AmendmentPlan? For(CompanyData data, GstReturnEntry entry, DateTime today, SalesTaxRulesService? rules = null)
     {
-        if (entry.Filed is not { } filed || entry.Return.Rule.Id != Gstr1.ReturnId)
+        if (entry.Filed is not { } filed || entry.Return.Rule.Id is not (Gstr1.ReturnId or Gstr1.IffId))
             return null;
 
         rules ??= SalesTaxRulesService.Shared;
+        bool iff = entry.Return.Rule.Id == Gstr1.IffId;
         var ret = Gstr1.Build(new GstReturnQuery(data, entry.Registration, entry.Return, rules));
         var figures = Gstr1.FiguresOf(ret);
         var copies = CopiesOf(data, filed);
         var copy = copies.LastOrDefault() ?? filed;
         var gstr1a = copies.LastOrDefault(c => c.ReturnId == Gstr1AId);
         var opensOn = filed.FiledOn.Date > entry.Return.Due.Date ? filed.FiledOn.Date : entry.Return.Due.Date;
-        var state = Gstr3bFiled(data, entry.Registration, entry.Return.PeriodStart, entry.Return.PeriodEnd) ? Gstr1AState.Closed
+        var state = iff ? Gstr1AState.NotAvailable
+            : Gstr3bFiled(data, entry.Registration, entry.Return.PeriodStart, entry.Return.PeriodEnd) ? Gstr1AState.Closed
             : gstr1a != null ? Gstr1AState.Filed
             : today.Date < opensOn ? Gstr1AState.NotOpenYet
             : Gstr1AState.Open;
@@ -260,7 +276,7 @@ public static class Gstr1Amendments
             documents.TryGetValue(line.Key, out var doc);
             var now = GstFilings.FiledFacts(line.Facts);
             before.TryGetValue(line.Key, out var was);
-            if (was != null && !Differs(was, line))
+            if ((was != null && !Differs(was, line)) || (was == null && iff))
                 continue;
 
             var kind = was == null ? Gstr1ChangeKind.NewDocument : KindOf(was.Facts, now);
@@ -296,7 +312,8 @@ public static class Gstr1Amendments
             Changes = changes.OrderBy(c => c.Date ?? DateTime.MaxValue).ThenBy(c => c.Number, StringComparer.Ordinal).ToList(),
             Now = figures,
             TaxAsFiled = copy.Amount ?? 0m,
-            TaxNow = figures.Amount ?? 0m
+            // The IFF's tax now leaves out sales added since, which the quarter's GSTR-1 reports.
+            TaxNow = iff ? Overlay(copy, changes).Amount : figures.Amount ?? 0m
         };
     }
 
@@ -304,7 +321,8 @@ public static class Gstr1Amendments
     public static GstFiledReturn Record(CompanyData data, Gstr1AmendmentPlan plan, Gstr1AmendIn target, GstFilingDetails details)
     {
         var carried = plan.In(target);
-        bool everything = carried.Count == plan.Changes.Count;
+        // An IFF's copy keeps only the records it filed, since sales added since are the quarter's GSTR-1's.
+        bool everything = carried.Count == plan.Changes.Count && !plan.IsIff;
         List<GstFiledLine> lines;
         decimal amount;
         if (everything)
@@ -324,7 +342,7 @@ public static class Gstr1Amendments
         {
             Id = GstFilings.NextId(data),
             ReturnId = target == Gstr1AmendIn.Gstr1A ? Gstr1AId : AmendedId,
-            Name = target == Gstr1AmendIn.Gstr1A ? "GSTR-1A" : "GSTR-1 amendments",
+            Name = target == Gstr1AmendIn.Gstr1A ? "GSTR-1A" : plan.IsIff ? "IFF amendments" : "GSTR-1 amendments",
             RegistrationId = plan.Filed.RegistrationId,
             PeriodStart = plan.Filed.PeriodStart,
             PeriodEnd = plan.Filed.PeriodEnd,

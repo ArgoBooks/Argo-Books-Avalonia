@@ -203,12 +203,12 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
                 if (entry != null)
                     App.Gstr1ModalViewModel?.Open(entry);
             });
+            RegisterOpener("changes:" + id, entry =>
+            {
+                if (entry != null)
+                    App.Gstr1ChangesModalViewModel?.Open(entry);
+            });
         }
-        RegisterOpener("changes:" + Gstr1.ReturnId, entry =>
-        {
-            if (entry != null)
-                App.Gstr1ChangesModalViewModel?.Open(entry);
-        });
 
         RegisterOpener("see:" + Gstr3b.ReturnId, entry =>
         {

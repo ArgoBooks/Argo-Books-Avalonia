@@ -5703,5 +5703,12 @@
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Jos kirjanpitosi on muuttunut ilmoituksen antamisen jälkeen, rivi näyttää molemmat luvut. GSTR-9 kertoo sen, mitä ilmoitettiin; ilmoita myöhemmät muutokset seuraavan vuoden ilmoituksissa.",
   "Input tax credit": "Ostojen verohyvitys",
   "Number or date changed": "Number or date changed",
-  "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown.": "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown."
+  "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown.": "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown.",
+  "Your IFF amendments were filed on {0}. These records have changed in your books since.": "Your IFF amendments were filed on {0}. These records have changed in your books since.",
+  "The IFF was filed on {0}. These records have changed in your books since.": "The IFF was filed on {0}. These records have changed in your books since.",
+  "Enter these as amendments in your next IFF or in the quarter's GSTR-1:": "Enter these as amendments in your next IFF or in the quarter's GSTR-1:",
+  "When you prepare your next IFF or the quarter's GSTR-1 on gst.gov.in, upload Argo Books' file for it first, then enter these on the portal. Argo Books doesn't add them to the file.": "When you prepare your next IFF or the quarter's GSTR-1 on gst.gov.in, upload Argo Books' file for it first, then enter these on the portal. Argo Books doesn't add them to the file.",
+  "Once that IFF or GSTR-1 is filed, click Mark as amended.": "Once that IFF or GSTR-1 is filed, click Mark as amended.",
+  "Amendments to IFF {0}": "Amendments to IFF {0}",
+  "When the IFF or GSTR-1 with these amendments was filed, and its ARN": "When the IFF or GSTR-1 with these amendments was filed, and its ARN"
 }

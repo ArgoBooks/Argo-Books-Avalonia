@@ -25,8 +25,8 @@ public sealed record Gstr1ChangeRow(string Change, string Document, string Date,
 public sealed record GstAmendmentFiling(string Title, string Subtitle, string ConfirmText, string Note, DateTime Earliest, Action<GstFilingDetails> Record);
 
 /// <summary>
-/// The changes after filing window (screen S17): each record that changed since GSTR-1 was filed, what it was filed as and what it is now,
-/// how to enter the changes in GSTR-1A while it is open or in the next GSTR-1 when it isn't, and Mark GSTR-1A as filed.
+/// The changes after filing window (screen S17): each record that changed since GSTR-1 or the IFF was filed, what it was filed as and what it is now,
+/// how to enter the changes in GSTR-1A while it is open or in the next GSTR-1 (or IFF) when it isn't, and Mark GSTR-1A as filed.
 /// </summary>
 public partial class Gstr1ChangesModalViewModel : ViewModelBase
 {
@@ -131,11 +131,13 @@ public partial class Gstr1ChangesModalViewModel : ViewModelBase
         _plan = plan;
         var ret = plan.Entry.Return;
         string month = MonthsName(ret);
-        Title = "Changes after filing · {0}".TranslateFormat(PeriodName(ret));
-        Intro = (plan.Copy.ReturnId switch
+        Title = "Changes after filing · {0}".TranslateFormat(plan.IsIff ? $"IFF {PeriodName(ret)}" : PeriodName(ret));
+        Intro = ((plan.Copy.ReturnId, plan.IsIff) switch
         {
-            Gstr1Amendments.Gstr1AId => "GSTR-1A was filed on {0}. These records have changed in your books since.",
-            Gstr1Amendments.AmendedId => "Your GSTR-1 amendments were filed on {0}. These records have changed in your books since.",
+            (Gstr1Amendments.Gstr1AId, _) => "GSTR-1A was filed on {0}. These records have changed in your books since.",
+            (Gstr1Amendments.AmendedId, true) => "Your IFF amendments were filed on {0}. These records have changed in your books since.",
+            (Gstr1Amendments.AmendedId, false) => "Your GSTR-1 amendments were filed on {0}. These records have changed in your books since.",
+            (_, true) => "The IFF was filed on {0}. These records have changed in your books since.",
             _ => "GSTR-1 was filed on {0}. These records have changed in your books since."
         }).TranslateFormat(LongDate(plan.Copy.FiledOn));
 
@@ -150,8 +152,9 @@ public partial class Gstr1ChangesModalViewModel : ViewModelBase
         StepsTitle = "GSTR-1A has no upload file, so enter these on the portal:".Translate();
         Fill(Steps, inGstr1A.Count == 0 ? [] : Gstr1ASteps(plan, ret));
         HasSteps = Steps.Count > 0;
-        NextStepsTitle = (HasSteps ? "These go in your next GSTR-1 instead:" : "Enter these as amendments in your next GSTR-1:").Translate();
-        Fill(NextSteps, inNext.Count == 0 ? [] : NextGstr1Steps(plan, ret));
+        NextStepsTitle = (plan.IsIff ? "Enter these as amendments in your next IFF or in the quarter's GSTR-1:"
+            : HasSteps ? "These go in your next GSTR-1 instead:" : "Enter these as amendments in your next GSTR-1:").Translate();
+        Fill(NextSteps, inNext.Count == 0 ? [] : plan.IsIff ? IffSteps(plan, ret) : NextGstr1Steps(plan, ret));
         HasNextSteps = NextSteps.Count > 0;
 
         Warning = plan.State switch
@@ -258,6 +261,14 @@ public partial class Gstr1ChangesModalViewModel : ViewModelBase
         yield return "Once that GSTR-1 is filed, click Mark as amended.".Translate();
     }
 
+    private static IEnumerable<string> IffSteps(Gstr1AmendmentPlan plan, ScheduledReturn ret)
+    {
+        yield return "When you prepare your next IFF or the quarter's GSTR-1 on gst.gov.in, upload Argo Books' file for it first, then enter these on the portal. Argo Books doesn't add them to the file.".Translate();
+        foreach (var step in ChangeSteps(plan, Gstr1AmendIn.NextGstr1, ret))
+            yield return step;
+        yield return "Once that IFF or GSTR-1 is filed, click Mark as amended.".Translate();
+    }
+
     /// <summary>One step per document outside table 7, then one per place of supply and rate that table 7 moves, then the HSN summary.</summary>
     private static IEnumerable<string> ChangeSteps(Gstr1AmendmentPlan plan, Gstr1AmendIn target, ScheduledReturn ret)
     {
@@ -326,7 +337,8 @@ public partial class Gstr1ChangesModalViewModel : ViewModelBase
             }
         }
 
-        var hsn = plan.Hsn(target);
+        // The IFF has no HSN summary; the quarter's GSTR-1 works out its own from the books.
+        var hsn = plan.IsIff ? [] : plan.Hsn(target);
         if (hsn.Count > 0)
         {
             var moves = hsn.Select(h => "{0} {1} at {2}: {3}".TranslateFormat(h.ToBusinesses ? "B2B" : "B2C", h.Hsn, Percent(h.Rate), Signed(h.Taxable, h.Tax)));
@@ -387,8 +399,8 @@ public partial class Gstr1ChangesModalViewModel : ViewModelBase
         IsOpen = false;
         string period = GstReturnsPageViewModel.PeriodText(plan.Entry.Return);
         _openFiling(new GstAmendmentFiling(
-            "Amendments to GSTR-1 {0}".TranslateFormat(period),
-            "When the GSTR-1 with these amendments was filed, and its ARN".Translate(),
+            (plan.IsIff ? "Amendments to IFF {0}" : "Amendments to GSTR-1 {0}").TranslateFormat(period),
+            (plan.IsIff ? "When the IFF or GSTR-1 with these amendments was filed, and its ARN" : "When the GSTR-1 with these amendments was filed, and its ARN").Translate(),
             "Mark as amended".Translate(),
             "Argo Books keeps a copy of the figures as amended, so later changes to these records show on the GST Returns page.".Translate(),
             plan.Filed.FiledOn.Date,
@@ -402,7 +414,7 @@ public partial class Gstr1ChangesModalViewModel : ViewModelBase
         string period = GstReturnsPageViewModel.PeriodText(plan.Entry.Return);
         string action = target == Gstr1AmendIn.Gstr1A
             ? "Mark {0} as filed".TranslateFormat($"GSTR-1A {period}")
-            : "Mark {0} as amended".TranslateFormat($"GSTR-1 {period}");
+            : "Mark {0} as amended".TranslateFormat($"{(plan.IsIff ? "IFF" : "GSTR-1")} {period}");
 
         void Add()
         {
@@ -438,7 +450,7 @@ public partial class Gstr1ChangesModalViewModel : ViewModelBase
 
         var ret = plan.Entry.Return;
         string gstin = GstinText(plan.Entry.Registration.Number);
-        string name = $"GSTR1_changes_{gstin}_{ret.PeriodEnd.ToString("MMyyyy", CultureInfo.InvariantCulture)}.pdf";
+        string name = $"{(plan.IsIff ? "IFF" : "GSTR1")}_changes_{gstin}_{ret.PeriodEnd.ToString("MMyyyy", CultureInfo.InvariantCulture)}.pdf";
         var print = Print(data.Settings.Company.Name, plan);
         try
         {

@@ -110,6 +110,45 @@ public class Gstr1ChangesModalViewModelTests : ModalViewModelTestBase
         Assert.Equal("Effect on tax: none. ₹2,16,050.00 before and after.", window.Effect);
     }
 
+    [Fact(DisplayName = "The IFF's changes go in the next IFF or the quarter's GSTR-1, with no GSTR-1A or HSN step; Mark as amended clears them, with undo")]
+    public void Iff_StepsForTheNextIffOrTheQuartersGstr1()
+    {
+        var books = IffBooks();
+        Invoice(books, 501).LineItems.Add(Line(books, Chair, 1, 3_200m));
+        var window = new Gstr1ChangesModalViewModel(() => books, GstReturnListTests.Rules, () => IffLookedAt, openFiling: _filings.Add);
+
+        window.Open(IffEntry(books, IffLookedAt));
+
+        Assert.True(window.IsOpen);
+        Assert.Equal("Changes after filing · IFF October 2026", window.Title);
+        Assert.Equal("The IFF was filed on 10 November 2026. These records have changed in your books since.", window.Intro);
+        Assert.Equal(("Amount changed", "INV/26-27/0501", "4A"), (Assert.Single(window.Rows).Change, window.Rows[0].Document, window.Rows[0].Table));
+        Assert.Equal("Effect on tax: ₹576.00 more, from ₹6,912.00 to ₹7,488.00.", window.Effect);
+        Assert.False(window.HasSteps);
+        Assert.Equal("Enter these as amendments in your next IFF or in the quarter's GSTR-1:", window.NextStepsTitle);
+        Assert.Equal(
+        [
+            "When you prepare your next IFF or the quarter's GSTR-1 on gst.gov.in, upload Argo Books' file for it first, then enter these on the portal. Argo Books doesn't add them to the file.",
+            "In 9A - Amended B2B Invoice, amend INV/26-27/0501 as shown.",
+            "Once that IFF or GSTR-1 is filed, click Mark as amended.",
+        ], window.NextSteps.Select(s => s.Text));
+        Assert.False(window.HasWarning);
+        Assert.False(window.ShowsGstr1AButton);
+        Assert.True(window.ShowsAmendedButton);
+
+        window.MarkAmendedCommand.Execute(null);
+        var filing = Assert.Single(_filings);
+        Assert.Equal(("Amendments to IFF Oct 2026", "When the IFF or GSTR-1 with these amendments was filed, and its ARN", IffFiledOn),
+            (filing.Title, filing.Subtitle, filing.Earliest));
+        filing.Record(new GstFilingDetails(new DateTime(2026, 12, 11)));
+
+        Assert.Equal(0, IffEntry(books, IffLookedAt).ChangeCount);
+        Undo();
+        Assert.Equal(1, IffEntry(books, IffLookedAt).ChangeCount);
+        Redo();
+        Assert.Equal(0, IffEntry(books, IffLookedAt).ChangeCount);
+    }
+
     [Fact(DisplayName = "Mark GSTR-1A as filed records a copy with undo; the window then lists only the GSTIN, for the next GSTR-1")]
     public void MarkGstr1AFiled_KeepsTheCopy_WithUndo()
     {

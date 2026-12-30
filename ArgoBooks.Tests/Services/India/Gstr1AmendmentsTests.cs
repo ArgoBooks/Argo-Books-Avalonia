@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Core.Services.India;
 using Xunit;
 using static ArgoBooks.Tests.Services.India.Gstr1SampleBooks;
@@ -69,6 +70,68 @@ public class Gstr1AmendmentsTests
 
     private static Gstr1AmendmentPlan Plan(CompanyData data, DateTime? today = null) =>
         Gstr1Amendments.For(data, Entry(data, today: today), today ?? GstReturnListTests.Today, GstReturnListTests.Rules)!;
+
+    internal static readonly DateTime IffFiledOn = new(2026, 11, 10);
+    internal static readonly DateTime IffLookedAt = new(2026, 11, 20);
+
+    /// <summary>A quarterly filer's October: two chairs each to Café Mocha on the 3rd and 14th and to Goa Coastal Resorts on the 8th, ₹6,912 of tax, filed in the IFF on 10 November.</summary>
+    internal static CompanyData IffBooks()
+    {
+        var data = IndiaSampleBooks.Books();
+        Registration(data).Frequency = SalesTaxFrequency.Quarterly;
+        Sale(data, 501, 3, Cafe, Line(data, Chair, 2)).IssueDate = new DateTime(2026, 10, 3);
+        Sale(data, 502, 8, Goa, Line(data, Chair, 2, code: "IN:igst-18")).IssueDate = new DateTime(2026, 10, 8);
+        Sale(data, 503, 14, Cafe, Line(data, Chair, 2)).IssueDate = new DateTime(2026, 10, 14);
+        var first = Invoice(data, 501);
+        data.Revenues.Add(new Revenue { Id = "REV-1", Date = first.IssueDate, InvoiceId = first.Id, OriginalCurrency = "INR", Total = first.Total, TotalUSD = first.Total });
+
+        var iff = IffEntry(data, IffFiledOn);
+        var (filed, _) = GstFilings.Record(data, iff.Registration, iff.Return, iff.Figures, new GstFilingDetails(IffFiledOn, "AA2711260012345"), rules: GstReturnListTests.Rules);
+        GstFilings.Add(data, filed, null);
+        return data;
+    }
+
+    internal static GstReturnEntry IffEntry(CompanyData data, DateTime today) =>
+        GstReturnList.For(data, Registration(data), new DateTime(2026, 4, 1), today, GstReturnListTests.Rules, new GstReturnBooks())
+            .Single(e => e.Return.Rule.Id == Gstr1.IffId && e.Return.PeriodStart == new DateTime(2026, 10, 1));
+
+    [Fact(DisplayName = "Changes to invoices the IFF filed go in the next IFF or the quarter's GSTR-1; an invoice added since is the quarter's GSTR-1's, not a change")]
+    public void Iff_ChangesGoInTheNextIffOrTheQuartersGstr1()
+    {
+        var data = IffBooks();
+        Invoice(data, 501).LineItems.Add(Line(data, Chair, 1, 3_200m));
+        Invoice(data, 503).Status = InvoiceStatus.Cancelled;
+        Sale(data, 504, 20, Cafe, Line(data, Chair, 1)).IssueDate = new DateTime(2026, 10, 20);
+
+        var entry = IffEntry(data, IffLookedAt);
+        Assert.Equal(2, entry.ChangeCount);
+        var plan = Gstr1Amendments.For(data, entry, IffLookedAt, GstReturnListTests.Rules)!;
+
+        Assert.Equal(Gstr1AState.NotAvailable, plan.State);
+        Assert.Equal([("INV/26-27/0501", Gstr1ChangeKind.AmountChanged), ("INV/26-27/0503", Gstr1ChangeKind.Removed)], plan.Changes.Select(c => (c.Number, c.Kind)));
+        Assert.All(plan.Changes, c => Assert.Equal((Gstr1AmendIn.NextGstr1, (DueText?)null), (c.AmendIn, c.Reason)));
+        Assert.Equal((6_912m, 5_184m), (plan.TaxAsFiled, plan.TaxNow));
+    }
+
+    [Fact(DisplayName = "Marking the IFF's changes as amended keeps a copy of only what the IFF filed: the count clears and the quarter's GSTR-1 still takes the added invoice")]
+    public void Iff_MarkedAsAmended()
+    {
+        var data = IffBooks();
+        var iff = data.GstFiledReturns!.Single();
+        Invoice(data, 501).LineItems.Add(Line(data, Chair, 1, 3_200m));
+        Sale(data, 504, 20, Cafe, Line(data, Chair, 1)).IssueDate = new DateTime(2026, 10, 20);
+
+        var plan = Gstr1Amendments.For(data, IffEntry(data, IffLookedAt), IffLookedAt, GstReturnListTests.Rules)!;
+        var copy = Gstr1Amendments.Record(data, plan, Gstr1AmendIn.NextGstr1, new GstFilingDetails(new DateTime(2026, 12, 11)));
+        GstFilings.Add(data, copy, null);
+
+        Assert.Equal((Gstr1Amendments.AmendedId, new DateTime(2026, 10, 1), new DateTime(2026, 10, 31), 7_488m), (copy.ReturnId, copy.PeriodStart, copy.PeriodEnd, copy.Amount!.Value));
+        Assert.Same(copy, Gstr1Amendments.LatestCopy(data, iff));
+        Assert.Equal(["doc:INV/26-27/0501", "doc:INV/26-27/0502", "doc:INV/26-27/0503"], copy.Lines.Where(l => l.Document).Select(l => l.Key).Order());
+        Assert.Equal(0, IffEntry(data, IffLookedAt).ChangeCount);
+        var quarter = Gstr1.Build(data, Registration(data), new DateTime(2026, 10, 1), DecemberEnd, rules: GstReturnListTests.Rules);
+        Assert.Equal("INV/26-27/0504", Assert.Single(quarter.Documents, d => d.Table == Gstr1Table.B2b).Number);
+    }
 
     [Fact(DisplayName = "S17: a customer GSTIN added to a filed consumer sale moves it from 7 to 4A, waits for the next GSTR-1, and leaves the tax at ₹2,16,050")]
     public void GstinAdded_GoesInTheNextGstr1()
