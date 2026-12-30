@@ -65,6 +65,20 @@ internal static class SamplePayroll
         return IndiaPayslips.For(data, run, run.Lines.Single(l => l.EmployeeName == name));
     }
 
+    /// <summary>The statement the app prints for Amit Shinde's final settlement, from a copy of the company so the open one is left alone.</summary>
+    public static async Task<IndiaSettlementStatement> SettlementStatementAsync()
+    {
+        var data = await CompanyAsync(withIds: false);
+        var amit = data.Employees.Single(e => e.Name == "Amit Shinde");
+        var draft = new IndiaFinalSettlement().Draft(data, amit, new IndiaSettlementRequest
+        {
+            LastWorkingDay = amit.EndDate!.Value,
+            Reason = IndiaLeavingReason.Resigned,
+            Today = IndiaSampleViewModel.Today,
+        }) ?? throw new InvalidOperationException("No India rates for Amit Shinde's settlement.");
+        return IndiaSettlementStatements.For(data, draft.Run!, draft.Line!);
+    }
+
     /// <summary>A copy of the open company with the sample payroll to December, so documents drawn from it leave the open one alone.</summary>
     /// <param name="withIds">Whether to copy the company's PAN and TAN, which the tax statements print.</param>
     public static async Task<CompanyData> CompanyAsync(bool withIds = true)
@@ -191,6 +205,10 @@ internal static class SamplePayroll
             india.Uan = "100987654321";
         if (sample.Name == "Rahul Patil")
             india.StateLevies.Role = IndiaLwfRole.Manager;
+
+        // Section 3's final settlement pays Amit for the 6 days of leave he hasn't taken.
+        if (sample.Name == "Amit Shinde")
+            india.UnusedLeaveDays = 6;
 
         // Priya's raise on 1 April 2026 is the one earlier salary the design shows.
         if (sample.Name == "Priya Kulkarni")

@@ -94,9 +94,9 @@ public static class IndiaSalaryTds
             foreach (IndiaEarning earning in earnings.Where(e => e.Taxable != IndiaTaxTreatment.Exempt))
             {
                 if (earning.PaidAs == IndiaComponentPaidAs.Monthly)
-                    regular += earning.Amount;
+                    regular += earning.Amount - earning.TaxExempt;
                 else
-                    oneOff += earning.Amount;
+                    oneOff += earning.Amount - earning.TaxExempt;
                 if (earning.Taxable == IndiaTaxTreatment.HraOldRegime)
                     hra += earning.Amount;
                 if (earning.CodeWages.IsBasicPay())

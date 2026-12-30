@@ -1,0 +1,271 @@
+using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Services.Payroll.India;
+using ArgoBooks.Core.Services.Payroll.India.Rates;
+using ArgoBooks.Tests.Services.Payroll.India;
+using ArgoBooks.Tests.Services.Payroll.Us.Rates;
+using ArgoBooks.ViewModels;
+using Xunit;
+
+namespace ArgoBooks.Tests.ViewModels;
+
+/// <summary>The final settlement and Bonus and gratuity windows on the sample shop after April to December are paid.</summary>
+public class IndiaLeavingWindowsTests : ModalViewModelTestBase
+{
+    private static readonly DateTime January15 = new(2027, 1, 15);
+
+    private readonly string _cache = Path.Combine(Path.GetTempPath(), "argo-india-leaving-window-" + Guid.NewGuid().ToString("N"));
+
+    private readonly IndiaPayrollRateService _rates;
+
+    public IndiaLeavingWindowsTests()
+    {
+        var staff = IndiaSampleStaff.Company();
+        Company.Settings.Company.Country = "India";
+        Company.Settings.Company.ProvinceState = "MH";
+        Company.Settings.Localization.Currency = "INR";
+        Company.Settings.Company.IndiaPayroll = new IndiaPayrollSetup { MinimumWage = 13_450m };
+        Company.Employees.AddRange(staff.Employees);
+        Amit.India!.UnusedLeaveDays = 6m;
+
+        _rates = new IndiaPayrollRateService(new UsCachePlatformService(_cache));
+        _rates.GetAll();
+        var service = new IndiaPayrollService(new IndiaPayrollEngine(), _rates);
+        for (var month = new DateTime(2026, 4, 1); month < new DateTime(2027, 1, 1); month = month.AddMonths(1))
+        {
+            DateTime end = month.AddMonths(1).AddDays(-1);
+            PayRun run = service.CreateDraft(Company, end, month, end)!;
+            if (month.Month == 12)
+            {
+                IndiaSampleStaff.EnterDecember(run);
+                service.Recalculate(Company, run);
+            }
+
+            run.Status = PayRunStatus.Approved;
+            Company.PayRuns.Add(run);
+        }
+
+        Amit.EndDate = January15;
+    }
+
+    private Employee Amit => Company.Employees.Single(e => e.Name == "Amit Shinde");
+
+    private IndiaFinalSettlementModalViewModel OpenSettlement(Employee employee)
+    {
+        var window = new IndiaFinalSettlementModalViewModel(_rates, January15);
+        window.Open(employee);
+        return window;
+    }
+
+    [Fact]
+    public void TheSettlementWindowShowsSectionThreesFigures()
+    {
+        IndiaFinalSettlementModalViewModel window = OpenSettlement(Amit);
+
+        Assert.Equal("Final settlement · Amit Shinde", window.Title);
+        Assert.Equal(January15, window.LastWorkingDay!.Value.Date);
+        Assert.Equal("Pay by Monday 18 January 2027: final pay is due within 2 working days.", window.PayByNote);
+        Assert.Equal(
+        [
+            ("Pay for 1–15 January (15 of 31 days)", "8,710.00"),
+            ("Leave not taken (6 days)", "2,862.00"),
+            ("Bonus for 2026-27 so far (8.33%)", "9,796.00"),
+            ("Gratuity: not due. He has 3 years 10 months; it needs 5.", "0.00"),
+            ("Gross", "21,368.00"),
+        ], window.Earnings.Select(l => (l.Name, l.Amount)));
+        Assert.Equal(
+        [
+            ("PF", "-720.00"), ("ESI", "-45.00"), ("Professional Tax (January)", "-200.00"), ("Income tax (TDS)", "0.00"),
+        ], window.Deductions.Select(l => (l.Name, l.Amount)));
+        Assert.Equal("20,403.00", window.NetPay);
+        Assert.Equal("Mark his exit on the EPFO portal: date of exit 15-01-2027, reason “Cessation (short service)”.", window.AfterPaying[0]);
+        Assert.Equal("January's ESI file will show 15 days, “Left service”, and his last working day.", window.AfterPaying[1]);
+        Assert.Equal("His salary and tax statement for 2026-27 comes with everyone's in June.", window.AfterPaying[2]);
+        Assert.Contains(window.Checks, c => c.Contains("divided by 26 days"));
+        Assert.True(window.ApproveCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void AdvancesComeOffNetPayAsTheyAreTyped()
+    {
+        IndiaFinalSettlementModalViewModel window = OpenSettlement(Amit);
+
+        window.Advances = "1,000";
+
+        Assert.Equal("19,403.00", window.NetPay);
+
+        window.Advances = "abc";
+
+        Assert.False(window.ApproveCommand.CanExecute(null));
+        Assert.True(window.HasError);
+    }
+
+    [Fact]
+    public void MisconductIsOnlyAskedOnDismissalAndTakesTheBonus()
+    {
+        IndiaFinalSettlementModalViewModel window = OpenSettlement(Amit);
+        Assert.False(window.IsDismissed);
+
+        window.ReasonIndex = 1;
+        window.Misconduct = true;
+
+        Assert.True(window.IsDismissed);
+        Assert.Contains(window.Earnings, l => l.Name == "Bonus: none after dismissal for misconduct");
+        Assert.Equal("10,607.00", window.NetPay);
+
+        window.ReasonIndex = 0;
+
+        Assert.False(window.Misconduct);
+    }
+
+    [Fact]
+    public void ApprovingArchivesAmitAndUndoBringsHimBack()
+    {
+        int runs = Company.PayRuns.Count;
+        IndiaFinalSettlementModalViewModel window = OpenSettlement(Amit);
+        var changed = 0;
+        window.SettlementChanged += (_, _) => changed++;
+
+        window.ApproveCommand.Execute(null);
+
+        Assert.False(window.IsOpen);
+        Assert.True(Amit.IsArchived);
+        Assert.Equal(runs + 1, Company.PayRuns.Count);
+        Assert.NotNull(Company.PayRuns[^1].Lines[0].India!.Settlement);
+        Assert.Equal(1, changed);
+
+        Undo();
+
+        Assert.False(Amit.IsArchived);
+        Assert.Equal(runs, Company.PayRuns.Count);
+        Assert.Equal(6m, Amit.India!.UnusedLeaveDays);
+
+        Redo();
+
+        Assert.True(Amit.IsArchived);
+    }
+
+    [Fact]
+    public void TheNextPayRunIsStillJanuaryAfterASettlementForPartOfIt()
+    {
+        OpenSettlement(Amit).ApproveCommand.Execute(null);
+
+        var payRun = new IndiaPayRunModalViewModel(_rates, January15);
+        payRun.Open();
+
+        Assert.Equal(new DateTime(2027, 1, 1), payRun.PeriodStart!.Value.Date);
+        Assert.DoesNotContain(payRun.SelectableEmployees, e => e.Id == Amit.Id);
+    }
+
+    [Fact]
+    public void TheBonusTabShowsSectionThreesFigures()
+    {
+        var window = new IndiaBonusGratuityModalViewModel(_rates, January15);
+        window.Open();
+
+        Assert.Equal("Bonus for 2026-27 at", window.BonusTitle);
+        Assert.Equal("Pay by 30 November 2027. Worked out on Code wages up to the ₹13,450 minimum wage.", window.BonusPayBy);
+        Assert.Equal(
+        [
+            ("Rahul Patil", "No: wages over ₹21,000", "–", "–"),
+            ("Priya Kulkarni", "No: wages over ₹21,000", "–", "–"),
+            ("Sneha Joshi", "Yes", "1,21,050.00", "10,083.00"),
+            ("Amit Shinde", "Yes (paid in his final settlement)", "1,11,600.00", "9,296.00"),
+            ("Vikas More", "Yes", "1,21,050.00", "10,083.00"),
+            ("Meena Gaikwad", "Yes", "1,03,500.00", "8,622.00"),
+        ], window.BonusRows.Select(r => (r.Employee, r.CanGetIt, r.Wages, r.Bonus)));
+        Assert.Equal("38,084.00", window.BonusTotal);
+        Assert.Equal("Bonus is required once you have 20 employees. You've turned it on by choice.", window.BonusRequired);
+        Assert.False(window.BonusRows.Single(r => r.Employee == "Amit Shinde").CanPay);
+    }
+
+    [Fact]
+    public void ABonusPercentageOutsideTheLawIsRefusedAndAGoodOneIsKeptOnClose()
+    {
+        var window = new IndiaBonusGratuityModalViewModel(_rates, January15);
+        window.Open();
+
+        window.BonusPercent = "25";
+
+        Assert.Equal("Enter a percentage from 8.33 to 20.", window.BonusError);
+        Assert.False(window.AddToPayRunCommand.CanExecute(null));
+
+        window.BonusPercent = "10";
+
+        Assert.False(window.HasBonusError);
+        Assert.Equal("12,105.00", window.BonusRows.Single(r => r.Employee == "Sneha Joshi").Bonus);
+        window.CloseCommand.Execute(null);
+        Assert.Equal(10m, Company.Settings.Company.IndiaPayroll!.BonusPercent);
+
+        Undo();
+
+        Assert.Equal(8.33m, Company.Settings.Company.IndiaPayroll.BonusPercent);
+    }
+
+    [Fact]
+    public void TheGratuityTabShowsSectionThreesFigures()
+    {
+        var window = new IndiaBonusGratuityModalViewModel(_rates, January15);
+        window.Open(1);
+
+        Assert.Equal("What each employee would get if they left on 31 December 2026.", window.GratuityAsOf);
+        Assert.Equal("15 days' wages for each year of service: Code wages × 15 ÷ 26 × years.", window.GratuityFormula);
+        Assert.Equal("Over 6 months counts as a full year. The most is ₹20,00,000.", window.GratuityCeiling);
+        Assert.Equal(
+        [
+            ("Rahul Patil", "7 years 7 months", "(counts as 8)", "39,000.00", "1,80,000.00", ""),
+            ("Vikas More", "5 years 4 months", "(counts as 5)", "17,600.00", "50,769.00", ""),
+            ("Amit Shinde", "3 years 9 months", "", "", "", "Not yet: needs 5 years"),
+            ("Priya Kulkarni", "2 years 5 months", "", "", "", "Not yet"),
+            ("Sneha Joshi", "1 year 11 months", "", "", "", "Not yet"),
+            ("Meena Gaikwad", "9 months", "", "", "", "Not yet"),
+        ], window.GratuityRows.Select(r => (r.Employee, r.Service, r.CountsAs, r.CodeWages, r.Gratuity, r.NotYet)));
+        Assert.Equal("2,30,769.00", window.GratuityTotal);
+        Assert.False(window.HasGratuityOwed);
+    }
+
+    [Fact]
+    public void AGratuityLeftForLaterIsPaidFromTheGratuityTab()
+    {
+        Employee rahul = Company.Employees.Single(e => e.Name == "Rahul Patil");
+        IndiaFinalSettlementModalViewModel settlement = OpenSettlement(rahul);
+        Assert.True(settlement.IsGratuityDue);
+        Assert.Equal("Gratuity of ₹1,80,000 is due within 30 days: by 14 February 2027.", settlement.GratuityNote);
+        settlement.GratuityLater = true;
+        Assert.Contains(settlement.Earnings, l => l.Name == "Gratuity of ₹1,80,000 paid separately, by 14 February 2027");
+        settlement.ApproveCommand.Execute(null);
+
+        var window = new IndiaBonusGratuityModalViewModel(_rates, new DateTime(2027, 2, 1));
+        window.Open(1);
+        Assert.True(window.HasGratuityOwed);
+        int runs = Company.PayRuns.Count;
+
+        window.GratuityOwed[0].PayCommand.Execute(null);
+
+        Assert.Equal(runs + 1, Company.PayRuns.Count);
+        Assert.Equal(1_80_000m, Company.PayRuns[^1].Lines[0].GrossPay);
+        Assert.False(window.HasGratuityOwed);
+
+        Undo();
+
+        Assert.Equal(runs, Company.PayRuns.Count);
+    }
+
+    [Fact]
+    public void AddingBonusesOpensRunPayrollWithThemFilledIn()
+    {
+        var window = new IndiaBonusGratuityModalViewModel(_rates, January15);
+        window.Open();
+        window.BonusRows.Single(r => r.Employee == "Meena Gaikwad").IsSelected = false;
+        var payRun = new IndiaPayRunModalViewModel(_rates, January15);
+
+        payRun.OpenWithBonuses(window.BonusRows.Where(r => r.CanPay && r.IsSelected).ToDictionary(r => r.EmployeeId, r => r.Owed), "2026-27");
+        payRun.NextCommand.Execute(null);
+
+        Assert.Equal("10,083.00", payRun.Attendance.Single(r => r.Name == "Sneha Joshi").Bonus);
+        Assert.Equal(string.Empty, payRun.Attendance.Single(r => r.Name == "Meena Gaikwad").Bonus);
+        PayRunLine sneha = payRun.Draft!.Lines.Single(l => l.EmployeeName == "Sneha Joshi");
+        Assert.Equal(10_083m, sneha.Bonus);
+        Assert.Equal("2026-27", sneha.India!.BonusYear);
+    }
+}

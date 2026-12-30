@@ -125,7 +125,7 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
             }
 
             line.GrossPay = result.GrossPay;
-            line.NetPay = result.NetPay;
+            line.NetPay = result.NetPay - india.TotalRecovered;
             india.Statutory = [.. result.Statutory];
             india.EsiCovered = result.Statutory.Any(s => s.Code == IndiaStatutoryCodes.Esi);
             if (result.Wages is { } wages)
@@ -220,7 +220,7 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
         }).ToList(),
         DaysWithoutPay = india.DaysWithoutPay,
         OvertimeHours = india.OvertimeHours,
-        OneOffs = india.OneOffs.Select(o => new IndiaComponentAmount { ComponentId = o.ComponentId, Amount = -o.Amount }).ToList(),
+        OneOffs = india.OneOffs.Select(o => new IndiaComponentAmount { ComponentId = o.ComponentId, Amount = -o.Amount, TaxExempt = -o.TaxExempt }).ToList(),
         WageMonth = india.WageMonth,
         DaysInMonth = india.DaysInMonth,
         DaysPaid = india.DaysPaid,
@@ -233,10 +233,14 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
             PaidAs = e.PaidAs,
             MonthlyRate = e.MonthlyRate,
             Amount = -e.Amount,
+            TaxExempt = -e.TaxExempt,
         }).ToList(),
         CodeWages = -india.CodeWages,
         LeftOut = -india.LeftOut,
         AddedBack = -india.AddedBack,
         EsiCovered = india.EsiCovered,
+        Settlement = india.Settlement,
+        BonusYear = india.BonusYear,
+        Recoveries = india.Recoveries?.Select(r => new IndiaRecovery { Code = r.Code, Name = r.Name, Amount = -r.Amount }).ToList(),
     };
 }
