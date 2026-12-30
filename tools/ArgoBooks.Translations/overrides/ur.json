@@ -6277,5 +6277,7 @@
   "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
   "Bonus for {0} ({1})": "Bonus for {0} ({1})",
   "Gratuity free of tax under section 19(1)": "Gratuity free of tax under section 19(1)",
-  "Leave encashment free of tax under section 19(1)": "Leave encashment free of tax under section 19(1)"
+  "Leave encashment free of tax under section 19(1)": "Leave encashment free of tax under section 19(1)",
+  "SALARY": "SALARY",
+  "TAX": "TAX"
 }
