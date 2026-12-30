@@ -398,6 +398,31 @@ public class Gstr1Tests
         Assert.Contains(quarter.Notes, n => n.English.Contains("IFF", StringComparison.Ordinal));
     }
 
+    [Fact(DisplayName = "A quarter whose sales all went in the IFF still reports their exempt sales and HSN, and is not a nil return")]
+    public void Quarter_ReportsWhatTheIffLeavesOut()
+    {
+        var data = IndiaSampleBooks.Books();
+        Registration(data).Frequency = SalesTaxFrequency.Quarterly;
+        var sale = Sale(data, 1, 3, Cafe, Line(data, Chair, 1), Line(data, Lamp, 1, 2_000m, "IN:exempt"));
+        sale.IssueDate = new DateTime(2026, 10, 3);
+        DateTime october = new(2026, 10, 1), octoberEnd = new(2026, 10, 31), due = new(2026, 11, 13);
+        var iff = Build(data, october, octoberEnd, iff: true);
+        var rule = new ReturnRule { Id = Gstr1.IffId, Name = "IFF" };
+        var (filed, _) = GstFilings.Record(data, Registration(data), new ScheduledReturn(rule, october, octoberEnd, due, due), Gstr1.FiguresOf(iff),
+            new GstFilingDetails(new DateTime(2026, 11, 12), "AA2711260099999"), rules: GstReturnListTests.Rules);
+        GstFilings.Add(data, filed, null);
+
+        var quarter = Build(data, october, DecemberEnd);
+
+        Assert.Single(quarter.InIff);
+        Assert.False(quarter.IsNil);
+        Assert.False(Gstr1.FiguresOf(quarter).IsNil);
+        AssertTable(quarter, Gstr1Table.NilExempt, 1, 2_000m, 0m, 0m);
+        Assert.Equal(2_000m, quarter.Nil.Sum(r => r.Amounts.Exempt));
+        Assert.Equal([("9401", 6_400m), ("9405", 2_000m)], quarter.HsnBusinesses.Select(r => (r.Hsn, r.Taxable)).OrderBy(r => r.Hsn).ToList());
+        Assert.Equal(2_000m, Gstr1.FiguresOf(quarter).Lines.Single(l => l.Key == "sales.untaxed").Amount);
+    }
+
     [Fact]
     public void CreditNoteWithoutGst_IsLeftOutWithANote()
     {

@@ -255,8 +255,8 @@ public sealed record Gstr1Return
 
     public bool HasProblems => Problems.Count > 0;
 
-    /// <summary>True when there are no sales or notes to report, so it can be filed as a nil return.</summary>
-    public bool IsNil => Documents.Count == 0;
+    /// <summary>True when the period had no sales or notes, counting those the IFF filed, so it can be filed as a nil return.</summary>
+    public bool IsNil => Documents.Count == 0 && InIff.Count == 0;
 
     public Gstr1TableTotal TableOf(Gstr1Table table) => Tables.First(t => t.Table == table);
 }
