@@ -2899,22 +2899,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             ColumnWidthRatios = [0.36, 0.16, 0.16, 0.16, 0.16]
         };
 
-        var sales = new Dictionary<string, decimal>();
-        var refunds = new Dictionary<string, decimal>();
-        if (companyData != null)
-        {
-            foreach (var revenue in companyData.Revenues.Where(r => IsInDateRange(r.Date)))
-            {
-                var key = revenue.CustomerId ?? "";
-                sales[key] = sales.GetValueOrDefault(key) + ToDisplay(revenue.EffectiveSubtotalUSD, revenue.Date);
-            }
-
-            foreach (var refund in companyData.Payments.Where(p => p.IsRefund && !p.IsBadDebt && p.Date >= RangeStart && p.Date <= RangeEnd))
-            {
-                var key = RefundCustomerId(refund);
-                refunds[key] = refunds.GetValueOrDefault(key) + ToDisplay(RefundPreTaxUSD(refund), refund.Date);
-            }
-        }
+        var (sales, refunds) = SalesAndRefundsByCustomer();
 
         // Sales without a customer on file go last, so their row reads as the rest rather than as a customer called that.
         var rows = sales.Keys.Union(refunds.Keys)
@@ -2961,6 +2946,44 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
 
         data.Footnote = "Sales are before tax, the same figures the Income Statement's revenue adds up.";
         return data;
+    }
+
+    /// <summary>Each customer's sales before tax in the period and the refunds given back to them, keyed by customer id with "" for none.</summary>
+    private (Dictionary<string, decimal> Sales, Dictionary<string, decimal> Refunds) SalesAndRefundsByCustomer()
+    {
+        var sales = new Dictionary<string, decimal>();
+        var refunds = new Dictionary<string, decimal>();
+        if (companyData == null)
+            return (sales, refunds);
+
+        foreach (var revenue in companyData.Revenues.Where(r => IsInDateRange(r.Date)))
+        {
+            var key = revenue.CustomerId ?? "";
+            sales[key] = sales.GetValueOrDefault(key) + ToDisplay(revenue.EffectiveSubtotalUSD, revenue.Date);
+        }
+
+        foreach (var refund in companyData.Payments.Where(p => p.IsRefund && !p.IsBadDebt && p.Date >= RangeStart && p.Date <= RangeEnd))
+        {
+            var key = RefundCustomerId(refund);
+            refunds[key] = refunds.GetValueOrDefault(key) + ToDisplay(RefundPreTaxUSD(refund), refund.Date);
+        }
+        return (sales, refunds);
+    }
+
+    /// <summary>The Sales by Customer report's net sales for the range in <paramref name="currency"/>, or flagged as needing rates when a date's rate is missing.</summary>
+    public CustomerSalesFigures SalesByCustomerIn(string currency)
+    {
+        if (companyData == null)
+            return new CustomerSalesFigures(currency, false, new Dictionary<string, decimal>(), 0);
+
+        var inRange = companyData.Revenues.Where(r => IsInDateRange(r.Date)).ToList();
+        if (DisplayCurrency.Resolve(currency, DisplayCurrency.RangeDates(companyData, RangeStart, RangeEnd)) != currency)
+            return new CustomerSalesFigures(currency, true, new Dictionary<string, decimal>(), inRange.Count);
+
+        var service = new AccountingReportDataService(companyData, filters) { _displayCode = currency, SalesTaxRules = SalesTaxRules };
+        var (sales, refunds) = service.SalesAndRefundsByCustomer();
+        var net = sales.Keys.Union(refunds.Keys).ToDictionary(id => id, id => sales.GetValueOrDefault(id) - refunds.GetValueOrDefault(id));
+        return new CustomerSalesFigures(currency, false, net, inRange.Count(r => r.IsPendingConversion));
     }
 
     /// <summary>Each sale to one customer in the period and each refund given back to them, adding up to their row on the summary.</summary>

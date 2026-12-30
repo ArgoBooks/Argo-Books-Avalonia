@@ -120,6 +120,7 @@ public static class SnapshotBuilderV2
     {
         private const int CashFlowMonths = 24;
         private const int MaxCategories = 10;
+        private const int MaxCustomers = 30;
         private const int MaxActivity = 30;
         private const string Uncategorized = "Uncategorized";
         private const string Wages = "Wages";
@@ -259,6 +260,7 @@ public static class SnapshotBuilderV2
                 Payables = PayablesSection(),
                 Stock = StockSection(),
                 TopExpenseCategories = periods.Select(TopCategories).ToList(),
+                SalesByCustomer = periods.Select(CustomerSales).ToList(),
                 SalesTax = SalesTaxRows(),
                 Reports = periods.Where(p => ReportPeriodKeys.Contains(p.Key)).Select(ReportSet).ToList()
             };
@@ -462,6 +464,38 @@ public static class SnapshotBuilderV2
                 Categories = categories,
                 Total = Round(figures.ExpenseByCategoryId.Values.Sum()),
                 Pending = figures.NeedsRates || figures.ConversionsPending
+            };
+        }
+
+        private SnapCustomerTotals CustomerSales(PeriodRange range)
+        {
+            var figures = new AccountingReportDataService(_data, new ReportFilters { StartDate = range.Start, EndDate = range.End })
+            {
+                SalesTaxRules = _rules
+            }.SalesByCustomerIn(_currency);
+
+            // A customer no longer on file joins the sales with no customer, since the phone has no name to show for it.
+            var customers = figures.NetByCustomerId
+                .GroupBy(pair => _data.GetCustomer(pair.Key) is { } known ? known.Id : string.Empty)
+                .Select(g => new SnapCustomerAmount
+                {
+                    CustomerId = g.Key.Length == 0 ? null : g.Key,
+                    Name = g.Key.Length == 0 ? null : _data.GetCustomer(g.Key)?.Name,
+                    Amount = Round(g.Sum(pair => pair.Value))
+                })
+                .Where(c => c.Amount != 0)
+                .OrderByDescending(c => c.Amount)
+                .ThenBy(c => c.Name ?? string.Empty, StringComparer.Ordinal)
+                .ThenBy(c => c.CustomerId ?? string.Empty, StringComparer.Ordinal)
+                .ToList();
+
+            return new SnapCustomerTotals
+            {
+                PeriodKey = range.Key,
+                Customers = customers.Take(MaxCustomers).ToList(),
+                CustomerCount = customers.Count,
+                Total = Round(figures.NetByCustomerId.Values.Sum()),
+                PendingCount = figures.WaitingForRates
             };
         }
 

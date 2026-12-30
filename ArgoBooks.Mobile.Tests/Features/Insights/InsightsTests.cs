@@ -142,24 +142,27 @@ public class InsightsTests
     }
 
     [Fact]
-    public void SalesByCustomerLeavesOutRowsWaitingForARate()
+    public void SalesByCustomerShowsTheComputersFiguresNotTheRows()
     {
         var books = Books(b =>
         {
-            b.Lists.Transactions.Add(new SnapTransaction { Kind = SnapTransactionKind.Revenue, Date = Today, CounterpartyId = "c1", CounterpartyName = "Ann", Total = 100m });
-            b.Lists.Transactions.Add(new SnapTransaction { Kind = SnapTransactionKind.Revenue, Date = Today, CounterpartyId = "c1", CounterpartyName = "Ann", Total = 50m });
-            b.Lists.Transactions.Add(new SnapTransaction { Kind = SnapTransactionKind.Revenue, Date = Today, CounterpartyId = "c2", CounterpartyName = "Bo", Total = 80m, Pending = true });
-            b.Lists.Transactions.Add(new SnapTransaction { Kind = SnapTransactionKind.Expense, Date = Today, CounterpartyName = "Shop", Total = 30m });
-            b.Lists.Transactions.Add(new SnapTransaction { Kind = SnapTransactionKind.Revenue, Date = Today.AddYears(-1), CounterpartyId = "c1", Total = 999m });
+            b.Figures.Periods.Add(new SnapPeriod { Key = SnapPeriodKeys.ThisYear, From = new DateOnly(2026, 1, 1), To = Today });
+            b.Lists.Transactions.Add(new SnapTransaction { Kind = SnapTransactionKind.Revenue, Date = Today, CounterpartyId = "c1", CounterpartyName = "Ann", Total = 1130m });
+            b.Figures.SalesByCustomer.Add(new SnapCustomerTotals
+            {
+                PeriodKey = SnapPeriodKeys.ThisYear, CustomerCount = 2, Total = 600m, PendingCount = 1,
+                Customers = [new SnapCustomerAmount { CustomerId = "c1", Name = "Ann", Amount = 500m }, new SnapCustomerAmount { Amount = 100m }]
+            });
         });
-        var period = new SnapPeriod { Key = SnapPeriodKeys.ThisYear, From = new DateOnly(2026, 1, 1), To = Today };
 
-        var sales = BreakdownViewModel.SalesByCustomer(books, period);
+        var sales = BreakdownViewModel.SalesByCustomer(books, SnapPeriodKeys.ThisYear)!;
+        var screen = new BreakdownViewModel(BreakdownKind.Sales, SnapPeriodKeys.ThisYear, new FakeBooksHub(new FakeBooks(books)));
 
-        var ann = Assert.Single(sales.Customers);
-        Assert.Equal("Ann", ann.Name);
-        Assert.Equal(150m, sales.Total);
-        Assert.Equal(1, sales.PendingCount);
+        Assert.Equal(["Ann", "No customer"], sales.Customers.Select(c => c.Name));
+        Assert.Equal((2, 600m, 1), (sales.Count, sales.Total, sales.PendingCount));
+        Assert.Equal(600m, screen.HeroAmount);
+        Assert.Equal("Before tax, as your income statement counts it", screen.HeroCaption);
+        Assert.Null(BreakdownViewModel.SalesByCustomer(books, SnapPeriodKeys.LastYear));
     }
 
     [Theory]
