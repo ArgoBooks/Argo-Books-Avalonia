@@ -113,7 +113,7 @@ public static class Gstr1
     /// <summary>What a document was reported as, to keep with the filed return.</summary>
     public static GstDocumentFacts FactsOf(Gstr1Document doc) =>
         new(NumberOf(doc.Table), doc.Gstin, doc.PlaceOfSupply.Code, doc.ReverseCharge,
-            doc.Hsn.Select(h => new GstDocumentFactLine(h.Hsn, h.Rate, h.Taxable, h.Tax)).ToList());
+            doc.Hsn.Select(h => new GstDocumentFactLine(h.Hsn, h.Rate, h.Taxable, h.Tax)).ToList(), doc.Number, doc.Date.Date);
 
     private static decimal Round(decimal amount) => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
 

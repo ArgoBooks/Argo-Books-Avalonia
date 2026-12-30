@@ -250,7 +250,7 @@ public static class GstReturnList
         {
             Filed = filed,
             Payment = payment,
-            Changes = filed != null && filed.Lines.Count > 0 ? GstFilings.Changes(Gstr1Amendments.LatestCopy(data, filed), figures) : [],
+            Changes = filed != null && filed.Lines.Count > 0 ? Gstr1Amendments.ChangesSince(data, filed, figures) : [],
             DaysLate = daysLate,
             LateFee = lateFee,
             CanMarkFiled = !isFiled && ended && !statement && status != GstReturnStatus.NotFiled
