@@ -181,4 +181,47 @@ public class Gstr3bModalViewModelTests : ModalViewModelTestBase
         Assert.False(window.IsOpen);
         Assert.Equal(Gstr3b.ReturnId, Assert.Single(_filed).Return.Rule.Id);
     }
+
+    [Fact(DisplayName = "A filed month shows the return as filed, with what the books give now under each line that changed since")]
+    public void Filed_ShowsTheCopyWithTheBooksUnderChangedLines()
+    {
+        var data = Gstr3bSample.December();
+        Gstr3bSample.File(data, Gstr3bSample.Entry(data, 12), new DateTime(2027, 1, 18));
+        Gstr3bSample.ReverseCharge(data.Expenses.Single(e => e.Id == "EXP-SI-1"), data, "SUP-LANDLORD", "Shop rent, December", 50_000m);
+
+        var window = Window(data);
+
+        Assert.Equal("Filed on 18 January 2027. Amounts in ₹ as filed.", window.Subtitle);
+        Assert.Equal(["", "3.1", "3.2", "4", "5", "5.1"], window.Cards.OfType<GstFormCard>().Select(c => c.Number));
+        Assert.Equal("Changed in your books since you filed", window.Cards.OfType<GstFormCard>().First().Title);
+        var reverse = Line(Card(window, "3.1"), "(d)");
+        Assert.Equal(("60,000.00", "5,400.00", "5,400.00"), (reverse.A1, reverse.A3, reverse.A4));
+        Assert.True(reverse.IsExpanded);
+        Assert.Equal(("Now in your books", "65,000.00", "5,850.00", "5,850.00"), (reverse.Sources[0].Title, reverse.Sources[0].A1, reverse.Sources[0].A3, reverse.Sources[0].A4));
+        Assert.Equal(["SI/26-27/0010 · Suresh Bhosale", "SI/26-27/0011 · Adv. Kiran Pawar"], reverse.Sources.Skip(1).Select(s => s.Title));
+        Assert.False(Line(Card(window, "3.1"), "(a)").IsExpanded);
+        Assert.Equal("5,400.00", Line(Card(window, "4"), "A(3)").A3);
+        Assert.Equal("5,850.00", Assert.Single(Line(Card(window, "4"), "A(3)").Sources).A3);
+        Assert.False(window.HasSteps);
+        Assert.False(window.CanMarkFiled);
+    }
+
+    [Fact(DisplayName = "A filed month with no changes shows the copy alone; a copy kept before its tables were recorded shows the books")]
+    public void Filed_Unchanged_AndOlderCopies()
+    {
+        var data = Gstr3bSample.December();
+        Gstr3bSample.File(data, Gstr3bSample.Entry(data, 12), new DateTime(2027, 1, 18));
+
+        var window = Window(data);
+
+        Assert.Equal(["3.1", "3.2", "4", "5", "5.1"], window.Cards.OfType<GstFormCard>().Select(c => c.Number));
+        Assert.DoesNotContain(window.Cards.OfType<GstFormCard>().SelectMany(c => c.Lines), l => l.IsExpanded);
+        Assert.Equal(("Paid in cash", "₹1,27,742.00"), (window.ResultLabel, window.ResultAmount));
+
+        data.GstFiledReturns!.Single(f => f.ReturnId == Gstr3b.ReturnId).Lines.RemoveAll(l => l.Key.StartsWith(Gstr3b.FormPrefix, StringComparison.Ordinal));
+        window = Window(data);
+
+        Assert.StartsWith("Monthly summary and payment.", window.Subtitle, StringComparison.Ordinal);
+        Assert.True(window.HasSteps);
+    }
 }

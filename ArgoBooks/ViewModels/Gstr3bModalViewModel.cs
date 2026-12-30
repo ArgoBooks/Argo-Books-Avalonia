@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.India;
@@ -68,6 +69,10 @@ public partial class Gstr3bModalViewModel : ViewModelBase
 
     public ObservableCollection<GstStep> Steps { get; } = [];
 
+    /// <summary>False for a filed month, which has nothing left to do on the portal.</summary>
+    [ObservableProperty]
+    private bool _hasSteps;
+
     [ObservableProperty]
     private bool _canDownloadFile;
 
@@ -93,7 +98,11 @@ public partial class Gstr3bModalViewModel : ViewModelBase
             return;
 
         _entry = entry;
-        Show(Gstr3b.Build(new GstReturnQuery(data, entry.Registration, entry.Return, _rules)), entry, data);
+        var built = Gstr3b.Build(new GstReturnQuery(data, entry.Registration, entry.Return, _rules));
+        if (entry.Filed is { } filed && Gstr3b.AsFiled(filed) is { } asFiled)
+            ShowFiled(asFiled, built, filed, entry, data);
+        else
+            Show(built, entry, data);
         Message = "";
         IsOpen = true;
     }
@@ -123,12 +132,8 @@ public partial class Gstr3bModalViewModel : ViewModelBase
             .TranslateFormat(due);
 
         Cards.Clear();
-        Cards.Add(SalesCard(ret));
-        Cards.Add(PlacesCard(ret));
-        Cards.Add(CreditCard(ret, scheduled));
-        Cards.Add(PurchasesCard(ret, data));
-        Cards.Add(InterestCard());
-        Cards.Add(PaymentCard(ret));
+        foreach (var card in Tables(ret, scheduled, data))
+            Cards.Add(card);
 
         var cash = ret.Cash;
         ResultLabel = ret.ToPay > 0 ? "Pay in cash".Translate() : "Nothing to pay in cash".Translate();
@@ -147,9 +152,134 @@ public partial class Gstr3bModalViewModel : ViewModelBase
         for (int i = 0; i < steps.Count; i++)
             Steps.Add(new GstStep((i + 1).ToString(CultureInfo.CurrentCulture), steps[i]));
 
+        HasSteps = true;
         ShowsPremiumLock = !_hasPremium();
         CanDownloadFile = !ret.Pending;
         CanMarkFiled = entry.CanMarkFiled;
+    }
+
+    /// <summary>A filed month: the tables as filed, with the books' figures under each line that changed since, as the GSTR-9 window does.</summary>
+    private void ShowFiled(Gstr3bReturn filed, Gstr3bReturn now, GstFiledReturn copy, GstReturnEntry entry, CompanyData data)
+    {
+        Show(filed, entry, data);
+        Subtitle = "Filed on {0}. Amounts in ₹ as filed.".TranslateFormat(copy.FiledOn.ToString("d MMMM yyyy", CultureInfo.CurrentCulture));
+        ResultLabel = filed.ToPay > 0 ? "Paid in cash".Translate() : "Nothing paid in cash".Translate();
+        Steps.Clear();
+        HasSteps = false;
+
+        var nowCards = Tables(now, entry.Return, data);
+        var shown = Cards.ToList();
+        bool changed = false;
+        for (int i = 0; i < shown.Count && i < nowCards.Count; i++)
+        {
+            if (shown[i] is GstFormCard card && nowCards[i] is GstFormCard nowCard)
+            {
+                var lines = WithBooks(card.Lines, nowCard.Lines, ref changed);
+                Cards[i] = new GstFormCard
+                {
+                    Number = card.Number, Title = card.Title, H1 = card.H1, H2 = card.H2, H3 = card.H3, H4 = card.H4, H5 = card.H5,
+                    Lines = lines, Note = card.Note, NoteHasLock = card.NoteHasLock
+                };
+            }
+            else if (shown[i] is GstPaymentCard payment && nowCards[i] is GstPaymentCard nowPayment)
+            {
+                Cards[i] = new GstPaymentCard { Number = payment.Number, Title = payment.Title, Lines = PaymentWithBooks(payment.Lines, nowPayment.Lines, ref changed), Note = payment.Note };
+            }
+        }
+
+        if (changed)
+        {
+            Cards.Insert(0, new GstFormCard
+            {
+                Title = "Changed in your books since you filed".Translate(), Lines = [],
+                Note = "Each line that changed shows what your books give now under it. A filed GSTR-3B can't be changed, so report the differences in a later return, with interest on any tax paid late.".Translate()
+            });
+        }
+    }
+
+    /// <summary>The cards the window shows for a return, in order, so a filed copy's can be set beside the books'.</summary>
+    private static List<object> Tables(Gstr3bReturn ret, ScheduledReturn scheduled, CompanyData data) =>
+        [SalesCard(ret), PlacesCard(ret), CreditCard(ret, scheduled), PurchasesCard(ret, data), InterestCard(), PaymentCard(ret)];
+
+    /// <summary>The filed lines, each with the books' records under it, and the books' figures first where they differ to the rupee; lines only the books have figures on are added at zero.</summary>
+    private static List<GstFormLine> WithBooks(IReadOnlyList<GstFormLine> filed, IReadOnlyList<GstFormLine> now, ref bool changed)
+    {
+        var byKey = now.GroupBy(KeyOf).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var lines = new List<GstFormLine>();
+        foreach (var line in filed)
+        {
+            var match = byKey.GetValueOrDefault(KeyOf(line));
+            lines.Add(Paired(line, match, ref changed));
+        }
+
+        var filedKeys = filed.Select(KeyOf).ToHashSet(StringComparer.Ordinal);
+        foreach (var line in now.Where(l => !filedKeys.Contains(KeyOf(l)) && HasFigures(l)))
+        {
+            var zero = new GstFormLine
+            {
+                Number = line.Number, Label = line.Label, IsLocked = line.IsLocked, IsTotal = line.IsTotal,
+                A1 = Zeroed(line.A1), A2 = Zeroed(line.A2), A3 = Zeroed(line.A3), A4 = Zeroed(line.A4), A5 = Zeroed(line.A5)
+            };
+            lines.Add(Paired(zero, line, ref changed));
+        }
+
+        return lines;
+    }
+
+    private static GstFormLine Paired(GstFormLine filed, GstFormLine? now, ref bool changed)
+    {
+        string[] was = [filed.A1, filed.A2, filed.A3, filed.A4, filed.A5];
+        string[] cells = now == null ? [.. was.Select(Zeroed)] : [now.A1, now.A2, now.A3, now.A4, now.A5];
+        bool differs = Enumerable.Range(0, 5).Any(i => !SameRupees(was[i], cells[i]));
+        changed |= differs;
+        var sources = now?.Sources ?? [];
+        if (differs)
+            sources = [new GstFormSource("Now in your books".Translate(), "", cells[0], cells[1], cells[2], cells[3], cells[4]), .. sources];
+        return new GstFormLine
+        {
+            Number = filed.Number, Label = filed.Label, Detail = filed.Detail, IsLocked = filed.IsLocked, IsTotal = filed.IsTotal,
+            A1 = filed.A1, A2 = filed.A2, A3 = filed.A3, A4 = filed.A4, A5 = filed.A5, Sources = sources, IsExpanded = differs
+        };
+    }
+
+    /// <summary>The payment lines as filed, each followed by the books' line where the two differ to the rupee.</summary>
+    private static List<GstFormLine> PaymentWithBooks(IReadOnlyList<GstFormLine> filed, IReadOnlyList<GstFormLine> now, ref bool changed)
+    {
+        var byLabel = now.GroupBy(l => l.Label).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var lines = new List<GstFormLine>();
+        foreach (var line in filed.Concat(now.Where(l => filed.All(f => f.Label != l.Label) && HasFigures(l))))
+        {
+            var match = byLabel.GetValueOrDefault(line.Label);
+            bool inFiled = filed.Contains(line);
+            string[] was = inFiled ? [line.A1, line.A2, line.A3] : [Zeroed(line.A1), Zeroed(line.A2), Zeroed(line.A3)];
+            string[] cells = match == null ? [.. was.Select(Zeroed)] : [match.A1, match.A2, match.A3];
+            lines.Add(new GstFormLine { Label = line.Label, IsTotal = line.IsTotal, A1 = was[0], A2 = was[1], A3 = was[2] });
+            if (Enumerable.Range(0, 3).Any(i => !SameRupees(was[i], cells[i])))
+            {
+                changed = true;
+                lines.Add(new GstFormLine { Label = "{0}, now in your books".TranslateFormat(line.Label), A1 = cells[0], A2 = cells[1], A3 = cells[2] });
+            }
+        }
+
+        return lines;
+    }
+
+    private static bool HasFigures(GstFormLine line) => new[] { line.A1, line.A2, line.A3, line.A4, line.A5 }.Any(c => !SameRupees(c, Zeroed(c)));
+
+    private static string KeyOf(GstFormLine line) => line.Number.Length > 0 ? line.Number : line.Label;
+
+    private static string Zeroed(string cell) => TryRupees(cell, out _) && cell.Length > 0 ? Amount(0m) : cell;
+
+    /// <summary>True when two cells give the same figure to the rupee, so paise from a new exchange rate don't count, as on the GST Returns page.</summary>
+    private static bool SameRupees(string a, string b) =>
+        TryRupees(a, out var x) && TryRupees(b, out var y)
+            ? Math.Round(x, 0, MidpointRounding.AwayFromZero) == Math.Round(y, 0, MidpointRounding.AwayFromZero)
+            : a == b;
+
+    private static bool TryRupees(string cell, out decimal amount)
+    {
+        amount = 0m;
+        return cell.Length == 0 || decimal.TryParse(cell, NumberStyles.Number, MoneyFormat.NumbersFor("INR"), out amount);
     }
 
     private static string[] TaxHeadings => ["Taxable value".Translate(), "IGST", "CGST", "SGST", "Cess".Translate()];
@@ -264,13 +394,16 @@ public partial class Gstr3bModalViewModel : ViewModelBase
             parts.Add(ret.Rejected == 1 ? "1 document you're rejecting in IMS".Translate() : "{0} documents you're rejecting in IMS".TranslateFormat(ret.Rejected));
 
         string offered = Rupees(ret.Offered ?? 0m), claimed = Rupees(ret.CreditClaimed);
-        return parts.Count switch
+        string note = parts.Count switch
         {
             0 => "GSTR-2B offers {0}, and {1} is claimed.".TranslateFormat(offered, claimed),
             1 => "GSTR-2B offers {0}. {1} is claimed, leaving out {2}.".TranslateFormat(offered, claimed, parts[0]),
             _ => "GSTR-2B offers {0}. {1} is claimed: {2}, are left out.".TranslateFormat(offered, claimed,
                 "{0}, and {1}".TranslateFormat(string.Join(", ", parts.Take(parts.Count - 1)), parts[^1]))
         };
+        return ret.ClaimedLate > 0
+            ? note + " " + "{0} of it is from earlier GSTR-2Bs, for purchases added to your books since.".TranslateFormat(Rupees(ret.ClaimedLate))
+            : note;
     }
 
     private static GstFormCard PurchasesCard(Gstr3bReturn ret, CompanyData data)
@@ -361,6 +494,7 @@ public partial class Gstr3bModalViewModel : ViewModelBase
             Gstr3bSourceNote.PaidAfterReversal => "paid after its credit was taken back".Translate(),
             Gstr3bSourceNote.CreditNote => "credit note".Translate(),
             Gstr3bSourceNote.NotAvailable => "GSTR-2B gives no credit on it".Translate(),
+            Gstr3bSourceNote.EarlierGstr2b => "from an earlier GSTR-2B, added to your books since".Translate(),
             _ => ""
         };
         string detail = string.Join(" · ", new[] { ShortDate(source.Date), source.Gstin ?? "", note }.Where(p => p.Length > 0));

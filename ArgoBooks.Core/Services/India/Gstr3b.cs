@@ -18,6 +18,9 @@ public static class Gstr3b
     /// <summary>Starts the key of each line a filed GSTR-3B keeps for a purchase it claimed, such as itc:EXP-012.</summary>
     public const string ClaimPrefix = "itc:";
 
+    /// <summary>Starts the key of each line a filed GSTR-3B keeps for a figure of its tables, such as form:outward.igst, so its window can show what was filed.</summary>
+    public const string FormPrefix = "form:";
+
     /// <summary>The key of the line a filed GSTR-3B keeps for PMT-06 payments it didn't need, which the next one takes off its cash.</summary>
     public const string CashLeftKey = "left.cash";
 
@@ -71,6 +74,7 @@ public static class Gstr3b
         }
 
         lines.AddRange(ret.Claims.Select(c => new GstReturnLine(ClaimPrefix + c.ExpenseId, c.Label, c.Amount)));
+        lines.AddRange(FormLines(ret));
         return new GstReturnFigures
         {
             Lines = lines,
@@ -79,6 +83,141 @@ public static class Gstr3b
             Credit = Round(ret.NetCredit.Total),
             IsNil = ret.IsNil,
             Problems = ret.Pending ? [new DueDates.DueText("Some amounts are waiting for an exchange rate.")] : []
+        };
+    }
+
+    /// <summary>Each figure of the return's tables and payment, so a filed copy can give the return back as it was filed.</summary>
+    private static IEnumerable<GstReturnLine> FormLines(Gstr3bReturn ret)
+    {
+        var cells = new List<GstReturnLine>();
+        void Cell(string name, decimal amount) => cells.Add(new GstReturnLine(FormPrefix + name, name, amount));
+        void Heads(string name, GstHeads heads)
+        {
+            Cell(name + ".igst", heads.Igst);
+            Cell(name + ".cgst", heads.Cgst);
+            Cell(name + ".sgst", heads.Sgst);
+        }
+
+        void Row(string name, Gstr3bRow row)
+        {
+            Cell(name + ".taxable", row.Taxable);
+            Heads(name, row.Tax);
+            Cell(name + ".cess", row.Cess);
+        }
+
+        void Places(string name, IReadOnlyList<Gstr3bPlaceRow> rows)
+        {
+            foreach (var row in rows)
+            {
+                Cell($"{name}.{row.Place.Code}.taxable", row.Taxable);
+                Cell($"{name}.{row.Place.Code}.igst", row.Igst);
+            }
+        }
+
+        Row("outward", ret.Outward);
+        Row("zeroRated", ret.ZeroRated);
+        Row("nilExempt", ret.NilExempt);
+        Row("reverseCharge", ret.ReverseCharge);
+        Row("nonGst", ret.NonGst);
+        Places("toUnregistered", ret.ToUnregistered);
+        Places("toComposition", ret.ToComposition);
+        Places("toUin", ret.ToUin);
+        Row("importGoods", ret.ImportGoods);
+        Row("importServices", ret.ImportServices);
+        Row("reverseChargeCredit", ret.ReverseChargeCredit);
+        Row("fromIsd", ret.FromIsd);
+        Row("otherCredit", ret.OtherCredit);
+        Row("blocked", ret.Blocked);
+        Row("otherReversed", ret.OtherReversed);
+        Row("reclaimed", ret.Reclaimed);
+        Row("ineligible", ret.Ineligible);
+        Cell("exemptInterState", ret.ExemptInterState);
+        Cell("exemptIntraState", ret.ExemptIntraState);
+        Cell("nonGstInterState", ret.NonGstInterState);
+        Cell("nonGstIntraState", ret.NonGstIntraState);
+        Heads("owed", ret.Owed);
+        Heads("owedOnCredit", ret.OwedOnCredit);
+        Heads("openingCredit", ret.OpeningCredit);
+        Heads("cash", ret.Settlement.Cash);
+        Heads("creditUsed", ret.Settlement.CreditUsed);
+        Heads("creditLeft", ret.Settlement.CreditLeft);
+        Cell("paidAhead", ret.PaidAhead);
+        Cell("fromGstr2b", ret.CreditFrom == Gstr3bCreditSource.Gstr2b ? 1m : 0m);
+        Cell("notInBooks", ret.NotInBooks);
+        Cell("claimedEarlier", ret.ClaimedEarlier);
+        Cell("rejected", ret.Rejected);
+        Cell("toCheck", ret.ToCheck);
+        Cell("claimedLate", ret.ClaimedLate);
+        Cell("pending", ret.Pending ? 1m : 0m);
+
+        // A place of supply with nothing in it still names its row, and the GSTIN, the credit GSTR-2B offers and each difference are kept even at zero.
+        var kept = cells.Where(c => c.Amount != 0 || c.Key.Split('.').Length == 3).ToList();
+        kept.Insert(0, new GstReturnLine(FormPrefix + "gstin", ret.Gstin, 0m));
+        if (ret.Offered is { } offered)
+            kept.Add(new GstReturnLine(FormPrefix + "offered", "offered", offered));
+        kept.AddRange(ret.Differences.Select((d, i) => new GstReturnLine($"{FormPrefix}difference.{i}", d.Number, d.Amount)));
+        return kept;
+    }
+
+    /// <summary>The return as a filed copy gives it, without the records behind its lines, or null for a copy kept before its tables were recorded.</summary>
+    public static Gstr3bReturn? AsFiled(GstFiledReturn filed)
+    {
+        var cells = filed.Lines.Where(l => l.Key.StartsWith(FormPrefix, StringComparison.Ordinal)).ToList();
+        if (cells.Count == 0)
+            return null;
+
+        var amounts = cells.GroupBy(l => l.Key[FormPrefix.Length..]).ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);
+        decimal A(string name) => amounts.TryGetValue(name, out var line) ? line.Amount : 0m;
+        GstHeads Heads(string name) => new(A(name + ".igst"), A(name + ".cgst"), A(name + ".sgst"));
+        Gstr3bRow Row(string name) => new(A(name + ".taxable"), Heads(name), A(name + ".cess"), []);
+        List<Gstr3bPlaceRow> Places(string name) => amounts.Keys.Select(k => k.Split('.'))
+            .Where(p => p.Length == 3 && p[0] == name).Select(p => p[1]).Distinct(StringComparer.Ordinal)
+            .Select(code => new Gstr3bPlaceRow(GstStates.ByCode(code) ?? new GstState(code, code, null), A($"{name}.{code}.taxable"), A($"{name}.{code}.igst")))
+            .ToList();
+
+        return new Gstr3bReturn
+        {
+            Gstin = amounts.TryGetValue("gstin", out var gstin) ? gstin.Label : string.Empty,
+            PeriodStart = filed.PeriodStart,
+            PeriodEnd = filed.PeriodEnd,
+            Outward = Row("outward"),
+            ZeroRated = Row("zeroRated"),
+            NilExempt = Row("nilExempt"),
+            ReverseCharge = Row("reverseCharge"),
+            NonGst = Row("nonGst"),
+            ToUnregistered = Places("toUnregistered"),
+            ToComposition = Places("toComposition"),
+            ToUin = Places("toUin"),
+            ImportGoods = Row("importGoods"),
+            ImportServices = Row("importServices"),
+            ReverseChargeCredit = Row("reverseChargeCredit"),
+            FromIsd = Row("fromIsd"),
+            OtherCredit = Row("otherCredit"),
+            Blocked = Row("blocked"),
+            OtherReversed = Row("otherReversed"),
+            Reclaimed = Row("reclaimed"),
+            Ineligible = Row("ineligible"),
+            ExemptInterState = A("exemptInterState"),
+            ExemptIntraState = A("exemptIntraState"),
+            NonGstInterState = A("nonGstInterState"),
+            NonGstIntraState = A("nonGstIntraState"),
+            CreditFrom = A("fromGstr2b") != 0 ? Gstr3bCreditSource.Gstr2b : Gstr3bCreditSource.Books,
+            Offered = amounts.TryGetValue("offered", out var offered) ? offered.Amount : null,
+            NotInBooks = (int)A("notInBooks"),
+            Differences = cells.Where(l => l.Key.StartsWith(FormPrefix + "difference.", StringComparison.Ordinal))
+                .Select(l => new Gstr3bDifference(l.Label, l.Amount)).ToList(),
+            ClaimedEarlier = (int)A("claimedEarlier"),
+            Rejected = (int)A("rejected"),
+            ClaimedLate = A("claimedLate"),
+            ToCheck = (int)A("toCheck"),
+            Owed = Heads("owed"),
+            OwedOnCredit = Heads("owedOnCredit"),
+            OpeningCredit = Heads("openingCredit"),
+            Settlement = new GstSettlement(Heads("cash"), Heads("creditUsed"), Heads("creditLeft")),
+            PaidAhead = A("paidAhead"),
+            Claims = filed.Lines.Where(l => l.Key.StartsWith(ClaimPrefix, StringComparison.Ordinal))
+                .Select(l => new Gstr3bClaim(l.Key[ClaimPrefix.Length..], l.Label, l.Amount)).ToList(),
+            Pending = A("pending") != 0
         };
     }
 
@@ -99,20 +238,27 @@ public static class Gstr3b
 
         var frequency = quarterly ? SalesTaxFrequency.Quarterly : SalesTaxFrequency.Monthly;
         int yearStart = reg.YearStartMonth is >= 1 and <= 12 ? reg.YearStartMonth : 4;
+        var composition = GstSchemes.CompositionSpan(reg);
+        var matches = new Dictionary<Gstr2bStatement, Gstr2bMatchResult>(ReferenceEqualityComparer.Instance);
+        Gstr2bMatchResult MatchOf(Gstr2bStatement statement) =>
+            matches.TryGetValue(statement, out var known) ? known : matches[statement] = Gstr2bMatching.Match(data, reg, statement);
         for (var period = SalesTaxPeriods.Containing(dates.Min(), frequency, yearStart);
              period.Start < start.Date;
              period = SalesTaxPeriods.Containing(period.End.AddDays(1), frequency, yearStart))
         {
             // Copies filed at another frequency, such as months filed before a switch to quarterly returns, still say what their period claimed.
             var copies = filed.Where(f => f.PeriodStart.Date <= period.End && f.PeriodEnd.Date >= period.Start).OrderBy(f => f.PeriodStart).ToList();
-            if (Covers(copies, period.Start, period.End))
+            var (from, until) = RegularDays(composition, period.Start, period.End);
+            if (from <= until && Covers(copies, from, until))
             {
                 claimed.UnionWith(copies.SelectMany(c => c.Lines).Where(l => l.Key.StartsWith(ClaimPrefix, StringComparison.Ordinal))
                     .Select(l => l.Key[ClaimPrefix.Length..]).ToList());
             }
             else if (Gstr2bMatching.Find(data, reg, period.Start, period.End) is { } statement)
             {
-                claimed.UnionWith(ClaimedFrom(Gstr2bMatching.Match(data, reg, statement), claimed));
+                var match = MatchOf(statement);
+                claimed.UnionWith(ClaimedFrom(match, claimed));
+                claimed.UnionWith(LateMatches(data, reg, period.Start, period.End, claimed, filed, match, MatchOf).Select(i => i.Purchase!.Expense.Id).ToList());
             }
             else
             {
@@ -121,6 +267,22 @@ public static class Gstr3b
         }
 
         return claimed;
+    }
+
+    /// <summary>The days of a period on the regular scheme, as one stretch; empty, with the first after the last, when it was all on composition.</summary>
+    private static (DateTime From, DateTime Until) RegularDays((DateTime From, DateTime Until)? composition, DateTime start, DateTime end)
+    {
+        if (composition is not { } span || span.Until < start || span.From > end)
+        {
+            return (start, end);
+        }
+
+        if (span.From > start)
+        {
+            return (start, span.From.AddDays(-1));
+        }
+
+        return span.Until >= end ? (end, start) : (span.Until.AddDays(1), end);
     }
 
     private static bool Covers(IReadOnlyList<GstFiledReturn> copies, DateTime start, DateTime end)
@@ -142,10 +304,36 @@ public static class Gstr3b
         return day > end.Date;
     }
 
-    /// <summary>Whether a GSTR-3B for a period ending on <paramref name="periodEnd"/> can claim an expense's GST from the books: dated by then, and before section 16(4)'s limit of 30 November after its financial year.</summary>
+    /// <summary>Whether a GSTR-3B for a period ending on <paramref name="periodEnd"/> can claim an expense's GST from the books: dated by then, not on a day under composition, which claims no credit, and before section 16(4)'s limit of 30 November after its financial year.</summary>
     private static bool ClaimableFromBooks(Expense expense, TaxRegistration reg, DateTime periodEnd) =>
         expense.Date.Date <= periodEnd.Date && periodEnd.Date < new DateTime(IndiaFinancialYear.StartOf(expense.Date).Year + 1, 11, 30)
-        && ChargedParts(expense, reg).Count > 0;
+        && !GstSchemes.CompositionOn(reg, expense.Date) && ChargedParts(expense, reg).Count > 0;
+
+    /// <summary>The documents earlier GSTR-2Bs listed whose month's GSTR-3B is filed without them, now matched to a purchase added since, which the GSTR-3B for <paramref name="start"/> to <paramref name="end"/> claims while section 16(4)'s limit allows.</summary>
+    private static List<Gstr2bItem> LateMatches(CompanyData data, TaxRegistration reg, DateTime start, DateTime end, IReadOnlySet<string> claimed,
+        IReadOnlyList<GstFiledReturn> filed, Gstr2bMatchResult current, Func<Gstr2bStatement, Gstr2bMatchResult> matchOf)
+    {
+        var inCurrent = current.Items.Where(i => i.Purchase != null).Select(i => i.Purchase!.Expense.Id).ToHashSet(StringComparer.Ordinal);
+        DateTime oldest = IndiaFinancialYear.StartOf(end).AddYears(-1);
+        var late = new List<Gstr2bItem>();
+        foreach (var statement in Gstr2bMatching.Of(data, reg).Where(s => s.PeriodEnd.Date < start.Date && s.PeriodStart.Date >= oldest))
+        {
+            var copies = filed.Where(f => f.ReturnId == ReturnId && f.PeriodEnd.Date < start.Date
+                && f.PeriodStart.Date <= statement.PeriodEnd && f.PeriodEnd.Date >= statement.PeriodStart).OrderBy(f => f.PeriodStart).ToList();
+            if (!Covers(copies, statement.PeriodStart, statement.PeriodEnd))
+            {
+                continue;
+            }
+
+            late.AddRange(matchOf(statement).Items.Where(i =>
+                i is { Document: { ReverseCharge: false, IsCreditNote: false, CreditAvailable: true } document, Purchase: { } purchase }
+                && i.Choice != Gstr2bChoiceKind.RejectInIms && i.ClaimTotal > 0
+                && !claimed.Contains(purchase.Expense.Id) && !inCurrent.Contains(purchase.Expense.Id) && !late.Any(l => l.Purchase!.Expense.Id == purchase.Expense.Id)
+                && end.Date < new DateTime(IndiaFinancialYear.StartOf(document.Date).Year + 1, 11, 30)));
+        }
+
+        return late;
+    }
 
     /// <summary>The purchases a matched GSTR-2B claims credit on for the first time.</summary>
     private static IEnumerable<string> ClaimedFrom(Gstr2bMatchResult match, IReadOnlySet<string> before) =>
@@ -226,6 +414,7 @@ public static class Gstr3b
             var (notInBooks, differences, claimedEarlier, rejected) = match != null
                 ? AddGstr2b(match, claimedBefore)
                 : (0, new List<Gstr3bDifference>(), 0, 0);
+            decimal claimedLate = match != null ? AddLateGstr2b(match, claimedBefore) : 0m;
             if (match == null)
             {
                 AddBooksCredit(claimedBefore);
@@ -266,6 +455,7 @@ public static class Gstr3b
                 Differences = differences,
                 ClaimedEarlier = claimedEarlier,
                 Rejected = rejected,
+                ClaimedLate = claimedLate,
                 ToCheck = match?.ToCheck ?? 0,
                 Claims = _claims,
                 PaidAhead = (_quarterly ? PaidAhead() : 0m) + CashLeft(),
@@ -518,6 +708,38 @@ public static class Gstr3b
             }
 
             return (notInBooks, differences, claimedEarlier, rejected);
+        }
+
+        /// <summary>Table 4 from documents earlier GSTR-2Bs listed while their purchases weren't in the books, claimed now the purchases are, at the lower of the two figures.</summary>
+        private decimal AddLateGstr2b(Gstr2bMatchResult match, HashSet<string> claimedBefore)
+        {
+            decimal total = 0m;
+            var filed = GstFilings.Of(_data, _reg).Where(f => f.ReturnId == ReturnId).ToList();
+            foreach (var item in LateMatches(_data, _reg, _start, _end, claimedBefore, filed, match, s => Gstr2bMatching.Match(_data, _reg, s)))
+            {
+                var document = item.Document!;
+                var purchase = item.Purchase!;
+                var source = new Gstr3bSource(document.Number, document.SupplierName, document.Date, document.Taxable, default)
+                {
+                    Gstin = document.SupplierGstin, ExpenseId = purchase.Expense.Id, Note = Gstr3bSourceNote.EarlierGstr2b
+                };
+                var target = document.Kind switch
+                {
+                    Gstr2bDocumentKind.BillOfEntry => _importGoods,
+                    Gstr2bDocumentKind.IsdInvoice or Gstr2bDocumentKind.IsdCreditNote => _isd,
+                    _ => _other
+                };
+                AddCredit(target, item.Claim, item.ClaimCess, source);
+                _claims.Add(new Gstr3bClaim(purchase.Expense.Id, $"{document.SupplierName} {document.Number}".Trim(), Round(item.ClaimTotal)));
+                total += item.ClaimTotal;
+                var blocked = item.Claim - Times(item.Claim, ClaimableShares(purchase.Expense));
+                if (Round(blocked.Total) != 0)
+                {
+                    _blocked.Add(0m, blocked, 0m, source with { Note = Gstr3bSourceNote.Blocked });
+                }
+            }
+
+            return Round(total);
         }
 
         /// <summary>Table 4 from the books while the period's GSTR-2B isn't imported: the GST charged on each purchase dated by the period's end that no earlier GSTR-3B claimed, such as one entered after its own month was filed.</summary>

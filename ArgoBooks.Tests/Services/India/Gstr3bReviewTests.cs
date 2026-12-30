@@ -169,4 +169,105 @@ public class Gstr3bReviewTests
         Assert.Equal(default, CompositionReturns.Statement(data, Reg(data), december, Rules).Reverse);
         Assert.Equal(new GstValue(20_000m, new GstHeads(0m, 1_800m, 1_800m)), CompositionReturns.Statement(data, Reg(data), march, Rules).Reverse);
     }
+
+    /// <summary>A shop whose November GSTR-2B lists Gujarat Furniture Works' GFW/1101 while the books don't have it, with November filed without it and December's GSTR-2B imported.</summary>
+    private static CompanyData FiledWithoutGfw1101()
+    {
+        var data = Shop();
+        data.Suppliers.Add(new Supplier
+        {
+            Id = "SUP-1", Name = Gstr2bSample.Suppliers[0].Name,
+            India = new SupplierIndia { GstStatus = GstStatus.Registered, Gstin = Gstr2bSample.Suppliers[0].Gstin }
+        });
+        Sale(data, new DateTime(2026, 11, 5), 1_00_000m);
+        Sale(data, new DateTime(2026, 12, 5), 1_00_000m);
+        var november = Gstr2bSample.Statement("112026");
+        november.Documents.Clear();
+        november.Documents.Add(Gstr2bSample.Document(0, "GFW/1101", new DateTime(2026, 11, 25), 50_000m, 18m));
+        data.Gstr2bStatements = Gstr2bMatching.WithImported(data, Reg(data), november, Today);
+        var december = Gstr2bSample.Statement("122026");
+        december.Documents.Clear();
+        data.Gstr2bStatements = Gstr2bMatching.WithImported(data, Reg(data), december, Today);
+        Gstr3bSample.File(data, Gstr3bSample.Entry(data, 11), new DateTime(2026, 12, 18));
+        return data;
+    }
+
+    [Fact(DisplayName = "A document November's GSTR-2B listed while it wasn't in the books is claimed once, in December, after the purchase is added")]
+    public void Gstr2b_DocumentAddedAfterItsMonthWasFiled_IsClaimedNextOnce()
+    {
+        var data = FiledWithoutGfw1101();
+        var late = Gstr2bSample.Purchase(data, 0, "GFW/1101", new DateTime(2026, 11, 25), 50_000m, 18m);
+
+        var december = Gstr3bSample.Return(data, 12);
+        var january = ReturnOn(data, new DateTime(2027, 2, 15), new DateTime(2027, 1, 1));
+
+        Assert.Equal(Gstr3bCreditSource.Gstr2b, december.CreditFrom);
+        Assert.Equal(new GstHeads(9_000m, 0m, 0m), december.OtherCredit.Tax);
+        Assert.Contains(december.Claims, c => c.ExpenseId == late.Id);
+        Assert.Equal(9_000m, december.ClaimedLate);
+        Assert.DoesNotContain(january.Claims, c => c.ExpenseId == late.Id);
+        Assert.True(january.OtherCredit.IsEmpty);
+    }
+
+    [Fact(DisplayName = "CGST Act s.16(4): a document from an earlier GSTR-2B isn't claimed once 30 November after its year has passed")]
+    public void Gstr2b_DocumentAddedPastTheTimeLimit_IsNotClaimed()
+    {
+        var data = FiledWithoutGfw1101();
+        var today = new DateTime(2028, 1, 15);
+        for (var month = new DateTime(2026, 12, 1); month < new DateTime(2027, 12, 1); month = month.AddMonths(1))
+        {
+            Gstr3bSample.File(data, EntryOn(data, today, Gstr3b.ReturnId, month), month.AddMonths(1).AddDays(17));
+        }
+
+        var statement = Gstr2bSample.Statement("122027");
+        statement.Documents.Clear();
+        data.Gstr2bStatements = Gstr2bMatching.WithImported(data, Reg(data), statement, today);
+        Gstr2bSample.Purchase(data, 0, "GFW/1101", new DateTime(2026, 11, 25), 50_000m, 18m);
+
+        var ret = ReturnOn(data, today, new DateTime(2027, 12, 1));
+
+        Assert.True(ret.OtherCredit.IsEmpty);
+        Assert.Equal(0m, ret.ClaimedLate);
+    }
+
+    [Fact(DisplayName = "A filed GSTR-3B keeps each table's figures, so its copy gives back the return as it was filed")]
+    public void FiledCopy_GivesBackTheReturnAsFiled()
+    {
+        var data = Gstr3bSample.December();
+        var entry = Gstr3bSample.Entry(data, 12);
+        var built = Gstr3b.Build(new GstReturnQuery(data, entry.Registration, entry.Return, Rules));
+        Gstr3bSample.File(data, entry, new DateTime(2027, 1, 18));
+
+        var copy = Gstr3b.AsFiled(data.GstFiledReturns!.Single(f => f.ReturnId == Gstr3b.ReturnId));
+
+        Assert.NotNull(copy);
+        Assert.Equal(Shape(built), Shape(copy));
+        Assert.Equal(built.Claims, copy.Claims);
+        Assert.Equal(built.Differences, copy.Differences);
+        Assert.Empty(GstFilings.Changes(data.GstFiledReturns!.Single(f => f.ReturnId == Gstr3b.ReturnId), Gstr3b.FiguresOf(built)));
+    }
+
+    [Fact(DisplayName = "A GSTR-3B copy kept before its tables were recorded gives no return as filed")]
+    public void FiledCopy_WithoutTables_GivesNone()
+    {
+        var copy = new GstFiledReturn { ReturnId = Gstr3b.ReturnId, Lines = [new GstFiledLine { Key = "sales.igst", Label = "IGST on sales", Amount = 100m }] };
+
+        Assert.Null(Gstr3b.AsFiled(copy));
+    }
+
+    private static string Shape(Gstr3bReturn r)
+    {
+        static string Row(Gstr3bRow x) => $"{x.Taxable:0.00}/{Heads(x.Tax)}/{x.Cess:0.00}";
+        static string Heads(GstHeads h) => $"{h.Igst:0.00}/{h.Cgst:0.00}/{h.Sgst:0.00}";
+        static string Places(IEnumerable<Gstr3bPlaceRow> rows) => string.Join(",", rows.Select(p => $"{p.Place.PlaceOfSupply}:{p.Taxable:0.00}/{p.Igst:0.00}"));
+        return string.Join(" | ", r.Gstin, $"{r.PeriodStart:yyyy-MM-dd}", $"{r.PeriodEnd:yyyy-MM-dd}",
+            Row(r.Outward), Row(r.ZeroRated), Row(r.NilExempt), Row(r.ReverseCharge), Row(r.NonGst),
+            Places(r.ToUnregistered), Places(r.ToComposition), Places(r.ToUin),
+            Row(r.ImportGoods), Row(r.ImportServices), Row(r.ReverseChargeCredit), Row(r.FromIsd), Row(r.OtherCredit),
+            Row(r.Blocked), Row(r.OtherReversed), Row(r.Reclaimed), Row(r.Ineligible),
+            $"{r.ExemptInterState:0.00}/{r.ExemptIntraState:0.00}/{r.NonGstInterState:0.00}/{r.NonGstIntraState:0.00}",
+            r.CreditFrom, $"{r.Offered:0.00}", r.NotInBooks, r.ClaimedEarlier, r.Rejected, $"{r.ClaimedLate:0.00}", r.ToCheck,
+            Heads(r.Owed), Heads(r.OwedOnCredit), Heads(r.OpeningCredit),
+            Heads(r.Settlement.Cash), Heads(r.Settlement.CreditUsed), Heads(r.Settlement.CreditLeft), $"{r.PaidAhead:0.00}", r.Pending, $"{r.ToPay:0.00}");
+    }
 }

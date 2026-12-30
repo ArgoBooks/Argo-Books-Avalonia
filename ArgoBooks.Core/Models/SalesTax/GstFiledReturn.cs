@@ -25,6 +25,11 @@ public class GstFiledReturn
     [JsonPropertyName("periodEnd")]
     public DateTime PeriodEnd { get; set; }
 
+    /// <summary>How often the return was filed for, which a period cut short by a change of scheme doesn't show by its length; null on a copy kept before this was recorded.</summary>
+    [JsonPropertyName("frequency")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Enums.SalesTaxFrequency? Frequency { get; set; }
+
     [JsonPropertyName("dueDate")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? DueDate { get; set; }
@@ -64,6 +69,11 @@ public class GstFiledReturn
     [JsonPropertyName("salesTaxFilingId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SalesTaxFilingId { get; set; }
+
+    /// <summary>The expense recorded for the interest on a CMP-08 paid after its due date.</summary>
+    [JsonPropertyName("interestExpenseId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? InterestExpenseId { get; set; }
 
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

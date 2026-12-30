@@ -23,7 +23,10 @@ public enum Gstr3bSourceNote
     CreditNote,
 
     /// <summary>GSTR-2B gives no credit on it, for the place of supply or because the time limit of section 16(4) has passed.</summary>
-    NotAvailable
+    NotAvailable,
+
+    /// <summary>An earlier GSTR-2B listed it while the books didn't have it, and its month was filed before the purchase was added.</summary>
+    EarlierGstr2b
 }
 
 /// <summary>A record behind a GSTR-3B line, such as a self-invoice in 3.1(d) or a GSTR-2B document in 4A(5), in rupees.</summary>
@@ -158,6 +161,9 @@ public sealed record Gstr3bReturn
 
     /// <summary>GSTR-2B documents marked Reject in IMS.</summary>
     public int Rejected { get; init; }
+
+    /// <summary>The credit claimed on documents earlier GSTR-2Bs listed, whose purchases were added to the books after their month was filed.</summary>
+    public decimal ClaimedLate { get; init; }
 
     /// <summary>Lines of the purchase matching still waiting for a decision.</summary>
     public int ToCheck { get; init; }

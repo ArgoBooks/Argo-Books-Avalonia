@@ -208,7 +208,7 @@ public partial class CompositionReturnModalViewModel : ViewModelBase
         var today = _today().Date;
         _currency = SalesTaxRegistrations.CurrencyOf(data, reg, _rules);
         var entries = GstReturnList.For(data, reg, _yearStart, today, _rules, _books);
-        var schedule = SalesTaxReturnSchedule.EndingBetween(data, reg, _yearStart, _yearStart.AddYears(1).AddDays(-1), _rules);
+        var schedule = GstSchemes.EndingBetween(data, reg, _yearStart, _yearStart.AddYears(1).AddDays(-1), _rules);
         var quarters = entries.Where(e => e.Return.Rule.Id == CompositionReturns.Cmp08 && e.Return.PeriodStart >= _yearStart).ToList();
         _cmp08 = _quarterStart is { } start ? quarters.FirstOrDefault(e => e.Return.PeriodStart == start) : quarters.MaxBy(e => e.Return.PeriodStart);
         _quarter = _cmp08?.Return

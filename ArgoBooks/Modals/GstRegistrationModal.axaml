@@ -87,7 +87,23 @@
                                     </RadioButton>
                                 </StackPanel>
 
-                                <StackPanel Spacing="6" IsVisible="{Binding IsCompositionScheme}">
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Composition from'}" />
+                                            <DatePicker SelectedDate="{Binding CompositionFrom}" Classes="form-datepicker"
+                                                        MinWidth="0" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding ShowCompositionUntil}">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Composition until'}" />
+                                            <DatePicker SelectedDate="{Binding CompositionUntil}" Classes="form-datepicker"
+                                                        MinWidth="0" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Classes="help" Text="{Binding CompositionDatesHelp}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6" IsVisible="{Binding ShowCompositionRate}">
                                     <TextBlock Classes="field-label" Text="{loc:Loc 'Composition rate'}" />
                                     <ComboBox ItemsSource="{Binding CompositionRates}" SelectedItem="{Binding CompositionRate}"
                                               Classes="form-combobox" HorizontalAlignment="Stretch" />

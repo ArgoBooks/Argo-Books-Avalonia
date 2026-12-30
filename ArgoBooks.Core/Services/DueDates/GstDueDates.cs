@@ -25,14 +25,14 @@ public sealed class GstDueDates(SalesTaxRulesService? rules = null, GstReturnBoo
             DateTime from = GstReturnList.StartOf(data, reg, today);
             if (from < today.AddYears(-2)) from = today.AddYears(-2);
             var turnovers = new GstTurnovers(data, reg, service, today);
-            foreach (ScheduledReturn ret in SalesTaxReturnSchedule.EndingBetween(data, reg, from, query.Until, service, turnovers.ForFloor))
+            foreach (ScheduledReturn ret in GstSchemes.EndingBetween(data, reg, from, query.Until, service, turnovers.ForFloor))
             {
                 if (ret.Rule.Kind == ReturnRule.KindStatement || ret.PeriodStart > today || GstReturnList.FiledAtAnotherFrequency(data, reg, ret))
                 {
                     continue;
                 }
 
-                if (Item(data, reg, ret, today, service) is { } item)
+                if (Item(data, GstSchemes.For(reg, ret), ret, today, service) is { } item)
                 {
                     yield return item;
                 }
