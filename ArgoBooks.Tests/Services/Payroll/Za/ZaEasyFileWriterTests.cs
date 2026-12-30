@@ -177,4 +177,19 @@ public class ZaEasyFileWriterTests
 
         Assert.Contains("3214,\"Rose Street upperpart\"", ayesha);
     }
+
+    [Fact]
+    public void ASeveranceDirectiveIsWrittenAsTheWholeGroupAndAFixedRateDirectiveAsItsNumber()
+    {
+        (CompanyData data, IReadOnlyList<ZaCertificate> certificates) = Annual();
+        certificates[0].Directives =
+        [
+            new ZaCertificateDirective("1234567"),
+            new ZaCertificateDirective("7012345", new DateTime(2027, 1, 20), "3901", 30_000m),
+        ];
+
+        string ayesha = Lines(ZaEasyFileWriter.Write(data, certificates, 2027, "02", false))[1];
+
+        Assert.Contains("3230,\"000000001234567\",3230,\"000000007012345\",3231,20270120,3232,3901,3233,30000,3240", ayesha);
+    }
 }

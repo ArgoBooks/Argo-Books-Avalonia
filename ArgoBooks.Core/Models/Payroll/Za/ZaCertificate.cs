@@ -167,8 +167,9 @@ public sealed class ZaCertificate
 /// <summary>One code and its amount on a certificate.</summary>
 public sealed record ZaCertificateAmount(string Code, decimal Amount);
 
-/// <summary>A SARS tax directive the certificate names under code 3230.</summary>
-public sealed record ZaCertificateDirective(string Number);
+/// <summary>A SARS tax directive the certificate names under code 3230; a lump sum directive also gives its issue date (3231), income source code (3232) and amount (3233).</summary>
+/// <param name="SourceCode">The lump sum's income code, such as 3901 for severance; null for a fixed-rate tax directive.</param>
+public sealed record ZaCertificateDirective(string Number, DateTime? IssuedOn = null, string? SourceCode = null, decimal Amount = 0m);
 
 /// <summary>One month of a certificate's ETI block: 7006 month ("03" for March to "02" for February), 7005 cycle, 7007 hours, 7002 remuneration, 7003 minimum wage, 7008 wage paid and 7004 ETI.</summary>
 public sealed record ZaEtiCertificateMonth(string Month, int Cycle, decimal Hours, decimal Remuneration, decimal MinimumWage, decimal WagePaid, decimal Eti)

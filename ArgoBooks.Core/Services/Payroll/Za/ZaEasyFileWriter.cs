@@ -114,6 +114,15 @@ public static class ZaEasyFileWriter
         foreach (ZaCertificateDirective directive in c.Directives.Take(5))
         {
             record.Text("3230", directive.Number.Trim().PadLeft(15, '0'), 15);
+
+            // A lump sum directive is one group of issue date, income source code and amount; a fixed-rate directive is its number alone.
+            if (directive.SourceCode != null)
+            {
+                record
+                    .Number("3231", Date(directive.IssuedOn))
+                    .Number("3232", directive.SourceCode)
+                    .Number("3233", Whole(directive.Amount));
+            }
         }
 
         record.Number("3240", ((int)c.BankAccountType).ToString(CultureInfo.InvariantCulture));
