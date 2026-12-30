@@ -279,6 +279,25 @@ public class SgPayrollFilingsModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ChangingTheYearClosesTheAppendixEightAEditorAndTheIr8aForm()
+    {
+        using PayrollReleaseScope release = Singapore();
+        SgWindowSample.Load();
+        SgPayrollFilingsModalViewModel window = Open(January8, tab: 1);
+
+        window.StartIr8aSubmittedCommand.Execute(null);
+        window.SelectedYear = "2027";
+        Assert.False(window.IsMarkingIr8aSubmitted);
+
+        window.SelectedYear = "2026";
+        window.OpenBenefitsCommand.Execute(null);
+        window.BenefitsPeople.Single(p => p.EmployeeId == SgSampleStaff.TanId).EditCommand.Execute(null);
+        window.SelectedYear = "2027";
+        Assert.False(window.IsEditingBenefits);
+        Assert.Equal("Appendix 8A for 2027: benefits in kind", window.BenefitsTitle);
+    }
+
+    [Fact]
     public void ADueDatesIr8aRowOpensTheYearEndTab()
     {
         using PayrollReleaseScope release = Singapore();

@@ -64,8 +64,14 @@ public partial class SgPayrollFilingsModalViewModel : ViewModelBase, ICompanyWin
 
     partial void OnSelectedYearChanged(string? value)
     {
-        if (!_refreshing && value != null)
-            Refresh();
+        if (_refreshing || value == null)
+            return;
+
+        // The open forms belong to the year they were opened on, and saving them would write to the year just picked.
+        CancelMonthSubmitted();
+        CancelIr8aSubmitted();
+        CancelBenefits();
+        Refresh();
     }
 
     partial void OnTabChanged(int value)
