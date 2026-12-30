@@ -19,7 +19,7 @@ public static class Gstr3b
     public const string ClaimPrefix = "itc:";
 
     /// <summary>The key of the line a filed GSTR-3B keeps for PMT-06 payments it didn't need, which the next one takes off its cash.</summary>
-    private const string CashLeftKey = "left.cash";
+    public const string CashLeftKey = "left.cash";
 
     /// <summary>How long a supplier can wait to be paid before the credit on its invoice is taken back (section 16(2), rule 37).</summary>
     public const int UnpaidDays = 180;

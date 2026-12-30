@@ -70,6 +70,25 @@ public class Gstr3bReviewTests
         Assert.Equal(0m, next.ToPay);
     }
 
+    [Fact(DisplayName = "QRMP advisory FAQ 12: PMT-06 asks for nothing while the credit the last GSTR-3B left covers the month, and the second month gets what the first didn't use")]
+    public void Pmt06_CreditLeftByTheLastGstr3b_CoversTheMonths()
+    {
+        var data = Shop(SalesTaxFrequency.Quarterly);
+        Reg(data).India = new GstRegistrationDetails { PaysSelfAssessed = true };
+        Sale(data, new DateTime(2026, 7, 5), 50_000m);
+        Gstr3bSample.Purchase(data, new DateTime(2026, 9, 10), 3_00_000m, "IN:cgst-sgst-18");
+        Gstr3bSample.File(data, EntryOn(data, Today, Gstr3b.ReturnId, new DateTime(2026, 7, 1)), new DateTime(2026, 10, 20));
+        Sale(data, new DateTime(2026, 10, 5), 1_00_000m);
+        Sale(data, new DateTime(2026, 11, 5), 2_00_000m);
+
+        var october = EntryOn(data, Today, "pmt-06", new DateTime(2026, 10, 1)).Figures;
+        var november = EntryOn(data, Today, "pmt-06", new DateTime(2026, 11, 1)).Figures;
+
+        Assert.Equal((0m, true), (october.Amount, october.IsNil));
+        Assert.Equal(18_000m, october.Lines.Single(l => l.Key == "paid.credit").Amount);
+        Assert.Equal(9_000m, november.Amount);
+    }
+
     [Fact(DisplayName = "A purchase dated in a month already filed, entered afterwards, is claimed once in the next GSTR-3B from the books")]
     public void LatePurchase_InAFiledMonth_IsClaimedNextMonthOnce()
     {
