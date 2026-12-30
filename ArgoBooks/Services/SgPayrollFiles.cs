@@ -14,12 +14,6 @@ public static class SgPayrollFiles
     /// <returns>What to tell the owner: where the file went, what to fix first, or null when nothing happened.</returns>
     public static async Task<string?> SaveEzPayAsync(CompanyData data, DateTime month)
     {
-        if (!App.HasPayrollFeatures)
-        {
-            App.OpenPayrollUpgrade();
-            return null;
-        }
-
         if (!SgEzPayFile.NeedsSubmission(data, month))
             return "Nothing for {0} is waiting to go to CPF Board.".TranslateFormat(MonthText(month));
         SgEzPaySubmission submission = SgEzPayFile.For(data, month, DateTime.Now);

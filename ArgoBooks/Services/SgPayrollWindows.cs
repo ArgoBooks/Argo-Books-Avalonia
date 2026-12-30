@@ -1,6 +1,5 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
-using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Core.Services.Payroll.Sg;
 using ArgoBooks.Core.Services.Payroll.Sg.Rates;
 
@@ -39,16 +38,4 @@ public static class SgPayrollWindows
     /// <summary>One employee's payslip for a Singapore run, as a PDF.</summary>
     public static byte[] PayslipPdf(CompanyData data, PayRun run, PayRunLine line) =>
         SgPayslipPdfRenderer.Render(data, run, line, LanguageServiceTranslationProvider.Instance);
-
-    /// <summary>Opens a Due dates row's window only with the payroll plan, as the Pay Runs page does, and otherwise offers the plan.</summary>
-    public static Action<DueDateRow> NeedsPayrollPlan(Action<DueDateRow> open) => row =>
-    {
-        if (!App.HasPayrollFeatures)
-        {
-            App.OpenPayrollUpgrade();
-            return;
-        }
-
-        open(row);
-    };
 }

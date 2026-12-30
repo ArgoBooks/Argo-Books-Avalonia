@@ -44,16 +44,19 @@ public partial class SgLeavingModalViewModel : ViewModelBase, ICompanyWindow
 
     private readonly SgPayrollRateService _rates;
     private readonly SgPayrollService _service;
+    private readonly Func<bool> _hasPayroll;
     private Employee? _employee;
     private Leaving? _entered;
     private FinalPayExtras _extras = new(0m, 0m, 0m);
     private IReadOnlyList<string> _savedExemptions = [];
     private bool _loading;
 
-    public SgLeavingModalViewModel(SgPayrollRateService? rates = null, DateTime? asOf = null)
+    /// <param name="hasPayroll">Whether the plan unlocks payroll; null asks the app.</param>
+    public SgLeavingModalViewModel(SgPayrollRateService? rates = null, DateTime? asOf = null, Func<bool>? hasPayroll = null)
     {
         _rates = rates ?? SgPayrollRateService.Shared;
         _service = new SgPayrollService(rates: _rates, errorLogger: App.ErrorLogger);
+        _hasPayroll = hasPayroll ?? (() => App.HasPayrollFeatures);
         AsOf = asOf;
     }
 
@@ -701,6 +704,13 @@ public partial class SgLeavingModalViewModel : ViewModelBase, ICompanyWindow
     [RelayCommand(CanExecute = nameof(CanMakeFinalRun))]
     private void MakeFinalRun()
     {
+        // The final pay is a new pay run, so it needs the plan, while saving the leaving and its IR21 stays open without one.
+        if (!_hasPayroll())
+        {
+            App.OpenPayrollUpgrade();
+            return;
+        }
+
         if (_employee is not { } employee || employee.Sg is not { } sg || _entered is not { } leaving || Data is not { } data
             || _rates.GetForDate(MonthOf(leaving.LastDay)) is not { } table)
             return;

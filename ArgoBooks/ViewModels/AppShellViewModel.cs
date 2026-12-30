@@ -671,8 +671,8 @@ public partial class AppShellViewModel : ViewModelBase
             if (_indiaPayrollFilingsModalViewModel == null)
             {
                 _indiaPayrollFilingsModalViewModel = new IndiaPayrollFilingsModalViewModel();
-                DueDatesModalViewModel.RegisterOpener(IndiaPayrollDueDates.FilingsOpens, IndiaPayrollWindows.NeedsPayrollPlan(row =>
-                    _indiaPayrollFilingsModalViewModel.Open(row.Id.StartsWith(IndiaPayrollDueDates.Form138Prefix, StringComparison.Ordinal) ? 1 : 2)));
+                DueDatesModalViewModel.RegisterOpener(IndiaPayrollDueDates.FilingsOpens, row =>
+                    _indiaPayrollFilingsModalViewModel.Open(row.Id.StartsWith(IndiaPayrollDueDates.Form138Prefix, StringComparison.Ordinal) ? 1 : 2));
                 OnPropertyChanged();
             }
             return _indiaPayrollFilingsModalViewModel;
@@ -686,7 +686,7 @@ public partial class AppShellViewModel : ViewModelBase
             if (_indiaRemittanceModalViewModel == null)
             {
                 _indiaRemittanceModalViewModel = new IndiaRemittanceModalViewModel();
-                DueDatesModalViewModel.RegisterOpener(IndiaPayrollDueDates.Opens, IndiaPayrollWindows.NeedsPayrollPlan(_indiaRemittanceModalViewModel.OpenFor));
+                DueDatesModalViewModel.RegisterOpener(IndiaPayrollDueDates.Opens, _indiaRemittanceModalViewModel.OpenFor);
                 OnPropertyChanged();
             }
             return _indiaRemittanceModalViewModel;

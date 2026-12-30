@@ -1,6 +1,5 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
-using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Core.Services.Payroll.Za;
 using ArgoBooks.Core.Services.Payroll.Za.Rates;
 using ArgoBooks.ViewModels;
@@ -14,22 +13,22 @@ public static class ZaPayrollWindows
     public static void OpenAddEmployee() => WithPayroll(hub => hub.EmployeeModal.OpenAdd());
 
     /// <summary>The South African employee window for someone already on the payroll.</summary>
-    public static void OpenEditEmployee(Employee employee) => WithPayroll(hub => hub.EmployeeModal.OpenEdit(employee));
+    public static void OpenEditEmployee(Employee employee) => App.ZaPayrollHub?.EmployeeModal.OpenEdit(employee);
 
     /// <summary>The window for someone who is leaving: their last pay and the papers they are owed.</summary>
-    public static void OpenLeaving(Employee employee) => WithPayroll(hub => hub.FinalPayModal.Open(employee));
+    public static void OpenLeaving(Employee employee) => App.ZaPayrollHub?.FinalPayModal.Open(employee);
 
     /// <summary>The South African payroll setup window.</summary>
-    public static void OpenSetup() => WithPayroll(hub => hub.SetupModal.Open());
+    public static void OpenSetup() => App.ZaPayrollHub?.SetupModal.Open();
 
     /// <summary>The South African pay run window.</summary>
     public static void OpenRunPayroll() => WithPayroll(hub => hub.PayRunModal.Open());
 
     /// <summary>The window that records what was paid to each government body.</summary>
-    public static void OpenRecordPayments() => WithPayroll(hub => hub.RemittanceModal.Open());
+    public static void OpenRecordPayments() => App.ZaPayrollHub?.RemittanceModal.Open();
 
     /// <summary>The South African payroll filings window: the monthly and yearly returns.</summary>
-    public static void OpenFilings() => WithPayroll(hub => hub.FilingsModal.Open());
+    public static void OpenFilings() => App.ZaPayrollHub?.FilingsModal.Open();
 
     /// <summary>Looks once for newer South African payroll rates on the website.</summary>
     public static void CheckForRateUpdate() => ZaPayrollRateUpdateService.CheckForUpdateOnce();
@@ -40,18 +39,6 @@ public static class ZaPayrollWindows
     /// <summary>One employee's payslip for a South African run, as a PDF; like every country, past payslips stay available without the payroll plan.</summary>
     public static byte[] PayslipPdf(CompanyData data, PayRun run, PayRunLine line) =>
         ZaPayslipPdfRenderer.Render([ZaPayslips.For(data, run, line)], LanguageServiceTranslationProvider.Instance);
-
-    /// <summary>Opens a Due dates row's window only with the payroll plan, as the Pay Runs page does, and otherwise offers the plan.</summary>
-    public static Action<DueDateRow> NeedsPayrollPlan(Action<DueDateRow> open) => row =>
-    {
-        if (!App.HasPayrollFeatures)
-        {
-            App.OpenPayrollUpgrade();
-            return;
-        }
-
-        open(row);
-    };
 
     private static void WithPayroll(Action<ZaPayrollHubViewModel> open)
     {

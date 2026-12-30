@@ -14,10 +14,10 @@ public class IndiaPayrollFilingsModalViewModelTests : ModalViewModelTestBase
 
     private readonly IndiaPayrollFilingsTests _sample = new();
 
-    private (IndiaPayrollFilingsModalViewModel Window, CompanyData Data) Open(bool challans = true, bool premium = true)
+    private (IndiaPayrollFilingsModalViewModel Window, CompanyData Data) Open(bool challans = true)
     {
         CompanyData data = _sample.Shop(challans);
-        var window = new IndiaPayrollFilingsModalViewModel(() => data, () => IndiaPayrollFilingsTests.Today, () => premium, _sample.Rates());
+        var window = new IndiaPayrollFilingsModalViewModel(() => data, () => IndiaPayrollFilingsTests.Today, _sample.Rates());
         window.Open(1);
         return (window, data);
     }

@@ -8,21 +8,13 @@ using Avalonia.Platform.Storage;
 
 namespace ArgoBooks.Services;
 
-/// <summary>Saves a month's ECR or ESI contribution file, which Premium covers, once everyone in it has the number the file needs.</summary>
+/// <summary>Saves a month's ECR or ESI contribution file, once everyone in it has the number the file needs.</summary>
 public static class IndiaPayrollFiles
 {
-    public const string UpgradeSource = "india-payroll-file";
-
     /// <summary>Asks where to save the month's file and writes it.</summary>
     /// <returns>What to tell the owner: where the file went, what to fix first, or null when nothing happened.</returns>
-    public static async Task<string?> SaveAsync(CompanyData data, IndiaPayrollReturnKind form, DateTime month, bool hasPremium)
+    public static async Task<string?> SaveAsync(CompanyData data, IndiaPayrollReturnKind form, DateTime month)
     {
-        if (!hasPremium)
-        {
-            App.OpenUpgradeModal(UpgradeSource);
-            return null;
-        }
-
         string monthText = MonthText(month);
         if (form == IndiaPayrollReturnKind.Ecr)
         {

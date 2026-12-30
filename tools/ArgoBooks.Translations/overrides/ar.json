@@ -4015,7 +4015,7 @@
   "Plus tax claimed on goods that were later lost": "زائد الضريبة المُطالب بها على بضائع فُقدت لاحقًا",
   "{0} repaid on lost goods": "{0} أُعيد سداده عن بضائع مفقودة",
   "Payroll is part of Premium with payroll.": "الرواتب جزء من Premium مع الرواتب.",
-  "Payroll is part of Premium with payroll": "الرواتب جزء من Premium مع الرواتب",
+  "Running payroll needs Premium with payroll": "يحتاج تشغيل الرواتب إلى Premium مع الرواتب",
   "A GSTIN has 15 characters.": "يتكون رقم GSTIN من 15 خانة.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "يجب أن يكون أول رقمين رمز الولاية، مثل 27 لولاية ماهاراشترا.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "يجب أن تكون الخانات من 3 إلى 12 رقم PAN، مثل AKXPD4821M.",

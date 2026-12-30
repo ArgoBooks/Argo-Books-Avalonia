@@ -110,8 +110,8 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     #region Premium
 
     /// <summary>
-    /// Payroll needs the payroll plan. Two CRA rate updates a year with hard deadlines is a recurring
-    /// maintenance cost, so it sits against recurring revenue.
+    /// Running payroll needs the payroll plan. Two CRA rate updates a year with hard deadlines is a recurring
+    /// maintenance cost, so it sits against recurring revenue. Past runs, slips and filings stay open without it.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowTeaser))]
@@ -139,7 +139,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
     public string PayrollUpgradeTitle => PlanCoversCanadaOnly
         ? UpgradeModalViewModel.CanadaOnlyNoteFor(PayrollAccess.CountryFor(App.CompanyManager?.CompanyData))
-        : "Payroll is part of Premium with payroll".Translate();
+        : "Running payroll needs Premium with payroll".Translate();
 
     [RelayCommand]
     private void Upgrade() => UpgradeRequested?.Invoke(this, EventArgs.Empty);
@@ -391,12 +391,6 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private void OpenPayrollSetup()
     {
-        if (!HasPayroll)
-        {
-            UpgradeRequested?.Invoke(this, EventArgs.Empty);
-            return;
-        }
-
         switch (PayrollCountry.For(App.CompanyManager?.CompanyData))
         {
             case PayrollRegion.India:
@@ -413,19 +407,10 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         App.UsPayrollSetupModalViewModel?.Open();
     }
 
-    /// <summary>
-    /// Year end is a modal rather than a nav item because it is used once a year, and it needs
-    /// the payroll plan like running a payroll does.
-    /// </summary>
+    /// <summary>Year end is a modal rather than a nav item because it is used once a year, and it needs no plan because its slips come from pay runs already recorded.</summary>
     [RelayCommand]
     private void OpenYearEnd()
     {
-        if (!HasPayroll)
-        {
-            UpgradeRequested?.Invoke(this, EventArgs.Empty);
-            return;
-        }
-
         switch (PayrollCountry.For(App.CompanyManager?.CompanyData))
         {
             case PayrollRegion.UnitedStates:
@@ -446,18 +431,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         }
     }
 
-    /// <summary>The window for an India company's statutory bonus and gratuity, which needs the payroll plan like running a payroll does.</summary>
+    /// <summary>The window for an India company's statutory bonus and gratuity, where only paying them needs the payroll plan.</summary>
     [RelayCommand]
-    private void OpenBonusAndGratuity()
-    {
-        if (!HasPayroll)
-        {
-            UpgradeRequested?.Invoke(this, EventArgs.Empty);
-            return;
-        }
-
-        IndiaPayrollWindows.OpenBonusAndGratuity();
-    }
+    private void OpenBonusAndGratuity() => IndiaPayrollWindows.OpenBonusAndGratuity();
 
     [RelayCommand]
     private void OpenDueDates() => App.DueDatesModalViewModel?.Open(DueDateKind.Payroll);
@@ -469,12 +445,6 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private async Task RecordRemittanceAsync()
     {
-        if (!HasPayroll)
-        {
-            UpgradeRequested?.Invoke(this, EventArgs.Empty);
-            return;
-        }
-
         var data = App.CompanyManager?.CompanyData;
         if (data == null)
             return;

@@ -13,7 +13,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.ViewModels;
 
-/// <summary>With South African payroll released, a South African company's payroll pages open the South African windows on the hub, and only with the payroll plan.</summary>
+/// <summary>With South African payroll released, a South African company's payroll pages open the South African windows on the hub, and only new payroll needs the payroll plan.</summary>
 [Collection("ModalViewModels")]
 public class ZaPayrollRoutingTests : ModalViewModelTestBase
 {
@@ -192,12 +192,13 @@ public class ZaPayrollRoutingTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public Task WithoutThePayrollPlanEveryActionAsksToUpgradeAndOpensNoSouthAfricanWindow()
+    public Task WithoutThePayrollPlanOnlyNewPayrollAsksToUpgrade()
     {
         Bakery();
 
         return WithShell(payrollPlan: false, async shell =>
         {
+            ZaPayrollHubViewModel hub = shell.ZaPayrollHub;
             var employees = new EmployeesPageViewModel { HasPayroll = false };
             var runs = new PayRunsPageViewModel { HasPayroll = false };
             int asked = 0;
@@ -206,15 +207,23 @@ public class ZaPayrollRoutingTests : ModalViewModelTestBase
             EmployeeDisplayItem ayesha = Row(employees, "Ayesha Patel");
 
             employees.AddEmployeeCommand.Execute(null);
-            employees.EditEmployeeCommand.Execute(ayesha);
-            employees.LeavingCommand.Execute(ayesha);
             await runs.RunPayrollCommand.ExecuteAsync(null);
-            runs.OpenPayrollSetupCommand.Execute(null);
-            await runs.RecordRemittanceCommand.ExecuteAsync(null);
-            runs.OpenYearEndCommand.Execute(null);
 
-            Assert.Equal(7, asked);
-            Assert.False(AnySouthAfricanWindowOpen(shell.ZaPayrollHub));
+            Assert.Equal(2, asked);
+            Assert.False(AnySouthAfricanWindowOpen(hub));
+
+            employees.EditEmployeeCommand.Execute(ayesha);
+            Assert.True(hub.EmployeeModal.IsOpen);
+            employees.LeavingCommand.Execute(ayesha);
+            Assert.True(hub.FinalPayModal.IsOpen);
+            runs.OpenPayrollSetupCommand.Execute(null);
+            Assert.True(hub.SetupModal.IsOpen);
+            await runs.RecordRemittanceCommand.ExecuteAsync(null);
+            Assert.True(hub.RemittanceModal.IsOpen);
+            runs.OpenYearEndCommand.Execute(null);
+            Assert.True(hub.FilingsModal.IsOpen);
+
+            Assert.Equal(2, asked);
             employees.Cleanup();
             runs.Cleanup();
         });

@@ -4016,7 +4016,7 @@
   "Plus tax claimed on goods that were later lost": "Plus la taxe déduite sur des biens perdus par la suite",
   "{0} repaid on lost goods": "{0} remboursée sur des biens perdus",
   "Payroll is part of Premium with payroll.": "La paie fait partie de Premium avec la paie.",
-  "Payroll is part of Premium with payroll": "La paie fait partie de Premium avec la paie",
+  "Running payroll needs Premium with payroll": "Lancer la paie nécessite Premium avec la paie",
   "A GSTIN has 15 characters.": "Un GSTIN comporte 15 caractères.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "Les deux premiers chiffres doivent être un code d’État, comme 27 pour le Maharashtra.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "Les caractères 3 à 12 doivent être un PAN, comme AKXPD4821M.",

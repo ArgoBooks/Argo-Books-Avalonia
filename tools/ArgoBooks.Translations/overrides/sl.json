@@ -4014,7 +4014,7 @@
   "Plus tax claimed on goods that were later lost": "Plus davek, odbit od blaga, ki je bilo pozneje izgubljeno",
   "{0} repaid on lost goods": "{0}, vrnjen za izgubljeno blago",
   "Payroll is part of Premium with payroll.": "Obračun plač je del paketa Premium s plačami.",
-  "Payroll is part of Premium with payroll": "Obračun plač je del paketa Premium s plačami",
+  "Running payroll needs Premium with payroll": "Za obračun plač potrebujete Premium s plačami",
   "A GSTIN has 15 characters.": "GSTIN ima 15 znakov.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "Prvi dve števki morata biti koda zvezne države, na primer 27 za Maharaštro.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "Znaki od 3 do 12 morajo biti PAN, na primer AKXPD4821M.",

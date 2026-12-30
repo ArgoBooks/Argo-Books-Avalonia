@@ -151,7 +151,7 @@ public class DueDatesModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void IndiaPayrollRows_WithoutThePayrollPlan_OpenNeitherThePaymentsNorTheFilingsWindow()
+    public void IndiaPayrollRows_WithoutThePayrollPlan_OpenThePaymentsAndFilingsWindows()
     {
         Company.Settings.Company.Country = "India";
         var shell = new AppShellViewModel();
@@ -169,8 +169,8 @@ public class DueDatesModalViewModelTests : ModalViewModelTestBase
             window.DueDates.Single(r => r.Row.Id == id).OpenCommand.Execute(null);
         }
 
-        Assert.False(payments.IsPayDuesOpen);
-        Assert.False(filings.IsPayrollFilingsOpen);
+        Assert.True(payments.IsPayDuesOpen);
+        Assert.True(filings.IsPayrollFilingsOpen);
     }
 
     [Fact]

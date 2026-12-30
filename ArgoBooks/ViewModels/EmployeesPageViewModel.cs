@@ -81,7 +81,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     #region Payroll plan
 
-    /// <summary>Employees stay listed without the payroll plan, but adding or changing them needs it.</summary>
+    /// <summary>Employees stay listed and editable without the payroll plan, but adding one or settling a leaver's final pay needs it.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowPayrollUpgradePrompt))]
     private bool _hasPayroll;
@@ -98,7 +98,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     public string PayrollUpgradeTitle => PlanCoversCanadaOnly
         ? UpgradeModalViewModel.CanadaOnlyNoteFor(PayrollAccess.CountryFor(App.CompanyManager?.CompanyData))
-        : "Payroll is part of Premium with payroll".Translate();
+        : "Running payroll needs Premium with payroll".Translate();
 
     [RelayCommand]
     private void Upgrade() => UpgradeRequested?.Invoke(this, EventArgs.Empty);
@@ -357,12 +357,6 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private void EditEmployee(EmployeeDisplayItem? item)
     {
-        if (!HasPayroll)
-        {
-            UpgradeRequested?.Invoke(this, EventArgs.Empty);
-            return;
-        }
-
         if (item == null)
         {
             return;
@@ -405,12 +399,6 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private async Task RecordOfEmploymentAsync(EmployeeDisplayItem? item)
     {
-        if (!HasPayroll)
-        {
-            UpgradeRequested?.Invoke(this, EventArgs.Empty);
-            return;
-        }
-
         if (item == null || App.CompanyManager?.CompanyData is not { } data || PayrollCountry.For(data) != PayrollRegion.Canada)
         {
             return;
@@ -427,7 +415,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         }
     }
 
-    /// <summary>Opens the final settlement for an India employee who is leaving.</summary>
+    /// <summary>Opens the final settlement for an India employee who is leaving, which needs the payroll plan because all it does is make their last pay run.</summary>
     [RelayCommand]
     private void FinalSettlement(EmployeeDisplayItem? item)
     {
@@ -443,16 +431,10 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         }
     }
 
-    /// <summary>Opens the leaving window for a South African or Singapore employee: their last pay and the papers they are owed.</summary>
+    /// <summary>Opens the leaving window for a South African or Singapore employee: their last pay, which needs the payroll plan, and the papers they are owed, which don't.</summary>
     [RelayCommand]
     private void Leaving(EmployeeDisplayItem? item)
     {
-        if (!HasPayroll)
-        {
-            UpgradeRequested?.Invoke(this, EventArgs.Empty);
-            return;
-        }
-
         if (item == null || _all.FirstOrDefault(e => e.Id == item.Id) is not { } employee)
         {
             return;
@@ -476,12 +458,6 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     [RelayCommand]
     private void ArchiveEmployee(EmployeeDisplayItem? item)
     {
-        if (!HasPayroll)
-        {
-            UpgradeRequested?.Invoke(this, EventArgs.Empty);
-            return;
-        }
-
         if (item == null)
         {
             return;

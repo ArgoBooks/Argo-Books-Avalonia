@@ -344,7 +344,7 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
         Assert.Contains(settlement.Earnings, l => l.Name == "Gratuity of ₹1,80,000 paid separately, by 14 February 2027");
         settlement.ApproveCommand.Execute(null);
 
-        var window = new IndiaBonusGratuityModalViewModel(_rates, new DateTime(2027, 2, 1));
+        var window = new IndiaBonusGratuityModalViewModel(_rates, new DateTime(2027, 2, 1), () => true);
         window.Open(1);
         Assert.True(window.HasGratuityOwed);
         int runs = Company.PayRuns.Count;
@@ -368,7 +368,7 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
         settlement.GratuityLater = true;
         settlement.ApproveCommand.Execute(null);
         PayRun settled = Company.PayRuns[^1];
-        var window = new IndiaBonusGratuityModalViewModel(_rates, new DateTime(2027, 2, 1));
+        var window = new IndiaBonusGratuityModalViewModel(_rates, new DateTime(2027, 2, 1), () => true);
         window.Open(1);
         window.GratuityOwed[0].PayCommand.Execute(null);
         PayRun gratuity = Company.PayRuns[^1];

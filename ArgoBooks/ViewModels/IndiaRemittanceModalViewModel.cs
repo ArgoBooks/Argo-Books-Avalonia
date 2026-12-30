@@ -105,24 +105,21 @@ public partial class IndiaRemittanceModalViewModel : ViewModelBase
 
     private readonly Func<CompanyData?> _company;
     private readonly Func<DateTime> _today;
-    private readonly Func<bool> _hasPremium;
     private readonly IndiaPayrollRateService _rates;
     private readonly bool _ownBooks;
     private string? _alsoShow;
 
-    public IndiaRemittanceModalViewModel() : this(null, null, null, null)
+    public IndiaRemittanceModalViewModel() : this(null, null, null)
     {
     }
 
     /// <param name="company">The books to show, which tests give; null shows the open company's.</param>
     /// <param name="today">The day the window is for; null is today.</param>
-    /// <param name="hasPremium">Whether the plan makes the upload files; null asks the app.</param>
-    public IndiaRemittanceModalViewModel(Func<CompanyData?>? company, Func<DateTime>? today, Func<bool>? hasPremium, IndiaPayrollRateService? rates)
+    public IndiaRemittanceModalViewModel(Func<CompanyData?>? company, Func<DateTime>? today, IndiaPayrollRateService? rates)
     {
         _ownBooks = company != null;
         _company = company ?? (() => App.CompanyManager?.CompanyData);
         _today = today ?? (() => DateTime.Today);
-        _hasPremium = hasPremium ?? (() => App.HasPremiumFeatures);
         _rates = rates ?? IndiaPayrollRateService.Shared;
     }
 
@@ -329,7 +326,7 @@ public partial class IndiaRemittanceModalViewModel : ViewModelBase
         if (_company() is not { } data)
             return;
         IndiaPayrollReturnKind form = card.Owed.KindOrder == 0 ? IndiaPayrollReturnKind.Ecr : IndiaPayrollReturnKind.EsiContributions;
-        StatusMessage = await IndiaPayrollFiles.SaveAsync(data, form, card.Owed.PeriodStart, _hasPremium()) ?? string.Empty;
+        StatusMessage = await IndiaPayrollFiles.SaveAsync(data, form, card.Owed.PeriodStart) ?? string.Empty;
     }
 
     /// <summary>Records the card's payment as one undo step: the expense, the receipt or challan, and the runs it clears.</summary>

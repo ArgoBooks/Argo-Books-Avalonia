@@ -4015,7 +4015,7 @@
   "Plus tax claimed on goods that were later lost": "Dagdag ang buwis na na-claim sa mga produktong nawala kalaunan",
   "{0} repaid on lost goods": "{0} na ibinalik sa mga nawalang produkto",
   "Payroll is part of Premium with payroll.": "Bahagi ng Premium na may payroll ang payroll.",
-  "Payroll is part of Premium with payroll": "Bahagi ng Premium na may payroll ang payroll",
+  "Running payroll needs Premium with payroll": "Kailangan ng Premium na may payroll para mag-run ng payroll",
   "A GSTIN has 15 characters.": "Ang GSTIN ay may 15 karakter.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "Ang unang dalawang digit ay dapat state code, gaya ng 27 para sa Maharashtra.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "Ang karakter 3 hanggang 12 ay dapat PAN, gaya ng AKXPD4821M.",

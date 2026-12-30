@@ -4014,7 +4014,7 @@
   "Plus tax claimed on goods that were later lost": "Plus atskaitītais nodoklis par precēm, kas vēlāk pazuda",
   "{0} repaid on lost goods": "{0} atmaksāts par pazudušām precēm",
   "Payroll is part of Premium with payroll.": "Algu aprēķins ir daļa no plāna Premium ar algām.",
-  "Payroll is part of Premium with payroll": "Algu aprēķins ir daļa no plāna Premium ar algām",
+  "Running payroll needs Premium with payroll": "Algu aprēķināšanai nepieciešams plāns Premium ar algām",
   "A GSTIN has 15 characters.": "GSTIN ir 15 rakstzīmes.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "Pirmajiem diviem cipariem jābūt štata kodam, piemēram, 27 Maharaštrai.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "3.–12. rakstzīmei jābūt PAN, piemēram, AKXPD4821M.",

@@ -4009,7 +4009,7 @@
   "Plus tax claimed on goods that were later lost": "Gehi geroago galdutako ondasunetan kendutako zerga",
   "{0} repaid on lost goods": "{0} galdutako ondasunengatik itzulia",
   "Payroll is part of Premium with payroll.": "Nomina Premium nominarekin planaren parte da.",
-  "Payroll is part of Premium with payroll": "Nomina Premium nominarekin planaren parte da",
+  "Running payroll needs Premium with payroll": "Nomina egiteko Premium nominarekin behar da",
   "A GSTIN has 15 characters.": "GSTIN batek 15 karaktere ditu.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "Lehen bi digituek estatu-kode bat izan behar dute, adibidez 27 Maharashtrarako.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "3tik 12ra bitarteko karaktereek PAN bat izan behar dute, adibidez AKXPD4821M.",

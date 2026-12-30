@@ -122,52 +122,10 @@ public class ZaPayrollFilingsModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public async Task WithoutThePayrollPlan_EveryFileOpensTheUpgradeAndWritesNothing()
-    {
-        int upgrades = 0;
-        var saved = new List<ZaFileToSave>();
-        Func<bool> hasPayroll = ZaPayrollFiles.HasPayroll;
-        Action openUpgrade = ZaPayrollFiles.OpenUpgrade;
-        Func<ZaFileToSave, Task<string?>> save = ZaPayrollFiles.Save;
-        ZaPayrollFiles.HasPayroll = () => false;
-        ZaPayrollFiles.OpenUpgrade = () => upgrades++;
-        ZaPayrollFiles.Save = request =>
-        {
-            saved.Add(request);
-            return Task.FromResult<string?>("saved");
-        };
-        try
-        {
-            Employee pieter = ZaSampleYear.Find(_bakery, "Pieter");
-            IReadOnlyList<ZaCertificate> certificates = ZaPayrollFiles.Certificates(_bakery, 2027, ZaCertificates.InterimPeriod)!;
-            int nextUif = _bakery.ZaPayrollFilings!.NextUifFile;
-
-            Assert.Null(await ZaPayrollFiles.SaveUifFileAsync(_bakery, new DateTime(2026, 12, 1), test: false, replace: false));
-            Assert.Null(await ZaPayrollFiles.SaveEasyFileAsync(_bakery, 2027, ZaCertificates.InterimPeriod, test: false));
-            Assert.Null(await ZaPayrollFiles.SaveCertificatesPdfAsync(_bakery, certificates, copy: true));
-            Assert.Null(await ZaPayrollFiles.SaveCoidaPdfAsync(_bakery, 2027));
-            Assert.Null(await ZaPayrollFiles.SaveUi19Async(_bakery, pieter));
-            Assert.Null(await ZaPayrollFiles.SaveServiceCertificateAsync(_bakery, pieter, withReason: false));
-
-            Assert.Equal(6, upgrades);
-            Assert.Empty(saved);
-            Assert.Equal(nextUif, _bakery.ZaPayrollFilings.NextUifFile);
-        }
-        finally
-        {
-            ZaPayrollFiles.HasPayroll = hasPayroll;
-            ZaPayrollFiles.OpenUpgrade = openUpgrade;
-            ZaPayrollFiles.Save = save;
-        }
-    }
-
-    [Fact]
-    public async Task WithThePayrollPlan_FilesKeepTheNamesTheyNeed()
+    public async Task WithoutThePayrollPlan_FilesAreSavedUnderTheNamesTheyNeed()
     {
         var saved = new List<ZaFileToSave>();
-        Func<bool> hasPayroll = ZaPayrollFiles.HasPayroll;
         Func<ZaFileToSave, Task<string?>> save = ZaPayrollFiles.Save;
-        ZaPayrollFiles.HasPayroll = () => true;
         ZaPayrollFiles.Save = request =>
         {
             saved.Add(request);
@@ -186,7 +144,6 @@ public class ZaPayrollFilingsModalViewModelTests : ModalViewModelTestBase
         }
         finally
         {
-            ZaPayrollFiles.HasPayroll = hasPayroll;
             ZaPayrollFiles.Save = save;
         }
     }
@@ -195,9 +152,7 @@ public class ZaPayrollFilingsModalViewModelTests : ModalViewModelTestBase
     public async Task PrintingALeaversCertificate_IssuesItsNumberSoTheYearEndKeepsIt()
     {
         var saved = new List<ZaFileToSave>();
-        Func<bool> hasPayroll = ZaPayrollFiles.HasPayroll;
         Func<ZaFileToSave, Task<string?>> save = ZaPayrollFiles.Save;
-        ZaPayrollFiles.HasPayroll = () => true;
         ZaPayrollFiles.Save = request =>
         {
             saved.Add(request);
@@ -219,7 +174,6 @@ public class ZaPayrollFilingsModalViewModelTests : ModalViewModelTestBase
         }
         finally
         {
-            ZaPayrollFiles.HasPayroll = hasPayroll;
             ZaPayrollFiles.Save = save;
         }
     }

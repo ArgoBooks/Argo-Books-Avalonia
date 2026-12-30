@@ -147,7 +147,7 @@ public partial class IndiaPayrollFilingsModalViewModel
         StatusMessage = string.Empty;
         if (_company() is not { } data)
             return;
-        StatusMessage = await IndiaPayrollFiles.SaveAsync(data, form, month, _hasPremium()) ?? string.Empty;
+        StatusMessage = await IndiaPayrollFiles.SaveAsync(data, form, month) ?? string.Empty;
     }
 
     private void StartMonthFiled(IndiaPayrollReturnKind form, DateTime month)

@@ -4013,7 +4013,7 @@
   "Plus tax claimed on goods that were later lost": "به‌علاوه مالیات کسرشده بابت کالاهایی که بعداً گم شدند",
   "{0} repaid on lost goods": "{0} بازپرداخت‌شده بابت کالاهای گم‌شده",
   "Payroll is part of Premium with payroll.": "حقوق و دستمزد بخشی از طرح «پریمیوم با حقوق و دستمزد» است.",
-  "Payroll is part of Premium with payroll": "حقوق و دستمزد بخشی از طرح «پریمیوم با حقوق و دستمزد» است",
+  "Running payroll needs Premium with payroll": "اجرای حقوق و دستمزد به «پریمیوم با حقوق و دستمزد» نیاز دارد",
   "A GSTIN has 15 characters.": "GSTIN از 15 نویسه تشکیل می‌شود.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "دو رقم اول باید کد ایالت باشد، مثلاً 27 برای Maharashtra.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "نویسه‌های 3 تا 12 باید یک PAN باشد، مثل AKXPD4821M.",

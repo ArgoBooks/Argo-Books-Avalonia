@@ -34,9 +34,9 @@ public class IndiaRemittanceModalViewModelTests : ModalViewModelTestBase, IDispo
             Directory.Delete(_cache, true);
     }
 
-    private IndiaRemittanceModalViewModel Open(bool premium = true)
+    private IndiaRemittanceModalViewModel Open()
     {
-        var window = new IndiaRemittanceModalViewModel(() => _shop, () => Today, () => premium, _rates);
+        var window = new IndiaRemittanceModalViewModel(() => _shop, () => Today, _rates);
         window.Open();
         return window;
     }
@@ -121,7 +121,7 @@ public class IndiaRemittanceModalViewModelTests : ModalViewModelTestBase, IDispo
     [Fact]
     public void ADueDatesRowForTheBusinesssOwnTax_ShowsItsCard()
     {
-        var window = new IndiaRemittanceModalViewModel(() => _shop, () => Today, () => true, _rates);
+        var window = new IndiaRemittanceModalViewModel(() => _shop, () => Today, _rates);
         DueDateItem own = new IndiaBusinessProfessionalTaxDueDates(_rates).DueDates(new DueDateQuery(_shop, Today, new DateTime(2027, 3, 31))).Single();
 
         window.OpenFor(new DueDateRow([own], Today));
@@ -130,15 +130,5 @@ public class IndiaRemittanceModalViewModelTests : ModalViewModelTestBase, IDispo
         Assert.Equal("Professional Tax on your business · Maharashtra PTEC · 2026-27", card.Title);
         Assert.Equal(("₹2,500.00", "Receipt no."), (card.AmountText, card.ReferenceLabel));
         Assert.DoesNotContain(Open().PayDueCards, c => c.Owed.AgencyId == "pt-own:MH");
-    }
-
-    [Fact]
-    public void WithoutPremium_TheFileButtonAsksToUpgrade()
-    {
-        var window = Open(premium: false);
-
-        window.PayDueCards[0].DownloadFileCommand.Execute(null);
-
-        Assert.Equal(string.Empty, window.StatusMessage);
     }
 }

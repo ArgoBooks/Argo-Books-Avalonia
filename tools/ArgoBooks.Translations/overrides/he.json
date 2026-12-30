@@ -4011,7 +4011,7 @@
   "Plus tax claimed on goods that were later lost": "ועוד מס שנוכה על סחורה שאבדה מאוחר יותר",
   "{0} repaid on lost goods": "{0} שהוחזר על סחורה שאבדה",
   "Payroll is part of Premium with payroll.": "השכר הוא חלק מ-Premium עם שכר.",
-  "Payroll is part of Premium with payroll": "השכר הוא חלק מ-Premium עם שכר",
+  "Running payroll needs Premium with payroll": "הרצת שכר דורשת Premium עם שכר",
   "A GSTIN has 15 characters.": "ב-GSTIN יש 15 תווים.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "שתי הספרות הראשונות צריכות להיות קוד מדינה, כמו 27 למהאראשטרה.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "התווים 3 עד 12 צריכים להיות PAN, כמו AKXPD4821M.",

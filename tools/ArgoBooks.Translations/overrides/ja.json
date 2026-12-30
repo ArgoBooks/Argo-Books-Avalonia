@@ -4015,7 +4015,7 @@
   "Plus tax claimed on goods that were later lost": "加算：後に紛失した商品について控除した税額",
   "{0} repaid on lost goods": "紛失した商品について返還した{0}",
   "Payroll is part of Premium with payroll.": "給与計算は「給与計算付きプレミアム」に含まれています。",
-  "Payroll is part of Premium with payroll": "給与計算は「給与計算付きプレミアム」に含まれています",
+  "Running payroll needs Premium with payroll": "給与計算の実行には「給与計算付きプレミアム」が必要です",
   "A GSTIN has 15 characters.": "GSTIN は15文字です。",
   "The first two digits should be a state code, like 27 for Maharashtra.": "最初の2桁は州コードです（例: マハーラーシュトラ州は27）。",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "3〜12文字目は PAN です（例: AKXPD4821M）。",
