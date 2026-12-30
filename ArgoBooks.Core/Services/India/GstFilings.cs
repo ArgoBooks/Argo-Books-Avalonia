@@ -152,9 +152,9 @@ public static class GstFilings
     /// <summary>The documents added, removed or changed since a return was filed, including a GSTR-1 document reported differently, then the totals that moved, to the rupee so paise from a new exchange rate don't count.</summary>
     public static IReadOnlyList<GstLineChange> Changes(GstFiledReturn filed, GstReturnFigures now)
     {
-        // A GSTR-3B's record of which purchases it claimed is not one of the return's figures.
-        var filedLines = filed.Lines.Where(l => !l.Key.StartsWith(Gstr3b.ClaimPrefix, StringComparison.Ordinal)).ToList();
-        var nowLines = now.Lines.Where(l => !l.Key.StartsWith(Gstr3b.ClaimPrefix, StringComparison.Ordinal)).ToList();
+        // A GSTR-3B's record of which purchases it claimed, and its copy of each table, are not the totals the page compares.
+        var filedLines = filed.Lines.Where(l => !Gstr3bRecord(l.Key)).ToList();
+        var nowLines = now.Lines.Where(l => !Gstr3bRecord(l.Key)).ToList();
         var before = filedLines.GroupBy(l => l.Key).ToDictionary(g => g.Key, g => g.Last());
         var after = nowLines.GroupBy(l => l.Key).ToDictionary(g => g.Key, g => g.Last());
         var changes = new List<GstLineChange>();
@@ -193,6 +193,9 @@ public static class GstFilings
 
         return changes;
     }
+
+    private static bool Gstr3bRecord(string key) =>
+        key.StartsWith(Gstr3b.ClaimPrefix, StringComparison.Ordinal) || key.StartsWith(Gstr3b.FormPrefix, StringComparison.Ordinal);
 
     /// <summary>How many changes the page counts: the documents that changed, or the totals when the return keeps no documents.</summary>
     public static int CountOf(IReadOnlyList<GstLineChange> changes) =>

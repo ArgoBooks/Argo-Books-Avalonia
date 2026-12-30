@@ -5726,5 +5726,11 @@
   "The last day on composition can't be after today. Keep Composition chosen until then.": "The last day on composition can't be after today. Keep Composition chosen until then.",
   "The last day on composition can't be before the first.": "The last day on composition can't be before the first.",
   "{0} of it is from earlier GSTR-2Bs, for purchases added to your books since.": "{0} of it is from earlier GSTR-2Bs, for purchases added to your books since.",
-  "from an earlier GSTR-2B, added to your books since": "from an earlier GSTR-2B, added to your books since"
+  "from an earlier GSTR-2B, added to your books since": "from an earlier GSTR-2B, added to your books since",
+  "Filed on {0}. Amounts in ₹ as filed.": "Filed on {0}. Amounts in ₹ as filed.",
+  "Nothing paid in cash": "Nothing paid in cash",
+  "Changed in your books since you filed": "Changed in your books since you filed",
+  "Each line that changed shows what your books give now under it. A filed GSTR-3B can't be changed, so report the differences in a later return, with interest on any tax paid late.": "Each line that changed shows what your books give now under it. A filed GSTR-3B can't be changed, so report the differences in a later return, with interest on any tax paid late.",
+  "Now in your books": "Now in your books",
+  "{0}, now in your books": "{0}, now in your books"
 }

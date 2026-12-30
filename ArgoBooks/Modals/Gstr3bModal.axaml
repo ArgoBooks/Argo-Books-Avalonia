@@ -227,7 +227,7 @@
                                     </Grid>
                                 </Border>
 
-                                <StackPanel Spacing="8">
+                                <StackPanel Spacing="8" IsVisible="{Binding HasSteps}">
                                     <TextBlock Text="{loc:Loc 'How to file'}" FontSize="14" FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
                                     <ItemsControl ItemsSource="{Binding Steps}">

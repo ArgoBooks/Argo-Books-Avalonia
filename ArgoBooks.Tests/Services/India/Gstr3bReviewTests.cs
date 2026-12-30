@@ -229,4 +229,45 @@ public class Gstr3bReviewTests
         Assert.True(ret.OtherCredit.IsEmpty);
         Assert.Equal(0m, ret.ClaimedLate);
     }
+
+    [Fact(DisplayName = "A filed GSTR-3B keeps each table's figures, so its copy gives back the return as it was filed")]
+    public void FiledCopy_GivesBackTheReturnAsFiled()
+    {
+        var data = Gstr3bSample.December();
+        var entry = Gstr3bSample.Entry(data, 12);
+        var built = Gstr3b.Build(new GstReturnQuery(data, entry.Registration, entry.Return, Rules));
+        Gstr3bSample.File(data, entry, new DateTime(2027, 1, 18));
+
+        var copy = Gstr3b.AsFiled(data.GstFiledReturns!.Single(f => f.ReturnId == Gstr3b.ReturnId));
+
+        Assert.NotNull(copy);
+        Assert.Equal(Shape(built), Shape(copy));
+        Assert.Equal(built.Claims, copy.Claims);
+        Assert.Equal(built.Differences, copy.Differences);
+        Assert.Empty(GstFilings.Changes(data.GstFiledReturns!.Single(f => f.ReturnId == Gstr3b.ReturnId), Gstr3b.FiguresOf(built)));
+    }
+
+    [Fact(DisplayName = "A GSTR-3B copy kept before its tables were recorded gives no return as filed")]
+    public void FiledCopy_WithoutTables_GivesNone()
+    {
+        var copy = new GstFiledReturn { ReturnId = Gstr3b.ReturnId, Lines = [new GstFiledLine { Key = "sales.igst", Label = "IGST on sales", Amount = 100m }] };
+
+        Assert.Null(Gstr3b.AsFiled(copy));
+    }
+
+    private static string Shape(Gstr3bReturn r)
+    {
+        static string Row(Gstr3bRow x) => $"{x.Taxable:0.00}/{Heads(x.Tax)}/{x.Cess:0.00}";
+        static string Heads(GstHeads h) => $"{h.Igst:0.00}/{h.Cgst:0.00}/{h.Sgst:0.00}";
+        static string Places(IEnumerable<Gstr3bPlaceRow> rows) => string.Join(",", rows.Select(p => $"{p.Place.PlaceOfSupply}:{p.Taxable:0.00}/{p.Igst:0.00}"));
+        return string.Join(" | ", r.Gstin, $"{r.PeriodStart:yyyy-MM-dd}", $"{r.PeriodEnd:yyyy-MM-dd}",
+            Row(r.Outward), Row(r.ZeroRated), Row(r.NilExempt), Row(r.ReverseCharge), Row(r.NonGst),
+            Places(r.ToUnregistered), Places(r.ToComposition), Places(r.ToUin),
+            Row(r.ImportGoods), Row(r.ImportServices), Row(r.ReverseChargeCredit), Row(r.FromIsd), Row(r.OtherCredit),
+            Row(r.Blocked), Row(r.OtherReversed), Row(r.Reclaimed), Row(r.Ineligible),
+            $"{r.ExemptInterState:0.00}/{r.ExemptIntraState:0.00}/{r.NonGstInterState:0.00}/{r.NonGstIntraState:0.00}",
+            r.CreditFrom, $"{r.Offered:0.00}", r.NotInBooks, r.ClaimedEarlier, r.Rejected, $"{r.ClaimedLate:0.00}", r.ToCheck,
+            Heads(r.Owed), Heads(r.OwedOnCredit), Heads(r.OpeningCredit),
+            Heads(r.Settlement.Cash), Heads(r.Settlement.CreditUsed), Heads(r.Settlement.CreditLeft), $"{r.PaidAhead:0.00}", r.Pending, $"{r.ToPay:0.00}");
+    }
 }

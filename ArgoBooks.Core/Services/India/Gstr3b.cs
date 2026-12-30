@@ -18,6 +18,9 @@ public static class Gstr3b
     /// <summary>Starts the key of each line a filed GSTR-3B keeps for a purchase it claimed, such as itc:EXP-012.</summary>
     public const string ClaimPrefix = "itc:";
 
+    /// <summary>Starts the key of each line a filed GSTR-3B keeps for a figure of its tables, such as form:outward.igst, so its window can show what was filed.</summary>
+    public const string FormPrefix = "form:";
+
     /// <summary>The key of the line a filed GSTR-3B keeps for PMT-06 payments it didn't need, which the next one takes off its cash.</summary>
     public const string CashLeftKey = "left.cash";
 
@@ -71,6 +74,7 @@ public static class Gstr3b
         }
 
         lines.AddRange(ret.Claims.Select(c => new GstReturnLine(ClaimPrefix + c.ExpenseId, c.Label, c.Amount)));
+        lines.AddRange(FormLines(ret));
         return new GstReturnFigures
         {
             Lines = lines,
@@ -79,6 +83,141 @@ public static class Gstr3b
             Credit = Round(ret.NetCredit.Total),
             IsNil = ret.IsNil,
             Problems = ret.Pending ? [new DueDates.DueText("Some amounts are waiting for an exchange rate.")] : []
+        };
+    }
+
+    /// <summary>Each figure of the return's tables and payment, so a filed copy can give the return back as it was filed.</summary>
+    private static IEnumerable<GstReturnLine> FormLines(Gstr3bReturn ret)
+    {
+        var cells = new List<GstReturnLine>();
+        void Cell(string name, decimal amount) => cells.Add(new GstReturnLine(FormPrefix + name, name, amount));
+        void Heads(string name, GstHeads heads)
+        {
+            Cell(name + ".igst", heads.Igst);
+            Cell(name + ".cgst", heads.Cgst);
+            Cell(name + ".sgst", heads.Sgst);
+        }
+
+        void Row(string name, Gstr3bRow row)
+        {
+            Cell(name + ".taxable", row.Taxable);
+            Heads(name, row.Tax);
+            Cell(name + ".cess", row.Cess);
+        }
+
+        void Places(string name, IReadOnlyList<Gstr3bPlaceRow> rows)
+        {
+            foreach (var row in rows)
+            {
+                Cell($"{name}.{row.Place.Code}.taxable", row.Taxable);
+                Cell($"{name}.{row.Place.Code}.igst", row.Igst);
+            }
+        }
+
+        Row("outward", ret.Outward);
+        Row("zeroRated", ret.ZeroRated);
+        Row("nilExempt", ret.NilExempt);
+        Row("reverseCharge", ret.ReverseCharge);
+        Row("nonGst", ret.NonGst);
+        Places("toUnregistered", ret.ToUnregistered);
+        Places("toComposition", ret.ToComposition);
+        Places("toUin", ret.ToUin);
+        Row("importGoods", ret.ImportGoods);
+        Row("importServices", ret.ImportServices);
+        Row("reverseChargeCredit", ret.ReverseChargeCredit);
+        Row("fromIsd", ret.FromIsd);
+        Row("otherCredit", ret.OtherCredit);
+        Row("blocked", ret.Blocked);
+        Row("otherReversed", ret.OtherReversed);
+        Row("reclaimed", ret.Reclaimed);
+        Row("ineligible", ret.Ineligible);
+        Cell("exemptInterState", ret.ExemptInterState);
+        Cell("exemptIntraState", ret.ExemptIntraState);
+        Cell("nonGstInterState", ret.NonGstInterState);
+        Cell("nonGstIntraState", ret.NonGstIntraState);
+        Heads("owed", ret.Owed);
+        Heads("owedOnCredit", ret.OwedOnCredit);
+        Heads("openingCredit", ret.OpeningCredit);
+        Heads("cash", ret.Settlement.Cash);
+        Heads("creditUsed", ret.Settlement.CreditUsed);
+        Heads("creditLeft", ret.Settlement.CreditLeft);
+        Cell("paidAhead", ret.PaidAhead);
+        Cell("fromGstr2b", ret.CreditFrom == Gstr3bCreditSource.Gstr2b ? 1m : 0m);
+        Cell("notInBooks", ret.NotInBooks);
+        Cell("claimedEarlier", ret.ClaimedEarlier);
+        Cell("rejected", ret.Rejected);
+        Cell("toCheck", ret.ToCheck);
+        Cell("claimedLate", ret.ClaimedLate);
+        Cell("pending", ret.Pending ? 1m : 0m);
+
+        // A place of supply with nothing in it still names its row, and the GSTIN, the credit GSTR-2B offers and each difference are kept even at zero.
+        var kept = cells.Where(c => c.Amount != 0 || c.Key.Split('.').Length == 3).ToList();
+        kept.Insert(0, new GstReturnLine(FormPrefix + "gstin", ret.Gstin, 0m));
+        if (ret.Offered is { } offered)
+            kept.Add(new GstReturnLine(FormPrefix + "offered", "offered", offered));
+        kept.AddRange(ret.Differences.Select((d, i) => new GstReturnLine($"{FormPrefix}difference.{i}", d.Number, d.Amount)));
+        return kept;
+    }
+
+    /// <summary>The return as a filed copy gives it, without the records behind its lines, or null for a copy kept before its tables were recorded.</summary>
+    public static Gstr3bReturn? AsFiled(GstFiledReturn filed)
+    {
+        var cells = filed.Lines.Where(l => l.Key.StartsWith(FormPrefix, StringComparison.Ordinal)).ToList();
+        if (cells.Count == 0)
+            return null;
+
+        var amounts = cells.GroupBy(l => l.Key[FormPrefix.Length..]).ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);
+        decimal A(string name) => amounts.TryGetValue(name, out var line) ? line.Amount : 0m;
+        GstHeads Heads(string name) => new(A(name + ".igst"), A(name + ".cgst"), A(name + ".sgst"));
+        Gstr3bRow Row(string name) => new(A(name + ".taxable"), Heads(name), A(name + ".cess"), []);
+        List<Gstr3bPlaceRow> Places(string name) => amounts.Keys.Select(k => k.Split('.'))
+            .Where(p => p.Length == 3 && p[0] == name).Select(p => p[1]).Distinct(StringComparer.Ordinal)
+            .Select(code => new Gstr3bPlaceRow(GstStates.ByCode(code) ?? new GstState(code, code, null), A($"{name}.{code}.taxable"), A($"{name}.{code}.igst")))
+            .ToList();
+
+        return new Gstr3bReturn
+        {
+            Gstin = amounts.TryGetValue("gstin", out var gstin) ? gstin.Label : string.Empty,
+            PeriodStart = filed.PeriodStart,
+            PeriodEnd = filed.PeriodEnd,
+            Outward = Row("outward"),
+            ZeroRated = Row("zeroRated"),
+            NilExempt = Row("nilExempt"),
+            ReverseCharge = Row("reverseCharge"),
+            NonGst = Row("nonGst"),
+            ToUnregistered = Places("toUnregistered"),
+            ToComposition = Places("toComposition"),
+            ToUin = Places("toUin"),
+            ImportGoods = Row("importGoods"),
+            ImportServices = Row("importServices"),
+            ReverseChargeCredit = Row("reverseChargeCredit"),
+            FromIsd = Row("fromIsd"),
+            OtherCredit = Row("otherCredit"),
+            Blocked = Row("blocked"),
+            OtherReversed = Row("otherReversed"),
+            Reclaimed = Row("reclaimed"),
+            Ineligible = Row("ineligible"),
+            ExemptInterState = A("exemptInterState"),
+            ExemptIntraState = A("exemptIntraState"),
+            NonGstInterState = A("nonGstInterState"),
+            NonGstIntraState = A("nonGstIntraState"),
+            CreditFrom = A("fromGstr2b") != 0 ? Gstr3bCreditSource.Gstr2b : Gstr3bCreditSource.Books,
+            Offered = amounts.TryGetValue("offered", out var offered) ? offered.Amount : null,
+            NotInBooks = (int)A("notInBooks"),
+            Differences = cells.Where(l => l.Key.StartsWith(FormPrefix + "difference.", StringComparison.Ordinal))
+                .Select(l => new Gstr3bDifference(l.Label, l.Amount)).ToList(),
+            ClaimedEarlier = (int)A("claimedEarlier"),
+            Rejected = (int)A("rejected"),
+            ClaimedLate = A("claimedLate"),
+            ToCheck = (int)A("toCheck"),
+            Owed = Heads("owed"),
+            OwedOnCredit = Heads("owedOnCredit"),
+            OpeningCredit = Heads("openingCredit"),
+            Settlement = new GstSettlement(Heads("cash"), Heads("creditUsed"), Heads("creditLeft")),
+            PaidAhead = A("paidAhead"),
+            Claims = filed.Lines.Where(l => l.Key.StartsWith(ClaimPrefix, StringComparison.Ordinal))
+                .Select(l => new Gstr3bClaim(l.Key[ClaimPrefix.Length..], l.Label, l.Amount)).ToList(),
+            Pending = A("pending") != 0
         };
     }
 
