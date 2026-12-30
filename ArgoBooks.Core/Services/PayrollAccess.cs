@@ -39,8 +39,8 @@ public static class PayrollAccess
         if (!string.IsNullOrWhiteSpace(country) || data == null)
             return country;
 
-        bool runsCanadianPayroll = data.Employees.Any(e => e.Us == null && e.India == null)
-                                   || data.PayRuns.Any(r => r.Lines.Any(l => l.Us == null && l.India == null));
+        bool runsCanadianPayroll = data.Employees.Any(e => e.Us == null && e.India == null && e.Za == null && e.Sg == null)
+                                   || data.PayRuns.Any(r => r.Lines.Any(l => l.Us == null && l.India == null && l.Za == null && l.Sg == null));
         return runsCanadianPayroll ? "Canada" : country;
     }
 

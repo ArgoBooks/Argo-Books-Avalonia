@@ -4,7 +4,9 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Za;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.SalesTax;
@@ -35,6 +37,17 @@ public class SnapshotBuilderV2PrivacyTests
     private const string ReceiptPath = "C:/Users/planted/secret-receipt-path.jpg";
     private const string OcrSupplier = "OCR-PLANTED-SUPPLIER";
     private const string IngestedScan = "INGESTED-SCAN-PLANTED";
+    private const string SouthAfricanIdNumber = "8001015009087";
+    private const string SouthAfricanPassport = "M00012345";
+    private const string SouthAfricanTaxNumber = "0001339050";
+    private const string SouthAfricanBankAccount = "62798765432";
+    private const string PayeReference = "7000123456";
+    private const string SdlReference = "L000123456";
+    private const string UifReference = "U000123456";
+    private const string Nric = "S1234567D";
+    private const string SingaporeBankAccount = "5550123456";
+    private const string Uen = "201912345K";
+    private const string CpfSubmissionNumber = "201912345K-PTE-01";
 
     private static CompanyData PlantedCompany()
     {
@@ -80,6 +93,28 @@ public class SnapshotBuilderV2PrivacyTests
         return data;
     }
 
+    private static CompanyData PlantedSouthAfricaAndSingapore()
+    {
+        var data = PlantedCompany();
+        data.Settings.Company.ZaPayroll = new ZaPayrollSetup { PayeReference = PayeReference, SdlReference = SdlReference, UifReference = UifReference };
+        data.Settings.Company.SgPayroll = new SgPayrollSetup { Uen = Uen, CpfSubmissionNumber = CpfSubmissionNumber };
+        data.Employees.Add(new Employee
+        {
+            Id = "EMP-2", Name = "Thandi Planted", PayRate = 456789.12m,
+            Za = new ZaEmployee
+            {
+                IdNumber = SouthAfricanIdNumber, PassportNumber = SouthAfricanPassport, IncomeTaxNumber = SouthAfricanTaxNumber,
+                BankAccountNumber = SouthAfricanBankAccount
+            }
+        });
+        data.Employees.Add(new Employee
+        {
+            Id = "EMP-3", Name = "Wei Planted", PayRate = 87654.21m,
+            Sg = new SgEmployee { IdNumber = Nric, BankAccountNumber = SingaporeBankAccount }
+        });
+        return data;
+    }
+
     private static string Json(CompanyData data) =>
         Encoding.UTF8.GetString(SnapshotBuilderV2.Serialize(SnapshotBuilderV2.Build(data, SnapshotV2TestSupport.Context(SalesTaxRulesService.BuiltInOnly()))));
 
@@ -112,6 +147,29 @@ public class SnapshotBuilderV2PrivacyTests
     {
         var json = Json(PlantedCompany());
 
+        Assert.DoesNotContain(value, json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(SouthAfricanIdNumber)]
+    [InlineData(SouthAfricanPassport)]
+    [InlineData(SouthAfricanTaxNumber)]
+    [InlineData(SouthAfricanBankAccount)]
+    [InlineData("456789.12")]
+    [InlineData(PayeReference)]
+    [InlineData(SdlReference)]
+    [InlineData(UifReference)]
+    [InlineData(Nric)]
+    [InlineData(SingaporeBankAccount)]
+    [InlineData("87654.21")]
+    [InlineData(Uen)]
+    [InlineData(CpfSubmissionNumber)]
+    public void Snapshot_NeverCarriesASouthAfricanOrSingaporeIdentifierOrSalary(string value)
+    {
+        var json = Json(PlantedSouthAfricaAndSingapore());
+
+        Assert.Contains("\"Thandi Planted\"", json);
+        Assert.Contains("\"Wei Planted\"", json);
         Assert.DoesNotContain(value, json, StringComparison.OrdinalIgnoreCase);
     }
 
