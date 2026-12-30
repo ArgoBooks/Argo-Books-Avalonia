@@ -19,6 +19,12 @@ public sealed class NdWithholding : IUsStateWithholding
 
     public decimal Withhold(UsStateWithholdingInput input)
     {
+        // The Tax Commissioner's guideline bases withholding on the federal W-4, and recognizes an exemption claimed on it for North Dakota too.
+        if (input.FederalW4.Exempt)
+        {
+            return 0m;
+        }
+
         NdFormula formula = input.Rates.Formula<NdFormula>();
         int periods = Math.Max(1, input.PayPeriodsPerYear);
         decimal tax = input.Wages > 0m ? Regular(formula, input.FederalW4, input.Wages, periods) : 0m;

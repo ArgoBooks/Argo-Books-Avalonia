@@ -187,4 +187,13 @@ public class NmWithholdingTests
         // New Mexico has no payroll programs, so there is no program line.
         Assert.DoesNotContain(result.Taxes, t => t.Code.StartsWith("program:NM", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void ThroughTheEngine_ExemptFederalW4WithholdsNoNewMexicoTax()
+    {
+        UsPayrollRateTable rates = UsTestEditions.Load("2026-07");
+        Employee exempt = Employee("NM", us: new UsEmployee { W4 = new UsW4 { Exempt = true } });
+        UsPayResult result = new UsPayrollEngine().Calculate(Input(exempt, rates, 2000m, bonus: 500m));
+        Assert.Equal(0m, Assert.Single(result.Taxes, t => t.Code == "state:NM").Employee);
+    }
 }
