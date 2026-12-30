@@ -54,7 +54,7 @@ public static class ZaUifDeclarationFile
             ZaEmployee za = employee.Za!;
             List<ZaPayLine> own = lines.Where(l => l.EmployeeId == employee.Id).Select(l => l.Za!).ToList();
             DateTime? lastDay = (za.Leaving?.LastDay ?? employee.EndDate)?.Date;
-            bool employed = employee.StartDate is { } start && start.Date <= last && !employee.IsArchived && (lastDay == null || lastDay >= first);
+            bool employed = employee.StartDate is { } start && start.Date <= last && (!employee.IsArchived || lastDay != null) && (lastDay == null || lastDay >= first);
             if (own.Count == 0 && !employed)
             {
                 continue;
@@ -78,7 +78,7 @@ public static class ZaUifDeclarationFile
                 .FirstOrDefault(n => !string.IsNullOrEmpty(n));
 
             rows.Add(new ZaUifDeclarationRow(
-                employee, id, other, gross, capped, contribution, left ? za.Leaving?.Status ?? Resigned : Employed, left ? lastDay : null, reason));
+                employee, id, other, gross, capped, contribution, left ? Blank(za.Leaving?.Status) ?? Resigned : Employed, left ? lastDay : null, reason));
         }
 
         return rows;
@@ -143,7 +143,7 @@ public static class ZaUifDeclarationFile
             .Text("8110", reference, 9)
             .Number("8200", row.IdNumber)
             .Text("8210", row.OtherNumber, 16)
-            .Text("8220", employee.EmployeeNumber, 25)
+            .Text("8220", Blank(employee.EmployeeNumber) ?? employee.Id, 25)
             .Text("8230", Blank(za.Surname) ?? (lastSpace > 0 ? name[(lastSpace + 1)..] : name), 120)
             .Text("8240", Blank(za.FirstNames) ?? (lastSpace > 0 ? name[..lastSpace] : null), 90)
             .Number("8250", Date(za.DateOfBirth ?? ZaIdNumbers.BirthDate(za.IdNumber, monthEnd)))

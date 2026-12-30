@@ -46,7 +46,7 @@ public static partial class ZaCertificates
 
     /// <summary>The 30-character certificate number: the PAYE reference, the tax year, the period and the counter padded to 14 digits (BRS 3010).</summary>
     public static string Number(string payeReference, int taxYear, string period, long counter) =>
-        string.Create(CultureInfo.InvariantCulture, $"{payeReference.Trim()}{taxYear:D4}{period}{counter:D14}");
+        string.Create(CultureInfo.InvariantCulture, $"{Digits(payeReference)}{taxYear:D4}{period}{counter:D14}");
 
     /// <summary>One certificate for each employee paid in the reconciliation, in the company's employee order; a leaver gets their final certificate with the annual period.</summary>
     /// <param name="period"><see cref="InterimPeriod"/> for March to August, <see cref="AnnualPeriod"/> for March to February.</param>
@@ -59,7 +59,10 @@ public static partial class ZaCertificates
         var certificates = new List<ZaCertificate>();
         foreach (Employee employee in data.Employees.Where(e => e.Za != null))
         {
-            if (Lines(data, employee.Id, start, end).Count == 0)
+            // SARS refuses a certificate without income, such as for an employee whose only pay run was voided.
+            List<(PayRun Run, PayRunLine Line)> found = Lines(data, employee.Id, start, end);
+            ZaBeforeArgo? before = employee.Za!.BeforeArgo?.TaxYear == taxYear ? employee.Za.BeforeArgo : null;
+            if (found.Count == 0 || Income(found.Select(l => l.Line.Za!).ToList(), before).Count == 0)
             {
                 continue;
             }

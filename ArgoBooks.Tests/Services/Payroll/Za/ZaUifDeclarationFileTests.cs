@@ -123,6 +123,22 @@ public class ZaUifDeclarationFileTests
     }
 
     [Fact]
+    public void ALeaverWithNoStatusIsDeclaredResignedAndABlankEmployeeNumberFallsBackToTheirId()
+    {
+        CompanyData data = ZaSampleStaff.Company();
+        AyeshaToLeaving(data);
+        Employee ayesha = Find(data, "Ayesha");
+        ayesha.Za!.Leaving ??= new ZaLeaving { LastDay = new DateTime(2027, 1, 29) };
+        ayesha.Za.Leaving.Status = string.Empty;
+        ayesha.EmployeeNumber = " ";
+
+        (_, byte[] bytes) = ZaUifDeclarationFile.Write(data, new DateTime(2027, 1, 1), 11, false);
+
+        Assert.Contains("8270,20270129,8280,6,", Lines(bytes)[3]);
+        Assert.Contains($"8220,\"{ayesha.Id}\"", Lines(bytes)[3]);
+    }
+
+    [Fact]
     public void AnEmployeeWithoutAnSaIdGoesUnderTheOtherNumber()
     {
         CompanyData data = DecemberCompany();
