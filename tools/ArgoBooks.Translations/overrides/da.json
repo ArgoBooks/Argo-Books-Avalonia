@@ -1,6 +1,5 @@
 {
   " days overdue": " dage forsinket",
-  " in box a.": " i boks A.",
   " scans this month": " scanninger denne måned",
   "$ each pay": "$ pr. løn",
   "$500 or less": "$500 eller mindre",
@@ -3994,5 +3993,9 @@
   "Plus tax claimed on goods that were later lost": "Plus skat fratrukket på varer, der senere gik tabt",
   "{0} repaid on lost goods": "{0} tilbagebetalt for mistede varer",
   "Payroll is part of Premium with payroll.": "Løn indgår i Premium med løn.",
-  "Payroll is part of Premium with payroll": "Løn indgår i Premium med løn"
+  "Payroll is part of Premium with payroll": "Løn indgår i Premium med løn",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Hvis du har givet {0} en W-2, der viser “Applied For”, så download vedkommendes W-2 igen, skriv “CORRECTED” på de nye kopier, og giv dem til vedkommende.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Hvis du har givet nogen af dem en W-2, der viser “Applied For”, så download deres W-2'er igen, skriv “CORRECTED” på de nye kopier, og giv dem til dem.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} har endnu ikke et gyldigt Social Security-nummer, så vedkommendes W-2 viser “Applied For” i boks a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} har endnu ikke gyldige Social Security-numre, så deres W-2'er viser “Applied For” i boks a."
 }

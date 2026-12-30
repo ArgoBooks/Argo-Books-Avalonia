@@ -857,7 +857,7 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
 
             Assert.True(window.CanCreateSsaFile);
             Assert.Equal("Only the W-2s for Lee Park go in this file, since the SSA already has this year's other W-2s. "
-                         + "If you gave Lee Park a W-2 showing \"Applied For\", download their W-2 again, write \"CORRECTED\" on the new copies "
+                         + "If you gave Lee Park a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies "
                          + "and give those to them.", window.SsaFileNote);
             Assert.Empty(window.W2Corrections);
 
@@ -889,7 +889,7 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
         window.Open();
         TypeSubmitter(window);
 
-        Assert.Equal("Casey R Jones, Dana Smith Jr. have no valid Social Security numbers yet, so their W-2s show \"Applied For\" in box a.",
+        Assert.Equal("Casey R Jones, Dana Smith Jr. have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.",
             window.W2Problem);
         Assert.True(window.CanDownloadW2s);
         Assert.False(window.CanCreateSsaFile);
@@ -898,7 +898,7 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
         window.Open();
         TypeSubmitter(window);
 
-        Assert.Equal("Dana Smith Jr. has no valid Social Security number yet, so their W-2 shows \"Applied For\" in box a.", window.W2Problem);
+        Assert.Equal("Dana Smith Jr. has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.", window.W2Problem);
         Assert.True(window.CanDownloadW2s);
         Assert.True(window.CanCreateSsaFile);
         Assert.Equal("The SSA file leaves out Dana Smith Jr. until a valid Social Security number is added in their employee details; "
@@ -921,7 +921,7 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
             Assert.Empty(window.W2Problem);
             Assert.True(window.CanCreateSsaFile);
             Assert.Equal("Only the W-2s for Dana Smith Jr. go in this file, since the SSA already has this year's other W-2s. "
-                         + "If you gave Dana Smith Jr. a W-2 showing \"Applied For\", download their W-2 again, write \"CORRECTED\" on the new copies "
+                         + "If you gave Dana Smith Jr. a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies "
                          + "and give those to them.", window.SsaFileNote);
 
             window.WriteSsaFile(second);
@@ -1057,7 +1057,7 @@ public class UsYearEndSsaFileTests : ModalViewModelTestBase
             Company.Employees[1].Us!.Ssn = "234-56-7890";
             window.Open();
 
-            Assert.EndsWith("If you gave any of them a W-2 showing \"Applied For\", download their W-2s again, write \"CORRECTED\" "
+            Assert.EndsWith("If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” "
                             + "on the new copies and give those to them.", window.SsaFileNote);
         }
         finally

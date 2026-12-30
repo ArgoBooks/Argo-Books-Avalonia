@@ -1,6 +1,5 @@
 {
   " days overdue": "日超過",
-  " in box a.": "ボックスaに。",
   " scans this month": "件スキャン(今月)",
   "$ each pay": "毎回の定額($)",
   "$500 or less": "$500以下",
@@ -3997,5 +3996,9 @@
   "Plus tax claimed on goods that were later lost": "加算：後に紛失した商品について控除した税額",
   "{0} repaid on lost goods": "紛失した商品について返還した{0}",
   "Payroll is part of Premium with payroll.": "給与計算は「給与計算付きプレミアム」に含まれています。",
-  "Payroll is part of Premium with payroll": "給与計算は「給与計算付きプレミアム」に含まれています"
+  "Payroll is part of Premium with payroll": "給与計算は「給与計算付きプレミアム」に含まれています",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "{0} に “Applied For” と記載された W-2 を渡した場合は、その W-2 を再度ダウンロードし、新しい写しに “CORRECTED” と書いて渡してください。",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "いずれかの従業員に “Applied For” と記載された W-2 を渡した場合は、その W-2 を再度ダウンロードし、新しい写しに “CORRECTED” と書いて渡してください。",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} にはまだ有効な社会保障番号がないため、W-2 のボックス a に “Applied For” と表示されます。",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} にはまだ有効な社会保障番号がないため、各 W-2 のボックス a に “Applied For” と表示されます。"
 }

@@ -1,6 +1,5 @@
 {
   " days overdue": " dni po terminie",
-  " in box a.": " w polu a.",
   " scans this month": " skanów w tym miesiącu",
   "$ each pay": "$ na każdą wypłatę",
   "$500 or less": "500 USD lub mniej",
@@ -3999,5 +3998,9 @@
   "Plus tax claimed on goods that were later lost": "Plus podatek odliczony od towarów, które później utracono",
   "{0} repaid on lost goods": "{0} zwrócony od utraconych towarów",
   "Payroll is part of Premium with payroll.": "Płace są częścią Premium z płacami.",
-  "Payroll is part of Premium with payroll": "Płace są częścią Premium z płacami"
+  "Payroll is part of Premium with payroll": "Płace są częścią Premium z płacami",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Jeśli formularz W-2 przekazany {0} zawiera wpis “Applied For”, pobierz go ponownie, napisz “CORRECTED” na nowych kopiach i przekaż je pracownikowi.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Jeśli formularz W-2 przekazany któremuś z nich zawiera wpis “Applied For”, pobierz ich formularze W-2 ponownie, napisz “CORRECTED” na nowych kopiach i przekaż je pracownikom.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} nie ma jeszcze ważnego numeru ubezpieczenia społecznego, więc w polu a formularza W-2 widnieje “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} nie mają jeszcze ważnych numerów ubezpieczenia społecznego, więc w polu a ich formularzy W-2 widnieje “Applied For”."
 }

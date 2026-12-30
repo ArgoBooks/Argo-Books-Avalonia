@@ -1,6 +1,5 @@
 {
   " days overdue": " araw nang overdue",
-  " in box a.": " sa kahon a.",
   " scans this month": " scan ngayong buwan",
   "$ each pay": "$ bawat sahod",
   "$500 or less": "$500 o mas mababa",
@@ -3997,5 +3996,9 @@
   "Plus tax claimed on goods that were later lost": "Dagdag ang buwis na na-claim sa mga produktong nawala kalaunan",
   "{0} repaid on lost goods": "{0} na ibinalik sa mga nawalang produkto",
   "Payroll is part of Premium with payroll.": "Bahagi ng Premium na may payroll ang payroll.",
-  "Payroll is part of Premium with payroll": "Bahagi ng Premium na may payroll ang payroll"
+  "Payroll is part of Premium with payroll": "Bahagi ng Premium na may payroll ang payroll",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Kung nabigyan mo si {0} ng W-2 na may “Applied For”, i-download ulit ang W-2 niya, isulat ang “CORRECTED” sa mga bagong kopya at ibigay ang mga iyon sa kanya.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Kung nabigyan mo ang sinuman sa kanila ng W-2 na may “Applied For”, i-download ulit ang mga W-2 nila, isulat ang “CORRECTED” sa mga bagong kopya at ibigay ang mga iyon sa kanila.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "Wala pang valid na Social Security number si {0}, kaya “Applied For” ang nakalagay sa box a ng W-2 niya.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "Wala pang valid na Social Security number sina {0}, kaya “Applied For” ang nakalagay sa box a ng mga W-2 nila."
 }

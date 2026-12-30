@@ -1,6 +1,5 @@
 {
   " days overdue": " дней просрочки",
-  " in box a.": " в поле A.",
   " scans this month": " сканирований в этом месяце",
   "$ each pay": "$ за выплату",
   "$500 or less": "$500 или меньше",
@@ -3999,5 +3998,9 @@
   "Plus tax claimed on goods that were later lost": "Плюс налог, принятый к вычету по товарам, утерянным позднее",
   "{0} repaid on lost goods": "{0}, восстановленный по утерянным товарам",
   "Payroll is part of Premium with payroll.": "Расчет зарплаты входит в Premium с зарплатой.",
-  "Payroll is part of Premium with payroll": "Расчет зарплаты входит в Premium с зарплатой"
+  "Payroll is part of Premium with payroll": "Расчет зарплаты входит в Premium с зарплатой",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Если вы выдали {0} W-2 с пометкой “Applied For”, скачайте этот W-2 снова, напишите “CORRECTED” на новых копиях и передайте их сотруднику.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Если вы выдали кому-либо из них W-2 с пометкой “Applied For”, скачайте их W-2 снова, напишите “CORRECTED” на новых копиях и передайте их сотрудникам.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "У {0} пока нет действительного номера социального страхования, поэтому в поле a формы W-2 указано “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "У {0} пока нет действительных номеров социального страхования, поэтому в поле a их форм W-2 указано “Applied For”."
 }

@@ -1,7 +1,5 @@
 {
   " days overdue": "днів прострочення",
-  " in box a.": "у графі a.",
-  " on the new copies and give those to them.": " на нових копіях і віддайте їх працівникам.",
   " scans this month": "сканувань цього місяця",
   "$ each pay": "$ за виплату",
   "$500 or less": "$500 або менше",
@@ -4571,5 +4569,9 @@
   "Claimed tax repaid on lost goods": "Повернений податковий кредит за втрачені товари",
   "Plus tax claimed on goods that were later lost": "Плюс податок, заявлений до кредиту за товари, згодом втрачені",
   "{0} repaid on lost goods": "{0}, повернений за втрачені товари",
-  "Payroll is part of Premium with payroll": "Зарплата входить до Premium із зарплатою"
+  "Payroll is part of Premium with payroll": "Зарплата входить до Premium із зарплатою",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Якщо ви видали {0} W-2 з позначкою “Applied For”, завантажте цей W-2 знову, напишіть “CORRECTED” на нових копіях і віддайте їх працівникові.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Якщо ви видали комусь із них W-2 з позначкою “Applied For”, завантажте їхні W-2 знову, напишіть “CORRECTED” на нових копіях і віддайте їх працівникам.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} ще не має дійсного номера Social Security, тому у графі a W-2 зазначено “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} ще не мають дійсних номерів Social Security, тому у графі a їхніх W-2 зазначено “Applied For”."
 }

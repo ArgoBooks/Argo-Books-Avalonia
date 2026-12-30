@@ -1,6 +1,5 @@
 {
   " days overdue": " dögum eftir gjalddaga",
-  " in box a.": " í reit a.",
   " scans this month": " skannanir í þessum mánuði",
   "$ each pay": "$ á útborgun",
   "$500 or less": "$500 eða minna",
@@ -3999,5 +3998,9 @@
   "Plus tax claimed on goods that were later lost": "Að viðbættum skatti sem var dreginn frá af vörum sem týndust síðar",
   "{0} repaid on lost goods": "{0} endurgreitt vegna týndra vara",
   "Payroll is part of Premium with payroll.": "Laun eru hluti af Premium með launakerfi.",
-  "Payroll is part of Premium with payroll": "Laun eru hluti af Premium með launakerfi"
+  "Payroll is part of Premium with payroll": "Laun eru hluti af Premium með launakerfi",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Ef þú afhentir {0} W-2 sem sýnir “Applied For”, sæktu W-2 viðkomandi aftur, skrifaðu “CORRECTED” á nýju afritin og afhentu viðkomandi þau.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Ef þú afhentir einhverjum þeirra W-2 sem sýnir “Applied For”, sæktu W-2 þeirra aftur, skrifaðu “CORRECTED” á nýju afritin og afhentu þeim þau.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} er ekki enn með gilt Social Security-númer, svo W-2 viðkomandi sýnir “Applied For” í reit a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} eru ekki enn með gild Social Security-númer, svo W-2 þeirra sýna “Applied For” í reit a."
 }

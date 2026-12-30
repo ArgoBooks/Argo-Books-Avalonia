@@ -1,6 +1,5 @@
 {
   " days overdue": " días de atraso",
-  " in box a.": " na caixa A.",
   " scans this month": " escaneos este mes",
   "$ each pay": "$ por paga",
   "$500 or less": "500 $ ou menos",
@@ -3999,5 +3998,9 @@
   "Plus tax claimed on goods that were later lost": "Máis o imposto deducido de bens que despois se perderon",
   "{0} repaid on lost goods": "{0} devolto por bens perdidos",
   "Payroll is part of Premium with payroll.": "A nómina forma parte de Premium con nóminas.",
-  "Payroll is part of Premium with payroll": "A nómina forma parte de Premium con nóminas"
+  "Payroll is part of Premium with payroll": "A nómina forma parte de Premium con nóminas",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Se lle deches a {0} un W-2 que mostra “Applied For”, volve descargar o seu W-2, escribe “CORRECTED” nas copias novas e entrégallas.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Se lle deches a algún deles un W-2 que mostra “Applied For”, volve descargar os seus W-2, escribe “CORRECTED” nas copias novas e entrégallas.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} aínda non ten un número da Seguridade Social válido, así que o seu W-2 mostra “Applied For” na caixa a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} aínda non teñen números da Seguridade Social válidos, así que os seus W-2 mostran “Applied For” na caixa a."
 }

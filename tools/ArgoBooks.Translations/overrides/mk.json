@@ -1,6 +1,5 @@
 {
   " days overdue": " дена задоцнување",
-  " in box a.": " во поле а.",
   " scans this month": " скенирања овој месец",
   "$ each pay": "$ по исплата",
   "$500 or less": "$500 или помалку",
@@ -3997,5 +3996,9 @@
   "Plus tax claimed on goods that were later lost": "Плус данок одбиен за стока што подоцна е изгубена",
   "{0} repaid on lost goods": "{0} вратен за изгубена стока",
   "Payroll is part of Premium with payroll.": "Платите се дел од Премиум со плати.",
-  "Payroll is part of Premium with payroll": "Платите се дел од Премиум со плати"
+  "Payroll is part of Premium with payroll": "Платите се дел од Премиум со плати",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Ако сте дале W-2 на кој пишува “Applied For” на {0}, повторно преземете го тој W-2, напишете “CORRECTED” на новите копии и предајте ги на вработениот.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Ако сте дале W-2 на кој пишува “Applied For” на некој од нив, повторно преземете ги нивните W-2, напишете “CORRECTED” на новите копии и предајте ги на вработените.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} сè уште нема важечки Social Security број, па во полето a на W-2 пишува “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} сè уште немаат важечки Social Security броеви, па во полето a на нивните W-2 пишува “Applied For”."
 }

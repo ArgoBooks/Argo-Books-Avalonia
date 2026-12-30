@@ -1,7 +1,5 @@
 {
   " days overdue": " dagar försenad",
-  " in box a.": " i ruta a.",
-  " on the new copies and give those to them.": " på de nya kopiorna och lämna dem till personerna.",
   " scans this month": " skanningar denna månad",
   "$ each pay": "$ per lön",
   "$500 or less": "500 $ eller mindre",
@@ -4572,5 +4570,9 @@
   "Claimed tax repaid on lost goods": "Avdragen skatt återbetald för förlorade varor",
   "Plus tax claimed on goods that were later lost": "Plus avdragen skatt på varor som senare förlorades",
   "{0} repaid on lost goods": "{0} återbetald för förlorade varor",
-  "Payroll is part of Premium with payroll": "Lön ingår i Premium med lön"
+  "Payroll is part of Premium with payroll": "Lön ingår i Premium med lön",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Om du har gett {0} en W-2 som visar “Applied For”, ladda ner personens W-2 igen, skriv “CORRECTED” på de nya kopiorna och lämna dem till personen.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Om du har gett någon av dem en W-2 som visar “Applied For”, ladda ner deras W-2 igen, skriv “CORRECTED” på de nya kopiorna och lämna dem till personerna.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} har inget giltigt Social Security-nummer än, så personens W-2 visar “Applied For” i ruta a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} har inga giltiga Social Security-nummer än, så deras W-2 visar “Applied For” i ruta a."
 }

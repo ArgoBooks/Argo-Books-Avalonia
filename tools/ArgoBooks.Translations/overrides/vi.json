@@ -1,7 +1,5 @@
 {
   " days overdue": " ngày quá hạn",
-  " in box a.": " vào ô a.",
-  " on the new copies and give those to them.": " trên các bản sao mới và đưa chúng cho họ.",
   " scans this month": " lượt quét tháng này",
   "$ each pay": "$ mỗi kỳ lương",
   "$500 or less": "$500 trở xuống",
@@ -4567,5 +4565,9 @@
   "Claimed tax repaid on lost goods": "Thuế đã khấu trừ phải hoàn lại cho hàng bị mất",
   "Plus tax claimed on goods that were later lost": "Cộng thuế đã khấu trừ cho hàng hóa bị mất sau đó",
   "{0} repaid on lost goods": "{0} hoàn lại cho hàng bị mất",
-  "Payroll is part of Premium with payroll": "Bảng lương thuộc gói Premium kèm bảng lương"
+  "Payroll is part of Premium with payroll": "Bảng lương thuộc gói Premium kèm bảng lương",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Nếu bạn đã đưa cho {0} một W-2 ghi “Applied For”, hãy tải lại W-2 của họ, viết “CORRECTED” trên các bản sao mới và đưa chúng cho họ.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Nếu bạn đã đưa cho bất kỳ ai trong số họ một W-2 ghi “Applied For”, hãy tải lại W-2 của họ, viết “CORRECTED” trên các bản sao mới và đưa chúng cho họ.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} chưa có số Social Security hợp lệ, nên W-2 của họ ghi “Applied For” ở ô a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} chưa có số Social Security hợp lệ, nên các W-2 của họ ghi “Applied For” ở ô a."
 }

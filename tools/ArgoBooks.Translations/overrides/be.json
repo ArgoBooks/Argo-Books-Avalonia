@@ -1,6 +1,5 @@
 {
   " days overdue": " дзён пратэрміноўкі",
-  " in box a.": " у полі A.",
   " scans this month": " сканаванняў у гэтым месяцы",
   "$ each pay": "$ за выплату",
   "$500 or less": "$500 або менш",
@@ -3998,5 +3997,9 @@
   "Plus tax claimed on goods that were later lost": "Плюс падатак, заяўлены за тавары, якія пазней былі страчаны",
   "{0} repaid on lost goods": "{0} вернуты за страчаныя тавары",
   "Payroll is part of Premium with payroll.": "Нараханне зарплаты ўваходзіць у Premium з зарплатай.",
-  "Payroll is part of Premium with payroll": "Нараханне зарплаты ўваходзіць у Premium з зарплатай"
+  "Payroll is part of Premium with payroll": "Нараханне зарплаты ўваходзіць у Premium з зарплатай",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Калі вы выдалі {0} W-2 з пазнакай “Applied For”, спампуйце гэты W-2 зноў, напішыце “CORRECTED” на новых копіях і перадайце іх работніку.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Калі вы выдалі каму-небудзь з іх W-2 з пазнакай “Applied For”, спампуйце іх W-2 зноў, напішыце “CORRECTED” на новых копіях і перадайце іх работнікам.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "У {0} пакуль няма сапраўднага нумара сацыяльнага страхавання, таму ў полі a формы W-2 паказана “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "У {0} пакуль няма сапраўдных нумароў сацыяльнага страхавання, таму ў полі a іх формаў W-2 паказана “Applied For”."
 }

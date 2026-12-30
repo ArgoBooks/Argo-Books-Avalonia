@@ -1,6 +1,5 @@
 {
   " days overdue": " d. vėluojama",
-  " in box a.": " A dėžutėje",
   " scans this month": " nuskaitymai šį mėnesį",
   "$ each pay": "$ kas išmokėjimą",
   "$500 or less": "500 $ ar mažiau",
@@ -3991,5 +3990,9 @@
   "Plus tax claimed on goods that were later lost": "Plius atskaitytas mokestis už vėliau prarastas prekes",
   "{0} repaid on lost goods": "{0} grąžintas už prarastas prekes",
   "Payroll is part of Premium with payroll.": "Algų skaičiavimas yra plano „Premium su darbo užmokesčiu“ dalis.",
-  "Payroll is part of Premium with payroll": "Algų skaičiavimas yra plano „Premium su darbo užmokesčiu“ dalis"
+  "Payroll is part of Premium with payroll": "Algų skaičiavimas yra plano „Premium su darbo užmokesčiu“ dalis",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Jei davėte {0} W-2 formą su įrašu “Applied For”, atsisiųskite šią W-2 formą iš naujo, ant naujų kopijų užrašykite “CORRECTED” ir perduokite jas darbuotojui.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Jei kuriam nors iš jų davėte W-2 formą su įrašu “Applied For”, atsisiųskite jų W-2 formas iš naujo, ant naujų kopijų užrašykite “CORRECTED” ir perduokite jas darbuotojams.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} dar neturi galiojančio socialinio draudimo numerio, todėl W-2 formos a langelyje rodoma “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} dar neturi galiojančių socialinio draudimo numerių, todėl jų W-2 formų a langelyje rodoma “Applied For”."
 }

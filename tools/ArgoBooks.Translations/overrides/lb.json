@@ -1,6 +1,5 @@
 {
   " days overdue": " Deeg iwwerfälleg",
-  " in box a.": " an der Këscht a.",
   " scans this month": " Scans dëse Mount",
   "$ each pay": "$ pro Pai",
   "$500 or less": "500 $ oder manner",
@@ -3998,5 +3997,9 @@
   "Plus tax claimed on goods that were later lost": "Plus Virsteier op Wueren, déi spéider verluer gaange sinn",
   "{0} repaid on lost goods": "{0} fir verluere Wueren zréckbezuelt",
   "Payroll is part of Premium with payroll.": "Lounofrechnung ass Deel vu Premium mat Lounofrechnung.",
-  "Payroll is part of Premium with payroll": "Lounofrechnung ass Deel vu Premium mat Lounofrechnung"
+  "Payroll is part of Premium with payroll": "Lounofrechnung ass Deel vu Premium mat Lounofrechnung",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Wann Dir {0} e W-2 mat “Applied For” ginn hutt, lued de W-2 nach eng Kéier erof, schreift “CORRECTED” op déi nei Kopien a gitt se der Persoun.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Wann Dir engem vun hinnen e W-2 mat “Applied For” ginn hutt, lued hir W-2 nach eng Kéier erof, schreift “CORRECTED” op déi nei Kopien a gitt se hinnen.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} huet nach keng gëlteg Social-Security-Nummer, dofir steet op dem W-2 an der Këscht a “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} hu nach keng gëlteg Social-Security-Nummeren, dofir steet op hiren W-2 an der Këscht a “Applied For”."
 }

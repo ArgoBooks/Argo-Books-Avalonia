@@ -1,6 +1,5 @@
 {
   " days overdue": " Dies de retard",
-  " in box a.": " a la casella A.",
   " scans this month": " escanejos aquest mes",
   "$ each pay": "$ per paga",
   "$500 or less": "500 $ o menys",
@@ -4000,5 +3999,9 @@
   "Plus tax claimed on goods that were later lost": "Més l’impost deduït en béns que després es van perdre",
   "{0} repaid on lost goods": "{0} retornat per béns perduts",
   "Payroll is part of Premium with payroll.": "Les nòmines formen part de Premium amb nòmines.",
-  "Payroll is part of Premium with payroll": "Les nòmines formen part de Premium amb nòmines"
+  "Payroll is part of Premium with payroll": "Les nòmines formen part de Premium amb nòmines",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Si has donat a {0} un W-2 que mostra “Applied For”, torna a descarregar el seu W-2, escriu “CORRECTED” a les còpies noves i dona-les-hi.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Si has donat a algun d'ells un W-2 que mostra “Applied For”, torna a descarregar els seus W-2, escriu “CORRECTED” a les còpies noves i dona-les-hi.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} encara no té un número de la Seguretat Social vàlid, així que el seu W-2 mostra “Applied For” a la casella a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} encara no tenen números de la Seguretat Social vàlids, així que els seus W-2 mostren “Applied For” a la casella a."
 }

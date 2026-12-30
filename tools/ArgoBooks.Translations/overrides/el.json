@@ -1,6 +1,5 @@
 {
   " days overdue": " ημέρες καθυστέρησης",
-  " in box a.": "στο πλαίσιο a.",
   " scans this month": " σαρώσεις αυτόν τον μήνα",
   "$ each pay": "$ ανά πληρωμή",
   "$500 or less": "500$ ή λιγότερο",
@@ -3995,5 +3994,9 @@
   "Plus tax claimed on goods that were later lost": "Πλέον φόρος που εκπέστηκε για αγαθά που χάθηκαν αργότερα",
   "{0} repaid on lost goods": "{0} που επιστρέφεται για χαμένα αγαθά",
   "Payroll is part of Premium with payroll.": "Η μισθοδοσία είναι μέρος του Premium με μισθοδοσία.",
-  "Payroll is part of Premium with payroll": "Η μισθοδοσία είναι μέρος του Premium με μισθοδοσία"
+  "Payroll is part of Premium with payroll": "Η μισθοδοσία είναι μέρος του Premium με μισθοδοσία",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Αν δώσατε σε {0} W-2 με την ένδειξη “Applied For”, κατεβάστε ξανά το W-2, γράψτε “CORRECTED” στα νέα αντίγραφα και παραδώστε τα στον εργαζόμενο.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Αν δώσατε σε κάποιον από αυτούς W-2 με την ένδειξη “Applied For”, κατεβάστε ξανά τα W-2 τους, γράψτε “CORRECTED” στα νέα αντίγραφα και παραδώστε τα στους εργαζομένους.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0}: δεν υπάρχει ακόμη έγκυρος αριθμός κοινωνικής ασφάλισης, οπότε το W-2 δείχνει “Applied For” στο πλαίσιο a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0}: δεν υπάρχουν ακόμη έγκυροι αριθμοί κοινωνικής ασφάλισης, οπότε τα W-2 δείχνουν “Applied For” στο πλαίσιο a."
 }

@@ -1,6 +1,5 @@
 {
   " days overdue": " jiem tard",
-  " in box a.": " fil-kaxxa A.",
   " scans this month": " skans dan ix-xahar",
   "$ each pay": "$ kull paga",
   "$500 or less": "$500 jew inqas",
@@ -3988,5 +3987,9 @@
   "Plus tax claimed on goods that were later lost": "Flimkien mat-taxxa mitluba fuq oġġetti li aktar tard intilfu",
   "{0} repaid on lost goods": "{0} imħallsa lura fuq oġġetti mitlufa",
   "Payroll is part of Premium with payroll.": "Il-pagi huma parti minn Premium bil-pagi.",
-  "Payroll is part of Premium with payroll": "Il-pagi huma parti minn Premium bil-pagi"
+  "Payroll is part of Premium with payroll": "Il-pagi huma parti minn Premium bil-pagi",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Jekk tajt lil {0} W-2 li juri “Applied For”, erġa' niżżel il-W-2, ikteb “CORRECTED” fuq il-kopji l-ġodda u agħtihom lill-impjegat.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Jekk tajt lil xi ħadd minnhom W-2 li juri “Applied For”, erġa' niżżel il-W-2s tagħhom, ikteb “CORRECTED” fuq il-kopji l-ġodda u agħtihom lilhom.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} għad m'għandux numru tas-Sigurtà Soċjali validu, għalhekk il-W-2 juri “Applied For” fil-kaxxa a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} għad m'għandhomx numri tas-Sigurtà Soċjali validi, għalhekk il-W-2s tagħhom juru “Applied For” fil-kaxxa a."
 }

@@ -1,6 +1,5 @@
 {
   " days overdue": " Atzeratutako egunak",
-  " in box a.": " a kutxan.",
   " scans this month": " Hilabete honetako eskaneatzeak",
   "$ each pay": "$ ordainketa bakoitzeko",
   "$500 or less": "500$ edo gutxiago",
@@ -3991,5 +3990,9 @@
   "Plus tax claimed on goods that were later lost": "Gehi geroago galdutako ondasunetan kendutako zerga",
   "{0} repaid on lost goods": "{0} galdutako ondasunengatik itzulia",
   "Payroll is part of Premium with payroll.": "Nomina Premium nominarekin planaren parte da.",
-  "Payroll is part of Premium with payroll": "Nomina Premium nominarekin planaren parte da"
+  "Payroll is part of Premium with payroll": "Nomina Premium nominarekin planaren parte da",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "{0} langileari “Applied For” erakusten duen W-2 bat eman badiozu, deskargatu berriro haren W-2a, idatzi “CORRECTED” kopia berrietan eta eman iezazkiozu.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Haietako bati “Applied For” erakusten duen W-2 bat eman badiozu, deskargatu berriro haien W-2ak, idatzi “CORRECTED” kopia berrietan eta eman iezazkiezu.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} langileak oraindik ez du Gizarte Segurantzako zenbaki baliozkorik, beraz, haren W-2ak “Applied For” erakusten du a kutxan.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} langileek oraindik ez dute Gizarte Segurantzako zenbaki baliozkorik, beraz, haien W-2ek “Applied For” erakusten dute a kutxan."
 }

@@ -1,6 +1,5 @@
 {
   " days overdue": " dní po splatnosti",
-  " in box a.": " v boxe a.",
   " scans this month": " skenov tento mesiac",
   "$ each pay": "$ na výplatu",
   "$500 or less": "500 $ alebo menej",
@@ -3997,5 +3996,9 @@
   "Plus tax claimed on goods that were later lost": "Plus daň odpočítaná z tovaru, ktorý sa neskôr stratil",
   "{0} repaid on lost goods": "{0} vrátená za stratený tovar",
   "Payroll is part of Premium with payroll.": "Mzdy sú súčasťou Premium s mzdovou agendou.",
-  "Payroll is part of Premium with payroll": "Mzdy sú súčasťou Premium s mzdovou agendou"
+  "Payroll is part of Premium with payroll": "Mzdy sú súčasťou Premium s mzdovou agendou",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Ak ste {0} odovzdali W-2 s údajom “Applied For”, stiahnite tento W-2 znova, na nové kópie napíšte “CORRECTED” a odovzdajte ich zamestnancovi.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Ak ste niektorému z nich odovzdali W-2 s údajom “Applied For”, stiahnite ich formuláre W-2 znova, na nové kópie napíšte “CORRECTED” a odovzdajte ich zamestnancom.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} zatiaľ nemá platné číslo sociálneho zabezpečenia, preto je na W-2 v políčku a uvedené “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} zatiaľ nemajú platné čísla sociálneho zabezpečenia, preto je na ich formulároch W-2 v políčku a uvedené “Applied For”."
 }

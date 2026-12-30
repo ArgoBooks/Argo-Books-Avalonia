@@ -1,6 +1,5 @@
 {
   " days overdue": " hari tertunggak",
-  " in box a.": " dalam kotak a.",
   " scans this month": " imbasan bulan ini",
   "$ each pay": "$ setiap gaji",
   "$500 or less": "$500 atau kurang",
@@ -3997,5 +3996,9 @@
   "Plus tax claimed on goods that were later lost": "Tambah cukai yang dituntut atas barang yang kemudian hilang",
   "{0} repaid on lost goods": "{0} dibayar balik atas barang hilang",
   "Payroll is part of Premium with payroll.": "Penggajian ialah sebahagian daripada Premium dengan gaji.",
-  "Payroll is part of Premium with payroll": "Penggajian ialah sebahagian daripada Premium dengan gaji"
+  "Payroll is part of Premium with payroll": "Penggajian ialah sebahagian daripada Premium dengan gaji",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Jika anda memberi {0} W-2 yang menunjukkan “Applied For”, muat turun semula W-2nya, tulis “CORRECTED” pada salinan baharu dan berikan salinan itu kepadanya.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Jika anda memberi mana-mana daripada mereka W-2 yang menunjukkan “Applied For”, muat turun semula W-2 mereka, tulis “CORRECTED” pada salinan baharu dan berikan salinan itu kepada mereka.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} belum mempunyai Nombor Keselamatan Sosial yang sah, jadi W-2nya menunjukkan “Applied For” dalam kotak a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} belum mempunyai Nombor Keselamatan Sosial yang sah, jadi W-2 mereka menunjukkan “Applied For” dalam kotak a."
 }

@@ -1,6 +1,5 @@
 {
   " days overdue": "يوم تأخير",
-  " in box a.": "في الخانة أ.",
   " scans this month": "عملية مسح هذا الشهر",
   "$ each pay": "$ لكل دفعة",
   "$500 or less": "$500 أو أقل",
@@ -3997,5 +3996,9 @@
   "Plus tax claimed on goods that were later lost": "زائد الضريبة المُطالب بها على بضائع فُقدت لاحقًا",
   "{0} repaid on lost goods": "{0} أُعيد سداده عن بضائع مفقودة",
   "Payroll is part of Premium with payroll.": "الرواتب جزء من Premium مع الرواتب.",
-  "Payroll is part of Premium with payroll": "الرواتب جزء من Premium مع الرواتب"
+  "Payroll is part of Premium with payroll": "الرواتب جزء من Premium مع الرواتب",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "إذا أعطيت {0} نموذج W-2 يظهر فيه “Applied For”، فنزّل نموذج W-2 الخاص به مرة أخرى، واكتب “CORRECTED” على النسخ الجديدة وسلّمها له.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "إذا أعطيت أيًّا منهم نموذج W-2 يظهر فيه “Applied For”، فنزّل نماذج W-2 الخاصة بهم مرة أخرى، واكتب “CORRECTED” على النسخ الجديدة وسلّمها لهم.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "ليس لدى {0} رقم ضمان اجتماعي صالح بعد، لذا يظهر في نموذج W-2 الخاص به “Applied For” في الخانة a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "ليس لدى {0} أرقام ضمان اجتماعي صالحة بعد، لذا يظهر في نماذج W-2 الخاصة بهم “Applied For” في الخانة a."
 }

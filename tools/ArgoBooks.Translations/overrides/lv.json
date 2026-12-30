@@ -1,6 +1,5 @@
 {
   " days overdue": " nokavētas dienas",
-  " in box a.": " lodziņā a.",
   " scans this month": " skenēšanas šomēnes",
   "$ each pay": "$ katrā izmaksā",
   "$500 or less": "$500 vai mazāk",
@@ -3996,5 +3995,9 @@
   "Plus tax claimed on goods that were later lost": "Plus atskaitītais nodoklis par precēm, kas vēlāk pazuda",
   "{0} repaid on lost goods": "{0} atmaksāts par pazudušām precēm",
   "Payroll is part of Premium with payroll.": "Algu aprēķins ir daļa no plāna Premium ar algām.",
-  "Payroll is part of Premium with payroll": "Algu aprēķins ir daļa no plāna Premium ar algām"
+  "Payroll is part of Premium with payroll": "Algu aprēķins ir daļa no plāna Premium ar algām",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Ja jūs {0} izsniedzāt W-2 ar norādi “Applied For”, lejupielādējiet šo W-2 vēlreiz, uz jaunajām kopijām uzrakstiet “CORRECTED” un nododiet tās darbiniekam.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Ja jūs kādam no viņiem izsniedzāt W-2 ar norādi “Applied For”, lejupielādējiet viņu W-2 vēlreiz, uz jaunajām kopijām uzrakstiet “CORRECTED” un nododiet tās darbiniekiem.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} vēl nav derīga Social Security numura, tāpēc W-2 a. lodziņā ir norādīts “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} vēl nav derīgu Social Security numuru, tāpēc viņu W-2 a. lodziņā ir norādīts “Applied For”."
 }

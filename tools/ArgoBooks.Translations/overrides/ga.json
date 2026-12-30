@@ -1,6 +1,5 @@
 {
   " days overdue": " lá thar téarma",
-  " in box a.": " i mbosca a.",
   " scans this month": " scanadh an mhí seo",
   "$ each pay": "$ gach pá",
   "$500 or less": "$500 nó níos lú",
@@ -3997,5 +3996,9 @@
   "Plus tax claimed on goods that were later lost": "Móide cáin a éilíodh ar earraí a cailleadh níos déanaí",
   "{0} repaid on lost goods": "{0} aisíoctha ar earraí caillte",
   "Payroll is part of Premium with payroll.": "Tá párolla mar chuid de Premium le párolla.",
-  "Payroll is part of Premium with payroll": "Tá párolla mar chuid de Premium le párolla"
+  "Payroll is part of Premium with payroll": "Tá párolla mar chuid de Premium le párolla",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Má thug tú W-2 do {0} a thaispeánann “Applied For”, íoslódáil an W-2 arís, scríobh “CORRECTED” ar na cóipeanna nua agus tabhair don fhostaí iad.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Má thug tú W-2 a thaispeánann “Applied For” d'aon duine acu, íoslódáil a W-2anna arís, scríobh “CORRECTED” ar na cóipeanna nua agus tabhair dóibh iad.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "Níl uimhir Leasa Shóisialaigh bhailí ag {0} fós, mar sin taispeánann an W-2 “Applied For” i mbosca a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "Níl uimhreacha Leasa Shóisialaigh bailí ag {0} fós, mar sin taispeánann a W-2anna “Applied For” i mbosca a."
 }

@@ -892,9 +892,9 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
 
             // A W-2 given out before the SSA has it is corrected with a new copy marked CORRECTED (General Instructions for Forms W-2 and W-3, Corrections).
             notes.Add(_sendableW2s.Count == 1
-                ? "If you gave {0} a W-2 showing \"Applied For\", download their W-2 again, write \"CORRECTED\" on the new copies and give those to them."
+                ? "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them."
                     .TranslateFormat(_sendableW2s[0].Employee.Name)
-                : "If you gave any of them a W-2 showing \"Applied For\", download their W-2s again, write \"CORRECTED\" on the new copies and give those to them."
+                : "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them."
                     .Translate());
         }
 
@@ -956,8 +956,8 @@ public partial class UsYearEndModalViewModel(UsPayrollRateService? rates = null)
         return waiting.Count switch
         {
             0 => string.Empty,
-            1 => "{0} has no valid Social Security number yet, so their W-2 shows \"Applied For\" in box a.".TranslateFormat(waiting[0].Name),
-            _ => "{0} have no valid Social Security numbers yet, so their W-2s show \"Applied For\" in box a.".TranslateFormat(Names(waiting)),
+            1 => "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.".TranslateFormat(waiting[0].Name),
+            _ => "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.".TranslateFormat(Names(waiting)),
         };
     }
 

@@ -1,6 +1,5 @@
 {
   " days overdue": " ditë vonesë",
-  " in box a.": " në kutinë a.",
   " scans this month": " skanime këtë muaj",
   "$ each pay": "$ për pagesë",
   "$500 or less": "$500 ose më pak",
@@ -3998,5 +3997,9 @@
   "Plus tax claimed on goods that were later lost": "Plus tatimi i zbritur për mallra që humbën më vonë",
   "{0} repaid on lost goods": "{0} i kthyer për mallra të humbura",
   "Payroll is part of Premium with payroll.": "Pagat janë pjesë e Premium me pagat.",
-  "Payroll is part of Premium with payroll": "Pagat janë pjesë e Premium me pagat"
+  "Payroll is part of Premium with payroll": "Pagat janë pjesë e Premium me pagat",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Nëse i keni dhënë {0} një W-2 që shfaq “Applied For”, shkarkojeni sërish W-2-në, shkruani “CORRECTED” në kopjet e reja dhe jepjani punonjësit.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Nëse i keni dhënë ndonjërit prej tyre një W-2 që shfaq “Applied For”, shkarkojini sërish W-2-të e tyre, shkruani “CORRECTED” në kopjet e reja dhe jepjuani punonjësve.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} nuk ka ende numër të vlefshëm Social Security, ndaj W-2 shfaq “Applied For” në kutinë a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} nuk kanë ende numra të vlefshëm Social Security, ndaj W-2-të e tyre shfaqin “Applied For” në kutinë a."
 }
