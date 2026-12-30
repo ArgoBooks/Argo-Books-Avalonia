@@ -81,12 +81,21 @@ public partial class SupplierTdsCardViewModel : ObservableObject
 
     public string TdsPaySupplier => Working is { } w ? Amount(w.PayTheSupplier) : "";
 
-    public string? TdsDepositNote => Working switch
+    public string? TdsDepositNote
     {
-        { ToTake: > 0, Form141: true } => "You don't need a TAN for this. Pay it with Form 141 within 30 days of the month end.".Translate(),
-        { ToTake: > 0 } w => "Pay the {0} to the government by {1}.".TranslateFormat(RupeesWhole(w.ToTake), w.DepositDue.ToString("d MMMM yyyy")),
-        _ => null
-    };
+        get
+        {
+            var deposit = Working switch
+            {
+                { ToTake: > 0, Form141: true } => "You don't need a TAN for this. Pay it with Form 141 within 30 days of the month end.".Translate(),
+                { ToTake: > 0 } w => "Pay the {0} to the government by {1}.".TranslateFormat(RupeesWhole(w.ToTake), w.DepositDue.ToString("d MMMM yyyy")),
+                _ => null
+            };
+            return Working is { LeftForNextBill: > 0 } left && deposit != null
+                ? deposit + " " + "The TDS on the other {0} of earlier bills comes off this supplier's next bill, as it can't be more than this bill.".TranslateFormat(RupeesWhole(left.LeftForNextBill))
+                : deposit;
+        }
+    }
 
     /// <summary>The one line the card shows while no TDS is taken.</summary>
     public string? NoTdsLine => Working switch

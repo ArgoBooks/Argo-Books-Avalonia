@@ -631,6 +631,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         var (addedReceipts, _) = ApplyAttachments(companyData, expense, "Expense", SelectedSupplier?.Name ?? "");
 
         companyData.Expenses.Add(expense);
+        var laterTds = SupplierTds.RedoLaterBills(companyData, expense);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ExpenseCreated);
 
         // Adjust inventory for tracked products
@@ -644,6 +645,8 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             () =>
             {
                 companyData.Expenses.RemoveRecord(expense);
+                foreach (var later in laterTds)
+                    later.Undo();
                 UsdConversion.Set(companyData, UsdConversion.KeyOf(expense), null);
                 foreach (var r in capturedReceipts)
                     companyData.Receipts.RemoveRecord(r);
@@ -654,6 +657,8 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             () =>
             {
                 companyData.Expenses.RestoreRecord(expense);
+                foreach (var later in laterTds)
+                    later.Redo();
                 UsdConversion.Requeue(companyData, expense);
                 foreach (var r in capturedReceipts)
                     companyData.Receipts.RestoreRecord(r);
@@ -721,6 +726,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         expense.Gst = IndiaExpense.GstToSave(expense.Gst);
         ReverseChargePurchases.Issue(companyData, expense);
         expense.Tds = SupplierTds.DeductionFor(companyData, expense);
+        var laterTds = SupplierTds.RedoLaterBills(companyData, expense);
         UsdConversion.Apply(companyData, expense, SaveRate);
         var editedQueued = UsdConversion.Snapshot(companyData, [queueKey]);
 
@@ -742,6 +748,8 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             () =>
             {
                 RestoreTransactionState(expense, original);
+                foreach (var later in laterTds)
+                    later.Undo();
                 SyncDocumentsToRecord(companyData, expense, "Expense");
                 UsdConversion.Restore(companyData, [queueKey], originalQueued);
                 foreach (var r in capturedAdded)
@@ -758,6 +766,8 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             {
                 if (renamedId != oldId) App.CompanyManager?.ChangeExpenseId(expense, renamedId);
                 RestoreTransactionState(expense, edited);
+                foreach (var later in laterTds)
+                    later.Redo();
                 SyncDocumentsToRecord(companyData, expense, "Expense");
                 UsdConversion.Restore(companyData, [queueKey], editedQueued);
                 foreach (var r in capturedRemoved)

@@ -5300,5 +5300,6 @@
   "Payment vouchers": "Payment vouchers",
   "Invoices for outward supply": "Invoices for outward supply",
   "{0} to {1} is over ₹1 lakh and to another state, so it's in table 5.": "{0} to {1} is over ₹1 lakh and to another state, so it's in table 5.",
-  "{0} to {1} is over ₹2.5 lakh and to another state, so it's in table 5.": "{0} to {1} is over ₹2.5 lakh and to another state, so it's in table 5."
+  "{0} to {1} is over ₹2.5 lakh and to another state, so it's in table 5.": "{0} to {1} is over ₹2.5 lakh and to another state, so it's in table 5.",
+  "The TDS on the other {0} of earlier bills comes off this supplier's next bill, as it can't be more than this bill.": "The TDS on the other {0} of earlier bills comes off this supplier's next bill, as it can't be more than this bill."
 }

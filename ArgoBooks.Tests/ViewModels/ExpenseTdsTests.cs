@@ -150,6 +150,45 @@ public class ExpenseTdsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public async Task ABillEnteredLate_TakesTheTdsALaterUnpaidBillNowOwes_InTheSameUndoStep()
+    {
+        AddBill("PUR-003", new DateTime(2026, 12, 10), 20_000m);
+        var december = Company.Expenses.Single(e => e.Id == "PUR-003");
+        Assert.Empty(december.Tds!.Rows);
+
+        var vm = DecemberBill(amount: 15_000m);
+        vm.ModalDate = new DateTimeOffset(new DateTime(2026, 11, 30));
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        // With 30 November's ₹15,000 the year passes ₹1,00,000 on 10 December, which catches up 25 and 30 November at 1%.
+        Assert.Equal(200m, december.Tds!.OnThisBill);
+        Assert.Equal(400m, december.Tds.OnEarlierBills);
+        Undo();
+        Assert.Empty(december.Tds!.Rows);
+        Redo();
+        Assert.Equal(600m, december.Tds!.Total);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ABillEnteredLate_LeavesALaterBillThatIsPaidOrInAFiledQuarter(bool paid)
+    {
+        AddBill("PUR-003", paid ? new DateTime(2026, 12, 10) : new DateTime(2027, 1, 10), 20_000m);
+        var later = Company.Expenses.Single(e => e.Id == "PUR-003");
+        if (paid)
+            later.PaidDate = new DateTime(2026, 12, 12);
+        else
+            SupplierTdsBook.MarkFiled(Company, 2026, ArgoBooks.Core.Services.Tds.TdsQuarter.Q4, new DateTime(2027, 4, 20), "123456789012345");
+
+        var vm = DecemberBill(amount: 15_000m);
+        vm.ModalDate = new DateTimeOffset(new DateTime(2026, 11, 30));
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+
+        Assert.Empty(later.Tds!.Rows);
+    }
+
+    [Fact]
     public async Task ABankLineForTheNetAmount_IsOfferedTheBill()
     {
         var vm = DecemberBill();
