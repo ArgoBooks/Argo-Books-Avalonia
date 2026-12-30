@@ -64,7 +64,7 @@ public partial class SgPayrollFilingsModalViewModel
         }
     }
 
-    // The screens and tests fix the day, so the file's creation time is that day's late afternoon rather than the clock's.
+    // Tests fix the day, so the file's creation time is that day's late afternoon rather than the clock's.
     private DateTime CreatedAt() => AsOf is { } day ? day.Date.AddHours(17) : DateTime.Now;
 
     private SgFilingMonthRow Row(CompanyData data, DateTime month)

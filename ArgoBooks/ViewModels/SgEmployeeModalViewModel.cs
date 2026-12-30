@@ -55,7 +55,7 @@ public partial class SgEmployeeModalViewModel : ViewModelBase, ICompanyWindow
         AsOf = asOf;
     }
 
-    /// <summary>The day the window works its lines and figures out for; today unless the screens tool or a test sets another.</summary>
+    /// <summary>The day the window works its lines and figures out for; today unless a test sets another.</summary>
     public DateTime? AsOf { get; set; }
 
     private DateTime Today => (AsOf ?? DateTime.Today).Date;

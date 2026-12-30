@@ -18,7 +18,7 @@ public partial class PayRunsPageViewModel
     /// <summary>The Singapore rate editions the due dates are read from; tests swap in their own.</summary>
     public SgPayrollRateService SgRates { get; set; } = SgPayrollRateService.Shared;
 
-    /// <summary>The day the Singapore cards and teaser are counted on, today unless a test or the screens tool picks another.</summary>
+    /// <summary>The day the Singapore cards and teaser are counted on, today unless a test picks another.</summary>
     public DateTime? SgAsOf { get; set; }
 
     private DateTime SgToday => (SgAsOf ?? DateTime.Today).Date;
