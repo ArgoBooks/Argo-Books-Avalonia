@@ -124,6 +124,25 @@ public static class ReverseChargePurchases
         return new GstDocument { Number = claimed.Number, Series = claimed.Series, Date = date };
     }
 
+    /// <summary>Gives the expense back the self-invoice and payment voucher numbers it had in <paramref name="kept"/> wherever it has just been given new ones in the same financial year, as undo and redo of a payment need.</summary>
+    public static void PutBack(CompanyData data, Expense expense, ExpenseGst? kept)
+    {
+        if (DocumentNumbering.For(data) is not { } numbering || expense.Gst is not { } gst)
+            return;
+        var selfInvoice = Back(numbering, gst.SelfInvoice, kept?.SelfInvoice);
+        var voucher = Back(numbering, gst.PaymentVoucher, kept?.PaymentVoucher);
+        if (selfInvoice != gst.SelfInvoice || voucher != gst.PaymentVoucher)
+            expense.Gst = gst with { SelfInvoice = selfInvoice, PaymentVoucher = voucher };
+    }
+
+    private static GstDocument? Back(DocumentNumbering numbering, GstDocument? now, GstDocument? kept)
+    {
+        if (now == null || kept == null || now.Number == kept.Number || now.Series.Year != kept.Series.Year)
+            return now;
+        numbering.Release(now.Series);
+        return now with { Number = kept.Number, Series = kept.Series };
+    }
+
     /// <summary>The number the expense's self-invoice or payment voucher has, or would take if made now, or null when the company has no series.</summary>
     public static string? NumberFor(CompanyData data, Expense expense, IndiaDocumentKind kind, DateTime date)
     {

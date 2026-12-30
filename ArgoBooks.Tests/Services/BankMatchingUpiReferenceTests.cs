@@ -14,15 +14,22 @@ public class BankMatchingUpiReferenceTests
     private const string GoaUtr = "436812099902";
     private static readonly DateTime PaidOn = new(2027, 1, 4);
 
+    private static CompanyData Company(string country = "India")
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = country;
+        return data;
+    }
+
     private static BankStatementLine Line(string id, decimal amount, string description) => new()
     {
         Id = id, Date = PaidOn, Amount = amount, Description = description, MatchStatus = BankLineMatchStatus.Unmatched
     };
 
     /// <summary>Two invoices of the same amount, each with its sale and a UPI payment, so amount and date alone can't tell them apart.</summary>
-    private static CompanyData Books()
+    private static CompanyData Books(string country = "India")
     {
-        var data = new CompanyData();
+        var data = Company(country);
         foreach (var (invoice, revenue, payment, utr) in new[]
                  {
                      ("INV/26-27/0438", "REV-1", "PAY-1", CafeUtr),
@@ -100,7 +107,7 @@ public class BankMatchingUpiReferenceTests
     [Fact]
     public void AnExpensePaidByUpiIsFoundByItsReference()
     {
-        var data = new CompanyData();
+        var data = Company();
         data.Expenses.Add(new Expense { Id = "EXP-1", Total = 4_500m, Date = new DateTime(2026, 12, 2), Description = "Hinges", ReferenceNumber = "4368 1204 1111" });
         data.Expenses.Add(new Expense { Id = "EXP-2", Total = 4_500m, Date = PaidOn, Description = "Hinges" });
         var line = Line("L1", -4_500m, "UPI/436812041111/SHREE SAI HARDWARE/saihardware@ybl/Hinges");
@@ -108,5 +115,20 @@ public class BankMatchingUpiReferenceTests
         new BankMatchingService().MatchDeterministic([line], data, new BankMatchingOptions());
 
         Assert.Equal("EXP-1", line.MatchedRecordId);
+    }
+
+    [Fact]
+    public void ACanadianCompanysTwelveDigitReferenceIsLeftToTheUsualMatching()
+    {
+        var data = Company("Canada");
+        const string policy = "100200300400";
+        data.Expenses.Add(new Expense { Id = "EXP-JAN", Total = 250m, Date = new DateTime(2026, 1, 5), Description = "Insurance", ReferenceNumber = policy });
+        data.Expenses.Add(new Expense { Id = "EXP-DEC", Total = 250m, Date = new DateTime(2026, 12, 5), Description = "Insurance", ReferenceNumber = policy });
+        var line = Line("L1", -250m, $"PREAUTH DEBIT INSURER POLICY {policy}");
+        line.Date = new DateTime(2026, 12, 5);
+
+        new BankMatchingService().MatchDeterministic([line], data, new BankMatchingOptions());
+
+        Assert.NotEqual("EXP-JAN", line.MatchedRecordId);
     }
 }

@@ -10,6 +10,7 @@ namespace ArgoBooks.ViewModels;
 public partial class IndiaCompanyFieldsViewModel : ObservableObject
 {
     private CompanyIndia? _loaded;
+    private TdsResponsibleDetails? _tdsResponsible;
     private bool _choosing;
 
     // Errors on a box still being typed into wait until it is full or the owner saves.
@@ -78,6 +79,7 @@ public partial class IndiaCompanyFieldsViewModel : ObservableObject
     public void Load(CompanyIndia? india, decimal? booksTurnover = null)
     {
         _checked = false;
+        _tdsResponsible = india?.TdsResponsible;
         Pan = india?.Pan ?? "";
         Tan = india?.Tan ?? "";
         ChooseProfession(india?.IsProfession == true);
@@ -113,7 +115,9 @@ public partial class IndiaCompanyFieldsViewModel : ObservableObject
             IsProfession = IsProfession,
             TurnoverLastYear = TurnoverLastYear,
             UpiId = string.IsNullOrWhiteSpace(UpiId) ? null : UpiId.Trim(),
-            SellsTcsGoods = SellsTcsGoods
+            SellsTcsGoods = SellsTcsGoods,
+            // The person responsible for TDS is set in the TDS window, so Edit Company carries it through unchanged.
+            TdsResponsible = _tdsResponsible
         };
         return india == new CompanyIndia() ? null : india;
     }

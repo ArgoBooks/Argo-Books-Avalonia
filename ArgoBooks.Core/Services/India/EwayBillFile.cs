@@ -85,7 +85,7 @@ public static partial class EwayBillFile
         var invoice = sale.Invoice;
         var india = invoice.India;
         var date = invoice.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-        var chargesGst = sale.Kind == IndiaDocumentKind.TaxInvoice && !sale.IsExport && india?.ReverseCharge != true;
+        var chargesGst = sale.ChargesGst;
         var sameState = sale.Place.Code == sale.Home.Code;
         var inclusive = invoice.PricesIncludeTax && chargesGst;
         var items = Goods(sale).Select(l =>
