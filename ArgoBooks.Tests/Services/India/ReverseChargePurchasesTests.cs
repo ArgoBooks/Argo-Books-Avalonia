@@ -117,6 +117,19 @@ public class ReverseChargePurchasesTests
         Assert.Equal(expected, Choose(data, advocate, LegalDate).CodeId);
     }
 
+    [Theory(DisplayName = "N 11/2017-CT(R) S.No. 9(iii) as amended by N 15/2025-CT(R): a goods transport agency's freight of ₹20,000 under reverse charge takes 5%, ₹500 CGST + ₹500 SGST or ₹1,000 IGST")]
+    [InlineData("MH", "IN:reverse-charge-gta-cgst-sgst", new[] { 500, 500 })]
+    [InlineData("KA", "IN:reverse-charge-gta-igst", new[] { 1_000 })]
+    public void GoodsTransport_TakesFivePercent(string state, string expected, int[] parts)
+    {
+        var data = Shop();
+        var transporter = AddSupplier(data, "Shivneri Roadways", state, ReverseChargeSupply.GoodsTransport);
+
+        Assert.Equal(expected, Choose(data, transporter, LegalDate).CodeId);
+        var freight = Purchase(data, transporter, LegalDate, 20_000m, "Freight, Pune to Nashik");
+        Assert.Equal(parts.Select(p => (decimal)p), ReverseChargePurchases.GstParts(freight).Select(p => p.Amount));
+    }
+
     [Fact(DisplayName = "N 07/2025-CT(R): since 16 January 2025 a composition dealer pays no GST on rent from an unregistered landlord")]
     public void ShopRent_ToACompositionDealer_IsNotReverseCharge()
     {

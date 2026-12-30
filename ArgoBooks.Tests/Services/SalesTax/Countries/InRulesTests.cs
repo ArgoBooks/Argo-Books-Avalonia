@@ -281,12 +281,27 @@ public class InRulesTests
     [Fact(DisplayName = "Notification 13/2017-CT(R), CGST Act s.9(3): notified services bought in India are taxed on the buyer, CGST + SGST or IGST")]
     public void DomesticReverseCharge()
     {
-        TaxCodeRule within = Rules.Codes.Single(c => c.Treatment == TaxTreatment.ReverseCharge && c.Within == TaxCodeRule.HomeRegion);
-        TaxCodeRule between = Rules.Codes.Single(c => c.Treatment == TaxTreatment.ReverseCharge && c.Within == TaxCodeRule.OtherRegion);
+        TaxCodeRule within = Code("reverse-charge-cgst-sgst");
+        TaxCodeRule between = Code("reverse-charge-igst");
 
+        Assert.Equal((TaxTreatment.ReverseCharge, TaxCodeRule.HomeRegion), (within.Treatment, within.Within));
+        Assert.Equal((TaxTreatment.ReverseCharge, TaxCodeRule.OtherRegion), (between.Treatment, between.Within));
         Assert.False(within.ForSales);
         Assert.Equal(new[] { 90.00m, 90.00m }, PartTaxes(within.Id, 1000.00m, SaleDate));
         Assert.Equal(new[] { 180.00m }, PartTaxes(between.Id, 1000.00m, SaleDate));
+    }
+
+    [Fact(DisplayName = "N 11/2017-CT(R) S.No. 9(iii)(a), as left by N 15/2025-CT(R) and N 15/2025-IT(R): a goods transport agency's freight under reverse charge is 2.5% CGST + 2.5% SGST or 5% IGST")]
+    public void GoodsTransportReverseCharge()
+    {
+        TaxCodeRule within = Code("reverse-charge-gta-cgst-sgst");
+        TaxCodeRule between = Code("reverse-charge-gta-igst");
+
+        Assert.Equal((TaxTreatment.ReverseCharge, TaxCodeRule.HomeRegion), (within.Treatment, within.Within));
+        Assert.Equal((TaxTreatment.ReverseCharge, TaxCodeRule.OtherRegion), (between.Treatment, between.Within));
+        Assert.False(within.ForSales || between.ForSales);
+        Assert.Equal(new[] { 25.00m, 25.00m }, PartTaxes(within.Id, 1000.00m, SaleDate));
+        Assert.Equal(new[] { 50.00m }, PartTaxes(between.Id, 1000.00m, SaleDate));
     }
 
     [Fact(DisplayName = "CGST Rules r.46(p): a sale whose tax the buyer pays under reverse charge says so on the invoice")]

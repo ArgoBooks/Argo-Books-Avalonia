@@ -23,6 +23,10 @@ public static class ReverseChargePurchases
         _ => null
     };
 
+    /// <summary>Whether a reverse-charge purchase code (its id without the country) is the one for the supply: a goods transport agency's own 5% codes for its freight, the 18% ones for anything else.</summary>
+    public static bool CodeFits(ReverseChargeSupply supply, string codeId) =>
+        codeId.StartsWith("reverse-charge-gta-", StringComparison.Ordinal) == (supply == ReverseChargeSupply.GoodsTransport);
+
     /// <summary>Whether a supplier holds a GST registration of its own.</summary>
     public static bool IsRegistered(Supplier? supplier) =>
         supplier?.India is { GstStatus: GstStatus.Registered or GstStatus.Composition or GstStatus.Sez, Gstin.Length: > 0 };
