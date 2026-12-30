@@ -1,6 +1,5 @@
 {
   " days overdue": " päeva üle tähtaja",
-  " in box a.": " lahtris a.",
   " scans this month": " skannimist sel kuul",
   "$ each pay": "$ iga palga kohta",
   "$500 or less": "$500 või vähem",
@@ -5974,5 +5973,9 @@
   "{0} in revenue and {1} in expenses": "{0} tulu ja {1} kulu",
   "{0} in revenue and {1} in fees": "{0} tulu ja {1} tasusid",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}“ ei ole teie klient. Valige klient loendist või tühjendage väli.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ ei ole teie toode. Valige toode loendist või tühjendage väli."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ ei ole teie toode. Valige toode loendist või tühjendage väli.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Kui andsid isikule {0} W-2, millel on “Applied For”, laadi tema W-2 uuesti alla, kirjuta uutele koopiatele “CORRECTED” ja anna need talle.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Kui andsid kellelegi neist W-2, millel on “Applied For”, laadi nende W-2-d uuesti alla, kirjuta uutele koopiatele “CORRECTED” ja anna need neile.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "Isikul {0} pole veel kehtivat Social Security numbrit, seega on tema W-2 lahtris a “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "Isikutel {0} pole veel kehtivaid Social Security numbreid, seega on nende W-2-de lahtris a “Applied For”."
 }

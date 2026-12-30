@@ -1,7 +1,5 @@
 {
   " days overdue": " วันที่เกินกำหนด",
-  " in box a.": " ในช่อง a",
-  " on the new copies and give those to them.": " บนสำเนาใหม่ แล้วมอบสำเนาเหล่านั้นให้พวกเขา",
   " scans this month": " สแกนในเดือนนี้",
   "$ each pay": "$ ต่อรอบจ่าย",
   "$500 or less": "$500 หรือน้อยกว่า",
@@ -6542,5 +6540,9 @@
   "{0} in revenue and {1} in expenses": "รายได้ {0} และค่าใช้จ่าย {1}",
   "{0} in revenue and {1} in fees": "รายได้ {0} และค่าธรรมเนียม {1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" ไม่ใช่ลูกค้าของคุณ เลือกจากรายการ หรือล้างช่องนี้",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" ไม่ใช่สินค้าของคุณ เลือกจากรายการ หรือล้างช่องนี้"
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" ไม่ใช่สินค้าของคุณ เลือกจากรายการ หรือล้างช่องนี้",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "หากคุณให้ W-2 ที่แสดง “Applied For” แก่ {0} ไปแล้ว ให้ดาวน์โหลด W-2 ของพนักงานอีกครั้ง เขียน “CORRECTED” บนสำเนาใหม่ แล้วมอบสำเนาเหล่านั้นให้พนักงาน",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "หากคุณให้ W-2 ที่แสดง “Applied For” แก่พนักงานคนใดในกลุ่มนี้ไปแล้ว ให้ดาวน์โหลด W-2 ของพวกเขาอีกครั้ง เขียน “CORRECTED” บนสำเนาใหม่ แล้วมอบสำเนาเหล่านั้นให้พวกเขา",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} ยังไม่มีหมายเลข Social Security ที่ถูกต้อง W-2 จึงแสดง “Applied For” ในช่อง a",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} ยังไม่มีหมายเลข Social Security ที่ถูกต้อง W-2 ของพวกเขาจึงแสดง “Applied For” ในช่อง a"
 }

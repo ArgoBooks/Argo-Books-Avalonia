@@ -1,6 +1,5 @@
 {
   " days overdue": " ימים באיחור",
-  " in box a.": " בתיבה a.",
   " scans this month": " סריקות החודש",
   "$ each pay": "$ לכל תשלום",
   "$500 or less": "$500 או פחות",
@@ -5969,5 +5968,9 @@
   "{0} in revenue and {1} in expenses": "{0} בהכנסות ו-{1} בהוצאות",
   "{0} in revenue and {1} in fees": "{0} בהכנסות ו-{1} בעמלות",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" אינו אחד מהלקוחות שלך. בחר לקוח מהרשימה, או נקה את התיבה.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" אינו אחד מהמוצרים שלך. בחר מוצר מהרשימה, או נקה את התיבה."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" אינו אחד מהמוצרים שלך. בחר מוצר מהרשימה, או נקה את התיבה.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "אם נתת ל-{0} טופס W-2 שמופיע בו “Applied For”, הורד שוב את ה-W-2, כתוב “CORRECTED” על העותקים החדשים ומסור אותם לעובד.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "אם נתת למישהו מהם טופס W-2 שמופיע בו “Applied For”, הורד שוב את טופסי ה-W-2 שלהם, כתוב “CORRECTED” על העותקים החדשים ומסור אותם לעובדים.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "ל-{0} עדיין אין מספר Social Security תקף, ולכן ב-W-2 מופיע “Applied For” בתיבה a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "ל-{0} עדיין אין מספרי Social Security תקפים, ולכן בטופסי ה-W-2 שלהם מופיע “Applied For” בתיבה a."
 }

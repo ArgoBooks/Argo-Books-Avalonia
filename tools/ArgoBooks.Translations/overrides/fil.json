@@ -1,6 +1,5 @@
 {
   " days overdue": " araw nang overdue",
-  " in box a.": " sa kahon a.",
   " scans this month": " scan ngayong buwan",
   "$ each pay": "$ bawat sahod",
   "$500 or less": "$500 o mas mababa",
@@ -5973,5 +5972,9 @@
   "{0} in revenue and {1} in expenses": "{0} sa kita at {1} sa gastos",
   "{0} in revenue and {1} in fees": "{0} sa kita at {1} sa bayarin",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "Hindi kasama ang \"{0}\" sa iyong mga customer. Pumili ng isa sa listahan, o burahin ang laman ng kahon.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "Hindi kasama ang \"{0}\" sa iyong mga produkto. Pumili ng isa sa listahan, o burahin ang laman ng kahon."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "Hindi kasama ang \"{0}\" sa iyong mga produkto. Pumili ng isa sa listahan, o burahin ang laman ng kahon.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Kung nabigyan mo si {0} ng W-2 na may “Applied For”, i-download ulit ang W-2 niya, isulat ang “CORRECTED” sa mga bagong kopya at ibigay ang mga iyon sa kanya.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Kung nabigyan mo ang sinuman sa kanila ng W-2 na may “Applied For”, i-download ulit ang mga W-2 nila, isulat ang “CORRECTED” sa mga bagong kopya at ibigay ang mga iyon sa kanila.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "Wala pang valid na Social Security number si {0}, kaya “Applied For” ang nakalagay sa box a ng W-2 niya.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "Wala pang valid na Social Security number sina {0}, kaya “Applied For” ang nakalagay sa box a ng mga W-2 nila."
 }

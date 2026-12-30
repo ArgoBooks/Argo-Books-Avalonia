@@ -308,6 +308,30 @@ public class UsRemittancesTests
         Assert.DoesNotContain(expense.Id, PayrollBooks.ExpenseIds(data));
     }
 
+    [Fact(DisplayName = "FUTA: the credit reduction is owed when all of the year's California FUTA wages were paid before the first run")]
+    public void FutaCreditReductionFromEarlierWagesAlone()
+    {
+        var data = new CompanyData();
+        data.Employees.Add(new Employee
+        {
+            Id = "E1", Name = "Casey Jones", Province = "CA", Us = new UsEmployee(),
+            EarlierThisYear = new EarlierThisYear { Year = 2026, PaidThrough = D(2026, 6, 30), GrossPay = 20_000m },
+        });
+        var run = Run("PR-1", D(2026, 8, 14), Irs("federal", 100m), Futa(0m), Tax("sui:CA", "sui:CA", "California EDD", 0m, 0m));
+        run.Lines[0].Province = "CA";
+        data.PayRuns.Add(run);
+
+        // The $7,000 FUTA base was all paid earlier this year; 1.5% of it is $105.00, due Monday February 1, 2027.
+        var reduction = UsRemittances.Owed(data, D(2026, 10, 1), Rates).Single(o => o.AgencyId == UsRemittances.FutaCreditReductionId);
+        Assert.Equal(105m, reduction.Amount);
+        Assert.Equal(D(2027, 2, 1), reduction.DueDate);
+        Assert.Equal(["PR-1"], reduction.Runs.Select(r => r.Id));
+
+        UsRemittances.Record(data, reduction, D(2026, 12, 1));
+
+        Assert.DoesNotContain(UsRemittances.Owed(data, D(2026, 12, 1), Rates), o => o.AgencyId == UsRemittances.FutaCreditReductionId);
+    }
+
     [Fact(DisplayName = "FUTA: the credit reduction is the state's total FUTA wages times the rate, rounded once, as Schedule A works it out")]
     public void FutaCreditReductionRoundsEachStatesTotalOnce()
     {

@@ -1,6 +1,5 @@
 {
   " days overdue": " 일 연체",
-  " in box a.": "번 칸(a).",
   " scans this month": " 이번 달 스캔",
   "$ each pay": "급여당 $",
   "$500 or less": "$500 이하",
@@ -5970,5 +5969,9 @@
   "{0} in revenue and {1} in expenses": "수익 {0}, 비용 {1}",
   "{0} in revenue and {1} in fees": "수익 {0}, 수수료 {1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "“{0}”은(는) 고객 목록에 없습니다. 목록에서 선택하거나 입력란을 비우세요.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "“{0}”은(는) 제품 목록에 없습니다. 목록에서 선택하거나 입력란을 비우세요."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "“{0}”은(는) 제품 목록에 없습니다. 목록에서 선택하거나 입력란을 비우세요.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "{0}에게 “Applied For”가 표시된 W-2를 주었다면 W-2를 다시 다운로드하고 새 사본에 “CORRECTED”라고 적어 전달하세요.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "이들 중 누구에게든 “Applied For”가 표시된 W-2를 주었다면 해당 W-2를 다시 다운로드하고 새 사본에 “CORRECTED”라고 적어 전달하세요.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0}에게 아직 유효한 사회보장번호가 없어 W-2의 a 칸에 “Applied For”가 표시됩니다.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0}에게 아직 유효한 사회보장번호가 없어 각 W-2의 a 칸에 “Applied For”가 표시됩니다."
 }

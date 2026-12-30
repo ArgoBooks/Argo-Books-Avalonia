@@ -303,5 +303,14 @@ public class NdWithholdingTests
         Assert.Equal(0m, Assert.Single(new UsPayrollEngine().Calculate(Input(exempt, rates, 2600m)).Taxes, t => t.Code == "state:ND").Employee);
     }
 
+    [Fact]
+    public void Engine_ExemptFederalW4WithholdsNoNorthDakotaTax()
+    {
+        UsPayrollRateTable rates = UsTestEditions.Load("2026-07");
+        Employee exempt = Employee("ND", us: new UsEmployee { W4 = new UsW4 { Exempt = true } });
+        UsPayResult result = new UsPayrollEngine().Calculate(Input(exempt, rates, 2600m, bonus: 500m));
+        Assert.Equal(0m, Assert.Single(result.Taxes, t => t.Code == "state:ND").Employee);
+    }
+
     #endregion
 }

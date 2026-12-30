@@ -1,6 +1,5 @@
 {
   " days overdue": " Días con retraso",
-  " in box a.": " en el recuadro A.",
   " scans this month": " escaneos este mes",
   "$ each pay": "$ por paga",
   "$500 or less": "500 $ o menos",
@@ -5977,5 +5976,9 @@
   "{0} in revenue and {1} in expenses": "{0} en ingresos y {1} en gastos",
   "{0} in revenue and {1} in fees": "{0} en ingresos y {1} en comisiones",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "«{0}» no es uno de tus clientes. Elige uno de la lista o vacía el campo.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» no es uno de tus productos. Elige uno de la lista o vacía el campo."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» no es uno de tus productos. Elige uno de la lista o vacía el campo.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Si le diste a {0} un W-2 con “Applied For”, vuelve a descargar su W-2, escribe “CORRECTED” en las copias nuevas y entrégaselas.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Si le diste a alguno de ellos un W-2 con “Applied For”, vuelve a descargar sus W-2, escribe “CORRECTED” en las copias nuevas y entrégaselas.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} aún no tiene un número de Seguridad Social válido, así que su W-2 muestra “Applied For” en la casilla a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} aún no tienen números de Seguridad Social válidos, así que sus W-2 muestran “Applied For” en la casilla a."
 }

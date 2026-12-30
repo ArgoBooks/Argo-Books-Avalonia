@@ -1,6 +1,5 @@
 {
   " days overdue": "दिन से अतिदेय",
-  " in box a.": "बॉक्स a में",
   " scans this month": "इस महीने स्कैन",
   "$ each pay": "$ हर वेतन पर",
   "$500 or less": "$500 या उससे कम",
@@ -5983,5 +5982,9 @@
   "{0} in revenue and {1} in expenses": "राजस्व में {0} और व्यय में {1}",
   "{0} in revenue and {1} in fees": "राजस्व में {0} और शुल्क में {1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" आपके ग्राहकों में नहीं है। सूची से एक चुनें, या बॉक्स खाली करें।",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" आपके उत्पादों में नहीं है। सूची से एक चुनें, या बॉक्स खाली करें।"
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" आपके उत्पादों में नहीं है। सूची से एक चुनें, या बॉक्स खाली करें।",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "अगर आपने {0} को “Applied For” दिखाने वाला W-2 दिया है, तो उनका W-2 फिर से डाउनलोड करें, नई कॉपियों पर “CORRECTED” लिखें और वे उन्हें दें।",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "अगर आपने उनमें से किसी को “Applied For” दिखाने वाला W-2 दिया है, तो उनके W-2s फिर से डाउनलोड करें, नई कॉपियों पर “CORRECTED” लिखें और वे उन्हें दें।",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} के पास अभी कोई मान्य सोशल सिक्योरिटी नंबर नहीं है, इसलिए उनके W-2 के बॉक्स a में “Applied For” दिखता है।",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} के पास अभी मान्य सोशल सिक्योरिटी नंबर नहीं हैं, इसलिए उनके W-2s के बॉक्स a में “Applied For” दिखता है।"
 }

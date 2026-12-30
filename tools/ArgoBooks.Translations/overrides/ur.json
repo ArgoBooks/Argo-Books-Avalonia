@@ -1,7 +1,5 @@
 {
   " days overdue": " دن تاخیر",
-  " in box a.": " خانہ a میں۔",
-  " on the new copies and give those to them.": " نئی کاپیوں پر اور وہ انہیں دے دیں۔",
   " scans this month": " اسکین اس مہینے",
   "$ each pay": "$ ہر تنخواہ",
   "$500 or less": "$500 یا اس سے کم",
@@ -6546,5 +6544,9 @@
   "{0} in revenue and {1} in expenses": "آمدنی میں {0} اور اخراجات میں {1}",
   "{0} in revenue and {1} in fees": "آمدنی میں {0} اور فیس میں {1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "«{0}» آپ کے گاہکوں میں سے نہیں ہے۔ فہرست سے ایک منتخب کریں، یا خانہ خالی کریں۔",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» آپ کی پروڈکٹس میں سے نہیں ہے۔ فہرست سے ایک منتخب کریں، یا خانہ خالی کریں۔"
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» آپ کی پروڈکٹس میں سے نہیں ہے۔ فہرست سے ایک منتخب کریں، یا خانہ خالی کریں۔",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "اگر آپ نے {0} کو ایسا W-2 دیا ہے جس پر “Applied For” درج ہے، تو ان کا W-2 دوبارہ ڈاؤن لوڈ کریں، نئی کاپیوں پر “CORRECTED” لکھیں اور وہ انہیں دے دیں۔",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "اگر آپ نے ان میں سے کسی کو ایسا W-2 دیا ہے جس پر “Applied For” درج ہے، تو ان کے W-2s دوبارہ ڈاؤن لوڈ کریں، نئی کاپیوں پر “CORRECTED” لکھیں اور وہ انہیں دے دیں۔",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} کا ابھی کوئی درست Social Security نمبر نہیں ہے، اس لیے ان کے W-2 کے خانہ a میں “Applied For” دکھائی دیتا ہے۔",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} کے ابھی درست Social Security نمبر نہیں ہیں، اس لیے ان کے W-2s کے خانہ a میں “Applied For” دکھائی دیتا ہے۔"
 }

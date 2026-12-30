@@ -1,6 +1,5 @@
 {
   " days overdue": " dní po splatnosti",
-  " in box a.": " v poli a.",
   " scans this month": " skenů tento měsíc",
   "$ each pay": "$ na výplatu",
   "$500 or less": "500 $ nebo méně",
@@ -5971,5 +5970,9 @@
   "{0} in revenue and {1} in expenses": "{0} v příjmech a {1} ve výdajích",
   "{0} in revenue and {1} in fees": "{0} v příjmech a {1} v poplatcích",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}“ není mezi vašimi zákazníky. Vyberte zákazníka ze seznamu, nebo pole vymažte.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ není mezi vašimi produkty. Vyberte produkt ze seznamu, nebo pole vymažte."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ není mezi vašimi produkty. Vyberte produkt ze seznamu, nebo pole vymažte.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Pokud jste {0} předali W-2 s údajem “Applied For”, stáhněte tento W-2 znovu, na nové kopie napište “CORRECTED” a předejte je zaměstnanci.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Pokud jste některému z nich předali W-2 s údajem “Applied For”, stáhněte jejich W-2 znovu, na nové kopie napište “CORRECTED” a předejte je zaměstnancům.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} zatím nemá platné číslo Social Security, proto je na W-2 v poli a uvedeno “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} zatím nemají platná čísla Social Security, proto je na jejich W-2 v poli a uvedeno “Applied For”."
 }

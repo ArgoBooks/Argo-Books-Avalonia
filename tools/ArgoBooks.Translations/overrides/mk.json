@@ -1,6 +1,5 @@
 {
   " days overdue": " дена задоцнување",
-  " in box a.": " во поле а.",
   " scans this month": " скенирања овој месец",
   "$ each pay": "$ по исплата",
   "$500 or less": "$500 или помалку",
@@ -5973,5 +5972,9 @@
   "{0} in revenue and {1} in expenses": "{0} во приходи и {1} во трошоци",
   "{0} in revenue and {1} in fees": "{0} во приходи и {1} во надоместоци",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}“ не е меѓу вашите клиенти. Изберете од листата или исчистете го полето.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ не е меѓу вашите производи. Изберете од листата или исчистете го полето."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ не е меѓу вашите производи. Изберете од листата или исчистете го полето.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Ако сте дале W-2 на кој пишува “Applied For” на {0}, повторно преземете го тој W-2, напишете “CORRECTED” на новите копии и предајте ги на вработениот.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Ако сте дале W-2 на кој пишува “Applied For” на некој од нив, повторно преземете ги нивните W-2, напишете “CORRECTED” на новите копии и предајте ги на вработените.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} сè уште нема важечки Social Security број, па во полето a на W-2 пишува “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} сè уште немаат важечки Social Security броеви, па во полето a на нивните W-2 пишува “Applied For”."
 }

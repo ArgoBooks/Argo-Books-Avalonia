@@ -16,6 +16,12 @@ public sealed class NmWithholding : IUsStateWithholding
 
     public decimal Withhold(UsStateWithholdingInput input)
     {
+        // FYI-104 has employees use the federal W-4 for New Mexico, so an exemption claimed on it exempts them from New Mexico withholding too.
+        if (input.FederalW4.Exempt)
+        {
+            return 0m;
+        }
+
         NmFormula formula = input.Rates.Formula<NmFormula>();
         int periods = Math.Max(1, input.PayPeriodsPerYear);
         decimal tax = Regular(formula, input.FederalW4.FilingStatus, input.Wages, periods);

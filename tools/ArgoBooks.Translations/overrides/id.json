@@ -1,6 +1,5 @@
 {
   " days overdue": " hari terlambat",
-  " in box a.": "di kotak A.",
   " scans this month": " pemindaian bulan ini",
   "$ each pay": "$ per gajian",
   "$500 or less": "$500 atau kurang",
@@ -5973,5 +5972,9 @@
   "{0} in revenue and {1} in expenses": "{0} pendapatan dan {1} pengeluaran",
   "{0} in revenue and {1} in fees": "{0} pendapatan dan {1} biaya",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" bukan salah satu pelanggan Anda. Pilih dari daftar, atau kosongkan kotak ini.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" bukan salah satu produk Anda. Pilih dari daftar, atau kosongkan kotak ini."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" bukan salah satu produk Anda. Pilih dari daftar, atau kosongkan kotak ini.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Jika Anda memberikan W-2 bertuliskan “Applied For” kepada {0}, unduh lagi W-2-nya, tulis “CORRECTED” pada salinan baru dan berikan salinan itu kepadanya.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Jika Anda memberikan W-2 bertuliskan “Applied For” kepada salah satu dari mereka, unduh lagi W-2 mereka, tulis “CORRECTED” pada salinan baru dan berikan salinan itu kepada mereka.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} belum memiliki nomor Jaminan Sosial yang valid, jadi W-2-nya menampilkan “Applied For” di kotak a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} belum memiliki nomor Jaminan Sosial yang valid, jadi W-2 mereka menampilkan “Applied For” di kotak a."
 }

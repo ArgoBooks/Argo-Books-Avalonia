@@ -1,6 +1,5 @@
 {
   " days overdue": " дзён пратэрміноўкі",
-  " in box a.": " у полі A.",
   " scans this month": " сканаванняў у гэтым месяцы",
   "$ each pay": "$ за выплату",
   "$500 or less": "$500 або менш",
@@ -5974,5 +5973,9 @@
   "{0} in revenue and {1} in expenses": "{0} ў даходах і {1} ў выдатках",
   "{0} in revenue and {1} in fees": "{0} ў даходах і {1} ў камісіях",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "«{0}» няма сярод вашых кліентаў. Выберыце кліента са спіса або ачысціце поле.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» няма сярод вашых прадуктаў. Выберыце прадукт са спіса або ачысціце поле."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» няма сярод вашых прадуктаў. Выберыце прадукт са спіса або ачысціце поле.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Калі вы выдалі {0} W-2 з пазнакай “Applied For”, спампуйце гэты W-2 зноў, напішыце “CORRECTED” на новых копіях і перадайце іх работніку.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Калі вы выдалі каму-небудзь з іх W-2 з пазнакай “Applied For”, спампуйце іх W-2 зноў, напішыце “CORRECTED” на новых копіях і перадайце іх работнікам.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "У {0} пакуль няма сапраўднага нумара сацыяльнага страхавання, таму ў полі a формы W-2 паказана “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "У {0} пакуль няма сапраўдных нумароў сацыяльнага страхавання, таму ў полі a іх формаў W-2 паказана “Applied For”."
 }

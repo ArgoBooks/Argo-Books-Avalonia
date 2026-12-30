@@ -1,6 +1,5 @@
 {
   " days overdue": " روزهای تأخیر",
-  " in box a.": " در کادر a.",
   " scans this month": " اسکن در این ماه",
   "$ each pay": "$ در هر پرداخت",
   "$500 or less": "۵۰۰ دلار یا کمتر",
@@ -5971,5 +5970,9 @@
   "{0} in revenue and {1} in expenses": "{0} درآمد و {1} هزینه",
   "{0} in revenue and {1} in fees": "{0} درآمد و {1} کارمزد",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "«{0}» جزو مشتریان شما نیست. یکی را از فهرست انتخاب کنید یا کادر را خالی کنید.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» جزو محصولات شما نیست. یکی را از فهرست انتخاب کنید یا کادر را خالی کنید."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» جزو محصولات شما نیست. یکی را از فهرست انتخاب کنید یا کادر را خالی کنید.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "اگر به {0} فرم W-2 داده‌اید که در آن “Applied For” درج شده است، W-2 او را دوباره دانلود کنید، روی نسخه‌های جدید “CORRECTED” بنویسید و آن‌ها را به او بدهید.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "اگر به هر یک از آن‌ها فرم W-2 داده‌اید که در آن “Applied For” درج شده است، فرم‌های W-2 آن‌ها را دوباره دانلود کنید، روی نسخه‌های جدید “CORRECTED” بنویسید و نسخه‌ها را به کارکنان بدهید.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} هنوز شماره تأمین اجتماعی معتبری ندارد، بنابراین در کادر a فرم W-2 او “Applied For” درج می‌شود.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} هنوز شماره تأمین اجتماعی معتبری ندارند، بنابراین در کادر a فرم‌های W-2 آن‌ها “Applied For” درج می‌شود."
 }

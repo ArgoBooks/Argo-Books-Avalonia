@@ -1,6 +1,5 @@
 {
   " days overdue": " ditë vonesë",
-  " in box a.": " në kutinë a.",
   " scans this month": " skanime këtë muaj",
   "$ each pay": "$ për pagesë",
   "$500 or less": "$500 ose më pak",
@@ -5974,5 +5973,9 @@
   "{0} in revenue and {1} in expenses": "{0} të ardhura dhe {1} shpenzime",
   "{0} in revenue and {1} in fees": "{0} të ardhura dhe {1} tarifa",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}” nuk është një nga klientët tuaj. Zgjidhni një nga lista ose pastroni fushën.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nuk është një nga produktet tuaja. Zgjidhni një nga lista ose pastroni fushën."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nuk është një nga produktet tuaja. Zgjidhni një nga lista ose pastroni fushën.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Nëse i keni dhënë {0} një W-2 që shfaq “Applied For”, shkarkojeni sërish W-2-në, shkruani “CORRECTED” në kopjet e reja dhe jepjani punonjësit.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Nëse i keni dhënë ndonjërit prej tyre një W-2 që shfaq “Applied For”, shkarkojini sërish W-2-të e tyre, shkruani “CORRECTED” në kopjet e reja dhe jepjuani punonjësve.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} nuk ka ende numër të vlefshëm Social Security, ndaj W-2 shfaq “Applied For” në kutinë a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} nuk kanë ende numra të vlefshëm Social Security, ndaj W-2-të e tyre shfaqin “Applied For” në kutinë a."
 }

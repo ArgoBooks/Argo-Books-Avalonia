@@ -1,6 +1,5 @@
 {
   " days overdue": " päivää myöhässä",
-  " in box a.": " kohdassa a.",
   " scans this month": " skannausta tässä kuussa",
   "$ each pay": "$ / palkka",
   "$500 or less": "500 $ tai vähemmän",
@@ -5976,5 +5975,9 @@
   "{0} in revenue and {1} in expenses": "{0} liikevaihtoa ja {1} kuluja",
   "{0} in revenue and {1} in fees": "{0} liikevaihtoa ja {1} maksuja",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "”{0}” ei ole asiakkaasi. Valitse asiakas luettelosta tai tyhjennä kenttä.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "”{0}” ei ole tuotteesi. Valitse tuote luettelosta tai tyhjennä kenttä."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "”{0}” ei ole tuotteesi. Valitse tuote luettelosta tai tyhjennä kenttä.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Jos annoit henkilölle {0} W-2:n, jossa lukee “Applied For”, lataa hänen W-2:nsa uudelleen, kirjoita uusiin kopioihin “CORRECTED” ja anna ne hänelle.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Jos annoit jollekulle heistä W-2:n, jossa lukee “Applied For”, lataa heidän W-2-lomakkeensa uudelleen, kirjoita uusiin kopioihin “CORRECTED” ja anna ne heille.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "Henkilöllä {0} ei ole vielä kelvollista sosiaaliturvatunnusta, joten hänen W-2:nsa kohdassa a lukee “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "Henkilöillä {0} ei ole vielä kelvollisia sosiaaliturvatunnuksia, joten heidän W-2-lomakkeidensa kohdassa a lukee “Applied For”."
 }

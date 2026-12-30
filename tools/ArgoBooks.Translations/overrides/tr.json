@@ -1,7 +1,5 @@
 {
   " days overdue": "gün gecikmiş",
-  " in box a.": "numaralı kutuda a.",
-  " on the new copies and give those to them.": " yeni kopyalarda işaretleyin ve bunları onlara verin.",
   " scans this month": "tarama (bu ay)",
   "$ each pay": "her ödemede $",
   "$500 or less": "500$ veya daha az",
@@ -6551,5 +6549,9 @@
   "{0} in revenue and {1} in expenses": "{0} gelir ve {1} gider",
   "{0} in revenue and {1} in fees": "{0} gelir ve {1} ücret",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" müşterilerinizden biri değil. Listeden birini seçin veya kutuyu temizleyin.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" ürünlerinizden biri değil. Listeden birini seçin veya kutuyu temizleyin."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" ürünlerinizden biri değil. Listeden birini seçin veya kutuyu temizleyin.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "{0} için “Applied For” gösteren bir W-2 verdiyseniz, W-2'yi yeniden indirin, yeni kopyalara “CORRECTED” yazın ve bunları çalışana verin.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Bunlardan herhangi birine “Applied For” gösteren bir W-2 verdiyseniz, W-2'lerini yeniden indirin, yeni kopyalara “CORRECTED” yazın ve bunları onlara verin.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} için henüz geçerli bir Sosyal Güvenlik numarası yok, bu yüzden W-2'nin a kutusunda “Applied For” görünür.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} için henüz geçerli Sosyal Güvenlik numaraları yok, bu yüzden W-2'lerinin a kutusunda “Applied For” görünür."
 }

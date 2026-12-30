@@ -1,6 +1,5 @@
 {
   " days overdue": " d. vėluojama",
-  " in box a.": " A dėžutėje",
   " scans this month": " nuskaitymai šį mėnesį",
   "$ each pay": "$ kas išmokėjimą",
   "$500 or less": "500 $ ar mažiau",
@@ -5967,5 +5966,9 @@
   "{0} in revenue and {1} in expenses": "{0} pajamos ir {1} išlaidos",
   "{0} in revenue and {1} in fees": "{0} pajamos ir {1} mokesčiai",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}“ nėra tarp jūsų klientų. Pasirinkite klientą iš sąrašo arba išvalykite laukelį.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ nėra tarp jūsų produktų. Pasirinkite produktą iš sąrašo arba išvalykite laukelį."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ nėra tarp jūsų produktų. Pasirinkite produktą iš sąrašo arba išvalykite laukelį.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Jei davėte {0} W-2 formą su įrašu “Applied For”, atsisiųskite šią W-2 formą iš naujo, ant naujų kopijų užrašykite “CORRECTED” ir perduokite jas darbuotojui.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Jei kuriam nors iš jų davėte W-2 formą su įrašu “Applied For”, atsisiųskite jų W-2 formas iš naujo, ant naujų kopijų užrašykite “CORRECTED” ir perduokite jas darbuotojams.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} dar neturi galiojančio socialinio draudimo numerio, todėl W-2 formos a langelyje rodoma “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} dar neturi galiojančių socialinio draudimo numerių, todėl jų W-2 formų a langelyje rodoma “Applied For”."
 }

@@ -199,6 +199,7 @@ public static class UsFormFigures
 
             var locals = localTaxes[W2Place.Local]
                 .GroupBy(t => t.Code[LocalPrefix.Length..])
+                .Where(g => !EmployerOnly(g))
                 .Select(g => new UsW2Local(LocalityLabel(g.Key, AreaName(LocalPrefix + g.Key, g, areas)), g.Sum(t => t.TaxableWages),
                     g.Sum(t => t.Employee), g.Key, AreaState(g.Key)))
                 .OrderBy(l => l.Name, StringComparer.Ordinal)
@@ -563,6 +564,10 @@ public static class UsFormFigures
         _ when AreaState(areaId) == "IN" => "C" + areaId[3..],
         _ => name,
     };
+
+    // A tax only the employer pays, such as TriMet's, withholds nothing from the employee, so it has no W-2 locality and no withheld line on its return.
+    private static bool EmployerOnly(IEnumerable<UsTaxLine> lines) =>
+        lines.All(t => t.Employee == 0m) && lines.Any(t => t.Employer != 0m);
 
     // Every area id starts with its state's code and a dash, such as MD-03 or OH-18000.
     private static string AreaState(string areaId) => areaId.IndexOf('-') == 2 ? areaId[..2] : string.Empty;
@@ -1232,14 +1237,17 @@ public static class UsFormFigures
         var areas = all.SelectMany(p => p.Taxes)
             .Where(t => t.AgencyId == agency)
             .GroupBy(t => t.Code)
-            .Select(g => (Code: g.Key, Name: AreaName(g.Key, g, areaSource)))
+            .Select(g => (Code: g.Key, Name: AreaName(g.Key, g, areaSource), EmployerOnly: EmployerOnly(g), Employer: g.Any(t => t.Employer != 0m)))
             .OrderBy(a => a.Name, StringComparer.Ordinal);
 
-        foreach (var (code, name) in areas)
+        foreach (var (code, name, employerOnly, employer) in areas)
         {
             var id = code[LocalPrefix.Length..];
             lines.Add(new UsFormLine($"{id} wages", name, pieces.Sum(p => p.Wages(code))));
-            lines.Add(new UsFormLine($"{id} tax", name, pieces.Sum(p => p.Withheld(code))));
+            if (!employerOnly)
+                lines.Add(new UsFormLine($"{id} tax", name, pieces.Sum(p => p.Withheld(code))));
+            if (employer)
+                lines.Add(new UsFormLine($"{id} employer", name, pieces.Sum(p => p.EmployerTax(code))));
         }
 
         return lines;

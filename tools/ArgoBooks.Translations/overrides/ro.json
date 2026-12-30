@@ -1,6 +1,5 @@
 {
   " days overdue": " Zile întârziate",
-  " in box a.": " în căsuța A.",
   " scans this month": " scanări luna aceasta",
   "$ each pay": "$ la fiecare plată",
   "$500 or less": "500 $ sau mai puțin",
@@ -5973,5 +5972,9 @@
   "{0} in revenue and {1} in expenses": "{0} din venituri și {1} din cheltuieli",
   "{0} in revenue and {1} in fees": "{0} din venituri și {1} din comisioane",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}” nu este unul dintre clienții tăi. Alege unul din listă sau golește câmpul.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nu este unul dintre produsele tale. Alege unul din listă sau golește câmpul."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nu este unul dintre produsele tale. Alege unul din listă sau golește câmpul.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Dacă ai dat un W-2 cu “Applied For” pentru {0}, descarcă din nou W-2-ul, scrie “CORRECTED” pe noile copii și înmânează-le angajatului.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Dacă ai dat cuiva dintre ei un W-2 cu “Applied For”, descarcă din nou formularele W-2, scrie “CORRECTED” pe noile copii și înmânează-le angajaților.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} nu are încă un număr de asigurare socială valid, așa că W-2-ul arată “Applied For” în căsuța a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} nu au încă numere de asigurare socială valide, așa că formularele W-2 arată “Applied For” în căsuța a."
 }

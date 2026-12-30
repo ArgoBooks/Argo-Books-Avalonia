@@ -1,6 +1,5 @@
 {
   " days overdue": " dagen te laat",
-  " in box a.": " in vak a.",
   " scans this month": " scans deze maand",
   "$ each pay": "$ per loonbetaling",
   "$500 or less": "$500 of minder",
@@ -5972,5 +5971,9 @@
   "{0} in revenue and {1} in expenses": "{0} omzet en {1} aan uitgaven",
   "{0} in revenue and {1} in fees": "{0} omzet en {1} aan kosten",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" is geen van je klanten. Kies er een uit de lijst of maak het veld leeg.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" is geen van je producten. Kies er een uit de lijst of maak het veld leeg."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" is geen van je producten. Kies er een uit de lijst of maak het veld leeg.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Als je {0} een W-2 met “Applied For” hebt gegeven, download de W-2 dan opnieuw, schrijf “CORRECTED” op de nieuwe exemplaren en geef die aan de werknemer.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Als je een van hen een W-2 met “Applied For” hebt gegeven, download hun W-2's dan opnieuw, schrijf “CORRECTED” op de nieuwe exemplaren en geef die aan hen.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} heeft nog geen geldig Social Security-nummer, dus op de W-2 staat “Applied For” in vak a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} hebben nog geen geldige Social Security-nummers, dus op hun W-2's staat “Applied For” in vak a."
 }

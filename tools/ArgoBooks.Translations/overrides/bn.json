@@ -1,6 +1,5 @@
 {
   " days overdue": " দিন বকেয়া",
-  " in box a.": " বক্স a-তে।",
   " scans this month": " টি স্ক্যান এই মাসে",
   "$ each pay": "প্রতি বেতনে $",
   "$500 or less": "$500 বা তার কম",
@@ -5972,5 +5971,9 @@
   "{0} in revenue and {1} in expenses": "রাজস্বে {0} এবং খরচে {1}",
   "{0} in revenue and {1} in fees": "রাজস্বে {0} এবং ফি-তে {1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" আপনার গ্রাহকদের মধ্যে নেই। তালিকা থেকে একজনকে বেছে নিন, অথবা বক্সটি খালি করুন।",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" আপনার পণ্যের মধ্যে নেই। তালিকা থেকে একটি বেছে নিন, অথবা বক্সটি খালি করুন।"
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" আপনার পণ্যের মধ্যে নেই। তালিকা থেকে একটি বেছে নিন, অথবা বক্সটি খালি করুন।",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "আপনি যদি {0}-কে “Applied For” দেখানো একটি W-2 দিয়ে থাকেন, তাহলে তার W-2 আবার ডাউনলোড করুন, নতুন কপিগুলোতে “CORRECTED” লিখুন এবং সেগুলো তাকে দিন।",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "আপনি যদি তাদের কাউকে “Applied For” দেখানো W-2 দিয়ে থাকেন, তাহলে তাদের W-2s আবার ডাউনলোড করুন, নতুন কপিগুলোতে “CORRECTED” লিখুন এবং সেগুলো তাদের দিন।",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0}-এর এখনও কোনো বৈধ সোশ্যাল সিকিউরিটি নম্বর নেই, তাই তার W-2-এর বক্স a-তে “Applied For” দেখানো হয়।",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0}-এর এখনও বৈধ সোশ্যাল সিকিউরিটি নম্বর নেই, তাই তাদের W-2s-এর বক্স a-তে “Applied For” দেখানো হয়।"
 }

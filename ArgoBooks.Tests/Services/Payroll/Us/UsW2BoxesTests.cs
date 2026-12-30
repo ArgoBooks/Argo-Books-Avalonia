@@ -177,6 +177,26 @@ public class UsW2BoxesTests
     }
 
     [Fact]
+    public void AnEmployerOnlyTaxHasNoLocalRowAndItsReturnShowsTheEmployersShare()
+    {
+        // TriMet's payroll tax falls on the employer alone (DOR 150-211-503), so the employee had nothing withheld for boxes 18 to 20.
+        var trimet = Withheld("local:OR-TRIMET", 0m, 8.24m, name: "TriMet transit payroll tax");
+        trimet.AgencyId = "local:OR-DOR-DISTRICT";
+        var stLouis = Withheld("local:MO-STL", 10m, 5m, name: "St. Louis earnings tax");
+        stLouis.AgencyId = "local:MO-STL-COLLECTOR";
+        var data = OneRun(Withheld("state:OR", 60m), trimet, stLouis);
+
+        Assert.Equal(["MO-STL"], W2Of(data).Locals.Select(l => l.AreaId));
+
+        Assert.Equal(
+            [("OR-TRIMET wages", 1_000m), ("OR-TRIMET employer", 8.24m)],
+            UsFormFigures.LocalQuarter(data, "OR-DOR-DISTRICT", Year, 3, Efw2TestCompany.Rates).Select(l => (l.Line, l.Amount)));
+        Assert.Equal(
+            [("MO-STL wages", 1_000m), ("MO-STL tax", 10m), ("MO-STL employer", 5m)],
+            UsFormFigures.LocalQuarter(data, "MO-STL-COLLECTOR", Year, 3, Efw2TestCompany.Rates).Select(l => (l.Line, l.Amount)));
+    }
+
+    [Fact]
     public void OregonsStatewideTransitTaxIsInBox14AsOrsttWh()
     {
         // OAR 150-316-0359 names box 14 and the label "ORSTT W/H"; the 2025 Form OR-STI instructions read it from box 14.

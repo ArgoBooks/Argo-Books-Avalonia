@@ -1,6 +1,5 @@
 {
   " days overdue": "天逾期",
-  " in box a.": "於 a 欄。",
   " scans this month": "次掃描（本月）",
   "$ each pay": "每期 $ 金額",
   "$500 or less": "$500 或以下",
@@ -5971,5 +5970,9 @@
   "{0} in revenue and {1} in expenses": "收入 {0}，費用 {1}",
   "{0} in revenue and {1} in fees": "收入 {0}，手續費 {1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "「{0}」不是你的客戶。請從清單中選擇，或清空此欄位。",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "「{0}」不是你的產品。請從清單中選擇，或清空此欄位。"
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "「{0}」不是你的產品。請從清單中選擇，或清空此欄位。",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "如果你已將顯示“Applied For”的 W-2 交給 {0}，請重新下載其 W-2，在新副本上寫上“CORRECTED”，再交給對方。",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "如果你已將顯示“Applied For”的 W-2 交給其中任何人，請重新下載他們的 W-2，在新副本上寫上“CORRECTED”，再交給他們。",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} 尚未有有效的社會安全號碼，因此其 W-2 的 a 欄顯示“Applied For”。",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} 尚未有有效的社會安全號碼，因此他們的 W-2 的 a 欄顯示“Applied For”。"
 }

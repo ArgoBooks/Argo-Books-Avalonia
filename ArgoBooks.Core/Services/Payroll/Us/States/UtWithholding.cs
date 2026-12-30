@@ -18,6 +18,12 @@ public sealed class UtWithholding : IUsStateWithholding
 
     public decimal Withhold(UsStateWithholdingInput input)
     {
+        // Utah has no certificate of its own, so an exemption claimed on the federal W-4 exempts the employee from Utah withholding too (R865-9I-15).
+        if (input.FederalW4.Exempt)
+        {
+            return 0m;
+        }
+
         UtFormula formula = input.Rates.Formula<UtFormula>();
         decimal wages = input.Wages + input.SupplementalWages;
         bool married = input.FederalW4.FilingStatus == UsFilingStatus.MarriedJointly;

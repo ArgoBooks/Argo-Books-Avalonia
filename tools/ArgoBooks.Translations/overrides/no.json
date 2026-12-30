@@ -1,6 +1,5 @@
 {
   " days overdue": " dager forfalt",
-  " in box a.": " I boks A.",
   " scans this month": " skanninger denne måneden",
   "$ each pay": "$ per lønning",
   "$500 or less": "$500 eller mindre",
@@ -5971,5 +5970,9 @@
   "{0} in revenue and {1} in expenses": "{0} i inntekter og {1} i utgifter",
   "{0} in revenue and {1} in fees": "{0} i inntekter og {1} i gebyrer",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "“{0}” er ikke en av kundene dine. Velg en fra listen, eller tøm feltet.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "“{0}” er ikke ett av produktene dine. Velg ett fra listen, eller tøm feltet."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "“{0}” er ikke ett av produktene dine. Velg ett fra listen, eller tøm feltet.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Hvis du har gitt {0} et W-2 som viser “Applied For”, laster du ned W-2-et på nytt, skriver “CORRECTED” på de nye kopiene og gir dem til vedkommende.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Hvis du har gitt noen av dem et W-2 som viser “Applied For”, laster du ned W-2-ene deres på nytt, skriver “CORRECTED” på de nye kopiene og gir dem til dem.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} har ennå ikke et gyldig Social Security-nummer, så W-2-et viser “Applied For” i boks a.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} har ennå ikke gyldige Social Security-numre, så W-2-ene deres viser “Applied For” i boks a."
 }

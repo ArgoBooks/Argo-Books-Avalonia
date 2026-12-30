@@ -1096,7 +1096,7 @@ public partial class PayRunModalsViewModel : ViewModelBase, ICompanyWindow
 
             foreach (UsTaxLine t in (line.Us?.Taxes ?? []).Where(t => t.Employee != 0m))
             {
-                row.UsLines.Add(new PayRunReviewLine(t.Name, CurrencyService.Format(t.Employee)));
+                row.UsLines.Add(new PayRunReviewLine(TaxName(t), CurrencyService.Format(t.Employee)));
             }
 
             // Cash tips are in gross but not in net pay, so the breakdown takes them off again.
@@ -1115,9 +1115,9 @@ public partial class PayRunModalsViewModel : ViewModelBase, ICompanyWindow
             foreach (UsTaxLine t in (line.Us?.Taxes ?? []).Where(t => t.ReducedBy > 0m))
             {
                 row.Notes.Add(t.Code.StartsWith("local:", StringComparison.Ordinal)
-                    ? "{0} reduced by {1} so take-home pay isn't below zero.".TranslateFormat(t.Name, CurrencyService.Format(t.ReducedBy))
+                    ? "{0} reduced by {1} so take-home pay isn't below zero.".TranslateFormat(TaxName(t), CurrencyService.Format(t.ReducedBy))
                     : "{0}: extra withholding reduced by {1} so take-home pay isn't below zero."
-                        .TranslateFormat(t.Name, CurrencyService.Format(t.ReducedBy)));
+                        .TranslateFormat(TaxName(t), CurrencyService.Format(t.ReducedBy)));
             }
 
             decimal collected = (line.Us?.Taxes ?? []).Sum(t => t.CollectedForEarlier);
@@ -1157,7 +1157,7 @@ public partial class PayRunModalsViewModel : ViewModelBase, ICompanyWindow
         List<UsTaxLine> taxes = line.Us?.Taxes ?? [];
 
         string Named(Func<UsTaxLine, decimal> amount) => string.Join(", ",
-            taxes.Where(t => amount(t) > 0m).Select(t => $"{t.Name} {CurrencyService.Format(amount(t))}"));
+            taxes.Where(t => amount(t) > 0m).Select(t => $"{TaxName(t)} {CurrencyService.Format(amount(t))}"));
 
         if (Named(t => t.TipShortfall) is { Length: > 0 } shortfall)
         {
@@ -1176,6 +1176,21 @@ public partial class PayRunModalsViewModel : ViewModelBase, ICompanyWindow
             Warnings.Add("{0}: the time to collect tax on earlier tips has passed ({1}), so it goes on the W-2."
                 .TranslateFormat(line.EmployeeName, writtenOff));
         }
+    }
+
+    /// <summary>A tax line's name in the user's language; program and local area names are kept as the payroll tables give them.</summary>
+    private static string TaxName(UsTaxLine tax)
+    {
+        string[] parts = tax.Code.Split(':');
+        return parts[0] switch
+        {
+            UsTaxCodes.Federal => "Federal income tax".Translate(),
+            UsTaxCodes.SocialSecurity => "Social Security".Translate(),
+            UsTaxCodes.Medicare => "Medicare".Translate(),
+            "state" when parts.Length > 1 => "{0} income tax".TranslateFormat(UsStates.Name(parts[1])),
+            "sui" when parts.Length > 1 => "{0} unemployment tax".TranslateFormat(UsStates.Name(parts[1])),
+            _ => tax.Name,
+        };
     }
 
     private static string DeductionName(UsDeductionKind kind) => kind switch

@@ -1,6 +1,5 @@
 {
   " days overdue": " dni zamude",
-  " in box a.": " v polju a.",
   " scans this month": " skeniranj ta mesec",
   "$ each pay": "$ na izplačilo",
   "$500 or less": "500 $ ali manj",
@@ -5972,5 +5971,9 @@
   "{0} in revenue and {1} in expenses": "Prihodki: {0}, stroški: {1}",
   "{0} in revenue and {1} in fees": "Prihodki: {0}, provizije: {1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "»{0}« ni med vašimi strankami. Izberite s seznama ali izpraznite polje.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "»{0}« ni med vašimi izdelki. Izberite s seznama ali izpraznite polje."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "»{0}« ni med vašimi izdelki. Izberite s seznama ali izpraznite polje.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Če ste osebi {0} izročili W-2 z oznako “Applied For”, ta W-2 znova prenesite, na nove kopije napišite “CORRECTED” in jih izročite zaposlenemu.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Če ste komu od njih izročili W-2 z oznako “Applied For”, njihove W-2 znova prenesite, na nove kopije napišite “CORRECTED” in jih izročite zaposlenim.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} še nima veljavne številke socialnega zavarovanja, zato je na W-2 v polju a navedeno “Applied For”.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} še nimajo veljavnih številk socialnega zavarovanja, zato je na njihovih W-2 v polju a navedeno “Applied For”."
 }

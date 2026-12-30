@@ -1,6 +1,5 @@
 {
   " days overdue": " nap késés",
-  " in box a.": " az a. rovatban.",
   " scans this month": " beolvasás ebben a hónapban",
   "$ each pay": "$ / kifizetés",
   "$500 or less": "500 $ vagy kevesebb",
@@ -5975,5 +5974,9 @@
   "{0} in revenue and {1} in expenses": "{0} bevétel és {1} költség",
   "{0} in revenue and {1} in fees": "{0} bevétel és {1} díj",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}” nem szerepel az ügyfelei között. Válasszon egyet a listából, vagy ürítse ki a mezőt.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nem szerepel a termékei között. Válasszon egyet a listából, vagy ürítse ki a mezőt."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nem szerepel a termékei között. Válasszon egyet a listából, vagy ürítse ki a mezőt.",
+  "If you gave {0} a W-2 showing “Applied For”, download their W-2 again, write “CORRECTED” on the new copies and give those to them.": "Ha adott {0} részére olyan W-2-t, amelyen “Applied For” szerepel, töltse le újra a W-2-t, írja rá az új példányokra, hogy “CORRECTED”, és adja át azokat neki.",
+  "If you gave any of them a W-2 showing “Applied For”, download their W-2s again, write “CORRECTED” on the new copies and give those to them.": "Ha bármelyiküknek adott olyan W-2-t, amelyen “Applied For” szerepel, töltse le újra a W-2-iket, írja rá az új példányokra, hogy “CORRECTED”, és adja át azokat nekik.",
+  "{0} has no valid Social Security number yet, so their W-2 shows “Applied For” in box a.": "{0} még nem rendelkezik érvényes Social Security számmal, ezért a W-2 a. rovatában “Applied For” szerepel.",
+  "{0} have no valid Social Security numbers yet, so their W-2s show “Applied For” in box a.": "{0} még nem rendelkeznek érvényes Social Security számmal, ezért a W-2-ik a. rovatában “Applied For” szerepel."
 }
