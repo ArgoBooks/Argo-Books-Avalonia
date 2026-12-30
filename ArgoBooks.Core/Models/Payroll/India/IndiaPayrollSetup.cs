@@ -135,6 +135,9 @@ public class IndiaSalaryComponent
     /// <summary>The year's bonus paid in a final settlement, kept apart from a pay run's bonus because it is not pay for the last month.</summary>
     public const string SettlementBonusId = "settlement-bonus";
 
+    /// <summary>The year before's bonus paid in a final settlement, when the employee leaves before it was paid.</summary>
+    public const string SettlementPreviousBonusId = "settlement-bonus-previous";
+
     public const string GratuityId = "gratuity";
 
     /// <summary>The components a final settlement pays under, which never appear in the salary components window.</summary>
@@ -143,6 +146,7 @@ public class IndiaSalaryComponent
         new() { Id = LeaveNotTakenId, Name = "Leave not taken", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
         new() { Id = NoticePayId, Name = "Pay in place of notice", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
         new() { Id = SettlementBonusId, Name = "Bonus", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
+        new() { Id = SettlementPreviousBonusId, Name = "Bonus", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
         new() { Id = GratuityId, Name = "Gratuity", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.Gratuity },
     ];
 }

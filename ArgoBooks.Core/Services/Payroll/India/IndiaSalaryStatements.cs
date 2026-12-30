@@ -13,19 +13,22 @@ namespace ArgoBooks.Core.Services.Payroll.India;
 /// <param name="Final">True once a pay run for March is recorded, so no month of the year is an estimate.</param>
 /// <param name="ExemptPay">Pay from components the setup marks exempt, which the form reports and then takes out under section 11.</param>
 /// <param name="TdsByQuarter">The tax this employer took in each quarter, April–June first.</param>
+/// <param name="GratuityTaxFree">The part of a final settlement's gratuity free of tax, which section 19(1) takes off salary.</param>
+/// <param name="LeaveTaxFree">The part of a final settlement's pay for leave not taken free of tax, which section 19(1) takes off salary.</param>
 public sealed record IndiaSalaryStatement(
     Employee Employee, int TaxYear, DateTime From, DateTime To, IndiaTaxWorking Working, bool Final,
     decimal EarlierSalary, decimal EarlierTds, decimal ExemptPay,
-    IReadOnlyList<(string Name, decimal Amount)> Components, IReadOnlyList<decimal> PaidByQuarter, IReadOnlyList<decimal> TdsByQuarter)
+    IReadOnlyList<(string Name, decimal Amount)> Components, IReadOnlyList<decimal> PaidByQuarter, IReadOnlyList<decimal> TdsByQuarter,
+    decimal GratuityTaxFree = 0m, decimal LeaveTaxFree = 0m)
 {
-    /// <summary>Line 1(a): this employer's salary, exempt components included.</summary>
-    public decimal Salary => Math.Max(0m, Working.Salary - EarlierSalary) + ExemptPay;
+    /// <summary>Line 1(a): this employer's salary, exempt components and the tax-free parts of a settlement included.</summary>
+    public decimal Salary => Math.Max(0m, Working.Salary - EarlierSalary) + ExemptPay + GratuityTaxFree + LeaveTaxFree;
 
     /// <summary>Line 2(f): the house rent allowance and components exempt under section 11.</summary>
     public decimal Exemptions => Working.HraExempt + ExemptPay;
 
-    /// <summary>Line 5: Professional Tax and the standard deduction.</summary>
-    public decimal Deductions => Working.ProfessionalTax + Working.StandardDeduction;
+    /// <summary>Line 5: Professional Tax, the standard deduction and the tax-free parts of a settlement.</summary>
+    public decimal Deductions => Working.ProfessionalTax + Working.StandardDeduction + GratuityTaxFree + LeaveTaxFree;
 
     /// <summary>Line 6: income under the head "Salaries".</summary>
     public decimal SalaryIncome => Math.Max(0m, Salary - Exemptions + EarlierSalary - Deductions);
@@ -100,8 +103,15 @@ public static class IndiaSalaryStatements
         DateTime to = employee.EndDate is { } left && left.Date < end ? left.Date : end;
         return new IndiaSalaryStatement(employee, taxYear, from, to, working, final,
             details?.EarlierEmployers.Salary ?? 0m, details?.EarlierEmployers.Tds ?? 0m, exempt, components,
-            Quarters(months.Select(m => (m.Month, m.Gross))), Quarters(months.Select(m => (m.Month, m.Tds))));
+            Quarters(months.Select(m => (m.Month, m.Gross))), Quarters(months.Select(m => (m.Month, m.Tds))),
+            TaxFree(lines, IndiaSalaryComponent.GratuityId), TaxFree(lines, IndiaSalaryComponent.LeaveNotTakenId));
     }
+
+    // The tax already leaves these parts out of salary, so the statement adds them back and shows them as the section 19(1) deductions they are.
+    private static decimal TaxFree(List<PayRunLine> lines, string componentId) =>
+        lines.SelectMany(l => l.India?.Earnings ?? [])
+            .Where(e => e.Taxable != IndiaTaxTreatment.Exempt && string.Equals(e.ComponentId, componentId, StringComparison.OrdinalIgnoreCase))
+            .Sum(e => e.TaxExempt);
 
     /// <summary>The statement laid out as Form No. 130 Part C numbers its lines, with the year's pay and tax by quarter after it.</summary>
     public static IndiaWorksheet Worksheet(CompanyData data, IndiaSalaryStatement s, ITranslationProvider? translations = null)
@@ -139,13 +149,20 @@ public static class IndiaSalaryStatements
             Row("3", t.Translate("Salary from this employer"), Money(Math.Max(0m, s.Salary - s.Exemptions)), bold: true),
             Row("4(a)", t.Translate("Tax on employment (Professional Tax)"), Money(w.ProfessionalTax)),
             Row("4(b)", t.Translate("Standard deduction"), Money(w.StandardDeduction)),
+        };
+        if (s.GratuityTaxFree != 0m)
+            salary.Add(Row("", t.Translate("Gratuity free of tax under section 19(1)"), Money(s.GratuityTaxFree)));
+        if (s.LeaveTaxFree != 0m)
+            salary.Add(Row("", t.Translate("Leave encashment free of tax under section 19(1)"), Money(s.LeaveTaxFree)));
+        salary.AddRange(
+        [
             Row("5", t.Translate("Total deductions under section 19(1)"), Money(s.Deductions), bold: true),
             Row("6", t.Translate("Income chargeable under the head \"Salaries\""), Money(s.SalaryIncome), bold: true),
             Row("7(a)", t.Translate("Other income the employee reported"), Money(w.OtherIncome)),
             Row("7(b)", t.Translate("Loss from house property (home loan interest)"), Money(w.HomeLoanInterest)),
             Row("8", t.Translate("Total other income"), Money(w.OtherIncome - w.HomeLoanInterest)),
             Row("9", t.Translate("Gross total income"), Money(s.GrossTotalIncome), bold: true),
-        };
+        ]);
 
         var deductions = new List<IndiaWorksheetRow>
         {

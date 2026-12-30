@@ -151,13 +151,13 @@ public partial class IndiaBonusGratuityModalViewModel : ViewModelBase
         Tab = tab;
         BonusError = string.Empty;
         IsOpen = true;
-        if (Data?.Settings.Company.IndiaPayroll is { } setup)
-        {
-            _filling = true;
-            _percent = setup.BonusPercent;
-            BonusPercent = setup.BonusPercent.ToString("0.##", CultureInfo.CurrentCulture);
-            _filling = false;
-        }
+
+        // A business that hasn't saved payroll setup pays bonus at the setup's default, as its pay runs and settlements do.
+        IndiaPayrollSetup setup = Data?.Settings.Company.IndiaPayroll ?? new IndiaPayrollSetup();
+        _filling = true;
+        _percent = setup.BonusPercent;
+        BonusPercent = setup.BonusPercent.ToString("0.##", CultureInfo.CurrentCulture);
+        _filling = false;
 
         if (_rates.IsLoaded)
         {
@@ -188,9 +188,10 @@ public partial class IndiaBonusGratuityModalViewModel : ViewModelBase
     private void Close()
     {
         IsOpen = false;
-        if (Data is not { } data || data.Settings.Company.IndiaPayroll is not { } setup || setup.BonusPercent == _percent || HasBonusError)
+        if (Data is not { } data || (data.Settings.Company.IndiaPayroll ?? new IndiaPayrollSetup()).BonusPercent == _percent || HasBonusError)
             return;
 
+        IndiaPayrollSetup setup = data.Settings.Company.IndiaPayroll ??= new IndiaPayrollSetup();
         decimal before = setup.BonusPercent, after = _percent;
         setup.BonusPercent = after;
         App.CompanyManager?.MarkAsChanged();

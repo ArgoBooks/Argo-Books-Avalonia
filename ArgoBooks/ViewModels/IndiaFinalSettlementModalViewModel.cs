@@ -261,6 +261,12 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
             return;
         }
 
+        if (draft.SettledBy is { } settledBy)
+        {
+            Error = "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.".TranslateFormat(FirstName(employee), settledBy.Id);
+            return;
+        }
+
         if (draft.UnpaidMonth is { } unpaid)
         {
             Error = "Pay {0} for {1} in Run payroll first, so that month isn't lost when the settlement archives them.".TranslateFormat(
@@ -413,7 +419,7 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
         var figures = new List<string> { IndiaLeavingFigures.FinalPay };
         if (draft.Gratuity.IsDue)
             figures.Add(IndiaLeavingFigures.Gratuity);
-        if (draft.Bonus.Owed > 0m)
+        if (draft.Bonus.Owed > 0m || draft.PreviousBonus is { Owed: > 0m })
             figures.Add(IndiaLeavingFigures.Bonus);
         if (draft.LeavePay > 0m)
             figures.Add(IndiaLeavingFigures.LeaveRate);

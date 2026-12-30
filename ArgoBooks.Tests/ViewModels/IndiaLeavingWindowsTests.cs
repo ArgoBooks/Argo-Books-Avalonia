@@ -148,6 +148,20 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ASettledEmployeeCantBeSettledAgainUntilTheFirstIsVoided()
+    {
+        Employee rahul = Company.Employees.Single(e => e.Name == "Rahul Patil");
+        OpenSettlement(rahul).ApproveCommand.Execute(null);
+        string runId = Company.PayRuns[^1].Id;
+
+        IndiaFinalSettlementModalViewModel again = OpenSettlement(rahul);
+
+        Assert.Equal($"Rahul's final settlement is already paid in pay run {runId}. Void that pay run first to settle again.", again.Error);
+        Assert.False(again.ApproveCommand.CanExecute(null));
+        Assert.Empty(again.Earnings);
+    }
+
+    [Fact]
     public void TheNextPayRunIsStillJanuaryAfterASettlementForPartOfIt()
     {
         OpenSettlement(Amit).ApproveCommand.Execute(null);
@@ -180,6 +194,23 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
         Assert.False(window.HasBonusError);
         Assert.Equal("Bonus is required once you have 20 employees. You've turned it on by choice.", window.BonusRequired);
         Assert.False(window.BonusRows.Single(r => r.Employee == "Amit Shinde").CanPay);
+    }
+
+    [Fact]
+    public void TheBonusTabWorksAtTheLegalMinimumBeforePayrollSetupIsSaved()
+    {
+        Company.Settings.Company.IndiaPayroll = null;
+        var window = new IndiaBonusGratuityModalViewModel(_rates, January15);
+        window.Open();
+
+        // Without a minimum wage entered, bonus is worked out on 7,000 a month: nine months of it, a twelfth of which is 5,250.
+        Assert.Equal("8.33", window.BonusPercent);
+        Assert.Equal("5,250.00", window.BonusRows.Single(r => r.Employee == "Sneha Joshi").Bonus);
+
+        window.BonusPercent = "10";
+        window.CloseCommand.Execute(null);
+
+        Assert.Equal(10m, Company.Settings.Company.IndiaPayroll!.BonusPercent);
     }
 
     [Fact]

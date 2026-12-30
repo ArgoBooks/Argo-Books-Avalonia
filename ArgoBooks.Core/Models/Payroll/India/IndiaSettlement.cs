@@ -123,6 +123,11 @@ public class IndiaSettlement
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? BonusYear { get; set; }
 
+    /// <summary>The accounting year before, whose bonus this settlement also pays because it was still owed.</summary>
+    [JsonPropertyName("previousBonusYear")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PreviousBonusYear { get; set; }
+
     /// <summary>The day gratuity has to be paid by.</summary>
     [JsonPropertyName("gratuityPayBy")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -212,6 +212,27 @@ public class IndiaPayrollFilingsTests : IDisposable
     }
 
     [Fact]
+    public void ASettlementsTaxFreeLeavePayIsInTheSalaryAndTakenOffUnderSection19()
+    {
+        CompanyData data = Shop();
+        Employee amit = data.Employees.Single(e => e.Id == "EMP-004");
+        amit.India!.UnusedLeaveDays = 6m;
+        var settlement = new IndiaFinalSettlement(Rates());
+        var lastDay = new DateTime(2027, 1, 15);
+        PayRun run = settlement.Draft(data, amit, new IndiaSettlementRequest { LastWorkingDay = lastDay, Reason = IndiaLeavingReason.Resigned, Today = lastDay })!.Run!;
+        settlement.Approve(data, run, amit);
+
+        IndiaSalaryStatement statement = IndiaSalaryStatements.Statement(data, amit, Table(), 2026, false);
+        IReadOnlyList<string> lines = IndiaWorksheetPdfRenderer.Lines(IndiaSalaryStatements.Worksheet(data, statement));
+
+        // The six days' leave pay of 2,862 is salary, and the 1,800 of it free of tax comes off with the standard deduction.
+        Assert.Equal(statement.Components.Sum(c => c.Amount), statement.Salary);
+        Assert.Equal(75_000m + 1_800m + statement.Working.ProfessionalTax, statement.Deductions);
+        Assert.Equal(statement.Working.Salary - 75_000m - statement.Working.ProfessionalTax, statement.SalaryIncome);
+        Assert.Contains("Leave encashment free of tax under section 19(1) | 1,800", lines);
+    }
+
+    [Fact]
     public void TheWelfareFundReturnCoversEachHalfYear()
     {
         CompanyData data = Shop();
