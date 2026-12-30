@@ -252,19 +252,20 @@ public partial class SgPayrollSetupModalViewModel : ViewModelBase
         AisNote = AisLine(Rates?.Ir8a);
     }
 
-    /// <summary>Whether AIS is required, from the staff this year against IRAS's threshold, and the date its IR8A figures are due.</summary>
+    /// <summary>Whether AIS is required, from the staff in the year whose IR8A is due next against IRAS's threshold, and the date its IR8A figures are due.</summary>
     private string AisLine(SgIr8aRules? ir8a)
     {
         if (ir8a == null)
             return string.Empty;
         bool required = _staff >= ir8a.AisThreshold;
-        string due = SgEmployeeText.DayFullMonth(SgDueDays.Ir8aDue(ir8a, Ir8aYear));
+        int year = Ir8aYear;
+        string due = SgEmployeeText.DayFullMonth(SgDueDays.Ir8aDue(ir8a, year));
         if (AisRegistered)
             return required
-                ? "You had {0} employees this year, so AIS is required.".TranslateFormat(_staff)
+                ? "You had {0} employees in {1}, so AIS is required.".TranslateFormat(_staff, year)
                 : "Below {0} employees, AIS is your choice.".TranslateFormat(ir8a.AisThreshold);
         return required
-            ? "You had {0} employees this year, so AIS is required. Register on myTax Portal by {1}.".TranslateFormat(_staff, due)
+            ? "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.".TranslateFormat(_staff, year, due)
             : "Below {0} employees, AIS is your choice. Without it, give each employee their IR8A by {1}.".TranslateFormat(ir8a.AisThreshold, due);
     }
 
