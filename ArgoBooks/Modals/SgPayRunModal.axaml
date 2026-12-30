@@ -71,7 +71,7 @@
     <Panel>
         <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
             <controls:ModalOverlay.ModalContent>
-                <Border Classes="modal-card" Width="960" MaxHeight="760"
+                <Border Classes="modal-card" Width="1000" MaxHeight="760"
                         MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}">
                     <Grid RowDefinitions="Auto,Auto,*,Auto">
 
@@ -171,7 +171,7 @@
                                     <TextBlock Text="{Binding MonthNote}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,8"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
 
-                                    <Grid ColumnDefinitions="1.6*,1.05*,1.1*,0.8*,1.25*,1*,0.9*,1*" Margin="0,0,0,4">
+                                    <Grid ColumnDefinitions="1.4*,1.15*,1.1*,0.8*,1.8*,1*,0.9*,0.9*" Margin="0,0,0,4">
                                         <TextBlock Grid.Column="0" Classes="column" Text="{loc:Loc Employee}" />
                                         <TextBlock Grid.Column="1" Classes="column" Text="{loc:Loc 'Monthly pay'}" TextAlignment="Right" Margin="0,0,24,0" />
                                         <TextBlock Grid.Column="2" Classes="column" Text="{loc:Loc 'Days worked'}" />
@@ -189,7 +189,7 @@
                                             <DataTemplate x:DataType="vm:SgPayRunHoursRow">
                                                 <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                                                     <StackPanel Spacing="8">
-                                                        <Grid ColumnDefinitions="1.6*,1.05*,1.1*,0.8*,1.25*,1*,0.9*,1*">
+                                                        <Grid ColumnDefinitions="1.4*,1.15*,1.1*,0.8*,1.8*,1*,0.9*,0.9*">
                                                             <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" VerticalAlignment="Center"
                                                                        TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
                                                             <TextBlock Grid.Column="1" Text="{Binding MonthlyPay}" FontSize="14" VerticalAlignment="Center"

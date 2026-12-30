@@ -225,19 +225,19 @@
                                     <StackPanel>
                                         <Border Classes="table-head">
                                             <StackPanel Orientation="Horizontal">
-                                                <table:ArgoTableHeader Header="{loc:Loc 'CPF account number'}" ColumnName="Account" ColumnWidth="120"
+                                                <table:ArgoTableHeader Header="{loc:Loc 'CPF account number'}" ColumnName="Account" ColumnWidth="140"
                                                                        IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc Name}" ColumnName="Name" ColumnWidth="210"
+                                                <table:ArgoTableHeader Header="{loc:Loc Name}" ColumnName="Name" ColumnWidth="205"
                                                                        IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc 'Ordinary wages'}" ColumnName="Ow" ColumnWidth="110"
+                                                <table:ArgoTableHeader Header="{loc:Loc 'Ordinary wages'}" ColumnName="Ow" ColumnWidth="115"
                                                                        IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc 'Additional wages'}" ColumnName="Aw" ColumnWidth="110"
+                                                <table:ArgoTableHeader Header="{loc:Loc 'Additional wages'}" ColumnName="Aw" ColumnWidth="125"
                                                                        IsSortable="False" IsResizable="False" />
                                                 <table:ArgoTableHeader Header="{loc:Loc Fund}" ColumnName="Fund" ColumnWidth="70"
                                                                        IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc 'Fund amount'}" ColumnName="FundAmount" ColumnWidth="100"
+                                                <table:ArgoTableHeader Header="{loc:Loc 'Fund amount'}" ColumnName="FundAmount" ColumnWidth="95"
                                                                        IsSortable="False" IsResizable="False" />
-                                                <table:ArgoTableHeader Header="{loc:Loc 'CPF to be paid'}" ColumnName="Cpf" ColumnWidth="120"
+                                                <table:ArgoTableHeader Header="{loc:Loc 'CPF to be paid'}" ColumnName="Cpf" ColumnWidth="105"
                                                                        IsSortable="False" IsResizable="False" ShowSeparator="False" />
                                             </StackPanel>
                                         </Border>
@@ -246,13 +246,13 @@
                                                 <DataTemplate x:DataType="vm:SgTypedFiguresLine">
                                                     <Border Classes="table-row">
                                                         <StackPanel Orientation="Horizontal">
-                                                            <table:ArgoTableCell Text="{Binding Account}" ColumnWidth="120" />
-                                                            <table:ArgoTableCell Text="{Binding Name}" ColumnWidth="210" />
-                                                            <table:ArgoTableCell Text="{Binding Ow}" ColumnWidth="110" />
-                                                            <table:ArgoTableCell Text="{Binding Aw}" ColumnWidth="110" />
+                                                            <table:ArgoTableCell Text="{Binding Account}" ColumnWidth="140" />
+                                                            <table:ArgoTableCell Text="{Binding Name}" ColumnWidth="205" />
+                                                            <table:ArgoTableCell Text="{Binding Ow}" ColumnWidth="115" />
+                                                            <table:ArgoTableCell Text="{Binding Aw}" ColumnWidth="125" />
                                                             <table:ArgoTableCell Text="{Binding Fund}" NullValue="" ColumnWidth="70" />
-                                                            <table:ArgoTableCell Text="{Binding FundAmount}" NullValue="" ColumnWidth="100" />
-                                                            <table:ArgoTableCell Text="{Binding Cpf}" ColumnWidth="120" ShowSeparator="False" />
+                                                            <table:ArgoTableCell Text="{Binding FundAmount}" NullValue="" ColumnWidth="95" />
+                                                            <table:ArgoTableCell Text="{Binding Cpf}" ColumnWidth="105" ShowSeparator="False" />
                                                         </StackPanel>
                                                     </Border>
                                                 </DataTemplate>
@@ -306,8 +306,8 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:SgIr8aTableRow">
                                                     <Border Classes="table-row">
-                                                        <StackPanel>
-                                                            <StackPanel Orientation="Horizontal">
+                                                        <Grid RowDefinitions="*,Auto">
+                                                            <StackPanel Orientation="Horizontal" MinHeight="44">
                                                                 <table:ArgoTableCell Text="{Binding Name}" ColumnWidth="210" />
                                                                 <table:ArgoTableCell Text="{Binding Id}" ColumnWidth="100" />
                                                                 <table:ArgoTableCell Text="{Binding Salary}" ColumnWidth="90" />
@@ -317,9 +317,9 @@
                                                                 <table:ArgoTableCell Text="{Binding Donations}" ColumnWidth="90" />
                                                                 <table:ArgoTableCell Text="{Binding MosqueBuildingFund}" ColumnWidth="80" ShowSeparator="False" />
                                                             </StackPanel>
-                                                            <TextBlock Text="{Binding Note}" FontSize="12" TextWrapping="Wrap" Margin="12,0,24,10"
+                                                            <TextBlock Grid.Row="1" Text="{Binding Note}" FontSize="12" TextWrapping="Wrap" Margin="12,0,24,10"
                                                                        Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding HasNote}" />
-                                                        </StackPanel>
+                                                        </Grid>
                                                     </Border>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
