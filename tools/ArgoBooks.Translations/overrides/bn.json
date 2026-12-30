@@ -5089,6 +5089,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "gst.gov.in-এ Returns › Annual Return খুলুন, {0} বেছে নিন, এবং GSTR-4 টাইলে JSON আপলোড করুন।",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "প্রতিটি কোয়ার্টারের CMP-08 দাখিল হলে EVC দিয়ে GSTR-4 দাখিল করুন। দাখিলকৃত চিহ্নিত করুন-এ ক্লিক করে ARN লিখুন।",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "প্রতিটি শিটের সারি GSTN-এর GSTR-4 (Annual) অফলাইন টুলের একই নামের শিটে কপি করুন।",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "নগদে দিন",
   "Download Excel": "Excel ডাউনলোড করুন",
   "Choose your composition rate in the GST registration.": "GST রেজিস্ট্রেশনে আপনার composition হার বেছে নিন।",

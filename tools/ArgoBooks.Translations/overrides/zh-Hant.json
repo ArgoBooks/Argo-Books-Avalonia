@@ -5088,6 +5088,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "在 gst.gov.in 開啟 Returns › Annual Return，選擇 {0}，在 GSTR-4 區塊上傳 JSON。",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "各季的 CMP-08 都申報完成後，以 EVC 申報 GSTR-4。點按「標示為已申報」並輸入 ARN。",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "將每個工作表的資料列複製到 GSTN 的 GSTR-4 (Annual) 離線工具中同名的工作表。",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "現金繳納",
   "Download Excel": "下載 Excel",
   "Choose your composition rate in the GST registration.": "請在 GST 登記中選擇簡易課稅稅率。",

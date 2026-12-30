@@ -5661,6 +5661,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "Trên gst.gov.in, mở Returns › Annual Return, chọn {0}, rồi tải JSON lên ô GSTR-4.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "Khi CMP-08 của mọi quý đã nộp, nộp GSTR-4 bằng EVC. Bấm Đánh dấu đã nộp và nhập ARN.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Sao chép các dòng của mỗi trang tính vào trang cùng tên trong công cụ ngoại tuyến GSTR-4 (Annual) của GSTN.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Nộp bằng tiền mặt",
   "Download Excel": "Tải Excel",
   "Choose your composition rate in the GST registration.": "Chọn thuế suất composition trong đăng ký GST.",

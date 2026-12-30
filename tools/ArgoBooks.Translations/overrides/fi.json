@@ -5093,6 +5093,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "Avaa osoitteessa gst.gov.in Returns › Annual Return, valitse {0} ja lähetä JSON GSTR-4-ruudussa.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "Kun jokaisen neljänneksen CMP-08 on ilmoitettu, ilmoita GSTR-4 EVC:llä. Napsauta Merkitse ilmoitetuksi ja anna ARN.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Kopioi kunkin taulukkosivun rivit GSTN:n GSTR-4 (Annual) -offline-työkalun samannimiselle sivulle.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Maksa käteisellä",
   "Download Excel": "Lataa Excel",
   "Choose your composition rate in the GST registration.": "Valitse composition-kantasi GST-rekisteröinnissä.",

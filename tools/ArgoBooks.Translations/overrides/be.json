@@ -5091,6 +5091,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "На gst.gov.in адкрыйце Returns › Annual Return, выберыце {0} і запампуйце JSON у плітцы GSTR-4.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "Калі CMP-08 за ўсе кварталы пададзены, падайце GSTR-4 з EVC. Націсніце «Адзначыць пададзеным» і ўвядзіце ARN.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Скапіюйце радкі кожнага аркуша ў аднайменны аркуш пазасеткавага інструмента GSTN GSTR-4 (Annual).",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Аплаціць грашыма",
   "Download Excel": "Спампаваць Excel",
   "Choose your composition rate in the GST registration.": "Выберыце стаўку спрошчанай схемы ў рэгістрацыі GST.",

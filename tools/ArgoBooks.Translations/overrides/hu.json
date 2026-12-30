@@ -5092,6 +5092,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "A gst.gov.in oldalon nyissa meg a Returns › Annual Return menüt, válassza ezt: {0}, és töltse fel a JSON-t a GSTR-4 csempén.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "Ha minden negyedév CMP-08-a be van nyújtva, nyújtsa be a GSTR-4-et EVC-vel. Kattintson a Megjelölés benyújtottként gombra, és adja meg az ARN-t.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Másolja minden lap sorait a GSTN GSTR-4 (Annual) offline eszközének azonos nevű lapjára.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Fizetés készpénzben",
   "Download Excel": "Excel letöltése",
   "Choose your composition rate in the GST registration.": "Válassza ki a composition kulcsát a GST-regisztrációban.",

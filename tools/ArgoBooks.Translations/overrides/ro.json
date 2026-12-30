@@ -5090,6 +5090,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "Pe gst.gov.in, deschide Returns › Annual Return, alege {0} și încarcă JSON-ul pe cardul GSTR-4.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "După ce CMP-08 pentru fiecare trimestru este depus, depune GSTR-4 cu EVC. Apasă Marchează ca depus și introdu ARN-ul.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Copiază rândurile fiecărei foi în foaia cu același nume din instrumentul offline GSTR-4 (Annual) al GSTN.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Plată în numerar",
   "Download Excel": "Descarcă Excel",
   "Choose your composition rate in the GST registration.": "Alege cota composition în înregistrarea GST.",

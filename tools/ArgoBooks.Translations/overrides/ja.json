@@ -5090,6 +5090,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "gst.gov.in で Returns › Annual Return を開き、{0} を選んで GSTR-4 のタイルに JSON をアップロードします。",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "すべての四半期の CMP-08 を申告したら、EVC で GSTR-4 を申告します。「申告済みにする」をクリックして ARN を入力します。",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "各シートの行を GSTN の GSTR-4 (Annual) オフラインツールの同じ名前のシートにコピーします。",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "現金で納付",
   "Download Excel": "Excel をダウンロード",
   "Choose your composition rate in the GST registration.": "GST 登録でコンポジション税率を選んでください。",

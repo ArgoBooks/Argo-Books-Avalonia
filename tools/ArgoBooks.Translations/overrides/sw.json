@@ -5672,6 +5672,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "Kwenye gst.gov.in, fungua Returns › Annual Return, chagua {0}, na upakie JSON kwenye kigae cha GSTR-4.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "CMP-08 za kila robo zikiwasilishwa, wasilisha GSTR-4 kwa EVC. Bofya Weka kama imewasilishwa na uandike ARN.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Nakili safu za kila laha kwenye laha yenye jina hilo katika zana ya nje ya mtandao ya GSTR-4 (Annual) ya GSTN.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Lipa taslimu",
   "Download Excel": "Pakua Excel",
   "Choose your composition rate in the GST registration.": "Chagua kiwango chako cha composition kwenye usajili wa GST.",

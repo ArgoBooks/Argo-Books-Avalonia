@@ -5087,6 +5087,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "gst.gov.in에서 Returns › Annual Return을 열고 {0}을(를) 선택한 다음 GSTR-4 타일에 JSON을 업로드하세요.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "모든 분기의 CMP-08을 신고한 뒤 EVC로 GSTR-4를 신고하세요. 신고 완료로 표시를 클릭하고 ARN을 입력하세요.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "각 시트의 행을 GSTN의 GSTR-4 (Annual) 오프라인 도구에 있는 같은 이름의 시트에 복사하세요.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "현금으로 납부",
   "Download Excel": "Excel 다운로드",
   "Choose your composition rate in the GST registration.": "GST 등록에서 컴포지션 세율을 선택하세요.",

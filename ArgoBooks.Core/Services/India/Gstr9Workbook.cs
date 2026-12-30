@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Data;
 using ClosedXML.Excel;
 
 namespace ArgoBooks.Core.Services.India;
@@ -92,6 +93,9 @@ public static class Gstr9Workbook
 
     private static readonly string[] TaxColumns = ["Central tax", "State/UT tax", "Integrated tax", "Cess"];
 
+    // The offline tool takes a row the form marks (-) as an amount above zero and subtracts it itself.
+    private static readonly HashSet<string> Subtracted = new(StringComparer.Ordinal) { "4I", "4L", "5H", "5K", "11" };
+
     /// <param name="guide">A line on the first sheet saying how to use the file, in the user's language.</param>
     public static byte[] Write(Gstr9Return ret, string guide)
     {
@@ -108,11 +112,11 @@ public static class Gstr9Workbook
 
         var sales = Sheet(workbook, "4 Outward", ["Table", "Nature of supplies", "Taxable value", .. TaxColumns]);
         foreach (string id in Gstr9.SalesRows)
-            Add(sales, [id, Rows[id], .. Amounts(ret.Row(id).Filed, taxable: true)]);
+            Add(sales, [id, Rows[id], .. Amounts(Filed(ret, id), taxable: true)]);
 
         var untaxed = Sheet(workbook, "5 Outward", ["Table", "Nature of supplies", "Taxable value"]);
         foreach (string id in Gstr9.UntaxedRows)
-            Add(untaxed, id, Rows[id], ret.Row(id).Filed.Taxable);
+            Add(untaxed, id, Rows[id], Filed(ret, id).Taxable);
 
         var credit = Sheet(workbook, "6 ITC availed", ["Table", "Description", "Type", .. TaxColumns]);
         foreach (string id in Gstr9.CreditRows)
@@ -136,7 +140,7 @@ public static class Gstr9Workbook
 
         var nextYear = Sheet(workbook, "10 PY trans in current FY", ["Table", "Description", "Taxable value", .. TaxColumns]);
         foreach (string id in Gstr9.NextYearRows.Where(id => id != "14"))
-            Add(nextYear, [id, Rows[id], .. Amounts(ret.Row(id).Filed, taxable: id is "10" or "11")]);
+            Add(nextYear, [id, Rows[id], .. Amounts(Filed(ret, id), taxable: id is "10" or "11")]);
 
         var differential = Sheet(workbook, "14 Differential tax", ["Description", "Payable", "Paid"]);
         var tax = ret.Row("14").Filed.Tax;
@@ -148,10 +152,13 @@ public static class Gstr9Workbook
         var hsn = Sheet(workbook, "17 HSN Outward",
             ["HSN code", "Description", "UQC", "Total quantity", "Total taxable value", "Is supply applicable for concessional rate", "Rate of tax (%)", "Integrated tax",
                 "Central tax", "State/UT tax", "Cess", "Action"]);
+        // The tool stops on a UQC of NA, wants no unit or quantity for a service, and greys out the concessional-rate column from 2024-25.
+        string concessional = ret.YearStart.Year >= 2024 ? string.Empty : "No";
         foreach (var row in ret.Hsn)
         {
-            Add(hsn, row.Hsn, row.Description, row.Unit, (double)row.Quantity, row.Taxable, "No", (double)row.Rate, row.Tax.Igst, row.Tax.Cgst, row.Tax.Sgst, 0m,
-                "Add");
+            bool service = row.IsService || row.Unit == GstUnits.ForServices;
+            Add(hsn, row.Hsn, row.Description, service ? string.Empty : Gstr1Workbook.Unit(row.Unit), service ? string.Empty : (double)row.Quantity, row.Taxable,
+                concessional, (double)row.Rate, row.Tax.Igst, row.Tax.Cgst, row.Tax.Sgst, 0m, "Add");
         }
 
         foreach (IXLWorksheet sheet in workbook.Worksheets)
@@ -171,6 +178,8 @@ public static class Gstr9Workbook
             Add(sheet, cells);
         }
     }
+
+    private static Gstr9Amounts Filed(Gstr9Return ret, string id) => Subtracted.Contains(id) ? default(Gstr9Amounts) - ret.Row(id).Filed : ret.Row(id).Filed;
 
     private static object[] Amounts(Gstr9Amounts amounts, bool taxable) => taxable
         ? [amounts.Taxable, amounts.Tax.Cgst, amounts.Tax.Sgst, amounts.Tax.Igst, 0m]

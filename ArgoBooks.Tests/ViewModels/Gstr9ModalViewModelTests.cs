@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.India;
+using ArgoBooks.Services;
 using ArgoBooks.ViewModels;
 using ClosedXML.Excel;
 using Xunit;
@@ -203,5 +204,29 @@ public class Gstr9ModalViewModelTests : ModalViewModelTestBase
         {
             File.Delete(_savedTo!);
         }
+    }
+
+    [Fact(DisplayName = "The Excel's guide line has a translation key of its own, apart from the GSTR-4 window's")]
+    public async Task ExcelGuide_HasItsOwnKey()
+    {
+        var data = Sample.Books();
+        var window = Window(data);
+        window.Open(Entry(data));
+
+        await window.DownloadExcelCommand.ExecuteAsync(null);
+        string guide;
+        try
+        {
+            using var workbook = new XLWorkbook(_savedTo!);
+            guide = workbook.Worksheet("Home").Cell(4, 1).GetString();
+        }
+        finally
+        {
+            File.Delete(_savedTo!);
+        }
+
+        Assert.Contains("GSTR-9", guide, StringComparison.Ordinal);
+        Assert.NotEqual(LanguageService.GetStringKey("Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool."),
+            LanguageService.GetStringKey(guide));
     }
 }

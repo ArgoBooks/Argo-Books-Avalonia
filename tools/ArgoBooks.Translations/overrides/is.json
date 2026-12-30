@@ -5092,6 +5092,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "Opnaðu Returns › Annual Return á gst.gov.in, veldu {0} og hladdu JSON-skránni upp á GSTR-4-reitnum.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "Þegar CMP-08 allra ársfjórðunga hefur verið skilað skaltu skila GSTR-4 með EVC. Smelltu á Merkja sem skilað og sláðu inn ARN.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Afritaðu línur hvers blaðs á samnefnt blað í GSTR-4 (Annual) ótengda verkfæri GSTN.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Greiða í reiðufé",
   "Download Excel": "Sækja Excel",
   "Choose your composition rate in the GST registration.": "Veldu composition-taxtann í GST-skráningunni.",

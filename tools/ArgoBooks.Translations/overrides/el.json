@@ -5088,6 +5088,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "Στο gst.gov.in, ανοίξτε Returns › Annual Return, επιλέξτε {0} και ανεβάστε το JSON στο πλακίδιο GSTR-4.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "Μόλις υποβληθεί το CMP-08 κάθε τριμήνου, υποβάλετε τη GSTR-4 με EVC. Κάντε κλικ στη Σήμανση ως υποβληθέν και πληκτρολογήστε το ARN.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Αντιγράψτε τις γραμμές κάθε φύλλου στο ομώνυμο φύλλο του εργαλείου εκτός σύνδεσης GSTR-4 (Annual) του GSTN.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Πληρωμή σε μετρητά",
   "Download Excel": "Λήψη Excel",
   "Choose your composition rate in the GST registration.": "Επιλέξτε τον συντελεστή composition στην εγγραφή GST.",

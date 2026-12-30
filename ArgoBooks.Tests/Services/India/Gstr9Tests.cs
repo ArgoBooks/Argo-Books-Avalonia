@@ -416,7 +416,8 @@ public class Gstr9Tests
         var a = outward.Row(2);
         Assert.Equal(("4A", 1_33_20_000m, 9_84_800m, 9_84_800m, 3_24_000m), (a.Cell(1).GetString(), a.Cell(3).GetValue<decimal>(), a.Cell(4).GetValue<decimal>(),
             a.Cell(5).GetValue<decimal>(), a.Cell(6).GetValue<decimal>()));
-        Assert.Equal(-2_40_000m, outward.Row(11).Cell(3).GetValue<decimal>());
+        Assert.Equal(("4I", 2_40_000m, 21_600m), (outward.Row(11).Cell(1).GetString(), outward.Row(11).Cell(3).GetValue<decimal>(), outward.Row(11).Cell(4).GetValue<decimal>()));
+        Assert.Equal(("4M", -2_40_000m), (outward.Row(15).Cell(1).GetString(), outward.Row(15).Cell(3).GetValue<decimal>()));
 
         var credit = workbook.Worksheet("6 ITC availed");
         var services = credit.RowsUsed().Single(r => r.Cell(1).GetString() == "6B" && r.Cell(3).GetString() == "Input Services");
@@ -430,5 +431,42 @@ public class Gstr9Tests
 
         var hsn = workbook.Worksheet("17 HSN Outward");
         Assert.Equal(ret.Hsn.Count + 1, hsn.RowsUsed().Count());
+    }
+
+    [Fact(DisplayName = "GSTN's offline tool manual: rows the form marks (−) go in the Excel as amounts above zero, as the tool subtracts them itself")]
+    public void Workbook_SubtractedRows_AreAboveZero()
+    {
+        var data = Gstr9Sample.Books();
+        Gstr9Sample.Sale(data, Gstr9Sample.Kothari, 1, 2026).LineItems[2].UnitPrice = 4_000m;
+        Gstr9Sample.Amend(data, new DateTime(2026, 1, 1), new DateTime(2026, 3, 11));
+        Gstr9Sample.Sale(data, Goa, 2, 2026).LineItems[2].UnitPrice = 1_200m;
+        Gstr9Sample.Amend(data, new DateTime(2026, 2, 1), new DateTime(2026, 5, 11));
+        var ret = Gstr9Sample.Build(data);
+
+        using var stream = new MemoryStream(Gstr9Workbook.Write(ret, "Guide"));
+        using var workbook = new XLWorkbook(stream);
+
+        Assert.Equal(Amounts(-6_000m, 0m, -540m, -540m), ret.Row("4L").Filed);
+        var outward = workbook.Worksheet("4 Outward").RowsUsed().ToDictionary(r => r.Cell(1).GetString());
+        Assert.Equal((6_000m, 540m, 540m), (outward["4L"].Cell(3).GetValue<decimal>(), outward["4L"].Cell(4).GetValue<decimal>(), outward["4L"].Cell(5).GetValue<decimal>()));
+        Assert.Equal(-2_46_000m, outward["4M"].Cell(3).GetValue<decimal>());
+        Assert.Equal(Amounts(-2_000m, -360m, 0m, 0m), ret.Row("11").Filed);
+        var reduced = workbook.Worksheet("10 PY trans in current FY").RowsUsed().Single(r => r.Cell(1).GetString() == "11");
+        Assert.Equal((2_000m, 360m), (reduced.Cell(3).GetValue<decimal>(), reduced.Cell(6).GetValue<decimal>()));
+    }
+
+    [Fact(DisplayName = "GSTN's offline tool manual: table 17 takes units from the tool's list, such as NOS-NUMBERS, and none for a service code")]
+    public void Workbook_HsnUnits_FollowTheTool()
+    {
+        var ret = Gstr9Sample.Build(Gstr9Sample.Books());
+
+        using var stream = new MemoryStream(Gstr9Workbook.Write(ret, "Guide"));
+        using var workbook = new XLWorkbook(stream);
+
+        var rows = workbook.Worksheet("17 HSN Outward").RowsUsed().Skip(1).ToList();
+        var curtains = rows.Single(r => r.Cell(1).GetString() == "6303");
+        Assert.Equal(("NOS-NUMBERS", 640d, ""), (curtains.Cell(3).GetString(), curtains.Cell(4).GetDouble(), curtains.Cell(6).GetString()));
+        var fitting = rows.First(r => r.Cell(1).GetString() == "9987");
+        Assert.Equal(("", ""), (fitting.Cell(3).GetString(), fitting.Cell(4).GetString()));
     }
 }
