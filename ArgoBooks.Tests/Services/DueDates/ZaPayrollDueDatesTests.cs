@@ -7,7 +7,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.Services.DueDates;
 
-/// <summary>Fynbos Bakery's payroll dues in the Due dates list, as design Z17 shows them.</summary>
+/// <summary>Fynbos Bakery's payroll dues in the Due dates list.</summary>
 [Collection(PayrollReleaseSwitchesCollection.Name)]
 public class ZaPayrollDueDatesTests
 {

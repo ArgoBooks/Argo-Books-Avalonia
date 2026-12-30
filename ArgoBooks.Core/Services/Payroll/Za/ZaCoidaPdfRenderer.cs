@@ -100,7 +100,7 @@ public static class ZaCoidaPdfRenderer
         sheet.Fields.Add(new Field(t.Translate(AssessmentYearLabel),
             string.Format(t.Translate(PeriodFormat), ZaPayslips.Date(start), ZaPayslips.Date(ZaTaxYear.End(figures.AssessmentYear)))));
 
-        // The year's maximum comes from its rates edition; without one the rows are named without it.
+        // The cap is read from the year's rates edition because the Compensation Fund sets a new maximum every assessment year.
         decimal cap = ZaPayrollRateService.Shared.GetForDate(start)?.Coida.MaximumEarnings ?? 0m;
         string capText = cap == Math.Floor(cap) ? MoneyFormat.Number(cap, "ZAR", 0) : ZaPayslips.Money(cap);
         sheet.Earnings.Add(new Row(

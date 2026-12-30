@@ -7,7 +7,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.Services.Payroll.Za;
 
-/// <summary>Ayesha's final pay of design section 3.5: she resigns with her last day on 29 January 2027 and 6.5 days of leave unused.</summary>
+/// <summary>Ayesha's final pay: she resigns with her last day on 29 January 2027 and 6.5 days of leave unused.</summary>
 public class ZaFinalPayTests
 {
     private static readonly DateTime LastDay = ZaSampleYear.AyeshasLastDay;
@@ -146,6 +146,38 @@ public class ZaFinalPayTests
         Assert.Equal(38, data.PayRuns.Count(r => r.Status == PayRunStatus.Approved));
         Assert.Equal(LastDay, ZaSampleYear.Find(data, "Ayesha").EndDate);
         Assert.Equal([PayFrequency.Monthly, PayFrequency.Weekly], ZaPayrollService.Shared.FrequenciesWithStaff(data));
+    }
+
+    [Fact]
+    public void ARegularRunAfterHerFinalPayLeavesHerOut()
+    {
+        ZaFinalPay.Approve(_data, Draft().Run, Ayesha, ZaSampleYear.ResignedStatus, LastDay);
+
+        PayRun january = ZaPayrollService.Shared.CreateDraft(_data, PayFrequency.Monthly, new DateTime(2027, 1, 1), new DateTime(2027, 1, 31), new DateTime(2027, 1, 25));
+
+        Assert.NotEmpty(january.Lines);
+        Assert.DoesNotContain(january.Lines, l => l.EmployeeId == Ayesha.Id);
+    }
+
+    [Fact]
+    public void AFinalPayAfterJanuarysRunCountsNoExtraPeriod()
+    {
+        ZaPayrollService service = ZaPayrollService.Shared;
+        PayRun january = service.CreateDraft(_data, PayFrequency.Monthly, new DateTime(2027, 1, 1), new DateTime(2027, 1, 31), new DateTime(2027, 1, 25));
+        service.ApproveAndRecord(_data, january);
+        decimal januaryPaye = Statutory(january.Lines.Single(l => l.EmployeeId == Ayesha.Id), ZaStatutoryCodes.Paye);
+
+        ZaFinalPayDraft draft = Draft();
+        PayRunLine line = draft.Line;
+
+        Assert.Equal(new DateTime(2027, 2, 1), draft.Run.PeriodStart);
+        Assert.Equal(11, line.Za!.Period);
+        Assert.True(line.Za.Tax.FinalPeriod);
+        Assert.Equal(30_041.00m + 7_436.00m - 33_030.00m - januaryPaye, Statutory(line, ZaStatutoryCodes.Paye));
+
+        ZaFinalPay.Approve(_data, draft.Run, Ayesha, ZaSampleYear.ResignedStatus, LastDay);
+
+        Assert.Equal(11.0000m, ZaCertificates.ForLeaver(_data, Ayesha, Edition).PeriodsWorked);
     }
 
     [Fact]

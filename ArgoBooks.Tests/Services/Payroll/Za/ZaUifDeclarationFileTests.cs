@@ -8,7 +8,7 @@ using static ArgoBooks.Tests.Services.Payroll.Za.ZaTestRuns;
 
 namespace ArgoBooks.Tests.Services.Payroll.Za;
 
-/// <summary>The Department of Labour's UIF declaration file in the E03 U1 format, for Fynbos Bakery's December 2026 as design Z11 shows it.</summary>
+/// <summary>The Department of Labour's UIF declaration file in the E03 U1 format, for Fynbos Bakery's December 2026.</summary>
 public class ZaUifDeclarationFileTests
 {
     private static readonly DateTime December2026 = new(2026, 12, 1);

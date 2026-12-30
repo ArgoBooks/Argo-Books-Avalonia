@@ -37,7 +37,7 @@ public class ZaPdfTests
         Taxable = hours * rate,
     };
 
-    /// <summary>Lerato's week to Friday 18 December 2026 of design 3.2: 40 ordinary hours at R32.00 and 5 Sunday hours at double.</summary>
+    /// <summary>Lerato's week to Friday 18 December 2026: 40 ordinary hours at R32.00 and 5 Sunday hours at double.</summary>
     private static (CompanyData Data, PayRun Run, PayRunLine Line) LeratosSundayWeek()
     {
         CompanyData data = ZaSampleStaff.Company();
@@ -126,7 +126,7 @@ public class ZaPdfTests
         Assert.Contains("«The company also paid: «UIF» 16.00 · «SDL» 16.00»", marked);
     }
 
-    /// <summary>Ayesha's leaver's certificate with the figures of design 3.5, and an ETI month that must never print.</summary>
+    /// <summary>Ayesha's leaver's certificate, and an ETI month that must never print.</summary>
     private static ZaCertificate AyeshasCertificate() => new()
     {
         Number = "723076789120270200000000000007",

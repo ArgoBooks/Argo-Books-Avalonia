@@ -7,8 +7,7 @@ namespace ArgoBooks.Core.Services.Payroll.Za;
 /// <summary>Puts the Employment Tax Incentive on a pay run as it is approved, so what the month's runs owe SARS is always what its EMP201 says to pay.</summary>
 public static class ZaEtiOnRuns
 {
-    /// <summary>The employer amount of the run's ETI line: the change the run makes to the month's ETI utilised so far, negative when it claims more and positive when it gives some back.</summary>
-    /// <remarks>The month can take as much ETI as it has brought forward and calculated, including this run's pay, but never more than its PAYE.</remarks>
+    /// <summary>The employer amount of the run's ETI line: the change the run makes to the month's ETI utilised so far, which takes the month to its brought-forward and calculated ETI but no further than its PAYE.</summary>
     public static decimal AmountFor(CompanyData data, PayRun run, Func<DateTime, ZaPayrollRateTable?> editionFor)
     {
         DateTime month = new(run.PayDate.Year, run.PayDate.Month, 1);

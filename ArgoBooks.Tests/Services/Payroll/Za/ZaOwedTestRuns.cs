@@ -8,7 +8,7 @@ using ArgoBooks.Core.Services.Payroll.Za.Rates;
 
 namespace ArgoBooks.Tests.Services.Payroll.Za;
 
-/// <summary>Fynbos Bakery's pay runs made by hand with the figures of design 3.1, 3.2 and Z12, for tests of what payroll owes and declares that must not depend on the pay engine.</summary>
+/// <summary>Fynbos Bakery's pay runs made by hand with the sample year's figures, for tests of what payroll owes and declares that must not depend on the pay engine.</summary>
 internal static class ZaOwedTestRuns
 {
     public static readonly Func<DateTime, ZaPayrollRateTable?> EditionFor = ZaPayrollRateService.Shared.GetForDate;
@@ -23,7 +23,7 @@ internal static class ZaOwedTestRuns
     public const string Provident = "fund:provident";
     public const string Medical = "fund:medical";
 
-    /// <summary>The sample company with December 2026's six runs approved, each with its statutory lines and the ETI lines of design 3.1 and 3.2.</summary>
+    /// <summary>The sample company with December 2026's six runs approved, each with its statutory lines and ETI lines.</summary>
     public static CompanyData DecemberCompany()
     {
         CompanyData data = ZaSampleStaff.Company();
@@ -95,7 +95,7 @@ internal static class ZaOwedTestRuns
         ];
     }
 
-    /// <summary>The interim reconciliation's months, March to August 2026, with each month's PAYE, SDL, UIF and ETI of design Z12 on Naledi's line, the pay the ETI is worked from on Sipho's, Thabo's and Lerato's, and each month's payment to SARS on the 4th of the next month.</summary>
+    /// <summary>The interim reconciliation's months, March to August 2026, with each month's PAYE, SDL, UIF and ETI on Naledi's line, the pay the ETI is worked from on Sipho's, Thabo's and Lerato's, and each month's payment to SARS on the 4th of the next month.</summary>
     public static CompanyData InterimCompany()
     {
         CompanyData data = ZaSampleStaff.Company();

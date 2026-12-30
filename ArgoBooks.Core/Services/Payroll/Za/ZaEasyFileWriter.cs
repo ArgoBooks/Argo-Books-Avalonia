@@ -176,9 +176,9 @@ public static class ZaEasyFileWriter
                     .Text("7006", month.Month, 2)
                     .Number("7005", month.Cycle.ToString(CultureInfo.InvariantCulture))
                     .Number("7007", Periods(month.Hours))
-                    .Amount("7002", month.Remuneration)
+                    .Amount("7002", month.Remuneration, true)
                     .Amount("7003", month.MinimumWage, true)
-                    .Amount("7008", month.WagePaid)
+                    .Amount("7008", month.WagePaid, true)
                     .Amount("7004", month.Eti, true);
             }
         }

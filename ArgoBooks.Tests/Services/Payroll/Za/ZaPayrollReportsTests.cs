@@ -10,7 +10,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.Services.Payroll.Za;
 
-/// <summary>Fynbos Bakery's December 2026 in the reports: the monthly run of 24 December and Lerato's five weekly runs, against design section 3.</summary>
+/// <summary>Fynbos Bakery's December 2026 in the reports: the monthly run of 24 December and Lerato's five weekly runs.</summary>
 [Collection(PayrollReleaseSwitchesCollection.Name)]
 public class ZaPayrollReportsTests : IDisposable
 {

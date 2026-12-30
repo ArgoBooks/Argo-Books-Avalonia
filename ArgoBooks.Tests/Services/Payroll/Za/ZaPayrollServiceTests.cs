@@ -15,7 +15,7 @@ public class ZaPayrollServiceTests
 
     private readonly ZaPayrollService _service = ZaPayrollService.Shared;
 
-    // The day before the 24 December runs, which design 3.1 approves weekly first.
+    // The day before the 24 December runs, where the weekly run is approved before the monthly one.
     private readonly CompanyData _data = ZaSampleYear.Build(new DateTime(2026, 12, 23));
 
     private PayRun ApproveChristmasWeek()
@@ -172,6 +172,19 @@ public class ZaPayrollServiceTests
         Assert.Equal(3_000.00m, ZaEti.UtilisedOnLines(_data, new DateTime(2026, 12, 1)));
         Assert.Equal(18_000m, ZaPayrollService.LoanBalances(_data, ZaSampleYear.Find(_data, "Pieter"), again)["LOAN-001"]);
         Assert.Equal(27_429.71m, Paye(again));
+    }
+
+    [Fact]
+    public void AVoidNobodyRedoesLeavesTheMonthsIncentiveSettled()
+    {
+        ApproveChristmasWeek();
+        PayRun run = DecemberDraft();
+        _service.ApproveAndRecord(_data, run);
+        ApproveChristmasWeek();
+
+        _service.Void(_data, run);
+
+        Assert.Equal(0.00m, ZaEti.UtilisedOnLines(_data, new DateTime(2026, 12, 1)));
     }
 
     [Fact]

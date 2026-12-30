@@ -4,7 +4,7 @@ using ArgoBooks.Core.Models.Payroll.Za;
 
 namespace ArgoBooks.Tests.Services.Payroll.Za;
 
-/// <summary>The sample company Fynbos Bakery and its six employees, as section 3 of the design gives them, before any pay run.</summary>
+/// <summary>The sample company Fynbos Bakery and its six employees, before any pay run.</summary>
 internal static class ZaSampleStaff
 {
     /// <summary>Payroll in Argo Books starts with the 2026/27 tax year, which is also the day the leave balances are given for.</summary>

@@ -148,6 +148,24 @@ public class ZaCertificatesTests
     }
 
     [Fact]
+    public void TheTaxableAllowancePartStaysWithinEightyPercentOfTheWholeRandAllowance()
+    {
+        CompanyData data = Company();
+        Employee sipho = Find(data, "Sipho");
+        foreach (DateTime payDay in MonthlyPayDays)
+        {
+            Add(data, payDay, Line(sipho, 12, 173.33m,
+                [Item("3601", ZaPayItemKind.Salary, 5_400m), Item("3701", ZaPayItemKind.TravelAllowance, 2_500.18m, 2_000.14m)],
+                [Uif(54.00m, 5_400m), Sdl(54.00m)], 5_400m));
+        }
+
+        ZaCertificate certificate = ZaCertificates.Build(data, 2027, "02", Edition()).Single();
+
+        Assert.Equal(25_001m, Income(certificate, "3701"));
+        Assert.Equal(20_000m, Deduction(certificate, "4582"));
+    }
+
+    [Fact]
     public void TheAnnualFileHasTwelveEtiMonthsWithTheUnpaidOnesAtCycleZero()
     {
         CompanyData data = Company();
