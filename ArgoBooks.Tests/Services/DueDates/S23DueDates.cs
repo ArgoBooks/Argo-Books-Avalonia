@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Services.DueDates;
 
 namespace ArgoBooks.Tests.Services.DueDates;
@@ -75,5 +76,7 @@ internal static class S23DueDates
         public string Id => id;
 
         public IEnumerable<DueDateItem> DueDates(DueDateQuery query) => items;
+
+        public IEnumerable<DueDateKind> KindsFor(CompanyData data) => items.Select(i => i.Kind);
     }
 }

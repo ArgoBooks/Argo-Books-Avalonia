@@ -55,6 +55,8 @@ public partial class AppShellViewModel : ViewModelBase
     private IndiaRemittanceModalViewModel? _indiaRemittanceModalViewModel;
     private IndiaFinalSettlementModalViewModel? _indiaFinalSettlementModalViewModel;
     private IndiaBonusGratuityModalViewModel? _indiaBonusGratuityModalViewModel;
+    private ZaPayrollHubViewModel? _zaPayrollHub;
+    private SgPayrollHubViewModel? _sgPayrollHub;
     private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
     private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
     private UsYearEndModalViewModel? _usYearEndModalViewModel;
@@ -714,6 +716,32 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _indiaBonusGratuityModalViewModel;
+        }
+    }
+
+    public ZaPayrollHubViewModel ZaPayrollHub
+    {
+        get
+        {
+            if (_zaPayrollHub == null)
+            {
+                _zaPayrollHub = new ZaPayrollHubViewModel();
+                OnPropertyChanged();
+            }
+            return _zaPayrollHub;
+        }
+    }
+
+    public SgPayrollHubViewModel SgPayrollHub
+    {
+        get
+        {
+            if (_sgPayrollHub == null)
+            {
+                _sgPayrollHub = new SgPayrollHubViewModel();
+                OnPropertyChanged();
+            }
+            return _sgPayrollHub;
         }
     }
 

@@ -13,6 +13,8 @@ public sealed class GstDueDates(SalesTaxRulesService? rules = null, GstReturnBoo
 
     public string Id => "gst";
 
+    public IEnumerable<DueDateKind> KindsFor(CompanyData data) => IndiaCompany.Is(data) ? [DueDateKind.Gst] : [];
+
     public IEnumerable<DueDateItem> DueDates(DueDateQuery query)
     {
         if (query.Kind is { } kind && kind != DueDateKind.Gst)

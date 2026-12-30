@@ -9,12 +9,7 @@ using ArgoBooks.Core.Services.Payroll.Us;
 
 namespace ArgoBooks.Core.Services;
 
-/// <summary>
-/// How payroll shows in the books (docs/Calculations.md §10, Payroll). Approving a pay run records
-/// each employee's net pay as an expense, and recording a remittance records what was paid to CRA
-/// or Revenu Quebec. The Income Statement counts the cost of a pay run on its pay date instead, its
-/// gross pay and the employer's contributions, and the Balance Sheet owes the remittance until it is paid.
-/// </summary>
+/// <summary>How payroll shows in the books (docs/Calculations.md §10): a pay run's net pay and each remittance paid to a country's government bodies are expenses, while the Income Statement counts the run's gross pay and employer contributions on its pay date and the Balance Sheet owes the remittance until it is paid.</summary>
 public static class PayrollBooks
 {
     /// <summary>Who a remittance is paid to.</summary>
@@ -81,6 +76,10 @@ public static class PayrollBooks
             }
             if (run.IndiaRemittanceExpenseIds != null)
                 ids.UnionWith(run.IndiaRemittanceExpenseIds.Values);
+            if (run.ZaRemittanceExpenseIds != null)
+                ids.UnionWith(run.ZaRemittanceExpenseIds.Values);
+            if (run.SgRemittanceExpenseIds != null)
+                ids.UnionWith(run.SgRemittanceExpenseIds.Values);
         }
         return ids;
     }
@@ -113,7 +112,9 @@ public static class PayrollBooks
     {
         foreach (var run in RecordedRuns(data).Where(r => r.PayDate.Date <= date.Date))
         {
-            var owing = UsOwing(data, run, date) + IndiaOwing(data, run, date);
+            var owing = UsOwing(data, run, date) + IndiaOwing(data, run, date)
+                        + StatutoryOwing(data, run, l => l.Za?.Statutory, run.ZaRemittanceExpenseIds, date)
+                        + StatutoryOwing(data, run, l => l.Sg?.Statutory, run.SgRemittanceExpenseIds, date);
             foreach (var agency in new[] { Agency.Cra, Agency.Quebec })
             {
                 if (!IsRemitted(data, run, agency, date))
@@ -157,6 +158,17 @@ public static class PayrollBooks
             .SelectMany(india => india.Statutory)
             .GroupBy(s => s.AgencyId)
             .Where(agency => !(run.IndiaRemittanceExpenseIds?.GetValueOrDefault(agency.Key) is { Length: > 0 } id
+                               && data.Expenses.FirstOrDefault(e => e.Id == id) is { } expense
+                               && expense.Date.Date <= date.Date))
+            .Sum(agency => agency.Sum(s => s.Employee + s.Employer));
+
+    /// <summary>What the run's South African or Singapore lines still owed at the end of <paramref name="date"/>: each body's amounts until <paramref name="paid"/> names an expense paying it.</summary>
+    private static decimal StatutoryOwing(CompanyData data, PayRun run, Func<PayRunLine, List<PayrollStatutoryLine>?> lines,
+        Dictionary<string, string>? paid, DateTime date) =>
+        run.Lines
+            .SelectMany(l => lines(l) ?? [])
+            .GroupBy(s => s.AgencyId)
+            .Where(agency => !(paid?.GetValueOrDefault(agency.Key) is { Length: > 0 } id
                                && data.Expenses.FirstOrDefault(e => e.Id == id) is { } expense
                                && expense.Date.Date <= date.Date))
             .Sum(agency => agency.Sum(s => s.Employee + s.Employer));

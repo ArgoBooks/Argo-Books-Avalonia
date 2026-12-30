@@ -18,7 +18,7 @@ namespace ArgoBooks.Core.Services;
 /// Aggregates from Revenue, Expense, Invoice, Payment, PurchaseOrder, and InventoryItem data
 /// without using a Chart of Accounts or double-entry bookkeeping.
 /// </summary>
-public class AccountingReportDataService(CompanyData? companyData, ReportFilters filters, ITranslationProvider? translationProvider = null)
+public partial class AccountingReportDataService(CompanyData? companyData, ReportFilters filters, ITranslationProvider? translationProvider = null)
 {
     private readonly ITranslationProvider _translationProvider = translationProvider ?? DefaultTranslationProvider.Instance;
 
@@ -3239,6 +3239,10 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     {
         if (IsIndiaPayroll())
             return GetIndiaPayrollSummaryData();
+        if (IsZaPayroll())
+            return GetZaPayrollSummaryData();
+        if (IsSgPayroll())
+            return GetSgPayrollSummaryData();
         if (IsUsPayroll())
             return GetUsPayrollSummaryData();
 
@@ -4175,6 +4179,10 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
     {
         if (IsIndiaPayroll())
             return GetIndiaPayrollRemittanceData();
+        if (IsZaPayroll())
+            return GetZaPayrollRemittanceData();
+        if (IsSgPayroll())
+            return GetSgPayrollRemittanceData();
         if (IsUsPayroll())
             return GetUsPayrollRemittanceData();
 

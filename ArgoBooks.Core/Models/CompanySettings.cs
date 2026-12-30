@@ -294,6 +294,16 @@ public class CompanyInfo
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Payroll.India.IndiaPayrollSetup? IndiaPayroll { get; set; }
 
+    /// <summary>The employer's South African payroll setup. Null until it is set up, when a pay run uses the default setup.</summary>
+    [JsonPropertyName("zaPayroll")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Payroll.Za.ZaPayrollSetup? ZaPayroll { get; set; }
+
+    /// <summary>The employer's Singapore payroll setup. Null until it is set up, when a pay run uses the default setup.</summary>
+    [JsonPropertyName("sgPayroll")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Payroll.Sg.SgPayrollSetup? SgPayroll { get; set; }
+
     /// <summary>
     /// How often the business files sales tax. Null until it is chosen on the Sales Tax page, and only then
     /// does the dashboard remind the business of a return coming due.

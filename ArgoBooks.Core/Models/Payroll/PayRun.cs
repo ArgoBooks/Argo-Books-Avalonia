@@ -1,7 +1,9 @@
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Mileage;
 using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Za;
 
 namespace ArgoBooks.Core.Models.Payroll;
 
@@ -77,6 +79,16 @@ public class PayRun : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, string>? IndiaRemittanceExpenseIds { get; set; }
 
+    /// <summary>The expense that paid each South African body's or fund's share of this run, such as SARS or a pension fund, keyed by agency id.</summary>
+    [JsonPropertyName("zaRemittanceExpenseIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? ZaRemittanceExpenseIds { get; set; }
+
+    /// <summary>The expense that paid each Singapore body's share of this run, such as the CPF Board, keyed by agency id.</summary>
+    [JsonPropertyName("sgRemittanceExpenseIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? SgRemittanceExpenseIds { get; set; }
+
     /// <summary>What leaves the bank: the sum of every employee's net pay.</summary>
     public decimal TotalNetPay => Lines.Sum(l => l.NetPay);
 
@@ -93,7 +105,7 @@ public class PayRun : IRecord
     [JsonIgnore]
     public decimal QuebecRemittance => Lines.Sum(l => l.QuebecRemittance);
 
-    /// <summary>The employer's own CPP, EI (and QPIP) contributions, US employer taxes and HSA contributions, or the employer's Indian PF, ESI and welfare fund shares, paid on top of wages.</summary>
+    /// <summary>The employer's own CPP, EI (and QPIP) contributions, US employer taxes and HSA contributions, or the employer's Indian, South African or Singapore shares, paid on top of wages.</summary>
     [JsonIgnore]
     public decimal TotalEmployerShare => Lines.Sum(l => l.EmployerShare);
 
@@ -238,15 +250,25 @@ public class PayRunLine
     [JsonPropertyName("netPay")]
     public decimal NetPay { get; set; }
 
-    /// <summary>The US figures for this line. Null for a Canadian line.</summary>
+    /// <summary>The US figures for this line. Null for every other country's line.</summary>
     [JsonPropertyName("us")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public UsPayLine? Us { get; set; }
 
-    /// <summary>The Indian figures for this line. Null for a Canadian or US line.</summary>
+    /// <summary>The Indian figures for this line. Null for every other country's line.</summary>
     [JsonPropertyName("india")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IndiaPayLine? India { get; set; }
+
+    /// <summary>The South African figures for this line. Null for every other country's line.</summary>
+    [JsonPropertyName("za")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ZaPayLine? Za { get; set; }
+
+    /// <summary>The Singapore figures for this line. Null for every other country's line.</summary>
+    [JsonPropertyName("sg")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SgPayLine? Sg { get; set; }
 
     #endregion
 
@@ -268,7 +290,7 @@ public class PayRunLine
     public decimal TotalRemittance =>
         CppEmployee + CppEmployer + Cpp2Employee + Cpp2Employer
         + EiEmployee + EiEmployer + QpipEmployee + QpipEmployer + HsfEmployer + FederalTax + ProvincialTax
-        + UsRemittance + IndiaRemittance;
+        + UsRemittance + IndiaRemittance + ZaRemittance + SgRemittance;
 
     /// <summary>The part of <see cref="TotalRemittance"/> paid to US agencies: the line's US taxes, split by agency when they are paid.</summary>
     [JsonIgnore]
@@ -277,6 +299,14 @@ public class PayRunLine
     /// <summary>The part of <see cref="TotalRemittance"/> paid to Indian bodies: the line's PF, ESI, Professional Tax, welfare fund and TDS.</summary>
     [JsonIgnore]
     public decimal IndiaRemittance => India?.TotalStatutory ?? 0m;
+
+    /// <summary>The part of <see cref="TotalRemittance"/> paid to South African bodies and funds: the line's PAYE, UIF and SDL, its retirement fund and medical aid amounts, less the Employment Tax Incentive.</summary>
+    [JsonIgnore]
+    public decimal ZaRemittance => Za?.TotalStatutory ?? 0m;
+
+    /// <summary>The part of <see cref="TotalRemittance"/> paid to Singapore bodies: the line's CPF, SDL and self-help group funds.</summary>
+    [JsonIgnore]
+    public decimal SgRemittance => Sg?.TotalStatutory ?? 0m;
 
     /// <summary>
     /// The part of <see cref="TotalRemittance"/> paid to Revenu Quebec rather than CRA: Quebec
@@ -292,13 +322,13 @@ public class PayRunLine
 
     /// <summary>Everything else: federal tax and EI, and provincial tax and CPP outside Quebec.</summary>
     [JsonIgnore]
-    public decimal CraRemittance => TotalRemittance - QuebecRemittance - UsRemittance - IndiaRemittance;
+    public decimal CraRemittance => TotalRemittance - QuebecRemittance - UsRemittance - IndiaRemittance - ZaRemittance - SgRemittance;
 
-    /// <summary>The employer's own contributions: CPP, EI, QPIP and the health services fund, the US employer taxes and the employer's HSA contribution, or the employer's Indian shares.</summary>
+    /// <summary>The employer's own contributions: CPP, EI, QPIP and the health services fund, the US employer taxes and the employer's HSA contribution, or the employer's Indian, South African or Singapore shares.</summary>
     [JsonIgnore]
     public decimal EmployerShare =>
         CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer + HsfEmployer + (Us?.EmployerShare ?? 0m) + (Us?.EmployerHsa ?? 0m)
-        + (India?.EmployerShare ?? 0m);
+        + (India?.EmployerShare ?? 0m) + (Za?.EmployerShare ?? 0m) + (Sg?.EmployerShare ?? 0m);
 
     /// <summary>What the line costs the business: gross pay less the cash tips the employee already held, plus the employer's contributions.</summary>
     public decimal TotalCost => GrossPay - CashTips + EmployerShare;

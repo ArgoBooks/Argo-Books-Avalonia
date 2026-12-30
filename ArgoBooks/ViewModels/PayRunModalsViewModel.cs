@@ -63,15 +63,17 @@ public partial class PayRunModalsViewModel : ViewModelBase, ICompanyWindow
     [ObservableProperty]
     private bool _isUnitedStates;
 
-    /// <summary>The pay run events say which country's payroll ran, so Canadian, US and Indian use can be told apart.</summary>
+    /// <summary>The pay run events say which country's payroll ran, so each country's use can be told apart.</summary>
     public static string TelemetryRegionFor(PayrollRegion region) => region switch
     {
         PayrollRegion.UnitedStates => "US",
         PayrollRegion.India => "IN",
+        PayrollRegion.SouthAfrica => "ZA",
+        PayrollRegion.Singapore => "SG",
         _ => "CA",
     };
 
-    // The window serves Canadian and US companies; an Indian company's pay run has its own window.
+    // The window serves Canadian and US companies; every other country's pay run has its own window.
     private PayrollRegion Region => IsUnitedStates ? PayrollRegion.UnitedStates : PayrollRegion.Canada;
 
     [ObservableProperty]
@@ -248,10 +250,17 @@ public partial class PayRunModalsViewModel : ViewModelBase, ICompanyWindow
     public void OpenRunModal()
     {
         PayrollRegion region = PayrollCountry.For(App.CompanyManager?.CompanyData);
-        if (region == PayrollRegion.India)
+        switch (region)
         {
-            IndiaPayrollWindows.OpenRunPayroll();
-            return;
+            case PayrollRegion.India:
+                IndiaPayrollWindows.OpenRunPayroll();
+                return;
+            case PayrollRegion.SouthAfrica:
+                ZaPayrollWindows.OpenRunPayroll();
+                return;
+            case PayrollRegion.Singapore:
+                SgPayrollWindows.OpenRunPayroll();
+                return;
         }
 
         MileageRates.CheckForUpdateOnce();

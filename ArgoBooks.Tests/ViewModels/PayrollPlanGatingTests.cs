@@ -1,6 +1,7 @@
 using System.Reflection;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Tests.Services.Payroll;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -105,8 +106,12 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
     [Theory]
     [InlineData("Canada")]
     [InlineData("United States")]
+    [InlineData("India")]
+    [InlineData("South Africa")]
+    [InlineData("Singapore")]
     public void WithoutPayroll_YearEndAsksToUpgrade(string country)
     {
+        using var release = new PayrollReleaseScope(southAfrica: true, singapore: true);
         Company.Settings.Company.Country = country;
 
         WithShell(shell =>
@@ -121,6 +126,49 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
             Assert.False(shell.YearEndModalViewModel.IsOpen);
             Assert.False(shell.UsYearEndModalViewModel.IsOpen);
             page.Cleanup();
+            return 0;
+        });
+    }
+
+    [Theory]
+    [InlineData("Canada")]
+    [InlineData("United States")]
+    [InlineData("India")]
+    [InlineData("South Africa")]
+    [InlineData("Singapore")]
+    public void WithoutPayroll_EveryPayrollActionAsksToUpgrade(string country)
+    {
+        using var release = new PayrollReleaseScope(southAfrica: true, singapore: true);
+        Company.Settings.Company.Country = country;
+        Employee employee = AddEmployee();
+
+        WithShell(shell =>
+        {
+            var employees = new EmployeesPageViewModel();
+            var runs = new PayRunsPageViewModel();
+            int asked = 0;
+            employees.UpgradeRequested += (_, _) => asked++;
+            runs.UpgradeRequested += (_, _) => asked++;
+            var item = employees.Employees.Single();
+
+            employees.AddEmployeeCommand.Execute(null);
+            employees.EditEmployeeCommand.Execute(item);
+            employees.RecordOfEmploymentCommand.Execute(item);
+            employees.FinalSettlementCommand.Execute(item);
+            employees.LeavingCommand.Execute(item);
+            employees.ArchiveEmployeeCommand.Execute(item);
+            runs.RunPayrollCommand.Execute(null);
+            runs.RecordRemittanceCommand.Execute(null);
+            runs.OpenPayrollSetupCommand.Execute(null);
+            runs.OpenYearEndCommand.Execute(null);
+            runs.OpenBonusAndGratuityCommand.Execute(null);
+
+            Assert.Equal(11, asked);
+            Assert.False(employee.IsArchived);
+            Assert.False(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
+            Assert.False(shell.PayRunModalsViewModel.IsRunModalOpen);
+            employees.Cleanup();
+            runs.Cleanup();
             return 0;
         });
     }
@@ -287,16 +335,21 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
         }
     }
 
-    [Fact]
-    public void CanadianPayrollInAUsCompany_BothPagesSayThePlanCoversCanada()
+    [Theory]
+    [InlineData("United States", "Your plan covers Canadian payroll. US payroll needs Premium with payroll.")]
+    [InlineData("India", "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.")]
+    [InlineData("South Africa", "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.")]
+    [InlineData("Singapore", "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.")]
+    public void CanadianPayrollElsewhere_BothPagesNameTheCountryThePlanDoesNotCover(string country, string message)
     {
+        using var release = new PayrollReleaseScope(southAfrica: true, singapore: true);
+        Company.Settings.Company.Country = country;
         var employees = new EmployeesPageViewModel();
         var runs = new PayRunsPageViewModel();
         try
         {
             App.RaisePlanStatusChanged(true, true, false, canadianPayrollOnly: true);
 
-            const string message = "Your plan covers Canadian payroll. US payroll needs Premium with payroll.";
             Assert.Equal(message, employees.PayrollUpgradeTitle);
             Assert.Equal(message, runs.PayrollUpgradeTitle);
 

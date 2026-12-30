@@ -1,9 +1,16 @@
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Models.Payroll.Us;
+using ArgoBooks.Core.Models.Payroll.Za;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll.Us;
 using Xunit;
+using CompanyInfo = ArgoBooks.Core.Models.CompanyInfo;
 
 namespace ArgoBooks.Tests.Services;
 
@@ -188,6 +195,235 @@ public class PayrollPersistenceTests : IDisposable
         Assert.False(File.Exists(path));
         FileService reopened = Service();
         Assert.Null((await reopened.LoadCompanyDataAsync(await Open(reopened))).UsFiledForms);
+    }
+
+    private static PayrollStatutoryLine Statutory(string code, string agency, decimal employee, decimal employer) => new()
+    {
+        Code = code, Name = code.ToUpperInvariant(), AgencyId = agency, AgencyName = agency.ToUpperInvariant(),
+        Employee = employee, Employer = employer, Wages = 6_000m,
+    };
+
+    private static PayrollPayment Payment(string agency) => new()
+    {
+        Id = "PAY-" + agency, AgencyId = agency, PeriodStart = new DateTime(2026, 12, 1), PeriodEnd = new DateTime(2026, 12, 31),
+        PaidOn = new DateTime(2027, 1, 7), Amount = 1_234.56m, Reference = "REF-" + agency, ExpenseId = "EXP-" + agency,
+        Interest = 12.34m, InterestExpenseId = "EXP-INT-" + agency,
+    };
+
+    private static PayrollFiledReturn Filed(string kind, string key) => new()
+    {
+        Kind = kind, Key = key, FiledOn = new DateTime(2027, 1, 20), Reference = "ACK-" + kind,
+    };
+
+    private static string Json(object? value) => JsonSerializer.Serialize(value);
+
+    [Fact]
+    public async Task SouthAfricaAndSingaporePartsSurviveSaveAndReopen()
+    {
+        FileService service = Service();
+        await service.CreateCompanyAsync(_file, "Two Countries Co");
+
+        string temp = await Open(service);
+        CompanyData data = await service.LoadCompanyDataAsync(temp);
+
+        var za = new ZaEmployee { IdNumber = "8001015009087", PassportNumber = "M00012345", IncomeTaxNumber = "0001339050", BankAccountNumber = "62012345678" };
+        var sg = new SgEmployee { IdNumber = "S1234567D", BankAccountNumber = "0123456789" };
+        data.Employees.Add(new Employee { Id = "EMP-001", Name = "Thandi Nkosi", Za = za });
+        data.Employees.Add(new Employee { Id = "EMP-002", Name = "Wei Ling Tan", Sg = sg });
+
+        var zaLine = new ZaPayLine { Statutory = [Statutory("paye", "sars", 950m, 0m), Statutory("uif", "sars", 50m, 50m)] };
+        var sgLine = new SgPayLine { Statutory = [Statutory("cpf", "cpf", 600m, 360m), Statutory("cdac", "cpf", 1m, 0m)] };
+        data.PayRuns.Add(new PayRun
+        {
+            Id = "PR-0001",
+            PayDate = new DateTime(2026, 12, 31),
+            Status = PayRunStatus.Approved,
+            Lines =
+            [
+                new PayRunLine { EmployeeId = "EMP-001", GrossPay = 6_000m, NetPay = 5_000m, Za = zaLine },
+                new PayRunLine { EmployeeId = "EMP-002", GrossPay = 6_000m, NetPay = 5_399m, Sg = sgLine },
+            ],
+            ZaRemittanceExpenseIds = new Dictionary<string, string> { ["sars"] = "EXP-sars" },
+            SgRemittanceExpenseIds = new Dictionary<string, string> { ["cpf"] = "EXP-cpf" },
+        });
+
+        var zaSetup = new ZaPayrollSetup { PayeReference = "7000123456", SdlReference = "L000123456", UifReference = "U000123456" };
+        var sgSetup = new SgPayrollSetup { Uen = "201912345K", CpfSubmissionNumber = "201912345K-PTE-01" };
+        data.Settings.Company.ZaPayroll = zaSetup;
+        data.Settings.Company.SgPayroll = sgSetup;
+
+        var zaFilings = new ZaPayrollFilingRecords { Payments = [Payment("sars")], Returns = [Filed("emp201", "2026-12")] };
+        var sgFilings = new SgPayrollFilingRecords { Payments = [Payment("cpf")], Returns = [Filed("ir8a", "2026|IR8A")] };
+        data.ZaPayrollFilings = zaFilings;
+        data.SgPayrollFilings = sgFilings;
+
+        await service.SaveCompanyDataAsync(temp, data);
+        await service.SaveCompanyAsync(_file, temp);
+
+        FileService reopened = Service();
+        CompanyData loaded = await reopened.LoadCompanyDataAsync(await Open(reopened));
+
+        Assert.Equal(Json(za), Json(loaded.Employees.Single(e => e.Id == "EMP-001").Za));
+        Assert.Equal(Json(sg), Json(loaded.Employees.Single(e => e.Id == "EMP-002").Sg));
+        Assert.Null(loaded.Employees.Single(e => e.Id == "EMP-001").Sg);
+        Assert.Null(loaded.Employees.Single(e => e.Id == "EMP-002").Za);
+
+        PayRun run = Assert.Single(loaded.PayRuns);
+        Assert.Equal(Json(zaLine), Json(run.Lines[0].Za));
+        Assert.Equal(Json(sgLine), Json(run.Lines[1].Sg));
+        Assert.Equal(1_050m, run.Lines[0].ZaRemittance);
+        Assert.Equal(961m, run.Lines[1].SgRemittance);
+        Assert.Equal("EXP-sars", Assert.Single(run.ZaRemittanceExpenseIds!).Value);
+        Assert.Equal("EXP-cpf", run.SgRemittanceExpenseIds!["cpf"]);
+
+        Assert.Equal(Json(zaSetup), Json(loaded.Settings.Company.ZaPayroll));
+        Assert.Equal(Json(sgSetup), Json(loaded.Settings.Company.SgPayroll));
+
+        Assert.Equal(zaFilings.Payments, loaded.ZaPayrollFilings!.Payments);
+        Assert.Equal(zaFilings.Returns, loaded.ZaPayrollFilings.Returns);
+        Assert.Equal(sgFilings.Payments, loaded.SgPayrollFilings!.Payments);
+        Assert.Equal(sgFilings.Returns, loaded.SgPayrollFilings.Returns);
+        Assert.Equal(12.34m, loaded.SgPayrollFilings.Payments[0].Interest);
+        Assert.Equal("EXP-INT-cpf", loaded.SgPayrollFilings.Payments[0].InterestExpenseId);
+
+        string zaPath = Path.Combine(temp, "zaPayrollFilings.json");
+        string sgPath = Path.Combine(temp, "sgPayrollFilings.json");
+        Assert.True(File.Exists(zaPath));
+        Assert.True(File.Exists(sgPath));
+
+        data.ZaPayrollFilings = null;
+        data.SgPayrollFilings = null;
+        await service.SaveCompanyDataAsync(temp, data);
+        await service.SaveCompanyAsync(_file, temp);
+
+        Assert.False(File.Exists(zaPath));
+        Assert.False(File.Exists(sgPath));
+        FileService third = Service();
+        CompanyData again = await third.LoadCompanyDataAsync(await Open(third));
+        Assert.Null(again.ZaPayrollFilings);
+        Assert.Null(again.SgPayrollFilings);
+    }
+
+    // The file layout before South Africa and Singapore is the same contract with every property they added taken out.
+    private static readonly Dictionary<Type, string[]> AddedForSouthAfricaAndSingapore = new()
+    {
+        [typeof(Employee)] = [nameof(Employee.Za), nameof(Employee.Sg)],
+        [typeof(PayRunLine)] = [nameof(PayRunLine.Za), nameof(PayRunLine.Sg), nameof(PayRunLine.ZaRemittance), nameof(PayRunLine.SgRemittance)],
+        [typeof(PayRun)] = [nameof(PayRun.ZaRemittanceExpenseIds), nameof(PayRun.SgRemittanceExpenseIds)],
+        [typeof(CompanyInfo)] = [nameof(CompanyInfo.ZaPayroll), nameof(CompanyInfo.SgPayroll)],
+    };
+
+    private static JsonSerializerOptions OptionsBeforeSouthAfricaAndSingapore() => new(FileService.JsonOptions)
+    {
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver
+        {
+            Modifiers =
+            {
+                info =>
+                {
+                    if (!AddedForSouthAfricaAndSingapore.TryGetValue(info.Type, out string[]? added))
+                    {
+                        return;
+                    }
+
+                    foreach (JsonPropertyInfo property in info.Properties.Where(p => p.AttributeProvider is MemberInfo m && added.Contains(m.Name)).ToList())
+                    {
+                        info.Properties.Remove(property);
+                    }
+                }
+            }
+        }
+    };
+
+    private static void AddPayroll(CompanyData data, string country)
+    {
+        if (country == "Canada")
+        {
+            data.Employees.Add(Person("EMP-001", "Dana Smith"));
+            var payroll = new PayrollService();
+            PayRun canadian = payroll.CreateDraft(data, new DateTime(2026, 8, 14), new DateTime(2026, 8, 1), new DateTime(2026, 8, 14))!;
+            payroll.Approve(canadian);
+            data.PayRuns.Add(canadian);
+            return;
+        }
+
+        bool us = country == "United States";
+        data.Employees.Add(new Employee
+        {
+            Id = "EMP-001", Name = "Sam Lee", PayType = PayType.Salary, PayRate = 52_000m, PayFrequency = PayFrequency.Biweekly,
+            Us = us ? new UsEmployee { Ssn = "123456789" } : null,
+            India = us ? null : new IndiaEmployee { Pan = "ABCDE1234F", PfMember = true, Uan = "100123456789" },
+        });
+        if (us)
+        {
+            data.Settings.Company.UsPayroll = new UsPayrollSetup();
+        }
+        else
+        {
+            data.Settings.Company.IndiaPayroll = new IndiaPayrollSetup();
+        }
+
+        data.PayRuns.Add(new PayRun
+        {
+            Id = "PR-0001", PayDate = new DateTime(2026, 12, 31), PeriodStart = new DateTime(2026, 12, 1), PeriodEnd = new DateTime(2026, 12, 31),
+            Status = PayRunStatus.Approved,
+            Lines =
+            [
+                new PayRunLine
+                {
+                    EmployeeId = "EMP-001", GrossPay = 2_000m, NetPay = 1_700m,
+                    Us = us ? new UsPayLine { Taxes = [new UsTaxLine { Code = "fit", Name = "Federal income tax", AgencyId = "irs", AgencyName = "IRS", Employee = 300m, TaxableWages = 2_000m }] } : null,
+                    India = us ? null : new IndiaPayLine { Statutory = [new IndiaStatutoryLine { Code = "pf", Name = "PF", AgencyId = "epfo", AgencyName = "EPFO", Employee = 240m, Employer = 240m, Wages = 2_000m }] },
+                },
+            ],
+            UsRemittanceExpenseIds = us ? new Dictionary<string, string> { ["irs"] = "EXP-001" } : null,
+            IndiaRemittanceExpenseIds = us ? null : new Dictionary<string, string> { ["epfo"] = "EXP-001" },
+        });
+    }
+
+    [Fact]
+    public void TheEarlierLayoutLeavesOutEverySouthAfricanAndSingaporePart()
+    {
+        JsonSerializerOptions before = OptionsBeforeSouthAfricaAndSingapore();
+        var info = new CompanyInfo { ZaPayroll = new ZaPayrollSetup(), SgPayroll = new SgPayrollSetup() };
+        var employee = new Employee { Id = "EMP-001", Za = new ZaEmployee(), Sg = new SgEmployee() };
+        var run = new PayRun
+        {
+            Id = "PR-0001",
+            Lines = [new PayRunLine { EmployeeId = "EMP-001", Za = new ZaPayLine(), Sg = new SgPayLine() }],
+            ZaRemittanceExpenseIds = new Dictionary<string, string> { ["sars"] = "EXP-001" },
+            SgRemittanceExpenseIds = new Dictionary<string, string> { ["cpf"] = "EXP-002" },
+        };
+
+        string json = JsonSerializer.Serialize(info, before) + JsonSerializer.Serialize(employee, before) + JsonSerializer.Serialize(run, before);
+
+        foreach (string name in new[] { "\"za\"", "\"sg\"", "\"zaPayroll\"", "\"sgPayroll\"", "zaRemittance", "sgRemittance" })
+        {
+            Assert.DoesNotContain(name, json, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("Canada")]
+    [InlineData("United States")]
+    [InlineData("India")]
+    public async Task ACanadianUsOrIndianCompany_IsWrittenByteForByteAsBefore(string country)
+    {
+        FileService service = Service();
+        await service.CreateCompanyAsync(_file, country + " Co");
+        string temp = await Open(service);
+        CompanyData data = await service.LoadCompanyDataAsync(temp);
+        data.Settings.Company.Country = country;
+        AddPayroll(data, country);
+
+        await service.SaveCompanyDataAsync(temp, data);
+
+        JsonSerializerOptions before = OptionsBeforeSouthAfricaAndSingapore();
+        Assert.Equal(JsonSerializer.SerializeToUtf8Bytes(data.Settings, before), File.ReadAllBytes(Path.Combine(temp, "appSettings.json")));
+        Assert.Equal(JsonSerializer.SerializeToUtf8Bytes(data.Employees, before), File.ReadAllBytes(Path.Combine(temp, "employees.json")));
+        Assert.Equal(JsonSerializer.SerializeToUtf8Bytes(data.PayRuns, before), File.ReadAllBytes(Path.Combine(temp, "payRuns.json")));
+        Assert.False(File.Exists(Path.Combine(temp, "zaPayrollFilings.json")));
+        Assert.False(File.Exists(Path.Combine(temp, "sgPayrollFilings.json")));
     }
 
     public void Dispose()

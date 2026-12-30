@@ -20,6 +20,8 @@ public sealed class IndiaPayrollDueDates(IndiaPayrollRateService? rates = null) 
 
     public string Id => "payroll";
 
+    public IEnumerable<DueDateKind> KindsFor(CompanyData data) => IndiaCompany.Is(data) ? [DueDateKind.Payroll] : [];
+
     public IEnumerable<DueDateItem> DueDates(DueDateQuery query)
     {
         CompanyData data = query.Data;

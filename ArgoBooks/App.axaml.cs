@@ -254,6 +254,8 @@ public partial class App : Application
     public static IndiaRemittanceModalViewModel? IndiaRemittanceModalViewModel => _appShellViewModel?.IndiaRemittanceModalViewModel;
     public static IndiaFinalSettlementModalViewModel? IndiaFinalSettlementModalViewModel => _appShellViewModel?.IndiaFinalSettlementModalViewModel;
     public static IndiaBonusGratuityModalViewModel? IndiaBonusGratuityModalViewModel => _appShellViewModel?.IndiaBonusGratuityModalViewModel;
+    public static ZaPayrollHubViewModel? ZaPayrollHub => _appShellViewModel?.ZaPayrollHub;
+    public static SgPayrollHubViewModel? SgPayrollHub => _appShellViewModel?.SgPayrollHub;
     public static UsPayrollSetupModalViewModel? UsPayrollSetupModalViewModel => _appShellViewModel?.UsPayrollSetupModalViewModel;
     public static UsRemittanceModalViewModel? UsRemittanceModalViewModel => _appShellViewModel?.UsRemittanceModalViewModel;
     public static UsYearEndModalViewModel? UsYearEndModalViewModel => _appShellViewModel?.UsYearEndModalViewModel;
@@ -1136,7 +1138,7 @@ public partial class App : Application
         if (_appShellViewModel?.UpgradeModalViewModel is { } upgrade)
         {
             if (PayrollCoversCanadaOnly)
-                upgrade.Notice = "Your plan covers Canadian payroll. US payroll needs Premium with payroll.".Translate();
+                upgrade.Notice = UpgradeModalViewModel.CanadaOnlyNoteFor(PayrollAccess.CountryFor(CompanyManager?.CompanyData));
             else
                 upgrade.ShowPayrollNotice();
         }
@@ -6035,9 +6037,13 @@ public partial class App : Application
             _employeesPageViewModel.HasPayroll = HasPayrollFeatures;
             _employeesPageViewModel.PlanCoversCanadaOnly = PayrollCoversCanadaOnly;
             _employeesPageViewModel.Load();
-            return _employeesPageViewModel.IsIndia
-                ? new IndiaEmployeesPage { DataContext = _employeesPageViewModel }
-                : new EmployeesPage { DataContext = _employeesPageViewModel };
+            return _employeesPageViewModel.Region switch
+            {
+                Core.Services.Payroll.PayrollRegion.India => new IndiaEmployeesPage { DataContext = _employeesPageViewModel },
+                Core.Services.Payroll.PayrollRegion.SouthAfrica => new ZaEmployeesPage { DataContext = _employeesPageViewModel },
+                Core.Services.Payroll.PayrollRegion.Singapore => new SgEmployeesPage { DataContext = _employeesPageViewModel },
+                _ => new EmployeesPage { DataContext = _employeesPageViewModel },
+            };
         });
 
         navigationService.RegisterPage("PayRuns", _ =>
@@ -6050,9 +6056,13 @@ public partial class App : Application
             _payRunsPageViewModel.HasPayroll = HasPayrollFeatures;
             _payRunsPageViewModel.PlanCoversCanadaOnly = PayrollCoversCanadaOnly;
             _payRunsPageViewModel.Load();
-            return _payRunsPageViewModel.IsIndia
-                ? new IndiaPayRunsPage { DataContext = _payRunsPageViewModel }
-                : new PayRunsPage { DataContext = _payRunsPageViewModel };
+            return _payRunsPageViewModel.Region switch
+            {
+                Core.Services.Payroll.PayrollRegion.India => new IndiaPayRunsPage { DataContext = _payRunsPageViewModel },
+                Core.Services.Payroll.PayrollRegion.SouthAfrica => new ZaPayRunsPage { DataContext = _payRunsPageViewModel },
+                Core.Services.Payroll.PayrollRegion.Singapore => new SgPayRunsPage { DataContext = _payRunsPageViewModel },
+                _ => new PayRunsPage { DataContext = _payRunsPageViewModel },
+            };
         });
 
         // Contacts Section

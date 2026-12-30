@@ -16,6 +16,9 @@ public interface IDueDateProvider
     /// and those already done that fall on or after today. The service drops anything else, so returning more is harmless.
     /// </summary>
     IEnumerable<DueDateItem> DueDates(DueDateQuery query);
+
+    /// <summary>The kinds of date this provider has for the company's country, whether or not one falls due now, so the Due dates window offers a filter for each and none that is always empty.</summary>
+    IEnumerable<DueDateKind> KindsFor(CompanyData data);
 }
 
 /// <summary>What the list is asked for: the company's books, the day it is, and the last day to show.</summary>

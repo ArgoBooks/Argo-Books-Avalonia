@@ -1,0 +1,204 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.SgPayrollSetupModal"
+             x:DataType="vm:SgPayrollSetupModalViewModel">
+
+    <Design.DataContext>
+        <vm:SgPayrollSetupModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.row-name">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="680" MaxHeight="760">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'Payroll setup'}"
+                                              CloseCommand="{Binding RequestCloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="18">
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="14,12" IsVisible="{Binding HasMissing}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Fill these in before your first pay run:'}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <ItemsControl ItemsSource="{Binding Missing}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="x:String">
+                                                    <TextBlock Text="{Binding}" FontSize="13"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Classes="section-title" Text="{loc:Loc Employer}" />
+
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc UEN}" />
+                                        <TextBox Text="{Binding Uen, Mode=TwoWay}" Classes="form-input" MaxLength="10"
+                                                 PlaceholderText="201912345K" />
+                                        <TextBlock Classes="field-error" Text="{Binding UenError}"
+                                                   IsVisible="{Binding UenError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Classes="field-help" Text="{loc:Loc 'Your Unique Entity Number, on your ACRA business profile.'}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'CPF Submission Number'}" />
+                                        <TextBox Text="{Binding CpfSubmissionNumber, Mode=TwoWay}" Classes="form-input" MaxLength="15"
+                                                 PlaceholderText="201912345KPTE01" />
+                                        <TextBlock Classes="field-error" Text="{Binding CsnError}"
+                                                   IsVisible="{Binding CsnError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Classes="field-help"
+                                                   Text="{loc:Loc 'From CPF Board when you registered as an employer. It\'s your UEN, the payment type (PTE) and a 2-digit number.'}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Work week'}" />
+                                        <ComboBox ItemsSource="{Binding WorkWeekChoices}" SelectedIndex="{Binding WorkWeekIndex, Mode=TwoWay}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                        <TextBlock Classes="field-help" Text="{loc:Loc 'New employees start with this work week.'}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Rest day'}" />
+                                        <ComboBox ItemsSource="{Binding RestDayChoices}" SelectedIndex="{Binding RestDayIndex, Mode=TwoWay}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Pay day'}" />
+                                        <ComboBox ItemsSource="{Binding PayDayChoices}" SelectedIndex="{Binding PayDayIndex, Mode=TwoWay}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Spacing="0">
+                                    <TextBlock Classes="section-title" Text="{loc:Loc Contributions}" Margin="0,6,0,0" />
+                                    <Border Classes="settings-row" Padding="0,14,0,14">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="row-name" Text="{loc:Loc CPF}" />
+                                            <TextBlock Classes="field-help" Text="{Binding CpfNote}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="settings-row" Padding="0,14,0,14">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="row-name" Text="{loc:Loc 'Skills Development Levy'}" />
+                                            <TextBlock Classes="field-help" Text="{loc:Loc 'Every employee, foreigners included.'}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="settings-row" Padding="0,14,0,14">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="row-name" Text="{loc:Loc 'Self-help group funds'}" />
+                                            <TextBlock Classes="field-help" Text="{loc:Loc 'Taken from pay unless the employee opts out.'}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="settings-row" Padding="0,14,0,14">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Classes="row-name" Text="{loc:Loc 'Community Chest'}" />
+                                                <TextBlock Classes="field-help" Text="{loc:Loc 'For employees who sign up to give each month.'}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1" Classes="settings-switch" VerticalAlignment="Center"
+                                                          IsChecked="{Binding CommunityChest, Mode=TwoWay}" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+
+                                <StackPanel Spacing="0">
+                                    <TextBlock Classes="section-title" Text="{loc:Loc 'Year end'}" Margin="0,6,0,0" />
+                                    <Border Classes="settings-row" Padding="0,14,0,14">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Classes="row-name" Text="{loc:Loc 'Registered for the Auto-Inclusion Scheme (AIS)'}" />
+                                                <TextBlock Classes="field-help" Text="{Binding AisNote}"
+                                                           IsVisible="{Binding AisNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            </StackPanel>
+                                            <ToggleSwitch Grid.Column="1" Classes="settings-switch" VerticalAlignment="Center"
+                                                          IsChecked="{Binding AisRegistered, Mode=TwoWay}" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Declared by'}" />
+                                        <TextBox Text="{Binding DeclarantName, Mode=TwoWay}" Classes="form-input" MaxLength="60" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc Designation}" />
+                                        <TextBox Text="{Binding DeclarantDesignation, Mode=TwoWay}" Classes="form-input" MaxLength="30" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc Phone}" />
+                                        <TextBox Text="{Binding DeclarantPhone, Mode=TwoWay}" Classes="form-input" MaxLength="20" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc Email}" />
+                                        <TextBox Text="{Binding DeclarantEmail, Mode=TwoWay}" Classes="form-input" MaxLength="100" />
+                                        <TextBlock Classes="field-error" Text="{Binding EmailError}"
+                                                   IsVisible="{Binding EmailError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Button Classes="secondary-button" HorizontalAlignment="Left"
+                                        Content="{loc:Loc 'Pay items...'}" Command="{Binding OpenPayItemsCommand}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding RequestCloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

@@ -3,6 +3,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Dashboard;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Services.Payroll.Us;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Core.Services.TaxSetAside;
@@ -308,7 +309,7 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
             return (CurrencyService.Format(UsRemittanceModalViewModel.NextDueAmount(owed)), UsRemittanceModalViewModel.NextDueText(owed));
         }
 
-        if (PayrollCountry.IsIndia(data))
+        if (PayrollCountry.For(data) is PayrollRegion.India or PayrollRegion.SouthAfrica or PayrollRegion.Singapore)
         {
             decimal owing = PayrollBooks.OwingAsOf(data, today).Sum(o => o.Amount);
             return (CurrencyService.Format(owing), owing > 0 ? "Owed to government".Translate() : "Nothing owing");

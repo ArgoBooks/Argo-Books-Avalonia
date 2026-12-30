@@ -21,9 +21,12 @@ public sealed class DueDatesService
     /// <summary>The list the app shows. Each part of the books with due dates adds its provider here.</summary>
     public static DueDatesService Shared { get; } =
         new(new GstDueDates(), new AdvanceTaxDueDates(), new SupplierTdsDueDates(), new SalesTcsDueDates(), new IndiaBusinessProfessionalTaxDueDates(),
-            new IndiaPayrollDueDates());
+            new IndiaPayrollDueDates(), new ZaPayrollDueDates(), new SgPayrollDueDates());
 
     public IReadOnlyList<IDueDateProvider> Providers => _providers;
+
+    /// <summary>The kinds of date the company has, in the order the Due dates window lists them.</summary>
+    public IReadOnlyList<DueDateKind> KindsFor(CompanyData data) => _providers.SelectMany(p => p.KindsFor(data)).Distinct().Order().ToList();
 
     /// <summary>Adds a provider, in place of one already registered with the same id.</summary>
     public void Register(IDueDateProvider provider)
