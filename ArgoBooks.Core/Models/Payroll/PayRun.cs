@@ -79,7 +79,7 @@ public class PayRun : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, string>? IndiaRemittanceExpenseIds { get; set; }
 
-    /// <summary>The expense that paid each South African body's share of this run, such as SARS, keyed by agency id.</summary>
+    /// <summary>The expense that paid each South African body's or fund's share of this run, such as SARS or a pension fund, keyed by agency id.</summary>
     [JsonPropertyName("zaRemittanceExpenseIds")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, string>? ZaRemittanceExpenseIds { get; set; }
@@ -300,7 +300,7 @@ public class PayRunLine
     [JsonIgnore]
     public decimal IndiaRemittance => India?.TotalStatutory ?? 0m;
 
-    /// <summary>The part of <see cref="TotalRemittance"/> paid to South African bodies: the line's PAYE, UIF and SDL.</summary>
+    /// <summary>The part of <see cref="TotalRemittance"/> paid to South African bodies and funds: the line's PAYE, UIF and SDL, its retirement fund and medical aid amounts, less the Employment Tax Incentive.</summary>
     [JsonIgnore]
     public decimal ZaRemittance => Za?.TotalStatutory ?? 0m;
 
