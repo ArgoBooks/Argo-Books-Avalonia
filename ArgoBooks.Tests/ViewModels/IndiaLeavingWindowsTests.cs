@@ -24,6 +24,7 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
         Company.Settings.Company.Country = "India";
         Company.Settings.Company.ProvinceState = "MH";
         Company.Settings.Localization.Currency = "INR";
+        Company.Settings.Localization.DateFormat = "DD/MM/YYYY";
         Company.Settings.Company.IndiaPayroll = new IndiaPayrollSetup { MinimumWage = 13_450m };
         Company.Employees.AddRange(staff.Employees);
         Amit.India!.UnusedLeaveDays = 6m;
@@ -78,9 +79,9 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
             ("PF", "-720.00"), ("ESI", "-45.00"), ("Professional Tax (January)", "-200.00"), ("Income tax (TDS)", "0.00"),
         ], window.Deductions.Select(l => (l.Name, l.Amount)));
         Assert.Equal("20,407.00", window.NetPay);
-        Assert.Equal("Mark his exit on the EPFO portal: date of exit 15-01-2027, reason “Cessation (Short Service)”.", window.AfterPaying[0]);
+        Assert.Equal("Mark his exit on the EPFO portal: date of exit 15/01/2027, reason “Cessation (Short Service)”.", window.AfterPaying[0]);
         Assert.Equal(
-            "January's ESI file will show 15 days, and February's will show him with 0 days, reason “Left Service” (code 2) and last working day 15-01-2027.",
+            "January's ESI file will show 15 days, and February's will show him with 0 days, reason “Left Service” (code 2) and last working day 15/01/2027.",
             window.AfterPaying[1]);
         Assert.Equal("His salary and tax statement for 2026-27 comes with everyone's in June.", window.AfterPaying[2]);
         Assert.Contains(window.Checks, c => c.Contains("divided by 26 days"));
@@ -244,20 +245,44 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void UndoingTheBonusPercentage_AfterAPayrollSetupSaveIsUndone_PutsItBack()
+    {
+        var window = new IndiaBonusGratuityModalViewModel(_rates, January15);
+        window.Open();
+        window.BonusPercent = "12";
+        window.CloseCommand.Execute(null);
+        var setup = new IndiaPayrollSetupModalViewModel(_rates, January15);
+        setup.Open();
+        setup.MinimumWage = "14,000";
+        setup.SaveCommand.Execute(null);
+        Assert.Equal(14_000m, Company.Settings.Company.IndiaPayroll!.MinimumWage);
+
+        Undo();
+        Undo();
+
+        Assert.Equal(13_450m, Company.Settings.Company.IndiaPayroll!.MinimumWage);
+        Assert.Equal(IndiaLeaving.OneTwelfthPercent, Company.Settings.Company.IndiaPayroll.BonusPercent);
+
+        Redo();
+
+        Assert.Equal(12m, Company.Settings.Company.IndiaPayroll!.BonusPercent);
+    }
+
+    [Fact]
     public void ADeathIsDeathInServiceForTheEpfoAndExpiredForEsic()
     {
         IndiaFinalSettlementModalViewModel window = OpenSettlement(Amit);
 
         window.ReasonIndex = window.LeavingReasons.Select(r => r.Value).ToList().IndexOf(IndiaLeavingReason.Death);
 
-        Assert.Equal("Mark his exit on the EPFO portal: date of exit 15-01-2027, reason “Death in Service”.", window.AfterPaying[0]);
+        Assert.Equal("Mark his exit on the EPFO portal: date of exit 15/01/2027, reason “Death in Service”.", window.AfterPaying[0]);
         Assert.Equal(
-            "January's ESI file will show 15 days, and February's will show him with 0 days, reason “Expired” (code 5) and last working day 15-01-2027.",
+            "January's ESI file will show 15 days, and February's will show him with 0 days, reason “Expired” (code 5) and last working day 15/01/2027.",
             window.AfterPaying[1]);
 
         window.ReasonIndex = window.LeavingReasons.Select(r => r.Value).ToList().IndexOf(IndiaLeavingReason.Disablement);
 
-        Assert.Equal("Mark his exit on the EPFO portal: date of exit 15-01-2027, reason “Permanent Disablement”.", window.AfterPaying[0]);
+        Assert.Equal("Mark his exit on the EPFO portal: date of exit 15/01/2027, reason “Permanent Disablement”.", window.AfterPaying[0]);
         Assert.Contains("reason “Left Service” (code 2)", window.AfterPaying[1]);
     }
 

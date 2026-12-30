@@ -7,7 +7,7 @@
   "periodStartMonths": [ 4, 10 ],
   "sources": [
     {
-      "covers": "ESI wage ceiling of Rs 21,000 a month, Rs 25,000 for a person with a disability (S.O. 6339(E))",
+      "covers": "ESI wage ceiling of ₹21,000 a month, ₹25,000 for a person with a disability (S.O. 6339(E))",
       "url": "https://egazette.gov.in/WriteReadData/2026/278112.pdf",
       "checked": true
     },
@@ -17,7 +17,7 @@
       "checked": true
     },
     {
-      "covers": "No ESI employee share at an average daily wage of Rs 176 or less",
+      "covers": "No ESI employee share at an average daily wage of ₹176 or less",
       "url": "https://egazette.gov.in/WriteReadData/2026/278111.pdf",
       "checked": false
     },

@@ -91,11 +91,25 @@ public partial class ShareOnWhatsAppViewModel : ViewModelBase
         else
             App.AddNotification("PDF saved to Downloads".Translate(),
                 "Drag {0} into the WhatsApp chat.".TranslateFormat(Path.GetFileName(pdf)), NotificationType.Info,
-                () => UrlHelper.SafeOpenUrl(new Uri(Path.GetDirectoryName(pdf)!).AbsoluteUri));
+                () => ShowPdf(pdf));
 
         if (!opened)
             App.AddNotification("WhatsApp did not open".Translate(),
                 "Open WhatsApp on this computer or at web.whatsapp.com and send the PDF from there.".Translate(), NotificationType.Warning);
+    }
+
+    // The file is shown selected so the one dragged into the chat is the one just saved.
+    private static void ShowPdf(string pdf)
+    {
+        try
+        {
+            FileManager.ShowFile(pdf);
+        }
+        catch (Exception ex)
+        {
+            App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.FileSystem, "Invoice.SharePdfShow");
+            UrlHelper.SafeOpenUrl(new Uri(Path.GetDirectoryName(pdf)!).AbsoluteUri);
+        }
     }
 
     // The number typed for a customer with none is the one they are reached on, so it is kept for the next share.

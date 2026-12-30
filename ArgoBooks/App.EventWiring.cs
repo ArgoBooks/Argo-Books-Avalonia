@@ -307,6 +307,11 @@ public partial class App
 
         CompanyManager.CompanyClosed += async (_, _) =>
         {
+            // A window left open would show this company's records over the next one and save its work there.
+            _appShellViewModel.CloseCompanyWindows();
+            CompanyWindows.Close(ReceiptViewerModal);
+            CompanyWindows.Close(ShopifyImportPreview);
+
             ReceiptTempCleanup.ClearProtected();
 
             // Clear the portal API key so a new company starts fresh

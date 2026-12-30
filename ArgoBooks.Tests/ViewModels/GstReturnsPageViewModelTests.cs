@@ -49,7 +49,7 @@ public class GstReturnsPageViewModelTests : ModalViewModelTestBase
         Assert.False(RowsOf(page)[1].CanMarkFiled);
 
         Assert.Equal(("₹1,27,742", "GSTR-3B, December"), (page.OwedNow, page.OwedNowDetail));
-        Assert.Equal(("GSTR-1 · 11 Jan", "Overdue by 4 days"), (page.NextFilingDue, page.NextFilingDueDetail));
+        Assert.Equal(("GSTR-1 · 11/01/2027", "Overdue by 4 days"), (page.NextFilingDue, page.NextFilingDueDetail));
         Assert.Equal(("₹99,108", "December, from your purchases"), (page.ThirdCardValue, page.ThirdCardDetail));
         Assert.False(page.ShowsTabs);
         Assert.Equal(["2026-27"], page.Years);

@@ -233,7 +233,7 @@ public static class SupplierTds
         };
     }
 
-    /// <summary>Works the TDS out again on the supplier's unpaid bills after <paramref name="saved"/> in its year, or month for rent, in quarters not yet filed, and returns each that changed.</summary>
+    /// <summary>Works the TDS out again on the supplier's unpaid bills after <paramref name="saved"/> in its year, or month for rent, in quarters not yet filed, and returns each that changed. A bill already deleted from the books works out the bills that came after it.</summary>
     public static IReadOnlyList<TdsRework> RedoLaterBills(CompanyData data, Expense saved)
     {
         if (!IndiaCompany.Is(data) || string.IsNullOrEmpty(saved.SupplierId)
@@ -259,6 +259,31 @@ public static class SupplierTds
             bill.Tds = after;
         }
         return changed;
+    }
+
+    /// <summary>Works the TDS out again after a saved bill is edited, perhaps to another supplier or date: on the unpaid later bills where it was, on the bill itself, and on the unpaid later bills where it is now, with each later bill listed once.</summary>
+    public static IReadOnlyList<TdsRework> RedoAfterEdit(CompanyData data, Expense bill, string? fromSupplierId, DateTime fromDate)
+    {
+        if (bill.SupplierId == fromSupplierId && bill.Date.Date == fromDate.Date)
+        {
+            bill.Tds = DeductionFor(data, bill);
+            return RedoLaterBills(data, bill);
+        }
+
+        // The bill's old TDS still names the earlier bills it caught up where it was, and the bills left there have to be free to take them.
+        bill.Tds = null;
+        var left = RedoLaterBills(data, new Expense { Id = bill.Id, SupplierId = fromSupplierId, Date = fromDate, CreatedAt = bill.CreatedAt });
+        bill.Tds = DeductionFor(data, bill);
+        var merged = left.ToList();
+        foreach (var rework in RedoLaterBills(data, bill))
+        {
+            var earlier = merged.FindIndex(r => ReferenceEquals(r.Bill, rework.Bill));
+            if (earlier < 0)
+                merged.Add(rework);
+            else
+                merged[earlier] = merged[earlier] with { After = rework.After };
+        }
+        return merged.Where(r => !Same(r.Before, r.After)).ToList();
     }
 
     // A filed Form 140, or for a payer without a TAN the Form 141 that pays the supplier's month, has already reported the bill.

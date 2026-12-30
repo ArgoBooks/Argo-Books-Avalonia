@@ -432,6 +432,21 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
 
     protected override void SetCounterpartyId(Transaction record, string? id) => ((Expense)record).SupplierId = id;
 
+    protected override Action? FollowMove(CompanyData data, Transaction record, string? fromCounterpartyId, DateTime fromDate)
+    {
+        var bill = (Expense)record;
+        var tdsBefore = bill.Tds?.Copy();
+        var reworks = data.Expenses.Any(e => ReferenceEquals(e, bill))
+            ? SupplierTds.RedoAfterEdit(data, bill, fromCounterpartyId, fromDate)
+            : SupplierTds.RedoLaterBills(data, bill);
+        return () =>
+        {
+            for (var i = reworks.Count - 1; i >= 0; i--)
+                reworks[i].Undo();
+            bill.Tds = tdsBefore?.Copy();
+        };
+    }
+
     // Payroll wages, remittances and loan interest are changed where they were made, so bulk edits skip them.
     protected override Func<Transaction, bool> MadeElsewhere(CompanyData data)
     {
@@ -513,6 +528,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         ApplyBillChoice(expense);
         expense.Gst = IndiaExpense.GstToSave(null);
         ReverseChargePurchases.Issue(companyData, expense);
+        var issued = ReverseChargePurchases.Issued(null, expense.Gst);
         expense.Tds = SupplierTds.DeductionFor(companyData, expense);
 
         var (addedReceipts, _) = ApplyAttachments(companyData, expense, "Expense", SelectedSupplier?.Name ?? "");
@@ -527,11 +543,12 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         var assetChange = ApplyAssetChoice(companyData, expense, null, null);
 
         var capturedReceipts = addedReceipts;
-        var action = new DelegateAction(
+        var action = new GuardedDelegateAction(
             $"Add expense {expenseId}",
             () =>
             {
                 companyData.Expenses.RemoveRecord(expense);
+                ReverseChargePurchases.Release(companyData, issued);
                 foreach (var later in laterTds)
                     later.Undo();
                 UsdConversion.Set(companyData, UsdConversion.KeyOf(expense), null);
@@ -540,9 +557,12 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                 RevertInventoryAdjustments(companyData, inventoryResults);
                 assetChange?.Undo();
                 RaiseTransactionSaved();
+                return true;
             },
             () =>
             {
+                if (ReverseChargePurchases.TakenSince(companyData, issued) is { } taken)
+                    return RefuseTakenNumber(taken);
                 companyData.Expenses.RestoreRecord(expense);
                 foreach (var later in laterTds)
                     later.Redo();
@@ -552,6 +572,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                 inventoryResults = AdjustInventoryForLineItems(companyData, expense, modelLineItems, isExpense: true);
                 assetChange?.Redo();
                 RaiseTransactionSaved();
+                return true;
             });
 
         App.UndoRedoManager.RecordAction(action);
@@ -612,8 +633,8 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         ApplyBillChoice(expense);
         expense.Gst = IndiaExpense.GstToSave(expense.Gst);
         ReverseChargePurchases.Issue(companyData, expense);
-        expense.Tds = SupplierTds.DeductionFor(companyData, expense);
-        var laterTds = SupplierTds.RedoLaterBills(companyData, expense);
+        var issued = ReverseChargePurchases.Issued(original.Gst, expense.Gst);
+        var laterTds = SupplierTds.RedoAfterEdit(companyData, expense, original.CounterpartyId, original.Date);
         UsdConversion.Apply(companyData, expense, SaveRate);
         var editedQueued = UsdConversion.Snapshot(companyData, [queueKey]);
 
@@ -630,11 +651,12 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         var capturedRemoved = removedReceipts;
         // Snapshot the NEW state so redo restores the edit itself.
         var edited = CaptureTransactionState(expense);
-        var action = new DelegateAction(
+        var action = new GuardedDelegateAction(
             $"Edit expense {EditingTransactionId}",
             () =>
             {
                 RestoreTransactionState(expense, original);
+                ReverseChargePurchases.Release(companyData, issued);
                 foreach (var later in laterTds)
                     later.Undo();
                 SyncDocumentsToRecord(companyData, expense, "Expense");
@@ -648,9 +670,12 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                 // Everything above was saved while the record had its new id, so it takes its old id back last and the rename carries all of it along.
                 if (renamedId != oldId) App.CompanyManager?.ChangeExpenseId(expense, oldId);
                 RaiseTransactionSaved();
+                return true;
             },
             () =>
             {
+                if (ReverseChargePurchases.TakenSince(companyData, issued) is { } taken)
+                    return RefuseTakenNumber(taken);
                 if (renamedId != oldId) App.CompanyManager?.ChangeExpenseId(expense, renamedId);
                 RestoreTransactionState(expense, edited);
                 foreach (var later in laterTds)
@@ -664,6 +689,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                 editResults = AdjustInventoryForEdit(companyData, expense, original.LineItems, modelLineItems, isExpense: true, previousDate: original.Date);
                 assetChange?.Redo();
                 RaiseTransactionSaved();
+                return true;
             });
 
         App.UndoRedoManager.RecordAction(action);
@@ -708,13 +734,34 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         expense.PaidDate = paidOn;
         ReverseChargePurchases.Issue(companyData!, expense);
         var paidGst = expense.Gst;
+        var issued = ReverseChargePurchases.Issued(unpaidGst, paidGst);
         SetPaid(paidOn, paidGst);
-        App.UndoRedoManager.RecordAction(new DelegateAction(
+        App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
             $"Mark bill {expense.Id} as paid",
-            () => { SetPaid(null, unpaidGst); RaiseTransactionSaved(); },
-            () => { SetPaid(paidOn, paidGst); RaiseTransactionSaved(); }));
+            () =>
+            {
+                SetPaid(null, unpaidGst);
+                ReverseChargePurchases.Release(companyData!, issued);
+                RaiseTransactionSaved();
+                return true;
+            },
+            () =>
+            {
+                if (ReverseChargePurchases.TakenSince(companyData!, issued) is { } taken)
+                    return RefuseTakenNumber(taken);
+                SetPaid(paidOn, paidGst);
+                RaiseTransactionSaved();
+                return true;
+            }));
         App.CompanyManager?.MarkAsChanged();
         RaiseTransactionSaved();
+    }
+
+    // A self-invoice or payment voucher number can be on only one document, so the step can't bring it back once another has it.
+    private static bool RefuseTakenNumber(string number)
+    {
+        App.AddNotification("Cannot redo".Translate(), "Number {0} has since gone to another document.".TranslateFormat(number), NotificationType.Warning);
+        return false;
     }
 
     protected override string CounterpartyNameOf(CompanyData companyData, Transaction transaction) =>

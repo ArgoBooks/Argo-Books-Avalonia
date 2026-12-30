@@ -67,23 +67,61 @@ public static class Gstr1
     };
 
     /// <summary>The return a query asks for: the IFF when its rule is the IFF's, with the rule's value limit.</summary>
-    public static Gstr1Return Build(GstReturnQuery query) =>
-        Build(query.Data, query.Registration, query.Return.PeriodStart, query.Return.PeriodEnd,
-            query.Return.Rule.Id == IffId, query.Rules, query.Return.Rule.ValueLimit);
+    public static Gstr1Return Build(GstReturnQuery query) => Build(query, Gstr1Detail.All);
+
+    private static Gstr1Return Build(GstReturnQuery query, Gstr1Detail detail)
+    {
+        bool iff = query.Return.Rule.Id == IffId;
+        decimal? limit = query.Return.Rule.ValueLimit;
+        DateTime start = query.Return.PeriodStart, end = query.Return.PeriodEnd;
+        Gstr1Return New() => new Builder(query.Data, query.Registration, start.Date, end.Date, iff, query.Rules, limit, detail, query.Work).Build();
+        return query.Work is { } work ? work.Gstr1For(query.Data, query.Registration, start, end, iff, limit, query.Rules, detail, New) : New();
+    }
 
     /// <summary>The GSTR-1, or the IFF when <paramref name="iff"/> is set, of a registration for the period; a registration other than the company's GST registration, or one under the composition scheme, has nothing to report.</summary>
     public static Gstr1Return Build(CompanyData data, TaxRegistration registration, DateTime start, DateTime end, bool iff = false,
         SalesTaxRulesService? rules = null, decimal? iffLimit = null) =>
-        new Builder(data, registration, start.Date, end.Date, iff, rules ?? SalesTaxRulesService.Shared, iffLimit).Build();
+        new Builder(data, registration, start.Date, end.Date, iff, rules ?? SalesTaxRulesService.Shared, iffLimit, Gstr1Detail.All).Build();
+
+    /// <summary>A period's GSTR-1 as GSTR-3B and GSTR-9 read it: its documents and what to fix, without the HSN summary or table 13.</summary>
+    internal static Gstr1Return Sales(CompanyData data, TaxRegistration registration, DateTime start, DateTime end, SalesTaxRulesService rules, GstReturnWork work) =>
+        work.Gstr1For(data, registration, start, end, iff: false, iffLimit: null, rules, Gstr1Detail.Figures,
+            () => new Builder(data, registration, start.Date, end.Date, iff: false, rules, iffLimit: null, Gstr1Detail.Figures, work).Build());
+
+    /// <summary>A year's documents, with those its IFFs filed after them, in the order one GSTR-1 of the whole year lists them; and whether any is waiting for an exchange rate.</summary>
+    internal static (IReadOnlyList<Gstr1Document> Documents, bool WaitingForRate) YearOf(CompanyData data, TaxRegistration registration, DateTime start, DateTime end,
+        SalesTaxRulesService rules, GstReturnWork work)
+    {
+        // Without an IFF each document falls in the GSTR-1 period of its date, so the periods the page has already built make up the year.
+        bool iffs = GstFilings.Of(data, registration).Any(f => f.ReturnId == IffId && f.PeriodStart.Date >= start.Date && f.PeriodEnd.Date <= end.Date);
+        var parts = new List<Gstr1Return>();
+        if (iffs)
+        {
+            parts.Add(Sales(data, registration, start, end, rules, work));
+        }
+        else
+        {
+            for (DateTime from = start.Date, to; from <= end.Date; from = to.AddDays(1))
+            {
+                to = Gstr2bMatching.PeriodFor(registration, from).End.Date;
+                to = to > end.Date ? end.Date : to;
+                parts.Add(Sales(data, registration, from, to, rules, work));
+            }
+        }
+
+        var documents = parts.SelectMany(p => p.Documents)
+            .OrderBy(d => TableOrder.ToList().IndexOf(d.Table)).ThenBy(d => d.Date).ThenBy(d => d.Number, StringComparer.Ordinal);
+        return ([.. documents, .. parts.SelectMany(p => p.InIff)], parts.Any(p => p.Problems.Any(q => q.Kind == Gstr1ProblemKind.WaitingForRate)));
+    }
 
     /// <summary>The figures the GST Returns page and filing keep: the totals, and a line for each document with what it was reported as.</summary>
-    public static GstReturnFigures Figures(GstReturnQuery query) => FiguresOf(Build(query));
+    public static GstReturnFigures Figures(GstReturnQuery query) => FiguresOf(Build(query, Gstr1Detail.Figures));
 
     public static GstReturnFigures FiguresOf(Gstr1Return ret)
     {
         decimal untaxed = Round(ret.Documents.Concat(ret.InIff).Sum(d => d.Untaxed.Total));
         GstHeads tax = ret.TaxHeads;
-        var lines = new List<GstReturnLine> { new("sales.taxable", "Sales before tax", Round(ret.Documents.Concat(ret.InIff).Sum(d => d.Taxable))) };
+        var lines = new List<GstReturnLine> { new GstReturnLine("sales.taxable", "Sales before tax", Round(ret.Documents.Concat(ret.InIff).Sum(d => d.Taxable))) };
         if (untaxed != 0)
         {
             lines.Add(new GstReturnLine("sales.untaxed", "Nil-rated, exempt and non-GST sales", untaxed));
@@ -167,6 +205,8 @@ public static class Gstr1
         private readonly DateTime _end;
         private readonly bool _iff;
         private readonly decimal? _iffLimit;
+        private readonly Gstr1Detail _detail;
+        private readonly GstReturnWork? _work;
         private readonly TaxCodeCatalog _catalog;
         private readonly GstState? _home;
         private readonly int _hsnDigits;
@@ -180,7 +220,8 @@ public static class Gstr1
         private readonly List<string> _withoutGst = [];
         private readonly List<string> _noHsnForConsumers = [];
 
-        public Builder(CompanyData data, TaxRegistration reg, DateTime start, DateTime end, bool iff, SalesTaxRulesService rules, decimal? iffLimit)
+        public Builder(CompanyData data, TaxRegistration reg, DateTime start, DateTime end, bool iff, SalesTaxRulesService rules, decimal? iffLimit, Gstr1Detail detail,
+            GstReturnWork? work = null)
         {
             _data = data;
             _reg = reg;
@@ -188,10 +229,20 @@ public static class Gstr1
             _end = end;
             _iff = iff;
             _iffLimit = iffLimit;
-            _catalog = new TaxCodeCatalog(data, rules);
+            _detail = detail;
+            _work = work;
+            _catalog = new TaxCodeCatalog(data, rules).Remembering();
             _home = GstStates.ForGstin(IndianIds.Clean(reg.Number)) ?? IndiaInvoices.HomeState(data);
             _hsnDigits = IndiaCompany.HsnDigits(data.Settings.Company);
-            _invoices = data.Invoices.GroupBy(i => i.Id).ToDictionary(g => g.Key, g => g.First());
+            _invoices = work?.InvoicesOf(data, () => InvoicesById(data)) ?? InvoicesById(data);
+        }
+
+        private static Dictionary<string, Invoice> InvoicesById(CompanyData data)
+        {
+            var invoices = new Dictionary<string, Invoice>(data.Invoices.Count);
+            foreach (var invoice in data.Invoices)
+                invoices.TryAdd(invoice.Id, invoice);
+            return invoices;
         }
 
         private bool InPeriod(DateTime date) => date.Date >= _start && date.Date <= _end;
@@ -288,7 +339,7 @@ public static class Gstr1
             }).ToList();
             var total = new Gstr1TableTotal(Gstr1Table.B2b, documents.Count + untaxedInIff.Count,
                 Round(documents.Sum(d => d.Taxable + d.Untaxed.Total) + untaxedInIff.Sum(d => d.Untaxed.Total)), Sum(documents.Select(d => d.Tax)));
-            var hsnLines = _iff ? [] : summarised.SelectMany(d => d.Hsn.Select(h => (d.ToBusiness, Line: h))).ToList<(bool ToBusiness, Gstr1HsnLine Line)>();
+            var hsnLines = _iff || _detail < Gstr1Detail.All ? [] : summarised.SelectMany(d => d.Hsn.Select(h => (d.ToBusiness, Line: h))).ToList<(bool ToBusiness, Gstr1HsnLine Line)>();
 
             return new Gstr1Return
             {
@@ -303,7 +354,7 @@ public static class Gstr1
                 Nil = _iff ? [] : NilRows(summarised),
                 HsnBusinesses = HsnRows(hsnLines.Where(l => l.ToBusiness).Select(l => l.Line)),
                 HsnConsumers = HsnRows(hsnLines.Where(l => !l.ToBusiness).Select(l => l.Line)),
-                DocumentsIssued = _iff || _home == null ? [] : DocumentsIssued(),
+                DocumentsIssued = _iff || _detail < Gstr1Detail.All || _home == null ? [] : DocumentsIssued(),
                 Problems = problems,
                 Notes = Notes(documents, inIff),
                 InIff = inIff
@@ -705,14 +756,7 @@ public static class Gstr1
         private IEnumerable<Gstr1Problem> NumbersUsedTwice(List<Gstr1Document> documents)
         {
             int year = DocumentNumbering.FinancialYearOf(_start);
-            var invoiceNumbers = _data.Invoices
-                .Where(i => i.Status != InvoiceStatus.Draft && DocumentNumbering.FinancialYearOf(i.IssueDate) == year)
-                .GroupBy(i => InvoiceNumberOf(i), StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var noteNumbers = (_data.GstNotes ?? [])
-                .Where(n => n.Status != GstNoteStatus.Draft && DocumentNumbering.FinancialYearOf(n.Date) == year)
-                .GroupBy(n => n.Number, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var (invoiceNumbers, noteNumbers) = _work?.NumbersUsedTwiceIn(_data, year, () => NumbersUsedTwiceIn(_data, year)) ?? NumbersUsedTwiceIn(_data, year);
             var reported = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (Gstr1Document doc in documents.Where(d => d.Source != Gstr1Source.Sale))
             {
@@ -724,6 +768,18 @@ public static class Gstr1
                 }
             }
         }
+
+        private static (HashSet<string> Invoices, HashSet<string> Notes) NumbersUsedTwiceIn(CompanyData data, int year) =>
+        (
+            data.Invoices
+                .Where(i => i.Status != InvoiceStatus.Draft && DocumentNumbering.FinancialYearOf(i.IssueDate) == year)
+                .GroupBy(i => InvoiceNumberOf(i), StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase),
+            (data.GstNotes ?? [])
+                .Where(n => n.Status != GstNoteStatus.Draft && DocumentNumbering.FinancialYearOf(n.Date) == year)
+                .GroupBy(n => n.Number, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase)
+        );
 
         private HashSet<string> FiledInIff() =>
             GstFilings.Of(_data, _reg)
@@ -773,6 +829,7 @@ public static class Gstr1
                 {
                     var sorted = series.OrderBy(d => d.Series.Number).ToList();
                     var used = sorted.Where(d => InPeriod(d.Date)).ToList();
+                    var inPeriod = used.ToHashSet();
                     if (used.Count == 0)
                     {
                         continue;
@@ -782,7 +839,7 @@ public static class Gstr1
                     int? next = sorted.FirstOrDefault(d => d.Series.Number > top.Series.Number)?.Series.Number;
                     int lastGiven = _data.Settings.DocumentSeries?.Series.FirstOrDefault(s => s.Kind == kind)?.Last.GetValueOrDefault(series.Key) ?? 0;
                     int to = next is { } n ? n - 1 : Math.Max(top.Series.Number, lastGiven);
-                    int elsewhere = sorted.Count(d => !used.Contains(d) && d.Series.Number >= first.Series.Number && d.Series.Number <= to);
+                    int elsewhere = sorted.Count(d => !inPeriod.Contains(d) && d.Series.Number >= first.Series.Number && d.Series.Number <= to);
                     int total = to - first.Series.Number + 1 - elsewhere;
                     int issued = used.Where(d => !d.IsCancelled && !drafts.Contains(d.Id)).Select(d => d.Series.Number).Distinct().Count();
                     string toText = to == top.Series.Number ? top.Number : DocumentNumbering.Format(numbering.PatternOf(kind), top.Series.Year, to);
@@ -805,11 +862,13 @@ public static class Gstr1
             }
 
             var b2cl = documents.Where(d => d.Table == Gstr1Table.B2cl && !d.IsNote).ToList();
-            notes.AddRange(b2cl.Take(3).Select(d => new DueText(
-                d.Date >= LowerB2clLimitFrom
-                    ? "{0} to {1} is over ₹1 lakh and to another state, so it's in table 5."
-                    : "{0} to {1} is over ₹2.5 lakh and to another state, so it's in table 5.",
-                d.Number, d.CustomerName.Length > 0 ? d.CustomerName : d.PlaceOfSupply.Name)));
+            notes.AddRange(b2cl.Take(3).Select(d =>
+            {
+                string buyer = d.CustomerName.Length > 0 ? d.CustomerName : d.PlaceOfSupply.Name;
+                return d.Date >= LowerB2clLimitFrom
+                    ? new DueText("{0} to {1} is over ₹1 lakh and to another state, so it's in table 5.", d.Number, buyer)
+                    : new DueText("{0} to {1} is over ₹2.5 lakh and to another state, so it's in table 5.", d.Number, buyer);
+            }));
             if (b2cl.Count > 3)
             {
                 notes.Add(new DueText("{0} more sales to consumers in other states are in table 5 too.", (b2cl.Count - 3).ToString(CultureInfo.InvariantCulture)));

@@ -116,11 +116,11 @@ public partial class IndiaPayrollFilingsModalViewModel
         if (ret == null)
             return new IndiaFilingSide("Nothing to file".Translate(), ready: false, filed: false, late: false, () => Task.CompletedTask, () => { });
 
-        string due = ret.Due.ToString("d MMM", CultureInfo.InvariantCulture);
+        string due = ShortDate(ret.Due);
         string text;
         if (ret.IsFiled)
         {
-            string filed = DocumentDate(ret.FiledOn!.Value);
+            string filed = ShortDate(ret.FiledOn!.Value);
             text = ret.Reference is not { Length: > 0 } reference ? "Filed {0}".TranslateFormat(filed)
                 : ecr ? "Filed {0} · TRRN {1}".TranslateFormat(filed, reference)
                 : "Filed {0} · Challan {1}".TranslateFormat(filed, reference);

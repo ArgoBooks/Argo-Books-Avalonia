@@ -10,6 +10,7 @@ using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Localization;
+using ArgoBooks.Services;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -44,6 +45,7 @@ public partial class Gstr1ModalViewModel : ViewModelBase
     private readonly Func<Gstr1SaveRequest, Task<string?>> _pickFile;
     private readonly Action<string> _openUpgrade;
     private readonly Action<GstReturnEntry> _markFiled;
+    private readonly Func<string, Task<bool>> _confirmReplace;
     private GstReturnEntry? _entry;
     private List<GstHsnRow> _hsnBusinesses = [];
     private List<GstHsnRow> _hsnConsumers = [];
@@ -54,8 +56,10 @@ public partial class Gstr1ModalViewModel : ViewModelBase
 
     /// <param name="pickFile">Asks where to save a file and gives back its full path, or null when the owner cancels.</param>
     /// <param name="markFiled">Opens the window that records the filing.</param>
+    /// <param name="confirmReplace">Asks, with the message given, whether files from an earlier download may be replaced, and gives back the answer.</param>
     public Gstr1ModalViewModel(Func<CompanyData?> data, SalesTaxRulesService rules, Func<bool>? hasPremium = null,
-        Func<Gstr1SaveRequest, Task<string?>>? pickFile = null, Action<string>? openUpgrade = null, Action<GstReturnEntry>? markFiled = null)
+        Func<Gstr1SaveRequest, Task<string?>>? pickFile = null, Action<string>? openUpgrade = null, Action<GstReturnEntry>? markFiled = null,
+        Func<string, Task<bool>>? confirmReplace = null)
     {
         _data = data;
         _rules = rules;
@@ -63,6 +67,8 @@ public partial class Gstr1ModalViewModel : ViewModelBase
         _pickFile = pickFile ?? PickWithStorageAsync;
         _openUpgrade = openUpgrade ?? App.OpenUpgradeModal;
         _markFiled = markFiled ?? (entry => App.GstFileModalViewModel?.Open(entry));
+        _confirmReplace = confirmReplace ?? (message =>
+            App.ConfirmDialogAsync("Replace the earlier files?".Translate(), message, "Replace".Translate(), "Cancel".Translate()));
     }
 
     /// <summary>The return as worked out when the window opened.</summary>
@@ -292,8 +298,8 @@ public partial class Gstr1ModalViewModel : ViewModelBase
         string month = scheduled.PeriodEnd.ToString("MMMM", CultureInfo.CurrentCulture);
         yield return ("1", "Download the file for the GST portal below.".Translate());
         yield return ("2", (ret.IsIff
-                ? "On gst.gov.in, open Services › Returns › Returns Dashboard, choose {0} and {1}, and under Invoice Furnishing Facility choose Prepare Offline."
-                : "On gst.gov.in, open Services › Returns › Returns Dashboard, choose {0} and {1}, and under GSTR-1 choose Prepare Offline.")
+                ? "For the IFF, on gst.gov.in open Services › Returns › Returns Dashboard, choose {0} and {1}, and under Invoice Furnishing Facility choose Prepare Offline."
+                : "For GSTR-1, on gst.gov.in open Services › Returns › Returns Dashboard, choose {0} and {1}, and under GSTR-1 choose Prepare Offline.")
             .TranslateFormat(year, month));
         yield return ("3", "Upload the file and wait until its status is Processed.".Translate());
         yield return ("4", (ret.IsIff
@@ -352,7 +358,7 @@ public partial class Gstr1ModalViewModel : ViewModelBase
                     d.PlaceOfSupply.PlaceOfSupply, rates }
                 : [d.Gstin ?? "", d.PlaceOfSupply.PlaceOfSupply, rates, d.ExportType ?? "", "invoice value {0}".TranslateFormat(Amount(d.Value))];
             string who = d.CustomerName.Length > 0 ? $" · {d.CustomerName}" : "";
-            return new GstFormSource($"{d.Number} · {IndiaSampleViewModel.ShortDate(d.Date)}{who}", string.Join(" · ", detail.Where(p => p.Length > 0)),
+            return new GstFormSource($"{d.Number} · {DateFormatService.Format(d.Date)}{who}", string.Join(" · ", detail.Where(p => p.Length > 0)),
                 "", Amount(d.Taxable), Cell(d.Tax.Igst), Cell(d.Tax.Cgst), Cell(d.Tax.Sgst));
         }).ToList();
     }
@@ -421,15 +427,27 @@ public partial class Gstr1ModalViewModel : ViewModelBase
         }
 
         var parts = Gstr1File.Parts(ret);
+        Gstr1EarlierFiles earlier = new([], []);
         await SaveAsync(new Gstr1SaveRequest("Save the file for the GST portal".Translate(), parts[0].FileName, "json", "JSON"), async path =>
         {
             await File.WriteAllTextAsync(path, parts[0].Json, new UTF8Encoding(false));
             string folder = Path.GetDirectoryName(path) ?? "";
             foreach (var part in parts.Skip(1))
                 await File.WriteAllTextAsync(Path.Combine(folder, part.FileName), part.Json, new UTF8Encoding(false));
+            // A part an earlier download made and this one doesn't would be uploaded with figures that are out of date.
+            foreach (var name in earlier.Stale)
+                File.Delete(Path.Combine(folder, name));
         }, name => parts.Count > 1
             ? "Your file was over 5 MB, so Argo Books made {0} files. Upload them one after the other.".TranslateFormat(parts.Count.ToString(CultureInfo.CurrentCulture))
-            : "Saved {0}. Upload it on the GST portal.".TranslateFormat(name));
+            : "Saved {0}. Upload it on the GST portal.".TranslateFormat(name), async path =>
+        {
+            string folder = Path.GetDirectoryName(path) ?? "";
+            var names = Directory.Exists(folder) ? Directory.EnumerateFiles(folder).Select(Path.GetFileName).OfType<string>() : [];
+            earlier = Gstr1File.EarlierFiles(ret, parts, Path.GetFileName(path), names);
+            return !earlier.Any || await _confirmReplace(
+                "This folder already has files from an earlier download of this return: {0}. Saving replaces them, so only the new files are left to upload."
+                    .TranslateFormat(string.Join(", ", earlier.Replaced.Concat(earlier.Stale))));
+        });
     }
 
     [RelayCommand]
@@ -465,12 +483,13 @@ public partial class Gstr1ModalViewModel : ViewModelBase
         }, saved => "Saved {0}.".TranslateFormat(saved));
     }
 
-    private async Task SaveAsync(Gstr1SaveRequest request, Func<string, Task> write, Func<string, string> saved)
+    /// <param name="mayWrite">Says whether the file may be written to the path picked, or whether nothing is saved after all.</param>
+    private async Task SaveAsync(Gstr1SaveRequest request, Func<string, Task> write, Func<string, string> saved, Func<string, Task<bool>>? mayWrite = null)
     {
         try
         {
             var path = await _pickFile(request);
-            if (path == null)
+            if (path == null || (mayWrite != null && !await mayWrite(path)))
                 return;
             await write(path);
             MessageIsError = false;

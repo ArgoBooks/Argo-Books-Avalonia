@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Services.TaxReturn;
 using ArgoBooks.Core.Services.TaxReturn.India;
@@ -14,6 +15,8 @@ public sealed class AdvanceTaxDueDates(SalesTaxRulesService? salesTax = null) : 
     public const string Opens = "advance-tax";
 
     public string Id => "income-tax";
+
+    public IEnumerable<DueDateKind> KindsFor(CompanyData data) => IndiaIncomeTax.IsIndia(data) ? [DueDateKind.IncomeTax] : [];
 
     public IEnumerable<DueDateItem> DueDates(DueDateQuery query)
     {

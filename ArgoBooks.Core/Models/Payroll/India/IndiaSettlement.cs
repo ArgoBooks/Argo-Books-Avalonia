@@ -156,6 +156,10 @@ public class IndiaRecovery
 
     public const string NoticeCode = "notice";
 
+    // The names are saved in English and translated where they are shown, so they are constants for the translation tool to find.
+    public const string AdvanceName = "Advances recovered";
+    public const string NoticeName = "Notice not served";
+
     [JsonPropertyName("code")]
     public string Code { get; set; } = string.Empty;
 

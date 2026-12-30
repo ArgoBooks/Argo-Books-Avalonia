@@ -112,11 +112,11 @@ public partial class IndiaPayRunModalViewModel
                 decimal overtime = india.Earnings.Where(e => e.PaidAs == IndiaComponentPaidAs.OvertimeHours).Sum(e => e.Amount);
                 string text = employee?.India?.Gender switch
                 {
-                    IndiaGender.Female => "{0}: {1} overtime hours at twice her normal rate, {2}.",
-                    IndiaGender.Male => "{0}: {1} overtime hours at twice his normal rate, {2}.",
-                    _ => "{0}: {1} overtime hours at twice their normal rate, {2}.",
+                    IndiaGender.Female => "{0}: {1} overtime hours at twice her normal rate, {2}.".Translate(),
+                    IndiaGender.Male => "{0}: {1} overtime hours at twice his normal rate, {2}.".Translate(),
+                    _ => "{0}: {1} overtime hours at twice their normal rate, {2}.".Translate(),
                 };
-                WorthKnowing.Add(text.TranslateFormat(line.EmployeeName, Number(india.OvertimeHours), IndiaPayText.Rupees(overtime)));
+                WorthKnowing.Add(string.Format(text, line.EmployeeName, Number(india.OvertimeHours), IndiaPayText.Rupees(overtime)));
             }
 
             // Someone who joined or left inside the month has days unpaid for that too, so only a whole month's employee is told what the days cost.
@@ -176,13 +176,12 @@ public partial class IndiaPayRunModalViewModel
                                                                                 && IndiaStateLevyRun.StateOf(string.IsNullOrWhiteSpace(p.Line.Province) ? p.Employee!.Province : p.Line.Province) == state
                                                                                 && !(p.Line.India?.Statutory.Any(IsWelfareFund) ?? false)))
             {
-                string text = employee?.India?.Gender switch
+                WorthKnowing.Add(employee?.India?.Gender switch
                 {
-                    IndiaGender.Female => "{0} is a manager, so she isn't covered.",
-                    IndiaGender.Male => "{0} is a manager, so he isn't covered.",
-                    _ => "{0} is a manager, so they aren't covered.",
-                };
-                WorthKnowing.Add(text.TranslateFormat(line.EmployeeName));
+                    IndiaGender.Female => "{0} is a manager, so the Labour Welfare Fund doesn't cover her.".TranslateFormat(line.EmployeeName),
+                    IndiaGender.Male => "{0} is a manager, so the Labour Welfare Fund doesn't cover him.".TranslateFormat(line.EmployeeName),
+                    _ => "{0} is a manager, so the Labour Welfare Fund doesn't cover them.".TranslateFormat(line.EmployeeName),
+                });
             }
         }
     }
@@ -211,7 +210,7 @@ public partial class IndiaPayRunModalViewModel
                                                        && r.Lines.Any(l => paying.Contains(l.EmployeeId))))
         {
             WorthKnowing.Add("{0} already paid {1} to {2}, which overlaps this period. Continue only if this run is meant to be on top of it.".TranslateFormat(
-                run.Id, run.PeriodStart.ToString("d MMM", CultureInfo.InvariantCulture), run.PeriodEnd.ToString("d MMM yyyy", CultureInfo.InvariantCulture)));
+                run.Id, IndiaPayText.Date(run.PeriodStart), IndiaPayText.Date(run.PeriodEnd)));
         }
     }
 
@@ -246,7 +245,7 @@ public partial class IndiaPayRunModalViewModel
 
         foreach ((string agency, List<IndiaUncheckedPart> parts) in levies)
         {
-            WorthKnowing.Add("{0}: Argo Books hasn't checked {1} on an official page yet. Confirm them before you pay.".TranslateFormat(
+            WorthKnowing.Add("{0}: Argo Books hasn't checked {1} on an official page yet. Confirm before you pay.".TranslateFormat(
                 agency, IndiaPayText.List([.. parts.Order().Select(PartName)])));
         }
 
@@ -260,13 +259,13 @@ public partial class IndiaPayRunModalViewModel
             central = central.Concat(table.Wages.Sources);
         foreach (IndiaCentralSource source in central.Where(s => !s.Checked))
         {
-            WorthKnowing.Add("Argo Books hasn't checked this on an official page yet: {0}. Confirm it before you pay.".TranslateFormat(source.Covers.TrimEnd('.')));
+            WorthKnowing.Add("Argo Books hasn't checked this on an official page yet: {0}. Confirm it before you pay.".TranslateFormat(source.Covers.Translate().TrimEnd('.')));
         }
 
         List<string> tax = [.. _draft.Lines.SelectMany(l => l.India?.IncomeTax?.Unchecked ?? []).Distinct(StringComparer.Ordinal)];
         if (tax.Count > 0)
         {
-            WorthKnowing.Add("Income tax: Argo Books hasn't checked {0} on an official page yet. Confirm them before you pay.".TranslateFormat(
+            WorthKnowing.Add("Income tax: Argo Books hasn't checked {0} on an official page yet. Confirm before you pay.".TranslateFormat(
                 IndiaPayText.List([.. tax.Select(TaxFigureName)])));
         }
     }
@@ -357,12 +356,12 @@ public partial class IndiaPayRunModalViewModel
         return string.Join(", ", Grouped(labels));
     }
 
-    /// <summary>The bodies due on the earliest day, such as "PF and ESI by 15 Jan", in the short names the Pay Runs cards use.</summary>
+    /// <summary>The bodies due on the earliest day and the day itself, such as PF and ESI by the 15th, in the short names the Pay Runs cards use.</summary>
     public static string DueNextNote(IReadOnlyList<IndiaRunDue> dues, DateTime due)
     {
         List<IndiaRunDue> owed = [.. dues.Where(d => d.Due == due).OrderBy(d => KindOrder(d.Code))];
         List<string> names = [.. owed.Select(d => DueLabel(d, owed.Count(o => KindOrder(o.Code) == KindOrder(d.Code)) > 1, shortNames: true)).Distinct()];
-        return "{0} by {1}".TranslateFormat(IndiaPayText.List(names), due.ToString("d MMM", CultureInfo.InvariantCulture));
+        return "{0} by {1}".TranslateFormat(IndiaPayText.List(names), IndiaPayText.Date(due));
     }
 
     /// <summary>The short names of the bodies owed, such as "PF, ESI, PT", in the order the review lists them.</summary>
@@ -383,7 +382,7 @@ public partial class IndiaPayRunModalViewModel
             }
 
             yield return labels[i].Due is { } due
-                ? "{0} by {1}".TranslateFormat(IndiaPayText.List(names), due.ToString("d MMM", CultureInfo.InvariantCulture))
+                ? "{0} by {1}".TranslateFormat(IndiaPayText.List(names), IndiaPayText.Date(due))
                 : IndiaPayText.List(names);
             i = j;
         }

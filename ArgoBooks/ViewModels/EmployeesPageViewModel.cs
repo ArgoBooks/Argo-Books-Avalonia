@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Data;
 using ArgoBooks.Core.Models.Payroll;
@@ -726,7 +725,7 @@ public partial class EmployeeDisplayItem : ObservableObject
         item.Status = e.IsArchived
             ? "Archived".Translate()
             : e.EndDate is { } end && end.Date >= today.Date
-                ? "Leaving {0}".TranslateFormat(end.ToString("d MMM", CultureInfo.InvariantCulture))
+                ? "Leaving {0}".TranslateFormat(DateFormatService.Format(end))
                 : "Active".Translate();
         return item;
     }

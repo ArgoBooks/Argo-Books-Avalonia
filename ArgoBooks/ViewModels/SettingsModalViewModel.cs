@@ -31,7 +31,7 @@ namespace ArgoBooks.ViewModels;
 /// <summary>
 /// ViewModel for the Settings modal.
 /// </summary>
-public partial class SettingsModalViewModel : ViewModelBase
+public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
 {
     // Store original values for reverting on cancel
     private string _originalTheme;

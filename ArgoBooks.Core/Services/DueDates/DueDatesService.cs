@@ -25,6 +25,9 @@ public sealed class DueDatesService
 
     public IReadOnlyList<IDueDateProvider> Providers => _providers;
 
+    /// <summary>The kinds of date the company has, in the order the Due dates window lists them.</summary>
+    public IReadOnlyList<DueDateKind> KindsFor(CompanyData data) => _providers.SelectMany(p => p.KindsFor(data)).Distinct().Order().ToList();
+
     /// <summary>Adds a provider, in place of one already registered with the same id.</summary>
     public void Register(IDueDateProvider provider)
     {
@@ -44,7 +47,7 @@ public sealed class DueDatesService
     {
         today = today.Date;
         until = until.Date;
-        var query = new DueDateQuery(data, today, until);
+        var query = new DueDateQuery(data, today, until) { Kind = kind };
 
         var groups = new Dictionary<(string Key, DateTime Date), List<DueDateItem>>();
         var order = new List<(string Key, DateTime Date)>();

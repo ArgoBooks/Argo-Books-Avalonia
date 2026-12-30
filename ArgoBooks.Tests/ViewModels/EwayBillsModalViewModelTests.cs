@@ -20,6 +20,7 @@ public class EwayBillsModalViewModelTests : ModalViewModelTestBase
 
     public EwayBillsModalViewModelTests()
     {
+        _books.Settings.Localization.DateFormat = "DD/MM/YYYY";
         App.SetCompanyManagerForTesting(CompanyManager.CreateForTesting(_books));
     }
 
@@ -52,7 +53,7 @@ public class EwayBillsModalViewModelTests : ModalViewModelTestBase
         Assert.Equal(new[] { "1,51,040.00", "1,21,540.00", "1,34,992.00" }, window.Rows.Select(r => r.GoodsValue));
         Assert.Equal(new[] { "Maharashtra", "Goa", "Karnataka" }, window.Rows.Select(r => r.To));
         Assert.Equal(new[] { "12", "450", "840" }, window.Rows.Select(r => r.Km));
-        Assert.Equal(new[] { "Valid till 09-12", "Valid till 26-12", "Needs one" }, window.Rows.Select(r => r.Status));
+        Assert.Equal(new[] { "Valid till 09/12/2026", "Valid till 26/12/2026", "Needs one" }, window.Rows.Select(r => r.Status));
         Assert.Equal(new[] { IndiaTone.Good, IndiaTone.Good, IndiaTone.Warning }, window.Rows.Select(r => r.Tone));
         Assert.Equal(new[] { false, false, true }, window.Rows.Select(r => r.IsSelected));
         Assert.Equal(new[] { false, false, true }, window.Rows.Select(r => r.CanSelect));
@@ -84,7 +85,7 @@ public class EwayBillsModalViewModelTests : ModalViewModelTestBase
         row.EwayBill = "1412 2211 3344";
         Assert.False(row.IsSelected);
         Assert.False(row.CanSelect);
-        Assert.Equal("Valid till 31-12", row.Status);
+        Assert.Equal("Valid till 31/12/2026", row.Status);
 
         window.CloseCommand.Execute(null);
 
@@ -100,6 +101,25 @@ public class EwayBillsModalViewModelTests : ModalViewModelTestBase
 
         Redo();
         Assert.Equal("1412 2211 3344", Invoice(Ravi).India!.EwayBillNumber);
+    }
+
+    [Fact(DisplayName = "A window left open when its company closes puts nothing typed in it on any invoice, and downloads nothing")]
+    public void ClosingTheCompany_DropsWhatWasTyped_AndTheWindowLetsGoOfIt()
+    {
+        var window = Window();
+        RaviRow(window).Vehicle = "KA01AB1234";
+
+        CompanyWindows.Close(window);
+        App.SetCompanyManagerForTesting(CompanyManager.CreateForTesting(new CompanyData()));
+        window.DownloadCommand.Execute(null);
+        window.CloseCommand.Execute(null);
+
+        Assert.False(window.IsOpen);
+        Assert.Empty(window.Rows);
+        Assert.Empty(window.Months);
+        Assert.Empty(_saved);
+        Assert.Null(Invoice(Ravi).India!.VehicleNumber);
+        Assert.False(App.UndoRedoManager.CanUndo);
     }
 
     [Fact(DisplayName = "Closing with nothing typed leaves no undo step")]

@@ -213,5 +213,7 @@ public class SupplierTdsDueDatesTests
         public string Id => "fixed";
 
         public IEnumerable<DueDateItem> DueDates(DueDateQuery query) => items;
+
+        public IEnumerable<DueDateKind> KindsFor(CompanyData data) => items.Select(i => i.Kind);
     }
 }

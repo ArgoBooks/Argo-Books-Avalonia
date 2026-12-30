@@ -45,7 +45,7 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
         AsOf = asOf;
     }
 
-    /// <summary>The day the window works its notes out for; today unless a test or the screens tool sets another.</summary>
+    /// <summary>The day the window works its notes out for; today unless a test sets another.</summary>
     public DateTime? AsOf { get; set; }
 
     private DateTime Today => (AsOf ?? DateTime.Today).Date;
@@ -307,9 +307,9 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
 
     private string Pick(string he, string she, string they) => Gender switch
     {
-        IndiaGender.Female => she.Translate(),
-        IndiaGender.Male => he.Translate(),
-        _ => they.Translate(),
+        IndiaGender.Female => she,
+        IndiaGender.Male => he,
+        _ => they,
     };
 
     // A new employee's first salary starts the day they join.
@@ -786,19 +786,19 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
     {
         Declarations.Clear();
         IndiaOldRegimeClaims limits = rates?.IncomeTax.OldRegimeClaims ?? new IndiaOldRegimeClaims();
-        string Limit(string text, decimal limit) => limit > 0m ? text.TranslateFormat(IndiaPayText.Rupees(limit)) : string.Empty;
+        string Limit(string text, decimal limit) => limit > 0m ? string.Format(text, IndiaPayText.Rupees(limit)) : string.Empty;
 
         Declarations.Add(new IndiaDeclarationRow("rent", "Rent paid a month".Translate(), string.Empty, true, saved.RentPerMonth.Amount, saved.RentPerMonth.ProofReceived, Changed));
         Declarations.Add(new IndiaDeclarationRow("savings", "PPF, life insurance, ELSS, home-loan principal".Translate(),
-            Limit("Limit {0} with PF", limits.SavingsLimit), true, saved.Savings.Amount, saved.Savings.ProofReceived, Changed));
-        Declarations.Add(new IndiaDeclarationRow("health", "Health insurance".Translate(), Limit("Limit {0}", limits.HealthInsuranceLimit), true,
+            Limit("Limit {0} with PF".Translate(), limits.SavingsLimit), true, saved.Savings.Amount, saved.Savings.ProofReceived, Changed));
+        Declarations.Add(new IndiaDeclarationRow("health", "Health insurance".Translate(), Limit("Limit {0}".Translate(), limits.HealthInsuranceLimit), true,
             saved.HealthInsurance.Amount, saved.HealthInsurance.ProofReceived, Changed));
         Declarations.Add(new IndiaDeclarationRow("parentsHealth", "Health insurance for parents".Translate(),
-            Limit("Limit {0}, or more for parents aged 60 or over", limits.HealthInsuranceLimit), true,
+            Limit("Limit {0}, or more for parents aged 60 or over".Translate(), limits.HealthInsuranceLimit), true,
             saved.ParentsHealthInsurance.Amount, saved.ParentsHealthInsurance.ProofReceived, Changed));
-        Declarations.Add(new IndiaDeclarationRow("homeLoan", "Home-loan interest".Translate(), Limit("Limit {0}", limits.HomeLoanInterestLimit), true,
+        Declarations.Add(new IndiaDeclarationRow("homeLoan", "Home-loan interest".Translate(), Limit("Limit {0}".Translate(), limits.HomeLoanInterestLimit), true,
             saved.HomeLoanInterest.Amount, saved.HomeLoanInterest.ProofReceived, Changed));
-        Declarations.Add(new IndiaDeclarationRow("ownPension", "NPS, their own".Translate(), Limit("Limit {0}", limits.OwnPensionLimit), true,
+        Declarations.Add(new IndiaDeclarationRow("ownPension", "NPS, their own".Translate(), Limit("Limit {0}".Translate(), limits.OwnPensionLimit), true,
             saved.OwnPension.Amount, saved.OwnPension.ProofReceived, Changed));
         ParentsAreSenior = saved.ParentsAreSenior;
     }
@@ -848,8 +848,8 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
         EarlierAmounts.Add(new IndiaEarlierEmployerRow("tds", "TDS they took".Translate(), string.Empty, earlier.Tds, Changed));
         EarlierAmounts.Add(new IndiaEarlierEmployerRow("pf", "PF they took".Translate(), string.Empty, earlier.ProvidentFund, Changed));
         EarlierAmounts.Add(new IndiaEarlierEmployerRow("pt", "Professional Tax they took".Translate(), string.Empty, earlier.ProfessionalTax, Changed));
-        EarlierAmounts.Add(new IndiaEarlierEmployerRow("other", Pick("Other income he asked you to include", "Other income she asked you to include",
-            "Other income they asked you to include"), string.Empty, earlier.OtherIncome, Changed));
+        EarlierAmounts.Add(new IndiaEarlierEmployerRow("other", Pick("Other income he asked you to include".Translate(), "Other income she asked you to include".Translate(),
+            "Other income they asked you to include".Translate()), string.Empty, earlier.OtherIncome, Changed));
     }
 
     private void ClearErrors()
@@ -942,7 +942,7 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
             : IndiaSalaryTaxYear.IsHigherRateCity(city, limits)
                 ? "Used for the HRA rule: {0} is one of the eight cities where 50% of salary counts.".TranslateFormat(city)
                 : "Used for the HRA rule: outside the eight cities, 40% of salary counts.".Translate();
-        VoluntaryPfLabel = Pick("Extra PF he chooses to pay (VPF)", "Extra PF she chooses to pay (VPF)", "Extra PF they choose to pay (VPF)");
+        VoluntaryPfLabel = Pick("Extra PF he chooses to pay (VPF)".Translate(), "Extra PF she chooses to pay (VPF)".Translate(), "Extra PF they choose to pay (VPF)".Translate());
         DisabilityLabel = "Has a disability (ESI covers Code wages up to {0})".TranslateFormat(IndiaPayText.Rupees(rates.Esi.DisabilityWageCeiling));
     }
 
@@ -1006,8 +1006,8 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
             : gross <= 0m
                 ? "Covered while Code wages are up to {0} a month.".TranslateFormat(IndiaPayText.Rupees(ceiling))
                 : IsEsiCovered
-                    ? Pick("Covered until {0}. Argo Books checks his wages again in {1}.", "Covered until {0}. Argo Books checks her wages again in {1}.",
-                        "Covered until {0}. Argo Books checks their wages again in {1}.").Replace("{0}", IndiaPayText.LongDate(until)).Replace("{1}", nextMonth)
+                    ? Pick("Covered until {0}. Argo Books checks his wages again in {1}.".Translate(), "Covered until {0}. Argo Books checks her wages again in {1}.".Translate(),
+                        "Covered until {0}. Argo Books checks their wages again in {1}.".Translate()).Replace("{0}", IndiaPayText.LongDate(until)).Replace("{1}", nextMonth)
                     : "Not covered: Code wages are over {0} a month.".TranslateFormat(IndiaPayText.Rupees(ceiling));
     }
 
@@ -1102,8 +1102,8 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
                     ? "Due when the contract ends after a year or more of service: from {0}.".TranslateFormat(IndiaPayText.LongDate(j.AddYears(1)))
                     : "Due when the contract ends after a year or more of service.".Translate(),
                 _ => joined is { } start
-                    ? Pick("Due if he leaves after 5 years of service: from {0}.", "Due if she leaves after 5 years of service: from {0}.",
-                        "Due if they leave after 5 years of service: from {0}.").Replace("{0}", IndiaPayText.LongDate(start.AddYears(5)))
+                    ? Pick("Due if he leaves after 5 years of service: from {0}.".Translate(), "Due if she leaves after 5 years of service: from {0}.".Translate(),
+                        "Due if they leave after 5 years of service: from {0}.".Translate()).Replace("{0}", IndiaPayText.LongDate(start.AddYears(5)))
                     : "Due after 5 years of service.".Translate(),
             };
     }
@@ -1116,30 +1116,30 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
         TaxCardTitle = (IsNewRegime ? "Tax for {0}, new regime" : "Tax for {0}, old regime").TranslateFormat(label);
 
         TaxCardLines.Clear();
-        void Line(string name, decimal amount, bool total = false) => TaxCardLines.Add(new IndiaEmployeeTaxLine(name.Translate(), IndiaPayText.Amount(amount), total));
+        void Line(string name, decimal amount, bool total = false) => TaxCardLines.Add(new IndiaEmployeeTaxLine(name, IndiaPayText.Amount(amount), total));
         void Less(string name, decimal amount)
         {
             if (amount > 0m)
                 Line(name, -amount);
         }
 
-        Line("Salary for the year", w.Salary);
+        Line("Salary for the year".Translate(), w.Salary);
         if (w.OtherIncome != 0m)
-            Line("Other income", w.OtherIncome);
-        Less("House rent allowance exempt", w.HraExempt);
-        Less("Standard deduction", w.StandardDeduction);
-        Less("Professional Tax", w.Regime == IndiaTaxRegime.Old ? w.ProfessionalTax : 0m);
-        Less("Home-loan interest", w.HomeLoanInterest);
-        Less("PF, PPF, insurance and other savings", w.Savings);
-        Less("NPS, their own", w.OwnPension);
-        Less("Health insurance", w.HealthInsurance);
-        Line("Taxable income", w.TaxableIncome, true);
-        Line("Tax", w.Tax);
-        Less("Rebate", w.Rebate);
+            Line("Other income".Translate(), w.OtherIncome);
+        Less("House rent allowance exempt".Translate(), w.HraExempt);
+        Less("Standard deduction".Translate(), w.StandardDeduction);
+        Less("Professional Tax".Translate(), w.Regime == IndiaTaxRegime.Old ? w.ProfessionalTax : 0m);
+        Less("Home-loan interest".Translate(), w.HomeLoanInterest);
+        Less("PF, PPF, insurance and other savings".Translate(), w.Savings);
+        Less("NPS, their own".Translate(), w.OwnPension);
+        Less("Health insurance".Translate(), w.HealthInsurance);
+        Line("Taxable income".Translate(), w.TaxableIncome, true);
+        Line("Tax".Translate(), w.Tax);
+        Less("Rebate".Translate(), w.Rebate);
         if (w.Surcharge > 0m)
-            Line("Surcharge", w.Surcharge);
+            Line("Surcharge".Translate(), w.Surcharge);
         TaxCardLines.Add(new IndiaEmployeeTaxLine("Health and education cess ({0})".TranslateFormat(IndiaPayText.Percent(rates.IncomeTax.CessRate)), IndiaPayText.Amount(w.Cess)));
-        Line("Tax for the year", w.TaxForYear, true);
+        Line("Tax for the year".Translate(), w.TaxForYear, true);
 
         DateTime yearStart = IndiaTaxYear.Start(Today);
         DateTime? lastPaid = data.PayRuns
@@ -1153,7 +1153,7 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
             : "Taken so far".Translate();
         TaxCardLines.Add(new IndiaEmployeeTaxLine(taken, IndiaPayText.Amount(w.TakenSoFar)));
         if (w.MonthsAfter > 0)
-            Line("Each month for the rest of the year", w.EachMonthAfter, true);
+            Line("Each month for the rest of the year".Translate(), w.EachMonthAfter, true);
 
         if (w.NoPan)
         {
@@ -1163,8 +1163,8 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
 
         IndiaTaxWorking other = IndiaSalaryTds.Estimate(data, draft, rates, Today, IsNewRegime ? IndiaTaxRegime.Old : IndiaTaxRegime.New);
         TaxCardNote = IsNewRegime
-            ? Pick("The old regime would be {0} with what he's declared.", "The old regime would be {0} with what she's declared.",
-                "The old regime would be {0} with what they've declared.").Replace("{0}", IndiaPayText.Rupees(other.TaxForYear))
+            ? Pick("The old regime would be {0} with what he's declared.".Translate(), "The old regime would be {0} with what she's declared.".Translate(),
+                "The old regime would be {0} with what they've declared.".Translate()).Replace("{0}", IndiaPayText.Rupees(other.TaxForYear))
             : "The new regime would be {0}.".TranslateFormat(IndiaPayText.Rupees(other.TaxForYear));
     }
 

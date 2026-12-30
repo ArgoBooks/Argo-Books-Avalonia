@@ -1638,7 +1638,7 @@ public partial class AppShellViewModel : ViewModelBase
 
         // An Indian company with a GST registration files GST returns, so its Sales Tax page is the GST Returns page.
         if (SidebarViewModel.MainItems.FirstOrDefault(i => i.PageName == PageNames.SalesTax) is { } salesTax)
-            salesTax.Text = GstReturnsPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? "GST Returns" : "Sales Tax";
+            salesTax.Text = GstReturnsPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? GstReturnsPageViewModel.SidebarLabel : "Sales Tax";
 
         RefreshPayrollAccess(settings);
     }
@@ -1751,6 +1751,24 @@ public partial class AppShellViewModel : ViewModelBase
         QuickActionsViewModel.CloseCommand.Execute(null);
         CompanySwitcherPanelViewModel.CloseCommand.Execute(null);
         ClosePageContextMenus();
+    }
+
+    // The app's own windows, which stay open while one company closes and the next opens.
+    private static readonly HashSet<Type> AppWindows =
+    [
+        typeof(CreateCompanyViewModel), typeof(PasswordPromptModalViewModel), typeof(UnsavedChangesDialogViewModel),
+        typeof(CheckForUpdateModalViewModel), typeof(UpgradeModalViewModel), typeof(UpdateEmailModalViewModel)
+    ];
+
+    /// <summary>Closes every window made so far that shows or changes the company's records, so none is left open on the next company.</summary>
+    public void CloseCompanyWindows()
+    {
+        // Reading the fields finds each window already made, including ones added later, without making the rest.
+        foreach (var field in typeof(AppShellViewModel).GetFields(BindingFlags.Instance | BindingFlags.NonPublic))
+        {
+            if (typeof(ObservableObject).IsAssignableFrom(field.FieldType) && !AppWindows.Contains(field.FieldType))
+                CompanyWindows.Close(field.GetValue(this));
+        }
     }
 
     /// <summary>

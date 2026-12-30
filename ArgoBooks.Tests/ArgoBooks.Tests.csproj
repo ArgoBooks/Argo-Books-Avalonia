@@ -26,6 +26,7 @@
         <ProjectReference Include="..\ArgoBooks\ArgoBooks.csproj" />
         <ProjectReference Include="..\tools\ArgoBooks.UsPayrollRates\ArgoBooks.UsPayrollRates.csproj" />
         <ProjectReference Include="..\tools\ArgoBooks.SalesTaxRules\ArgoBooks.SalesTaxRules.csproj" />
+        <ProjectReference Include="..\tools\ArgoBooks.Translations\ArgoBooks.Translations.csproj" />
     </ItemGroup>
 
     <ItemGroup>

@@ -23,6 +23,7 @@ public class IndiaPayrollFilingsMonthlyTests : ModalViewModelTestBase, IDisposab
         _rates = new IndiaPayrollRateService(new UsCachePlatformService(_cache));
         _shop = IndiaSampleYear.Shop(_rates);
         IndiaSampleYear.PayBeforeDecember(_shop, _rates);
+        Company.Settings.Localization.DateFormat = "DD/MM/YYYY";
     }
 
     public new void Dispose()
@@ -47,9 +48,9 @@ public class IndiaPayrollFilingsMonthlyTests : ModalViewModelTestBase, IDisposab
         Assert.Equal(9, window.FilingMonths.Count);
         IndiaFilingMonthRow december = window.FilingMonths[0];
         Assert.Equal("December 2026", december.Month);
-        Assert.Equal(("ECR ready · due 15 Jan", "Contribution file ready · due 15 Jan"), (december.Pf.Text, december.Esi.Text));
+        Assert.Equal(("ECR ready · due 15/01/2027", "Contribution file ready · due 15/01/2027"), (december.Pf.Text, december.Esi.Text));
         Assert.True(december.Pf.IsReady);
-        Assert.Equal("Filed 14-12-2026", window.FilingMonths[1].Pf.Text);
+        Assert.Equal("Filed 14/12/2026", window.FilingMonths[1].Pf.Text);
 
         Assert.Equal("Preview December's ECR", window.EcrPreviewTitle);
         Assert.Equal(6, window.EcrPreview.Count);
@@ -76,12 +77,12 @@ public class IndiaPayrollFilingsMonthlyTests : ModalViewModelTestBase, IDisposab
         window.SaveMonthFiledCommand.Execute(null);
 
         Assert.False(window.IsMarkingMonthFiled);
-        Assert.Equal("Filed 02-01-2027 · TRRN 2051312000999", window.FilingMonths[0].Pf.Text);
+        Assert.Equal("Filed 02/01/2027 · TRRN 2051312000999", window.FilingMonths[0].Pf.Text);
         Assert.True(window.FilingMonths[0].Esi.IsReady);
 
         Undo();
         Assert.Null(_shop.IndiaPayrollFilings?.Returns.FirstOrDefault(r => r.Kind == IndiaPayrollReturnKind.Ecr));
-        Assert.Equal("ECR ready · due 15 Jan", window.FilingMonths[0].Pf.Text);
+        Assert.Equal("ECR ready · due 15/01/2027", window.FilingMonths[0].Pf.Text);
     }
 
     [Fact]
@@ -98,11 +99,11 @@ public class IndiaPayrollFilingsMonthlyTests : ModalViewModelTestBase, IDisposab
         Assert.False(window.FilingMonths[1].Esi.CanMarkNotFiled);
 
         esi.UnmarkFiledCommand.Execute(null);
-        Assert.Equal("Contribution file ready · due 15 Jan", window.FilingMonths[0].Esi.Text);
+        Assert.Equal("Contribution file ready · due 15/01/2027", window.FilingMonths[0].Esi.Text);
         Assert.True(window.FilingMonths[0].Esi.IsReady);
         Assert.Null(_shop.IndiaPayrollFilings?.Returns.FirstOrDefault(r => r.Kind == IndiaPayrollReturnKind.EsiContributions));
 
         Undo();
-        Assert.Equal("Filed 02-01-2027 · Challan 33000123450001", window.FilingMonths[0].Esi.Text);
+        Assert.Equal("Filed 02/01/2027 · Challan 33000123450001", window.FilingMonths[0].Esi.Text);
     }
 }

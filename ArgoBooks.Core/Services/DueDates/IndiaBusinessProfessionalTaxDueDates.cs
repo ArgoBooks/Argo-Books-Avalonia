@@ -18,6 +18,8 @@ public sealed class IndiaBusinessProfessionalTaxDueDates(IndiaPayrollRateService
 
     public string Id => "payroll:pt-own";
 
+    public IEnumerable<DueDateKind> KindsFor(CompanyData data) => IndiaCompany.Is(data) ? [DueDateKind.Payroll] : [];
+
     public IEnumerable<DueDateItem> DueDates(DueDateQuery query)
     {
         CompanyData data = query.Data;
