@@ -2,7 +2,7 @@
   "bonusWageCeiling": 21000,
   "bonusCalculationCeiling": 7000,
   "bonusMinimumDays": 30,
-  "bonusMinimumPercent": 8.33,
+  "bonusMinimumPercent": 8.333333,
   "bonusMaximumPercent": 20,
   "bonusPayWithinMonths": 8,
   "bonusRequiredAtStaff": 20,
@@ -24,8 +24,20 @@
   "sources": [
     {
       "figure": "bonus",
-      "covers": "Bonus of 8.33% to 20% for anyone with 30 days' work, paid within 8 months of the year's end, at 20 or more staff (Code on Wages 2019, sections 26, 29, 39 and 41); the Rs 21,000 and Rs 7,000 ceilings (S.O. 4711(E) and S.O. 4710(E), 25 August 2026)",
+      "covers": "Bonus of 8 1/3% to 20% for anyone with 30 days' work, paid within 8 months of the year's end, at 20 or more staff (Code on Wages 2019, sections 26, 29, 39 and 41)",
+      "url": "https://egazette.gov.in/WriteReadData/2019/210356.pdf",
+      "checked": true
+    },
+    {
+      "figure": "bonus",
+      "covers": "The Rs 21,000 wage ceiling for bonus, S.O. 4711(E) of 25 August 2026 for central-sphere employers, and the same amount kept for state employers by section 69(2) of the Code on Wages until the state notifies its own",
       "url": "https://egazette.gov.in/WriteReadData/2026/275747.pdf",
+      "checked": true
+    },
+    {
+      "figure": "bonus",
+      "covers": "Bonus worked out on Rs 7,000 a month or the minimum wage if higher, S.O. 4710(E) of 25 August 2026 for central-sphere employers, and the same rule with the state's minimum wage kept for state employers by section 69(2) of the Code on Wages until the state notifies its own",
+      "url": "https://egazette.gov.in/WriteReadData/2026/275741.pdf",
       "checked": true
     },
     {
@@ -36,9 +48,9 @@
     },
     {
       "figure": "gratuity",
-      "covers": "The Rs 20,00,000 gratuity ceiling, notified as S.O. 1420(E) of 29 March 2018 and kept by section 164 of the Code on Social Security; the notification itself was not read",
-      "url": "https://egazette.gov.in/WriteReadData/2020/222111.pdf",
-      "checked": false
+      "covers": "The Rs 20,00,000 gratuity ceiling under section 53(3) of the Code on Social Security, set by S.O. 1420(E) of 29 March 2018 and kept in force by section 164(2)(a) of the Code",
+      "url": "https://egazette.gov.in/WriteReadData/2018/184299.pdf",
+      "checked": true
     },
     {
       "figure": "finalPay",
@@ -66,9 +78,9 @@
     },
     {
       "figure": "taxFree",
-      "covers": "The Rs 20,00,000 gratuity and Rs 25,00,000 leave pay tax-free limits, notified under the 1961 Act and not yet read again under the 2025 Act",
-      "url": "https://wm.incometaxindia.gov.in/w/section-19-206",
-      "checked": false
+      "covers": "The Rs 20,00,000 gratuity limit for section 19, Table item 6(b) (S.O. 1213(E), 8 March 2019) and the Rs 25,00,000 leave pay limit for item 14(c) (Notification 31/2023, S.O. 2276(E), 24 May 2023), notified under the 1961 Act and kept for the Income-tax Act 2025 by its section 536(2)(j)",
+      "url": "https://www.incometaxindia.gov.in/w/section-536-1",
+      "checked": true
     }
   ]
 }

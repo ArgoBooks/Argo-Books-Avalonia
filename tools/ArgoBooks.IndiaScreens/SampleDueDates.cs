@@ -34,7 +34,7 @@ internal static class SampleDueDates
             Item("payroll:esic:2026-12", 2027, 1, 15, DueDateKind.Payroll, "ESI (ESIC): upload contributions and pay", decemberPay, dues["ESIC"], ready: true),
             Item("payroll:lwf:MH:2026-H2", 2027, 1, 15, DueDateKind.Payroll, "Labour Welfare Fund, Maharashtra", JulyToDecember, dues["Labour Welfare Fund, Maharashtra"], doneOn: new DateTime(2027, 1, 12)),
             Item("payroll:final-pay:amit-shinde", 2027, 1, 18, DueDateKind.Payroll, new DueText("Final pay for {0}", "Amit Shinde"),
-                new DueText("Left {0}", new DateTime(2027, 1, 15)), 20_403m, ready: true),
+                new DueText("Left {0}", new DateTime(2027, 1, 15)), 20_407m, ready: true),
             Item("payroll:form138:2026-Q3", 2027, 1, 31, DueDateKind.Payroll, "Form 138 (was 24Q): TDS on salaries", OctToDec, task: DueDateTask.File, ready: true),
             Item("payroll:lwf-return:MH:2026-H2", 2027, 1, 31, DueDateKind.Payroll, "Labour Welfare Fund return (Form A-1)", JulyToDecember, task: DueDateTask.File),
             Item("payroll:tds:2027-01", 2027, 2, 7, DueDateKind.Payroll, "TDS deposit: salaries", January, shared: JanuaryTdsDeposit),

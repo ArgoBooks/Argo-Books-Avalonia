@@ -88,7 +88,7 @@ internal static class IndiaRateTestData
         BonusWageCeiling = 21_000m,
         BonusCalculationCeiling = 7_000m,
         BonusMinimumDays = 30,
-        BonusMinimumPercent = 8.33m,
+        BonusMinimumPercent = 8.333333m,
         BonusMaximumPercent = 20m,
         BonusPayWithinMonths = 8,
         BonusRequiredAtStaff = 20,

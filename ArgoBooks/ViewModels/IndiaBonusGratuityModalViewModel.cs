@@ -213,8 +213,9 @@ public partial class IndiaBonusGratuityModalViewModel : ViewModelBase
         if (_filling)
             return;
         IndiaLeavingRules rules = Rules();
-        if (!decimal.TryParse(value.Trim().TrimEnd('%'), NumberStyles.Number, CultureInfo.CurrentCulture, out decimal percent)
-            || percent < rules.BonusMinimumPercent || percent > rules.BonusMaximumPercent)
+        bool parsed = decimal.TryParse(value.Trim().TrimEnd('%'), NumberStyles.Number, CultureInfo.CurrentCulture, out decimal typed);
+        decimal percent = IndiaLeaving.ExactBonusPercent(typed);
+        if (!parsed || percent < rules.BonusMinimumPercent || percent > rules.BonusMaximumPercent)
         {
             BonusError = "Enter a percentage from {0} to {1}.".TranslateFormat(Number(rules.BonusMinimumPercent), Number(rules.BonusMaximumPercent));
             RefreshCanAdd();

@@ -69,17 +69,19 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
         [
             ("Pay for 1–15 January (15 of 31 days)", "8,710.00"),
             ("Leave not taken (6 days)", "2,862.00"),
-            ("Bonus for 2026-27 so far (8.33%)", "9,796.00"),
+            ("Bonus for 2026-27 so far (8.33%)", "9,800.00"),
             ("Gratuity: not due. He has 3 years 10 months; it needs 5.", "0.00"),
-            ("Gross", "21,368.00"),
+            ("Gross", "21,372.00"),
         ], window.Earnings.Select(l => (l.Name, l.Amount)));
         Assert.Equal(
         [
             ("PF", "-720.00"), ("ESI", "-45.00"), ("Professional Tax (January)", "-200.00"), ("Income tax (TDS)", "0.00"),
         ], window.Deductions.Select(l => (l.Name, l.Amount)));
-        Assert.Equal("20,403.00", window.NetPay);
-        Assert.Equal("Mark his exit on the EPFO portal: date of exit 15-01-2027, reason “Cessation (short service)”.", window.AfterPaying[0]);
-        Assert.Equal("January's ESI file will show 15 days, “Left service”, and his last working day.", window.AfterPaying[1]);
+        Assert.Equal("20,407.00", window.NetPay);
+        Assert.Equal("Mark his exit on the EPFO portal: date of exit 15-01-2027, reason “Cessation (Short Service)”.", window.AfterPaying[0]);
+        Assert.Equal(
+            "January's ESI file will show 15 days, and February's will show him with 0 days, reason “Left Service” (code 2) and last working day 15-01-2027.",
+            window.AfterPaying[1]);
         Assert.Equal("His salary and tax statement for 2026-27 comes with everyone's in June.", window.AfterPaying[2]);
         Assert.Contains(window.Checks, c => c.Contains("divided by 26 days"));
         Assert.True(window.ApproveCommand.CanExecute(null));
@@ -92,7 +94,7 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
 
         window.Advances = "1,000";
 
-        Assert.Equal("19,403.00", window.NetPay);
+        Assert.Equal("19,407.00", window.NetPay);
 
         window.Advances = "abc";
 
@@ -169,12 +171,13 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
         [
             ("Rahul Patil", "No: wages over ₹21,000", "–", "–"),
             ("Priya Kulkarni", "No: wages over ₹21,000", "–", "–"),
-            ("Sneha Joshi", "Yes", "1,21,050.00", "10,083.00"),
-            ("Amit Shinde", "Yes (paid in his final settlement)", "1,11,600.00", "9,296.00"),
-            ("Vikas More", "Yes", "1,21,050.00", "10,083.00"),
-            ("Meena Gaikwad", "Yes", "1,03,500.00", "8,622.00"),
+            ("Sneha Joshi", "Yes", "1,21,050.00", "10,088.00"),
+            ("Amit Shinde", "Yes (paid in his final settlement)", "1,11,600.00", "9,300.00"),
+            ("Vikas More", "Yes", "1,21,050.00", "10,088.00"),
+            ("Meena Gaikwad", "Yes", "1,03,500.00", "8,625.00"),
         ], window.BonusRows.Select(r => (r.Employee, r.CanGetIt, r.Wages, r.Bonus)));
-        Assert.Equal("38,084.00", window.BonusTotal);
+        Assert.Equal("38,101.00", window.BonusTotal);
+        Assert.False(window.HasBonusError);
         Assert.Equal("Bonus is required once you have 20 employees. You've turned it on by choice.", window.BonusRequired);
         Assert.False(window.BonusRows.Single(r => r.Employee == "Amit Shinde").CanPay);
     }
@@ -199,7 +202,32 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
 
         Undo();
 
-        Assert.Equal(8.33m, Company.Settings.Company.IndiaPayroll.BonusPercent);
+        Assert.Equal(IndiaLeaving.OneTwelfthPercent, Company.Settings.Company.IndiaPayroll.BonusPercent);
+
+        window.Open();
+        window.BonusPercent = "9";
+        window.BonusPercent = "8.33";
+
+        Assert.False(window.HasBonusError);
+        Assert.Equal("10,088.00", window.BonusRows.Single(r => r.Employee == "Sneha Joshi").Bonus);
+    }
+
+    [Fact]
+    public void ADeathIsDeathInServiceForTheEpfoAndExpiredForEsic()
+    {
+        IndiaFinalSettlementModalViewModel window = OpenSettlement(Amit);
+
+        window.ReasonIndex = window.LeavingReasons.Select(r => r.Value).ToList().IndexOf(IndiaLeavingReason.Death);
+
+        Assert.Equal("Mark his exit on the EPFO portal: date of exit 15-01-2027, reason “Death in Service”.", window.AfterPaying[0]);
+        Assert.Equal(
+            "January's ESI file will show 15 days, and February's will show him with 0 days, reason “Expired” (code 5) and last working day 15-01-2027.",
+            window.AfterPaying[1]);
+
+        window.ReasonIndex = window.LeavingReasons.Select(r => r.Value).ToList().IndexOf(IndiaLeavingReason.Disablement);
+
+        Assert.Equal("Mark his exit on the EPFO portal: date of exit 15-01-2027, reason “Permanent Disablement”.", window.AfterPaying[0]);
+        Assert.Contains("reason “Left Service” (code 2)", window.AfterPaying[1]);
     }
 
     [Fact]
@@ -231,6 +259,7 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
         IndiaFinalSettlementModalViewModel settlement = OpenSettlement(rahul);
         Assert.True(settlement.IsGratuityDue);
         Assert.Equal("Gratuity of ₹1,80,000 is due within 30 days: by 14 February 2027.", settlement.GratuityNote);
+        Assert.Equal("The ₹20,00,000 tax-free limit on gratuity covers a whole working life, less any tax-free gratuity from earlier employers.", settlement.GratuityTaxNote);
         settlement.GratuityLater = true;
         Assert.Contains(settlement.Earnings, l => l.Name == "Gratuity of ₹1,80,000 paid separately, by 14 February 2027");
         settlement.ApproveCommand.Execute(null);
@@ -262,10 +291,10 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
         payRun.OpenWithBonuses(window.BonusRows.Where(r => r.CanPay && r.IsSelected).ToDictionary(r => r.EmployeeId, r => r.Owed), "2026-27");
         payRun.NextCommand.Execute(null);
 
-        Assert.Equal("10,083.00", payRun.Attendance.Single(r => r.Name == "Sneha Joshi").Bonus);
+        Assert.Equal("10,088.00", payRun.Attendance.Single(r => r.Name == "Sneha Joshi").Bonus);
         Assert.Equal(string.Empty, payRun.Attendance.Single(r => r.Name == "Meena Gaikwad").Bonus);
         PayRunLine sneha = payRun.Draft!.Lines.Single(l => l.EmployeeName == "Sneha Joshi");
-        Assert.Equal(10_083m, sneha.Bonus);
+        Assert.Equal(10_088m, sneha.Bonus);
         Assert.Equal("2026-27", sneha.India!.BonusYear);
     }
 }

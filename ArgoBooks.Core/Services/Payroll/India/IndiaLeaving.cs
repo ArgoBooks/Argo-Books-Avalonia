@@ -110,7 +110,7 @@ public static class IndiaLeaving
         IndiaPayrollSetup setup = data.Settings.Company.IndiaPayroll ?? new IndiaPayrollSetup();
         IndiaServiceLength service = employee.StartDate is { } joined ? ServiceBetween(joined, lastDay) : new IndiaServiceLength(0, 0, 0);
         int years = GratuityYears(service);
-        int minimum = reason == IndiaLeavingReason.DeathOrDisability ? 0
+        int minimum = reason is IndiaLeavingReason.Death or IndiaLeavingReason.Disablement ? 0
             : employee.India?.Employment == IndiaEmploymentKind.FixedTerm || reason == IndiaLeavingReason.ContractEnded ? rules.GratuityFixedTermYears
             : rules.GratuityMinimumYears;
         decimal codeWages = MonthlyCodeWages(employee, setup, rates, lastDay);
@@ -140,6 +140,16 @@ public static class IndiaLeaving
 
     public static bool BonusRequired(CompanyData data, IndiaLeavingRules rules, DateTime day) =>
         rules.BonusRequiredAtStaff > 0 && StaffOnAnyDay(data, IndiaTaxYear.Start(day), day) >= rules.BonusRequiredAtStaff;
+
+    /// <summary>The Code's lowest bonus, 8⅓% of wages, which is exactly a twelfth.</summary>
+    public const decimal OneTwelfthPercent = 100m / 12m;
+
+    /// <summary>The percentage as the Code means it, so a figure that rounds to 8.33 is its 8⅓%.</summary>
+    public static decimal ExactBonusPercent(decimal percent) => Math.Round(percent, 2) == 8.33m ? OneTwelfthPercent : percent;
+
+    /// <summary>The bonus on the wages at the percentage in whole rupees, a twelfth of the wages at the Code's 8⅓%.</summary>
+    public static decimal BonusOn(decimal wages, decimal percent) =>
+        IndiaWages.Rupees(ExactBonusPercent(percent) == OneTwelfthPercent ? wages / 12m : wages * percent / 100m);
 
     /// <summary>The last day bonus for the accounting year the day falls in can be paid.</summary>
     public static DateTime BonusPayBy(DateTime day, IndiaLeavingRules rules) =>
@@ -180,7 +190,7 @@ public static class IndiaLeaving
 
         decimal paid = PaidFor(data, employee.Id, year);
         int days = DaysWorked(employee, lines, pending, yearStart, through);
-        decimal earned = IndiaWages.Rupees(wages * percent / 100m);
+        decimal earned = BonusOn(wages, percent);
 
         IndiaBonusStatus status;
         if (!BonusApplies(data, setup, rules, through))
@@ -238,21 +248,28 @@ public static class IndiaLeaving
         return total / months;
     }
 
-    /// <summary>The part of a gratuity free of income tax, which is smaller where the business isn't covered by the gratuity law.</summary>
+    /// <summary>The part of a gratuity free of income tax: under the gratuity law, 15 days of basic pay and dearness allowance for each year counted, and otherwise half a month's average salary for each completed year.</summary>
     public static decimal GratuityTaxFree(CompanyData data, Employee employee, IndiaPayrollRateTable rates, DateTime lastDay, decimal gratuity)
     {
         if (gratuity <= 0m)
             return 0m;
         IndiaLeavingRules rules = rates.Leaving;
-        decimal limit = rules.GratuityTaxFreeLimit > 0m ? rules.GratuityTaxFreeLimit : gratuity;
-        if (GratuityRequired(data, rules, lastDay))
-            return Math.Min(gratuity, limit);
-
         IndiaPayrollSetup setup = data.Settings.Company.IndiaPayroll ?? new IndiaPayrollSetup();
-        int completed = employee.StartDate is { } joined ? ServiceBetween(joined, lastDay).Years : 0;
-        decimal byService = IndiaWages.Rupees(AverageSalary(employee, setup, lastDay, rules.LeaveTaxFreeMonths) / 2m * completed);
+        decimal limit = rules.GratuityTaxFreeLimit > 0m ? rules.GratuityTaxFreeLimit : gratuity;
+        IndiaServiceLength service = employee.StartDate is { } joined ? ServiceBetween(joined, lastDay) : new IndiaServiceLength(0, 0, 0);
+
+        // The Income-tax Act still measures the covered part on the old gratuity law's wages, basic pay and dearness allowance, which Code wages can exceed.
+        decimal byService = GratuityRequired(data, rules, lastDay) && rules.GratuityDaysPerMonth > 0m
+            ? IndiaWages.Rupees(BasicAndDearness(employee, setup, lastDay) * rules.GratuityDaysPerYear / rules.GratuityDaysPerMonth * GratuityYears(service))
+            : IndiaWages.Rupees(AverageSalary(employee, setup, lastDay, rules.LeaveTaxFreeMonths) / 2m * service.Years);
         return Math.Max(0m, Math.Min(gratuity, Math.Min(limit, byService)));
     }
+
+    /// <summary>The monthly basic pay and dearness allowance of the salary in force on the day.</summary>
+    public static decimal BasicAndDearness(Employee employee, IndiaPayrollSetup setup, DateTime day) =>
+        employee.India?.SalaryOn(day) is { } salary
+            ? salary.Components.Where(c => (setup.Component(c.ComponentId)?.CodeWages ?? DefaultTreatment(c.ComponentId)) is IndiaCodeWagesTreatment.Basic or IndiaCodeWagesTreatment.DearnessAllowance).Sum(c => c.Amount)
+            : employee.GrossPerPeriod();
 
     /// <summary>The part of pay for leave not taken free of income tax: the least of the leave at average salary, capped at so many days a year of service, a number of months' average salary, the limit and the amount.</summary>
     public static decimal LeaveTaxFree(Employee employee, IndiaPayrollSetup setup, IndiaPayrollRateTable rates, DateTime lastDay, decimal leaveDays, decimal leavePay)

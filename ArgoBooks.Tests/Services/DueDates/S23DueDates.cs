@@ -35,7 +35,7 @@ internal static class S23DueDates
             Item("payroll:lwf:MH:2026-H2", new DateTime(2027, 1, 15), DueDateKind.Payroll, new("Labour Welfare Fund, Maharashtra"), JulyToDecember, 500m,
                 doneOn: new DateTime(2027, 1, 12)),
             Item("payroll:final-pay:amit-shinde", new DateTime(2027, 1, 18), DueDateKind.Payroll, new("Final pay for {0}", "Amit Shinde"),
-                new DueText("Left {0}", new DateTime(2027, 1, 15)), 20_403m, ready: true),
+                new DueText("Left {0}", new DateTime(2027, 1, 15)), 20_407m, ready: true),
             Item("payroll:form138:2026-Q3", new DateTime(2027, 1, 31), DueDateKind.Payroll, new("Form 138 (was 24Q): TDS on salaries"), OctToDec,
                 task: DueDateTask.File, ready: true),
             Item("payroll:lwf-return:MH:2026-H2", new DateTime(2027, 1, 31), DueDateKind.Payroll, new("Labour Welfare Fund return (Form A-1)"), JulyToDecember,

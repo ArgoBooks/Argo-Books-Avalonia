@@ -71,7 +71,7 @@ public class IndiaMonthlyReturnsTests : IDisposable
         List<IndiaEsiMember> members = IndiaEsiContributionFile.Members(_shop, IndiaSampleYear.December);
 
         Assert.Equal(
-            ["3415678901,Sneha Joshi,31,15500,,", "3412233445,Amit Shinde,31,12400,,", "3412345678,Vikas More,30,17032,,", "3419988776,Meena Gaikwad,31,11500,,"],
+            ["3415678901,Sneha Joshi,31,15500,0,", "3412233445,Amit Shinde,31,12400,0,", "3412345678,Vikas More,30,17032,0,", "3419988776,Meena Gaikwad,31,11500,0,"],
             members.Select(IndiaEsiContributionFile.PreviewLine));
         Assert.Empty(IndiaEsiContributionFile.Problems(_shop, IndiaSampleYear.December));
     }
@@ -92,14 +92,42 @@ public class IndiaMonthlyReturnsTests : IDisposable
     }
 
     [Fact]
-    public void SomeoneWhoLeftInTheMonth_HasTheLeftServiceCodeAndTheirLastDay()
+    public void SomeonePaidForPartOfTheMonthTheyLeft_HasTheirLastDayInTheNextMonthsFile()
     {
         _shop.Employees.Single(e => e.Id == "EMP-006").EndDate = new DateTime(2026, 12, 18);
 
+        IndiaEsiMember december = IndiaEsiContributionFile.Members(_shop, IndiaSampleYear.December).Single(m => m.EmployeeId == "EMP-006");
+        IndiaEsiMember january = Assert.Single(IndiaEsiContributionFile.Members(_shop, new DateTime(2027, 1, 1)));
+
+        Assert.Equal("3419988776,Meena Gaikwad,31,11500,0,", IndiaEsiContributionFile.PreviewLine(december));
+        Assert.Equal("3419988776,Meena Gaikwad,0,0,2,18/12/2026", IndiaEsiContributionFile.PreviewLine(january));
+        Assert.Empty(IndiaEsiContributionFile.Members(_shop, new DateTime(2027, 2, 1)));
+    }
+
+    [Theory]
+    [InlineData(IndiaLeavingReason.Death, IndiaEsiContributionFile.Expired)]
+    [InlineData(IndiaLeavingReason.Retired, IndiaEsiContributionFile.Retired)]
+    [InlineData(IndiaLeavingReason.Retrenched, IndiaEsiContributionFile.Retrenchment)]
+    [InlineData(IndiaLeavingReason.Disablement, IndiaEsiContributionFile.LeftService)]
+    public void TheNextMonthsRow_GivesTheReasonFromTheFinalSettlement(IndiaLeavingReason reason, int code)
+    {
+        _shop.Employees.Single(e => e.Id == "EMP-006").EndDate = new DateTime(2026, 12, 31);
+        IndiaSampleYear.DecemberRun(_shop).Lines.Single(l => l.EmployeeId == "EMP-006").India!.Settlement =
+            new IndiaSettlement { LastWorkingDay = new DateTime(2026, 12, 31), Reason = reason };
+
+        Assert.Equal(code, Assert.Single(IndiaEsiContributionFile.Members(_shop, new DateTime(2027, 1, 1))).ReasonCode);
+    }
+
+    [Fact]
+    public void SomeoneWhoLeftWithNoDaysPaidThatMonth_HasTheReasonAndLastDayInThatMonthsFile()
+    {
+        _shop.Employees.Single(e => e.Id == "EMP-006").EndDate = new DateTime(2026, 12, 1);
+        IndiaSampleYear.DecemberRun(_shop).Lines.Single(l => l.EmployeeId == "EMP-006").India!.DaysPaid = 0m;
+
         IndiaEsiMember meena = IndiaEsiContributionFile.Members(_shop, IndiaSampleYear.December).Single(m => m.EmployeeId == "EMP-006");
 
-        Assert.Equal(IndiaEsiContributionFile.LeftService, meena.ReasonCode);
-        Assert.EndsWith(",2,18/12/2026", IndiaEsiContributionFile.PreviewLine(meena));
+        Assert.Equal((0, IndiaEsiContributionFile.LeftService, (DateTime?)new DateTime(2026, 12, 1)), (meena.DaysPaid, meena.ReasonCode, meena.LastWorkingDay));
+        Assert.Empty(IndiaEsiContributionFile.Members(_shop, new DateTime(2027, 1, 1)));
     }
 
     [Fact]

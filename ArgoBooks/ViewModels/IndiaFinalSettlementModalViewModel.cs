@@ -61,7 +61,8 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
     [
         new(IndiaLeavingReason.Resigned, "Resigned".Translate()), new(IndiaLeavingReason.Dismissed, "Dismissed".Translate()),
         new(IndiaLeavingReason.Retrenched, "Retrenched".Translate()), new(IndiaLeavingReason.Retired, "Retired".Translate()),
-        new(IndiaLeavingReason.ContractEnded, "Contract ended".Translate()), new(IndiaLeavingReason.DeathOrDisability, "Death or disability".Translate()),
+        new(IndiaLeavingReason.ContractEnded, "Contract ended".Translate()), new(IndiaLeavingReason.Death, "Death".Translate()),
+        new(IndiaLeavingReason.Disablement, "Permanent disablement".Translate()),
     ];
 
     [ObservableProperty]
@@ -93,6 +94,10 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _gratuityNote = string.Empty;
+
+    /// <summary>That the tax-free limit on gratuity is for a working life, not for each job.</summary>
+    [ObservableProperty]
+    private string _gratuityTaxNote = string.Empty;
 
     [ObservableProperty]
     private string _payByNote = string.Empty;
@@ -196,6 +201,7 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
         NetPay = string.Empty;
         PayByNote = string.Empty;
         GratuityNote = string.Empty;
+        GratuityTaxNote = string.Empty;
         IsGratuityDue = false;
         Error = string.Empty;
         CanApprove = false;
@@ -305,13 +311,18 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
         {
             GratuityNote = "Gratuity of {0} is due within {1} days: by {2}.".TranslateFormat(
                 IndiaPayText.Rupees(draft.Gratuity.Amount), rules.GratuityPayWithinDays, IndiaPayText.LongDate(gratuityBy));
+            if (rules.GratuityTaxFreeLimit > 0m)
+            {
+                GratuityTaxNote = "The {0} tax-free limit on gratuity covers a whole working life, less any tax-free gratuity from earlier employers.".TranslateFormat(
+                    IndiaPayText.Rupees(rules.GratuityTaxFreeLimit));
+            }
         }
 
-        AddAfterPaying(employee, run, line, settlement);
+        AddAfterPaying(data, employee, run, line, settlement);
         AddChecks(run, india, draft, rules);
     }
 
-    private void AddAfterPaying(Employee employee, PayRun run, PayRunLine line, IndiaSettlement settlement)
+    private void AddAfterPaying(CompanyData data, Employee employee, PayRun run, PayRunLine line, IndiaSettlement settlement)
     {
         IndiaGender? gender = employee.India?.Gender;
         string first = FirstName(employee);
@@ -328,22 +339,39 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
             });
         }
 
-        if (india.EsiCovered)
+        // The leaving month's ESI lines, recorded and in this settlement, which decide whether ESIC hears of the exit that month or the next.
+        DateTime leftMonth = new(settlement.LastWorkingDay.Year, settlement.LastWorkingDay.Month, 1);
+        List<IndiaPayLine> esi = [.. IndiaMonthlyReturns.LinesFor(data, leftMonth).Where(l => l.EmployeeId == employee.Id).Select(l => l.India!)];
+        if (IndiaMonthlyReturns.WageMonthOf(run, line) == leftMonth)
+            esi.Add(india);
+        if (esi.Any(i => i.EsiCovered))
         {
-            string month = IndiaPayText.MonthName(run.PeriodEnd.Month);
-            string days = Count(india.DaysPaid);
-            string reason = settlement.Reason switch
+            int code = IndiaEsiContributionFile.ReasonFor(settlement.Reason);
+            string reason = EsicReason(code);
+            string month = IndiaPayText.MonthName(leftMonth.Month);
+            int days = (int)Math.Round(esi.Sum(i => i.DaysPaid), MidpointRounding.AwayFromZero);
+            if (days > 0)
             {
-                IndiaLeavingReason.Retired => "Retired".Translate(),
-                IndiaLeavingReason.Retrenched => "Retrenchment".Translate(),
-                _ => "Left service".Translate(),
-            };
-            AfterPaying.Add(gender switch
+                string next = IndiaPayText.MonthName(leftMonth.AddMonths(1).Month);
+                AfterPaying.Add(gender switch
+                {
+                    IndiaGender.Male => "{0}'s ESI file will show {1} days, and {2}'s will show him with 0 days, reason “{3}” (code {4}) and last working day {5}."
+                        .TranslateFormat(month, days, next, reason, code, exit),
+                    IndiaGender.Female => "{0}'s ESI file will show {1} days, and {2}'s will show her with 0 days, reason “{3}” (code {4}) and last working day {5}."
+                        .TranslateFormat(month, days, next, reason, code, exit),
+                    _ => "{0}'s ESI file will show {1} days, and {2}'s will show {3} with 0 days, reason “{4}” (code {5}) and last working day {6}."
+                        .TranslateFormat(month, days, next, first, reason, code, exit),
+                });
+            }
+            else
             {
-                IndiaGender.Male => "{0}'s ESI file will show {1} days, “{2}”, and his last working day.".TranslateFormat(month, days, reason),
-                IndiaGender.Female => "{0}'s ESI file will show {1} days, “{2}”, and her last working day.".TranslateFormat(month, days, reason),
-                _ => "{0}'s ESI file will show {1} days, “{2}”, and {3}'s last working day.".TranslateFormat(month, days, reason, first),
-            });
+                AfterPaying.Add(gender switch
+                {
+                    IndiaGender.Male => "{0}'s ESI file will show him with 0 days, reason “{1}” (code {2}) and last working day {3}.".TranslateFormat(month, reason, code, exit),
+                    IndiaGender.Female => "{0}'s ESI file will show her with 0 days, reason “{1}” (code {2}) and last working day {3}.".TranslateFormat(month, reason, code, exit),
+                    _ => "{0}'s ESI file will show {1} with 0 days, reason “{2}” (code {3}) and last working day {4}.".TranslateFormat(month, first, reason, code, exit),
+                });
+            }
         }
 
         string year = IndiaTaxYear.Label(run.PayDate);
@@ -361,13 +389,23 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
         }
     }
 
-    // The EPFO's exit reasons: retiring at the pension age is superannuation, and leaving any other way before it is cessation.
+    // The EPFO portal's own English wording, so the owner picks the same reason there; retiring at the pension age is superannuation.
     private static string EpfoReason(Employee employee, IndiaSettlement settlement) => settlement.Reason switch
     {
-        IndiaLeavingReason.DeathOrDisability => "Death in service or permanent disablement".Translate(),
-        IndiaLeavingReason.Retired when employee.India?.DateOfBirth is { } born && born.Date.AddYears(58) <= settlement.LastWorkingDay.Date => "Superannuation".Translate(),
-        IndiaLeavingReason.Retired => "Retirement".Translate(),
-        _ => "Cessation (short service)".Translate(),
+        IndiaLeavingReason.Death => "Death in Service",
+        IndiaLeavingReason.Disablement => "Permanent Disablement",
+        IndiaLeavingReason.Retired when employee.India?.DateOfBirth is { } born && born.Date.AddYears(58) <= settlement.LastWorkingDay.Date => "Superannuation",
+        IndiaLeavingReason.Retired => "Retirement",
+        _ => "Cessation (Short Service)",
+    };
+
+    // ESIC's template wording for the reason code, in English as the portal shows it.
+    private static string EsicReason(int code) => code switch
+    {
+        IndiaEsiContributionFile.Retired => "Retired",
+        IndiaEsiContributionFile.Expired => "Expired",
+        IndiaEsiContributionFile.Retrenchment => "Retrenchment",
+        _ => "Left Service",
     };
 
     private void AddChecks(PayRun run, IndiaPayLine india, IndiaSettlementDraft draft, IndiaLeavingRules rules)

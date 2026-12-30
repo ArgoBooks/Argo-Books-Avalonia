@@ -745,7 +745,7 @@ public partial class IndiaSampleViewModel
         Due(new DateTime(2027, 1, 15), "PF (EPFO): upload ECR and pay".Translate(), "December pay".Translate(), 26_608m, "Due today".Translate(), IndiaTone.Warning);
         Due(new DateTime(2027, 1, 15), "ESI (ESIC): upload contributions and pay".Translate(), "December pay".Translate(), 2_260m, "Due today".Translate(), IndiaTone.Warning);
         Due(new DateTime(2027, 1, 15), "Labour Welfare Fund, Maharashtra".Translate(), july, 500m, "Paid {0}".TranslateFormat("12 Jan"), IndiaTone.Good);
-        Due(new DateTime(2027, 1, 18), "Final pay for {0}".TranslateFormat("Amit Shinde"), "Left {0}".TranslateFormat("15 Jan"), 20_403m, "Due".Translate(), IndiaTone.Warning);
+        Due(new DateTime(2027, 1, 18), "Final pay for {0}".TranslateFormat("Amit Shinde"), "Left {0}".TranslateFormat("15 Jan"), 20_407m, "Due".Translate(), IndiaTone.Warning);
         Due(new DateTime(2027, 1, 20), "GSTR-3B and GST payment".Translate(), december, GstR3bCash, "Due".Translate(), IndiaTone.Warning);
         Due(new DateTime(2027, 1, 31), "Form 138 (was 24Q): TDS on salaries".Translate(), october, null, "Ready".Translate(), IndiaTone.Info);
         Due(new DateTime(2027, 1, 31), "Form 140 (was 26Q): TDS on supplier payments".Translate(), october, null, "Ready".Translate(), IndiaTone.Info);

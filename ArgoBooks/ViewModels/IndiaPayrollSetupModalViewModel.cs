@@ -760,8 +760,9 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
             program.Error = string.Empty;
             if (program.Kind == IndiaProgramKind.Bonus)
             {
-                if (decimal.TryParse(program.Rate?.Trim().TrimEnd('%'), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal rate) && rate >= 8.33m && rate <= 20m)
-                    bonusPercent = rate;
+                if (decimal.TryParse(program.Rate?.Trim().TrimEnd('%'), NumberStyles.Number, CultureInfo.InvariantCulture, out decimal rate)
+                    && IndiaLeaving.ExactBonusPercent(rate) is var exact && exact >= IndiaLeaving.OneTwelfthPercent && exact <= 20m)
+                    bonusPercent = exact;
                 else
                 {
                     program.Error = "Bonus is between 8.33% and 20% of wages.".Translate();

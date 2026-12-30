@@ -101,6 +101,9 @@
                                     <StackPanel Spacing="6" Margin="0,2,0,4" IsVisible="{Binding IsGratuityDue}">
                                         <TextBlock Text="{Binding GratuityNote}" FontSize="13" TextWrapping="Wrap"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBlock Text="{Binding GratuityTaxNote}" FontSize="12" TextWrapping="Wrap"
+                                                   IsVisible="{Binding GratuityTaxNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
                                         <CheckBox IsChecked="{Binding GratuityLater, Mode=TwoWay}"
                                                   Content="{loc:Loc 'Pay the gratuity later from Bonus and gratuity'}" />
                                     </StackPanel>

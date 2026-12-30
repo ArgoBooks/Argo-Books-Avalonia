@@ -17,7 +17,7 @@ public class IndiaLeavingRules
     [JsonPropertyName("bonusMinimumDays")]
     public int BonusMinimumDays { get; set; }
 
-    /// <summary>The lowest bonus, as a percentage of the year's bonus wages, such as 8.33.</summary>
+    /// <summary>The lowest bonus, as a percentage of the year's bonus wages, such as 8.333333 for the Code's 8⅓%.</summary>
     [JsonPropertyName("bonusMinimumPercent")]
     public decimal BonusMinimumPercent { get; set; }
 
