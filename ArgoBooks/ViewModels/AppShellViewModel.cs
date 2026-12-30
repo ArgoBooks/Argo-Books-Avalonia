@@ -1732,10 +1732,7 @@ public partial class AppShellViewModel : ViewModelBase
         typeof(CheckForUpdateModalViewModel), typeof(UpgradeModalViewModel), typeof(UpdateEmailModalViewModel)
     ];
 
-    /// <summary>
-    /// Closes every window made so far that shows or changes the company's records, for every
-    /// country, so none is left open on the next company with this one's records in it.
-    /// </summary>
+    /// <summary>Closes every window made so far that shows or changes the company's records, so none is left open on the next company.</summary>
     public void CloseCompanyWindows()
     {
         // Reading the fields finds each window already made, including ones added later, without making the rest.
