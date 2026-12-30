@@ -46,7 +46,7 @@ public sealed class TroubleEndToEndTests(SyncServer server) : IClassFixture<Sync
             await phone.RunWhenDueAsync();
         }
 
-        Assert.Empty(phone.Faults.Calls.Skip(calls).Where(c => c.Endpoint == "queue/push"));
+        Assert.DoesNotContain(phone.Faults.Calls.Skip(calls), c => c.Endpoint == "queue/push");
         Assert.True(phone.Faults.Calls.Count - calls <= 6);
         Assert.Equal(0, desk.CopiesOf(unsent.Op!.OpId));
     }

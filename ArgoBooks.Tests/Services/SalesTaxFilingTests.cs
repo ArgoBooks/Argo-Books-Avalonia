@@ -210,7 +210,7 @@ public class SalesTaxFilingTests
         data.SalesTaxFilings.Add(Filing(new DateTime(2024, 4, 20)));
 
         Assert.Equal(8m, payableBefore);
-        Assert.False(data.Rows(AccountingReportType.BalanceSheet).Any(r => r.Label == "Sales Tax Payable"));
+        Assert.DoesNotContain(data.Rows(AccountingReportType.BalanceSheet), r => r.Label == "Sales Tax Payable");
         Assert.Equal(cashBefore - 8m, Amount(data, AccountingReportType.BalanceSheet, "Cash (Estimated)"));
         Assert.Equal(profitBefore, ProfitCalculator.CalculateNetProfitUSD(data, Year2024.StartDate!.Value, Year2024.EndDate!.Value));
         Assert.Equal(-8m, Amount(data, AccountingReportType.CashFlowStatement, "Sales Tax Paid"));

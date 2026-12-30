@@ -39,7 +39,7 @@ public class AppLinkTests
 
         var done = await Task.WhenAny(received.Task, Task.Delay(2000));
         Assert.Same(received.Task, done);
-        Assert.Equal("shopify", received.Task.Result.Target);
+        Assert.Equal("shopify", (await received.Task).Target);
         cts.Cancel();
     }
 }

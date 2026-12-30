@@ -125,7 +125,7 @@ public class SampleCompanyBuildTests
             bool Named(string name) => MerchantNormalizer.Normalize(name) is { Length: >= 3 } n && text.Contains(n, StringComparison.Ordinal);
 
             var kind = line.Amount > 0 ? CategoryType.Revenue : CategoryType.Expense;
-            Assert.Single(data.Products.Where(p => p.Type == kind && Named(p.Name)));
+            Assert.Single(data.Products, p => p.Type == kind && Named(p.Name));
             Assert.Single(line.Amount > 0
                 ? data.Customers.Select(c => c.Name).Where(Named)
                 : data.Suppliers.Select(s => s.Name).Where(Named));

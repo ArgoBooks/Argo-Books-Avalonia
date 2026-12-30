@@ -137,7 +137,7 @@ public class AeRulesTests
     public void GeneralPurchase_FullyClaimable()
     {
         Assert.Equal(50.00m, Claimable("standard", 1000.00m));
-        Assert.False(Rules.Code("standard")!.Parts.Any(p => p.ClaimableShare is < 1));
+        Assert.DoesNotContain(Rules.Code("standard")!.Parts, p => p.ClaimableShare is < 1);
         Assert.Equal(1m, Rules.Part("ae-vat")!.ClaimableShare);
     }
 

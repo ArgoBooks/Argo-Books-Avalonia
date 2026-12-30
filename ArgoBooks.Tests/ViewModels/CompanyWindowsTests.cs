@@ -45,7 +45,7 @@ public class CompanyWindowsTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void ClosingTheCompany_CancelsTheShopifyPreview_AndClosesTheReceiptViewer()
+    public async Task ClosingTheCompany_CancelsTheShopifyPreview_AndClosesTheReceiptViewer()
     {
         var preview = new ShopifyImportPreviewViewModel();
         var answer = preview.ShowAsync([], "December");
@@ -55,7 +55,7 @@ public class CompanyWindowsTests : ModalViewModelTestBase
         CompanyWindows.Close(viewer);
 
         Assert.True(answer.IsCompleted);
-        Assert.False(answer.Result);
+        Assert.False(await answer);
         Assert.False(preview.IsOpen);
         Assert.False(viewer.IsOpen);
     }

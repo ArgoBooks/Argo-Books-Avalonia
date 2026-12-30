@@ -88,7 +88,7 @@ public class ReportsPageAccountingTableTests : ModalViewModelTestBase
                 .Select(t => t.ReportType)
                 .ToHashSet();
 
-            Assert.Empty(Enum.GetValues<AccountingReportType>().Where(t => !offered.Contains(t)));
+            Assert.DoesNotContain(Enum.GetValues<AccountingReportType>(), t => !offered.Contains(t));
         });
     }
 
