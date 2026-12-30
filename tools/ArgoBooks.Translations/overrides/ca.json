@@ -5703,5 +5703,7 @@
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Quan els teus llibres han canviat després de presentar una declaració, la línia mostra les dues xifres. El GSTR-9 recull el que es va presentar; declara els canvis posteriors a les declaracions de l'any següent.",
   "Input tax credit": "Crèdit fiscal suportat",
   "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
-  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})",
+  "Gratuity free of tax under section 19(1)": "Gratuity free of tax under section 19(1)",
+  "Leave encashment free of tax under section 19(1)": "Leave encashment free of tax under section 19(1)"
 }

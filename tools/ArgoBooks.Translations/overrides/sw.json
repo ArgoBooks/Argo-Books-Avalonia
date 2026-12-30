@@ -6282,5 +6282,7 @@
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Pale hesabu zako zilipobadilika baada ya rejesho kuwasilishwa, mstari unaonyesha takwimu zote mbili. GSTR-9 inaripoti kilichowasilishwa; ripoti mabadiliko ya baadaye kwenye marejesho ya mwaka unaofuata.",
   "Input tax credit": "Mkopo wa kodi ya manunuzi",
   "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
-  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})",
+  "Gratuity free of tax under section 19(1)": "Gratuity free of tax under section 19(1)",
+  "Leave encashment free of tax under section 19(1)": "Leave encashment free of tax under section 19(1)"
 }

@@ -5698,5 +5698,7 @@
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Der regnskapet ditt er endret etter at en oppgave ble levert, viser linjen begge tallene. GSTR-9 oppgir det som ble levert; oppgi senere endringer i neste års oppgaver.",
   "Input tax credit": "Kreditt for inngående avgift",
   "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
-  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})",
+  "Gratuity free of tax under section 19(1)": "Gratuity free of tax under section 19(1)",
+  "Leave encashment free of tax under section 19(1)": "Leave encashment free of tax under section 19(1)"
 }

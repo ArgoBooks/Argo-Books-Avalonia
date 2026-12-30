@@ -6271,5 +6271,7 @@
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "หากบัญชีของคุณเปลี่ยนหลังยื่นแบบแล้ว บรรทัดนั้นจะแสดงตัวเลขทั้งสอง GSTR-9 รายงานตามที่ยื่นไว้ ให้รายงานการเปลี่ยนแปลงภายหลังในแบบยื่นของปีถัดไป",
   "Input tax credit": "เครดิตภาษีซื้อ",
   "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
-  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})",
+  "Gratuity free of tax under section 19(1)": "Gratuity free of tax under section 19(1)",
+  "Leave encashment free of tax under section 19(1)": "Leave encashment free of tax under section 19(1)"
 }

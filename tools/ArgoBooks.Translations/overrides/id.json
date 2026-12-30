@@ -5700,5 +5700,7 @@
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Jika pembukuan Anda berubah setelah laporan diajukan, baris tersebut menampilkan kedua angka. GSTR-9 melaporkan yang sudah diajukan; laporkan perubahan setelahnya di laporan tahun berikutnya.",
   "Input tax credit": "Kredit pajak masukan",
   "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
-  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})",
+  "Gratuity free of tax under section 19(1)": "Gratuity free of tax under section 19(1)",
+  "Leave encashment free of tax under section 19(1)": "Leave encashment free of tax under section 19(1)"
 }
