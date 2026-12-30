@@ -9,6 +9,7 @@ using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Localization;
+using ArgoBooks.Services;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -510,7 +511,7 @@ public partial class Gstr3bModalViewModel : ViewModelBase
             : "{0} to {1}".TranslateFormat(ret.PeriodStart.ToString("MMMM", culture), ret.PeriodEnd.ToString("MMMM yyyy", culture));
     }
 
-    private static string ShortDate(DateTime date) => date.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+    private static string ShortDate(DateTime date) => DateFormatService.Format(date);
 
     private static string Amount(decimal amount) => MoneyFormat.Number(amount, "INR");
 
