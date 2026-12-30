@@ -35,6 +35,9 @@ public static class ZaIrp5Codes
     public const string ProvidentBenefit = "3825";
     public const string AnnuityBenefit = "3828";
 
+    /// <summary>The employer's union or bargaining council contribution, a taxable benefit that 4584 repeats on the certificate.</summary>
+    public const string CouncilBenefit = "3833";
+
     public const string Severance = "3901";
 
     public const string GrossNonTaxable = "3696";
@@ -50,6 +53,7 @@ public static class ZaIrp5Codes
     public const string EmployerProvident = "4473";
     public const string EmployerMedical = "4474";
     public const string EmployerAnnuity = "4475";
+    public const string EmployerCouncil = "4584";
     public const string TotalDeductions = "4497";
 
     /// <summary>The part of the travel allowance and company car counted as pay for PAYE (80%, or 20% for mostly business use).</summary>
@@ -94,6 +98,7 @@ public static class ZaIrp5Codes
         [PensionBenefit] = "Employer pension fund contributions",
         [ProvidentBenefit] = "Employer provident fund contributions",
         [AnnuityBenefit] = "Employer retirement annuity contributions",
+        [CouncilBenefit] = "Employer bargaining council contributions",
         [Severance] = "Severance benefits",
         [GrossNonTaxable] = "Gross non-taxable income",
         [GrossTaxable] = "Gross taxable income",
@@ -105,6 +110,7 @@ public static class ZaIrp5Codes
         [EmployerProvident] = "Employer provident fund contributions",
         [EmployerMedical] = "Employer medical aid contributions",
         [EmployerAnnuity] = "Employer retirement annuity contributions",
+        [EmployerCouncil] = "Employer bargaining council contributions",
         [TaxableAllowancePart] = "Taxable part of allowances and car",
         [TotalDeductions] = "Total deductions and contributions",
         [Paye] = "PAYE",
