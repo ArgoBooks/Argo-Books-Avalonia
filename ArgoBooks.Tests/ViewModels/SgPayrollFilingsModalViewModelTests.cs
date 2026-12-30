@@ -255,6 +255,30 @@ public class SgPayrollFilingsModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void UndoingAppendixEightAStillReachesTanAfterTheEmployeeWindowSavesHim()
+    {
+        using PayrollReleaseScope release = Singapore();
+        CompanyData data = SgWindowSample.Load();
+        Employee tan = data.Employees.Single(e => e.Id == SgSampleStaff.TanId);
+        SgPayrollFilingsModalViewModel window = Open(January8, tab: 1);
+        window.OpenBenefitsCommand.Execute(null);
+        window.BenefitsPeople.Single(p => p.EmployeeId == SgSampleStaff.TanId).EditCommand.Execute(null);
+        window.BenefitsEditor!.ClubFees = "1500";
+        window.SaveBenefitsCommand.Execute(null);
+
+        var employeeWindow = new SgEmployeeModalViewModel(SgSampleRuns.Rates, January8);
+        employeeWindow.OpenEdit(tan);
+        employeeWindow.JobTitle = "Head baker";
+        employeeWindow.SaveCommand.Execute(null);
+        Assert.Equal("Head baker", tan.Sg!.JobTitle);
+
+        Undo();
+        Assert.Equal(1_500m, Assert.Single(tan.Sg!.Benefits).Total);
+        Undo();
+        Assert.Empty(tan.Sg!.Benefits);
+    }
+
+    [Fact]
     public void ADueDatesIr8aRowOpensTheYearEndTab()
     {
         using PayrollReleaseScope release = Singapore();

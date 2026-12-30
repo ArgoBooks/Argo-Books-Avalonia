@@ -413,9 +413,11 @@ public partial class SgPayrollFilingsModalViewModel
             sg.Benefits.Add(entered);
         List<SgYearBenefits> after = Clone(sg.Benefits);
 
+        // The employee window replaces an employee's Singapore details when it saves, so undo looks them up again.
         void Apply(List<SgYearBenefits> state)
         {
-            sg.Benefits = Clone(state);
+            if (employee.Sg is { } current)
+                current.Benefits = Clone(state);
             Changed();
         }
 
