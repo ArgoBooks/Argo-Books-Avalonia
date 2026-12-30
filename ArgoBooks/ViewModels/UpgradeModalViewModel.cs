@@ -435,10 +435,11 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
     private string PriceNote(UpgradePlanPrice price)
     {
-        if (price.TaxNote != null)
-            return price.TaxNote.Translate();
+        // An estimate names the Canadian price that Stripe actually charges, as the website's cards do, and that sentence already covers the tax.
+        if (price.Exact)
+            return price.TaxNote?.Translate() ?? string.Empty;
 
-        if (price.Exact || price.CadMonthly <= 0 || price.CadYearly <= 0)
+        if (price.CadMonthly <= 0 || price.CadYearly <= 0)
             return string.Empty;
 
         var invariant = System.Globalization.CultureInfo.InvariantCulture;

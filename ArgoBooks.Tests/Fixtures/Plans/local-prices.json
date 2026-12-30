@@ -48,7 +48,7 @@
                 "per_month_decimals": 0,
                 "savings": 70.0,
                 "tax_included": false,
-                "tax_note": null,
+                "tax_note": "GST added at checkout",
                 "cad_monthly": 30.0,
                 "cad_yearly": 300.0
             }
@@ -110,7 +110,7 @@
                 "per_month_decimals": 0,
                 "savings": 40.0,
                 "tax_included": false,
-                "tax_note": null,
+                "tax_note": "VAT added at checkout",
                 "cad_monthly": 30.0,
                 "cad_yearly": 300.0
             }
@@ -234,7 +234,7 @@
                 "per_month_decimals": 0,
                 "savings": 42.0,
                 "tax_included": false,
-                "tax_note": null,
+                "tax_note": "VAT added at checkout",
                 "cad_monthly": 30.0,
                 "cad_yearly": 300.0
             }
@@ -420,7 +420,7 @@
                 "per_month_decimals": 0,
                 "savings": 6770.0,
                 "tax_included": false,
-                "tax_note": null,
+                "tax_note": "Consumption tax added at checkout",
                 "cad_monthly": 30.0,
                 "cad_yearly": 300.0
             }
@@ -606,7 +606,7 @@
                 "per_month_decimals": 0,
                 "savings": 180.0,
                 "tax_included": false,
-                "tax_note": null,
+                "tax_note": "VAT added at checkout",
                 "cad_monthly": 30.0,
                 "cad_yearly": 300.0
             }
