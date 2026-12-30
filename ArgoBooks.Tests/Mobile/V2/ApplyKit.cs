@@ -168,9 +168,14 @@ internal sealed class FakeSyncTransport : IPhoneSyncTransport
     /// <summary>Uploads the server refused as too large, by their size.</summary>
     public List<int> RefusedUploads { get; } = [];
 
+    /// <summary>What an upload throws, such as the NOT_RECEIVER of a server that dropped the receiver once no phone was left.</summary>
+    public Exception? UploadError { get; set; }
+
     public Task<string?> UploadSnapshotAsync(string companyUid, string ciphertext, PhoneReceiver? receiver, CancellationToken ct)
     {
         Calls.Add("upload");
+        if (UploadError != null)
+            throw UploadError;
         AsReceiver(receiver);
         if (LimitBytes is { } limit && ciphertext.Length > limit)
         {

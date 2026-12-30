@@ -713,6 +713,16 @@ public sealed class DesktopPhoneSync(
                 compact = true;
                 limitBytes = ex.LimitBytes ?? limitBytes;
             }
+            catch (SyncRequestException ex) when (ex.ErrorCode == SyncRequestException.NotReceiver)
+            {
+                // Another file took over receiving, or the server dropped the receiver once no phone was left; neither is a failed upload.
+                if (ex.Receiver != null)
+                {
+                    Describe(run, ex.Receiver, syncKey, companyUid);
+                    run.Stopped = PhoneSyncStop.NotReceiver;
+                }
+                return;
+            }
             catch (Exception ex)
             {
                 Failed(ex);

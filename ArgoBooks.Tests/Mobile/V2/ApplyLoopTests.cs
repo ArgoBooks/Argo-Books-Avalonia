@@ -52,6 +52,21 @@ public class ApplyLoopTests
     }
 
     [Fact]
+    public async Task AnUploadTheServerNoLongerTakes_AfterTheLastPhoneLeft_EndsTheRunQuietly()
+    {
+        Queue(1);
+        _server.UploadError = new SyncRequestException("No receiver.", System.Net.HttpStatusCode.Conflict, SyncRequestException.NotReceiver);
+
+        var run = await RunAsync();
+
+        Assert.Equal(PhoneSyncStop.None, run.Stopped);
+        Assert.Equal([1L], _server.Acked);
+        Assert.False(run.Uploaded);
+        Assert.Null(run.UploadError);
+        Assert.Empty(run.Errors);
+    }
+
+    [Fact]
     public async Task ABackupFromBeforeSyncV2_TakesTheIdentityThisComputerUsed_SoItsPhonesStayWithIt()
     {
         var path = Path.Combine(Path.GetTempPath(), "argo-identities-" + Guid.NewGuid().ToString("N") + ".json");
