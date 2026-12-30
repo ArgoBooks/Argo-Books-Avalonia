@@ -355,6 +355,20 @@ public class IndiaFinalSettlementTests : IDisposable
     }
 
     [Fact]
+    public void ASettlementInAMonthWithNoDayEmployedTakesNoProfessionalTaxOrWelfareFund()
+    {
+        (CompanyData data, IndiaFinalSettlement settlement, _) = Setup();
+
+        IndiaSettlementDraft draft = settlement.Draft(data, Amit(data), Request(lastDay: YearEnd))!;
+
+        // December is paid in full, so the leave and bonus are paid in a run for 1 January, a month Amit never worked.
+        Assert.Equal(new DateTime(2027, 1, 1), draft.Run!.PeriodStart);
+        Assert.True(draft.Line!.GrossPay > 0m);
+        Assert.DoesNotContain(draft.Line.India!.Statutory, s => s.Code.StartsWith(IndiaStatutoryCodes.ProfessionalTaxPrefix, StringComparison.Ordinal)
+                                                               || s.Code.StartsWith(IndiaStatutoryCodes.LabourWelfareFundPrefix, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void ASecondSettlementIsRefusedWhileTheFirstStands()
     {
         (CompanyData data, IndiaFinalSettlement settlement, _) = Setup();

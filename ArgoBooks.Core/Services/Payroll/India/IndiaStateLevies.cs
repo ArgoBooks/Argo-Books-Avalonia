@@ -135,6 +135,10 @@ public static class IndiaStateLevies
     /// <summary>The month's levies on all its pay so far, less what the employee's earlier runs for the wage month took.</summary>
     public static IReadOnlyList<IndiaStatutoryLine> ForWageMonth(IndiaPayInput input, IndiaWageBreakdown wages)
     {
+        // Both levies are charged for a month of employment, so leaving pay paid in a month the employee never worked takes neither.
+        if (MonthsEmployed(input.Employee, wages.WageMonth, wages.WageMonth) == 0)
+            return [];
+
         List<PayRunLine> earlier = IndiaWageMonthRuns.Earlier(input, wages.WageMonth);
         if (earlier.Count == 0)
             return Calculate(input, wages.Gross, ContextFor(input, wages));
