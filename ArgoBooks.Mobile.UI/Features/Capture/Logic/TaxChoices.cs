@@ -25,22 +25,22 @@ public sealed record TaxOption(string Key, TaxOptionKind Kind, string Label, IRe
 
 public static class TaxMath
 {
-    /// <summary>The tax inside a total that includes it, split over the rates so the parts add up to the cent.</summary>
-    public static (decimal Tax, List<ReadTaxLine> Lines) FromTotal(decimal total, IReadOnlyList<TaxRate> rates)
+    /// <summary>The tax inside a total that includes it, split over the rates so the parts add up to the currency's smallest unit.</summary>
+    public static (decimal Tax, List<ReadTaxLine> Lines) FromTotal(decimal total, IReadOnlyList<TaxRate> rates, int places = 2)
     {
         var sum = rates.Sum(r => r.Percent);
         if (total <= 0 || sum <= 0)
             return (0, rates.Select(r => new ReadTaxLine { Name = r.Name, Amount = 0, Percent = r.Percent }).ToList());
-        var tax = Round(total * sum / (100 + sum));
+        var tax = Round(total * sum / (100 + sum), places);
         var before = total - tax;
-        var lines = rates.Select(r => new ReadTaxLine { Name = r.Name, Amount = Round(before * r.Percent / 100), Percent = r.Percent }).ToList();
+        var lines = rates.Select(r => new ReadTaxLine { Name = r.Name, Amount = Round(before * r.Percent / 100, places), Percent = r.Percent }).ToList();
         var gap = tax - lines.Sum(l => l.Amount);
         if (gap != 0 && lines.Count > 0)
             lines[^1].Amount += gap;
         return (tax, lines);
     }
 
-    public static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+    public static decimal Round(decimal value, int places = 2) => Math.Round(value, places, MidpointRounding.AwayFromZero);
 
     public static string Percent(decimal percent) => percent.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "%";
 }

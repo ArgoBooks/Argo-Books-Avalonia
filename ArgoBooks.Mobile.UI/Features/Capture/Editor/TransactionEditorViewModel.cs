@@ -681,7 +681,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
     partial void OnTotalChanged(decimal value)
     {
         if (!_loading && TaxOption is { Kind: TaxOptionKind.Rates } option)
-            (Tax, _taxLines) = TaxMath.FromTotal(value, option.Rates);
+            (Tax, _taxLines) = TaxMath.FromTotal(value, option.Rates, EntryCurrency.DecimalPlaces);
         Changed(CaptureField.Total);
     }
 
@@ -879,7 +879,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
                 Tax = read.Tax ?? _taxLines.Sum(l => l.Amount);
                 break;
             case TaxOptionKind.Rates:
-                (Tax, _taxLines) = TaxMath.FromTotal(Total, option.Rates);
+                (Tax, _taxLines) = TaxMath.FromTotal(Total, option.Rates, EntryCurrency.DecimalPlaces);
                 break;
             case TaxOptionKind.Other:
                 _taxLines = [];

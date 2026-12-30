@@ -227,7 +227,7 @@ public sealed class CaptureSheets : ICaptureSheets
                     value = Money.Format(read.Tax ?? read.TaxLines.Sum(l => l.Amount), currency: currency);
                     break;
                 case TaxOptionKind.Rates when total > 0:
-                    value = Money.Format(TaxMath.FromTotal(total, option.Rates).Tax, currency: currency);
+                    value = Money.Format(TaxMath.FromTotal(total, option.Rates, currency.DecimalPlaces).Tax, currency: currency);
                     subtitle = "Worked out from the total".Translate();
                     break;
                 case TaxOptionKind.Other:

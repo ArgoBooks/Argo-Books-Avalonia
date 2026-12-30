@@ -126,6 +126,22 @@ public class FiledDateAndCurrencyTests
     }
 
     [Fact]
+    public async Task TaxWorkedOutFromARateInYenIsWholeYen()
+    {
+        var editor = await ManualAsync(WithCurrencies());
+        _sheets.Currency = "JPY";
+        await editor.PickCurrencyCommand.ExecuteAsync(null);
+        _sheets.Tax = new TaxPick(TaxOption.FromRates([new TaxRate("JCT", 10)]));
+        await editor.PickTaxCommand.ExecuteAsync(null);
+
+        _sheets.Amount = 1000m;
+        await editor.EditTotalCommand.ExecuteAsync(null);
+
+        Assert.Equal(91m, editor.Tax);
+        Assert.Equal(91m, editor.BuildData().Tax);
+    }
+
+    [Fact]
     public void ThePickerPutsTheCompanysAndTheReceiptsCurrencyFirst()
     {
         var items = CaptureSheets.CurrencyItems(WithCurrencies(), "USD", "USD", string.Empty);
