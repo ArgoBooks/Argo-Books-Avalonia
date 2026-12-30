@@ -81,7 +81,7 @@ public static class Gstr1
 
     public static GstReturnFigures FiguresOf(Gstr1Return ret)
     {
-        decimal untaxed = Round(ret.Documents.Sum(d => d.Untaxed.Total));
+        decimal untaxed = Round(ret.Documents.Concat(ret.InIff).Sum(d => d.Untaxed.Total));
         GstHeads tax = ret.TaxHeads;
         var lines = new List<GstReturnLine> { new("sales.taxable", "Sales before tax", Round(ret.Documents.Concat(ret.InIff).Sum(d => d.Taxable))) };
         if (untaxed != 0)
@@ -276,16 +276,19 @@ public static class Gstr1
 
         private Gstr1Return Assemble(string gstin, List<Gstr1Document> documents, List<Gstr1Problem> problems, List<Gstr1Document> inIff)
         {
+            // The IFF has no table 8 or HSN summary, so the quarter's GSTR-1 still reports those parts of the invoices the IFF filed.
+            var summarised = documents.Concat(inIff).ToList();
+            var untaxedInIff = inIff.Where(d => !d.Untaxed.IsEmpty).ToList();
             var tables = (_iff ? IffTables : TableOrder).Select(t =>
             {
-                var docs = documents.Where(d => t == Gstr1Table.NilExempt ? !d.Untaxed.IsEmpty : d.Table == t).ToList();
+                var docs = (t == Gstr1Table.NilExempt ? summarised.Where(d => !d.Untaxed.IsEmpty) : documents.Where(d => d.Table == t)).ToList();
                 return t == Gstr1Table.NilExempt
                     ? new Gstr1TableTotal(t, docs.Count, Round(docs.Sum(d => d.Untaxed.Total)), default)
                     : new Gstr1TableTotal(t, docs.Count, Round(docs.Sum(d => d.Taxable)), Sum(docs.Select(d => d.Tax)));
             }).ToList();
-            var total = new Gstr1TableTotal(Gstr1Table.B2b, documents.Count,
-                Round(documents.Sum(d => d.Taxable + d.Untaxed.Total)), Sum(documents.Select(d => d.Tax)));
-            var hsnLines = _iff ? [] : documents.SelectMany(d => d.Hsn.Select(h => (d.ToBusiness, Line: h))).ToList<(bool ToBusiness, Gstr1HsnLine Line)>();
+            var total = new Gstr1TableTotal(Gstr1Table.B2b, documents.Count + untaxedInIff.Count,
+                Round(documents.Sum(d => d.Taxable + d.Untaxed.Total) + untaxedInIff.Sum(d => d.Untaxed.Total)), Sum(documents.Select(d => d.Tax)));
+            var hsnLines = _iff ? [] : summarised.SelectMany(d => d.Hsn.Select(h => (d.ToBusiness, Line: h))).ToList<(bool ToBusiness, Gstr1HsnLine Line)>();
 
             return new Gstr1Return
             {
@@ -297,7 +300,7 @@ public static class Gstr1
                 Tables = tables,
                 Total = total,
                 B2cs = B2csRows(documents),
-                Nil = _iff ? [] : NilRows(documents),
+                Nil = _iff ? [] : NilRows(summarised),
                 HsnBusinesses = HsnRows(hsnLines.Where(l => l.ToBusiness).Select(l => l.Line)),
                 HsnConsumers = HsnRows(hsnLines.Where(l => !l.ToBusiness).Select(l => l.Line)),
                 DocumentsIssued = _iff || _home == null ? [] : DocumentsIssued(),

@@ -214,13 +214,14 @@ public static class GstReturnList
         {
             status = GstReturnStatus.Open;
         }
+        else if (ret.Rule.Optional && today > ret.Due)
+        {
+            // The portal closes an optional return such as the IFF at its due date, so nothing in it can still be fixed and filed.
+            status = GstReturnStatus.NotFiled;
+        }
         else if (figures.Problems.Count > 0)
         {
             status = GstReturnStatus.NeedsFixing;
-        }
-        else if (ret.Rule.Optional && today > ret.Due)
-        {
-            status = GstReturnStatus.NotFiled;
         }
         else if (daysLate > 0)
         {
