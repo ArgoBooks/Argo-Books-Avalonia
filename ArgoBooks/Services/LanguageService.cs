@@ -265,6 +265,7 @@ public partial class LanguageService
 
         CurrentLanguage = languageName;
         CurrentIsoCode = isoCode;
+        ShapedText.Language = isoCode;
 
         // Fire language changed event
         if (previousLanguage != languageName)

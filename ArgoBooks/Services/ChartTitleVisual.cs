@@ -78,9 +78,6 @@ public class ChartTitleGeometry : LabelGeometry
             var (tokens, isRightToLeft, fallback) = Tokenize(text, typeface);
             typeface = fallback ?? typeface;
             using var font = new SKFont(typeface, textSize) { Edging = SKFontEdging.SubpixelAntialias, Hinting = SKFontHinting.Normal };
-#pragma warning disable CS0618 // The shaper reads the text size from the paint.
-            using var shapingPaint = new SKPaint { Typeface = typeface, TextSize = textSize };
-#pragma warning restore CS0618
             var metrics = font.Metrics;
             var lineHeight = metrics.Descent - metrics.Ascent + metrics.Leading;
             var lineLimit = maxWidth - padding.Left - padding.Right;
@@ -99,7 +96,7 @@ public class ChartTitleGeometry : LabelGeometry
 
                 SKShaper.Result shaped;
                 lock (ShapersLock)
-                    shaped = ShaperFor(typeface).Shape(token, shapingPaint);
+                    shaped = ShaperFor(typeface).Shape(token, font);
                 if (BuildBlob(font, shaped) is not { } blob)
                     continue;
                 if (x > 0 && x + shaped.Width > lineLimit)

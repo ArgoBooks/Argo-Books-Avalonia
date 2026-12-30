@@ -635,7 +635,7 @@ public partial class SkiaReportDesignCanvas : UserControl
             titlePaint.Color = SKColors.Black;
             titlePaint.IsAntialias = true;
             var title = Configuration?.Title ?? "Report Title";
-            canvas.DrawText(title, width / 2f, marginTop + 35, SKTextAlign.Center, titleFont, titlePaint);
+            canvas.DrawShaped(title, width / 2f, marginTop + 35, SKTextAlign.Center, titleFont, titlePaint);
         }
     }
 
@@ -679,7 +679,7 @@ public partial class SkiaReportDesignCanvas : UserControl
         // Company name
         var currentY = marginTop + 18f;
         var companyName = companyInfo?.Name ?? "[Company Name]";
-        canvas.DrawText(companyName, textStartX, currentY, SKTextAlign.Left, companyNameFont, blackPaint);
+        canvas.DrawShaped(companyName, textStartX, currentY, SKTextAlign.Left, companyNameFont, blackPaint);
         currentY += 16f;
 
         // Address line
@@ -691,7 +691,7 @@ public partial class SkiaReportDesignCanvas : UserControl
 
         if (addressParts.Count > 0)
         {
-            canvas.DrawText(string.Join(", ", addressParts), textStartX, currentY, SKTextAlign.Left, detailFont, grayPaint);
+            canvas.DrawShaped(string.Join(", ", addressParts), textStartX, currentY, SKTextAlign.Left, detailFont, grayPaint);
             currentY += 11f;
         }
 
@@ -702,7 +702,7 @@ public partial class SkiaReportDesignCanvas : UserControl
 
         if (contactParts.Count > 0)
         {
-            canvas.DrawText(string.Join("  |  ", contactParts), textStartX, currentY, SKTextAlign.Left, detailFont, grayPaint);
+            canvas.DrawShaped(string.Join("  |  ", contactParts), textStartX, currentY, SKTextAlign.Left, detailFont, grayPaint);
             currentY += 12f;
         }
 
@@ -714,7 +714,7 @@ public partial class SkiaReportDesignCanvas : UserControl
         }
         currentY += 4f;
         var title = Configuration?.Title ?? "Report Title";
-        canvas.DrawText(title, width / 2f, currentY, SKTextAlign.Center, titleFont, blackPaint);
+        canvas.DrawShaped(title, width / 2f, currentY, SKTextAlign.Center, titleFont, blackPaint);
     }
 
     private void DrawFooter(SKCanvas canvas, int width, int height, int pageNumber = 0, int totalPages = 0)
@@ -737,11 +737,11 @@ public partial class SkiaReportDesignCanvas : UserControl
         using var footerPaint = new SKPaint();
         footerPaint.Color = SKColors.Gray;
         footerPaint.IsAntialias = true;
-        canvas.DrawText("Generated: [Date/Time]", marginLeft, height - 15, SKTextAlign.Left, footerFont, footerPaint);
+        canvas.DrawShaped("Generated: [Date/Time]", marginLeft, height - 15, SKTextAlign.Left, footerFont, footerPaint);
         var pageText = totalPages > 1
             ? $"Page {pageNumber} of {totalPages}"
             : $"Page {pageNumber}";
-        canvas.DrawText(pageText, width - marginRight, height - 15, SKTextAlign.Right, footerFont, footerPaint);
+        canvas.DrawShaped(pageText, width - marginRight, height - 15, SKTextAlign.Right, footerFont, footerPaint);
     }
 
     private void DrawSelectionVisuals(SKCanvas canvas)
@@ -834,7 +834,7 @@ public partial class SkiaReportDesignCanvas : UserControl
     {
         var typeName = element.DisplayName;
         using var font = new SKFont(SKTypeface.Default, 10);
-        var textWidth = font.MeasureText(typeName);
+        var textWidth = font.MeasureShaped(typeName);
 
         var badgeRect = new SKRect(
             (float)element.X - 1,
@@ -852,7 +852,7 @@ public partial class SkiaReportDesignCanvas : UserControl
         textPaint.IsAntialias = true;
 
         canvas.DrawRect(badgeRect, bgPaint);
-        canvas.DrawText(typeName, (float)element.X + 5, (float)element.Y - 5, SKTextAlign.Left, font, textPaint);
+        canvas.DrawShaped(typeName, (float)element.X + 5, (float)element.Y - 5, SKTextAlign.Left, font, textPaint);
     }
 
     private void DrawHoverHighlightClipped(SKCanvas canvas, ReportElementBase element)

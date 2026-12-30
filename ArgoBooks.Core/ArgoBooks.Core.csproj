@@ -33,6 +33,7 @@
 
         <!-- Graphics (for report rendering) -->
         <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="SkiaSharp.HarfBuzz" />
 
         <!-- Charts (headless SKGeoMap rendering for reports) -->
         <PackageReference Include="LiveChartsCore.SkiaSharpView" />
