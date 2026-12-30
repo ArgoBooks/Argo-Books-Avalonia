@@ -244,6 +244,30 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void UndoingTheBonusPercentage_AfterAPayrollSetupSaveIsUndone_PutsItBack()
+    {
+        var window = new IndiaBonusGratuityModalViewModel(_rates, January15);
+        window.Open();
+        window.BonusPercent = "12";
+        window.CloseCommand.Execute(null);
+        var setup = new IndiaPayrollSetupModalViewModel(_rates, January15);
+        setup.Open();
+        setup.MinimumWage = "14,000";
+        setup.SaveCommand.Execute(null);
+        Assert.Equal(14_000m, Company.Settings.Company.IndiaPayroll!.MinimumWage);
+
+        Undo();
+        Undo();
+
+        Assert.Equal(13_450m, Company.Settings.Company.IndiaPayroll!.MinimumWage);
+        Assert.Equal(IndiaLeaving.OneTwelfthPercent, Company.Settings.Company.IndiaPayroll.BonusPercent);
+
+        Redo();
+
+        Assert.Equal(12m, Company.Settings.Company.IndiaPayroll!.BonusPercent);
+    }
+
+    [Fact]
     public void ADeathIsDeathInServiceForTheEpfoAndExpiredForEsic()
     {
         IndiaFinalSettlementModalViewModel window = OpenSettlement(Amit);
