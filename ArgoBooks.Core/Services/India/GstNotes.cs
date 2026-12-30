@@ -48,7 +48,10 @@ public static class GstNotes
             return (Line: line, Product: product, Rate: IndiaInvoices.GstRate(line, product));
         }).ToList();
         decimal[] shares = lines.Any(l => l.Line.TaxCodeId?.StartsWith("IN:igst-", StringComparison.Ordinal) == true) ? [1m] : [0.5m, 0.5m];
-        var taxables = IndiaInvoices.Taxables(lines.Select(l => (l.Line, l.Rate)).ToList(), invoice.PricesIncludeTax, shares);
+        // GST comes out of a price only where the line's code charges it, so an export or a reverse-charge sale keeps its whole price.
+        var taxables = IndiaInvoices.Taxables(
+            lines.Select(l => (l.Line, l.Line.TaxCodeId == null || IndiaInvoices.ChargesGst(l.Line.TaxCodeId) ? l.Rate : 0m)).ToList(),
+            invoice.PricesIncludeTax, shares);
         return lines.Select((entry, i) =>
         {
             var (line, product, rate) = entry;

@@ -117,6 +117,26 @@ public class GstNotesTests
         Assert.Equal(1_450m, note.Total);
     }
 
+    [Theory(DisplayName = "Prices with GST in them, on a sale that charges none: a dining table exported under LUT or sold under reverse charge keeps its whole ₹38,000 as its value on a credit note")]
+    [InlineData("IN:export", Harbourline)]
+    [InlineData("IN:reverse-charge-sale", Cafe)]
+    public void InclusivePrices_NoGstCharged_KeepTheWholePrice(string code, string customer)
+    {
+        var data = Books();
+        var invoice = Invoice("INV/26-27/0431", customer, 38_000m, Line(data, Table, 1, code: code));
+        invoice.IssueDate = new DateTime(2026, 12, 10);
+        invoice.PricesIncludeTax = true;
+        invoice.Status = InvoiceStatus.Sent;
+        invoice.Series = new SeriesNumber { Kind = IndiaDocumentKind.TaxInvoice, Year = 2026, Number = 431 };
+        invoice.India = new InvoiceIndia { Kind = IndiaDocumentKind.TaxInvoice, ReverseCharge = code == "IN:reverse-charge-sale" };
+        data.Invoices.Add(invoice);
+
+        var source = Assert.Single(GstNotes.Lines(data, invoice));
+
+        Assert.Equal(38_000m, source.Taxable);
+        Assert.Equal(18m, source.GstRate);
+    }
+
     [Fact]
     public void IssuingTheCreditNote_TakesItOffWhatKothariOwes()
     {
