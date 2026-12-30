@@ -306,8 +306,8 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:SgIr8aTableRow">
                                                     <Border Classes="table-row">
-                                                        <StackPanel>
-                                                            <StackPanel Orientation="Horizontal">
+                                                        <Grid RowDefinitions="*,Auto">
+                                                            <StackPanel Orientation="Horizontal" MinHeight="44">
                                                                 <table:ArgoTableCell Text="{Binding Name}" ColumnWidth="210" />
                                                                 <table:ArgoTableCell Text="{Binding Id}" ColumnWidth="100" />
                                                                 <table:ArgoTableCell Text="{Binding Salary}" ColumnWidth="90" />
@@ -317,9 +317,9 @@
                                                                 <table:ArgoTableCell Text="{Binding Donations}" ColumnWidth="90" />
                                                                 <table:ArgoTableCell Text="{Binding MosqueBuildingFund}" ColumnWidth="80" ShowSeparator="False" />
                                                             </StackPanel>
-                                                            <TextBlock Text="{Binding Note}" FontSize="12" TextWrapping="Wrap" Margin="12,0,24,10"
+                                                            <TextBlock Grid.Row="1" Text="{Binding Note}" FontSize="12" TextWrapping="Wrap" Margin="12,0,24,10"
                                                                        Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding HasNote}" />
-                                                        </StackPanel>
+                                                        </Grid>
                                                     </Border>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
