@@ -18,6 +18,9 @@ public static class Gstr3b
     /// <summary>Starts the key of each line a filed GSTR-3B keeps for a purchase it claimed, such as itc:EXP-012.</summary>
     public const string ClaimPrefix = "itc:";
 
+    /// <summary>The key of the line a filed GSTR-3B keeps for PMT-06 payments it didn't need, which the next one takes off its cash.</summary>
+    private const string CashLeftKey = "left.cash";
+
     /// <summary>How long a supplier can wait to be paid before the credit on its invoice is taken back (section 16(2), rule 37).</summary>
     public const int UnpaidDays = 180;
 
@@ -53,6 +56,11 @@ public static class Gstr3b
         if (ret.PaidAhead != 0)
         {
             lines.Add(new GstReturnLine("paid.pmt06", "Paid by PMT-06", Round(ret.PaidAhead)));
+        }
+
+        if (Round(ret.PaidAhead - ret.CashTotal) > 0)
+        {
+            lines.Add(new GstReturnLine(CashLeftKey, "PMT-06 payments left for later returns", Round(ret.PaidAhead - ret.CashTotal)));
         }
 
         if (settled.CreditLeft.Total != 0)
@@ -260,7 +268,7 @@ public static class Gstr3b
                 Rejected = rejected,
                 ToCheck = match?.ToCheck ?? 0,
                 Claims = _claims,
-                PaidAhead = _quarterly ? PaidAhead() : 0m,
+                PaidAhead = (_quarterly ? PaidAhead() : 0m) + CashLeft(),
                 OpeningCredit = OpeningCredit(),
             };
 
@@ -621,6 +629,11 @@ public static class Gstr3b
             GstFilings.Of(_data, _reg)
                 .Where(f => f.ReturnId == "pmt-06" && f.PeriodStart.Date >= _start && f.PeriodEnd.Date <= _end)
                 .Sum(f => (f.SalesTaxFilingId is { } id ? _data.SalesTaxFilings.FirstOrDefault(s => s.Id == id)?.Amount : null) ?? f.Amount ?? 0m);
+
+        /// <summary>The PMT-06 payments the latest GSTR-3B filed before the period didn't need, which stay in the cash ledger for this one (GSTN QRMP advisory, FAQ 24).</summary>
+        private decimal CashLeft() =>
+            GstFilings.Of(_data, _reg).Where(f => f.ReturnId == ReturnId && f.PeriodEnd.Date < _start).MaxBy(f => f.PeriodEnd)?
+                .Lines.FirstOrDefault(l => l.Key == CashLeftKey)?.Amount ?? 0m;
 
         /// <summary>The credit the latest GSTR-3B filed before the period left unused.</summary>
         private GstHeads OpeningCredit()
