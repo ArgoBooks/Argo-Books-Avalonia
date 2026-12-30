@@ -54,7 +54,13 @@ public class ZaEmp201Tests
         Assert.Equal((ZaReturnKinds.Emp201, "2026-12", SubmittedOn, Prn), (filed.Kind, filed.Key, filed.FiledOn, filed.Reference));
         Assert.Same(filed, Assert.Single(_bakery.ZaPayrollFilings!.Returns));
         ZaEtiMonth eti = Assert.Single(_bakery.ZaPayrollFilings.EtiMonths);
-        Assert.Equal(new ZaEtiMonth { Month = ZaOwedTestRuns.December, BroughtForward = 0m, Calculated = 2_085.00m, Utilised = 2_085.00m, CarriedForward = 0m }, eti);
+        Assert.Equal(
+            new ZaEtiMonth
+            {
+                Month = ZaOwedTestRuns.December, BroughtForward = 0m, Calculated = 2_085.00m, Utilised = 2_085.00m, CarriedForward = 0m,
+                Paye = 27_429.71m, Sdl = 1_592.51m, Uif = 1_455.76m,
+            },
+            eti);
 
         ZaEmp201Figures figures = December();
         Assert.Same(filed, figures.Submitted);
@@ -75,6 +81,43 @@ public class ZaEmp201Tests
         Assert.Equal(3_000.00m, figures.Eti.Calculated);
         Assert.Equal(3_000.00m, figures.Eti.Utilised);
         Assert.Equal(2_085.00m, ZaEmp201.SubmittedEti(_bakery, ZaOwedTestRuns.December)!.Calculated);
+    }
+
+    [Fact]
+    public void ARunApprovedAfterSubmittingThatChangesOnlyPayeChangesTheMonth()
+    {
+        ZaEmp201.MarkSubmitted(_bakery, December(), Prn, SubmittedOn);
+        Employee naledi = ZaOwedTestRuns.Find(_bakery, "Naledi");
+
+        ZaOwedTestRuns.Approve(_bakery, new PayRun
+        {
+            Id = "PR-20261228-M",
+            PayDate = new DateTime(2026, 12, 28),
+            PeriodStart = ZaOwedTestRuns.December,
+            PeriodEnd = new DateTime(2026, 12, 31),
+            RateEditionId = "ZA-2027",
+            Lines =
+            [
+                new PayRunLine
+                {
+                    EmployeeId = naledi.Id,
+                    EmployeeName = naledi.Name,
+                    Za = new ZaPayLine
+                    {
+                        Frequency = PayFrequency.Monthly,
+                        PeriodsInYear = 12,
+                        TaxYear = 2027,
+                        Statutory = [ZaOwedTestRuns.Sars(ZaStatutoryCodes.Paye, 100.00m, 0m, 0m)],
+                    },
+                },
+            ],
+        });
+
+        ZaEmp201Figures figures = December();
+        Assert.Equal(27_529.71m, figures.Paye);
+        Assert.Equal(2_085.00m, figures.Eti.Calculated);
+        Assert.Equal(2_085.00m, figures.Eti.Utilised);
+        Assert.True(figures.ChangedSinceSubmitted);
     }
 
     [Fact]

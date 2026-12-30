@@ -302,7 +302,11 @@ public class ZaModelJsonTests
         Returns = [new PayrollFiledReturn { Kind = ZaReturnKinds.Emp201, Key = "2026-11", FiledOn = new DateTime(2026, 12, 4), Reference = "7230767891L26110043" }],
         EtiMonths =
         [
-            new ZaEtiMonth { Month = new DateTime(2026, 11, 1), BroughtForward = 10m, Calculated = 3_112.50m, Utilised = 3_100m, CarriedForward = 22.50m },
+            new ZaEtiMonth
+            {
+                Month = new DateTime(2026, 11, 1), BroughtForward = 10m, Calculated = 3_112.50m, Utilised = 3_100m, CarriedForward = 22.50m,
+                Paye = 21_711.49m, Sdl = 1_353.26m, Uif = 1_417.12m,
+            },
         ],
         Certificates = [Certificate() with { Cancelled = true }],
         NextCertificate = 7,
