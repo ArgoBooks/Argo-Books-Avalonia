@@ -73,6 +73,6 @@ public class PayrollHubWindowsTests : ModalViewModelTestBase
 
     private sealed class SingaporeHub : SgPayrollHubViewModel
     {
-        public FakeWindow PayRun { get; } = new();
+        public new FakeWindow PayRun { get; } = new();
     }
 }
