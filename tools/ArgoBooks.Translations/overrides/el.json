@@ -5696,5 +5696,7 @@
   "Turnover": "Κύκλος εργασιών",
   "Turnover (5N)": "Κύκλος εργασιών (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Όπου τα βιβλία σας άλλαξαν μετά την υποβολή μιας δήλωσης, η γραμμή δείχνει και τα δύο ποσά. Η GSTR-9 αναφέρει όσα υποβλήθηκαν· δηλώστε τις μεταγενέστερες αλλαγές στις δηλώσεις του επόμενου έτους.",
-  "Input tax credit": "Πίστωση φόρου εισροών"
+  "Input tax credit": "Πίστωση φόρου εισροών",
+  "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
 }

@@ -5698,5 +5698,7 @@
   "Turnover": "Cifra de afaceri",
   "Turnover (5N)": "Cifra de afaceri (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Unde evidențele s-au modificat după depunerea unei declarații, rândul arată ambele cifre. GSTR-9 raportează ce s-a depus; raportează modificările ulterioare în declarațiile anului următor.",
-  "Input tax credit": "Credit de taxă deductibilă"
+  "Input tax credit": "Credit de taxă deductibilă",
+  "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
 }

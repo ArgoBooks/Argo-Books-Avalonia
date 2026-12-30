@@ -6269,5 +6269,7 @@
   "Turnover": "Doanh thu",
   "Turnover (5N)": "Doanh thu (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Khi sổ của bạn thay đổi sau khi đã nộp tờ khai, dòng đó hiện cả hai số. GSTR-9 báo cáo số đã nộp; hãy báo cáo thay đổi sau đó trong tờ khai của năm sau.",
-  "Input tax credit": "Khấu trừ thuế đầu vào"
+  "Input tax credit": "Khấu trừ thuế đầu vào",
+  "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
 }

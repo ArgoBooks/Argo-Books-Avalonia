@@ -5698,5 +5698,7 @@
   "Turnover": "Промет",
   "Turnover (5N)": "Промет (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Каде што вашите книги се промениле по поднесувањето на пријавата, редот ги прикажува двете бројки. GSTR-9 го прикажува поднесеното; подоцнежните промени пријавете ги во пријавите за следната година.",
-  "Input tax credit": "Кредит за влезен данок"
+  "Input tax credit": "Кредит за влезен данок",
+  "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
 }

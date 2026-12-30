@@ -5698,5 +5698,7 @@
   "Turnover": "売上高",
   "Turnover (5N)": "売上高（5N）",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "申告後に帳簿が変わった行には、両方の数字が表示されます。GSTR-9 には申告した内容を記載し、その後の変更は翌年度の申告で報告してください。",
-  "Input tax credit": "仕入税額控除"
+  "Input tax credit": "仕入税額控除",
+  "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
 }

@@ -5698,5 +5698,7 @@
   "Turnover": "Obrat",
   "Turnover (5N)": "Obrat (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Ak sa vaše účtovníctvo po podaní priznania zmenilo, riadok ukazuje obe hodnoty. GSTR-9 uvádza to, čo bolo podané; neskoršie zmeny nahláste v priznaniach nasledujúceho roka.",
-  "Input tax credit": "Odpočet dane na vstupe"
+  "Input tax credit": "Odpočet dane na vstupe",
+  "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
 }

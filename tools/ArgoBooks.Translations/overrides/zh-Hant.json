@@ -5696,5 +5696,7 @@
   "Turnover": "營業額",
   "Turnover (5N)": "營業額（5N）",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "若申報後帳簿有變動，該行會顯示兩個數字。GSTR-9 呈報已申報的內容；之後的變動請在次年度的申報表中呈報。",
-  "Input tax credit": "進項稅額抵減"
+  "Input tax credit": "進項稅額抵減",
+  "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
 }

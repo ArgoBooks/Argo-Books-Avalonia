@@ -5692,5 +5692,7 @@
   "Turnover": "Fakturazioa",
   "Turnover (5N)": "Fakturazioa (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Aitorpen bat aurkeztu ondoren zure liburuak aldatu direnean, lerroak bi zenbatekoak erakusten ditu. GSTR-9k aurkeztutakoa jasotzen du; jakinarazi geroko aldaketak hurrengo urteko aitorpenetan.",
-  "Input tax credit": "Jasandako zergaren kreditua"
+  "Input tax credit": "Jasandako zergaren kreditua",
+  "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
 }

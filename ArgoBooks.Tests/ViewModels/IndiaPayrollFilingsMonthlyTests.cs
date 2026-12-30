@@ -83,4 +83,26 @@ public class IndiaPayrollFilingsMonthlyTests : ModalViewModelTestBase, IDisposab
         Assert.Null(_shop.IndiaPayrollFilings?.Returns.FirstOrDefault(r => r.Kind == IndiaPayrollReturnKind.Ecr));
         Assert.Equal("ECR ready · due 15 Jan", window.FilingMonths[0].Pf.Text);
     }
+
+    [Fact]
+    public void MarkAsNotFiled_TakesAMistakenMarkAway_ThenUndoes()
+    {
+        var window = Open();
+        window.FilingMonths[0].Esi.MarkFiledCommand.Execute(null);
+        window.MonthReference = "33000123450001";
+        window.SaveMonthFiledCommand.Execute(null);
+
+        IndiaFilingSide esi = window.FilingMonths[0].Esi;
+        Assert.True(esi.CanMarkNotFiled);
+        // November counts as filed because its payment was recorded, so there is no mark to take away.
+        Assert.False(window.FilingMonths[1].Esi.CanMarkNotFiled);
+
+        esi.UnmarkFiledCommand.Execute(null);
+        Assert.Equal("Contribution file ready · due 15 Jan", window.FilingMonths[0].Esi.Text);
+        Assert.True(window.FilingMonths[0].Esi.IsReady);
+        Assert.Null(_shop.IndiaPayrollFilings?.Returns.FirstOrDefault(r => r.Kind == IndiaPayrollReturnKind.EsiContributions));
+
+        Undo();
+        Assert.Equal("Filed 02-01-2027 · Challan 33000123450001", window.FilingMonths[0].Esi.Text);
+    }
 }

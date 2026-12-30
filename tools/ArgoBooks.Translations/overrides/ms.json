@@ -5698,5 +5698,7 @@
   "Turnover": "Perolehan",
   "Turnover (5N)": "Perolehan (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Jika buku anda berubah selepas penyata difailkan, baris itu menunjukkan kedua-dua angka. GSTR-9 melaporkan apa yang difailkan; laporkan perubahan kemudian dalam penyata tahun berikutnya.",
-  "Input tax credit": "Kredit cukai input"
+  "Input tax credit": "Kredit cukai input",
+  "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
 }

@@ -5700,5 +5700,7 @@
   "Turnover": "Velta",
   "Turnover (5N)": "Velta (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Þar sem bókhaldið þitt breyttist eftir að skýrslu var skilað sýnir línan báðar tölurnar. GSTR-9 sýnir það sem var skilað; tilkynntu síðari breytingar í skýrslum næsta árs.",
-  "Input tax credit": "Innskattsinneign"
+  "Input tax credit": "Innskattsinneign",
+  "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
 }

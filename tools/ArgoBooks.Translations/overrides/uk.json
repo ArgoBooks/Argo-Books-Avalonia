@@ -6273,5 +6273,7 @@
   "Turnover": "Оборот",
   "Turnover (5N)": "Оборот (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Якщо ваші книги змінилися після подання декларації, у рядку показано обидві суми. GSTR-9 відображає подане; пізніші зміни вкажіть у деклараціях наступного року.",
-  "Input tax credit": "Податковий кредит"
+  "Input tax credit": "Податковий кредит",
+  "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
 }

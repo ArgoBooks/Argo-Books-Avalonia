@@ -5699,5 +5699,7 @@
   "Turnover": "Xhiroja",
   "Turnover (5N)": "Xhiroja (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Kur librat tuaj kanë ndryshuar pas dorëzimit të një deklarate, rreshti tregon të dyja shifrat. GSTR-9 raporton atë që u dorëzua; raportoni ndryshimet e mëvonshme në deklaratat e vitit pasues.",
-  "Input tax credit": "Kredia e tatimit të zbritshëm"
+  "Input tax credit": "Kredia e tatimit të zbritshëm",
+  "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
 }
