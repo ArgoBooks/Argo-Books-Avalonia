@@ -67,6 +67,7 @@ public partial class AppShellViewModel : ViewModelBase
     private NilReturnSmsModalViewModel? _nilReturnSmsModalViewModel;
     private ImportGstr2bModalViewModel? _importGstr2bModalViewModel;
     private CompositionReturnModalViewModel? _compositionReturnModalViewModel;
+    private Gstr1ModalViewModel? _gstr1ModalViewModel;
     private ShareOnWhatsAppViewModel? _shareOnWhatsAppViewModel;
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
     private StockAdjustmentsModalsViewModel? _stockAdjustmentsModalsViewModel;
@@ -838,6 +839,19 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _compositionReturnModalViewModel;
+        }
+    }
+
+    public Gstr1ModalViewModel Gstr1ModalViewModel
+    {
+        get
+        {
+            if (_gstr1ModalViewModel == null)
+            {
+                _gstr1ModalViewModel = new Gstr1ModalViewModel();
+                OnPropertyChanged();
+            }
+            return _gstr1ModalViewModel;
         }
     }
 
