@@ -1,0 +1,153 @@
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.India;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Services.DueDates;
+using ArgoBooks.Core.Services.India;
+using Xunit;
+using static ArgoBooks.Tests.Services.India.GstReturnListTests;
+
+namespace ArgoBooks.Tests.Services.India;
+
+/// <summary>GSTR-3B and CMP-08 cases found in review: how credit pays the tax, PMT-06 cash left over, purchases entered after their month was filed, and reverse charge by its tax point.</summary>
+[Collection("ExchangeRateSingleton")]
+public class Gstr3bReviewTests
+{
+    private static GstReturnEntry EntryOn(CompanyData data, DateTime today, string returnId, DateTime start) =>
+        GstReturnList.For(data, Reg(data), IndiaFinancialYear.StartOf(start), today, Rules, new GstReturnBooks())
+            .Single(e => e.Return.Rule.Id == returnId && e.Return.PeriodStart == start);
+
+    private static Gstr3bReturn ReturnOn(CompanyData data, DateTime today, DateTime start)
+    {
+        var entry = EntryOn(data, today, Gstr3b.ReturnId, start);
+        return Gstr3b.Build(new GstReturnQuery(data, entry.Registration, entry.Return, Rules));
+    }
+
+    [Fact(DisplayName = "Rule 88A, CBIC circular 98/17/2019 illustration: IGST credit left after IGST pays what CGST and SGST credit can't, so nothing is paid in cash")]
+    public void Settlement_SpendsIgstCreditWhereOwnCreditFallsShort()
+    {
+        var settled = GstSettlement.Settle(new GstHeads(1000m, 300m, 300m), new GstHeads(1300m, 200m, 200m));
+
+        Assert.Equal(new GstHeads(0m, 0m, 0m), settled.Cash);
+        Assert.Equal(new GstHeads(1300m, 100m, 200m), settled.CreditUsed);
+        Assert.Equal(new GstHeads(0m, 100m, 0m), settled.CreditLeft);
+    }
+
+    [Fact(DisplayName = "GSTR-3B: inter-state purchases' IGST credit covers intra-state CGST and SGST together, leaving no cash to pay while CGST credit sits unused")]
+    public void Gstr3b_PaysNoCashWhileCreditCoversEveryHead()
+    {
+        var data = Shop();
+        Sale(data, new DateTime(2026, 12, 4), 10_000m, "IN:igst-18").SupplyPlace = new SupplyPlace { Country = "IN", Region = "GA" };
+        Sale(data, new DateTime(2026, 12, 5), 10_000m);
+        Gstr3bSample.Purchase(data, new DateTime(2026, 12, 8), 15_000m, "IN:igst-18");
+        Gstr3bSample.Purchase(data, new DateTime(2026, 12, 9), 5_000m, "IN:cgst-sgst-18");
+
+        var ret = Gstr3bSample.Return(data);
+
+        Assert.Equal(new GstHeads(1_800m, 900m, 900m), ret.Owed);
+        Assert.Equal(new GstHeads(2_700m, 450m, 450m), ret.NetCredit);
+        Assert.Equal(0m, ret.ToPay);
+        Assert.Equal(0m, ret.Settlement.CreditLeft.Total);
+    }
+
+    [Fact(DisplayName = "PMT-06 paid beyond the quarter's cash stays in the cash ledger, so the next quarter's GSTR-3B takes it off what is left to pay")]
+    public void Pmt06_LeftOver_PaysTheNextQuarter()
+    {
+        var data = Shop(SalesTaxFrequency.Quarterly);
+        Sale(data, new DateTime(2026, 10, 5), 1_00_000m);
+        Gstr3bSample.File(data, EntryOn(data, Today, "pmt-06", new DateTime(2026, 10, 1)), new DateTime(2026, 11, 20));
+        Gstr3bSample.Purchase(data, new DateTime(2026, 12, 10), 50_000m, "IN:cgst-sgst-18");
+        var quarter = EntryOn(data, Today, Gstr3b.ReturnId, new DateTime(2026, 10, 1));
+        Assert.Equal(0m, quarter.Figures.Amount);
+        Gstr3bSample.File(data, quarter, new DateTime(2027, 1, 20));
+        Sale(data, new DateTime(2027, 1, 12), 50_000m);
+
+        var next = ReturnOn(data, new DateTime(2027, 4, 30), new DateTime(2027, 1, 1));
+
+        Assert.Equal(9_000m, next.CashTotal);
+        Assert.Equal(9_000m, next.PaidAhead);
+        Assert.Equal(0m, next.ToPay);
+    }
+
+    [Fact(DisplayName = "A purchase dated in a month already filed, entered afterwards, is claimed once in the next GSTR-3B from the books")]
+    public void LatePurchase_InAFiledMonth_IsClaimedNextMonthOnce()
+    {
+        var data = Shop();
+        Sale(data, new DateTime(2026, 10, 5), 1_00_000m);
+        Gstr3bSample.File(data, EntryOn(data, Today, Gstr3b.ReturnId, new DateTime(2026, 10, 1)), new DateTime(2026, 11, 18));
+        Sale(data, new DateTime(2026, 11, 5), 50_000m);
+        var late = Gstr3bSample.Purchase(data, new DateTime(2026, 10, 20), 20_000m, "IN:cgst-sgst-18");
+
+        var november = ReturnOn(data, Today, new DateTime(2026, 11, 1));
+        Assert.Equal(new GstHeads(0m, 1_800m, 1_800m), november.OtherCredit.Tax);
+        Assert.Contains(november.Claims, c => c.ExpenseId == late.Id);
+
+        var december = ReturnOn(data, Today, new DateTime(2026, 12, 1));
+        Assert.DoesNotContain(december.Claims, c => c.ExpenseId == late.Id);
+        Assert.True(december.OtherCredit.IsEmpty);
+    }
+
+    [Fact(DisplayName = "CGST Act s.16(4): a purchase from a year whose 30 November has passed isn't claimed when it is entered late")]
+    public void LatePurchase_PastTheTimeLimit_IsNotClaimed()
+    {
+        var data = Shop(SalesTaxFrequency.Quarterly);
+        for (var start = new DateTime(2025, 4, 1); start < new DateTime(2026, 10, 1); start = start.AddMonths(3))
+        {
+            Sale(data, start.AddDays(4), 10_000m);
+            Gstr3bSample.File(data, EntryOn(data, Today, Gstr3b.ReturnId, start), start.AddMonths(3).AddDays(15));
+        }
+
+        Sale(data, new DateTime(2026, 10, 5), 10_000m);
+        var old = Gstr3bSample.Purchase(data, new DateTime(2025, 5, 10), 10_000m, "IN:cgst-sgst-18");
+        var recent = Gstr3bSample.Purchase(data, new DateTime(2026, 5, 10), 10_000m, "IN:cgst-sgst-18");
+
+        var ret = ReturnOn(data, Today, new DateTime(2026, 10, 1));
+
+        Assert.DoesNotContain(ret.Claims, c => c.ExpenseId == old.Id);
+        Assert.Contains(ret.Claims, c => c.ExpenseId == recent.Id);
+        Assert.Equal(new GstHeads(0m, 900m, 900m), ret.OtherCredit.Tax);
+    }
+
+    [Fact(DisplayName = "After a switch to quarterly returns, the months filed monthly keep their own record of what they claimed")]
+    public void ClaimedBefore_ReadsMonthsFiledBeforeASwitchToQuarterly()
+    {
+        var data = Shop();
+        for (var month = new DateTime(2026, 4, 1); month < new DateTime(2026, 7, 1); month = month.AddMonths(1))
+        {
+            Sale(data, month.AddDays(4), 10_000m);
+            Gstr3bSample.File(data, EntryOn(data, Today, Gstr3b.ReturnId, month), month.AddMonths(1).AddDays(15));
+        }
+
+        Reg(data).Frequency = SalesTaxFrequency.Quarterly;
+        var late = Gstr3bSample.Purchase(data, new DateTime(2026, 5, 20), 10_000m, "IN:cgst-sgst-18");
+        Sale(data, new DateTime(2026, 7, 5), 10_000m);
+
+        var ret = ReturnOn(data, Today, new DateTime(2026, 7, 1));
+
+        Assert.Contains(ret.Claims, c => c.ExpenseId == late.Id);
+    }
+
+    [Fact(DisplayName = "CMP-08 row 2 counts a registered supplier's reverse-charge bill in the quarter of its tax point, the day it was paid")]
+    public void Cmp08_ReverseCharge_ByTaxPoint()
+    {
+        var data = Shop(SalesTaxFrequency.Quarterly, "composition");
+        Sale(data, new DateTime(2026, 11, 5), 2_00_000m, "IN:composition");
+        data.Suppliers.Add(new Supplier
+        {
+            Id = "SUP-LAW", Name = "Joshi & Associates",
+            India = new SupplierIndia { GstStatus = GstStatus.Registered, Gstin = "27AAFFJ6610B1ZS", ReverseCharge = ReverseChargeSupply.LegalServices }
+        });
+        var bill = Gstr3bSample.Purchase(data, new DateTime(2026, 12, 20), 20_000m, "IN:reverse-charge-cgst-sgst", "SUP-LAW", "JA/26-27/052");
+        bill.Total = 20_000m;
+        bill.TaxAmount = 0m;
+        bill.DueDate = new DateTime(2027, 1, 19);
+        bill.PaidDate = new DateTime(2027, 1, 5);
+
+        var december = EntryOn(data, new DateTime(2027, 4, 30), CompositionReturns.Cmp08, new DateTime(2026, 10, 1)).Return;
+        var march = EntryOn(data, new DateTime(2027, 4, 30), CompositionReturns.Cmp08, new DateTime(2027, 1, 1)).Return;
+
+        Assert.Equal(default, CompositionReturns.Statement(data, Reg(data), december, Rules).Reverse);
+        Assert.Equal(new GstValue(20_000m, new GstHeads(0m, 1_800m, 1_800m)), CompositionReturns.Statement(data, Reg(data), march, Rules).Reverse);
+    }
+}
