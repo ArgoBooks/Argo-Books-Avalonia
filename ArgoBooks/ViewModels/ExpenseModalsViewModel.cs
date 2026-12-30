@@ -432,6 +432,21 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
 
     protected override void SetCounterpartyId(Transaction record, string? id) => ((Expense)record).SupplierId = id;
 
+    protected override Action? FollowMove(CompanyData data, Transaction record, string? fromCounterpartyId, DateTime fromDate)
+    {
+        var bill = (Expense)record;
+        var tdsBefore = bill.Tds?.Copy();
+        var reworks = data.Expenses.Any(e => ReferenceEquals(e, bill))
+            ? SupplierTds.RedoAfterEdit(data, bill, fromCounterpartyId, fromDate)
+            : SupplierTds.RedoLaterBills(data, bill);
+        return () =>
+        {
+            for (var i = reworks.Count - 1; i >= 0; i--)
+                reworks[i].Undo();
+            bill.Tds = tdsBefore?.Copy();
+        };
+    }
+
     // Payroll wages, remittances and loan interest are changed where they were made, so bulk edits skip them.
     protected override Func<Transaction, bool> MadeElsewhere(CompanyData data)
     {
@@ -612,8 +627,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         ApplyBillChoice(expense);
         expense.Gst = IndiaExpense.GstToSave(expense.Gst);
         ReverseChargePurchases.Issue(companyData, expense);
-        expense.Tds = SupplierTds.DeductionFor(companyData, expense);
-        var laterTds = SupplierTds.RedoLaterBills(companyData, expense);
+        var laterTds = SupplierTds.RedoAfterEdit(companyData, expense, original.CounterpartyId, original.Date);
         UsdConversion.Apply(companyData, expense, SaveRate);
         var editedQueued = UsdConversion.Snapshot(companyData, [queueKey]);
 
