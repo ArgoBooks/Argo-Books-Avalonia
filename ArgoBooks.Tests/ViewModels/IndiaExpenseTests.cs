@@ -173,6 +173,66 @@ public class IndiaExpenseTests : ModalViewModelTestBase
         Assert.Equal(voucher.Number, rent.Gst?.PaymentVoucher?.Number);
     }
 
+    [Fact(DisplayName = "Undoing new rent gives SI/26-27/0010 and PV/26-27/0010 back, so the next rent takes them")]
+    public async Task UndoingNewRent_GivesItsNumbersBack()
+    {
+        MakeIndian();
+        await RentForm().SaveTransactionCommand.ExecuteAsync(null);
+
+        Undo();
+
+        var numbering = DocumentNumbering.For(Company)!;
+        Assert.Equal("SI/26-27/0010", numbering.Peek(IndiaDocumentKind.SelfInvoice, RentDate));
+        Assert.Equal("PV/26-27/0010", numbering.Peek(IndiaDocumentKind.PaymentVoucher, RentDate));
+        Redo();
+        Assert.Equal("SI/26-27/0010", Assert.Single(Company.Expenses).Gst?.SelfInvoice?.Number);
+        Assert.Equal("SI/26-27/0011", numbering.Peek(IndiaDocumentKind.SelfInvoice, RentDate));
+    }
+
+    [Fact(DisplayName = "Redoing rent whose self-invoice number another purchase has taken since is refused")]
+    public async Task RedoingRent_WhoseNumberWasTakenSince_IsRefused()
+    {
+        MakeIndian();
+        await RentForm().SaveTransactionCommand.ExecuteAsync(null);
+        Undo();
+        TakeNextNumber(IndiaDocumentKind.SelfInvoice, RentDate);
+
+        Redo();
+
+        Assert.Equal("EXP-TOOK", Assert.Single(Company.Expenses).Id);
+    }
+
+    [Fact(DisplayName = "Undoing Mark as paid gives the payment voucher's number back, and a redo after another document took it is refused")]
+    public async Task UndoingMarkPaid_GivesTheVoucherNumberBack()
+    {
+        MakeIndian();
+        var vm = RentForm(paid: false);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+        var rent = Assert.Single(Company.Expenses);
+        vm.MarkBillPaid(Row(rent));
+        var voucher = rent.Gst!.PaymentVoucher!.Number;
+
+        Undo();
+
+        Assert.Equal(voucher, DocumentNumbering.For(Company)!.Peek(IndiaDocumentKind.PaymentVoucher, DateTime.Today));
+        TakeNextNumber(IndiaDocumentKind.PaymentVoucher, DateTime.Today);
+        Redo();
+        Assert.False(rent.IsPaid);
+        Assert.Null(rent.Gst?.PaymentVoucher);
+    }
+
+    // Another purchase takes the number without an undo step of its own, as a recurring purchase does.
+    private void TakeNextNumber(IndiaDocumentKind kind, DateTime date)
+    {
+        var claimed = DocumentNumbering.For(Company)!.Claim(kind, date);
+        var document = new GstDocument { Number = claimed.Number, Series = claimed.Series, Date = date };
+        Company.Expenses.Add(new Expense
+        {
+            Id = "EXP-TOOK", Date = date, PaidDate = date, SupplierId = "SUP-RENT", Amount = 1_000m, Total = 1_000m, OriginalCurrency = "INR",
+            Gst = kind == IndiaDocumentKind.SelfInvoice ? new ExpenseGst { SelfInvoice = document } : new ExpenseGst { PaymentVoucher = document }
+        });
+    }
+
     [Fact(DisplayName = "S19: the supplier's invoice number typed on an edit is a change, is saved, and undo puts the old one back")]
     public async Task SupplierInvoiceNumber_IsSavedAndUndone()
     {
