@@ -179,6 +179,21 @@ public class ZaEasyFileWriterTests
     }
 
     [Fact]
+    public void NamesKeepOnlyTheCharactersSarsAllowsInThem()
+    {
+        (CompanyData data, IReadOnlyList<ZaCertificate> certificates) = Annual();
+        data.Settings.Company.ZaPayroll!.ContactName = "Naledi J.P. Mokoena";
+        data.Settings.Company.ZaPayroll.ContactPosition = "Payroll & HR Manager 2";
+        certificates[0].FirstNames = "J.P. Zoë";
+        certificates[0].Surname = "St. John-O'Brien2";
+
+        string[] lines = Lines(ZaEasyFileWriter.Write(data, certificates, 2027, "02", false));
+
+        Assert.Contains("2025,\"Naledi J P\",2036,\"Mokoena\",2038,\"Payroll HR Manager\"", lines[0]);
+        Assert.Contains("3030,\"St. John-O'Brien\",3040,\"J P Zoë\"", lines[1]);
+    }
+
+    [Fact]
     public void ASeveranceDirectiveIsWrittenAsTheWholeGroupAndAFixedRateDirectiveAsItsNumber()
     {
         (CompanyData data, IReadOnlyList<ZaCertificate> certificates) = Annual();

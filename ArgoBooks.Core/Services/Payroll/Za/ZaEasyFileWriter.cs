@@ -39,9 +39,9 @@ public static class ZaEasyFileWriter
             .Number("2020", ZaCertificates.Digits(setup.PayeReference))
             .Text("2022", HasSdl(setup) ? setup.SdlReference : null, 10)
             .Text("2024", HasUif(setup) ? setup.UifReference : null, 10)
-            .Text("2025", lastSpace > 0 ? contact[..lastSpace] : contact, 50)
-            .Text("2036", lastSpace > 0 ? contact[(lastSpace + 1)..] : contact, 50)
-            .Text("2038", setup.ContactPosition, 50)
+            .Name("2025", lastSpace > 0 ? contact[..lastSpace] : contact, 50, IsAlpha)
+            .Name("2036", lastSpace > 0 ? contact[(lastSpace + 1)..] : contact, 50, IsAlpha)
+            .Name("2038", setup.ContactPosition, 50, IsAlpha)
             .Text("2026", ZaCertificates.Telephone(setup.ContactPhone ?? data.Settings.Company.Phone), 15)
             .Text("2027", Email(setup.ContactEmail ?? data.Settings.Company.Email), 70)
             .Text("2028", "Argo Books", 70)
@@ -63,8 +63,8 @@ public static class ZaEasyFileWriter
             .Text("3020", c.Nature, 1)
             .Number("3025", c.TaxYear.ToString(CultureInfo.InvariantCulture))
             .Text("3026", c.EtiIndicator is { } eti ? YesNo(eti) : null, 1)
-            .Text("3030", c.Surname, 120)
-            .Text("3040", c.FirstNames, 90)
+            .Name("3030", c.Surname, 120, IsSurname)
+            .Name("3040", c.FirstNames, 90, IsAlpha)
             .Text("3050", c.Initials, 5)
             .Number("3060", ZaCertificates.Digits(c.IdNumber))
             .Text("3070", c.PassportNumber?.Replace(" ", string.Empty), 18)
@@ -215,6 +215,12 @@ public static class ZaEasyFileWriter
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+    // SARS's alpha fields, and first names, hold only letters, accented ones included, dashes, spaces and apostrophes.
+    private static bool IsAlpha(char ch) => char.IsLetter(ch) || ch is '-' or ' ' or '\'';
+
+    // A person's surname is SARS's free text without digits.
+    private static bool IsSurname(char ch) => IsAlpha(ch) || "_\\/?@&$!#+=;:().".Contains(ch);
+
     /// <summary>One record of code and value pairs, leaving out every empty value and ending in 9999.</summary>
     private sealed class Record
     {
@@ -242,6 +248,13 @@ public static class ZaEasyFileWriter
             }
 
             return clean.Length == 0 ? this : Number(code, "\"" + clean + "\"");
+        }
+
+        /// <summary>A name, written like <see cref="Text"/> with each character the field may not hold turned into a space.</summary>
+        public Record Name(string code, string? value, int length, Func<char, bool> allowed)
+        {
+            string kept = new(Clean(value).Select(ch => allowed(ch) ? ch : ' ').ToArray());
+            return Text(code, string.Join(' ', kept.Split(' ', StringSplitOptions.RemoveEmptyEntries)), length);
         }
 
         /// <summary>An amount, in cents for the codes SARS keeps cents for and in whole rand rounded down for the rest; left out at nothing unless <paramref name="always"/>.</summary>
