@@ -78,21 +78,24 @@ public readonly record struct GstHeads(decimal Igst, decimal Cgst, decimal Sgst)
 /// <summary>What a GSTR-3B pays: the tax each head owes after credit, the credit used, and the credit left for later months.</summary>
 public sealed record GstSettlement(GstHeads Cash, GstHeads CreditUsed, GstHeads CreditLeft)
 {
-    /// <summary>Sets credit against tax in the order of section 49 and rule 88A: IGST credit pays IGST, CGST, then SGST; CGST and SGST credit pay their own head, then IGST.</summary>
+    /// <summary>Sets credit against tax in the order of section 49 and rule 88A: IGST credit pays IGST, then CGST and SGST in whatever split leaves the least to pay in cash, and is used up before CGST and SGST credit pay their own head, then IGST.</summary>
     public static GstSettlement Settle(GstHeads owed, GstHeads credit)
     {
         decimal igst = Math.Max(0m, owed.Igst), cgst = Math.Max(0m, owed.Cgst), sgst = Math.Max(0m, owed.Sgst);
         decimal igstCredit = Math.Max(0m, credit.Igst), cgstCredit = Math.Max(0m, credit.Cgst), sgstCredit = Math.Max(0m, credit.Sgst);
 
-        decimal Use(ref decimal tax, ref decimal from)
+        decimal Use(ref decimal tax, ref decimal from, decimal most = decimal.MaxValue)
         {
-            decimal used = Math.Min(tax, from);
+            decimal used = Math.Min(Math.Min(tax, from), most);
             tax -= used;
             from -= used;
             return used;
         }
 
-        decimal fromIgst = Use(ref igst, ref igstCredit) + Use(ref cgst, ref igstCredit) + Use(ref sgst, ref igstCredit);
+        decimal fromIgst = Use(ref igst, ref igstCredit);
+        // Rule 88A lets IGST credit pay CGST and SGST in any proportion, so it goes first to what their own credit can't cover.
+        fromIgst += Use(ref cgst, ref igstCredit, Math.Max(0m, cgst - cgstCredit)) + Use(ref sgst, ref igstCredit, Math.Max(0m, sgst - sgstCredit));
+        fromIgst += Use(ref cgst, ref igstCredit) + Use(ref sgst, ref igstCredit);
         decimal fromCgst = Use(ref cgst, ref cgstCredit) + Use(ref igst, ref cgstCredit);
         decimal fromSgst = Use(ref sgst, ref sgstCredit) + Use(ref igst, ref sgstCredit);
         return new GstSettlement(new GstHeads(igst, cgst, sgst), new GstHeads(fromIgst, fromCgst, fromSgst),
