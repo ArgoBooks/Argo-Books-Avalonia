@@ -7341,5 +7341,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Giao IRP5 {0} cho nhân viên sau khi SARS chấp nhận EMP501 của bạn",
   "Annual EMP501 for {0} (opens {1} {2})": "EMP501 hằng năm cho {0} (mở từ ngày {1} {2})",
   "Annual EMP501 for {0}": "EMP501 hằng năm cho {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings cho {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings cho {0}",
+  "Sample": "Mẫu",
+  "Reversal": "Bút toán đảo",
+  "Saving again replaces the file you sent (same name).": "Lưu lại sẽ thay tệp đã gửi (cùng tên)."
 }

@@ -6770,5 +6770,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Izsniedziet darbiniekiem viņu {0} IRP5, kad SARS pieņems jūsu EMP501",
   "Annual EMP501 for {0} (opens {1} {2})": "Gada EMP501 par {0} (atveras {1}. {2})",
   "Annual EMP501 for {0}": "Gada EMP501 par {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings par {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings par {0}",
+  "Sample": "Paraugs",
+  "Reversal": "Stornējums",
+  "Saving again replaces the file you sent (same name).": "Saglabājot vēlreiz, nosūtītais fails tiek aizstāts (tas pats nosaukums)."
 }

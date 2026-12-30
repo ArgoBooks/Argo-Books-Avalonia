@@ -6769,5 +6769,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Gi de ansatte IRP5-ene for {0} når SARS har godtatt EMP501-en din",
   "Annual EMP501 for {0} (opens {1} {2})": "EMP501 årsavstemming for {0} (åpner {1}. {2})",
   "Annual EMP501 for {0}": "EMP501 årsavstemming for {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings for {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings for {0}",
+  "Sample": "Eksempel",
+  "Reversal": "Tilbakeføring",
+  "Saving again replaces the file you sent (same name).": "Lagres det på nytt, erstattes filen du sendte (samme navn)."
 }

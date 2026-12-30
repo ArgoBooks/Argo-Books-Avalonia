@@ -6769,5 +6769,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "پس از پذیرش EMP501 توسط SARS، IRP5های {0} را به کارکنان بدهید",
   "Annual EMP501 for {0} (opens {1} {2})": "EMP501 سالانه برای {0} (از {1} {2} باز می‌شود)",
   "Annual EMP501 for {0}": "EMP501 سالانه برای {0}",
-  "COIDA Return of Earnings for {0}": "اظهارنامه درآمد COIDA برای {0}"
+  "COIDA Return of Earnings for {0}": "اظهارنامه درآمد COIDA برای {0}",
+  "Sample": "نمونه",
+  "Reversal": "برگشت",
+  "Saving again replaces the file you sent (same name).": "ذخیره دوباره، فایل ارسال‌شده را جایگزین می‌کند (همان نام)."
 }

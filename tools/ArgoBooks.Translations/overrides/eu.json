@@ -6765,5 +6765,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Eman langileei {0} aldiko IRP5ak, SARSek zure EMP501 onartzen duenean",
   "Annual EMP501 for {0} (opens {1} {2})": "Urteko EMP501, {0} (irekiera: {1} {2})",
   "Annual EMP501 for {0}": "Urteko EMP501, {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings, {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings, {0}",
+  "Sample": "Adibidea",
+  "Reversal": "Itzulketa",
+  "Saving again replaces the file you sent (same name).": "Berriro gordetzeak bidalitako fitxategia ordezten du (izen bera)."
 }

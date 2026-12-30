@@ -7352,5 +7352,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Wape wafanyakazi IRP5 zao za {0}, baada ya SARS kukubali EMP501 yako",
   "Annual EMP501 for {0} (opens {1} {2})": "EMP501 ya mwaka ya {0} (inafunguliwa {1} {2})",
   "Annual EMP501 for {0}": "EMP501 ya mwaka ya {0}",
-  "COIDA Return of Earnings for {0}": "Taarifa ya Mapato ya COIDA ya {0}"
+  "COIDA Return of Earnings for {0}": "Taarifa ya Mapato ya COIDA ya {0}",
+  "Sample": "Mfano",
+  "Reversal": "Ubatilishaji",
+  "Saving again replaces the file you sent (same name).": "Kuhifadhi tena kunabadilisha faili uliyotuma (jina lile lile)."
 }

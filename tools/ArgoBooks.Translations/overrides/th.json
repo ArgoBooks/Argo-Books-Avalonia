@@ -7341,5 +7341,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "มอบ IRP5 ปี {0} ให้พนักงานเมื่อ SARS รับ EMP501 ของคุณแล้ว",
   "Annual EMP501 for {0} (opens {1} {2})": "EMP501 ประจำปีสำหรับ {0} (เปิด {1} {2})",
   "Annual EMP501 for {0}": "EMP501 ประจำปีสำหรับ {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings สำหรับ {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings สำหรับ {0}",
+  "Sample": "ตัวอย่าง",
+  "Reversal": "การกลับรายการ",
+  "Saving again replaces the file you sent (same name).": "การบันทึกอีกครั้งจะแทนที่ไฟล์ที่ส่งไปแล้ว (ชื่อเดิม)"
 }

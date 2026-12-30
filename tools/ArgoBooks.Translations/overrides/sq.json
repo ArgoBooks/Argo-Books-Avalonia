@@ -6772,5 +6772,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Jepuni punonjësve IRP5 e tyre për {0}, pasi SARS të pranojë EMP501 tuaj",
   "Annual EMP501 for {0} (opens {1} {2})": "EMP501 vjetor për {0} (hapet më {1} {2})",
   "Annual EMP501 for {0}": "EMP501 vjetor për {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings për {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings për {0}",
+  "Sample": "Shembull",
+  "Reversal": "Stornim",
+  "Saving again replaces the file you sent (same name).": "Ruajtja sërish zëvendëson skedarin e dërguar (i njëjti emër)."
 }

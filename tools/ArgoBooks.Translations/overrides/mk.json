@@ -6771,5 +6771,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Дајте им ги на вработените нивните IRP5 за {0}, штом SARS ја прифати вашата EMP501",
   "Annual EMP501 for {0} (opens {1} {2})": "Годишна EMP501 за {0} (се отвора на {1} {2})",
   "Annual EMP501 for {0}": "Годишна EMP501 за {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings за {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings за {0}",
+  "Sample": "Пример",
+  "Reversal": "Сторно",
+  "Saving again replaces the file you sent (same name).": "Повторното зачувување ја заменува датотеката што ја испративте (истото име)."
 }

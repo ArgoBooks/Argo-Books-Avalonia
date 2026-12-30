@@ -6771,5 +6771,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Berikan IRP5 {0} kepada karyawan, setelah SARS menerima EMP501 Anda",
   "Annual EMP501 for {0} (opens {1} {2})": "EMP501 tahunan untuk {0} (dibuka {1} {2})",
   "Annual EMP501 for {0}": "EMP501 tahunan untuk {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings untuk {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings untuk {0}",
+  "Sample": "Contoh",
+  "Reversal": "Pembalikan",
+  "Saving again replaces the file you sent (same name).": "Menyimpan lagi akan mengganti berkas yang Anda kirim (nama sama)."
 }

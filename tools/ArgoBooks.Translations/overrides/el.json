@@ -6769,5 +6769,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Δώστε στους υπαλλήλους τα IRP5 {0}, μόλις η SARS αποδεχτεί το EMP501 σας",
   "Annual EMP501 for {0} (opens {1} {2})": "Ετήσιο EMP501 για {0} (ανοίγει {1} {2})",
   "Annual EMP501 for {0}": "Ετήσιο EMP501 για {0}",
-  "COIDA Return of Earnings for {0}": "Δήλωση αποδοχών COIDA για {0}"
+  "COIDA Return of Earnings for {0}": "Δήλωση αποδοχών COIDA για {0}",
+  "Sample": "Δείγμα",
+  "Reversal": "Αντιλογισμός",
+  "Saving again replaces the file you sent (same name).": "Η εκ νέου αποθήκευση αντικαθιστά το αρχείο που στείλατε (ίδιο όνομα)."
 }

@@ -7345,5 +7345,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "SARS کے آپ کا EMP501 قبول کرنے کے بعد ملازمین کو ان کے {0} IRP5 دیں",
   "Annual EMP501 for {0} (opens {1} {2})": "{0} کے لیے سالانہ EMP501 ({1} {2} کو کھلتا ہے)",
   "Annual EMP501 for {0}": "{0} کے لیے سالانہ EMP501",
-  "COIDA Return of Earnings for {0}": "{0} کے لیے COIDA Return of Earnings"
+  "COIDA Return of Earnings for {0}": "{0} کے لیے COIDA Return of Earnings",
+  "Sample": "نمونہ",
+  "Reversal": "الٹ اندراج",
+  "Saving again replaces the file you sent (same name).": "دوبارہ محفوظ کرنے سے بھیجی گئی فائل بدل جاتی ہے (وہی نام)۔"
 }

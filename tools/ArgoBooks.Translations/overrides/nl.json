@@ -6770,5 +6770,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Geef werknemers hun IRP5's voor {0} zodra SARS je EMP501 accepteert",
   "Annual EMP501 for {0} (opens {1} {2})": "Jaarlijkse EMP501 voor {0} (opent {1} {2})",
   "Annual EMP501 for {0}": "Jaarlijkse EMP501 voor {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings voor {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings voor {0}",
+  "Sample": "Voorbeeld",
+  "Reversal": "Terugboeking",
+  "Saving again replaces the file you sent (same name).": "Opnieuw opslaan vervangt het verzonden bestand (zelfde naam)."
 }

@@ -6772,5 +6772,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Выдайце супрацоўнікам IRP5 за {0}, калі SARS прыме вашу EMP501",
   "Annual EMP501 for {0} (opens {1} {2})": "Гадавая EMP501 за {0} (адкрываецца {1} {2})",
   "Annual EMP501 for {0}": "Гадавая EMP501 за {0}",
-  "COIDA Return of Earnings for {0}": "Дэкларацыя аб заробках COIDA за {0}"
+  "COIDA Return of Earnings for {0}": "Дэкларацыя аб заробках COIDA за {0}",
+  "Sample": "Узор",
+  "Reversal": "Сторна",
+  "Saving again replaces the file you sent (same name).": "Паўторнае захаванне замяняе адпраўлены файл (тая ж назва)."
 }

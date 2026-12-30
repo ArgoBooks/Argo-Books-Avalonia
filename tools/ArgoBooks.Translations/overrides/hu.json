@@ -6773,5 +6773,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Adja át a munkavállalóknak a(z) {0} IRP5 igazolásaikat, amint a SARS elfogadja az EMP501-et",
   "Annual EMP501 for {0} (opens {1} {2})": "Éves EMP501, {0} (nyílik: {2} {1}.)",
   "Annual EMP501 for {0}": "Éves EMP501, {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings: {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings: {0}",
+  "Sample": "Minta",
+  "Reversal": "Sztornó",
+  "Saving again replaces the file you sent (same name).": "Az újbóli mentés lecseréli az elküldött fájlt (azonos név)."
 }

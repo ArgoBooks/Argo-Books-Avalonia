@@ -6771,5 +6771,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "SARS が EMP501 を受理したら、従業員に {0} の IRP5 を渡す",
   "Annual EMP501 for {0} (opens {1} {2})": "{0} の年次 EMP501（{2}{1}日受付開始）",
   "Annual EMP501 for {0}": "{0} の年次 EMP501",
-  "COIDA Return of Earnings for {0}": "{0} の COIDA Return of Earnings"
+  "COIDA Return of Earnings for {0}": "{0} の COIDA Return of Earnings",
+  "Sample": "サンプル",
+  "Reversal": "取り消し",
+  "Saving again replaces the file you sent (same name).": "もう一度保存すると、送信済みのファイルが置き換えられます（同じ名前）。"
 }

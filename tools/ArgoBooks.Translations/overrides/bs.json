@@ -6768,5 +6768,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Dajte zaposlenicima njihove IRP5 obrasce za {0} kada SARS prihvati vaš EMP501",
   "Annual EMP501 for {0} (opens {1} {2})": "Godišnji EMP501 za {0} (otvara se {1}. {2})",
   "Annual EMP501 for {0}": "Godišnji EMP501 za {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings za {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings za {0}",
+  "Sample": "Primjer",
+  "Reversal": "Storno",
+  "Saving again replaces the file you sent (same name).": "Ponovno spremanje zamjenjuje poslanu datoteku (isti naziv)."
 }

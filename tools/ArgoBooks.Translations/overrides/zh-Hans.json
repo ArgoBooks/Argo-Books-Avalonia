@@ -6768,5 +6768,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "SARS 接受你的 EMP501 后，向员工发放 {0} 的 IRP5",
   "Annual EMP501 for {0} (opens {1} {2})": "{0} 年度 EMP501（{2} {1} 日开放）",
   "Annual EMP501 for {0}": "{0} 年度 EMP501",
-  "COIDA Return of Earnings for {0}": "{0} COIDA Return of Earnings"
+  "COIDA Return of Earnings for {0}": "{0} COIDA Return of Earnings",
+  "Sample": "示例",
+  "Reversal": "冲销",
+  "Saving again replaces the file you sent (same name).": "再次保存会替换已发送的文件（同名）。"
 }

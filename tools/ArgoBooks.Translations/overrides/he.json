@@ -6767,5 +6767,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "מסור לעובדים את אישורי ה-IRP5 שלהם לשנת {0}, לאחר ש-SARS יקבל את ה-EMP501 שלך",
   "Annual EMP501 for {0} (opens {1} {2})": "EMP501 שנתי עבור {0} (נפתח ב-{1} ב{2})",
   "Annual EMP501 for {0}": "EMP501 שנתי עבור {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings עבור {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings עבור {0}",
+  "Sample": "דוגמה",
+  "Reversal": "היפוך",
+  "Saving again replaces the file you sent (same name).": "שמירה חוזרת מחליפה את הקובץ ששלחת (אותו שם)."
 }

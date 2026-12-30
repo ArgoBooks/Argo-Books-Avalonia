@@ -6771,5 +6771,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Odovzdajte zamestnancom ich IRP5 za {0}, keď SARS prijme vaše EMP501",
   "Annual EMP501 for {0} (opens {1} {2})": "Ročné EMP501 za {0} (otvára sa {1}. {2})",
   "Annual EMP501 for {0}": "Ročné EMP501 za {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings za {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings za {0}",
+  "Sample": "Ukážka",
+  "Reversal": "Storno",
+  "Saving again replaces the file you sent (same name).": "Opätovné uloženie nahradí odoslaný súbor (rovnaký názov)."
 }

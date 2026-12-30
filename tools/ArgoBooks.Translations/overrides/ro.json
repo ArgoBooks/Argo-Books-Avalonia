@@ -6771,5 +6771,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Dă-le angajaților formularele IRP5 pentru {0}, după ce SARS acceptă EMP501",
   "Annual EMP501 for {0} (opens {1} {2})": "EMP501 anual pentru {0} (se deschide pe {1} {2})",
   "Annual EMP501 for {0}": "EMP501 anual pentru {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings pentru {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings pentru {0}",
+  "Sample": "Exemplu",
+  "Reversal": "Stornare",
+  "Saving again replaces the file you sent (same name).": "Salvarea din nou înlocuiește fișierul trimis (același nume)."
 }

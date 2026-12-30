@@ -6773,5 +6773,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Afhentu starfsfólki IRP5-vottorð sín fyrir {0} þegar SARS hefur samþykkt EMP501 frá þér",
   "Annual EMP501 for {0} (opens {1} {2})": "Árlegt EMP501 fyrir {0} (opnar {1}. {2})",
   "Annual EMP501 for {0}": "Árlegt EMP501 fyrir {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings fyrir {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings fyrir {0}",
+  "Sample": "Sýnishorn",
+  "Reversal": "Bakfærsla",
+  "Saving again replaces the file you sent (same name).": "Ef vistað er aftur kemur það í stað skrárinnar sem þú sendir (sama heiti)."
 }

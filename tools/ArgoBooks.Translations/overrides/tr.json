@@ -7350,5 +7350,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "SARS EMP501'inizi kabul ettiğinde çalışanlara {0} IRP5'lerini verin",
   "Annual EMP501 for {0} (opens {1} {2})": "{0} için yıllık EMP501 ({1} {2} tarihinde açılır)",
   "Annual EMP501 for {0}": "{0} için yıllık EMP501",
-  "COIDA Return of Earnings for {0}": "{0} için COIDA Return of Earnings"
+  "COIDA Return of Earnings for {0}": "{0} için COIDA Return of Earnings",
+  "Sample": "Örnek",
+  "Reversal": "Ters kayıt",
+  "Saving again replaces the file you sent (same name).": "Yeniden kaydetmek gönderdiğiniz dosyanın yerini alır (aynı ad)."
 }

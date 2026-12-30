@@ -6762,5 +6762,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Agħti lill-impjegati l-IRP5 tagħhom ta' {0}, ladarba s-SARS taċċetta l-EMP501 tiegħek",
   "Annual EMP501 for {0} (opens {1} {2})": "EMP501 annwali għal {0} (jiftaħ {1} {2})",
   "Annual EMP501 for {0}": "EMP501 annwali għal {0}",
-  "COIDA Return of Earnings for {0}": "Dikjarazzjoni tal-qligħ tal-COIDA għal {0}"
+  "COIDA Return of Earnings for {0}": "Dikjarazzjoni tal-qligħ tal-COIDA għal {0}",
+  "Sample": "Kampjun",
+  "Reversal": "Treġġigħ lura",
+  "Saving again replaces the file you sent (same name).": "Jekk terġa' tissejvja, il-fajl li bgħatt jiġi sostitwit (l-istess isem)."
 }

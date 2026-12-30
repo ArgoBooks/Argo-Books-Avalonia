@@ -6765,5 +6765,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Įteikite darbuotojams {0} IRP5 pažymas, kai SARS priims jūsų EMP501",
   "Annual EMP501 for {0} (opens {1} {2})": "Metinė EMP501 už {0} (atsidaro {2} {1} d.)",
   "Annual EMP501 for {0}": "Metinė EMP501 už {0}",
-  "COIDA Return of Earnings for {0}": "COIDA darbo užmokesčio ataskaita už {0}"
+  "COIDA Return of Earnings for {0}": "COIDA darbo užmokesčio ataskaita už {0}",
+  "Sample": "Pavyzdys",
+  "Reversal": "Atšaukimas",
+  "Saving again replaces the file you sent (same name).": "Išsaugojus dar kartą, išsiųstas failas pakeičiamas (tas pats pavadinimas)."
 }

@@ -6771,5 +6771,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "سلّم الموظفين نماذج IRP5 لـ{0} بعد أن تقبل SARS نموذج EMP501 الخاص بك",
   "Annual EMP501 for {0} (opens {1} {2})": "EMP501 السنوي لـ{0} (يفتح في {1} {2})",
   "Annual EMP501 for {0}": "EMP501 السنوي لـ{0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings لـ{0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings لـ{0}",
+  "Sample": "عينة",
+  "Reversal": "قيد عكسي",
+  "Saving again replaces the file you sent (same name).": "الحفظ مرة أخرى يستبدل الملف الذي أرسلته (الاسم نفسه)."
 }

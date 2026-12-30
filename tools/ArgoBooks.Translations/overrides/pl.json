@@ -6773,5 +6773,8 @@
   "Give employees their {0} IRP5s, once SARS accepts your EMP501": "Przekaż pracownikom ich IRP5 za {0}, gdy SARS przyjmie Twoją EMP501",
   "Annual EMP501 for {0} (opens {1} {2})": "Roczna deklaracja EMP501 za {0} (otwarcie: {1} {2})",
   "Annual EMP501 for {0}": "Roczna deklaracja EMP501 za {0}",
-  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings za {0}"
+  "COIDA Return of Earnings for {0}": "COIDA Return of Earnings za {0}",
+  "Sample": "Przykład",
+  "Reversal": "Storno",
+  "Saving again replaces the file you sent (same name).": "Ponowne zapisanie zastępuje wysłany plik (ta sama nazwa)."
 }
