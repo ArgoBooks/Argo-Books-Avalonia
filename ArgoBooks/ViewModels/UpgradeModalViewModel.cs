@@ -6,6 +6,9 @@ using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.Sg;
+using ArgoBooks.Core.Services.Payroll.Za;
 using ArgoBooks.Core.Validation;
 using ArgoBooks.Helpers;
 using ArgoBooks.Localization;
@@ -241,14 +244,28 @@ public partial class UpgradeModalViewModel : ViewModelBase
     public bool ShowSelectPayroll => Plan is PlanTier.Free or PlanTier.Premium || CanadaOnlyHere;
 
     public string PayrollCtaText => CanadaOnlyHere
-        ? "Add US payroll".Translate()
+        ? CanadaOnlyButtonFor(CompanyCountry)
         : Plan == PlanTier.Premium ? "Add payroll".Translate() : "Buy now".Translate();
 
     public string? PayrollCardNote => CanadaOnlyHere
-        ? "Your plan covers Canadian payroll. US payroll needs Premium with payroll.".Translate()
+        ? CanadaOnlyNoteFor(CompanyCountry)
         : Plan == PlanTier.PremiumPayrollCanada
             ? "Your plan includes payroll for Canada.".Translate()
             : null;
+
+    /// <summary>The button that offers the payroll a Canadian plan lacks in the company's country, written whole per country so each translates as one sentence.</summary>
+    public static string CanadaOnlyButtonFor(string? country) =>
+        CraFormat.IsIndia(country) ? "Add Indian payroll".Translate()
+        : CraFormat.IsSouthAfrica(country) ? "Add South African payroll".Translate()
+        : CraFormat.IsSingapore(country) ? "Add Singapore payroll".Translate()
+        : "Add US payroll".Translate();
+
+    /// <summary>The note saying a Canadian plan does not cover the company's country, written whole per country so each translates as one sentence.</summary>
+    public static string CanadaOnlyNoteFor(string? country) =>
+        CraFormat.IsIndia(country) ? "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.".Translate()
+        : CraFormat.IsSouthAfrica(country) ? "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.".Translate()
+        : CraFormat.IsSingapore(country) ? "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.".Translate()
+        : "Your plan covers Canadian payroll. US payroll needs Premium with payroll.".Translate();
 
     /// <summary>Three cards need the wider window, and two fit the narrower one.</summary>
     public double ModalWidth => ShowFreeCard ? 1120 : 780;
@@ -257,17 +274,18 @@ public partial class UpgradeModalViewModel : ViewModelBase
     public static string PlanPitchFor(string? country) =>
         "Want unlimited invoicing, bigger monthly limits, and forecasts you can act on? Go Premium.".Translate();
 
-    /// <summary>The payroll card pitch names what payroll does in the company's country, and only Canada, the United States and India have payroll.</summary>
-    public static string PayrollPitchFor(string? country)
+    /// <summary>The payroll card pitch names what payroll does in the company's country, and only Canada, the United States, India, South Africa and Singapore have payroll.</summary>
+    public static string PayrollPitchFor(string? country) => PayrollRegions.For(country) switch
     {
-        if (Core.Services.Payroll.CraFormat.IsUnitedStates(country))
-            return "Run payroll yourself, right in your books, with W-2s ready at year end. One price, no per-employee fees.".Translate();
-        if (Core.Services.Payroll.CraFormat.IsIndia(country))
-            return "Run payroll yourself, right in your books, with PF, ESI, Professional Tax and TDS worked out every month. One price, no per-employee fees.".Translate();
-        return Core.Services.Payroll.CraFormat.IsCanada(country)
-            ? "Run payroll yourself, right in your books, with T4s ready at year end. One price, no per-employee fees.".Translate()
-            : "Run Canadian, US or Indian payroll yourself, right in your books. One price, no per-employee fees.".Translate();
-    }
+        PayrollRegion.UnitedStates => "Run payroll yourself, right in your books, with W-2s ready at year end. One price, no per-employee fees.".Translate(),
+        PayrollRegion.India => "Run payroll yourself, right in your books, with PF, ESI, Professional Tax and TDS worked out every month. One price, no per-employee fees.".Translate(),
+        PayrollRegion.SouthAfrica => "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.".Translate(),
+        PayrollRegion.Singapore => "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.".Translate(),
+        _ when CraFormat.IsCanada(country) => "Run payroll yourself, right in your books, with T4s ready at year end. One price, no per-employee fees.".Translate(),
+        // The pitch names South Africa and Singapore only once both are released, so it never promises payroll a company cannot get yet.
+        _ when ZaPayrollRelease.Ready && SgPayrollRelease.Ready => "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.".Translate(),
+        _ => "Run Canadian, US or Indian payroll yourself, right in your books. One price, no per-employee fees.".Translate(),
+    };
 
     partial void OnCompanyCountryChanged(string? value) => OnPlanChanged(Plan);
 

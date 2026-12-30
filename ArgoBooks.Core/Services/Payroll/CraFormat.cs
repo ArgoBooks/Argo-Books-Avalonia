@@ -139,6 +139,10 @@ public static class CraFormat
 
     public static bool IsIndia(string? country) => Alpha3Country(country) == "IND";
 
+    public static bool IsSouthAfrica(string? country) => Alpha3Country(country) == "ZAF";
+
+    public static bool IsSingapore(string? country) => Alpha3Country(country) == "SGP";
+
     #endregion
 
     #region Postal codes

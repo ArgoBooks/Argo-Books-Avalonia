@@ -3,10 +3,10 @@ using ArgoBooks.Core.Services.Payroll;
 
 namespace ArgoBooks.Services;
 
-/// <summary>Decides which country's payroll screens a company sees.</summary>
+/// <summary>Decides which country's payroll screens a company sees: Canada, the United States, India, South Africa or Singapore.</summary>
 public static class PayrollCountry
 {
-    /// <summary>Canada, the United States or India, by the country in the company's settings.</summary>
+    /// <summary>The region for the country in the company's settings.</summary>
     public static PayrollRegion For(CompanyData? data) => PayrollRegions.For(data);
 
     /// <summary>The region for the open company.</summary>
@@ -20,4 +20,10 @@ public static class PayrollCountry
 
     /// <summary>True for a company in India by the country in its settings.</summary>
     public static bool IsIndia(CompanyData? data) => For(data) == PayrollRegion.India;
+
+    /// <summary>True for a company in South Africa by the country in its settings, once South African payroll is released.</summary>
+    public static bool IsSouthAfrica(CompanyData? data) => For(data) == PayrollRegion.SouthAfrica;
+
+    /// <summary>True for a company in Singapore by the country in its settings, once Singapore payroll is released.</summary>
+    public static bool IsSingapore(CompanyData? data) => For(data) == PayrollRegion.Singapore;
 }

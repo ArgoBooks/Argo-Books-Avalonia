@@ -4,6 +4,7 @@ using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Services.Payroll.India.Rates;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
@@ -97,7 +98,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     private bool _planCoversCanadaOnly;
 
     public string PayrollUpgradeTitle => PlanCoversCanadaOnly
-        ? "Your plan covers Canadian payroll. US payroll needs Premium with payroll.".Translate()
+        ? UpgradeModalViewModel.CanadaOnlyNoteFor(PayrollAccess.CountryFor(App.CompanyManager?.CompanyData))
         : "Payroll is part of Premium with payroll".Translate();
 
     [RelayCommand]
@@ -107,6 +108,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     {
         PlanCoversCanadaOnly = e.CanadianPayrollOnly;
         HasPayroll = e.HasPayrollFeatures;
+        OnPropertyChanged(nameof(PayrollUpgradeTitle));
     }
 
     #endregion

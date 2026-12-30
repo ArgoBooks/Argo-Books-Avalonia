@@ -1,6 +1,8 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.Sg;
+using ArgoBooks.Core.Services.Payroll.Za;
 
 namespace ArgoBooks.Core.Services;
 
@@ -24,7 +26,9 @@ public static class PayrollAccess
 
     /// <summary>Whether the app runs payroll for a company in this country at all, on any plan.</summary>
     public static bool CoversCountry(string? companyCountry) =>
-        CraFormat.IsCanada(companyCountry) || CraFormat.IsUnitedStates(companyCountry) || CraFormat.IsIndia(companyCountry);
+        CraFormat.IsCanada(companyCountry) || CraFormat.IsUnitedStates(companyCountry) || CraFormat.IsIndia(companyCountry)
+        || (ZaPayrollRelease.Ready && CraFormat.IsSouthAfrica(companyCountry))
+        || (SgPayrollRelease.Ready && CraFormat.IsSingapore(companyCountry));
 
     /// <summary>The country payroll access goes by: a company with no country that already runs Canadian payroll counts as Canadian, as payroll itself treats it.</summary>
     public static string? CountryFor(CompanyData? data) => CountryFor(data?.Settings.Company.Country, data);
@@ -40,7 +44,7 @@ public static class PayrollAccess
         return runsCanadianPayroll ? "Canada" : country;
     }
 
-    /// <summary>True for the Canadian payroll plan in a US company, which the full payroll plan would unlock.</summary>
+    /// <summary>True for the Canadian payroll plan in another country that has payroll, which the full payroll plan would unlock.</summary>
     public static bool CoversCanadaOnly(PlanTier tier, bool trialActive, string? country) =>
-        tier == PlanTier.PremiumPayrollCanada && !trialActive && CraFormat.IsUnitedStates(country);
+        tier == PlanTier.PremiumPayrollCanada && !trialActive && !CraFormat.IsCanada(country) && CoversCountry(country);
 }

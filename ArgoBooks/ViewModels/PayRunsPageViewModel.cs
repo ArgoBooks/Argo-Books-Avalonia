@@ -138,7 +138,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     private bool _planCoversCanadaOnly;
 
     public string PayrollUpgradeTitle => PlanCoversCanadaOnly
-        ? "Your plan covers Canadian payroll. US payroll needs Premium with payroll.".Translate()
+        ? UpgradeModalViewModel.CanadaOnlyNoteFor(PayrollAccess.CountryFor(App.CompanyManager?.CompanyData))
         : "Payroll is part of Premium with payroll".Translate();
 
     [RelayCommand]
@@ -224,6 +224,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     {
         PlanCoversCanadaOnly = e.CanadianPayrollOnly;
         HasPayroll = e.HasPayrollFeatures;
+        OnPropertyChanged(nameof(PayrollUpgradeTitle));
     }
 
     private void OnPayRunChanged(object? sender, EventArgs e) => Load();

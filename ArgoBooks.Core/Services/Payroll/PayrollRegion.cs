@@ -1,4 +1,6 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Services.Payroll.Sg;
+using ArgoBooks.Core.Services.Payroll.Za;
 
 namespace ArgoBooks.Core.Services.Payroll;
 
@@ -8,16 +10,22 @@ public enum PayrollRegion
     Canada,
     UnitedStates,
     India,
+    SouthAfrica,
+    Singapore,
 }
 
 /// <summary>Picks a company's payroll region from its country.</summary>
 public static class PayrollRegions
 {
-    /// <summary>The region for a country. A country with no payroll of its own gets Canada's, which is where payroll started.</summary>
-    public static PayrollRegion For(string? country) =>
-        CraFormat.IsUnitedStates(country) ? PayrollRegion.UnitedStates
-        : CraFormat.IsIndia(country) ? PayrollRegion.India
-        : PayrollRegion.Canada;
+    /// <summary>The region for a country. A country whose payroll is not built, or not released, gets Canada's, which is where payroll started.</summary>
+    public static PayrollRegion For(string? country) => Resolve(country, ZaPayrollRelease.Ready, SgPayrollRelease.Ready);
 
     public static PayrollRegion For(CompanyData? data) => For(data?.Settings.Company.Country);
+
+    internal static PayrollRegion Resolve(string? country, bool southAfrica, bool singapore) =>
+        CraFormat.IsUnitedStates(country) ? PayrollRegion.UnitedStates
+        : CraFormat.IsIndia(country) ? PayrollRegion.India
+        : southAfrica && CraFormat.IsSouthAfrica(country) ? PayrollRegion.SouthAfrica
+        : singapore && CraFormat.IsSingapore(country) ? PayrollRegion.Singapore
+        : PayrollRegion.Canada;
 }
