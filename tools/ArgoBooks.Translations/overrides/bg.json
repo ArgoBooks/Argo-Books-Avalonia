@@ -4601,6 +4601,7 @@
   "Gratuity": "Обезщетение при напускане",
   "Required: you have {0} employees.": "Задължително: имате {0} служители.",
   "By choice: required at {0} employees": "По избор: задължително при {0} служители",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "След регистрация оставате обхванати, дори ако по-късно имате по-малко от {0} служители.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Номер на работодателя за Professional Tax",
   "Add your Professional Tax employer number for {0}.": "Добавете номера си на работодател за Professional Tax в {0}.",

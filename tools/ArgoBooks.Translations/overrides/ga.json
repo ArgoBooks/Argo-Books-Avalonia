@@ -4603,6 +4603,7 @@
   "Gratuity": "Aisce scoir",
   "Required: you have {0} employees.": "Riachtanach: tá {0} fostaí agat.",
   "By choice: required at {0} employees": "De rogha: riachtanach ag {0} fostaí",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Nuair atá tú cláraithe, fanann tú clúdaithe fiú má bhíonn níos lú ná {0} fostaí agat níos déanaí.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Uimh. fostóra Professional Tax",
   "Add your Professional Tax employer number for {0}.": "Cuir leis d'uimhir fostóra Professional Tax do {0}.",

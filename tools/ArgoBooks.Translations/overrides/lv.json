@@ -4602,6 +4602,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "Obligāts: jums ir {0} darbinieki.",
   "By choice: required at {0} employees": "Pēc izvēles: obligāts no {0} darbiniekiem",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Pēc reģistrācijas jūs paliekat aptverti arī tad, ja vēlāk jums ir mazāk nekā {0} darbinieku.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Professional Tax darba devēja nr.",
   "Add your Professional Tax employer number for {0}.": "Pievienojiet savu Professional Tax darba devēja numuru štatam {0}.",

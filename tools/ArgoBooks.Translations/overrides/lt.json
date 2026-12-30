@@ -4597,6 +4597,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "Privaloma: turite {0} darbuotojų.",
   "By choice: required at {0} employees": "Savanoriškai: privaloma nuo {0} darbuotojų",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Užsiregistravę liekate apdrausti, net jei vėliau turėsite mažiau nei {0} darbuotojų.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Professional Tax darbdavio Nr.",
   "Add your Professional Tax employer number for {0}.": "Pridėkite savo Professional Tax darbdavio numerį ({0}).",

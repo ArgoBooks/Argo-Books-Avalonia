@@ -4599,6 +4599,7 @@
   "Gratuity": "Otpremnina (Gratuity)",
   "Required: you have {0} employees.": "Obavezno: imate {0} zaposlenih.",
   "By choice: required at {0} employees": "Po izboru: obavezno od {0} zaposlenih",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Nakon registracije ostajete obuhvaćeni čak i ako kasnije imate manje od {0} zaposlenih.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Broj poslodavca za Professional Tax",
   "Add your Professional Tax employer number for {0}.": "Dodajte svoj broj poslodavca za Professional Tax za {0}.",

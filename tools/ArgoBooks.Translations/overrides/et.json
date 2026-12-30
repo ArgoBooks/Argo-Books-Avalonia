@@ -4604,6 +4604,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "Kohustuslik: teil on {0} töötajat.",
   "By choice: required at {0} employees": "Vabatahtlik: kohustuslik alates {0} töötajast",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Pärast registreerimist jääte kaetuks ka siis, kui teil on hiljem vähem kui {0} töötajat.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Professional Taxi tööandja nr",
   "Add your Professional Tax employer number for {0}.": "Lisage oma Professional Taxi tööandja number osariigi {0} jaoks.",

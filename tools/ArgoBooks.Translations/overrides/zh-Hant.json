@@ -4601,6 +4601,7 @@
   "Gratuity": "酬金",
   "Required: you have {0} employees.": "必須辦理：你有 {0} 名員工。",
   "By choice: required at {0} employees": "自願辦理：達 {0} 名員工時必須辦理",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "登記後，即使日後員工少於 {0} 人，你仍在納保範圍內。",
   "Professional Tax, {0}": "職業稅，{0}",
   "Professional Tax employer no.": "職業稅雇主號碼",
   "Add your Professional Tax employer number for {0}.": "請新增 {0} 的職業稅雇主號碼。",

@@ -5183,6 +5183,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "Zorunlu: {0} çalışanınız var.",
   "By choice: required at {0} employees": "İsteğe bağlı: {0} çalışandan itibaren zorunlu",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Bir kez kaydolduktan sonra, ileride {0} çalışanın altına düşseniz bile kapsamda kalırsınız.",
   "Professional Tax, {0}": "Meslek vergisi, {0}",
   "Professional Tax employer no.": "Meslek vergisi işveren no.",
   "Add your Professional Tax employer number for {0}.": "{0} için meslek vergisi işveren numaranızı ekleyin.",

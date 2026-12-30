@@ -4603,6 +4603,7 @@
   "Gratuity": "Отпремнина (Gratuity)",
   "Required: you have {0} employees.": "Задолжително: имате {0} вработени.",
   "By choice: required at {0} employees": "По избор: задолжително при {0} вработени",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "По регистрацијата останувате опфатени дури и ако подоцна имате помалку од {0} вработени.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Број на работодавач за Professional Tax",
   "Add your Professional Tax employer number for {0}.": "Додајте го вашиот број на работодавач за Professional Tax за {0}.",

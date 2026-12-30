@@ -4603,6 +4603,7 @@
   "Gratuity": "مكافأة نهاية الخدمة",
   "Required: you have {0} employees.": "مطلوب: لديك {0} من الموظفين.",
   "By choice: required at {0} employees": "اختياري: مطلوب عند {0} من الموظفين",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "بعد التسجيل تبقى مشمولًا حتى لو صار لديك لاحقًا أقل من {0} من الموظفين.",
   "Professional Tax, {0}": "الضريبة المهنية، {0}",
   "Professional Tax employer no.": "رقم صاحب العمل للضريبة المهنية",
   "Add your Professional Tax employer number for {0}.": "أضف رقم صاحب العمل للضريبة المهنية في {0}.",

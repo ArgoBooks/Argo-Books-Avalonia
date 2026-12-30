@@ -4606,6 +4606,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "Pakollinen: sinulla on {0} työntekijää.",
   "By choice: required at {0} employees": "Vapaaehtoinen: pakollinen {0} työntekijästä alkaen",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Rekisteröitymisen jälkeen pysyt piirissä, vaikka sinulla olisi myöhemmin alle {0} työntekijää.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Professional Tax -työnantajanro",
   "Add your Professional Tax employer number for {0}.": "Lisää Professional Tax -työnantajanumerosi osavaltiolle {0}.",

@@ -99,7 +99,7 @@
                                                  PlaceholderText="MHPUN0123456000" />
                                         <TextBlock Classes="field-error" Text="{Binding PfCodeError}"
                                                    IsVisible="{Binding PfCodeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                        <TextBlock Text="{loc:Loc 'Once registered, you stay covered even if you later have fewer than 20 employees.'}"
+                                        <TextBlock Text="{Binding PfStaysCovered}"
                                                    FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Spacing="6">
@@ -109,7 +109,7 @@
                                                  PlaceholderText="{loc:Loc '17 digits'}" />
                                         <TextBlock Classes="field-error" Text="{Binding EsiCodeError}"
                                                    IsVisible="{Binding EsiCodeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                        <TextBlock Text="{loc:Loc 'Once registered, you stay covered even if you later have fewer than 10 employees.'}"
+                                        <TextBlock Text="{Binding EsiStaysCovered}"
                                                    FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
                                     </StackPanel>
                                 </Grid>

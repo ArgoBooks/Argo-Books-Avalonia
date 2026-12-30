@@ -4601,6 +4601,7 @@
   "Gratuity": "Gratiale",
   "Required: you have {0} employees.": "Påkrevd: du har {0} ansatte.",
   "By choice: required at {0} employees": "Frivillig: påkrevd ved {0} ansatte",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Når du er registrert, forblir du omfattet selv om du senere har færre enn {0} ansatte.",
   "Professional Tax, {0}": "Yrkesskatt, {0}",
   "Professional Tax employer no.": "Arbeidsgivernr. for yrkesskatt",
   "Add your Professional Tax employer number for {0}.": "Legg til arbeidsgivernummeret ditt for yrkesskatt for {0}.",

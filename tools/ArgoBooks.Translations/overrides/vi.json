@@ -5174,6 +5174,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "Bắt buộc: bạn có {0} nhân viên.",
   "By choice: required at {0} employees": "Tự chọn: bắt buộc khi có {0} nhân viên",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Sau khi đăng ký, bạn vẫn thuộc diện ngay cả khi sau này có ít hơn {0} nhân viên.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Số chủ lao động Professional Tax",
   "Add your Professional Tax employer number for {0}.": "Thêm số chủ lao động Professional Tax của bạn cho {0}.",

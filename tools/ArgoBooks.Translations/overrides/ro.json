@@ -4603,6 +4603,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "Obligatoriu: ai {0} angajați.",
   "By choice: required at {0} employees": "Opțional: obligatoriu de la {0} angajați",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Odată înregistrat, rămâi acoperit chiar dacă mai târziu ai mai puțin de {0} angajați.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Nr. de angajator Professional Tax",
   "Add your Professional Tax employer number for {0}.": "Adaugă numărul tău de angajator Professional Tax pentru {0}.",

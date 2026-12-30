@@ -5185,6 +5185,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "Inahitajika: una wafanyakazi {0}.",
   "By choice: required at {0} employees": "Kwa hiari: inahitajika ukiwa na wafanyakazi {0}",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Ukishasajiliwa, unaendelea kufunikwa hata kama baadaye utakuwa na wafanyakazi chini ya {0}.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Nambari ya mwajiri ya Professional Tax",
   "Add your Professional Tax employer number for {0}.": "Ongeza nambari yako ya mwajiri ya Professional Tax kwa {0}.",

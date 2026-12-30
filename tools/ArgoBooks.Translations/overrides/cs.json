@@ -4601,6 +4601,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "Povinné: máte {0} zaměstnanců.",
   "By choice: required at {0} employees": "Dobrovolně: povinné od {0} zaměstnanců",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Po registraci zůstáváte zahrnuti, i když později budete mít méně než {0} zaměstnanců.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Číslo zaměstnavatele pro Professional Tax",
   "Add your Professional Tax employer number for {0}.": "Přidejte své číslo zaměstnavatele pro Professional Tax pro {0}.",

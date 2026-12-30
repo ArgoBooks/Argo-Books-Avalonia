@@ -4597,6 +4597,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "Nahitaezkoa: {0} langile dituzu.",
   "By choice: required at {0} employees": "Aukeraz: {0} langiletik aurrera nahitaezkoa",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Erregistratu ondoren, estalita jarraitzen duzu, nahiz eta geroago {0} langile baino gutxiago izan.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Professional Tax enpresaburu-zk.",
   "Add your Professional Tax employer number for {0}.": "Gehitu {0} estaturako zure Professional Tax enpresaburu-zenbakia.",

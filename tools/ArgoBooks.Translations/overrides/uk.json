@@ -5178,6 +5178,7 @@
   "Gratuity": "Вихідна допомога",
   "Required: you have {0} employees.": "Обов'язково: у вас {0} працівників.",
   "By choice: required at {0} employees": "За бажанням: обов'язково з {0} працівників",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Після реєстрації ви залишаєтеся охопленими, навіть якщо згодом у вас буде менше ніж {0} працівників.",
   "Professional Tax, {0}": "Професійний податок, {0}",
   "Professional Tax employer no.": "Номер роботодавця з професійного податку",
   "Add your Professional Tax employer number for {0}.": "Додайте номер роботодавця з професійного податку для {0}.",

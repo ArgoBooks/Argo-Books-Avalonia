@@ -4599,6 +4599,7 @@
   "Gratuity": "מענק פרישה",
   "Required: you have {0} employees.": "חובה: יש לך {0} עובדים.",
   "By choice: required at {0} employees": "מבחירה: חובה מ-{0} עובדים",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "לאחר הרישום הכיסוי נשאר, גם אם בהמשך יהיו לך פחות מ-{0} עובדים.",
   "Professional Tax, {0}": "מס מקצוע, {0}",
   "Professional Tax employer no.": "מס' מעסיק למס מקצוע",
   "Add your Professional Tax employer number for {0}.": "הוסף את מספר המעסיק שלך למס מקצוע עבור {0}.",

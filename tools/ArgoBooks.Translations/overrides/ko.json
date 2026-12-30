@@ -4600,6 +4600,7 @@
   "Gratuity": "퇴직금",
   "Required: you have {0} employees.": "필수: 직원이 {0}명입니다.",
   "By choice: required at {0} employees": "선택: 직원 {0}명부터 필수",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "한 번 등록하면 나중에 직원이 {0}명 미만이 되어도 계속 적용 대상입니다.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Professional Tax 고용주 번호",
   "Add your Professional Tax employer number for {0}.": "{0}의 Professional Tax 고용주 번호를 추가하세요.",

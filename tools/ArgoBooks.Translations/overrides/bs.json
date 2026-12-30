@@ -4600,6 +4600,7 @@
   "Gratuity": "Otpremnina za staž",
   "Required: you have {0} employees.": "Obavezno: imate {0} zaposlenika.",
   "By choice: required at {0} employees": "Po izboru: obavezno kod {0} zaposlenika",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Nakon registracije ostajete obuhvaćeni čak i ako kasnije imate manje od {0} zaposlenika.",
   "Professional Tax, {0}": "Porez na zanimanje, {0}",
   "Professional Tax employer no.": "Br. poslodavca za porez na zanimanje",
   "Add your Professional Tax employer number for {0}.": "Dodajte svoj broj poslodavca za porez na zanimanje za {0}.",

@@ -5174,6 +5174,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "บังคับ: คุณมีพนักงาน {0} คน",
   "By choice: required at {0} employees": "สมัครใจ: บังคับเมื่อมีพนักงาน {0} คน",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "เมื่อจดทะเบียนแล้ว คุณยังอยู่ในความคุ้มครองแม้ภายหลังจะมีพนักงานน้อยกว่า {0} คน",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "เลขนายจ้าง Professional Tax",
   "Add your Professional Tax employer number for {0}.": "เพิ่มเลขนายจ้าง Professional Tax ของคุณสำหรับ {0}",

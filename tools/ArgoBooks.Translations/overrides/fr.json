@@ -4604,6 +4604,7 @@
   "Gratuity": "Gratification",
   "Required: you have {0} employees.": "Obligatoire : vous avez {0} employés.",
   "By choice: required at {0} employees": "Par choix : obligatoire à partir de {0} employés",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Une fois inscrit, vous restez couvert même si vous avez plus tard moins de {0} employés.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "N° d’employeur Professional Tax",
   "Add your Professional Tax employer number for {0}.": "Ajoutez votre numéro d’employeur Professional Tax pour {0}.",

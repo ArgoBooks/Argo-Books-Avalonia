@@ -4605,6 +4605,7 @@
   "Gratuity": "Выходное пособие",
   "Required: you have {0} employees.": "Обязательно: у вас {0} сотрудников.",
   "By choice: required at {0} employees": "По желанию: обязательно с {0} сотрудников",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "После регистрации вы остаетесь охвачены, даже если позже у вас будет меньше {0} сотрудников.",
   "Professional Tax, {0}": "Профессиональный налог, {0}",
   "Professional Tax employer no.": "Номер работодателя по профессиональному налогу",
   "Add your Professional Tax employer number for {0}.": "Добавьте номер работодателя по профессиональному налогу для {0}.",

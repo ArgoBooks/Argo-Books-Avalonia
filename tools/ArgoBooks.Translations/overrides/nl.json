@@ -4602,6 +4602,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "Verplicht: je hebt {0} werknemers.",
   "By choice: required at {0} employees": "Op eigen keuze: verplicht vanaf {0} werknemers",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Na registratie blijf je eronder vallen, ook als je later minder dan {0} werknemers hebt.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Werkgeversnr. voor Professional Tax",
   "Add your Professional Tax employer number for {0}.": "Voeg je werkgeversnummer voor Professional Tax in {0} toe.",

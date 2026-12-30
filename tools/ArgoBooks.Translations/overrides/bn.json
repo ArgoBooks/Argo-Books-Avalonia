@@ -4602,6 +4602,7 @@
   "Gratuity": "গ্র্যাচুইটি",
   "Required: you have {0} employees.": "আবশ্যক: আপনার {0} জন কর্মচারী আছেন।",
   "By choice: required at {0} employees": "ইচ্ছামতো: {0} জন কর্মচারীতে আবশ্যক",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "একবার নিবন্ধিত হলে, পরে কর্মচারী {0} জনের কম হলেও আপনি আওতায় থাকবেন।",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Professional Tax নিয়োগকর্তা নং",
   "Add your Professional Tax employer number for {0}.": "{0}-এর আপনার Professional Tax নিয়োগকর্তা নম্বর যোগ করুন।",

@@ -4600,6 +4600,7 @@
   "Gratuity": "酬金",
   "Required: you have {0} employees.": "必须：你有 {0} 名员工。",
   "By choice: required at {0} employees": "自愿：员工达到 {0} 人时必须",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "登记后，即使以后员工少于 {0} 人，你仍然在覆盖范围内。",
   "Professional Tax, {0}": "Professional Tax，{0}",
   "Professional Tax employer no.": "Professional Tax 雇主编号",
   "Add your Professional Tax employer number for {0}.": "请添加 {0} 的 Professional Tax 雇主编号。",

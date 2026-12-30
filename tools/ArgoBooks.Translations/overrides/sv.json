@@ -5179,6 +5179,7 @@
   "Gratuity": "Gratifikation",
   "Required: you have {0} employees.": "Krävs: du har {0} anställda.",
   "By choice: required at {0} employees": "Frivilligt: krävs vid {0} anställda",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "När du väl är registrerad fortsätter du att omfattas även om du senare har färre än {0} anställda.",
   "Professional Tax, {0}": "Yrkesskatt, {0}",
   "Professional Tax employer no.": "Arbetsgivarnr för yrkesskatt",
   "Add your Professional Tax employer number for {0}.": "Lägg till ditt arbetsgivarnummer för yrkesskatt för {0}.",

@@ -4604,6 +4604,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "E detyrueshme: keni {0} punonjës.",
   "By choice: required at {0} employees": "Me zgjedhje: e detyrueshme në {0} punonjës",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Pasi regjistroheni, mbeteni të mbuluar edhe nëse më vonë keni më pak se {0} punonjës.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Nr. i punëdhënësit për Professional Tax",
   "Add your Professional Tax employer number for {0}.": "Shtoni numrin tuaj të punëdhënësit për Professional Tax për {0}.",

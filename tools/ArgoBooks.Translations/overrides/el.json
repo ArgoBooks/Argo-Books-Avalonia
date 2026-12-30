@@ -4601,6 +4601,7 @@
   "Gratuity": "Αποζημίωση (gratuity)",
   "Required: you have {0} employees.": "Υποχρεωτικό: έχετε {0} υπαλλήλους.",
   "By choice: required at {0} employees": "Προαιρετικά: υποχρεωτικό στους {0} υπαλλήλους",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Μετά την εγγραφή παραμένετε υπαγόμενοι, ακόμη κι αν αργότερα έχετε λιγότερους από {0} υπαλλήλους.",
   "Professional Tax, {0}": "Επαγγελματικός φόρος, {0}",
   "Professional Tax employer no.": "Αρ. εργοδότη επαγγελματικού φόρου",
   "Add your Professional Tax employer number for {0}.": "Προσθέστε τον αριθμό εργοδότη σας για τον επαγγελματικό φόρο της πολιτείας {0}.",

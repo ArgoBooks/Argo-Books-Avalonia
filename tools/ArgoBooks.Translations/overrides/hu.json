@@ -4605,6 +4605,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "Kötelező: {0} alkalmazottja van.",
   "By choice: required at {0} employees": "Önkéntes: {0} alkalmazottnál kötelező",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "A regisztráció után akkor is a hatálya alatt marad, ha később kevesebb mint {0} alkalmazottja lesz.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Professional Tax munkáltatói szám",
   "Add your Professional Tax employer number for {0}.": "Adja hozzá a Professional Tax munkáltatói számát ({0}).",

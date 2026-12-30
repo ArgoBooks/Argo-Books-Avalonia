@@ -4602,6 +4602,7 @@
   "Gratuity": "Odpravnina za delovno dobo",
   "Required: you have {0} employees.": "Obvezno: imate {0} zaposlenih.",
   "By choice: required at {0} employees": "Po izbiri: obvezno pri {0} zaposlenih",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Po registraciji ostanete vključeni, tudi če imate pozneje manj kot {0} zaposlenih.",
   "Professional Tax, {0}": "Davek na poklic, {0}",
   "Professional Tax employer no.": "Št. delodajalca za davek na poklic",
   "Add your Professional Tax employer number for {0}.": "Dodajte svojo številko delodajalca za davek na poklic za {0}.",

@@ -4605,6 +4605,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "Skylda: þú ert með {0} starfsmenn.",
   "By choice: required at {0} employees": "Valkvætt: skylda við {0} starfsmenn",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Þegar þú hefur skráð þig ertu áfram tryggður, jafnvel þótt þú sért síðar með færri en {0} starfsmenn.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Professional Tax vinnuveitandanúmer",
   "Add your Professional Tax employer number for {0}.": "Bættu við Professional Tax vinnuveitandanúmerinu þínu fyrir {0}.",

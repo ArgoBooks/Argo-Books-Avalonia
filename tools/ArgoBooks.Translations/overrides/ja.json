@@ -4603,6 +4603,7 @@
   "Gratuity": "退職一時金",
   "Required: you have {0} employees.": "必須: 従業員が {0} 人います。",
   "By choice: required at {0} employees": "任意: 従業員 {0} 人で必須になります",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "一度登録すると、後で従業員が {0} 人未満になっても対象のままです。",
   "Professional Tax, {0}": "Professional Tax、{0}",
   "Professional Tax employer no.": "Professional Tax の雇用主番号",
   "Add your Professional Tax employer number for {0}.": "{0} の Professional Tax の雇用主番号を追加してください。",

@@ -4600,6 +4600,7 @@
   "Gratuity": "Gratiale",
   "Required: you have {0} employees.": "Påkrævet: du har {0} medarbejdere.",
   "By choice: required at {0} employees": "Frivilligt: påkrævet ved {0} medarbejdere",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Når du er registreret, forbliver du omfattet, selv om du senere har færre end {0} medarbejdere.",
   "Professional Tax, {0}": "Erhvervsskat, {0}",
   "Professional Tax employer no.": "Arbejdsgivernr. for erhvervsskat",
   "Add your Professional Tax employer number for {0}.": "Tilføj dit arbejdsgivernummer for erhvervsskat for {0}.",

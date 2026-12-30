@@ -4603,6 +4603,7 @@
   "Gratuity": "Gratuity",
   "Required: you have {0} employees.": "Povinné: máte {0} zamestnancov.",
   "By choice: required at {0} employees": "Dobrovoľne: povinné od {0} zamestnancov",
+  "Once registered, you stay covered even if you later have fewer than {0} employees.": "Po registrácii zostávate zahrnutí, aj keď budete mať neskôr menej ako {0} zamestnancov.",
   "Professional Tax, {0}": "Professional Tax, {0}",
   "Professional Tax employer no.": "Číslo zamestnávateľa pre Professional Tax",
   "Add your Professional Tax employer number for {0}.": "Pridajte svoje číslo zamestnávateľa pre Professional Tax pre {0}.",
