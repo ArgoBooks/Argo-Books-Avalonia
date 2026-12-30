@@ -5090,6 +5090,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "Na gst.gov.in otvorte Returns › Annual Return, vyberte {0} a nahrajte JSON na dlaždici GSTR-4.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "Po podaní CMP-08 za každý štvrťrok podajte GSTR-4 s EVC. Kliknite na Označiť ako podané a zadajte ARN.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Skopírujte riadky každého hárka do rovnomenného hárka v offline nástroji GSTR-4 (Annual) od GSTN.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Zaplatiť v hotovosti",
   "Download Excel": "Download Excel",
   "Choose your composition rate in the GST registration.": "Vyberte sadzbu paušálneho režimu v registrácii k GST.",

@@ -5084,6 +5084,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "gst.gov.in atidarykite Returns › Annual Return, pasirinkite {0} ir GSTR-4 plytelėje įkelkite JSON.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "Pateikę visų ketvirčių CMP-08, pateikite GSTR-4 su EVC. Spustelėkite „Žymėti kaip pateiktą“ ir įveskite ARN.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Kiekvieno lapo eilutes nukopijuokite į to paties pavadinimo GSTN GSTR-4 (Annual) neprisijungus veikiančio įrankio lapą.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Mokėti pinigais",
   "Download Excel": "Atsisiųsti Excel",
   "Choose your composition rate in the GST registration.": "GST registracijoje pasirinkite composition tarifą.",

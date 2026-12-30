@@ -5670,6 +5670,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "gst.gov.in adresinde Returns › Annual Return'ü açın, {0} seçin ve JSON'u GSTR-4 kutucuğuna yükleyin.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "Her çeyreğin CMP-08'i beyan edilince GSTR-4'ü EVC ile beyan edin. Beyan edildi işaretle'ye tıklayıp ARN'yi girin.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Her sayfanın satırlarını GSTN'nin GSTR-4 (Annual) çevrimdışı aracındaki aynı adlı sayfaya kopyalayın.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Nakit öde",
   "Download Excel": "Excel indir",
   "Choose your composition rate in the GST registration.": "GST kaydında götürü oranınızı seçin.",

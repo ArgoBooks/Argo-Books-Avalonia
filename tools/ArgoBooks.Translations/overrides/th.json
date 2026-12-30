@@ -5661,6 +5661,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "บน gst.gov.in เปิด Returns › Annual Return เลือก {0} แล้วอัปโหลด JSON ที่ไทล์ GSTR-4",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "เมื่อยื่น CMP-08 ครบทุกไตรมาสแล้ว ยื่น GSTR-4 ด้วย EVC คลิก ทำเครื่องหมายว่ายื่นแล้ว และกรอก ARN",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "คัดลอกแถวของแต่ละชีตไปยังชีตชื่อเดียวกันในเครื่องมือออฟไลน์ GSTR-4 (Annual) ของ GSTN",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "จ่ายเป็นเงินสด",
   "Download Excel": "ดาวน์โหลด Excel",
   "Choose your composition rate in the GST registration.": "เลือกอัตรา composition ในการจดทะเบียน GST",

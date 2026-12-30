@@ -5092,6 +5092,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "Na gst.gov.in otwórz Returns › Annual Return, wybierz {0} i prześlij JSON na kafelku GSTR-4.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "Po złożeniu CMP-08 za każdy kwartał złóż GSTR-4 z EVC. Kliknij Oznacz jako zgłoszone i wpisz ARN.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Skopiuj wiersze każdego arkusza do arkusza o tej samej nazwie w narzędziu offline GSTR-4 (Annual) od GSTN.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Zapłać gotówką",
   "Download Excel": "Download Excel",
   "Choose your composition rate in the GST registration.": "Wybierz stawkę ryczałtu w rejestracji GST.",

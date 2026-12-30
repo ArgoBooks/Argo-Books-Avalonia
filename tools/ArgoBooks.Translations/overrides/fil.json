@@ -5090,6 +5090,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "Sa gst.gov.in, buksan ang Returns › Annual Return, piliin ang {0}, at i-upload ang JSON sa GSTR-4 tile.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "Kapag na-file na ang CMP-08 ng bawat quarter, i-file ang GSTR-4 gamit ang EVC. I-click ang Markahan bilang naisumite at ilagay ang ARN.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Kopyahin ang mga row ng bawat sheet sa kapangalang sheet ng GSTR-4 (Annual) offline tool ng GSTN.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Magbayad nang cash",
   "Download Excel": "I-download ang Excel",
   "Choose your composition rate in the GST registration.": "Piliin ang composition rate mo sa rehistro sa GST.",

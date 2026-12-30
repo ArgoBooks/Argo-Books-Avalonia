@@ -543,7 +543,7 @@ public partial class Gstr9ModalViewModel : ViewModelBase
         if (Return is not { } ret)
             return;
 
-        string guide = "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-9 offline tool.".Translate();
+        string guide = "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.".Translate();
         await SaveAsync("xlsx", async path =>
         {
             byte[] bytes = await Task.Run(() => Gstr9Workbook.Write(ret, guide));

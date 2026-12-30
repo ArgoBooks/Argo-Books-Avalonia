@@ -5091,6 +5091,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "Maacht op gst.gov.in Returns › Annual Return op, wielt {0} a luet den JSON op der GSTR-4-Kachel erop.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "Soubal d'CMP-08 vun all Trimester ofginn ass, gitt GSTR-4 mat EVC of. Klickt op Als ofginn markéieren a gitt d'ARN an.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Kopéiert d'Zeile vun all Blat an dat Blat mam selwechte Numm am Offline-Tool GSTR-4 (Annual) vu GSTN.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Boer bezuelen",
   "Download Excel": "Excel eroflueden",
   "Choose your composition rate in the GST registration.": "Wielt Äre Composition-Saz an der GST-Registréierung.",

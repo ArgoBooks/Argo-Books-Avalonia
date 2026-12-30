@@ -5089,6 +5089,7 @@
   "On gst.gov.in, open Returns › Annual Return, choose {0}, and upload the JSON on the GSTR-4 tile.": "Vietnē gst.gov.in atveriet Returns › Annual Return, izvēlieties {0} un augšupielādējiet JSON GSTR-4 blokā.",
   "Once every quarter's CMP-08 is filed, file GSTR-4 with EVC. Click Mark as filed and enter the ARN.": "Kad iesniegti visu ceturkšņu CMP-08, iesniedziet GSTR-4 ar EVC. Noklikšķiniet uz Atzīmēt kā iesniegtu un ievadiet ARN.",
   "Copy each sheet's rows into the sheet of the same name in GSTN's GSTR-4 (Annual) offline tool.": "Kopējiet katras lapas rindas tāda paša nosaukuma lapā GSTN GSTR-4 (Annual) bezsaistes rīkā.",
+  "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.": "Copy each sheet's rows into the GSTR-9 offline tool's sheet of the same name.",
   "Pay in cash": "Samaksāt naudā",
   "Download Excel": "Lejupielādēt Excel",
   "Choose your composition rate in the GST registration.": "Izvēlieties savu Composition likmi GST reģistrācijā.",
