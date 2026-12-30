@@ -197,6 +197,23 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void TheBonusTabWorksAtTheLegalMinimumBeforePayrollSetupIsSaved()
+    {
+        Company.Settings.Company.IndiaPayroll = null;
+        var window = new IndiaBonusGratuityModalViewModel(_rates, January15);
+        window.Open();
+
+        // Without a minimum wage entered, bonus is worked out on 7,000 a month: nine months of it, a twelfth of which is 5,250.
+        Assert.Equal("8.33", window.BonusPercent);
+        Assert.Equal("5,250.00", window.BonusRows.Single(r => r.Employee == "Sneha Joshi").Bonus);
+
+        window.BonusPercent = "10";
+        window.CloseCommand.Execute(null);
+
+        Assert.Equal(10m, Company.Settings.Company.IndiaPayroll!.BonusPercent);
+    }
+
+    [Fact]
     public void ABonusPercentageOutsideTheLawIsRefusedAndAGoodOneIsKeptOnClose()
     {
         var window = new IndiaBonusGratuityModalViewModel(_rates, January15);
