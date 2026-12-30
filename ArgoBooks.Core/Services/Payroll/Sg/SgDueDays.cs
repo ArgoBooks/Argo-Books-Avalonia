@@ -10,7 +10,7 @@ public static class SgDueDays
     {
         DateTime nextMonth = FirstOfNextMonth(wageMonth);
         int day = Math.Clamp(cpf.DueDayOfNextMonth, 1, DateTime.DaysInMonth(nextMonth.Year, nextMonth.Month));
-        return NextBusinessDay(nextMonth.AddDays(day - 1), holidays);
+        return SgWorkCalendar.NextBusinessDay(nextMonth.AddDays(day - 1), holidays);
     }
 
     /// <summary>IRAS wants the IR21 at least one month before the last day.</summary>
@@ -42,35 +42,4 @@ public static class SgDueDays
     }
 
     private static DateTime FirstOfNextMonth(DateTime month) => new DateTime(month.Year, month.Month, 1).AddMonths(1);
-
-    private static DateTime NextBusinessDay(DateTime date, IReadOnlyList<SgPublicHoliday> holidays)
-    {
-        HashSet<DateTime> closed = ClosedDays(holidays);
-        DateTime day = date.Date;
-        while (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || closed.Contains(day))
-        {
-            day = day.AddDays(1);
-        }
-
-        return day;
-    }
-
-    // The Holidays Act makes the day after a Sunday holiday a public holiday too, unless that day already is one.
-    private static HashSet<DateTime> ClosedDays(IReadOnlyList<SgPublicHoliday> holidays)
-    {
-        HashSet<DateTime> listed = holidays.Select(h => h.Date.Date).ToHashSet();
-        HashSet<DateTime> closed = [.. listed];
-        foreach (DateTime sunday in listed.Where(d => d.DayOfWeek == DayOfWeek.Sunday))
-        {
-            DateTime observed = sunday.AddDays(1);
-            while (listed.Contains(observed))
-            {
-                observed = observed.AddDays(1);
-            }
-
-            closed.Add(observed);
-        }
-
-        return closed;
-    }
 }
