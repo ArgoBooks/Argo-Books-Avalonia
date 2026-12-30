@@ -264,13 +264,16 @@ public partial class Gstr3bModalViewModel : ViewModelBase
             parts.Add(ret.Rejected == 1 ? "1 document you're rejecting in IMS".Translate() : "{0} documents you're rejecting in IMS".TranslateFormat(ret.Rejected));
 
         string offered = Rupees(ret.Offered ?? 0m), claimed = Rupees(ret.CreditClaimed);
-        return parts.Count switch
+        string note = parts.Count switch
         {
             0 => "GSTR-2B offers {0}, and {1} is claimed.".TranslateFormat(offered, claimed),
             1 => "GSTR-2B offers {0}. {1} is claimed, leaving out {2}.".TranslateFormat(offered, claimed, parts[0]),
             _ => "GSTR-2B offers {0}. {1} is claimed: {2}, are left out.".TranslateFormat(offered, claimed,
                 "{0}, and {1}".TranslateFormat(string.Join(", ", parts.Take(parts.Count - 1)), parts[^1]))
         };
+        return ret.ClaimedLate > 0
+            ? note + " " + "{0} of it is from earlier GSTR-2Bs, for purchases added to your books since.".TranslateFormat(Rupees(ret.ClaimedLate))
+            : note;
     }
 
     private static GstFormCard PurchasesCard(Gstr3bReturn ret, CompanyData data)
@@ -361,6 +364,7 @@ public partial class Gstr3bModalViewModel : ViewModelBase
             Gstr3bSourceNote.PaidAfterReversal => "paid after its credit was taken back".Translate(),
             Gstr3bSourceNote.CreditNote => "credit note".Translate(),
             Gstr3bSourceNote.NotAvailable => "GSTR-2B gives no credit on it".Translate(),
+            Gstr3bSourceNote.EarlierGstr2b => "from an earlier GSTR-2B, added to your books since".Translate(),
             _ => ""
         };
         string detail = string.Join(" · ", new[] { ShortDate(source.Date), source.Gstin ?? "", note }.Where(p => p.Length > 0));

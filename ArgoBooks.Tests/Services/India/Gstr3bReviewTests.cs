@@ -169,4 +169,64 @@ public class Gstr3bReviewTests
         Assert.Equal(default, CompositionReturns.Statement(data, Reg(data), december, Rules).Reverse);
         Assert.Equal(new GstValue(20_000m, new GstHeads(0m, 1_800m, 1_800m)), CompositionReturns.Statement(data, Reg(data), march, Rules).Reverse);
     }
+
+    /// <summary>A shop whose November GSTR-2B lists Gujarat Furniture Works' GFW/1101 while the books don't have it, with November filed without it and December's GSTR-2B imported.</summary>
+    private static CompanyData FiledWithoutGfw1101()
+    {
+        var data = Shop();
+        data.Suppliers.Add(new Supplier
+        {
+            Id = "SUP-1", Name = Gstr2bSample.Suppliers[0].Name,
+            India = new SupplierIndia { GstStatus = GstStatus.Registered, Gstin = Gstr2bSample.Suppliers[0].Gstin }
+        });
+        Sale(data, new DateTime(2026, 11, 5), 1_00_000m);
+        Sale(data, new DateTime(2026, 12, 5), 1_00_000m);
+        var november = Gstr2bSample.Statement("112026");
+        november.Documents.Clear();
+        november.Documents.Add(Gstr2bSample.Document(0, "GFW/1101", new DateTime(2026, 11, 25), 50_000m, 18m));
+        data.Gstr2bStatements = Gstr2bMatching.WithImported(data, Reg(data), november, Today);
+        var december = Gstr2bSample.Statement("122026");
+        december.Documents.Clear();
+        data.Gstr2bStatements = Gstr2bMatching.WithImported(data, Reg(data), december, Today);
+        Gstr3bSample.File(data, Gstr3bSample.Entry(data, 11), new DateTime(2026, 12, 18));
+        return data;
+    }
+
+    [Fact(DisplayName = "A document November's GSTR-2B listed while it wasn't in the books is claimed once, in December, after the purchase is added")]
+    public void Gstr2b_DocumentAddedAfterItsMonthWasFiled_IsClaimedNextOnce()
+    {
+        var data = FiledWithoutGfw1101();
+        var late = Gstr2bSample.Purchase(data, 0, "GFW/1101", new DateTime(2026, 11, 25), 50_000m, 18m);
+
+        var december = Gstr3bSample.Return(data, 12);
+        var january = ReturnOn(data, new DateTime(2027, 2, 15), new DateTime(2027, 1, 1));
+
+        Assert.Equal(Gstr3bCreditSource.Gstr2b, december.CreditFrom);
+        Assert.Equal(new GstHeads(9_000m, 0m, 0m), december.OtherCredit.Tax);
+        Assert.Contains(december.Claims, c => c.ExpenseId == late.Id);
+        Assert.Equal(9_000m, december.ClaimedLate);
+        Assert.DoesNotContain(january.Claims, c => c.ExpenseId == late.Id);
+        Assert.True(january.OtherCredit.IsEmpty);
+    }
+
+    [Fact(DisplayName = "CGST Act s.16(4): a document from an earlier GSTR-2B isn't claimed once 30 November after its year has passed")]
+    public void Gstr2b_DocumentAddedPastTheTimeLimit_IsNotClaimed()
+    {
+        var data = FiledWithoutGfw1101();
+        var today = new DateTime(2028, 1, 15);
+        for (var month = new DateTime(2026, 12, 1); month < new DateTime(2027, 12, 1); month = month.AddMonths(1))
+        {
+            Gstr3bSample.File(data, EntryOn(data, today, Gstr3b.ReturnId, month), month.AddMonths(1).AddDays(17));
+        }
+
+        var statement = Gstr2bSample.Statement("122027");
+        statement.Documents.Clear();
+        data.Gstr2bStatements = Gstr2bMatching.WithImported(data, Reg(data), statement, today);
+        Gstr2bSample.Purchase(data, 0, "GFW/1101", new DateTime(2026, 11, 25), 50_000m, 18m);
+
+        var ret = ReturnOn(data, today, new DateTime(2027, 12, 1));
+
+        Assert.True(ret.OtherCredit.IsEmpty);
+        Assert.Equal(0m, ret.ClaimedLate);
+    }
 }

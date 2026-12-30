@@ -100,6 +100,9 @@ public static class Gstr3b
         var frequency = quarterly ? SalesTaxFrequency.Quarterly : SalesTaxFrequency.Monthly;
         int yearStart = reg.YearStartMonth is >= 1 and <= 12 ? reg.YearStartMonth : 4;
         var composition = GstSchemes.CompositionSpan(reg);
+        var matches = new Dictionary<Gstr2bStatement, Gstr2bMatchResult>(ReferenceEqualityComparer.Instance);
+        Gstr2bMatchResult MatchOf(Gstr2bStatement statement) =>
+            matches.TryGetValue(statement, out var known) ? known : matches[statement] = Gstr2bMatching.Match(data, reg, statement);
         for (var period = SalesTaxPeriods.Containing(dates.Min(), frequency, yearStart);
              period.Start < start.Date;
              period = SalesTaxPeriods.Containing(period.End.AddDays(1), frequency, yearStart))
@@ -114,7 +117,9 @@ public static class Gstr3b
             }
             else if (Gstr2bMatching.Find(data, reg, period.Start, period.End) is { } statement)
             {
-                claimed.UnionWith(ClaimedFrom(Gstr2bMatching.Match(data, reg, statement), claimed));
+                var match = MatchOf(statement);
+                claimed.UnionWith(ClaimedFrom(match, claimed));
+                claimed.UnionWith(LateMatches(data, reg, period.Start, period.End, claimed, filed, match, MatchOf).Select(i => i.Purchase!.Expense.Id).ToList());
             }
             else
             {
@@ -164,6 +169,32 @@ public static class Gstr3b
     private static bool ClaimableFromBooks(Expense expense, TaxRegistration reg, DateTime periodEnd) =>
         expense.Date.Date <= periodEnd.Date && periodEnd.Date < new DateTime(IndiaFinancialYear.StartOf(expense.Date).Year + 1, 11, 30)
         && !GstSchemes.CompositionOn(reg, expense.Date) && ChargedParts(expense, reg).Count > 0;
+
+    /// <summary>The documents earlier GSTR-2Bs listed whose month's GSTR-3B is filed without them, now matched to a purchase added since, which the GSTR-3B for <paramref name="start"/> to <paramref name="end"/> claims while section 16(4)'s limit allows.</summary>
+    private static List<Gstr2bItem> LateMatches(CompanyData data, TaxRegistration reg, DateTime start, DateTime end, IReadOnlySet<string> claimed,
+        IReadOnlyList<GstFiledReturn> filed, Gstr2bMatchResult current, Func<Gstr2bStatement, Gstr2bMatchResult> matchOf)
+    {
+        var inCurrent = current.Items.Where(i => i.Purchase != null).Select(i => i.Purchase!.Expense.Id).ToHashSet(StringComparer.Ordinal);
+        DateTime oldest = IndiaFinancialYear.StartOf(end).AddYears(-1);
+        var late = new List<Gstr2bItem>();
+        foreach (var statement in Gstr2bMatching.Of(data, reg).Where(s => s.PeriodEnd.Date < start.Date && s.PeriodStart.Date >= oldest))
+        {
+            var copies = filed.Where(f => f.ReturnId == ReturnId && f.PeriodEnd.Date < start.Date
+                && f.PeriodStart.Date <= statement.PeriodEnd && f.PeriodEnd.Date >= statement.PeriodStart).OrderBy(f => f.PeriodStart).ToList();
+            if (!Covers(copies, statement.PeriodStart, statement.PeriodEnd))
+            {
+                continue;
+            }
+
+            late.AddRange(matchOf(statement).Items.Where(i =>
+                i is { Document: { ReverseCharge: false, IsCreditNote: false, CreditAvailable: true } document, Purchase: { } purchase }
+                && i.Choice != Gstr2bChoiceKind.RejectInIms && i.ClaimTotal > 0
+                && !claimed.Contains(purchase.Expense.Id) && !inCurrent.Contains(purchase.Expense.Id) && !late.Any(l => l.Purchase!.Expense.Id == purchase.Expense.Id)
+                && end.Date < new DateTime(IndiaFinancialYear.StartOf(document.Date).Year + 1, 11, 30)));
+        }
+
+        return late;
+    }
 
     /// <summary>The purchases a matched GSTR-2B claims credit on for the first time.</summary>
     private static IEnumerable<string> ClaimedFrom(Gstr2bMatchResult match, IReadOnlySet<string> before) =>
@@ -244,6 +275,7 @@ public static class Gstr3b
             var (notInBooks, differences, claimedEarlier, rejected) = match != null
                 ? AddGstr2b(match, claimedBefore)
                 : (0, new List<Gstr3bDifference>(), 0, 0);
+            decimal claimedLate = match != null ? AddLateGstr2b(match, claimedBefore) : 0m;
             if (match == null)
             {
                 AddBooksCredit(claimedBefore);
@@ -284,6 +316,7 @@ public static class Gstr3b
                 Differences = differences,
                 ClaimedEarlier = claimedEarlier,
                 Rejected = rejected,
+                ClaimedLate = claimedLate,
                 ToCheck = match?.ToCheck ?? 0,
                 Claims = _claims,
                 PaidAhead = (_quarterly ? PaidAhead() : 0m) + CashLeft(),
@@ -536,6 +569,38 @@ public static class Gstr3b
             }
 
             return (notInBooks, differences, claimedEarlier, rejected);
+        }
+
+        /// <summary>Table 4 from documents earlier GSTR-2Bs listed while their purchases weren't in the books, claimed now the purchases are, at the lower of the two figures.</summary>
+        private decimal AddLateGstr2b(Gstr2bMatchResult match, HashSet<string> claimedBefore)
+        {
+            decimal total = 0m;
+            var filed = GstFilings.Of(_data, _reg).Where(f => f.ReturnId == ReturnId).ToList();
+            foreach (var item in LateMatches(_data, _reg, _start, _end, claimedBefore, filed, match, s => Gstr2bMatching.Match(_data, _reg, s)))
+            {
+                var document = item.Document!;
+                var purchase = item.Purchase!;
+                var source = new Gstr3bSource(document.Number, document.SupplierName, document.Date, document.Taxable, default)
+                {
+                    Gstin = document.SupplierGstin, ExpenseId = purchase.Expense.Id, Note = Gstr3bSourceNote.EarlierGstr2b
+                };
+                var target = document.Kind switch
+                {
+                    Gstr2bDocumentKind.BillOfEntry => _importGoods,
+                    Gstr2bDocumentKind.IsdInvoice or Gstr2bDocumentKind.IsdCreditNote => _isd,
+                    _ => _other
+                };
+                AddCredit(target, item.Claim, item.ClaimCess, source);
+                _claims.Add(new Gstr3bClaim(purchase.Expense.Id, $"{document.SupplierName} {document.Number}".Trim(), Round(item.ClaimTotal)));
+                total += item.ClaimTotal;
+                var blocked = item.Claim - Times(item.Claim, ClaimableShares(purchase.Expense));
+                if (Round(blocked.Total) != 0)
+                {
+                    _blocked.Add(0m, blocked, 0m, source with { Note = Gstr3bSourceNote.Blocked });
+                }
+            }
+
+            return Round(total);
         }
 
         /// <summary>Table 4 from the books while the period's GSTR-2B isn't imported: the GST charged on each purchase dated by the period's end that no earlier GSTR-3B claimed, such as one entered after its own month was filed.</summary>

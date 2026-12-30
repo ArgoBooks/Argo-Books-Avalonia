@@ -5715,5 +5715,7 @@
   "Leave empty if the business has been on composition since it registered.": "Leave empty if the business has been on composition since it registered.",
   "Only if the business was on composition before. Leave both empty if it never was.": "Only if the business was on composition before. Leave both empty if it never was.",
   "The last day on composition can't be after today. Keep Composition chosen until then.": "The last day on composition can't be after today. Keep Composition chosen until then.",
-  "The last day on composition can't be before the first.": "The last day on composition can't be before the first."
+  "The last day on composition can't be before the first.": "The last day on composition can't be before the first.",
+  "{0} of it is from earlier GSTR-2Bs, for purchases added to your books since.": "{0} of it is from earlier GSTR-2Bs, for purchases added to your books since.",
+  "from an earlier GSTR-2B, added to your books since": "from an earlier GSTR-2B, added to your books since"
 }
