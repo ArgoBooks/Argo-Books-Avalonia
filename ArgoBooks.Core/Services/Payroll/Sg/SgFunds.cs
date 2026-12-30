@@ -30,7 +30,8 @@ public static class SgFunds
         if (totalWages <= funds.MinimumWages)
             return [];
 
-        bool cpfAccount = HasCpfAccount(sg.IdNumber);
+        // CPF Board's submission names an employee only by an NRIC starting S or T, so anyone else's MBMF and SINDA are paid to the fund itself.
+        bool cpfAccount = SgIds.HasCpfAccount(sg.IdNumber);
         var amounts = new List<SgFundAmount>();
         foreach (SgFund fund in Applies(sg))
         {
@@ -71,11 +72,4 @@ public static class SgFunds
         (SgFund.Sinda, false) => SgAgencies.Sinda,
         _ => SgAgencies.Cpf,
     };
-
-    // CPF Board's submission names an employee only by an NRIC starting S or T, so anyone else's MBMF and SINDA are paid to the fund itself.
-    private static bool HasCpfAccount(string? id)
-    {
-        string value = (id ?? string.Empty).Trim().ToUpperInvariant();
-        return value.Length == 9 && value[0] is 'S' or 'T' && value[1..8].All(char.IsAsciiDigit) && char.IsAsciiLetter(value[8]);
-    }
 }
