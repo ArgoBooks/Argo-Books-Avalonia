@@ -118,7 +118,7 @@ public class IdGenerator(CompanyData companyData)
 
     /// <summary>
     /// Generates a new invoice ID (INV-2024-00001) whose display number is not already an invoice's number, so a
-    /// <paramref name="taken"/> set holds the invoices' numbers as well as their IDs. An Indian business's invoice takes the next number of its series as both.
+    /// <paramref name="taken"/> set must hold the invoices' numbers as well as their IDs. An Indian business's invoice takes the next number of its series as both.
     /// </summary>
     /// <param name="issueDate">The day an Indian invoice is numbered for; today when null.</param>
     /// <param name="kind">The series an Indian invoice is numbered from; the document its registration issues when null.</param>
