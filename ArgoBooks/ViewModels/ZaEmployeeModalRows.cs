@@ -28,6 +28,22 @@ internal static class ZaPayText
     /// <summary>A date as "1 March 2026".</summary>
     public static string LongDate(DateTime date) => "{0} {1} {2}".TranslateFormat(date.Day, MonthName(date.Month), date.Year);
 
+    // The names are written out so the translation tool finds them, as the dates only ever ask for them by number.
+    private static readonly string[] ShortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    private static readonly string[] ShortDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    public static string ShortMonth(DateTime date) => ShortMonths[date.Month - 1].Translate();
+
+    /// <summary>A date as "7 Jan".</summary>
+    public static string DayMonth(DateTime date) => $"{date.Day} {ShortMonth(date)}";
+
+    /// <summary>A date as "7 Jan 2027".</summary>
+    public static string ShortDate(DateTime date) => "{0} {1} {2}".TranslateFormat(date.Day, ShortMonth(date), date.Year);
+
+    /// <summary>A due day as "Thu 7 Jan".</summary>
+    public static string DueDay(DateTime date) => $"{ShortDays[(int)date.DayOfWeek].Translate()} {DayMonth(date)}";
+
     /// <summary>A share such as 0.01 as "1%".</summary>
     public static string Percent(decimal share) => (share * 100m).ToString("0.##", CultureInfo.InvariantCulture) + "%";
 

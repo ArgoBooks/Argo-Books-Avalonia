@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
@@ -150,12 +149,6 @@ public partial class ZaPayrollFilingsModalViewModel : ViewModelBase, ICompanyWin
         data.PayRuns.Where(r => r.Status != PayRunStatus.Draft && r.Lines.Any(l => l.Za != null));
 
     private static string Rand(decimal amount) => CurrencyInfo.FormatAmount(amount, "ZAR");
-
-    /// <summary>A due day as the rows write it: 7 Jan.</summary>
-    private static string DayMonth(DateTime date) => date.ToString("d MMM", CultureInfo.InvariantCulture);
-
-    /// <summary>A day in full: 31 May 2027.</summary>
-    private static string LongDate(DateTime date) => date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
 
     private static string ShortDate(CompanyData data, DateTime date) => DateFormats.Format(date, data.Settings.Localization.DateFormat);
 

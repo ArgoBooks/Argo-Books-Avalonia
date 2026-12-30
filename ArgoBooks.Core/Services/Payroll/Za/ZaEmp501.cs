@@ -67,7 +67,7 @@ public static class ZaEmp501
         decimal beforePaye = before.Sum(b => b.Paye), beforeSdl = before.Sum(b => b.Sdl), beforeUif = before.Sum(b => 2m * b.UifEmployee);
 
         // A certificate covers the whole period, so a difference is named for its last month, the EMP201 the period's figures end on.
-        string last = months[^1].Month.ToString("MMMM yyyy", culture);
+        string last = MonthText(months[^1].Month, t, culture);
         var differences = new List<string>();
         Compare(differences, paye - beforePaye - months.Sum(m => m.Paye), PayeMore, PayeLess, last, t, culture);
         Compare(differences, sdl - beforeSdl - months.Sum(m => m.Sdl), SdlMore, SdlLess, last, t, culture);
@@ -75,11 +75,14 @@ public static class ZaEmp501
         foreach (ZaEmp501Month month in months)
         {
             Compare(differences, month.Paid - (month.Paye + month.Sdl + month.Uif - month.Eti), PaidMore, PaidLess,
-                month.Month.ToString("MMMM yyyy", culture), t, culture);
+                MonthText(month.Month, t, culture), t, culture);
         }
 
         return new ZaEmp501Summary(taxYear, period, months, paye, sdl, uif, differences);
     }
+
+    private static string MonthText(DateTime month, ITranslationProvider t, CultureInfo culture) =>
+        $"{t.Translate(month.ToString("MMMM", culture))} {month.Year.ToString(culture)}";
 
     private static void Compare(List<string> differences, decimal difference, string more, string less, string month, ITranslationProvider t, CultureInfo culture)
     {

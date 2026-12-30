@@ -44,13 +44,13 @@ public partial class PayRunsPageViewModel
     {
         ApprovedCount = 37;
         YearToDateGross = CurrencyInfo.FormatAmount(1_398_212.31m, "ZAR");
-        ZaGrossSince = "Since {0}".TranslateFormat("1 March 2026");
+        ZaGrossSince = "Since {0}".TranslateFormat(ZaPayText.LongDate(new DateTime(2026, 3, 1)));
         YearToDateRemittance = CurrencyInfo.FormatAmount(50_942.98m, "ZAR");
         OwedToGovernmentFor = "PAYE, UIF, SDL and funds".Translate();
         RemittanceDue = "EMP201 and SARS".Translate();
         RemittanceDueLabel = "Due next".Translate();
         RemittanceDueQuebec = null;
-        DueNextFor = "Thu 7 Jan";
+        DueNextFor = ZaPayText.DueDay(new DateTime(2027, 1, 7));
 
         PayRuns.Clear();
         PayRuns.Add(ZaSampleRun(new DateTime(2026, 12, 31), PayFrequency.Weekly, new DateTime(2026, 12, 26), new DateTime(2027, 1, 1), 1, 1_280.00m, 1_267.20m));
@@ -90,7 +90,7 @@ public partial class PayRunsPageViewModel
 
         ApprovedCount = thisYear.Count(r => r.Status == PayRunStatus.Approved && r.VoidsPayRunId is not { Length: > 0 });
         YearToDateGross = CurrencyInfo.FormatAmount(thisYear.Sum(r => r.TotalGross), "ZAR");
-        ZaGrossSince = "Since {0}".TranslateFormat(ZaTaxYear.Start(taxYear).ToString("d MMMM yyyy", CultureInfo.InvariantCulture));
+        ZaGrossSince = "Since {0}".TranslateFormat(ZaPayText.LongDate(ZaTaxYear.Start(taxYear)));
 
         List<ZaAgencyOwed> unpaid;
         try
@@ -123,15 +123,15 @@ public partial class PayRunsPageViewModel
         RemittanceDue = first.Any(o => o.AgencyId == ZaStatutoryCodes.SarsAgency) ? "EMP201 and SARS".Translate()
             : first.Count == 1 ? first[0].AgencyName
             : "Funds".Translate();
-        DueNextFor = next.ToString("ddd d MMM", CultureInfo.InvariantCulture);
+        DueNextFor = ZaPayText.DueDay(next);
     }
 
     /// <summary>A period as the South African page shows it: "1 to 31 Dec 2026", "28 Nov to 4 Dec 2026" or "26 Dec 2026 to 1 Jan 2027".</summary>
     internal static string ZaPeriod(DateTime start, DateTime end)
     {
-        string to = end.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
-        string from = start.Year != end.Year ? start.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
-            : start.Month != end.Month ? start.ToString("d MMM", CultureInfo.InvariantCulture)
+        string to = ZaPayText.ShortDate(end);
+        string from = start.Year != end.Year ? ZaPayText.ShortDate(start)
+            : start.Month != end.Month ? ZaPayText.DayMonth(start)
             : start.Day.ToString(CultureInfo.InvariantCulture);
         return "{0} to {1}".TranslateFormat(from, to);
     }

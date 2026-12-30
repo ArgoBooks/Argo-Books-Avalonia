@@ -251,4 +251,17 @@ public class TranslationGeneratorShapeTests
         Assert.Contains("Trading account", sections);
         Assert.Contains("Business income (presumptive, section 44AD)", sections);
     }
+
+    [Fact]
+    public void TheSouthAfricanDatesHandTheirShortMonthAndDayNamesToTheTranslator()
+    {
+        List<string> text = CollectFile("ArgoBooks", "ViewModels", "ZaEmployeeModalRows.cs");
+
+        Assert.Contains("Jan", text);
+        Assert.Contains("May", text);
+        Assert.Contains("Sep", text);
+        Assert.Contains("Dec", text);
+        Assert.Contains("Sun", text);
+        Assert.Contains("Thu", text);
+    }
 }

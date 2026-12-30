@@ -257,7 +257,7 @@ public partial class ZaRemittanceModalViewModel : ViewModelBase, ICompanyWindow
     private ZaPaymentRow Row(CompanyData data, ZaAgencyOwed owed)
     {
         bool overdue = !owed.IsPaid && owed.Due.Date < Today;
-        string due = owed.Due.ToString("ddd d MMM yyyy", CultureInfo.InvariantCulture);
+        string due = $"{ZaPayText.DueDay(owed.Due)} {owed.Due.Year}";
         return new ZaPaymentRow(owed, owed.IsPaid ? null : Select)
         {
             Title = Title(owed),

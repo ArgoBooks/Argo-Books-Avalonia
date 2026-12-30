@@ -84,7 +84,7 @@ public partial class ZaPayrollFilingsModalViewModel
     private ZaFilingMonthRow MonthRow(CompanyData data, DateTime month)
     {
         DateTime due = MonthlyDue(data, month);
-        string dueText = DayMonth(due);
+        string dueText = ZaPayText.DayMonth(due);
         bool overdue = Today > due;
 
         string emp201;
