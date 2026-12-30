@@ -18,7 +18,6 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="ArgoBooks.Tests" />
-        <InternalsVisibleTo Include="ArgoBooks.ZaScreens" />
     </ItemGroup>
 
     <ItemGroup>
