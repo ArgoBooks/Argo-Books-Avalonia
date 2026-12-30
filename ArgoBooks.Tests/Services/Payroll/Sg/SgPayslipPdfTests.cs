@@ -123,6 +123,21 @@ public class SgPayslipPdfTests
     }
 
     [Fact]
+    public void AnHourlyPayslipPrintedAgainKeepsTheRateTheRunPaid()
+    {
+        (CompanyData data, PayRun december) = SampleDecember();
+        Employee daniel = data.Employees.Single(e => e.Id == DanielId);
+        daniel.PayRate = 13.00m;
+
+        IReadOnlyList<string> lines = SgPayslipPdfRenderer.Lines(data, december, december.Lines.Single(l => l.EmployeeId == DanielId));
+        Assert.Contains("(A) | Basic pay: 96 hours × 12.50 | 1,200.00", lines);
+
+        daniel.PayType = PayType.Salary;
+        lines = SgPayslipPdfRenderer.Lines(data, december, december.Lines.Single(l => l.EmployeeId == DanielId));
+        Assert.Contains("(A) | Basic pay: 96 hours × 12.50 | 1,200.00", lines);
+    }
+
+    [Fact]
     public void AForeignersPayslipMasksTheFinAndPutsRestDayPayUnderOtherPayments()
     {
         IReadOnlyList<string> lines = Payslip(RizalId);

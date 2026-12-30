@@ -117,7 +117,7 @@ public static class SgPayslipPdfRenderer
         decimal basicPay = basic.Sum(x => x.Amount);
         decimal allowancePay = allowances.Sum(x => x.Amount);
 
-        slip.Rows.Add(new Row("(A)", BasicLabel(employee, basic, t), Total: Money(basicPay)));
+        slip.Rows.Add(new Row("(A)", BasicLabel(basic, t), Total: Money(basicPay)));
         slip.Rows.Add(new Row("(B)", t.Translate("Allowances"), Total: Money(allowancePay)));
         slip.Rows.AddRange(Items(allowances));
         slip.Rows.Add(new Row("(C)", t.Translate("Gross pay (A + B)"), Total: Money(basicPay + allowancePay)));
@@ -196,13 +196,14 @@ public static class SgPayslipPdfRenderer
         _ => t.Translate("Other deduction"),
     };
 
-    /// <summary>"Basic pay", or for someone paid by the hour the hours and the rate, which MOM requires on the payslip.</summary>
-    private static string BasicLabel(Employee? employee, List<SgEarning> basic, ITranslationProvider t)
+    /// <summary>"Basic pay", or for someone paid by the hour the hours and the rate the run paid, which MOM requires on the payslip.</summary>
+    private static string BasicLabel(List<SgEarning> basic, ITranslationProvider t)
     {
+        // A monthly salary's basic earning has no quantity, so only hourly pay carries hours.
         decimal hours = basic.Sum(e => e.Quantity);
-        if (employee?.PayType == PayType.Hourly && hours != 0m)
+        if (hours != 0m && basic.Count > 0)
         {
-            return string.Format(t.Translate("Basic pay: {0} hours × {1}"), Count(hours), Money(employee.PayRate));
+            return string.Format(t.Translate("Basic pay: {0} hours × {1}"), Count(hours), Money(basic[0].Rate));
         }
 
         return t.Translate("Basic pay");
