@@ -1,0 +1,233 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.SgLeavingModal"
+             x:DataType="vm:SgLeavingModalViewModel">
+
+    <Design.DataContext>
+        <vm:SgLeavingModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.note">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.line">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.line.deduction">
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.line.total">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="680" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{Binding Title}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,20,24,20" Spacing="16">
+                                <Grid ColumnDefinitions="*,16,*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Notice given'}" Classes="label" />
+                                        <DatePicker SelectedDate="{Binding NoticeGivenOn}" IsEnabled="{Binding CanEditLeaving}"
+                                                    Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Last day'}" Classes="label" />
+                                        <DatePicker SelectedDate="{Binding LastDay}" IsEnabled="{Binding CanEditLeaving}"
+                                                    Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4" Spacing="6">
+                                        <TextBlock Text="{loc:Loc Reason}" Classes="label" />
+                                        <ComboBox ItemsSource="{Binding Reasons}" SelectedIndex="{Binding ReasonIndex, Mode=TwoWay}"
+                                                  IsEnabled="{Binding CanEditLeaving}" Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Text="{Binding DueLine}" FontSize="14" TextWrapping="Wrap"
+                                           IsVisible="{Binding DueLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                                <TextBlock Text="{Binding Error}" FontSize="14" TextWrapping="Wrap" IsVisible="{Binding HasError}"
+                                           Foreground="{DynamicResource ErrorBrush}" />
+
+                                <TextBlock Text="{Binding RecordedNote}" Classes="note"
+                                           IsVisible="{Binding RecordedNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16" IsVisible="{Binding IsCitizen}">
+                                    <TextBlock Text="{Binding CitizenLine}" Classes="note" />
+                                </Border>
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16" IsVisible="{Binding ShowsIr21}">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{loc:Loc 'Tax clearance (Form IR21)'}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding Ir21DueLine}" Classes="note" />
+                                        <TextBlock Text="{Binding HoldLine}" Classes="note"
+                                                   IsVisible="{Binding HoldLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                        <ItemsControl ItemsSource="{Binding Exemptions}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:SgExemptionRow">
+                                                    <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Margin="0,2">
+                                                        <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap" />
+                                                    </CheckBox>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="{loc:Loc 'All but the last two apply only if there was no other Singapore employer this year or last year.'}"
+                                                   FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+
+                                        <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8"
+                                                IsVisible="{Binding LowIncomeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                            <Grid ColumnDefinitions="Auto,8,*">
+                                                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                          Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding LowIncomeNote}" FontSize="13" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                            </Grid>
+                                        </Border>
+
+                                        <TextBlock Text="{Binding Ir21Status}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                                        <StackPanel Spacing="8" IsVisible="{Binding NeedsIr21}">
+                                            <TextBlock Text="{Binding FormFigures}" Classes="note" />
+                                            <Grid ColumnDefinitions="*,16,*,16,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="6">
+                                                    <TextBlock Text="{loc:Loc 'Filed on'}" Classes="label" />
+                                                    <DatePicker SelectedDate="{Binding FiledOn}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Spacing="6">
+                                                    <TextBlock Text="{loc:Loc Reference}" Classes="label" />
+                                                    <TextBox Text="{Binding Reference, Mode=TwoWay}" Classes="form-input" />
+                                                </StackPanel>
+                                                <CheckBox Grid.Column="4" VerticalAlignment="Bottom" Margin="0,0,0,6"
+                                                          IsChecked="{Binding IncludesPreviousYear, Mode=TwoWay}" IsVisible="{Binding AsksPreviousYear}"
+                                                          Content="{Binding IncludesPreviousYearText}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <WrapPanel Orientation="Horizontal" IsVisible="{Binding CanEditLeaving}">
+                                    <StackPanel Spacing="6" Width="200" Margin="0,0,16,0" IsVisible="{Binding IsHourly}">
+                                        <TextBlock Text="{Binding HoursLabel}" Classes="label" />
+                                        <TextBox Text="{Binding Hours, Mode=TwoWay}" Classes="form-input" PlaceholderText="0" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="6" Width="200" Margin="0,0,16,0">
+                                        <TextBlock Text="{loc:Loc 'Salary in lieu of notice'}" Classes="label" />
+                                        <TextBox Text="{Binding NoticePay, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                 HorizontalContentAlignment="Right" />
+                                    </StackPanel>
+                                    <StackPanel Spacing="6" Width="200" IsVisible="{Binding IsRetrenched}">
+                                        <TextBlock Text="{loc:Loc 'Retrenchment benefit'}" Classes="label" />
+                                        <TextBox Text="{Binding RetrenchmentBenefit, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                 HorizontalContentAlignment="Right" />
+                                    </StackPanel>
+                                </WrapPanel>
+
+                                <StackPanel Spacing="6" IsVisible="{Binding HasPay}">
+                                    <ItemsControl ItemsSource="{Binding Earnings}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:SgLeavingAmountLine">
+                                                <StackPanel>
+                                                    <Border Height="1" Margin="0,4,0,6" Background="{DynamicResource BorderBrush}" IsVisible="{Binding IsTotal}" />
+                                                    <Grid ColumnDefinitions="*,24,Auto" Margin="0,3">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Name}" TextWrapping="Wrap" Classes="line" Classes.total="{Binding IsTotal}" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Amount}" Classes="line" Classes.total="{Binding IsTotal}" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <ItemsControl ItemsSource="{Binding Deductions}" Margin="12,4,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:SgLeavingAmountLine">
+                                                <Grid ColumnDefinitions="*,24,Auto" Margin="0,3">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Name}" Classes="line deduction" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Amount}" Classes="line deduction" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Border Height="1" Margin="0,6,0,4" Background="{DynamicResource BorderBrush}" />
+                                    <Grid ColumnDefinitions="*,24,Auto">
+                                        <TextBlock Grid.Column="0" Text="{Binding NetLabel}" FontSize="16" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding NetPay}" FontSize="16" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16" IsVisible="{Binding NeedsIr21}">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{loc:Loc 'After paying'}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding AfterPayingNote}" Classes="note" />
+                                        <CheckBox IsChecked="{Binding HasDirective, Mode=TwoWay}" Content="{loc:Loc 'IRAS sent a Directive to Pay Tax'}" />
+                                        <Grid ColumnDefinitions="*,16,*,16,*" IsVisible="{Binding HasDirective}">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Text="{loc:Loc 'Directive date'}" Classes="label" />
+                                                <DatePicker SelectedDate="{Binding DirectiveOn}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBlock Text="{loc:Loc 'Tax to pay'}" Classes="label" />
+                                                <TextBox Text="{Binding TaxToPay, Mode=TwoWay}" Classes="form-input" PlaceholderText="0.00"
+                                                         HorizontalContentAlignment="Right" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Spacing="6">
+                                                <TextBlock Text="{loc:Loc 'Tax paid on'}" Classes="label" />
+                                                <DatePicker SelectedDate="{Binding TaxPaidOn}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Text="{Binding DirectivePayByLine}" Classes="note"
+                                                   IsVisible="{Binding DirectivePayByLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <StackPanel Spacing="6" Width="200" HorizontalAlignment="Left">
+                                            <TextBlock Text="{loc:Loc 'Released on'}" Classes="label" />
+                                            <DatePicker SelectedDate="{Binding ReleasedOn}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                <Button Classes="secondary-button" Content="{loc:Loc Save}" Command="{Binding SaveCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Make final pay run'}" Command="{Binding MakeFinalRunCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>
