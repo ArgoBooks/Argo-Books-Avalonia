@@ -50,6 +50,8 @@ public class InvoicePendingConversionTests : ModalViewModelTestBase
 
         var vm = new InvoiceModalsViewModel();
         vm.ContinueDraftInvoice(new InvoiceDisplayItem { Id = "INV-1" });
+        // A draft saved with no change is left as it is, so the note is edited to make this a real save.
+        vm.ModalNotes = "Second look";
         await vm.SaveAsDraftCommand.ExecuteAsync(null);
 
         var invoice = Assert.Single(Company.Invoices);
