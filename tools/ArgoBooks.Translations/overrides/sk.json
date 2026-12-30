@@ -3995,5 +3995,7 @@
   "Stolen": "Odcudzené",
   "Claimed tax repaid on lost goods": "Vrátená odpočítaná daň za stratený tovar",
   "Plus tax claimed on goods that were later lost": "Plus daň odpočítaná z tovaru, ktorý sa neskôr stratil",
-  "{0} repaid on lost goods": "{0} vrátená za stratený tovar"
+  "{0} repaid on lost goods": "{0} vrátená za stratený tovar",
+  "Payroll is part of Premium with payroll.": "Mzdy sú súčasťou Premium s mzdovou agendou.",
+  "Payroll is part of Premium with payroll": "Mzdy sú súčasťou Premium s mzdovou agendou"
 }

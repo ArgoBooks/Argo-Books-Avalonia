@@ -3995,5 +3995,7 @@
   "Stolen": "盗難",
   "Claimed tax repaid on lost goods": "紛失した商品について返還した控除済みの税額",
   "Plus tax claimed on goods that were later lost": "加算：後に紛失した商品について控除した税額",
-  "{0} repaid on lost goods": "紛失した商品について返還した{0}"
+  "{0} repaid on lost goods": "紛失した商品について返還した{0}",
+  "Payroll is part of Premium with payroll.": "給与計算は「給与計算付きプレミアム」に含まれています。",
+  "Payroll is part of Premium with payroll": "給与計算は「給与計算付きプレミアム」に含まれています"
 }

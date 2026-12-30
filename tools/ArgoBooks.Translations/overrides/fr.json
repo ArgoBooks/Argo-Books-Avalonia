@@ -3996,5 +3996,7 @@
   "Stolen": "Volé",
   "Claimed tax repaid on lost goods": "Taxe déduite remboursée sur des biens perdus",
   "Plus tax claimed on goods that were later lost": "Plus la taxe déduite sur des biens perdus par la suite",
-  "{0} repaid on lost goods": "{0} remboursée sur des biens perdus"
+  "{0} repaid on lost goods": "{0} remboursée sur des biens perdus",
+  "Payroll is part of Premium with payroll.": "La paie fait partie de Premium avec la paie.",
+  "Payroll is part of Premium with payroll": "La paie fait partie de Premium avec la paie"
 }

@@ -3989,5 +3989,7 @@
   "Stolen": "Lapurtuta",
   "Claimed tax repaid on lost goods": "Galdutako ondasunengatik itzulitako kendutako zerga",
   "Plus tax claimed on goods that were later lost": "Gehi geroago galdutako ondasunetan kendutako zerga",
-  "{0} repaid on lost goods": "{0} galdutako ondasunengatik itzulia"
+  "{0} repaid on lost goods": "{0} galdutako ondasunengatik itzulia",
+  "Payroll is part of Premium with payroll.": "Nomina Premium nominarekin planaren parte da.",
+  "Payroll is part of Premium with payroll": "Nomina Premium nominarekin planaren parte da"
 }

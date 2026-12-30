@@ -4570,5 +4570,6 @@
   "Stolen": "Викрадений",
   "Claimed tax repaid on lost goods": "Повернений податковий кредит за втрачені товари",
   "Plus tax claimed on goods that were later lost": "Плюс податок, заявлений до кредиту за товари, згодом втрачені",
-  "{0} repaid on lost goods": "{0}, повернений за втрачені товари"
+  "{0} repaid on lost goods": "{0}, повернений за втрачені товари",
+  "Payroll is part of Premium with payroll": "Зарплата входить до Premium із зарплатою"
 }

@@ -3992,5 +3992,7 @@
   "Stolen": "도난",
   "Claimed tax repaid on lost goods": "분실 상품에 대해 반환한 공제 세액",
   "Plus tax claimed on goods that were later lost": "추가: 나중에 분실된 상품에 대해 공제한 세액",
-  "{0} repaid on lost goods": "분실 상품에 대해 반환한 {0}"
+  "{0} repaid on lost goods": "분실 상품에 대해 반환한 {0}",
+  "Payroll is part of Premium with payroll.": "급여 기능은 급여 포함 프리미엄에 포함되어 있습니다.",
+  "Payroll is part of Premium with payroll": "급여 기능은 급여 포함 프리미엄에 포함되어 있습니다"
 }

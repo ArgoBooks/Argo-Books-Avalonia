@@ -3993,5 +3993,7 @@
   "Stolen": "Откраднат",
   "Claimed tax repaid on lost goods": "Приспаднат данък, върнат за изгубени стоки",
   "Plus tax claimed on goods that were later lost": "Плюс данък, приспаднат за стоки, които по-късно са изгубени",
-  "{0} repaid on lost goods": "{0}, върнат за изгубени стоки"
+  "{0} repaid on lost goods": "{0}, върнат за изгубени стоки",
+  "Payroll is part of Premium with payroll.": "Заплатите са част от Premium с заплати.",
+  "Payroll is part of Premium with payroll": "Заплатите са част от Premium с заплати"
 }

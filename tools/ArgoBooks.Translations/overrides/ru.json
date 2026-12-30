@@ -3997,5 +3997,7 @@
   "Stolen": "Украдено",
   "Claimed tax repaid on lost goods": "Восстановленный налог по утерянным товарам",
   "Plus tax claimed on goods that were later lost": "Плюс налог, принятый к вычету по товарам, утерянным позднее",
-  "{0} repaid on lost goods": "{0}, восстановленный по утерянным товарам"
+  "{0} repaid on lost goods": "{0}, восстановленный по утерянным товарам",
+  "Payroll is part of Premium with payroll.": "Расчет зарплаты входит в Premium с зарплатой.",
+  "Payroll is part of Premium with payroll": "Расчет зарплаты входит в Premium с зарплатой"
 }

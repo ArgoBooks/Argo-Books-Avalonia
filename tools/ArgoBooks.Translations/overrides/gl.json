@@ -3997,5 +3997,7 @@
   "Stolen": "Roubado",
   "Claimed tax repaid on lost goods": "Imposto deducido devolto por bens perdidos",
   "Plus tax claimed on goods that were later lost": "Máis o imposto deducido de bens que despois se perderon",
-  "{0} repaid on lost goods": "{0} devolto por bens perdidos"
+  "{0} repaid on lost goods": "{0} devolto por bens perdidos",
+  "Payroll is part of Premium with payroll.": "A nómina forma parte de Premium con nóminas.",
+  "Payroll is part of Premium with payroll": "A nómina forma parte de Premium con nóminas"
 }

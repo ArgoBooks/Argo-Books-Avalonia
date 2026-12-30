@@ -3996,5 +3996,7 @@
   "Stolen": "Varastatud",
   "Claimed tax repaid on lost goods": "Kadunud kaupadelt tagasi makstud mahaarvatud maks",
   "Plus tax claimed on goods that were later lost": "Pluss hiljem kadunud kaupadelt maha arvatud maks",
-  "{0} repaid on lost goods": "{0} kadunud kaupadelt tagasi makstud"
+  "{0} repaid on lost goods": "{0} kadunud kaupadelt tagasi makstud",
+  "Payroll is part of Premium with payroll.": "Palgaarvestus kuulub paketti Premium koos palgaarvestusega.",
+  "Payroll is part of Premium with payroll": "Palgaarvestus kuulub paketti Premium koos palgaarvestusega"
 }

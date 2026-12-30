@@ -4575,5 +4575,6 @@
   "Stolen": "Çalındı",
   "Claimed tax repaid on lost goods": "Kaybolan mallar için geri ödenen indirilen vergi",
   "Plus tax claimed on goods that were later lost": "Artı sonradan kaybolan mallarda indirilen vergi",
-  "{0} repaid on lost goods": "Kaybolan mallar için geri ödenen {0}"
+  "{0} repaid on lost goods": "Kaybolan mallar için geri ödenen {0}",
+  "Payroll is part of Premium with payroll": "Bordro, Bordrolu Premium'un bir parçasıdır"
 }

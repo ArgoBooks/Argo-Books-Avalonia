@@ -3995,5 +3995,7 @@
   "Stolen": "Украден",
   "Claimed tax repaid on lost goods": "Вратен одбиен данок за изгубена стока",
   "Plus tax claimed on goods that were later lost": "Плус данок одбиен за стока што подоцна е изгубена",
-  "{0} repaid on lost goods": "{0} вратен за изгубена стока"
+  "{0} repaid on lost goods": "{0} вратен за изгубена стока",
+  "Payroll is part of Premium with payroll.": "Платите се дел од Премиум со плати.",
+  "Payroll is part of Premium with payroll": "Платите се дел од Премиум со плати"
 }

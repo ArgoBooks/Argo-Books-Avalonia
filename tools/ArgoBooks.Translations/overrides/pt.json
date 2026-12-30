@@ -3994,5 +3994,7 @@
   "Stolen": "Roubado",
   "Claimed tax repaid on lost goods": "Imposto creditado devolvido sobre mercadorias perdidas",
   "Plus tax claimed on goods that were later lost": "Mais o imposto creditado sobre mercadorias perdidas depois",
-  "{0} repaid on lost goods": "{0} devolvido sobre mercadorias perdidas"
+  "{0} repaid on lost goods": "{0} devolvido sobre mercadorias perdidas",
+  "Payroll is part of Premium with payroll.": "A folha de pagamento faz parte do Premium com folha de pagamento.",
+  "Payroll is part of Premium with payroll": "A folha de pagamento faz parte do Premium com folha de pagamento"
 }

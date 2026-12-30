@@ -3992,5 +3992,7 @@
   "Stolen": "Stjålet",
   "Claimed tax repaid on lost goods": "Fratrukket skat tilbagebetalt for mistede varer",
   "Plus tax claimed on goods that were later lost": "Plus skat fratrukket på varer, der senere gik tabt",
-  "{0} repaid on lost goods": "{0} tilbagebetalt for mistede varer"
+  "{0} repaid on lost goods": "{0} tilbagebetalt for mistede varer",
+  "Payroll is part of Premium with payroll.": "Løn indgår i Premium med løn.",
+  "Payroll is part of Premium with payroll": "Løn indgår i Premium med løn"
 }

@@ -3994,5 +3994,7 @@
   "Stolen": "চুরি হয়েছে",
   "Claimed tax repaid on lost goods": "হারানো পণ্যের জন্য দাবি করা কর ফেরত দেওয়া হয়েছে",
   "Plus tax claimed on goods that were later lost": "এছাড়া পরে হারিয়ে যাওয়া পণ্যের উপর দাবি করা কর",
-  "{0} repaid on lost goods": "হারানো পণ্যের জন্য ফেরত দেওয়া {0}"
+  "{0} repaid on lost goods": "হারানো পণ্যের জন্য ফেরত দেওয়া {0}",
+  "Payroll is part of Premium with payroll.": "পেরোল \"Premium পেরোলসহ\" প্ল্যানের অংশ।",
+  "Payroll is part of Premium with payroll": "পেরোল \"Premium পেরোলসহ\" প্ল্যানের অংশ"
 }

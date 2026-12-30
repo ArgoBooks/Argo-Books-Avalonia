@@ -3995,5 +3995,7 @@
   "Stolen": "مسروق",
   "Claimed tax repaid on lost goods": "ضريبة مُطالب بها أُعيد سدادها عن بضائع مفقودة",
   "Plus tax claimed on goods that were later lost": "زائد الضريبة المُطالب بها على بضائع فُقدت لاحقًا",
-  "{0} repaid on lost goods": "{0} أُعيد سداده عن بضائع مفقودة"
+  "{0} repaid on lost goods": "{0} أُعيد سداده عن بضائع مفقودة",
+  "Payroll is part of Premium with payroll.": "الرواتب جزء من Premium مع الرواتب.",
+  "Payroll is part of Premium with payroll": "الرواتب جزء من Premium مع الرواتب"
 }

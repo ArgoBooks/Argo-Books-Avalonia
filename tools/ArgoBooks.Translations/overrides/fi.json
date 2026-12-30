@@ -3998,5 +3998,7 @@
   "Stolen": "Varastettu",
   "Claimed tax repaid on lost goods": "Kadonneista tavaroista palautettu vähennetty vero",
   "Plus tax claimed on goods that were later lost": "Lisäksi myöhemmin kadonneista tavaroista vähennetty vero",
-  "{0} repaid on lost goods": "{0} palautettu kadonneista tavaroista"
+  "{0} repaid on lost goods": "{0} palautettu kadonneista tavaroista",
+  "Payroll is part of Premium with payroll.": "Palkanlaskenta sisältyy Premium palkanlaskennan kanssa -tilaukseen.",
+  "Payroll is part of Premium with payroll": "Palkanlaskenta sisältyy Premium palkanlaskennan kanssa -tilaukseen"
 }

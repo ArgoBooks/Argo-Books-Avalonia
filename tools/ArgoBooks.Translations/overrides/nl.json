@@ -3994,5 +3994,7 @@
   "Stolen": "Gestolen",
   "Claimed tax repaid on lost goods": "Terugbetaalde voorbelasting op verloren goederen",
   "Plus tax claimed on goods that were later lost": "Plus voorbelasting op goederen die later verloren gingen",
-  "{0} repaid on lost goods": "{0} terugbetaald op verloren goederen"
+  "{0} repaid on lost goods": "{0} terugbetaald op verloren goederen",
+  "Payroll is part of Premium with payroll.": "Loonadministratie hoort bij Premium met loonadministratie.",
+  "Payroll is part of Premium with payroll": "Loonadministratie hoort bij Premium met loonadministratie"
 }

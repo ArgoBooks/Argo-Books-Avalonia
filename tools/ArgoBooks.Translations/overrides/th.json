@@ -4566,5 +4566,6 @@
   "Stolen": "ถูกขโมย",
   "Claimed tax repaid on lost goods": "ภาษีที่ขอคืนแล้วซึ่งต้องคืนสำหรับสินค้าที่สูญหาย",
   "Plus tax claimed on goods that were later lost": "บวกภาษีที่ขอคืนสำหรับสินค้าที่สูญหายภายหลัง",
-  "{0} repaid on lost goods": "{0} ที่ต้องคืนสำหรับสินค้าที่สูญหาย"
+  "{0} repaid on lost goods": "{0} ที่ต้องคืนสำหรับสินค้าที่สูญหาย",
+  "Payroll is part of Premium with payroll": "ระบบเงินเดือนเป็นส่วนหนึ่งของ Premium พร้อมระบบเงินเดือน"
 }

@@ -3998,5 +3998,7 @@
   "Stolen": "Robats",
   "Claimed tax repaid on lost goods": "Impost deduït retornat per béns perduts",
   "Plus tax claimed on goods that were later lost": "Més l’impost deduït en béns que després es van perdre",
-  "{0} repaid on lost goods": "{0} retornat per béns perduts"
+  "{0} repaid on lost goods": "{0} retornat per béns perduts",
+  "Payroll is part of Premium with payroll.": "Les nòmines formen part de Premium amb nòmines.",
+  "Payroll is part of Premium with payroll": "Les nòmines formen part de Premium amb nòmines"
 }

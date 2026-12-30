@@ -3993,5 +3993,7 @@
   "Stolen": "Κλάπηκε",
   "Claimed tax repaid on lost goods": "Φόρος που εκπέστηκε και επιστρέφεται για χαμένα αγαθά",
   "Plus tax claimed on goods that were later lost": "Πλέον φόρος που εκπέστηκε για αγαθά που χάθηκαν αργότερα",
-  "{0} repaid on lost goods": "{0} που επιστρέφεται για χαμένα αγαθά"
+  "{0} repaid on lost goods": "{0} που επιστρέφεται για χαμένα αγαθά",
+  "Payroll is part of Premium with payroll.": "Η μισθοδοσία είναι μέρος του Premium με μισθοδοσία.",
+  "Payroll is part of Premium with payroll": "Η μισθοδοσία είναι μέρος του Premium με μισθοδοσία"
 }

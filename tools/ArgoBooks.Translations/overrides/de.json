@@ -3996,5 +3996,7 @@
   "Stolen": "Gestohlen",
   "Claimed tax repaid on lost goods": "Zurückgezahlte Vorsteuer für verlorene Waren",
   "Plus tax claimed on goods that were later lost": "Zuzüglich Vorsteuer auf später verlorene Waren",
-  "{0} repaid on lost goods": "{0} für verlorene Waren zurückgezahlt"
+  "{0} repaid on lost goods": "{0} für verlorene Waren zurückgezahlt",
+  "Payroll is part of Premium with payroll.": "Die Lohnabrechnung ist Teil von Premium mit Lohnabrechnung.",
+  "Payroll is part of Premium with payroll": "Die Lohnabrechnung ist Teil von Premium mit Lohnabrechnung"
 }

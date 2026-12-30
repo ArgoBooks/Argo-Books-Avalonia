@@ -3993,5 +3993,7 @@
   "Stolen": "دزدیده شده",
   "Claimed tax repaid on lost goods": "مالیات کسرشده که بابت کالاهای گم‌شده بازپرداخت شد",
   "Plus tax claimed on goods that were later lost": "به‌علاوه مالیات کسرشده بابت کالاهایی که بعداً گم شدند",
-  "{0} repaid on lost goods": "{0} بازپرداخت‌شده بابت کالاهای گم‌شده"
+  "{0} repaid on lost goods": "{0} بازپرداخت‌شده بابت کالاهای گم‌شده",
+  "Payroll is part of Premium with payroll.": "حقوق و دستمزد بخشی از طرح «پریمیوم با حقوق و دستمزد» است.",
+  "Payroll is part of Premium with payroll": "حقوق و دستمزد بخشی از طرح «پریمیوم با حقوق و دستمزد» است"
 }

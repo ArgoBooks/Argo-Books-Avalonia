@@ -3991,5 +3991,7 @@
   "Stolen": "Ukradeno",
   "Claimed tax repaid on lost goods": "Vraćeni odbijeni porez za izgubljenu robu",
   "Plus tax claimed on goods that were later lost": "Plus porez odbijen na robu koja je kasnije izgubljena",
-  "{0} repaid on lost goods": "{0} vraćen za izgubljenu robu"
+  "{0} repaid on lost goods": "{0} vraćen za izgubljenu robu",
+  "Payroll is part of Premium with payroll.": "Obračun plata je deo paketa Premium sa obračunom plata.",
+  "Payroll is part of Premium with payroll": "Obračun plata je deo paketa Premium sa obračunom plata"
 }

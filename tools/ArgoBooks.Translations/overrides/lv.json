@@ -3994,5 +3994,7 @@
   "Stolen": "Nozagts",
   "Claimed tax repaid on lost goods": "Atmaksātais atskaitītais nodoklis par pazudušām precēm",
   "Plus tax claimed on goods that were later lost": "Plus atskaitītais nodoklis par precēm, kas vēlāk pazuda",
-  "{0} repaid on lost goods": "{0} atmaksāts par pazudušām precēm"
+  "{0} repaid on lost goods": "{0} atmaksāts par pazudušām precēm",
+  "Payroll is part of Premium with payroll.": "Algu aprēķins ir daļa no plāna Premium ar algām.",
+  "Payroll is part of Premium with payroll": "Algu aprēķins ir daļa no plāna Premium ar algām"
 }
