@@ -167,17 +167,20 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
             .ToList();
     }
 
-    /// <summary>The employee's lines from the other recorded runs whose wages are for the wage month's tax year, up to and including the wage month.</summary>
+    /// <summary>The employee's lines from the other runs that stand for the wage month's tax year up to the wage month, so a voided run gives no ESI cover.</summary>
     public static List<PayRunLine> EarlierThisWageYear(CompanyData data, string employeeId, PayRun run)
     {
         DateTime month = new(run.PeriodEnd.Year, run.PeriodEnd.Month, 1);
         DateTime from = IndiaTaxYear.Start(month);
         return data.PayRuns
-            .Where(r => r.Id != run.Id && r.Status != PayRunStatus.Draft)
+            .Where(r => r.Id != run.Id && Stands(r))
             .OrderBy(r => r.PayDate)
             .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employeeId && WageMonthOf(l, r) >= from && WageMonthOf(l, r) <= month))
             .ToList();
     }
+
+    /// <summary>Whether a recorded run stands, rather than being a voided run or the reversal that cancels it.</summary>
+    public static bool Stands(PayRun run) => run.Status == PayRunStatus.Approved && string.IsNullOrEmpty(run.VoidsPayRunId);
 
     private static DateTime WageMonthOf(PayRunLine line, PayRun run) =>
         line.India is { WageMonth.Year: > 1 } india ? new DateTime(india.WageMonth.Year, india.WageMonth.Month, 1) : new DateTime(run.PeriodEnd.Year, run.PeriodEnd.Month, 1);

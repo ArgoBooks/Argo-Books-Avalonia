@@ -74,7 +74,7 @@ public static class IndiaEmployeeFigures
         DateTime wageMonth = new(month.Year, month.Month, 1);
         DateTime yearStart = IndiaTaxYear.Start(wageMonth);
         var earlier = data.PayRuns
-            .Where(r => r.Status != PayRunStatus.Draft)
+            .Where(IndiaPayrollService.Stands)
             .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employee.Id))
             .Where(l => l.India is { } india && india.WageMonth >= yearStart && india.WageMonth <= wageMonth)
             .ToList();
