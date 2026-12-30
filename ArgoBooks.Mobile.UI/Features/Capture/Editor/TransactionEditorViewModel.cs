@@ -354,6 +354,32 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         }
         _loading = false;
         Recompute();
+        _opened = Fingerprint();
+    }
+
+    private string? _opened;
+
+    /// <summary>True when an item waiting to send was changed since it opened, since nothing keeps those changes until Save.</summary>
+    public bool HasUnsavedChanges => Mode == EditorMode.EditPending && _opened != Fingerprint();
+
+    private string Fingerprint() =>
+        $"{IsExpense}|{string.Join('|', Photos)}|{System.Text.Encoding.UTF8.GetString(ArgoBooks.Shared.Sync.SyncJson.Serialize(BuildData()))}";
+
+    /// <summary>Asks before back drops changes to an item waiting to send; true when the page can close now.</summary>
+    public async Task<bool> LeavePendingAsync()
+    {
+        if (!HasUnsavedChanges)
+            return true;
+        switch (await _sheets.AskSaveChangesAsync())
+        {
+            case LeaveChoice.Discard:
+                return true;
+            case LeaveChoice.Save:
+                await SaveCommand.ExecuteAsync(null);
+                return false;
+            default:
+                return false;
+        }
     }
 
     public EditorState CaptureState() => new()

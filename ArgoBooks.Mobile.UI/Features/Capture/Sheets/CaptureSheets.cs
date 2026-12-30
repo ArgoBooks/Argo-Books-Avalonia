@@ -350,6 +350,16 @@ public sealed class CaptureSheets : ICaptureSheets
         return result is LeaveChoice choice ? choice : LeaveChoice.Stay;
     }
 
+    public async Task<LeaveChoice> AskSaveChangesAsync()
+    {
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(SheetKit.Primary(Strings.SaveChanges, () => MobileApp.Sheets.Close(LeaveChoice.Save)));
+        panel.Children.Add(SheetKit.Destructive(Strings.Discard, () => MobileApp.Sheets.Close(LeaveChoice.Discard)));
+        panel.Children.Add(SheetKit.Text(Strings.KeepEditing, () => MobileApp.Sheets.Close(LeaveChoice.Stay)));
+        var result = await MobileApp.Sheets.ShowAsync(panel, new SheetOptions { Title = Strings.UnsavedChanges, IsTask = true });
+        return result is LeaveChoice choice ? choice : LeaveChoice.Stay;
+    }
+
     public async Task<SeveralChoice> AskSeveralAsync(int pages, int? readsLeft)
     {
         var result = await MobileApp.Sheets.ShowAsync(SeveralQuestion(pages, readsLeft),

@@ -156,6 +156,15 @@ internal sealed class FakeSheets : ICaptureSheets
 
     public Task<LeaveChoice> AskLeaveAsync(bool canKeep) => Task.FromResult(Leave);
 
+    public LeaveChoice SaveChanges { get; set; } = LeaveChoice.Save;
+    public int SaveChangesAsked { get; private set; }
+
+    public Task<LeaveChoice> AskSaveChangesAsync()
+    {
+        SaveChangesAsked++;
+        return Task.FromResult(SaveChanges);
+    }
+
     public Task<SeveralChoice> AskSeveralAsync(int pages, int? readsLeft)
     {
         SeveralAsked++;
