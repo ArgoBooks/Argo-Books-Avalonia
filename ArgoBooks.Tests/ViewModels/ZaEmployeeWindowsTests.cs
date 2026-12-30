@@ -147,6 +147,32 @@ public class ZaEmployeeWindowsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ASouthAfricanPassportAlsoNeedsTheIdNumber()
+    {
+        var window = Window();
+        window.OpenAdd();
+        FillNewPerson(window);
+        window.IdentityIndex = Identity(window, ZaIdentityKind.Passport);
+        window.PassportNumber = "A01234567";
+        window.PassportCountry = window.Countries.First(c => c.Code == "ZAF");
+
+        Assert.True(window.IsSouthAfricanPassport);
+        Assert.False(window.IdBesideIdentity);
+        window.SaveCommand.Execute(null);
+
+        Assert.True(window.IsOpen);
+        Assert.Equal("Enter their ID number.", window.IdNumberError);
+
+        window.IdNumber = "9509020449089";
+        window.SaveCommand.Execute(null);
+
+        Employee saved = Company.Employees.Single(e => e.Name == "Ayanda Zulu");
+        Assert.Equal((ZaIdentityKind.Passport, "A01234567", "ZAF"), (saved.Za!.Identity, saved.Za.PassportNumber, saved.Za.PassportCountry));
+        Assert.Equal("9509020449089", saved.Za.IdNumber);
+        Assert.Equal(new DateTime(1995, 9, 2), saved.Za.DateOfBirth);
+    }
+
+    [Fact]
     public void NaledisTaxCardShowsTheDesignsDecemberFigures()
     {
         var window = Window();

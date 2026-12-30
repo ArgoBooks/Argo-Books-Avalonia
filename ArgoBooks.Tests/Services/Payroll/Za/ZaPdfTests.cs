@@ -203,6 +203,20 @@ public class ZaPdfTests
     }
 
     [Fact]
+    public void TheMedicalCreditsPrintAfterTheTotalTheyAreNotPartOf()
+    {
+        ZaCertificate certificate = AyeshasCertificate();
+        certificate.MedicalCredit = 4_392.00m;
+        certificate.AdditionalMedicalCredit = 1_250.50m;
+
+        List<string> lines = ZaIrp5PdfRenderer.Lines(certificate, copy: false, ZaSampleStaff.Company()).ToList();
+
+        List<int> at = new[] { "4142", "4149", "4116", "4120" }.Select(code => lines.FindIndex(l => l.StartsWith(code + " | ", StringComparison.Ordinal))).ToList();
+        Assert.DoesNotContain(-1, at);
+        Assert.Equal(at.Order().ToList(), at);
+    }
+
+    [Fact]
     public void AYearEndIrp5BeforeTheEmp501IsAcceptedSaysItIsACopyOnEveryPage()
     {
         CompanyData data = ZaSampleStaff.Company();

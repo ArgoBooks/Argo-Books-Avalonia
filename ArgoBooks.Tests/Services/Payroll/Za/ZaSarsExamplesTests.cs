@@ -5,7 +5,7 @@ using static ArgoBooks.Tests.Services.Payroll.Za.ZaPayeTests;
 
 namespace ArgoBooks.Tests.Services.Payroll.Za;
 
-/// <summary>SARS's eleven worked examples for 2027: the formula's figure to the cent, and SARS's printed figure, read from banded tables, within the stated gap.</summary>
+/// <summary>SARS's worked examples for 2027: the formula's figure to the cent, and SARS's printed figure, read from banded tables, within the stated gap.</summary>
 public class ZaSarsExamplesTests
 {
     private static readonly ZaIncomeTaxRates Rates = ZaIncomeTaxTests.RatesOn(new DateTime(2026, 12, 24));
@@ -112,5 +112,35 @@ public class ZaSarsExamplesTests
         ZaPayeResult result = ZaPaye.Calculate(Pay(13_287m, periods: 52, irregular: [Spread(1_200m, 4)]), Rates);
 
         Matches(3_642.13m, 3_613m, 30m, result.Paye);
+    }
+
+    [Fact]
+    public void Example12WeeklyJoinerPaidForThreeOfSevenDays()
+    {
+        ZaPayeResult result = ZaPaye.Calculate(Pay(1_090m, periods: 52) with { PeriodPortion = 0.4286m }, Rates);
+
+        Assert.Equal(132_244.52m, result.AnnualEquivalent);
+        Assert.Equal(5_984.01m, result.AnnualTax);
+        Matches(49.32m, 49m, 1m, result.Paye);
+    }
+
+    [Fact]
+    public void Example13FortnightlyJoinerPaidForEightOfFourteenDays()
+    {
+        ZaPayeResult result = ZaPaye.Calculate(Pay(3_244m, periods: 26) with { PeriodPortion = 0.5714m }, Rates);
+
+        Assert.Equal(147_609.38m, result.AnnualEquivalent);
+        Assert.Equal(8_749.69m, result.AnnualTax);
+        Matches(192.29m, 193m, 1m, result.Paye);
+    }
+
+    [Fact]
+    public void Example14MonthlyJoinerPaidForFifteenOfThirtyDays()
+    {
+        ZaPayeResult result = ZaPaye.Calculate(Pay(6_500m) with { PeriodPortion = 0.5m }, Rates);
+
+        Assert.Equal(156_000.00m, result.AnnualEquivalent);
+        Assert.Equal(10_260.00m, result.AnnualTax);
+        Matches(427.50m, 429m, 2m, result.Paye);
     }
 }

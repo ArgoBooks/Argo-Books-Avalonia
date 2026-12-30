@@ -12,6 +12,9 @@ public sealed class ZaCertificate
     /// <summary>Code 3020: A for an ID or passport, M for an asylum seeker, R for a refugee.</summary>
     public string Nature { get; set; } = "A";
 
+    /// <summary>The identity the employee gave, which decides the number SARS needs from them.</summary>
+    public ZaIdentityKind Identity { get; set; }
+
     /// <summary>Code 3025, the year the tax year ends.</summary>
     public int TaxYear { get; set; }
 

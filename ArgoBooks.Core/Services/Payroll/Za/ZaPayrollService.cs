@@ -286,7 +286,7 @@ public sealed class ZaPayrollService(IZaPayrollCalculator? calculator = null, Za
         return _shared.ApproveAndRecord(data, run);
     }
 
-    /// <summary>Voids an approved run with a reversal whose South African figures are the run's own negated, its ETI line settling the month's incentive, or null when the run isn't approved.</summary>
+    /// <summary>Voids an approved run with a reversal whose South African figures are the run's own negated, its ETI line settling the month's incentive and a final pay's leaving taken back, or null when the run isn't approved.</summary>
     public PayRun? Void(CompanyData data, PayRun run)
     {
         PayRun? reversal = _shared.Void(data, run);
@@ -308,6 +308,7 @@ public sealed class ZaPayrollService(IZaPayrollCalculator? calculator = null, Za
         else
             own.Employer = eti;
 
+        ZaFinalPay.TakeBackLeaving(data, run);
         return reversal;
     }
 

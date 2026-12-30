@@ -452,9 +452,62 @@ public class ZaPayrollEngineTests
         Assert.Equal(975.00m, ZaEti.ForMonth(month, Edition(payDate).Eti, true).Amount);
     }
 
+    /// <summary>Sipho on R30,000 a month from Tuesday 15 September 2026, halfway through the month.</summary>
+    private static (CompanyData Data, Employee Sipho) SeptemberJoiner()
+    {
+        (CompanyData data, Employee sipho) = Staff("Sipho");
+        sipho.PayRate = 30_000m * 12;
+        sipho.StartDate = new DateTime(2026, 9, 15);
+        sipho.Za!.PayChanges.Clear();
+        return (data, sipho);
+    }
+
+    [Fact]
+    public void AJoinersPartFirstMonthIsAnnualisedByItsShareOfTheMonth()
+    {
+        (CompanyData data, Employee sipho) = SeptemberJoiner();
+        DateTime payDate = new(2026, 9, 25);
+
+        ZaPayLine line = Engine.Calculate(new ZaPayInput(
+            sipho, data.Settings.Company.ZaPayroll!, PayFrequency.Monthly, new DateTime(2026, 9, 1), new DateTime(2026, 9, 30), payDate,
+            new ZaPayEntries(), [], [], 0m, 0m, false, Edition(payDate), [])).Line;
+
+        // 16 of September's 30 days is 0.5333 of the month, so R16,000 is annualised as R16,000 / 0.5333 x 12 and its tax taken back to 0.5333 of a month's.
+        Assert.Equal(16_000.00m, Item(line, ZaPayItemKind.Salary));
+        Assert.Equal(0.5333m, line.Tax.PeriodPortion);
+        Assert.Equal(360_022.50m, line.Tax.AnnualEquivalent);
+        Assert.Equal(56_177.85m, line.Tax.AnnualTax);
+        Assert.Equal(2_496.64m, line.Tax.Paye);
+    }
+
+    [Fact]
+    public void AWholeMonthKeepsNoPeriodPortion()
+    {
+        Assert.Null(December("Naledi").Line.Tax.PeriodPortion);
+    }
+
+    [Fact]
+    public void AJoinersYearEndCountsHerPartFirstMonthAsAShareOfAPeriod()
+    {
+        (CompanyData data, Employee sipho) = SeptemberJoiner();
+        DateTime payDate = new(2027, 2, 25);
+        List<PayRunLine> earlier = [TaxLine(sipho, 16_000m, 16_000m, 0m, 2_496.64m, portion: 0.5333m), .. Enumerable.Range(0, 4).Select(_ => TaxLine(sipho, 30_000m, 30_000m, 0m, 4_681.00m))];
+
+        ZaPayResult result = Engine.Calculate(new ZaPayInput(
+            sipho, data.Settings.Company.ZaPayroll!, PayFrequency.Monthly, new DateTime(2027, 2, 1), new DateTime(2027, 2, 28), payDate,
+            new ZaPayEntries(), earlier, [], 0m, 0m, false, Edition(payDate), []));
+
+        // 5.5333 months worked: R166,000 annualises to R360,002.17, whose tax x 5.5333 / 12 is R25,901.64, less R21,220.64 already taken.
+        Assert.True(result.Line.Tax.FinalPeriod);
+        Assert.Equal(360_002.17m, result.Line.Tax.AnnualEquivalent);
+        Assert.Equal(4_681.00m, result.Line.Tax.Paye);
+        Assert.Equal(0.00m, result.Line.Tax.Adjustment);
+    }
+
     /// <summary>An earlier pay of the tax year by its tax working alone, as the final tax-period calculation reads it.</summary>
     private static PayRunLine TaxLine(
-        Employee employee, decimal remuneration, decimal balance, decimal irregular, decimal paye, decimal? taxBeforeCredits = null, decimal credit = 0m) => new()
+        Employee employee, decimal remuneration, decimal balance, decimal irregular, decimal paye, decimal? taxBeforeCredits = null, decimal credit = 0m,
+        decimal? portion = null) => new()
     {
         EmployeeId = employee.Id,
         GrossPay = remuneration,
@@ -467,6 +520,7 @@ public class ZaPayrollEngineTests
             {
                 Method = ZaTaxMethod.Tables,
                 PeriodsInYear = 12,
+                PeriodPortion = portion,
                 Remuneration = remuneration,
                 Irregular = irregular,
                 Balance = balance,

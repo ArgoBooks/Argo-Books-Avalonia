@@ -19,13 +19,13 @@ public sealed record ZaIrregular(ZaIrregularKind Kind, decimal Amount, int Cover
 /// <summary>The whole tax period's figures for the final tax-period calculation on the tax year's last pay or a final pay, this pay included.</summary>
 /// <param name="RegularBalanceForPeriod">Regular remuneration less the retirement deductions, over every pay in the tax period.</param>
 /// <param name="AnnualPaymentsForPeriod">Each bonus, annual payment and amount for several periods paid in the tax period.</param>
-/// <param name="PeriodsWorked">The pays in the tax period.</param>
+/// <param name="PeriodsWorked">The pay periods worked in the tax period, a part period counting as its share.</param>
 /// <param name="CreditsForPeriod">The medical credits due on every pay in the tax period.</param>
 /// <param name="PayeAlreadyTaken">PAYE taken on the tax year's earlier pays, figures from before Argo Books included.</param>
 public sealed record ZaFinalPeriod(
     decimal RegularBalanceForPeriod,
     IReadOnlyList<decimal> AnnualPaymentsForPeriod,
-    int PeriodsWorked,
+    decimal PeriodsWorked,
     decimal CreditsForPeriod,
     decimal PayeAlreadyTaken);
 
@@ -39,6 +39,7 @@ public sealed record ZaFinalPeriod(
 /// <param name="ExtraPerPay">Extra PAYE the employee asked for, added after every method.</param>
 /// <param name="CasualExempt">A casual worker on at least the set hours a day for under the daily limit, who has no tax taken.</param>
 /// <param name="Final">The tax period's figures when this pay is the tax year's last or a final pay; the tables method alone uses them.</param>
+/// <param name="PeriodPortion">The share of the pay period the employee was employed for, which a part period's pay is annualised by; 0 or 1 is a whole period.</param>
 public sealed record ZaPayeInput(
     ZaTaxMethod Method,
     int PeriodsInYear,
@@ -53,7 +54,8 @@ public sealed record ZaPayeInput(
     decimal DirectiveAmount,
     decimal ExtraPerPay,
     bool CasualExempt,
-    ZaFinalPeriod? Final);
+    ZaFinalPeriod? Final,
+    decimal PeriodPortion = 1m);
 
 /// <summary>Every figure a pay's PAYE came from, each rounded to cents.</summary>
 /// <param name="Balance">Regular remuneration less the retirement deduction, never below zero.</param>
@@ -95,9 +97,10 @@ public static class ZaPaye
             return new ZaPayeResult(deduction, balance, 0m, 0m, flat, 0m, flat, 0m, 0m, 0m, 0m, 0m, flat + input.ExtraPerPay);
         }
 
-        decimal annualEquivalent = balance * periods;
+        decimal portion = WholeOr(input.PeriodPortion);
+        decimal annualEquivalent = AnnualEquivalent(balance, periods, portion);
         decimal annualTax = ZaIncomeTax.AnnualTax(annualEquivalent, input.Age, rates);
-        decimal periodTax = annualTax / periods;
+        decimal periodTax = annualTax / periods * portion;
         decimal taxBeforeCredits = Round(periodTax + IrregularTax(annualEquivalent, input.Irregular, periods, input.Age, rates));
         decimal shownPeriodTax = Round(periodTax);
 
@@ -118,6 +121,9 @@ public static class ZaPaye
         return new ZaPayeResult(deduction, balance, Round(annualEquivalent), Round(annualTax), shownPeriodTax, taxBeforeCredits - shownPeriodTax,
             taxBeforeCredits, credit, additional, creditUsed, additionalUsed, paye - usual, paye + input.ExtraPerPay);
     }
+
+    /// <summary>A pay's balance as a year's pay: SARS annualises a part period by its share of the period, so a joiner's first pay is taxed at the rate of a whole one.</summary>
+    public static decimal AnnualEquivalent(decimal balance, int periodsInYear, decimal portion) => balance * periodsInYear / WholeOr(portion);
 
     /// <summary>The tax for a whole tax period: the regular balance annualised over the pays worked, plus the irregular pay on top, before credits.</summary>
     public static decimal TaxForPeriod(ZaFinalPeriod final, int periodsInYear, int age, ZaIncomeTaxRates rates) =>
@@ -145,7 +151,8 @@ public static class ZaPaye
     private static decimal Reworked(ZaTaxWorking line, int age, ZaIncomeTaxRates newRates)
     {
         int periods = line.PeriodsInYear;
-        decimal regularTax = ZaIncomeTax.AnnualTax(line.Balance * periods, age, newRates) / periods;
+        decimal portion = WholeOr(line.PeriodPortion ?? 1m);
+        decimal regularTax = ZaIncomeTax.AnnualTax(AnnualEquivalent(line.Balance, periods, portion), age, newRates) / periods * portion;
 
         // The working keeps one irregular total and can't tell a bonus from pay spread over periods, so that part keeps the tax it was worked with.
         decimal reworked = Math.Max(0m, Round(regularTax + line.IrregularTax) - line.MedicalCredit - line.AdditionalMedicalCredit);
@@ -199,12 +206,15 @@ public static class ZaPaye
 
     private static (decimal AnnualEquivalent, decimal AnnualTax, decimal Tax) FinalPeriodTax(ZaFinalPeriod final, int periodsInYear, int age, ZaIncomeTaxRates rates)
     {
-        int worked = Math.Max(1, final.PeriodsWorked);
+        decimal worked = final.PeriodsWorked > 0m ? final.PeriodsWorked : 1m;
         decimal annualEquivalent = final.RegularBalanceForPeriod * periodsInYear / worked;
         decimal annualTax = ZaIncomeTax.AnnualTax(annualEquivalent, age, rates);
         decimal tax = annualTax * worked / periodsInYear + BonusTax(annualEquivalent, final.AnnualPaymentsForPeriod.Sum(), age, rates);
         return (annualEquivalent, annualTax, tax);
     }
+
+    // A final pay for the days after the last day has no share of a period, and the whole tax period's calculation sets its tax, so it is worked as a whole period.
+    private static decimal WholeOr(decimal portion) => portion is > 0m and < 1m ? portion : 1m;
 
     private static decimal Round(decimal amount) => Math.Round(amount, 2, MidpointRounding.AwayFromZero);
 }

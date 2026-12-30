@@ -314,6 +314,26 @@ public class ZaCertificatesTests
         Assert.Equal(324.00m, it3a.Sdl);
     }
 
+    [Fact]
+    public void APartFirstMonthCountsAsItsShareOfAPeriodWorked()
+    {
+        CompanyData data = Company();
+        Employee sipho = Find(data, "Sipho");
+        sipho.StartDate = new DateTime(2026, 9, 15);
+        PayRunLine september = Line(sipho, 12, 92.44m, [Item("3601", ZaPayItemKind.Salary, 2_880m)], [Uif(28.80m, 2_880m), Sdl(28.80m)], 2_880m);
+        september.Za!.Tax.PeriodPortion = 0.5333m;
+        Add(data, new DateTime(2026, 9, 25), september);
+        foreach (DateTime payDay in new DateTime[] { new(2026, 10, 23), new(2026, 11, 25), new(2026, 12, 24) })
+        {
+            Add(data, payDay, Line(sipho, 12, 173.33m, [Item("3601", ZaPayItemKind.Salary, 5_400m)], [Uif(54.00m, 5_400m), Sdl(54.00m)], 5_400m));
+        }
+
+        ZaCertificate it3a = ZaCertificates.Build(data, 2027, "02", Edition()).Single();
+
+        Assert.Equal(3.5333m, it3a.PeriodsWorked);
+        Assert.Equal(new DateTime(2026, 9, 15), it3a.From);
+    }
+
     #endregion
 
     #region Numbers
@@ -410,6 +430,48 @@ public class ZaCertificatesTests
 
         Assert.Contains(ZaCertificates.MissingTaxNumber, missing);
         Assert.Contains(ZaCertificates.MissingBranchCode, missing);
+    }
+
+    [Fact]
+    public void AnSaIdHolderWithoutTheirIdNumberIsAskedForItNotAPassport()
+    {
+        CompanyData data = Company();
+        SiphoMonths(data, 6);
+        Find(data, "Sipho").Za!.IdNumber = null;
+
+        IReadOnlyList<string> missing = ZaCertificates.Missing(ZaCertificates.Build(data, 2027, "08", Edition()).Single());
+
+        Assert.Equal([ZaCertificates.MissingIdNumber], missing);
+    }
+
+    [Fact]
+    public void APassportHolderWithoutTheirPassportIsAskedForItNotAnIdNumber()
+    {
+        CompanyData data = Company();
+        SiphoMonths(data, 6);
+        ZaEmployee sipho = Find(data, "Sipho").Za!;
+        (sipho.Identity, sipho.IdNumber, sipho.PassportNumber, sipho.PassportCountry) = (ZaIdentityKind.Passport, null, null, "ZWE");
+
+        IReadOnlyList<string> missing = ZaCertificates.Missing(ZaCertificates.Build(data, 2027, "08", Edition()).Single());
+
+        Assert.Equal([ZaCertificates.MissingPassport], missing);
+    }
+
+    [Fact]
+    public void ASouthAfricanOnAPassportIsAskedForTheirIdNumberWhichTheCertificateThenCarries()
+    {
+        CompanyData data = Company();
+        SiphoMonths(data, 6);
+        ZaEmployee sipho = Find(data, "Sipho").Za!;
+        (sipho.Identity, sipho.IdNumber, sipho.PassportNumber, sipho.PassportCountry) = (ZaIdentityKind.Passport, null, "A01234567", "ZAF");
+
+        Assert.Equal([ZaCertificates.MissingIdNumber], ZaCertificates.Missing(ZaCertificates.Build(data, 2027, "08", Edition()).Single()));
+
+        sipho.IdNumber = "0204205822081";
+        ZaCertificate it3a = ZaCertificates.Build(data, 2027, "08", Edition()).Single();
+
+        Assert.Empty(ZaCertificates.Missing(it3a));
+        Assert.Equal(("0204205822081", "A01234567", "ZAF"), (it3a.IdNumber, it3a.PassportNumber, it3a.PassportCountry));
     }
 
     [Fact]

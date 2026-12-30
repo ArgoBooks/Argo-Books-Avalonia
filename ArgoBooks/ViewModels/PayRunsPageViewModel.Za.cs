@@ -3,6 +3,7 @@ using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Za;
 using ArgoBooks.Core.Models.Payroll.Za.Rates;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll;
@@ -37,6 +38,25 @@ public partial class PayRunsPageViewModel
         RemittanceYearLabel = "Owed to SARS and funds".Translate();
         YearEndTip = "EMP201s, UIF declarations, EMP501 reconciliations and the COIDA Return of Earnings".Translate();
         EmptyMessage = "Run payroll to work out PAYE, UIF, SDL and ETI, produce payslips and record the wages.".Translate();
+    }
+
+    /// <summary>Puts the last day and leaving of the run's South African employees back as they are now, since voiding a final pay takes them back.</summary>
+    private static Action ZaLeavingAsNow(CompanyData data, PayRun run)
+    {
+        List<(Employee Employee, DateTime? EndDate, ZaLeaving? Leaving)> now = [.. run.Lines
+            .Where(l => l.Za != null)
+            .Select(l => data.Employees.FirstOrDefault(e => e.Id == l.EmployeeId))
+            .OfType<Employee>()
+            .Where(e => e.Za != null)
+            .Select(e => (e, e.EndDate, e.Za!.Leaving))];
+        return () =>
+        {
+            foreach ((Employee employee, DateTime? endDate, ZaLeaving? leaving) in now)
+            {
+                employee.EndDate = endDate;
+                employee.Za!.Leaving = leaving;
+            }
+        };
     }
 
     /// <summary>The figures the upgrade teaser sits over for a South African company: the sample bakery's December, marked Sample.</summary>

@@ -125,32 +125,29 @@ public static partial class ZaCertificates
             missing.Add(MissingFirstNames);
         }
 
-        switch (certificate.Nature)
+        switch (certificate.Identity)
         {
-            case "M":
+            case ZaIdentityKind.AsylumSeeker:
                 if (string.IsNullOrWhiteSpace(certificate.PermitNumber))
                 {
                     missing.Add(MissingPermit);
                 }
 
                 break;
-            case "A" when certificate.IdNumber == null:
+            case ZaIdentityKind.Passport:
                 if ((certificate.PassportNumber?.Replace(" ", string.Empty).Length ?? 0) < 6 || string.IsNullOrWhiteSpace(certificate.PassportCountry))
                 {
                     missing.Add(MissingPassport);
                 }
 
-                break;
-            default:
-                if (string.IsNullOrWhiteSpace(certificate.IdNumber))
+                if (IsSouthAfricanPassport(certificate.PassportCountry))
                 {
-                    missing.Add(MissingIdNumber);
-                }
-                else if (!ZaIdNumbers.IsValidIdNumber(certificate.IdNumber))
-                {
-                    missing.Add(CheckIdNumber);
+                    MissingId(certificate, missing);
                 }
 
+                break;
+            default:
+                MissingId(certificate, missing);
                 break;
         }
 
@@ -276,6 +273,21 @@ public static partial class ZaCertificates
         return digits.Length is > 0 and <= 4 && digits == code ? digits.PadLeft(4, '0') : code;
     }
 
+    /// <summary>SARS needs a South African's ID number even when they also give a passport.</summary>
+    public static bool IsSouthAfricanPassport(string? country) => string.Equals(country?.Trim(), "ZAF", StringComparison.OrdinalIgnoreCase);
+
+    private static void MissingId(ZaCertificate certificate, List<string> missing)
+    {
+        if (string.IsNullOrWhiteSpace(certificate.IdNumber))
+        {
+            missing.Add(MissingIdNumber);
+        }
+        else if (!ZaIdNumbers.IsValidIdNumber(certificate.IdNumber))
+        {
+            missing.Add(CheckIdNumber);
+        }
+    }
+
     // SARS needs a postal code only for a South African address, where it is four digits and never 0000.
     private static bool PostalCodeFits(ZaAddress address) =>
         address.Country != "ZA" || PostalCode(address) is { Length: 4 } code && code.All(char.IsAsciiDigit) && code != "0000";
@@ -334,15 +346,18 @@ public static partial class ZaCertificates
             periodsInYear = employee.PayFrequency is PayFrequency.Weekly or PayFrequency.Biweekly ? ZaTaxYear.PeriodsInYear(employee.PayFrequency) : 12;
         }
 
-        // A final pay for the days after a period already paid in full adds no period worked of its own.
+        // A final pay for the days after a period already paid in full adds no period worked of its own, and a part period counts as its share.
         DateTime lastDay = ZaPayrollService.LastDayOf(employee)?.Date ?? DateTime.MaxValue;
-        int worked = lines.Where(l => l.Run.PeriodStart.Date <= lastDay).Select(l => l.Run.PeriodEnd.Date).Distinct().Count() + (before?.PeriodsPaid ?? 0);
+        decimal worked = lines.Where(l => l.Run.PeriodStart.Date <= lastDay)
+            .GroupBy(l => l.Run.PeriodEnd.Date)
+            .Sum(period => period.Max(l => l.Line.Za!.Tax.PeriodPortion ?? 1m)) + (before?.PeriodsPaid ?? 0);
 
         var certificate = new ZaCertificate
         {
             Number = numbers.For(setup.PayeReference ?? string.Empty, employee.Id, taxYear, period),
             Kind = irp5 ? ZaCertificateKind.Irp5 : ZaCertificateKind.It3a,
             Nature = za.Identity switch { ZaIdentityKind.AsylumSeeker => "M", ZaIdentityKind.Refugee => "R", _ => "A" },
+            Identity = za.Identity,
             TaxYear = taxYear,
             Period = period,
             From = from,
@@ -354,7 +369,9 @@ public static partial class ZaCertificates
             Surname = Blank(za.Surname) ?? LastWord(employee.Name),
             FirstNames = Blank(za.FirstNames) ?? AllButLastWord(employee.Name),
             Initials = Initials(Blank(za.Initials) ?? InitialsOf(Blank(za.FirstNames) ?? AllButLastWord(employee.Name))),
-            IdNumber = za.Identity is ZaIdentityKind.SaId or ZaIdentityKind.Refugee ? Blank(za.IdNumber) : null,
+            IdNumber = za.Identity is ZaIdentityKind.SaId or ZaIdentityKind.Refugee || za.Identity == ZaIdentityKind.Passport && IsSouthAfricanPassport(za.PassportCountry)
+                ? Blank(za.IdNumber)
+                : null,
             PassportNumber = za.Identity == ZaIdentityKind.Passport ? Blank(za.PassportNumber) : null,
             PassportCountry = za.Identity == ZaIdentityKind.Passport ? Blank(za.PassportCountry) : null,
             PermitNumber = za.Identity == ZaIdentityKind.AsylumSeeker ? Blank(za.PermitNumber) : null,
