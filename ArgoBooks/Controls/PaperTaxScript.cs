@@ -20,14 +20,21 @@ window.__paperTax = (function() {
     function charged(list) { var t = 0; list.forEach(function(p) { if (!p.rc) t += p.amount; }); return t; }
     function same(a, b) { return Math.abs(a - b) < 0.000001; }
 
-    function parts(subtotals, lineCodes, discount, fee, shipping, codes, include) {
+    // A code that exempts the first part of each item's price, such as Massachusetts clothing, taxes only what is above it.
+    function taxed(code, amount, item) {
+        if (code.exempt === null || code.exempt === undefined || amount === 0 || !item) return amount;
+        var untaxed = Math.abs(item.qty) * Math.min(Math.max(item.price, 0), code.exempt);
+        return (amount < 0 ? -1 : 1) * Math.max(0, Math.abs(amount) - untaxed);
+    }
+
+    function parts(subtotals, lineCodes, discount, fee, shipping, codes, include, items) {
         var subtotal = sum(subtotals), order = [], amounts = {};
         for (var i = 0; i < subtotals.length; i++) {
             var id = lineCodes[i];
             if (!id || !codes[id]) continue;
             // With nothing priced, the fee and shipping still need somewhere to go, so the lines share them evenly.
             var share = subtotal > 0 ? subtotals[i] / subtotal : 1 / subtotals.length;
-            var amount = subtotals[i] + (fee + shipping - discount) * share;
+            var amount = taxed(codes[id], subtotals[i] + (fee + shipping - discount) * share, items && items[i]);
             if (!(id in amounts)) { amounts[id] = 0; order.push(id); }
             amounts[id] += amount;
         }
@@ -80,7 +87,7 @@ window.__paperTax = (function() {
         return list.map(function(p) { return p.rc ? p : { key: p.key, rc: p.rc, label: p.label, amount: amounts[next++], taxable: p.taxable }; });
     }
 
-    function totals(data, subtotals, discount, discMode, fee, feeMode, shipping, deposit, liveKept) {
+    function totals(data, subtotals, discount, discMode, fee, feeMode, shipping, deposit, liveKept, liveItems) {
         var subtotal = sum(subtotals);
         var disc = discMode === 'percent' ? subtotal * discount / 100 : discount;
         disc = Math.min(Math.max(0, disc), Math.max(0, subtotal));
@@ -91,6 +98,7 @@ window.__paperTax = (function() {
         var kept = liveKept || data.kept || [];
         var taxSubtotals = subtotals.filter(function(s, i) { return kept[i] !== false; });
         var taxLines = (data.lines || []).filter(function(l, i) { return kept[i] !== false; });
+        var taxItems = (liveItems || []).filter(function(it, i) { return kept[i] !== false; });
         var taxSubtotal = sum(taxSubtotals);
         var taxDisc = discMode === 'percent' ? taxSubtotal * discount / 100 : discount;
         taxDisc = Math.min(Math.max(0, taxDisc), Math.max(0, taxSubtotal));
@@ -105,7 +113,7 @@ window.__paperTax = (function() {
             list = saved.parts.map(function(p) { return { key: p.key, rc: p.rc, label: p.label, amount: p.amount, taxable: p.taxable }; });
             tax = saved.tax;
         } else {
-            list = parts(taxSubtotals, taxLines, taxDisc, taxFee, shipping, data.codes, data.include);
+            list = parts(taxSubtotals, taxLines, taxDisc, taxFee, shipping, data.codes, data.include, taxItems);
             tax = charged(list);
         }
         if (data.override !== null && data.override !== undefined) {

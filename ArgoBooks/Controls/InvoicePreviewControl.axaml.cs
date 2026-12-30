@@ -597,7 +597,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
         }
 
         window.__recomputeTotals = function() {
-            var subtotal = 0, subtotals = [], kept = null;
+            var subtotal = 0, subtotals = [], items = [], kept = null;
             var keptData = window.__paperTaxData;
             // A quote saves only the rows with a description, which the owner types into the paper, so each recompute reads them again.
             if (keptData && keptData.describedOnly) {
@@ -616,6 +616,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
                 var amt = Math.round(Math.max(0, num(qtyEl) * num(rateEl) - lineDiscount) * 100) / 100;
                 subtotal += amt;
                 subtotals[parseInt(idx, 10)] = amt;
+                items[parseInt(idx, 10)] = { qty: num(qtyEl), price: num(rateEl) };
                 if (amtOut) amtOut.textContent = money(amt);
             });
 
@@ -634,12 +635,15 @@ window.__totalsConfig = __TOTALS_CONFIG__;
             var total = Math.max(0, taxableBase + taxAmount + deposit);
             var taxData = window.__paperTaxData;
             if (taxMode === 'amount' && taxData && window.__paperTax) {
-                for (var si = 0; si < taxData.lines.length; si++) if (subtotals[si] === undefined) subtotals[si] = 0;
+                for (var si = 0; si < taxData.lines.length; si++) {
+                    if (subtotals[si] === undefined) subtotals[si] = 0;
+                    if (items[si] === undefined) items[si] = null;
+                }
                 var typedOverride = taxData.override;
                 taxData.override = null;
-                window.__paperBaseTax = window.__paperTax.totals(taxData, subtotals, discount, discMode, fee, feeMode, shipping, deposit, kept).tax;
+                window.__paperBaseTax = window.__paperTax.totals(taxData, subtotals, discount, discMode, fee, feeMode, shipping, deposit, kept, items).tax;
                 taxData.override = typedOverride;
-                var r = window.__paperTax.totals(taxData, subtotals, discount, discMode, fee, feeMode, shipping, deposit, kept);
+                var r = window.__paperTax.totals(taxData, subtotals, discount, discMode, fee, feeMode, shipping, deposit, kept, items);
                 taxAmount = r.tax;
                 total = r.total;
                 showTaxParts(r.parts);

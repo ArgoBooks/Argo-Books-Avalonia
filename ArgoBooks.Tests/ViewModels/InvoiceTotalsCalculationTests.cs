@@ -435,6 +435,35 @@ public class InvoiceTaxCodeTests : ModalViewModelTestBase
         Assert.Equal(Math.Round(vm.Total, 2, MidpointRounding.AwayFromZero), paper.Total);
     }
 
+    // MA DOR sales and use tax guide: clothing is taxed only on what each item costs above $175, so a $200 coat owes tax on $25 and $100 shirts owe none.
+    [NodeFact]
+    public void ThePapersTax_LeavesOutThePerItemExemption_AsSavingDoes()
+    {
+        var rules = ArgoBooks.Tests.Services.SalesTax.SalesTaxTestRules.Service("US");
+        Company.Settings.Company.Country = "United States";
+        Company.Settings.Company.ProvinceState = "Massachusetts";
+        Company.Settings.Company.SalesTaxRegistrations.Add(new ArgoBooks.Core.Models.SalesTax.TaxRegistration
+        {
+            Id = "REG-1", Country = "US", AgencyId = "us-ma", IsHome = true, Frequency = ArgoBooks.Core.Enums.SalesTaxFrequency.Quarterly
+        });
+        var vm = new InvoiceModalsViewModel(rules);
+        vm.OpenCreateModal();
+        vm.LineItems[0].Quantity = 1;
+        vm.LineItems[0].UnitPrice = 200m;
+        vm.SelectTaxCodeForLine(0, "US:ma-clothing");
+        vm.AddLineFromPaper();
+        vm.LineItems[1].Quantity = 2;
+        vm.LineItems[1].UnitPrice = 100m;
+        vm.SelectTaxCodeForLine(1, "US:ma-clothing");
+
+        var paper = PaperScriptRunner.Totals(vm.PaperTaxDataJson, [200m, 200m], 0m, "fixed", 0m, "fixed", 0m, 0m, items: [(1m, 200m), (2m, 100m)]);
+
+        Assert.Equal(1.56m, vm.TaxAmount);
+        Assert.Equal(vm.TaxParts.Select(p => (ArgoBooks.Controls.PaperTaxScript.PartKey(p), p.Amount, p.Taxable)), paper.Parts);
+        Assert.Equal(vm.TaxAmount, paper.Tax);
+        Assert.Equal(vm.Total, paper.Total);
+    }
+
     [NodeFact]
     public void ThePapersTypedTax_ScalesThePartsAsTaxPartMathDoes()
     {
@@ -480,13 +509,17 @@ internal static class PaperScriptRunner
 
     public sealed record Result(List<(string Key, decimal Amount, decimal Taxable)> Parts, decimal Tax, decimal Total);
 
+    /// <summary>The paper's totals; each line is one item at its subtotal unless <paramref name="items"/> gives its quantity and price.</summary>
     public static Result Totals(string data, IReadOnlyList<decimal> subtotals, decimal discount, string discountMode,
-        decimal fee, string feeMode, decimal shipping, decimal deposit, IReadOnlyList<bool>? kept = null)
+        decimal fee, string feeMode, decimal shipping, decimal deposit, IReadOnlyList<bool>? kept = null,
+        IReadOnlyList<(decimal Quantity, decimal Price)>? items = null)
     {
         string Num(decimal d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var lines = items ?? subtotals.Select(s => (1m, s)).ToList();
+        var itemsJs = "[" + string.Join(",", lines.Select(i => $"{{qty:{Num(i.Quantity)},price:{Num(i.Price)}}}")) + "]";
         var script = "var window = {};\n" + ArgoBooks.Controls.PaperTaxScript.Source + "\n" +
                      "var data = " + data + ";\n" +
-                     $"var r = window.__paperTax.totals(data, [{string.Join(",", subtotals.Select(Num))}], {Num(discount)}, '{discountMode}', {Num(fee)}, '{feeMode}', {Num(shipping)}, {Num(deposit)}, {(kept == null ? "null" : "[" + string.Join(",", kept.Select(k => k ? "true" : "false")) + "]")});\n" +
+                     $"var r = window.__paperTax.totals(data, [{string.Join(",", subtotals.Select(Num))}], {Num(discount)}, '{discountMode}', {Num(fee)}, '{feeMode}', {Num(shipping)}, {Num(deposit)}, {(kept == null ? "null" : "[" + string.Join(",", kept.Select(k => k ? "true" : "false")) + "]")}, {itemsJs});\n" +
                      "console.log(JSON.stringify(r));";
         var path = Path.Combine(Path.GetTempPath(), $"argo-paper-tax-{Guid.NewGuid():N}.js");
         File.WriteAllText(path, script);
