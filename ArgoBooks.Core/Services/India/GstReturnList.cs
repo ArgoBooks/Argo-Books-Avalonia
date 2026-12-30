@@ -112,13 +112,34 @@ public static class GstReturnList
     public static IReadOnlyList<GstReturnEntry> For(CompanyData data, TaxRegistration reg, DateTime yearStart, DateTime today,
         SalesTaxRulesService? rules = null, GstReturnBooks? books = null)
     {
+        books ??= GstReturnBooks.Shared;
+        return For(data, reg, yearStart, today, rules ?? SalesTaxRulesService.Shared, books, books.Work());
+    }
+
+    private static IReadOnlyList<GstReturnEntry> For(CompanyData data, TaxRegistration reg, DateTime yearStart, DateTime today, SalesTaxRulesService rules,
+        GstReturnBooks books, GstReturnWork work)
+    {
+        today = today.Date;
+        var turnover = work.TurnoversOf(data, reg, rules, today);
+        return Listed(data, reg, yearStart, today, rules, turnover).Select(r => Entry(data, reg, r, today, rules, books, work, turnover)).ToList();
+    }
+
+    /// <summary>The entry for one return of the year's list, worked out without the others, or null when the list doesn't show it.</summary>
+    public static GstReturnEntry? Find(CompanyData data, TaxRegistration reg, DateTime yearStart, DateTime today, Func<ScheduledReturn, bool> which,
+        SalesTaxRulesService? rules = null, GstReturnBooks? books = null)
+    {
         rules ??= SalesTaxRulesService.Shared;
         books ??= GstReturnBooks.Shared;
         today = today.Date;
+        var work = books.Work();
+        var turnover = work.TurnoversOf(data, reg, rules, today);
+        return Listed(data, reg, yearStart, today, rules, turnover).Where(which).Select(r => Entry(data, reg, r, today, rules, books, work, turnover)).FirstOrDefault();
+    }
+
+    private static List<ScheduledReturn> Listed(CompanyData data, TaxRegistration reg, DateTime yearStart, DateTime today, SalesTaxRulesService rules, GstTurnovers turnover)
+    {
         DateTime yearEnd = yearStart.AddYears(1).AddDays(-1);
         DateTime from = StartOf(data, reg, today);
-        var turnover = new GstTurnovers(data, reg, rules, today);
-
         var listed = GstSchemes.EndingBetween(data, reg, yearStart.AddYears(-1), yearEnd, rules, turnover.ForFloor)
             .Where(r => r.Rule.Due.Frequency == SalesTaxFrequency.Yearly
                 ? r.PeriodEnd >= from && r.PeriodStart >= yearStart.AddYears(-1)
@@ -141,7 +162,7 @@ public static class GstReturnList
             listed.Add(new ScheduledReturn(rule, filed.PeriodStart.Date, filed.PeriodEnd.Date, due, due));
         }
 
-        return listed.Select(r => Entry(data, reg, r, today, rules, books, turnover)).ToList();
+        return listed;
     }
 
     /// <summary>The returns in heading bands: newest month or quarter first at the registration's frequency, then the annual returns, oldest year first.</summary>
@@ -165,8 +186,9 @@ public static class GstReturnList
     {
         rules ??= SalesTaxRulesService.Shared;
         books ??= GstReturnBooks.Shared;
+        var work = books.Work();
         DateTime year = IndiaFinancialYear.StartOf(today);
-        var entries = For(data, reg, year.AddYears(-1), today, rules, books).Concat(For(data, reg, year, today, rules, books))
+        var entries = For(data, reg, year.AddYears(-1), today, rules, books, work).Concat(For(data, reg, year, today, rules, books, work))
             .Where(e => !e.IsFiled && !e.IsStatement && e.Status != GstReturnStatus.NotFiled && e.Return.PeriodEnd < today)
             // An optional return or a payment with nothing in it is nothing to do, as the Due dates window treats it.
             .Where(e => !((e.Return.Rule.Optional || e.Return.Rule.Kind == ReturnRule.KindPayment) && e.Figures.IsNil))
@@ -175,19 +197,19 @@ public static class GstReturnList
             .ToList();
 
         // The running period's returns come next once everything before it is filed.
-        var turnover = new GstTurnovers(data, reg, rules, today);
+        var turnover = work.TurnoversOf(data, reg, rules, today);
         var running = GstSchemes.EndingBetween(data, reg, today, today.AddYears(1), rules, turnover.ForFloor)
             .Where(r => r.Rule.Kind != ReturnRule.KindStatement && !r.Rule.Optional && r.PeriodStart <= today)
-            .Select(r => Entry(data, reg, r, today, rules, books, turnover))
+            .Select(r => Entry(data, reg, r, today, rules, books, work, turnover))
             .Where(e => !e.IsFiled);
         return entries.Concat(running).OrderBy(e => e.Return.Due).ThenBy(e => e.IsAnnual).ToList();
     }
 
     private static GstReturnEntry Entry(CompanyData data, TaxRegistration reg, ScheduledReturn ret, DateTime today, SalesTaxRulesService rules,
-        GstReturnBooks books, GstTurnovers turnover)
+        GstReturnBooks books, GstReturnWork work, GstTurnovers turnover)
     {
         reg = GstSchemes.For(reg, ret);
-        var figures = books.For(new GstReturnQuery(data, reg, ret, rules));
+        var figures = books.For(new GstReturnQuery(data, reg, ret, rules) { Work = work });
         GstFiledReturn? filed = GstFilings.Find(data, reg, ret);
         SalesTaxFiling? payment = GstFilings.PaymentFor(data, reg, ret, filed);
         bool isFiled = filed != null || payment != null;

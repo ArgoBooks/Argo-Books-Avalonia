@@ -10,6 +10,7 @@ using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -167,11 +168,12 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
     private IReadOnlyList<DateTime> _yearStarts = [];
     private IReadOnlyList<TaxRegistration> _registrations = [];
     private bool _loading;
+    private bool _reloadPosted;
 
     public GstReturnsPageViewModel() : this(() => App.CompanyManager?.CompanyData, () => DateTime.Today, SalesTaxRulesService.Shared, GstReturnBooks.Shared)
     {
         // Statuses move on with the date and with changes made on other pages, so it reloads each time it is opened.
-        EnableDeferredUndoRefresh(p => p == PageNames.SalesTax, Reload, onNavigatedHere: Reload);
+        EnableDeferredUndoRefresh(p => p == PageNames.SalesTax, ReloadSoon, onNavigatedHere: Reload);
         CurrencyService.CurrencyChanged += OnChanged;
         DateFormatService.DateFormatChanged += OnChanged;
 
@@ -237,7 +239,27 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
         DateFormatService.DateFormatChanged -= OnChanged;
     }
 
-    private void OnChanged(object? sender, EventArgs e) => Reload();
+    private void OnChanged(object? sender, EventArgs e) => ReloadSoon();
+
+    /// <summary>Reloads once the change in hand is done, so a change that reports itself and then records its undo step rebuilds the page once.</summary>
+    private void ReloadSoon()
+    {
+        // With no window on screen, as in tests and the sample screens, nothing may run a posted reload, so it reloads at once.
+        if (App.DesktopMainWindow is not { IsVisible: true })
+        {
+            Reload();
+            return;
+        }
+
+        if (_reloadPosted)
+            return;
+        _reloadPosted = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_reloadPosted)
+                Reload();
+        });
+    }
 
     protected override void OnSortOrPageChanged() => Reload();
 
@@ -353,6 +375,7 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
     /// <summary>Reads the returns again for the chosen registration and year.</summary>
     public void Reload()
     {
+        _reloadPosted = false;
         Rows.Clear();
         var data = _data();
         var today = _today().Date;

@@ -640,14 +640,14 @@ public static class Countries
         var trimmed = input.Trim();
 
         // First check if it's already a canonical name
-        if (All.Any(c => c.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase)))
-            return All.First(c => c.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase)).Name;
+        if (ByName.Value.TryGetValue(trimmed, out var named))
+            return named.Name;
 
         // Check aliases
         if (CountryAliases.TryGetValue(trimmed, out var canonicalName))
             return canonicalName;
 
-        if (trimmed.Length == 2 && All.FirstOrDefault(c => c.Code.Equals(trimmed, StringComparison.OrdinalIgnoreCase)) is { } byCode)
+        if (trimmed.Length == 2 && ByCode.Value.TryGetValue(trimmed, out var byCode))
             return byCode.Name;
 
         if (trimmed.Length == 3 && GetByAlpha3Code(trimmed) is { } byAlpha3)
@@ -665,7 +665,7 @@ public static class Countries
     /// The country for a name, alias, or 2- or 3-letter ISO code, or null if not recognised.
     /// </summary>
     public static CountryInfo? Find(string? input) =>
-        NormalizeCountry(input) is { } name ? All.FirstOrDefault(c => c.Name == name) : null;
+        NormalizeCountry(input) is { } name ? ByExactName.Value.GetValueOrDefault(name) : null;
 
     /// <summary>
     /// Uppercase ISO 3166-1 alpha-3 code for a country's alpha-2 code, or null if unknown.
@@ -707,6 +707,21 @@ public static class Countries
         }
         return map;
     });
+
+    // Reports look a country up for every record, so the first country with each name and code is indexed.
+    private static readonly Lazy<Dictionary<string, CountryInfo>> ByName = new(() => FirstBy(c => c.Name, StringComparer.OrdinalIgnoreCase));
+
+    private static readonly Lazy<Dictionary<string, CountryInfo>> ByExactName = new(() => FirstBy(c => c.Name, StringComparer.Ordinal));
+
+    private static readonly Lazy<Dictionary<string, CountryInfo>> ByCode = new(() => FirstBy(c => c.Code, StringComparer.OrdinalIgnoreCase));
+
+    private static Dictionary<string, CountryInfo> FirstBy(Func<CountryInfo, string> key, StringComparer comparer)
+    {
+        var map = new Dictionary<string, CountryInfo>(comparer);
+        foreach (var country in All)
+            map.TryAdd(key(country), country);
+        return map;
+    }
 
     private static readonly Lazy<Dictionary<string, CountryInfo>> CountryByAlpha3 = new(() =>
         All.Where(c => Alpha3ByAlpha2.Value.ContainsKey(c.Code))
