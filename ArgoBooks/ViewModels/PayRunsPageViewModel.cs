@@ -1013,7 +1013,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     /// <summary>The India rate editions the due dates are read from; tests swap in their own.</summary>
     public IndiaPayrollRateService IndiaRates { get; set; } = IndiaPayrollRateService.Shared;
 
-    /// <summary>The day the India cards are counted on, today unless tests and screens pick another.</summary>
+    /// <summary>The day the India cards are counted on, today unless a test picks another.</summary>
     public DateTime? IndiaAsOf { get; set; }
 
     // The India rate service whose first read the page is waiting on, so a second Load doesn't start a second wait.

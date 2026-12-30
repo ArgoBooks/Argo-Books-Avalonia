@@ -36,8 +36,8 @@ public partial class IndiaTaxSummaryModalViewModel : ViewModelBase
     {
     }
 
-    /// <param name="company">The books to show, which the screens tool gives; null shows the open company's and fetches the exchange rates they need.</param>
-    /// <param name="today">The day the figures are for, which the screens tool sets; null is today.</param>
+    /// <param name="company">The books to show, which tests give; null shows the open company's and fetches the exchange rates they need.</param>
+    /// <param name="today">The day the figures are for, which tests set; null is today.</param>
     public IndiaTaxSummaryModalViewModel(Func<CompanyData?>? company, Func<DateTime>? today)
     {
         _ownBooks = company != null;

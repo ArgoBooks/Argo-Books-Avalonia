@@ -62,7 +62,7 @@ public partial class DueDatesModalViewModel : ViewModelBase
     {
     }
 
-    /// <param name="today">The day the list is drawn for, which the sample screens set to the design's day.</param>
+    /// <param name="today">The day the list is drawn for, which tests set.</param>
     public DueDatesModalViewModel(DueDatesService service, Func<DateTime> today)
     {
         _service = service;

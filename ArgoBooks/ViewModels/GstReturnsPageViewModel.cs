@@ -217,7 +217,7 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
         });
     }
 
-    /// <param name="data">The books, which the sample screens give directly.</param>
+    /// <param name="data">The books, which tests give directly.</param>
     /// <param name="today">The day the statuses are worked out for.</param>
     public GstReturnsPageViewModel(Func<CompanyData?> data, Func<DateTime> today, SalesTaxRulesService rules, GstReturnBooks books)
     {

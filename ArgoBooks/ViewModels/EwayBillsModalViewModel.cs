@@ -121,7 +121,7 @@ public partial class EwayBillsModalViewModel : ViewModelBase, ICompanyWindow
     {
     }
 
-    /// <summary>Tests and the sample screens give the day, the plan check, where the file is saved, the upgrade window and the rules; each defaults to the app's own.</summary>
+    /// <summary>Tests give the day, the plan check, where the file is saved, the upgrade window and the rules; each defaults to the app's own.</summary>
     public EwayBillsModalViewModel(Func<DateTime>? today = null, Func<bool>? hasPremium = null, Func<string, string, Task<string?>>? saveFile = null,
         Action<string>? openUpgrade = null, SalesTaxRulesService? rules = null)
     {
@@ -192,7 +192,7 @@ public partial class EwayBillsModalViewModel : ViewModelBase, ICompanyWindow
             Open(data);
     }
 
-    /// <summary>Opens the window on <paramref name="data"/>, which the sample screens give in place of the open company, showing <paramref name="month"/> when given.</summary>
+    /// <summary>Opens the window on <paramref name="data"/>, showing <paramref name="month"/> when given.</summary>
     public void Open(CompanyData data, DateTime? month = null)
     {
         if (Rules.For("IN")?.EwayBill is not { } rule)

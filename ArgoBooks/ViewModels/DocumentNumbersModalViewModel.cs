@@ -19,7 +19,7 @@ public partial class DocumentNumbersModalViewModel : ViewModelBase
     {
     }
 
-    /// <param name="today">The day the window works out next numbers for, which the sample screens set to the design's day.</param>
+    /// <param name="today">The day the window works out next numbers for, which tests set.</param>
     public DocumentNumbersModalViewModel(Func<DateTime> today)
     {
         _today = today;
@@ -38,7 +38,7 @@ public partial class DocumentNumbersModalViewModel : ViewModelBase
             Open(data, onSaved);
     }
 
-    /// <summary>Opens the window on <paramref name="data"/>, which the sample screens give in place of the open company.</summary>
+    /// <summary>Opens the window on <paramref name="data"/>.</summary>
     public void Open(CompanyData data, Action? onSaved = null)
     {
         _onSaved = onSaved;
