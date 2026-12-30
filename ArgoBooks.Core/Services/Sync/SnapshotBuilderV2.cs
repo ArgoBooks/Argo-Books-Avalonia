@@ -122,6 +122,7 @@ public static class SnapshotBuilderV2
         private const int MaxCategories = 10;
         private const int MaxActivity = 30;
         private const string Uncategorized = "Uncategorized";
+        private const string Wages = "Wages";
 
         private static readonly PaymentMethod[] PaymentMethodChoices =
         [
@@ -141,6 +142,7 @@ public static class SnapshotBuilderV2
         private readonly int _decimals;
         private readonly SalesTaxRulesService? _rules;
         private readonly ILookup<string, Receipt> _receiptsByTransaction;
+        private readonly HashSet<string> _wageIds;
 
         public Builder(CompanyData data, SnapshotV2Context context)
         {
@@ -155,6 +157,7 @@ public static class SnapshotBuilderV2
             _decimals = DecimalsOf(_currency);
             _rules = context.SalesTaxRules;
             _receiptsByTransaction = data.Receipts.Where(r => !string.IsNullOrEmpty(r.TransactionId)).ToLookup(r => r.TransactionId);
+            _wageIds = data.PayRuns.SelectMany(r => r.Lines).Select(l => l.ExpenseId).OfType<string>().Where(id => id.Length > 0).ToHashSet();
         }
 
         public PhoneSnapshot Run() => new()
@@ -722,6 +725,14 @@ public static class SnapshotBuilderV2
             row.IsPaid = expense.IsPaid;
             row.DueDate = expense.DueDate is { } due ? Day(due) : null;
             row.PaidDate = expense.PaidDate is { } paid ? Day(paid) : null;
+            if (_wageIds.Contains(expense.Id))
+            {
+                // Each wage expense is one person's net pay, so the phone sees only that it is wages.
+                row.IsWages = true;
+                row.Description = Wages;
+                row.Lines = [];
+                row.Notes = null;
+            }
             return row;
         }
 
@@ -1212,7 +1223,7 @@ public static class SnapshotBuilderV2
                 case Expense e:
                 {
                     var supplier = string.IsNullOrEmpty(e.SupplierId) ? null : NullIfBlank(_data.GetSupplier(e.SupplierId)?.Name);
-                    var description = DescriptionOf(e);
+                    var description = _wageIds.Contains(e.Id) ? Wages : DescriptionOf(e);
                     return new SnapActivity
                     {
                         At = at, Kind = PhoneRecordKinds.Expense, RecordId = e.Id,

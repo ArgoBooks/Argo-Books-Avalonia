@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Shared.Localization;
 
 namespace ArgoBooks.Shared.Sync.V2;
 
@@ -536,7 +537,7 @@ public enum SnapTransactionKind
 }
 
 /// <summary>An expense or a sale, with its amounts converted to the company's currency and its total as recorded in <see cref="Currency"/>.</summary>
-public sealed class SnapTransaction
+public sealed class SnapTransaction : IJsonOnDeserialized
 {
     [JsonPropertyName("id")] public string Id { get; set; } = string.Empty;
 
@@ -545,6 +546,9 @@ public sealed class SnapTransaction
     [JsonPropertyName("date")] public DateOnly Date { get; set; }
 
     [JsonPropertyName("description")] public string Description { get; set; } = string.Empty;
+
+    /// <summary>A pay run's wages for one person, sent as "Wages" with no name, lines or notes, and shown in the phone's language.</summary>
+    [JsonPropertyName("isWages")] public bool IsWages { get; set; }
 
     /// <summary>The supplier of an expense or the customer of a sale.</summary>
     [JsonPropertyName("counterpartyId")] public string? CounterpartyId { get; set; }
@@ -620,6 +624,12 @@ public sealed class SnapTransaction
 
     /// <summary>The phone's id for it when the phone added it.</summary>
     [JsonPropertyName("phoneUid")] public string? PhoneUid { get; set; }
+
+    void IJsonOnDeserialized.OnDeserialized()
+    {
+        if (IsWages)
+            Description = SharedText.Translate("Wages");
+    }
 }
 
 /// <summary>A line of an expense, sale, invoice or quote, in the company's currency.</summary>
