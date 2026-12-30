@@ -5047,5 +5047,6 @@
   "Payslips ready to hand out": "Payslips ready to hand out",
   "Amended in {0}'s GSTR-2B": "Amended in {0}'s GSTR-2B",
   "Add {0}'s PAN: their TDS was taken at the usual rate, so the return needs it.": "Add {0}'s PAN: their TDS was taken at the usual rate, so the return needs it.",
-  "ITR-3, from your books: the presumptive scheme for professions is open to individuals and firms, not to an HUF.": "ITR-3, from your books: the presumptive scheme for professions is open to individuals and firms, not to an HUF."
+  "ITR-3, from your books: the presumptive scheme for professions is open to individuals and firms, not to an HUF.": "ITR-3, from your books: the presumptive scheme for professions is open to individuals and firms, not to an HUF.",
+  "The TDS on the other {0} of earlier bills comes off this supplier's next bill, as it can't be more than this bill.": "The TDS on the other {0} of earlier bills comes off this supplier's next bill, as it can't be more than this bill."
 }

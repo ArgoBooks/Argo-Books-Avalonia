@@ -73,6 +73,9 @@ public sealed record SupplierTdsWorking
 
     public decimal OnEarlierBills => Rows.Where(r => r.EarlierBillId != null).Sum(r => r.Tds);
 
+    /// <summary>The part of earlier bills whose TDS waits for the supplier's next bill, since one bill's TDS can't be more than its total.</summary>
+    public decimal LeftForNextBill { get; init; }
+
     public decimal ToTake => Rows.Sum(r => r.Tds);
 
     /// <summary>What the supplier is paid: the bill's total less the TDS, which goes to the government instead.</summary>
@@ -158,6 +161,7 @@ public static class SupplierTds
         var billLimit = IndiaTds.BillLimit(payment, form141);
         var periodLimit = IndiaTds.PeriodLimit(payment, form141);
         var rows = new List<SupplierTdsRow>();
+        var left = 0m;
         var state = SupplierTdsState.UnderLimits;
 
         if (payment == TdsPayment.BuyingGoods && !IndiaTds.IsGoodsBuyer(company))
@@ -173,14 +177,26 @@ public static class SupplierTds
         }
         else if (coveredLater > 0 || (billLimit is { } limit && bill.Base > limit) || periodTotal > periodLimit)
         {
+            var own = bill.Base - coveredLater;
             if (periodTotal > periodLimit)
             {
-                var caughtUp = all.SelectMany(o => o.Deduction?.Rows ?? []).Select(r => r.EarlierBillId).OfType<string>().ToHashSet(StringComparer.Ordinal);
-                foreach (var earlier in before.Where(o => o.Id != null && o.Base > 0 && o.Deduction?.TookTds != true && !caughtUp.Contains(o.Id)))
-                    rows.AddRange(rates.Take(earlier, earlier.Base, earlier.Date));
+                // TDS comes out of what the supplier is paid, so a bill takes no more than its total and leaves the rest of the earlier bills to the next one.
+                var room = bill.Total - (own > 0 ? Math.Round(own * rates.Usual / 100m, 0, MidpointRounding.AwayFromZero) : 0m);
+                var caughtUp = all.SelectMany(o => o.Deduction?.Rows ?? []).Where(r => r.EarlierBillId != null)
+                    .GroupBy(r => r.EarlierBillId!, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Sum(r => r.Base), StringComparer.Ordinal);
+                foreach (var earlier in before.Where(o => o.Id != null && o.Base > 0 && o.Deduction?.TookTds != true))
+                {
+                    var rest = earlier.Base - caughtUp.GetValueOrDefault(earlier.Id!);
+                    if (rest <= 0)
+                        continue;
+                    var taken = rates.Take(earlier, rest, earlier.Date, room);
+                    rows.AddRange(taken);
+                    room -= taken.Sum(r => r.Tds);
+                    left += rest - taken.Sum(r => r.Base);
+                }
             }
-            if (bill.Base > coveredLater)
-                rows.AddRange(rates.Take(null, bill.Base - coveredLater, bill.Date));
+            if (own > 0)
+                rows.AddRange(rates.Take(null, own, bill.Date));
         }
 
         if (rows.Count > 0 || coveredLater > 0)
@@ -200,6 +216,7 @@ public static class SupplierTds
             IsMonthly = monthly,
             PeriodTotal = periodTotal,
             Rows = rows,
+            LeftForNextBill = left,
             DepositDue = IndiaTds.DepositDue(bill.Date, form141),
             Form141 = form141,
             TakenOnLaterBills = takenLater.Sum(t => t.Row.Tds),
@@ -243,7 +260,7 @@ public static class SupplierTds
             }
         }
 
-        private decimal Usual => _pan == null ? IndiaTds.NoPanRateFor(_payment, _form141) : IndiaTds.RateFor(_payment, _pan, _form141);
+        public decimal Usual => _pan == null ? IndiaTds.NoPanRateFor(_payment, _form141) : IndiaTds.RateFor(_payment, _pan, _form141);
 
         private bool CertificateCovers(DateTime date) =>
             _certificate != null
@@ -255,20 +272,35 @@ public static class SupplierTds
         public (decimal Rate, string? Certificate) On(DateTime date) =>
             CertificateCovers(date) ? (_certificate!.Rate, _certificate.Number) : (Usual, null);
 
-        /// <summary>The rows for TDS on an amount: one, or two when it runs past what the certificate has left.</summary>
-        public IEnumerable<SupplierTdsRow> Take(TdsBill? earlier, decimal amount, DateTime date)
+        /// <summary>The rows for TDS on as much of an amount as keeps the TDS within <paramref name="room"/>: one, or two when it runs past what the certificate has left.</summary>
+        public List<SupplierTdsRow> Take(TdsBill? earlier, decimal amount, DateTime date, decimal room = decimal.MaxValue)
         {
+            var rows = new List<SupplierTdsRow>();
             if (CertificateCovers(date))
             {
-                var covered = _certificateLeft is { } left ? Math.Min(left, amount) : amount;
+                var certified = _certificateLeft is { } left ? Math.Min(left, amount) : amount;
+                var covered = Fit(certified, _certificate!.Rate, room);
                 if (_certificateLeft != null)
                     _certificateLeft -= covered;
-                yield return Row(earlier, covered, _certificate!.Rate, _certificate.Number);
+                if (covered > 0)
+                    rows.Add(Row(earlier, covered, _certificate.Rate, _certificate.Number));
+                room -= rows.Sum(r => r.Tds);
                 amount -= covered;
-                if (amount <= 0)
-                    yield break;
+                if (amount <= 0 || covered < certified)
+                    return rows;
             }
-            yield return Row(earlier, amount, Usual, null);
+            var usual = Fit(amount, Usual, room);
+            if (usual > 0)
+                rows.Add(Row(earlier, usual, Usual, null));
+            return rows;
+        }
+
+        // As much of the amount as keeps its TDS, rounded to the rupee, within the room.
+        private static decimal Fit(decimal amount, decimal rate, decimal room)
+        {
+            if (rate <= 0 || Math.Round(amount * rate / 100m, 0, MidpointRounding.AwayFromZero) <= room)
+                return amount;
+            return room <= 0 ? 0m : Math.Min(amount, Math.Floor(Math.Floor(room) * 100m / rate));
         }
 
         // TDS is taken in whole rupees, as the challan that pays it is.
