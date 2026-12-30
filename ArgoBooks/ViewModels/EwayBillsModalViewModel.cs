@@ -104,7 +104,7 @@ public sealed partial class EwayBillRowViewModel : ObservableObject
 }
 
 /// <summary>The E-way bills window: a month's invoices whose goods need an e-way bill, the portal's upload file for those ticked, and the numbers typed back.</summary>
-public partial class EwayBillsModalViewModel : ViewModelBase
+public partial class EwayBillsModalViewModel : ViewModelBase, ICompanyWindow
 {
     public const string UpgradeSource = "gst-return-file";
 
@@ -265,6 +265,16 @@ public partial class EwayBillsModalViewModel : ViewModelBase
     {
         Commit();
         IsOpen = false;
+    }
+
+    /// <summary>Closes the window without putting what was typed on the invoices, and lets go of the company it was opened on.</summary>
+    public void CloseForCompanyChange()
+    {
+        IsOpen = false;
+        _data = null;
+        Message = null;
+        LoadRows();
+        Months = [];
     }
 
     [RelayCommand]

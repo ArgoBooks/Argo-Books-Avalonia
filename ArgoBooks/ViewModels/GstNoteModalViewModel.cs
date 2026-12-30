@@ -23,7 +23,7 @@ public sealed record GstNoteReasonOption(GstNoteReason Reason, string Label)
 }
 
 /// <summary>The credit and debit note editor (S9): the invoice paper in note mode beside the original invoice, the reason, the date and what the note does to what the customer owes.</summary>
-public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
+public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor, ICompanyWindow
 {
     private readonly SalesTaxRulesService? _rules;
     private CompanyData? _data;
@@ -337,6 +337,17 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
         IsPaidChoiceOpen = false;
         DownloadWhenShown = false;
         PreviewHtml = string.Empty;
+    }
+
+    /// <summary>Closes the window without saving the note, and lets go of the company and invoice it was opened on.</summary>
+    public void CloseForCompanyChange()
+    {
+        Close();
+        _data = null;
+        _invoice = null;
+        _note = null;
+        _stored = null;
+        _sources = [];
     }
 
     /// <summary>Saves the note as a draft under its number, changing nothing in the books.</summary>

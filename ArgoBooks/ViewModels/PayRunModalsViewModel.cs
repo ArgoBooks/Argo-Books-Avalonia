@@ -27,7 +27,7 @@ namespace ArgoBooks.ViewModels;
 /// step 3 is only ever displaying figures that already exist rather than computing them as
 /// it renders.
 /// </summary>
-public partial class PayRunModalsViewModel : ViewModelBase
+public partial class PayRunModalsViewModel : ViewModelBase, ICompanyWindow
 {
     /// <summary>
     /// One rate service for the whole modal, shared with the payroll service rather than
@@ -277,6 +277,14 @@ public partial class PayRunModalsViewModel : ViewModelBase
     {
         IsRunModalOpen = false;
         _draft = null;
+    }
+
+    /// <summary>Closes the window and drops the run it was working out, so approving can never add it to another company.</summary>
+    public void CloseForCompanyChange()
+    {
+        CloseRunModal();
+        ResetRunState();
+        SelectableEmployees.Clear();
     }
 
     /// <summary>

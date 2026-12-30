@@ -102,6 +102,25 @@ public class EwayBillsModalViewModelTests : ModalViewModelTestBase
         Assert.Equal("1412 2211 3344", Invoice(Ravi).India!.EwayBillNumber);
     }
 
+    [Fact(DisplayName = "A window left open when its company closes puts nothing typed in it on any invoice, and downloads nothing")]
+    public void ClosingTheCompany_DropsWhatWasTyped_AndTheWindowLetsGoOfIt()
+    {
+        var window = Window();
+        RaviRow(window).Vehicle = "KA01AB1234";
+
+        CompanyWindows.Close(window);
+        App.SetCompanyManagerForTesting(CompanyManager.CreateForTesting(new CompanyData()));
+        window.DownloadCommand.Execute(null);
+        window.CloseCommand.Execute(null);
+
+        Assert.False(window.IsOpen);
+        Assert.Empty(window.Rows);
+        Assert.Empty(window.Months);
+        Assert.Empty(_saved);
+        Assert.Null(Invoice(Ravi).India!.VehicleNumber);
+        Assert.False(App.UndoRedoManager.CanUndo);
+    }
+
     [Fact(DisplayName = "Closing with nothing typed leaves no undo step")]
     public void ClosingWithNothingTyped_LeavesNoUndoStep()
     {
