@@ -4329,6 +4329,12 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             if (Set("Supplier ID", "Supplier Name"))
                 product.SupplierId = supplierId;
 
+            // A blank price keeps the current one, so a supplier list with gaps doesn't wipe prices.
+            if (Set("Unit Price") && !string.IsNullOrWhiteSpace(GetString(row, headers, "Unit Price")))
+                product.UnitPrice = GetDecimal(row, headers, "Unit Price");
+            if (Set("Cost Price") && !string.IsNullOrWhiteSpace(GetString(row, headers, "Cost Price")))
+                product.CostPrice = GetDecimal(row, headers, "Cost Price");
+
             // Handle Reorder Point and Overstock Threshold
             if (existing != null)
                 _productThresholdsBefore.TryAdd(product.Id, (product.ReorderPoint, product.OverstockThreshold));

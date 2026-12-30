@@ -466,7 +466,7 @@ public class SpreadsheetExportService
         var categoryLookup = NameLookup(data.Categories, c => c.Id, c => c.Name);
         var supplierLookup = NameLookup(data.Suppliers, s => s.Id, s => s.Name);
 
-        var headers = new[] { "ID", "Name", "Type", "Item Type", "SKU", "Description", "Category ID", "Category Name", "Supplier ID", "Supplier Name", "Reorder Point", "Overstock Threshold" };
+        var headers = new[] { "ID", "Name", "Type", "Item Type", "SKU", "Description", "Category ID", "Category Name", "Supplier ID", "Supplier Name", "Unit Price", "Cost Price", "Reorder Point", "Overstock Threshold" };
         var rows = data.Products.Select(p => new object[]
         {
             p.Id,
@@ -484,6 +484,8 @@ public class SpreadsheetExportService
             Named(categoryLookup, p.CategoryId),
             p.SupplierId ?? "",
             Named(supplierLookup, p.SupplierId),
+            p.UnitPrice,
+            p.CostPrice,
             p.ReorderPoint,
             p.OverstockThreshold
         }).ToList();
