@@ -633,6 +633,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         ApplyBillChoice(expense);
         expense.Gst = IndiaExpense.GstToSave(expense.Gst);
         ReverseChargePurchases.Issue(companyData, expense);
+        var issued = ReverseChargePurchases.Issued(original.Gst, expense.Gst);
         var laterTds = SupplierTds.RedoAfterEdit(companyData, expense, original.CounterpartyId, original.Date);
         UsdConversion.Apply(companyData, expense, SaveRate);
         var editedQueued = UsdConversion.Snapshot(companyData, [queueKey]);
@@ -650,11 +651,12 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         var capturedRemoved = removedReceipts;
         // Snapshot the NEW state so redo restores the edit itself.
         var edited = CaptureTransactionState(expense);
-        var action = new DelegateAction(
+        var action = new GuardedDelegateAction(
             $"Edit expense {EditingTransactionId}",
             () =>
             {
                 RestoreTransactionState(expense, original);
+                ReverseChargePurchases.Release(companyData, issued);
                 foreach (var later in laterTds)
                     later.Undo();
                 SyncDocumentsToRecord(companyData, expense, "Expense");
@@ -668,9 +670,12 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                 // Everything above was saved while the record had its new id, so it takes its old id back last and the rename carries all of it along.
                 if (renamedId != oldId) App.CompanyManager?.ChangeExpenseId(expense, oldId);
                 RaiseTransactionSaved();
+                return true;
             },
             () =>
             {
+                if (ReverseChargePurchases.TakenSince(companyData, issued) is { } taken)
+                    return RefuseTakenNumber(taken);
                 if (renamedId != oldId) App.CompanyManager?.ChangeExpenseId(expense, renamedId);
                 RestoreTransactionState(expense, edited);
                 foreach (var later in laterTds)
@@ -684,6 +689,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                 editResults = AdjustInventoryForEdit(companyData, expense, original.LineItems, modelLineItems, isExpense: true, previousDate: original.Date);
                 assetChange?.Redo();
                 RaiseTransactionSaved();
+                return true;
             });
 
         App.UndoRedoManager.RecordAction(action);

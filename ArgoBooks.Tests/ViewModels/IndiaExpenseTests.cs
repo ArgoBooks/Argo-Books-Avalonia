@@ -202,6 +202,30 @@ public class IndiaExpenseTests : ModalViewModelTestBase
         Assert.Equal("EXP-TOOK", Assert.Single(Company.Expenses).Id);
     }
 
+    [Fact(DisplayName = "Undoing an edit that paid the rent gives its new voucher number back, and a redo after another document took it is refused")]
+    public async Task UndoingAnEditThatPaidTheRent_GivesTheVoucherNumberBack()
+    {
+        MakeIndian();
+        var vm = RentForm(paid: false);
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+        var rent = Assert.Single(Company.Expenses);
+        Assert.Null(rent.Gst?.PaymentVoucher);
+
+        vm.OpenEditModal(Row(rent));
+        vm.ModalBillPaid = true;
+        await vm.SaveTransactionCommand.ExecuteAsync(null);
+        var voucher = rent.Gst!.PaymentVoucher!.Number;
+
+        Undo();
+
+        Assert.Null(rent.Gst?.PaymentVoucher);
+        Assert.Equal(voucher, DocumentNumbering.For(Company)!.Peek(IndiaDocumentKind.PaymentVoucher, DateTime.Today));
+        TakeNextNumber(IndiaDocumentKind.PaymentVoucher, DateTime.Today);
+        Redo();
+        Assert.False(rent.IsPaid);
+        Assert.Null(rent.Gst?.PaymentVoucher);
+    }
+
     [Fact(DisplayName = "Undoing Mark as paid gives the payment voucher's number back, and a redo after another document took it is refused")]
     public async Task UndoingMarkPaid_GivesTheVoucherNumberBack()
     {
