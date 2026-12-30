@@ -233,11 +233,11 @@ public class InsightsTests
         return books;
     }
 
-    private static PendingItem TripItem(FakeBooks books, string id, decimal distance)
+    private static PendingItem TripItem(FakeBooks books, string id, decimal distance, PendingState state = PendingState.Ready)
     {
         var op = books.CreateOp(PhoneOpKinds.TripAdd, new TripAddData { Date = Today, WhereTo = "Client site", Purpose = "Site visit", Distance = distance });
         op.OpId = id;
-        return new PendingItem { Id = id, CompanyUid = books.CompanyUid, Kind = PhoneOpKinds.TripAdd, State = PendingState.Ready, Op = op, CreatedAt = DateTime.UtcNow };
+        return new PendingItem { Id = id, CompanyUid = books.CompanyUid, Kind = PhoneOpKinds.TripAdd, State = state, Op = op, CreatedAt = DateTime.UtcNow };
     }
 
     [Fact]
@@ -250,6 +250,21 @@ public class InsightsTests
         Assert.Equal("op-new", entries[0].Id);
         Assert.Equal("Ford F-150", entries[0].CarName);
         Assert.Equal("t1", entries[1].Id);
+    }
+
+    [Fact]
+    public void RefusedAndDraftTripsAreListedButNotDriven()
+    {
+        var books = MileageBooks();
+        books.SetPending([TripItem(books, "op-new", 42.5m), TripItem(books, "op-refused", 120m, PendingState.Rejected), TripItem(books, "op-draft", 30m, PendingState.Draft)]);
+
+        var model = new MileageViewModel(new FakeBooksHub(books));
+
+        var summary = Assert.IsType<MileageSummary>(model.Items[0]);
+        Assert.Equal(InsightsFormat.Distance(104.3m, "km"), summary.DistanceText);
+        var month = Assert.IsType<TripMonth>(model.Items[1]);
+        Assert.Equal(4, month.Rows.Count);
+        Assert.StartsWith(InsightsFormat.Distance(104.3m, "km"), month.Summary);
     }
 
     [Fact]

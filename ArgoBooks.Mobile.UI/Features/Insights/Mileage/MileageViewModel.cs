@@ -10,7 +10,11 @@ using ArgoBooks.Mobile.UI.Localization;
 namespace ArgoBooks.Mobile.UI.Features.Insights;
 
 /// <summary>A trip as the list shows it, from the books or still on its way from this phone.</summary>
-public sealed record TripEntry(string Id, DateOnly Date, string WhereTo, string Purpose, decimal Distance, string? CarName, PendingItem? Pending);
+public sealed record TripEntry(string Id, DateOnly Date, string WhereTo, string Purpose, decimal Distance, string? CarName, PendingItem? Pending)
+{
+    /// <summary>False for a trip the computer refused or one not sent yet, which is listed but not added into the distances.</summary>
+    public bool Counts => Pending?.State is not (PendingState.Rejected or PendingState.Draft);
+}
 
 /// <summary>A trip row: where to, what for and in which car, the distance and the day.</summary>
 public sealed record TripRow(string Id, string Title, string Subtitle, string DistanceText, string DayText, PendingItem? Pending)
@@ -127,7 +131,7 @@ public sealed partial class MileageViewModel : InsightsViewModel
         }
 
         var today = DateText.Today;
-        var thisYear = entries.Where(e => e.Date.Year == today.Year).ToList();
+        var thisYear = entries.Where(e => e.Date.Year == today.Year && e.Counts).ToList();
         var months = Enumerable.Range(1, 12).Select(month =>
         {
             var inMonth = thisYear.Where(e => e.Date.Month == month).ToList();
@@ -150,10 +154,11 @@ public sealed partial class MileageViewModel : InsightsViewModel
         foreach (var month in entries.GroupBy(e => (e.Date.Year, e.Date.Month)))
         {
             var list = month.ToList();
+            var counted = list.Where(e => e.Counts).ToList();
             var first = new DateOnly(month.Key.Year, month.Key.Month, 1);
             items.Add(new TripMonth(
                 DateText.Month(first),
-                $"{InsightsFormat.Distance(list.Sum(e => e.Distance), unit)} · {InsightsFormat.Count(list.Count, "1 trip".Translate(), "{0} trips".Translate())}",
+                $"{InsightsFormat.Distance(counted.Sum(e => e.Distance), unit)} · {InsightsFormat.Count(counted.Count, "1 trip".Translate(), "{0} trips".Translate())}",
                 list.Select((e, i) => Row(e, unit, today) with { HasDivider = i > 0 }).ToList()));
         }
         Items = items;
