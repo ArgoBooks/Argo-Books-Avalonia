@@ -1,0 +1,21 @@
+{
+  "employeeRate": 0.01,
+  "employerRate": 0.01,
+  "monthlyCeiling": [
+    {
+      "from": "2021-06-01",
+      "value": 17712
+    }
+  ],
+  "minimumMonthlyHours": 24,
+  "sources": [
+    {
+      "covers": "UIF of 1% from the employee and 1% from the employer; no UIF for someone employed under 24 hours a month",
+      "url": "https://www.sars.gov.za/uif-gen-01-g01-guide-for-employers-in-respect-of-the-unemployment-insurance-fund-external-guide"
+    },
+    {
+      "covers": "Ceiling of R17,712 a month since 1 June 2021",
+      "url": "https://www.sars.gov.za/types-of-tax/unemployment-insurance-fund/"
+    }
+  ]
+}

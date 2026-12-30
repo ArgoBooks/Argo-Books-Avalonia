@@ -1,0 +1,27 @@
+{
+  "overtime": 1.5,
+  "sunday": 2.0,
+  "sundayOrdinary": 1.5,
+  "publicHoliday": 2.0,
+  "leaveDaysPerWorkingDay": 3,
+  "earningsThreshold": [
+    {
+      "from": "2025-04-01",
+      "value": 261748.45
+    }
+  ],
+  "sources": [
+    {
+      "covers": "Overtime at 1.5 times (section 10), Sunday work at double or 1.5 times for someone who usually works Sundays (section 16), public holiday work at double (section 18), 21 consecutive days of leave a year (section 20)",
+      "url": "https://admin.labour.gov.za/DocumentCenter/Acts/Basic%20Conditions%20of%20Employment/Act%20-%20Basic%20Conditions%20of%20Employment.pdf"
+    },
+    {
+      "covers": "Overtime limits as amended in 2002",
+      "url": "https://www.gov.za/sites/default/files/gcis_document/201409/a11-02.pdf"
+    },
+    {
+      "covers": "Earnings threshold of R261,748.45 a year from 1 April 2025",
+      "url": "https://www.gov.za/sites/default/files/gcis_document/202503/52232rg11806gon5970.pdf"
+    }
+  ]
+}
