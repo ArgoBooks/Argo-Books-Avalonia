@@ -133,7 +133,7 @@
                     <TextBlock Text="{Binding ScanUsage}"
                                FontSize="12"
                                VerticalAlignment="Center"
-                               TextAlignment="Right"
+                               TextAlignment="End"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                ToolTip.Tip="{loc:Loc 'AI receipt scans used against this month','s allowance.'}"
                                IsVisible="{Binding ScanUsage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

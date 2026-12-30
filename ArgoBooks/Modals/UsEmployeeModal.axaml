@@ -656,7 +656,7 @@
                                         <TextBlock Text="{Binding EarlierQuarterGrossPayError}"
                                                    FontSize="12"
                                                    TextWrapping="Wrap"
-                                                   TextAlignment="Right"
+                                                   TextAlignment="End"
                                                    HorizontalAlignment="Right"
                                                    Margin="0,-6,0,10"
                                                    Foreground="{DynamicResource ErrorBrush}"

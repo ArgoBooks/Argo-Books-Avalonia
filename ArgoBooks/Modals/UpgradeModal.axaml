@@ -142,7 +142,8 @@
 
                                         <!-- Price -->
                                         <StackPanel Classes="price-block">
-                                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                            <!-- A price reads currency first in every language, like the app's other amounts. -->
+                                            <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Left" FlowDirection="LeftToRight">
                                                 <TextBlock Classes="price-currency" Text="{Binding FreeCurrencyDisplay}" />
                                                 <TextBlock Classes="price-amount" Text="0" />
                                             </StackPanel>
@@ -231,7 +232,7 @@
                                                 <StackPanel.RenderTransform>
                                                     <TranslateTransform X="0" />
                                                 </StackPanel.RenderTransform>
-                                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                                <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Left" FlowDirection="LeftToRight">
                                                     <TextBlock Classes="price-currency price-premium" Text="{Binding PaidCurrencyDisplay}" />
                                                     <TextBlock Classes="price-amount price-premium"
                                                                Text="{Binding PremiumAmountDisplay}" />
@@ -331,7 +332,7 @@
                                                 <StackPanel.RenderTransform>
                                                     <TranslateTransform X="0" />
                                                 </StackPanel.RenderTransform>
-                                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                                <StackPanel Orientation="Horizontal" Spacing="3" HorizontalAlignment="Left" FlowDirection="LeftToRight">
                                                     <TextBlock Classes="price-currency price-premium" Text="{Binding PaidCurrencyDisplay}" />
                                                     <TextBlock Classes="price-amount price-premium"
                                                                Text="{Binding PayrollAmountDisplay}" />

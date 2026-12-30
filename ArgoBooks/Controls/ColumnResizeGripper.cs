@@ -125,13 +125,15 @@ public class ColumnResizeGripper : Border
 
     private void ApplyResize(Point currentPoint)
     {
-        var delta = currentPoint.X - _lastDragPoint.X;
+        // The pointer is read across the whole window, where a right-to-left table grows towards the left.
+        var widening = FlowDirection == FlowDirection.RightToLeft ? -1 : 1;
+        var delta = (currentPoint.X - _lastDragPoint.X) * widening;
 
         if (Math.Abs(delta) >= 1)
         {
             var actualDelta = ColumnWidths?.ResizeColumn(ColumnName, delta) ?? 0;
             // Only move the drag anchor by the amount actually applied. This ensures the mouse must "catch up" to the column position when constraints prevent the full delta from being applied.
-            _lastDragPoint = new Point(_lastDragPoint.X + actualDelta, currentPoint.Y);
+            _lastDragPoint = new Point(_lastDragPoint.X + actualDelta * widening, currentPoint.Y);
         }
     }
 

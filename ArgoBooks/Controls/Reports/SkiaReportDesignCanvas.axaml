@@ -5,9 +5,11 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
              x:Class="ArgoBooks.Controls.Reports.SkiaReportDesignCanvas"
              x:Name="DesignCanvas"
+             FlowDirection="LeftToRight"
              Focusable="True"
              Background="Transparent">
 
+    <!-- The page is a drawn picture with selection boxes laid over it, so it stays left to right in every language. -->
     <UserControl.Styles>
         <!-- Selection rectangle style for multi-select -->
         <Style Selector="Rectangle.selection-rect">

@@ -6,6 +6,7 @@ using ArgoBooks.Core.Services;
 using ArgoBooks.Data;
 using ArgoBooks.Helpers;
 using ArgoBooks.Shared.Localization;
+using Avalonia.Media;
 
 namespace ArgoBooks.Services;
 
@@ -58,6 +59,17 @@ public partial class LanguageService
     /// Gets the current ISO language code (e.g., "en", "fr").
     /// </summary>
     public string CurrentIsoCode { get; private set; } = "en";
+
+    /// <summary>
+    /// Which way the app's screens run in the current language.
+    /// </summary>
+    public FlowDirection FlowDirection => FlowDirectionFor(CurrentIsoCode);
+
+    /// <summary>
+    /// Which way the app's screens run in the language with this ISO code.
+    /// </summary>
+    public static FlowDirection FlowDirectionFor(string isoCode) =>
+        Languages.IsRightToLeft(isoCode) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
     /// <summary>
     /// Whether the last download failed because the server has no file for this language and version,

@@ -208,7 +208,7 @@
                                     <TextBlock Text="{Binding ShippingCostError}"
                                                FontSize="12"
                                                TextWrapping="Wrap"
-                                               TextAlignment="Right"
+                                               TextAlignment="End"
                                                HorizontalAlignment="Right"
                                                Foreground="{DynamicResource ErrorBrush}"
                                                IsVisible="{Binding ShippingCostError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
