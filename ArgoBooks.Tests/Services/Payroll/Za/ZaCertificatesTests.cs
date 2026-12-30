@@ -314,6 +314,26 @@ public class ZaCertificatesTests
         Assert.Equal(324.00m, it3a.Sdl);
     }
 
+    [Fact]
+    public void APartFirstMonthCountsAsItsShareOfAPeriodWorked()
+    {
+        CompanyData data = Company();
+        Employee sipho = Find(data, "Sipho");
+        sipho.StartDate = new DateTime(2026, 9, 15);
+        PayRunLine september = Line(sipho, 12, 92.44m, [Item("3601", ZaPayItemKind.Salary, 2_880m)], [Uif(28.80m, 2_880m), Sdl(28.80m)], 2_880m);
+        september.Za!.Tax.PeriodPortion = 0.5333m;
+        Add(data, new DateTime(2026, 9, 25), september);
+        foreach (DateTime payDay in new DateTime[] { new(2026, 10, 23), new(2026, 11, 25), new(2026, 12, 24) })
+        {
+            Add(data, payDay, Line(sipho, 12, 173.33m, [Item("3601", ZaPayItemKind.Salary, 5_400m)], [Uif(54.00m, 5_400m), Sdl(54.00m)], 5_400m));
+        }
+
+        ZaCertificate it3a = ZaCertificates.Build(data, 2027, "02", Edition()).Single();
+
+        Assert.Equal(3.5333m, it3a.PeriodsWorked);
+        Assert.Equal(new DateTime(2026, 9, 15), it3a.From);
+    }
+
     #endregion
 
     #region Numbers

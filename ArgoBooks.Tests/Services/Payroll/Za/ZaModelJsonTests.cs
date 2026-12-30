@@ -229,7 +229,7 @@ public class ZaModelJsonTests
         Recoveries = [new ZaRecovery { Code = ZaRecovery.LoanCode, LoanId = "LOAN-001", Name = "Staff loan", Amount = 1_000m }],
         Tax = new ZaTaxWorking
         {
-            Method = ZaTaxMethod.DirectiveAmount, PeriodsInYear = 12, Remuneration = 78_125m, Irregular = 22_000m, RetirementContributions = 9_750m,
+            Method = ZaTaxMethod.DirectiveAmount, PeriodsInYear = 12, PeriodPortion = 0.5333m, Remuneration = 78_125m, Irregular = 22_000m, RetirementContributions = 9_750m,
             RetirementDeduction = 9_750m, Balance = 68_375m, AnnualEquivalent = 820_500m, AnnualTax = 216_028m, PeriodTax = 18_002.33m,
             IrregularTax = 5_720m, TaxBeforeCredits = 18_002.33m, MedicalCredit = 1_006m, AdditionalMedicalCredit = 281.05m,
             MedicalCreditUsed = 1_006m, AdditionalMedicalCreditUsed = 281.05m, Adjustment = 0.04m, Paye = 16_996.33m,

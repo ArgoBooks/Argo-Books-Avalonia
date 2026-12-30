@@ -40,14 +40,23 @@ public static class ZaBcea
     /// <summary>The period's salary for the calendar days the employee was employed in it, rounded to cents.</summary>
     public static decimal ProRata(decimal periodSalary, DateTime periodStart, DateTime periodEnd, DateTime? started, DateTime? ended)
     {
+        (decimal employed, decimal inPeriod) = DaysEmployed(periodStart, periodEnd, started, ended);
+        return Cents(periodSalary * employed / inPeriod);
+    }
+
+    /// <summary>The share of the period the employee was employed for by calendar days, to four decimals as the IRP5 counts periods worked.</summary>
+    public static decimal Portion(DateTime periodStart, DateTime periodEnd, DateTime? started, DateTime? ended)
+    {
+        (decimal employed, decimal inPeriod) = DaysEmployed(periodStart, periodEnd, started, ended);
+        return Math.Round(employed / inPeriod, 4, MidpointRounding.AwayFromZero);
+    }
+
+    private static (decimal Employed, decimal InPeriod) DaysEmployed(DateTime periodStart, DateTime periodEnd, DateTime? started, DateTime? ended)
+    {
         DateTime from = started is { } joined && joined.Date > periodStart.Date ? joined.Date : periodStart.Date;
         DateTime to = ended is { } left && left.Date < periodEnd.Date ? left.Date : periodEnd.Date;
-        if (to < from)
-            return 0m;
-
-        decimal daysInPeriod = (periodEnd.Date - periodStart.Date).Days + 1;
-        decimal daysEmployed = (to - from).Days + 1;
-        return Cents(periodSalary * daysEmployed / daysInPeriod);
+        decimal inPeriod = (periodEnd.Date - periodStart.Date).Days + 1;
+        return (to < from ? 0m : (to - from).Days + 1, inPeriod);
     }
 
     // An employee saved without usual hours or days still gets a rate instead of a division by zero.

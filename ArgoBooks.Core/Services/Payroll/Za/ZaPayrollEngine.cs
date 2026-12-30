@@ -39,6 +39,7 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
         private readonly decimal _rate;
         private readonly decimal _fullSalary;
         private readonly decimal _hourlyRate;
+        private readonly decimal _portion;
         private readonly IReadOnlyList<PayRunLine> _earlier;
         private readonly List<ZaPayItem> _items = [];
         private readonly List<ZaPayNote> _notes = [];
@@ -61,6 +62,7 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
             _fullSalary = _hourly ? 0m : Cents(_rate / _periods);
             _hourlyRate = _hourly ? _rate : HourlyRateOfSalary();
             _earlier = input.EarlierThisTaxYear.Where(l => l.EmployeeId == _employee.Id && l.Za != null).ToList();
+            _portion = PeriodPortion();
         }
 
         private string Name => _employee.Name;
@@ -292,6 +294,19 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
         /// <summary>The amount for the calendar days employed in the period, the whole amount when the employee was there on every working day of it.</summary>
         private decimal ForDaysEmployed(decimal amount)
         {
+            (DateTime? started, DateTime? ended) = EmployedDates();
+            return ZaBcea.ProRata(amount, _input.PeriodStart, _input.PeriodEnd, started, ended);
+        }
+
+        /// <summary>The share of the period employed, counted on the same days as the pay, so a period paid in full counts as a whole one.</summary>
+        private decimal PeriodPortion()
+        {
+            (DateTime? started, DateTime? ended) = EmployedDates();
+            return ZaBcea.Portion(_input.PeriodStart, _input.PeriodEnd, started, ended);
+        }
+
+        private (DateTime? Started, DateTime? Ended) EmployedDates()
+        {
             IReadOnlyCollection<DateTime> holidays = _rates.HolidayDates;
             List<DateTime> workingDays = Enumerable.Range(0, (_input.PeriodEnd.Date - _input.PeriodStart.Date).Days + 1)
                 .Select(d => _input.PeriodStart.Date.AddDays(d))
@@ -306,7 +321,7 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
             if (workingDays.Count > 0 && ended is { } left && left.Date >= workingDays[^1])
                 ended = null;
 
-            return ZaBcea.ProRata(amount, _input.PeriodStart, _input.PeriodEnd, started, ended);
+            return (started, ended);
         }
 
         private void Kilometres()
@@ -468,7 +483,7 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
 
             ZaFinalPeriod? final = tables && lastOfYear ? FinalPeriod(remuneration, regular, irregular, age, members, fees) : null;
             var payeInput = new ZaPayeInput(settings.Method, _periods, age, remuneration, regular, _retirementContributions, irregular, members, fees,
-                settings.DirectivePercent, settings.DirectiveAmount, settings.ExtraPerPay, _input.Entries.CasualExempt, final);
+                settings.DirectivePercent, settings.DirectiveAmount, settings.ExtraPerPay, _input.Entries.CasualExempt, final, _portion);
             ZaPayeResult result = ZaPaye.Calculate(payeInput, rates);
             decimal paye = result.Paye;
             decimal adjustment = result.Adjustment;
@@ -489,7 +504,7 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
             decimal bonus = _items.Where(i => i.Kind == ZaPayItemKind.Bonus).Sum(i => i.Taxable);
             if (tables && bonus > 0m)
             {
-                decimal annual = result.Balance * _periods;
+                decimal annual = ZaPaye.AnnualEquivalent(result.Balance, _periods, _portion);
                 decimal bonusTax = Cents(ZaIncomeTax.AnnualTax(annual + bonus, age, rates) - ZaIncomeTax.AnnualTax(annual, age, rates));
                 Note(Pronoun(ZaPayNotes.BonusHer, ZaPayNotes.BonusHis, ZaPayNotes.BonusTheir), Name, Money(bonus), Money(bonusTax));
             }
@@ -498,6 +513,7 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
             {
                 Method = settings.Method,
                 PeriodsInYear = _periods,
+                PeriodPortion = _portion < 1m ? _portion : null,
                 Remuneration = remuneration,
                 Irregular = irregularTotal,
                 RetirementContributions = _retirementContributions,
@@ -556,7 +572,7 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
             return new ZaFinalPeriod(
                 _earlier.Sum(l => l.Za!.Tax.Balance) + balance + before.Balance,
                 annual,
-                NetPays() + (AfterLastDay ? 0 : 1) + before.Periods,
+                PeriodsWorkedBefore() + _portion + before.Periods,
                 _earlier.Sum(l => l.Za!.Tax.MedicalCredit + l.Za.Tax.AdditionalMedicalCredit) + credits + before.Credits,
                 _earlier.Sum(l => Taken(l.Za!.Tax)) + before.Paye);
         }
@@ -686,7 +702,12 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
         }
 
         /// <summary>The employee's pays this tax year before this one, a reversal taking away the pay it voids.</summary>
-        private int NetPays() => _earlier.Sum(l => l.GrossPay < 0m || l.Za!.Tax.Remuneration < 0m ? -1 : 1);
+        private int NetPays() => _earlier.Sum(l => IsReversal(l) ? -1 : 1);
+
+        /// <summary>The pay periods worked on the employee's earlier pays this tax year, a part period as its share and a reversal taking away the pay it voids.</summary>
+        private decimal PeriodsWorkedBefore() => _earlier.Sum(l => (IsReversal(l) ? -1m : 1m) * (l.Za!.Tax.PeriodPortion ?? 1m));
+
+        private static bool IsReversal(PayRunLine line) => line.GrossPay < 0m || line.Za!.Tax.Remuneration < 0m;
 
         private int PeriodNumber()
         {

@@ -12,6 +12,11 @@ public sealed record ZaTaxWorking
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int PeriodsInYear { get; set; }
 
+    /// <summary>The share of the pay period the employee was employed for, to four decimals, when they joined or left partway through it; null for a whole period.</summary>
+    [JsonPropertyName("periodPortion")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? PeriodPortion { get; set; }
+
     /// <summary>Pay and taxable benefits that count for tax, irregular pay included.</summary>
     [JsonPropertyName("remuneration")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

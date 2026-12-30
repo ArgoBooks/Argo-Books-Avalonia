@@ -233,7 +233,8 @@ public partial class ZaEmployeeModalViewModel
         if (w.RetirementDeduction != 0m)
             Line("Retirement funds".Translate(), -w.RetirementDeduction);
         Line("Taxable".Translate(), w.Balance, true);
-        Line("For the year (x {0})".TranslateFormat(w.PeriodsInYear), w.AnnualEquivalent);
+        decimal multiple = w.PeriodPortion is decimal portion && portion is > 0m and < 1m ? w.PeriodsInYear / portion : w.PeriodsInYear;
+        Line("For the year (x {0})".TranslateFormat(ZaPayText.Number(multiple)), w.AnnualEquivalent);
         Line("Tax on that".Translate(), ZaIncomeTax.BracketTax(w.AnnualEquivalent, edition.IncomeTax));
         int age = ZaTaxYear.AgeAtYearEnd(za.DateOfBirth ?? ZaIdNumbers.BirthDate(za.IdNumber, Today), taxYear);
         Line("Less the primary rebate".Translate(), -edition.IncomeTax.Rebates.Primary);

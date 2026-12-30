@@ -334,9 +334,11 @@ public static partial class ZaCertificates
             periodsInYear = employee.PayFrequency is PayFrequency.Weekly or PayFrequency.Biweekly ? ZaTaxYear.PeriodsInYear(employee.PayFrequency) : 12;
         }
 
-        // A final pay for the days after a period already paid in full adds no period worked of its own.
+        // A final pay for the days after a period already paid in full adds no period worked of its own, and a part period counts as its share.
         DateTime lastDay = ZaPayrollService.LastDayOf(employee)?.Date ?? DateTime.MaxValue;
-        int worked = lines.Where(l => l.Run.PeriodStart.Date <= lastDay).Select(l => l.Run.PeriodEnd.Date).Distinct().Count() + (before?.PeriodsPaid ?? 0);
+        decimal worked = lines.Where(l => l.Run.PeriodStart.Date <= lastDay)
+            .GroupBy(l => l.Run.PeriodEnd.Date)
+            .Sum(period => period.Max(l => l.Line.Za!.Tax.PeriodPortion ?? 1m)) + (before?.PeriodsPaid ?? 0);
 
         var certificate = new ZaCertificate
         {
