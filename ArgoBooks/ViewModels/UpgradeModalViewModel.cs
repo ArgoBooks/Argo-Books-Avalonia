@@ -267,10 +267,13 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
     public bool ShowCancelPayroll => HasPayroll && !CanadaOnlyHere;
 
-    /// <summary>The payroll card stays for a customer who already has payroll, so they can still manage it.</summary>
-    public bool ShowPayrollCard => IsPayrollOffered || HasPayroll;
+    // The server goes by where the app connects from, so a company payroll covers still sees the plan while its owner is abroad.
+    private bool PayrollShownHere => IsPayrollOffered || PayrollAccess.CoversCountry(CompanyCountry);
 
-    private bool CanTakePayroll => (Plan is PlanTier.Free or PlanTier.Premium || CanadaOnlyHere) && IsPayrollOffered;
+    /// <summary>The payroll card stays for a customer who already has payroll, so they can still manage it.</summary>
+    public bool ShowPayrollCard => PayrollShownHere || HasPayroll;
+
+    private bool CanTakePayroll => (Plan is PlanTier.Free or PlanTier.Premium || CanadaOnlyHere) && PayrollShownHere;
 
     public bool ShowSelectPayroll => CanTakePayroll && IsSellable;
 
@@ -303,7 +306,11 @@ public partial class UpgradeModalViewModel : ViewModelBase
             : "Run Canadian or US payroll yourself, right in your books. One price, no per-employee fees.".Translate();
     }
 
-    partial void OnCompanyCountryChanged(string? value) => OnPlanChanged(Plan);
+    partial void OnCompanyCountryChanged(string? value)
+    {
+        OnPlanChanged(Plan);
+        RefreshPricingDisplay();
+    }
 
     partial void OnPlanChanged(PlanTier value)
     {
@@ -322,6 +329,25 @@ public partial class UpgradeModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(PayrollCtaText));
         OnPropertyChanged(nameof(PayrollCardNote));
         OnPropertyChanged(nameof(ModalWidth));
+        RefreshPayrollNotice();
+    }
+
+    // Set while the payroll prompt has the window open, so its line can follow whether the payroll card shows once the prices arrive.
+    private bool _payrollNoticeShown;
+
+    /// <summary>Opens on the line that payroll needs the payroll plan, worded for a window that can't offer that plan where it shows no payroll card.</summary>
+    public void ShowPayrollNotice()
+    {
+        _payrollNoticeShown = true;
+        RefreshPayrollNotice();
+    }
+
+    private void RefreshPayrollNotice()
+    {
+        if (_payrollNoticeShown)
+            Notice = ShowPayrollCard
+                ? "Payroll is part of Premium with payroll.".Translate()
+                : "Premium with payroll isn't available to buy in your region.".Translate();
     }
 
     #endregion
@@ -345,6 +371,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
     private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
     {
         RefreshFeatureDisplay();
+        RefreshPayrollNotice();
     }
 
     private void RefreshFeatureDisplay()
@@ -390,7 +417,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
         PayrollCurrencyDisplay = _payrollPrice.SymbolBeforeAmount;
         PayrollCurrencyAfterDisplay = _payrollPrice.SymbolAfterAmount;
 
-        // The server's own figure can be payroll's saving, so it is only used where payroll is offered.
+        // The server's own figure can be payroll's saving, so it is only used where the server offers payroll.
         var (savings, savingsExact) = _yearlySavings > 0 && IsPayrollOffered ? (_yearlySavings, _yearlySavingsExact) : LargestSaving();
         // An empty pill when there is no saving, so a response without yearly prices does not keep the last figure.
         YearlySavingsDisplay = _premiumPrice.Yearly > 0 && savings > 0
@@ -406,7 +433,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
     // The pill sits on the cycle toggle above every card, so it only counts a saving in Premium's currency.
     private (double Amount, bool Exact) LargestSaving() =>
-        IsPayrollOffered && _payrollPrice.Currency == _premiumPrice.Currency && _payrollPrice.Savings > _premiumPrice.Savings
+        PayrollShownHere && _payrollPrice.Currency == _premiumPrice.Currency && _payrollPrice.Savings > _premiumPrice.Savings
             ? (_payrollPrice.Savings, _payrollPrice.Exact)
             : (_premiumPrice.Savings, _premiumPrice.Exact);
 
@@ -593,6 +620,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
     {
         IsOpen = false;
         Notice = null;
+        _payrollNoticeShown = false;
         IsEnterKeyModalOpen = false;
         IsVerificationSuccess = false;
         IsEmailCaptureStep = false;
