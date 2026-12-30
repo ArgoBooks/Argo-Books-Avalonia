@@ -585,6 +585,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
         if (!HasEditorChanges) return quote.Id;
 
         var before = Snapshot(quote);
+        var history = HistoryFields.Quote.Capture(quote);
 
         quote.CustomerId = SelectedCustomer?.Id ?? string.Empty;
         quote.IssueDate = IssueDate?.DateTime ?? DateTime.Today;
@@ -596,6 +597,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
 
         var after = Snapshot(quote);
         var edited = quote;
+        HistoryFields.Quote.Note(history, quote);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Edit quote '{quote.QuoteNumber}'",
             () =>
@@ -1359,6 +1361,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
     /// <returns>True when the quote actually went out.</returns>
     private bool ApplySendResult(Quote quote, CompanyData companyData, string recipient, PortalQuotePublishResponse response)
     {
+        var history = HistoryFields.Quote.Capture(quote);
         var oldStatus = quote.Status;
         var oldSentAt = quote.SentAt;
         var oldRespondedAt = quote.RespondedAt;
@@ -1417,6 +1420,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
         var newSentAt = quote.SentAt;
         var newRespondedAt = quote.RespondedAt;
         var newResponseNote = quote.ResponseNote;
+        HistoryFields.Quote.Note(history, quote);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Send quote '{quote.QuoteNumber}'",
             () =>

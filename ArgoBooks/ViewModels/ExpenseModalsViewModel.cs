@@ -590,6 +590,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         var expense = companyData.Expenses.FirstOrDefault(p => p.Id == EditingTransactionId);
         if (expense == null) return false;
 
+        var history = HistoryFields.Expense.Capture(expense);
         var oldId = expense.Id;
         var renamedId = RequestedId ?? oldId;
         if (renamedId != oldId)
@@ -692,6 +693,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                 return true;
             });
 
+        HistoryFields.Expense.Note(history, expense);
         App.UndoRedoManager.RecordAction(action);
         App.CompanyManager?.MarkAsChanged();
         RaiseTransactionSaved();
@@ -730,12 +732,14 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
             ReturnRefunds.FollowBill(companyData!, expense);
         }
 
+        var history = HistoryFields.Expense.Capture(expense);
         var unpaidGst = expense.Gst;
         expense.PaidDate = paidOn;
         ReverseChargePurchases.Issue(companyData!, expense);
         var paidGst = expense.Gst;
         var issued = ReverseChargePurchases.Issued(unpaidGst, paidGst);
         SetPaid(paidOn, paidGst);
+        HistoryFields.Expense.Note(history, expense);
         App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
             $"Mark bill {expense.Id} as paid",
             () =>

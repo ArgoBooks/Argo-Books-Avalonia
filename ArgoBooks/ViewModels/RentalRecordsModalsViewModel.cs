@@ -681,6 +681,7 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
             return;
 
         var rental = _editingRecord;
+        var history = HistoryFields.Rental.Capture(rental);
         var before = FieldsOf(rental);
         var after = NewFields(ModalCustomer.Id!, ModalAccountant?.Id, BuildLines(),
             ModalStartDate?.DateTime ?? DateTime.Today, ModalDueDate?.DateTime ?? DateTime.Today.AddDays(1), ModalNotes.Trim());
@@ -697,6 +698,7 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         Apply(rental, after);
         companyData.MarkAsModified();
 
+        HistoryFields.Rental.Note(history, rental);
         // Not once the rental has been returned (see the create step).
         App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
             $"Edit rental '{rental.Id}'",
@@ -1100,6 +1102,7 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
             return;
         }
 
+        var history = HistoryFields.Rental.Capture(rental);
         var oldStart = rental.StartDate;
         rental.Status = RentalStatus.Active;
         rental.StartDate = start;
@@ -1107,6 +1110,7 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         var adjustments = MoveStock(companyData, Units(lines, -1), "Rental", rental.Id);
         companyData.MarkAsModified();
 
+        HistoryFields.Rental.Note(history, rental);
         // Not once the rental has been returned (see the create step): it would flip a returned
         // rental back to Reserved and add its units to stock again.
         App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
@@ -1145,10 +1149,12 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
         if (companyData == null || rental is not { Status: RentalStatus.Reserved })
             return;
 
+        var history = HistoryFields.Rental.Capture(rental);
         rental.Status = RentalStatus.Cancelled;
         rental.UpdatedAt = DateTime.UtcNow;
         companyData.MarkAsModified();
 
+        HistoryFields.Rental.Note(history, rental);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Cancel rental '{rental.Id}'",
             () =>
@@ -1222,7 +1228,9 @@ public partial class RentalRecordsModalsViewModel : ViewModelBase
             RecordSaved?.Invoke(this, EventArgs.Empty);
         }
 
+        var history = HistoryFields.Rental.Capture(rental);
         Set(paid);
+        HistoryFields.Rental.Note(history, rental);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             paid ? $"Mark rental '{rental.Id}' as paid" : $"Mark rental '{rental.Id}' as unpaid",
             () => Set(!paid), () => Set(paid)));

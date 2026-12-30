@@ -1383,7 +1383,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 App.PortalBalanceSyncService?.Queue(invoice.Id);
         }
 
+        var history = HistoryFields.Invoice.Capture(invoice);
         Apply();
+        HistoryFields.Invoice.Note(history, invoice);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Cancel invoice '{invoice.Id}'",
             () =>
@@ -1602,6 +1604,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         WriteOffDateError = FiledPeriodText.FormError(companyData, new DateTimeOffset(date));
         if (WriteOffDateError != null) return;
 
+        var history = HistoryFields.Invoice.Capture(invoice);
         var payment = BadDebts.Create(companyData, invoice, date);
         var currency = string.IsNullOrEmpty(payment.OriginalCurrency) ? "USD" : payment.OriginalCurrency;
 
@@ -1622,6 +1625,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             InvoiceSaved?.Invoke(this, EventArgs.Empty);
         }
 
+        HistoryFields.Invoice.Note(history, invoice);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Write off invoice '{invoice.InvoiceNumber}'",
             () =>
@@ -2618,9 +2622,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         Invoice invoice;
         DraftState? before = null;
+        HistoryValues? history = null;
         if (existingDraft != null)
         {
             before = DraftState.Of(existingDraft, companyData);
+            history = HistoryFields.Invoice.Capture(existingDraft);
             invoice = existingDraft;
             invoice.CustomerId = SelectedCustomer?.Id ?? string.Empty;
             invoice.IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now;
@@ -2752,6 +2758,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
         else
         {
+            HistoryFields.Invoice.Note(history!, invoice);
             RecordDraftEdit(invoice, before!, DraftState.Of(invoice, companyData), companyData);
         }
 

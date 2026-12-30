@@ -902,6 +902,10 @@ public partial class ProductModalsViewModel : ViewModelBase
         }
 
         Apply(_ => categoryId);
+        HistoryFields.Note(HistoryFields.ForEach(changed.Select((p, i) => (p.Name, new Dictionary<string, FieldChange>
+        {
+            ["Category"] = new() { OldValue = HistoryFields.Category(before[i]), NewValue = HistoryFields.Category(categoryId) }
+        }))));
         var action = new DelegateAction(
             changed.Count == 1 ? "Change the category of 1 product" : $"Change the category of {changed.Count} products",
             () => { Apply(i => before[i]); ProductSaved?.Invoke(this, EventArgs.Empty); },

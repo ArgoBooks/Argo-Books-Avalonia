@@ -2043,6 +2043,10 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
         if (createdCategories.Count == 0 && createdProducts.Count == 0 && moved.Count == 0) return;
 
+        HistoryFields.Note(HistoryFields.ForEach(moved.Select(m => (m.Product.Name, new Dictionary<string, Core.Models.FieldChange>
+        {
+            ["Category"] = new() { OldValue = HistoryFields.Category(m.OldCategoryId), NewValue = HistoryFields.Category(m.NewCategoryId) }
+        }))));
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Update products and categories from {TransactionTypeName.ToLowerInvariant()}",
             () =>
@@ -2624,6 +2628,14 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ImportedRecordDeleted, source);
     }
 
+    private static HistoryValues CaptureHistory(Transaction record) => record is Expense expense
+        ? HistoryFields.Expense.Capture(expense)
+        : HistoryFields.Revenue.Capture((Revenue)record);
+
+    private static Dictionary<string, Core.Models.FieldChange> HistoryChanges(HistoryValues before, Transaction after) => after is Expense expense
+        ? HistoryFields.Expense.Changes(before, expense)
+        : HistoryFields.Revenue.Changes(before, (Revenue)after);
+
     /// <summary>Whether a line moves stock, so swapping its product would move stock between products.</summary>
     private static bool MovesStock(CompanyData data, LineItem line) =>
         line.IsStockPurchase || (line.ProductId != null && data.GetProduct(line.ProductId)?.TrackInventory == true);
@@ -2689,9 +2701,11 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             }
         }
 
+        var history = edits.Select(e => CaptureHistory(e.Record)).ToList();
         Apply(toNew: true);
         foreach (var edit in edits)
             TrackImportCorrection(edit.Record, "product");
+        HistoryFields.Note(HistoryFields.ForEach(edits.Select((e, i) => (e.Record.Id, HistoryChanges(history[i], e.Record)))));
         var action = new DelegateAction(
             $"Change the product of {edits.Count} {BulkNoun(edits.Count)}",
             () => { Apply(toNew: false); RaiseTransactionSaved(); },
@@ -2742,9 +2756,11 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             }
         }
 
+        var history = changed.Select(CaptureHistory).ToList();
         Move();
         foreach (var record in changed)
             TrackImportCorrection(record, CounterpartyField);
+        HistoryFields.Note(HistoryFields.ForEach(changed.Select((r, i) => (r.Id, HistoryChanges(history[i], r)))));
         var action = new DelegateAction(
             $"Change the {CounterpartyName.ToLowerInvariant()} of {changed.Count} {BulkNoun(changed.Count)}",
             () => { MoveBack(); RaiseTransactionSaved(); },

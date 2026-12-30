@@ -486,11 +486,13 @@ public partial class PurchaseOrdersPageViewModel : SortablePageViewModelBase
         var order = companyData?.PurchaseOrders.FirstOrDefault(o => o.Id == item.Id);
         if (order == null) return;
 
+        var history = HistoryFields.PurchaseOrder.Capture(order);
         var oldStatus = order.Status;
         order.Status = PurchaseOrderStatus.Approved;
         order.UpdatedAt = DateTime.UtcNow;
         companyData?.MarkAsModified();
 
+        HistoryFields.PurchaseOrder.Note(history, order);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Approve order '{item.PoNumber}'",
             () =>

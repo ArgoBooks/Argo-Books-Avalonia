@@ -47,8 +47,10 @@ public partial class VersionHistoryItem : ObservableObject
         {
             if (Event.Changes == null || Event.Changes.Count == 0)
                 return null;
-            return string.Join("\n", Event.Changes.Select(c =>
-                $"{c.Key}: '{c.Value.OldValue}' → '{c.Value.NewValue}'"));
+            // A change with no old value, such as lines added to a record, lists only what it is now.
+            return string.Join("\n", Event.Changes.Select(c => c.Value.OldValue == null
+                ? $"{c.Key}: '{c.Value.NewValue}'"
+                : $"{c.Key}: '{c.Value.OldValue}' → '{c.Value.NewValue}'"));
         }
     }
 

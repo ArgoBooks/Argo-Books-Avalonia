@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
@@ -921,6 +920,7 @@ public partial class App
                     var oldOpeningBalance = settings.OpeningBalance;
                     var oldRegistrations = settings.Company.SalesTaxRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
                     var oldIndia = settings.Company.India is { } savedIndia ? savedIndia with { } : null;
+                    var history = HistoryFields.Company.Capture(settings);
 
                     // Save old logo bytes for potential undo restore
                     byte[]? oldLogoBytes = null;
@@ -937,11 +937,6 @@ public partial class App
                         settings.Company.FinancialYearStartMonth = start?.Month;
                         settings.Company.FinancialYearStartDay = start?.Day;
                     }
-
-                    // The history names a start the company didn't set as following the country.
-                    string YearStartText(YearStart? start) => start is { } set
-                        ? $"{set.Month:00}-{set.Day:00}"
-                        : "Country's usual";
 
                     // Apply new values
                     settings.Company.Name = args.CompanyName;
@@ -1051,37 +1046,10 @@ public partial class App
 
                     if (!hasNonCurrencyChanges) return;
 
-                    // The history lists each changed field, as it does for a customer or supplier edit.
-                    var changes = new Dictionary<string, FieldChange>();
-                    void Track(string field, string? oldValue, string? newValue)
-                    {
-                        if (!string.Equals(oldValue ?? "", newValue ?? "", StringComparison.Ordinal))
-                            changes[field] = new FieldChange { OldValue = oldValue ?? "", NewValue = newValue ?? "" };
-                    }
-                    Track("Name", oldName, newName);
-                    Track("Business type", oldBusinessType, newBusinessType);
-                    if (oldYearStart != newYearStart)
-                        Track("Financial year starts", YearStartText(oldYearStart), YearStartText(newYearStart));
-                    Track("Industry", oldIndustry, newIndustry);
-                    Track("Phone", oldPhone, newPhone);
-                    Track("Email", oldEmail, newEmail);
-                    Track("Country", oldCountry, newCountry);
-                    Track("Province / State", oldProvinceState, newProvinceState);
-                    Track("City", oldCity, newCity);
-                    Track("Address", oldAddress, newAddress);
-                    if (oldOpeningBalance != newOpeningBalance)
-                        Track("Opening bank balance", OpeningBalanceInput.Describe(oldOpeningBalance), OpeningBalanceInput.Describe(newOpeningBalance));
-                    Track("PAN", oldIndia?.Pan, newIndia?.Pan);
-                    Track("TAN", oldIndia?.Tan, newIndia?.Tan);
-                    if (oldIndia?.IsProfession != newIndia?.IsProfession)
-                        Track("Business is a profession", (oldIndia?.IsProfession == true).ToString(), (newIndia?.IsProfession == true).ToString());
-                    Track("Turnover last year", oldIndia?.TurnoverLastYear?.ToString(CultureInfo.InvariantCulture), newIndia?.TurnoverLastYear?.ToString(CultureInfo.InvariantCulture));
-                    Track("UPI ID", oldIndia?.UpiId, newIndia?.UpiId);
-                    if (oldIndia?.SellsTcsGoods != newIndia?.SellsTcsGoods)
-                        Track("Sells goods with TCS", (oldIndia?.SellsTcsGoods == true).ToString(), (newIndia?.SellsTcsGoods == true).ToString());
-                    if (registrationsChanged)
-                        Track("Sales tax registrations", string.Join(", ", oldRegistrations.Select(r => r.AgencyId)), string.Join(", ", newRegistrations.Select(r => r.AgencyId)));
-                    if (changes.Count > 0) EventLogService?.SetPendingChanges(changes);
+                    var changes = HistoryFields.Company.Changes(history, settings);
+                    if (!(oldLogoBytes ?? []).AsSpan().SequenceEqual(newLogoBytes ?? []))
+                        changes["Company Logo"] = new FieldChange { OldValue = oldLogoBytes == null ? "" : "Logo", NewValue = newLogoBytes == null ? "" : "New logo" };
+                    HistoryFields.Note(changes);
 
                     void UndoEdit()
                     {

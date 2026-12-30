@@ -219,6 +219,11 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
         companyData.MarkAsModified();
 
         var productName = TransferProductName;
+        HistoryFields.Note(new()
+        {
+            [$"In Stock ({HistoryFields.Location(result.Source.LocationId)})"] = new() { OldValue = HistoryFields.Number(result.SourceOldStock), NewValue = HistoryFields.Number(result.Source.InStock) },
+            [$"In Stock ({HistoryFields.Location(result.Destination.LocationId)})"] = new() { OldValue = HistoryFields.Number(result.DestinationOldStock), NewValue = HistoryFields.Number(result.Destination.InStock) }
+        });
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Transfer stock for '{productName}'",
             () =>
@@ -389,6 +394,7 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
         var inventoryItem = companyData?.Inventory.FirstOrDefault(i => i.Id == SelectedItemId);
         if (inventoryItem == null) return;
 
+        var history = HistoryFields.StockLevel.Capture(inventoryItem);
         // Store old values for undo
         var oldInStock = inventoryItem.InStock;
         var oldOpeningUnits = inventoryItem.OpeningUnits;
@@ -447,6 +453,7 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
 
             // Record undo action
             var productName = SelectedItemProductName;
+            HistoryFields.StockLevel.Note(history, inventoryItem);
             App.UndoRedoManager.RecordAction(new DelegateAction(
                 $"Adjust stock for '{productName}'",
                 () =>
