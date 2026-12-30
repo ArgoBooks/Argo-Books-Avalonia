@@ -263,6 +263,7 @@ public class SnapshotBuilderV2PrivacyTests
         Assert.DoesNotContain(value, json, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
     [InlineData(EmployeePan)]
     [InlineData(Uan)]
     [InlineData(EsiNumber)]
