@@ -257,24 +257,20 @@ public static class IndiaStateReturns
             .GroupBy(d => d.Form!, StringComparer.OrdinalIgnoreCase)
             .Select(g => g.First());
 
-    /// <summary>The return's statutory lines from approved pay runs, the voided ones and their reversals included so they cancel, for wage months in the period.</summary>
+    /// <summary>The return's statutory lines from the pay runs that stand for wage months in the period, so a voided run and its reversal count as neither deductions nor months.</summary>
     private static List<(PayRun Run, PayRunLine Line, IndiaStatutoryLine Levy)> Lines(CompanyData data, IndiaStateReturn ret, DateTime from, DateTime to) =>
         data.PayRuns
-            .Where(r => r.Status != PayRunStatus.Draft && r.PeriodEnd.Date >= from.Date && r.PeriodEnd.Date <= to.Date)
+            .Where(r => IndiaPayrollService.Stands(r) && r.PeriodEnd.Date >= from.Date && r.PeriodEnd.Date <= to.Date)
             .SelectMany(r => r.Lines.SelectMany(l => (l.India?.Statutory ?? [])
                 .Where(s => Is(s.Code, ret.Code) && (ret.Kind == IndiaPayrollReturnKind.ProfessionalTax || FundOf(s.AgencyId) == ret.Fund.ToLowerInvariant()))
                 .Select(s => (Run: r, Line: l, Levy: s))))
             .Where(p => p.Levy.Employee + p.Levy.Employer != 0m)
             .ToList();
 
-    private static DateTime? PaidOn(CompanyData data, PayRun run, string agencyId)
-    {
-        if (run.Status == PayRunStatus.Void || run.VoidsPayRunId != null)
-            return run.PayDate.Date;
-        return run.IndiaRemittanceExpenseIds?.GetValueOrDefault(agencyId) is { Length: > 0 } id && data.Expenses.FirstOrDefault(e => e.Id == id) is { } expense
+    private static DateTime? PaidOn(CompanyData data, PayRun run, string agencyId) =>
+        run.IndiaRemittanceExpenseIds?.GetValueOrDefault(agencyId) is { Length: > 0 } id && data.Expenses.FirstOrDefault(e => e.Id == id) is { } expense
             ? expense.Date.Date
             : null;
-    }
 
     private static string? StateOf(string code) =>
         code.StartsWith(IndiaStatutoryCodes.ProfessionalTaxPrefix, StringComparison.Ordinal) ? code[IndiaStatutoryCodes.ProfessionalTaxPrefix.Length..]
