@@ -5430,5 +5430,16 @@
   "Notice not served": "Notice not served",
   "Leaving": "Leaving",
   "Leave not taken": "Leave not taken",
-  "Pay in place of notice": "Pay in place of notice"
+  "Pay in place of notice": "Pay in place of notice",
+  "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} pe lună, încasat în moneda dvs. la cursul Stripe, plus eventuala taxă pe vânzări",
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} pe an, încasat în moneda dvs. la cursul Stripe, plus eventuala taxă pe vânzări",
+  "GST included": "GST inclus",
+  "Only {0} left to return.": "Au mai rămas doar {0} de returnat.",
+  "Only {0} left to mark as lost or damaged.": "Au mai rămas doar {0} de marcat ca pierdute sau deteriorate.",
+  "{0} of {1} returned or lost already": "{0} din {1} deja returnate sau pierdute",
+  "{0} bought": "{0} cumpărate",
+  "Stolen": "Furat",
+  "Claimed tax repaid on lost goods": "Taxă dedusă restituită pentru bunuri pierdute",
+  "Plus tax claimed on goods that were later lost": "Plus taxa dedusă pentru bunuri pierdute ulterior",
+  "{0} repaid on lost goods": "{0} restituită pentru bunuri pierdute"
 }

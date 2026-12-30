@@ -188,6 +188,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         "Damaged in transit",
         "Defective product",
         "Lost in warehouse",
+        "Stolen",
         "Damaged during storage",
         "Expired",
         "Other"
@@ -466,120 +467,6 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
     protected override string GetItemStatusDescription(ExpenseDisplayItem item)
     {
         return $"{item.Id} - {item.ProductDescription}";
-    }
-
-    protected override void ConfirmItemStatus()
-    {
-        if (ItemStatusItem == null)
-        {
-            CloseItemStatusModal();
-            return;
-        }
-
-        if (string.IsNullOrEmpty(SelectedItemStatusReason))
-        {
-            HasItemStatusReasonError = true;
-            ItemStatusReasonErrorMessage = "Please select a reason".Translate();
-            return;
-        }
-
-        HasItemStatusReasonError = false;
-        ItemStatusReasonErrorMessage = string.Empty;
-
-        var companyData = App.CompanyManager?.CompanyData;
-        if (companyData == null)
-        {
-            CloseItemStatusModal();
-            return;
-        }
-
-        var purchase = companyData.Expenses.FirstOrDefault(p => p.Id == ItemStatusItem.Id);
-        if (purchase == null)
-        {
-            CloseItemStatusModal();
-            return;
-        }
-
-        if (!Enum.TryParse<ItemStatusAction>(ItemStatusAction, out var parsedAction))
-        {
-            CloseItemStatusModal();
-            return;
-        }
-
-        switch (parsedAction)
-        {
-            case ArgoBooks.Core.Enums.ItemStatusAction.LostDamaged:
-            {
-                var record = CreateLostDamagedRecord(companyData, purchase);
-                App.UndoRedoManager.RecordAction(new DelegateAction(
-                    $"Mark expense '{purchase.Id}' as lost/damaged",
-                    () =>
-                    {
-                        companyData.LostDamaged.RemoveRecord(record);
-                        companyData.MarkAsModified();
-                        RaiseTransactionSaved();
-                    },
-                    () =>
-                    {
-                        companyData.LostDamaged.RestoreRecord(record);
-                        companyData.MarkAsModified();
-                        RaiseTransactionSaved();
-                    }));
-                break;
-            }
-            case ArgoBooks.Core.Enums.ItemStatusAction.UndoLostDamaged:
-            {
-                var record = companyData.LostDamaged.FirstOrDefault(ld => ld.InventoryItemId == purchase.Id);
-                if (record != null)
-                {
-                    companyData.LostDamaged.RemoveRecord(record);
-                    RecordStatusUndo(new DelegateAction(
-                        $"Undo lost/damaged status for expense '{purchase.Id}'",
-                        () =>
-                        {
-                            companyData.LostDamaged.RestoreRecord(record);
-                            companyData.MarkAsModified();
-                            RaiseTransactionSaved();
-                        },
-                        () =>
-                        {
-                            companyData.LostDamaged.RemoveRecord(record);
-                            companyData.MarkAsModified();
-                            RaiseTransactionSaved();
-                        }));
-                }
-                break;
-            }
-        }
-
-        App.CompanyManager?.MarkAsChanged();
-        CloseItemStatusModal();
-        RaiseTransactionSaved();
-    }
-
-    private LostDamaged CreateLostDamagedRecord(CompanyData companyData, Expense purchase)
-    {
-        var reason = MapToLostDamagedReason(SelectedItemStatusReason ?? "Other");
-        var productId = purchase.LineItems.FirstOrDefault()?.ProductId ?? "";
-        var valueLost = ReturnLossAmounts.LostValue(purchase);
-
-        var lostDamaged = new LostDamaged
-        {
-            Id = new IdGenerator(companyData).NextLostDamagedId(),
-            ProductId = productId,
-            InventoryItemId = purchase.Id,
-            Quantity = purchase.Quantity,
-            Reason = reason,
-            DateDiscovered = DateTime.Now,
-            ValueLost = valueLost,
-            Notes = $"From purchase {purchase.Id}. {ItemStatusNotes}".Trim(),
-            InsuranceClaim = false,
-            CreatedAt = DateTime.UtcNow
-        };
-
-        companyData.LostDamaged.Add(lostDamaged);
-        _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.LostDamagedRecorded);
-        return lostDamaged;
     }
 
     #endregion

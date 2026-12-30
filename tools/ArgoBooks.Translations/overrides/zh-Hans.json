@@ -5427,5 +5427,16 @@
   "Notice not served": "Notice not served",
   "Leaving": "Leaving",
   "Leave not taken": "Leave not taken",
-  "Pay in place of notice": "Pay in place of notice"
+  "Pay in place of notice": "Pay in place of notice",
+  "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "每月 {0}，按 Stripe 的汇率以您的货币收取，另加适用的销售税",
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "每年 {0}，按 Stripe 的汇率以您的货币收取，另加适用的销售税",
+  "GST included": "含 GST",
+  "Only {0} left to return.": "仅剩 {0} 可退回。",
+  "Only {0} left to mark as lost or damaged.": "仅剩 {0} 可标记为丢失或损坏。",
+  "{0} of {1} returned or lost already": "{1} 中已有 {0} 退回或丢失",
+  "{0} bought": "已购 {0}",
+  "Stolen": "被盗",
+  "Claimed tax repaid on lost goods": "丢失货物转出的已抵扣税额",
+  "Plus tax claimed on goods that were later lost": "加：后来丢失货物的已抵扣税额",
+  "{0} repaid on lost goods": "丢失货物转出的{0}"
 }

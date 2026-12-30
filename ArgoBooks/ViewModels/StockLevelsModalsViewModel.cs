@@ -56,10 +56,7 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
     private string _adjustmentReason = string.Empty;
 
     [ObservableProperty]
-    private string? _adjustmentError;
-
-    [ObservableProperty]
-    private bool _hasAdjustmentQuantityError;
+    private string? _adjustmentQuantityError;
 
     /// <summary>
     /// Adjustment type options for dropdown.
@@ -92,7 +89,7 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
         // Clear error when user starts typing
         if (!string.IsNullOrEmpty(value))
         {
-            HasAdjustmentQuantityError = false;
+            AdjustmentQuantityError = null;
         }
     }
 
@@ -134,7 +131,10 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
     private string _transferNotes = string.Empty;
 
     [ObservableProperty]
-    private string? _transferError;
+    private string? _transferToError;
+
+    [ObservableProperty]
+    private string? _transferQuantityError;
 
     /// <summary>Locations the stock can move to: every location except the one it is at.</summary>
     public ObservableCollection<Location> TransferLocations { get; } = [];
@@ -144,7 +144,7 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
     partial void OnTransferToLocationChanged(Location? value)
     {
         if (value != null)
-            TransferError = null;
+            TransferToError = null;
     }
 
     /// <summary>
@@ -168,9 +168,10 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
         TransferToLocation = null;
         TransferQuantity = string.Empty;
         TransferNotes = string.Empty;
-        TransferError = TransferLocations.Count == 0
+        TransferToError = TransferLocations.Count == 0
             ? "Add another location before moving stock.".Translate()
             : null;
+        TransferQuantityError = null;
         IsTransferStockModalOpen = true;
     }
 
@@ -191,21 +192,23 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
         var item = companyData?.Inventory.FirstOrDefault(i => i.Id == _transferItemId);
         if (companyData == null || item == null) return;
 
+        TransferQuantityError = null;
+
         if (TransferToLocation == null)
         {
-            TransferError = "Pick where the stock is going.".Translate();
+            TransferToError = "Pick where the stock is going.".Translate();
             return;
         }
 
         if (!decimal.TryParse(TransferQuantity, out var quantity) || quantity <= 0)
         {
-            TransferError = "Please enter a valid quantity.".Translate();
+            TransferQuantityError = "Please enter a valid quantity.".Translate();
             return;
         }
 
         if (quantity > item.InStock)
         {
-            TransferError = "Only {0} in stock here.".TranslateFormat(StockUnits.Format(item.InStock, item.UnitOfMeasure));
+            TransferQuantityError = "Only {0} in stock here.".TranslateFormat(StockUnits.Format(item.InStock, item.UnitOfMeasure));
             return;
         }
 
@@ -328,7 +331,7 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
         AdjustmentQuantity = string.Empty;
         AdjustmentType = "Add";
         AdjustmentReason = string.Empty;
-        AdjustmentError = null;
+        AdjustmentQuantityError = null;
         IsAdjustStockModalOpen = true;
     }
 
@@ -372,13 +375,12 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
     {
         if (string.IsNullOrEmpty(SelectedItemId)) return;
 
-        AdjustmentError = null;
-        HasAdjustmentQuantityError = false;
+        AdjustmentQuantityError = null;
 
         // Validate quantity
         if (!decimal.TryParse(AdjustmentQuantity, out var quantity) || quantity < 0)
         {
-            HasAdjustmentQuantityError = true;
+            AdjustmentQuantityError = "Please enter a valid quantity.".Translate();
             return;
         }
 
@@ -404,8 +406,7 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
         // Refused rather than stopped at zero, the same as on the Stock Adjustments page.
         if (newStock < 0)
         {
-            AdjustmentError = "Cannot remove {0} items. Only {1} in stock.".TranslateFormat(quantity, inventoryItem.InStock);
-            HasAdjustmentQuantityError = true;
+            AdjustmentQuantityError = "Cannot remove {0} items. Only {1} in stock.".TranslateFormat(quantity, inventoryItem.InStock);
             return;
         }
 
@@ -483,8 +484,7 @@ public partial class StockLevelsModalsViewModel : ViewModelBase
         AdjustmentQuantity = string.Empty;
         AdjustmentType = "Add";
         AdjustmentReason = string.Empty;
-        AdjustmentError = null;
-        HasAdjustmentQuantityError = false;
+        AdjustmentQuantityError = null;
     }
 
     #endregion

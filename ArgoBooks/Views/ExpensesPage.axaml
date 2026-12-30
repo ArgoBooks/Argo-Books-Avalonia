@@ -152,6 +152,7 @@
             <table:ArgoTable Grid.Row="3"
                                 Title="{loc:Loc Expenses}"
                                 ItemsSource="{Binding Expenses}"
+                                IsLoading="{Binding IsTableLoading}"
                                 SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
                                 SearchPlaceholder="{loc:Loc 'Search expenses...'}"
                                 FilterCommand="{Binding OpenFilterModalCommand}"

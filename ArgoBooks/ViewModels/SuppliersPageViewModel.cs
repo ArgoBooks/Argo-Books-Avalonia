@@ -186,7 +186,7 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
             ActiveFilterCount = App.SupplierModalsViewModel.ActiveFilterCount;
         }
         CurrentPage = 1;
-        FilterSuppliers();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.SupplierModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -201,7 +201,7 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
         FilterStatus = "All";
         SearchQuery = null;
         CurrentPage = 1;
-        FilterSuppliers();
+        RefreshShowingLoading();
     }
 
     #endregion

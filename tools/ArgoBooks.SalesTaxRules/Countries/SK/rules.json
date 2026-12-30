@@ -3,7 +3,7 @@
   "country": "SK",
   "name": "Slovakia",
   "memberOf": "EU",
-  "revision": 5,
+  "revision": 6,
   "currency": "EUR",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -20,7 +20,8 @@
         { "frequency": "Monthly", "rule": "daysAfterEnd", "months": 0, "days": 25 },
         { "frequency": "Quarterly", "rule": "daysAfterEnd", "months": 0, "days": 25 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular" ],
+      "lossReversal": { "from": "2023-01-01", "reasons": [ "Stolen" ] }
     }
   ],
   "parts": [

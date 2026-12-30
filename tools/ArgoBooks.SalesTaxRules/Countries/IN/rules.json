@@ -2,7 +2,7 @@
   "formatVersion": 3,
   "country": "IN",
   "name": "India",
-  "revision": 7,
+  "revision": 8,
   "currency": "INR",
   "checkedOn": "2026-12-29",
   "reviewBy": "2027-12-21",
@@ -104,7 +104,8 @@
         { "id": "gstr-4", "name": "GSTR-4", "filingMethods": ["composition"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 3 }, "from": "2025-03-31", "lateFee": [{ "nil": true, "perDay": 20, "max": 500 }, { "perDay": 50, "max": 2000 }], "checked": true },
         { "id": "gstr-9", "name": "GSTR-9", "filingMethods": ["regular"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 9 }, "turnoverAbove": 20000000, "lateFee": [{ "turnoverUpTo": 50000000, "perDay": 50, "maxPercentOfTurnover": 0.04 }, { "turnoverUpTo": 200000000, "perDay": 100, "maxPercentOfTurnover": 0.04 }, { "perDay": 200, "maxPercentOfTurnover": 0.5 }], "checked": false },
         { "id": "gstr-9c", "name": "GSTR-9C", "filingMethods": ["regular"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 9 }, "turnoverAbove": 50000000, "checked": true }
-      ]
+      ],
+      "lossReversal": { "from": "2017-07-01", "reasons": ["Damaged", "Lost", "Stolen", "Expired", "Other"] }
     }
   ],
   "parts": [
@@ -598,6 +599,12 @@
       "edition": "Read 2026-12-29",
       "url": "https://tutorial.gst.gov.in/userguide/returns/FAQs_IFF.htm",
       "file": "IN/tutorial-iff-faq.html"
+    },
+    {
+      "title": "CGST Act 2017, section 17(5)(h): no credit on goods lost, stolen, destroyed or written off",
+      "edition": "Active version, read 2026-12-22",
+      "url": "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter5/section17_v1.00.html",
+      "file": "IN/CBIC-cgst-s17.html"
     }
   ]
 }

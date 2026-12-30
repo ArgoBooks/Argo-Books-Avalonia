@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "CO",
   "name": "Colombia",
-  "revision": 2,
+  "revision": 3,
   "currency": "COP",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -37,7 +37,8 @@
           ]
         }
       ],
-      "filingMethods": [ "regular", "simple" ]
+      "filingMethods": [ "regular", "simple" ],
+      "lossReversal": { "from": "2012-12-26", "reasons": [ "Damaged", "Lost", "Stolen", "Expired", "Other" ] }
     },
     {
       "id": "co-dian-inc",

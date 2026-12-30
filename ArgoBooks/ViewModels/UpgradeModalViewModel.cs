@@ -88,7 +88,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
     #region Pricing
 
-    // The headline figure only, without a currency symbol: the "$" is a separate, smaller run in the card so the layout matches the website's price block.
+    // The headline figure only, without a currency symbol: the symbol is a separate, smaller run in the card so the layout matches the website's price block.
     [ObservableProperty]
     private string _premiumAmountDisplay = "";
 
@@ -107,6 +107,25 @@ public partial class UpgradeModalViewModel : ViewModelBase
     // percentage, so it matches the website's toggle.
     [ObservableProperty]
     private string _yearlySavingsDisplay = "";
+
+    /// <summary>The currency sign before the Free card's zero, which is the same in every currency and so never approximate.</summary>
+    [ObservableProperty]
+    private string _freeCurrencyDisplay = "$";
+
+    /// <summary>The currency sign before the paid amounts, led by "≈ " when the amount is converted from the Canadian price.</summary>
+    [ObservableProperty]
+    private string _paidCurrencyDisplay = "$";
+
+    /// <summary>True when the buyer's prices are an estimate in their own currency of the Canadian price that is actually charged.</summary>
+    [ObservableProperty]
+    private bool _isApproximatePrice;
+
+    // The line under a paid price: the Canadian price that is charged under an estimate, or that tax is already included.
+    [ObservableProperty]
+    private string _premiumPriceNote = "";
+
+    [ObservableProperty]
+    private string _payrollPriceNote = "";
 
     // One-line plan pitches above the price, matching the website cards. These
     // live here rather than the plans API because the website hardcodes them too.
@@ -176,18 +195,14 @@ public partial class UpgradeModalViewModel : ViewModelBase
     private List<PlanFeature> _rawPremiumFeatures = [];
     private List<PlanFeature> _rawPayrollFeatures = [];
 
-    // Raw pricing strings from the API, kept so we can re-translate when the language changes
-    private string? _rawPremiumYearlyPriceDisplay;
-    private string? _rawPayrollYearlyPriceDisplay;
-    private string? _rawYearlySavingsUpToDisplay;
+    // The prices shown, in the buyer's currency when the server knows it and in Canadian dollars otherwise, kept so the text can be rebuilt when the language changes.
+    private LocalPricingData _prices = new();
 
-    // Raw numeric pricing from the API, used to derive the strike/per-month/savings-percent
-    // strings for the yearly toggle state.
-    private double _rawMonthlyPrice;
-    private double _rawYearlyPrice;
-    private double _rawPayrollMonthlyPrice;
-    private double _rawPayrollYearlyPrice;
-    private string _rawCurrency = "CAD";
+    // The Canadian prices, which are what Stripe charges wherever the shown price is an estimate.
+    private double _cadMonthlyPrice;
+    private double _cadYearlyPrice;
+    private double _cadPayrollMonthlyPrice;
+    private double _cadPayrollYearlyPrice;
 
     #endregion
 
@@ -320,9 +335,9 @@ public partial class UpgradeModalViewModel : ViewModelBase
         {
             monthWord = char.ToLowerInvariant(monthWord[0]) + monthWord.Substring(1);
         }
-        PremiumBillingPeriod = string.IsNullOrEmpty(_rawCurrency)
+        PremiumBillingPeriod = string.IsNullOrEmpty(_prices.Currency)
             ? "/" + monthWord
-            : _rawCurrency + "/" + monthWord;
+            : _prices.Currency + "/" + monthWord;
 
         FreePlanPitch = "Just starting out, or you only need the basics? This is the place.".Translate();
         PremiumPlanPitch = PlanPitchFor(App.CompanyManager?.CompanyData?.Settings.Company.Country);
@@ -330,30 +345,30 @@ public partial class UpgradeModalViewModel : ViewModelBase
         FreeChip = "Free".Translate().ToUpperInvariant();
         PremiumChip = "Premium".Translate().ToUpperInvariant();
 
-        YearlySavingsDisplay = _rawYearlySavingsUpToDisplay is not null
-            ? "Save up to {0}".TranslateFormat(_rawYearlySavingsUpToDisplay)
-            // Clear stale text from a prior fetch, otherwise an API response that omits
-            // the yearly fields would leave the previous savings figure visible.
+        IsApproximatePrice = !_prices.Exact;
+        FreeCurrencyDisplay = _prices.Symbol ?? "$";
+        PaidCurrencyDisplay = ApproxMark + FreeCurrencyDisplay;
+
+        var savings = _prices.YearlySavings > 0
+            ? _prices.YearlySavings
+            : Math.Max(_prices.PremiumMonthlyPrice * 12 - _prices.PremiumYearlyPrice,
+                _prices.PayrollMonthlyPrice * 12 - _prices.PayrollYearlyPrice);
+        // An empty pill when there is no saving, so a response without yearly prices does not keep the last figure.
+        YearlySavingsDisplay = _prices.PremiumYearlyPrice > 0 && savings > 0
+            ? "Save up to {0}".TranslateFormat(Money(savings))
             : string.Empty;
 
-        // Struck-out reference price, from the raw numeric so the currency stays with
-        // the period text rather than sitting next to the dollar amount.
-        PremiumStrikeText = _rawMonthlyPrice > 0
-            ? string.Format(
-                System.Globalization.CultureInfo.InvariantCulture,
-                "${0:0}/month",
-                _rawMonthlyPrice)
-            : string.Empty;
-
-        PayrollStrikeText = _rawPayrollMonthlyPrice > 0
-            ? string.Format(
-                System.Globalization.CultureInfo.InvariantCulture,
-                "${0:0}/month",
-                _rawPayrollMonthlyPrice)
-            : string.Empty;
+        // Struck-out reference price, with the currency code left to the period text beside the amount.
+        PremiumStrikeText = _prices.PremiumMonthlyPrice > 0 ? Money(_prices.PremiumMonthlyPrice) + "/month" : string.Empty;
+        PayrollStrikeText = _prices.PayrollMonthlyPrice > 0 ? Money(_prices.PayrollMonthlyPrice) + "/month" : string.Empty;
 
         RefreshCycleDisplay();
     }
+
+    private string ApproxMark => _prices.Exact ? "" : "≈ ";
+
+    private string Money(double amount) =>
+        ApproxMark + (_prices.Symbol ?? "$") + amount.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Rebuilds the parts of the price block that depend on the selected billing
@@ -361,28 +376,45 @@ public partial class UpgradeModalViewModel : ViewModelBase
     /// </summary>
     private void RefreshCycleDisplay()
     {
-        (PremiumAmountDisplay, PremiumBilledText) = CycleText(_rawMonthlyPrice, _rawYearlyPrice, _rawPremiumYearlyPriceDisplay);
-        (PayrollAmountDisplay, PayrollBilledText) = CycleText(_rawPayrollMonthlyPrice, _rawPayrollYearlyPrice, _rawPayrollYearlyPriceDisplay);
+        (PremiumAmountDisplay, PremiumBilledText) = CycleText(_prices.PremiumMonthlyPrice, _prices.PremiumYearlyPrice, _prices.PremiumYearlyPerMonth);
+        (PayrollAmountDisplay, PayrollBilledText) = CycleText(_prices.PayrollMonthlyPrice, _prices.PayrollYearlyPrice, _prices.PayrollYearlyPerMonth);
+        PremiumPriceNote = PriceNote(_cadMonthlyPrice, _cadYearlyPrice);
+        PayrollPriceNote = PriceNote(_cadPayrollMonthlyPrice, _cadPayrollYearlyPrice);
     }
 
-    private (string Amount, string Billed) CycleText(double monthly, double yearly, string? yearlyPriceDisplay)
+    private (string Amount, string Billed) CycleText(double monthly, double yearly, double serverPerMonth)
     {
         if (monthly <= 0 || yearly <= 0)
             return (string.Empty, string.Empty);
 
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
         if (IsYearlyBilling)
         {
+            // The server's own per-month figure is used when it sends one, so the app shows the same number as the website.
+            var perMonthAmount = serverPerMonth > 0 ? serverPerMonth : yearly / 12.0;
+
+            // An estimate is shown in whole units, since cents would claim a precision the conversion does not have.
+            var perMonth = perMonthAmount.ToString(_prices.Exact ? "#,0.00" : "#,0", invariant);
+
             // The headline figure is the per-month equivalent so it compares with the monthly plan, but what is charged today has to be stated as well.
-            return (
-                string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.00}", yearly / 12.0),
-                yearlyPriceDisplay is not null
-                    ? "Billed annually at {0}".TranslateFormat(yearlyPriceDisplay)
-                    : "Billed annually".Translate());
+            return (perMonth, "Billed annually at {0}".TranslateFormat(Money(yearly) + " " + _prices.Currency));
         }
 
-        return (
-            string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0}", monthly),
-            "Billed monthly".Translate());
+        return (monthly.ToString("#,0", invariant), "Billed monthly".Translate());
+    }
+
+    private string PriceNote(double cadMonthly, double cadYearly)
+    {
+        if (_prices.TaxIncluded)
+            return "GST included".Translate();
+
+        if (_prices.Exact || cadMonthly <= 0 || cadYearly <= 0)
+            return string.Empty;
+
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        return IsYearlyBilling
+            ? "{0} a year, charged in your currency at Stripe's rate, plus any sales tax".TranslateFormat("CA$" + cadYearly.ToString("#,0", invariant))
+            : "{0} a month, charged in your currency at Stripe's rate, plus any sales tax".TranslateFormat("CA$" + cadMonthly.ToString("#,0", invariant));
     }
 
     #region Commands
@@ -789,16 +821,23 @@ public partial class UpgradeModalViewModel : ViewModelBase
     {
         var apiResponse = JsonSerializer.Deserialize<PlansApiResponse>(json);
 
-        if (apiResponse?.Pricing != null)
+        if (apiResponse?.Pricing is { } pricing)
         {
-            _rawPremiumYearlyPriceDisplay = apiResponse.Pricing.PremiumYearlyPriceDisplay;
-            _rawPayrollYearlyPriceDisplay = apiResponse.Pricing.PayrollYearlyPriceDisplay;
-            _rawYearlySavingsUpToDisplay = apiResponse.Pricing.YearlySavingsUpToDisplay;
-            _rawMonthlyPrice = apiResponse.Pricing.PremiumMonthlyPriceNumeric;
-            _rawYearlyPrice = apiResponse.Pricing.PremiumYearlyPriceNumeric;
-            _rawPayrollMonthlyPrice = apiResponse.Pricing.PayrollMonthlyPriceNumeric;
-            _rawPayrollYearlyPrice = apiResponse.Pricing.PayrollYearlyPriceNumeric;
-            _rawCurrency = apiResponse.Pricing.Currency ?? "CAD";
+            _cadMonthlyPrice = pricing.PremiumMonthlyPrice;
+            _cadYearlyPrice = pricing.PremiumYearlyPrice;
+            _cadPayrollMonthlyPrice = pricing.PayrollMonthlyPrice;
+            _cadPayrollYearlyPrice = pricing.PayrollYearlyPrice;
+            // The server adds prices in the buyer's own currency, worked out from where the app connects, and without a full set of them the Canadian prices show.
+            _prices = pricing.Local is { IsComplete: true } local
+                ? local
+                : new LocalPricingData
+                {
+                    Currency = pricing.Currency ?? "CAD",
+                    PremiumMonthlyPrice = pricing.PremiumMonthlyPrice,
+                    PremiumYearlyPrice = pricing.PremiumYearlyPrice,
+                    PayrollMonthlyPrice = pricing.PayrollMonthlyPrice,
+                    PayrollYearlyPrice = pricing.PayrollYearlyPrice,
+                };
             RefreshPricingDisplay();
         }
 
@@ -921,26 +960,61 @@ public partial class UpgradeModalViewModel : ViewModelBase
         [JsonPropertyName("currency")]
         public string? Currency { get; init; }
 
-        [JsonPropertyName("premium_yearly_price_display")]
-        public string? PremiumYearlyPriceDisplay { get; init; }
-
-        [JsonPropertyName("yearly_savings_up_to_display")]
-        public string? YearlySavingsUpToDisplay { get; init; }
-
-        [JsonPropertyName("premium_payroll_yearly_price_display")]
-        public string? PayrollYearlyPriceDisplay { get; init; }
-
         [JsonPropertyName("premium_payroll_monthly_price")]
-        public double PayrollMonthlyPriceNumeric { get; init; }
+        public double PayrollMonthlyPrice { get; init; }
 
         [JsonPropertyName("premium_payroll_yearly_price")]
-        public double PayrollYearlyPriceNumeric { get; init; }
+        public double PayrollYearlyPrice { get; init; }
 
         [JsonPropertyName("premium_monthly_price")]
-        public double PremiumMonthlyPriceNumeric { get; init; }
+        public double PremiumMonthlyPrice { get; init; }
 
         [JsonPropertyName("premium_yearly_price")]
-        public double PremiumYearlyPriceNumeric { get; init; }
+        public double PremiumYearlyPrice { get; init; }
+
+        [JsonPropertyName("local")]
+        public LocalPricingData? Local { get; init; }
+    }
+
+    private class LocalPricingData
+    {
+        [JsonPropertyName("currency")]
+        public string? Currency { get; init; }
+
+        [JsonPropertyName("symbol")]
+        public string? Symbol { get; init; } = "$";
+
+        // False when the amounts are converted from the Canadian price, which Stripe then charges at its own rate.
+        [JsonPropertyName("exact")]
+        public bool Exact { get; init; } = true;
+
+        [JsonPropertyName("premium_monthly_price")]
+        public double PremiumMonthlyPrice { get; init; }
+
+        [JsonPropertyName("premium_yearly_price")]
+        public double PremiumYearlyPrice { get; init; }
+
+        [JsonPropertyName("premium_payroll_monthly_price")]
+        public double PayrollMonthlyPrice { get; init; }
+
+        [JsonPropertyName("premium_payroll_yearly_price")]
+        public double PayrollYearlyPrice { get; init; }
+
+        [JsonPropertyName("yearly_savings")]
+        public double YearlySavings { get; init; }
+
+        [JsonPropertyName("premium_yearly_per_month")]
+        public double PremiumYearlyPerMonth { get; init; }
+
+        [JsonPropertyName("premium_payroll_yearly_per_month")]
+        public double PayrollYearlyPerMonth { get; init; }
+
+        // True for India, where the rupee price already includes GST.
+        [JsonPropertyName("tax_included")]
+        public bool TaxIncluded { get; init; }
+
+        public bool IsComplete => !string.IsNullOrEmpty(Currency) && !string.IsNullOrEmpty(Symbol)
+            && PremiumMonthlyPrice > 0 && PremiumYearlyPrice > 0 && PayrollMonthlyPrice > 0 && PayrollYearlyPrice > 0;
     }
 
     #endregion

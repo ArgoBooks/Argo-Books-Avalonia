@@ -145,7 +145,25 @@ public partial class AssetModalsViewModel : ViewModelBase
     private string _modalNotes = string.Empty;
 
     [ObservableProperty]
-    private string? _modalError;
+    private string? _modalNameError;
+
+    [ObservableProperty]
+    private string? _modalPurchaseDateError;
+
+    [ObservableProperty]
+    private string? _modalCostError;
+
+    [ObservableProperty]
+    private string? _modalUsefulLifeError;
+
+    [ObservableProperty]
+    private string? _modalRateError;
+
+    [ObservableProperty]
+    private string? _modalEndValueError;
+
+    [ObservableProperty]
+    private string? _modalPriorDepreciationError;
 
     [ObservableProperty]
     private string _yearlyFigureText = string.Empty;
@@ -324,6 +342,11 @@ public partial class AssetModalsViewModel : ViewModelBase
     private void SaveForm()
     {
         var data = Data;
+        if (IsEditMode && Capture() == _original)
+        {
+            IsFormOpen = false;
+            return;
+        }
         if (data == null || !ValidateForm())
             return;
 
@@ -355,26 +378,39 @@ public partial class AssetModalsViewModel : ViewModelBase
 
     private bool ValidateForm()
     {
-        ModalError = null;
+        ClearFormErrors();
         var cost = ModalCost ?? 0m;
         var endValue = ModalEndValue ?? 0m;
 
         if (string.IsNullOrWhiteSpace(ModalName))
-            ModalError = "Give the asset a name.".Translate();
-        else if (ModalPurchaseDate == null)
-            ModalError = "Enter the date it was bought.".Translate();
-        else if (cost <= 0)
-            ModalError = "Enter what it cost.".Translate();
-        else if (!IsLand && IsStraightLine && ModalUsefulLife is not > 0)
-            ModalError = "Enter how many years it will be used for.".Translate();
-        else if (!IsLand && !IsStraightLine && ModalRate is not (> 0 and <= 100))
-            ModalError = "Enter a yearly rate above 0 and up to 100 percent.".Translate();
-        else if (!IsLand && (endValue < 0 || endValue >= cost))
-            ModalError = "The value at the end has to be less than what it cost.".Translate();
-        else if (ShowPriorDepreciation && ((ModalPriorDepreciation ?? 0m) < 0 || (ModalPriorDepreciation ?? 0m) > cost - endValue))
-            ModalError = "The depreciation already claimed can't be more than it can lose in value.".Translate();
+            ModalNameError = "Give the asset a name.".Translate();
+        if (ModalPurchaseDate == null)
+            ModalPurchaseDateError = "Enter the date it was bought.".Translate();
+        if (cost <= 0)
+            ModalCostError = "Enter what it cost.".Translate();
+        if (!IsLand && IsStraightLine && ModalUsefulLife is not > 0)
+            ModalUsefulLifeError = "Enter how many years it will be used for.".Translate();
+        if (!IsLand && !IsStraightLine && ModalRate is not (> 0 and <= 100))
+            ModalRateError = "Enter a yearly rate above 0 and up to 100 percent.".Translate();
+        // The checks below compare against the cost, so they wait until a cost is entered.
+        if (cost > 0 && !IsLand && (endValue < 0 || endValue >= cost))
+            ModalEndValueError = "The value at the end has to be less than what it cost.".Translate();
+        else if (cost > 0 && ShowPriorDepreciation && ((ModalPriorDepreciation ?? 0m) < 0 || (ModalPriorDepreciation ?? 0m) > cost - endValue))
+            ModalPriorDepreciationError = "The depreciation already claimed can't be more than it can lose in value.".Translate();
 
-        return ModalError == null;
+        return ModalNameError == null && ModalPurchaseDateError == null && ModalCostError == null && ModalUsefulLifeError == null
+            && ModalRateError == null && ModalEndValueError == null && ModalPriorDepreciationError == null;
+    }
+
+    private void ClearFormErrors()
+    {
+        ModalNameError = null;
+        ModalPurchaseDateError = null;
+        ModalCostError = null;
+        ModalUsefulLifeError = null;
+        ModalRateError = null;
+        ModalEndValueError = null;
+        ModalPriorDepreciationError = null;
     }
 
     /// <summary>The asset as the form describes it, keeping what the form doesn't show from the asset being edited.</summary>
@@ -426,7 +462,7 @@ public partial class AssetModalsViewModel : ViewModelBase
         ModalEndValue = null;
         ModalPriorDepreciation = null;
         ModalNotes = string.Empty;
-        ModalError = null;
+        ClearFormErrors();
         IsScheduleOpen = false;
         _loading = false;
         UpdatePreview();
@@ -498,7 +534,10 @@ public partial class AssetModalsViewModel : ViewModelBase
     private bool _isDisposeGain;
 
     [ObservableProperty]
-    private string? _disposeError;
+    private string? _disposeDateError;
+
+    [ObservableProperty]
+    private string? _disposeSalePriceError;
 
     partial void OnDisposeKindChanged(string value) => UpdateDisposeResult();
     partial void OnDisposeSalePriceChanged(decimal? value) => UpdateDisposeResult();
@@ -515,7 +554,8 @@ public partial class AssetModalsViewModel : ViewModelBase
         DisposeDate = DateTimeOffset.Now;
         DisposeKind = AssetOptions.Sold;
         DisposeSalePrice = null;
-        DisposeError = null;
+        DisposeDateError = null;
+        DisposeSalePriceError = null;
         UpdateDisposeResult();
         IsDisposeOpen = true;
     }
@@ -532,24 +572,20 @@ public partial class AssetModalsViewModel : ViewModelBase
     {
         if (_disposing is not { } asset) return;
 
-        if (DisposeDate is not { } date)
-        {
-            DisposeError = "Enter the date it left the business.".Translate();
+        var date = DisposeDate;
+        DisposeDateError = date == null
+            ? "Enter the date it left the business.".Translate()
+            : date.Value.Date < asset.PurchaseDate.Date
+                ? "It can't leave the business before the date it was bought.".Translate()
+                : null;
+        DisposeSalePriceError = IsSale && (DisposeSalePrice ?? 0m) < 0
+            ? "The sale price can't be negative.".Translate()
+            : null;
+        if (date == null || DisposeDateError != null || DisposeSalePriceError != null)
             return;
-        }
-        if (date.Date < asset.PurchaseDate.Date)
-        {
-            DisposeError = "It can't leave the business before the date it was bought.".Translate();
-            return;
-        }
-        if (IsSale && (DisposeSalePrice ?? 0m) < 0)
-        {
-            DisposeError = "The sale price can't be negative.".Translate();
-            return;
-        }
 
         var before = asset.Clone();
-        asset.DisposedDate = date.Date;
+        asset.DisposedDate = date.Value.Date;
         asset.DisposalKind = IsSale ? AssetDisposalKind.Sold : AssetDisposalKind.Scrapped;
         asset.SalePrice = IsSale ? DisposeSalePrice ?? 0m : 0m;
         asset.UpdatedAt = DateTime.UtcNow;

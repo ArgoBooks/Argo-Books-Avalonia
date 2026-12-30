@@ -44,6 +44,7 @@
             <table:ArgoTable Grid.Row="1"
                                 Title="{loc:Loc 'Rental Records'}"
                                 ItemsSource="{Binding Records}"
+                                IsLoading="{Binding IsTableLoading}"
                                 SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
                                 SearchPlaceholder="{loc:Loc 'Search rentals...'}"
                                 FilterCommand="{Binding OpenFilterModalCommand}"

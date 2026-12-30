@@ -2714,7 +2714,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 waitingForRate |= loose.Pending;
                 var (looseCollected, looseClaimed) = (loose.Collected - loose.Refunded, loose.ClaimedBack);
                 var collected = amounts.Parts.Sum(p => p.Collected - p.Refunded) + looseCollected;
-                var claimed = amounts.Parts.Sum(p => p.ClaimedBack) + looseClaimed;
+                // Tax taken back on lost goods comes off what was claimed, so the columns still add up to what is owed.
+                var claimed = amounts.Parts.Sum(p => p.ClaimedBack - p.Reversed) + looseClaimed;
                 var owed = amounts.Owed + looseCollected - looseClaimed;
 
                 var key = row.Filing?.Id ?? $"{reg.Id}|{period.Start:yyyy-MM-dd}";
@@ -4348,6 +4349,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                     AddLine(_translationProvider.Translate("{0} refunded"), part.Key, -part.Sum(p => p.Refunded), 2);
                     AddLine(_translationProvider.Translate("{0} claimable"), part.Key, -part.Sum(p => p.ClaimedBack), 2);
                     AddLine(_translationProvider.Translate("{0} reverse charge"), part.Key, part.Sum(p => p.ReverseCharge), 2);
+                    AddLine(_translationProvider.Translate("{0} repaid on lost goods"), part.Key, part.Sum(p => p.Reversed), 2);
                     AddLine(_translationProvider.Translate("{0} net"), part.Key, part.Sum(p => p.Net), 1, always: true);
                 }
             }
@@ -4365,6 +4367,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 {
                     AddLine(_translationProvider.Translate("{0} claimable"), part.Key, -part.Sum(p => p.ClaimedBack), 1);
                     AddLine(_translationProvider.Translate("{0} reverse charge"), part.Key, part.Sum(p => p.ReverseCharge), 1);
+                    AddLine(_translationProvider.Translate("{0} repaid on lost goods"), part.Key, part.Sum(p => p.Reversed), 1);
                 }
             }
 

@@ -2503,6 +2503,11 @@
                                     </TextBlock.Styles>
                                 </TextBlock>
                             </Grid>
+                            <TextBlock Text="{Binding NewPasswordError}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       IsVisible="{Binding NewPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
                         <StackPanel Spacing="6">
                             <TextBlock Text="{loc:Loc 'Confirm password'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -2524,9 +2529,12 @@
                                     </Button>
                                 </Grid>
                             </Border>
+                            <TextBlock Text="{Binding ConfirmPasswordError}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       IsVisible="{Binding ConfirmPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
-                        <TextBlock TextWrapping="Wrap" Text="{Binding PasswordError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}"
-                                   IsVisible="{Binding PasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
                     <Border Classes="modal-footer">
                         <StackPanel Classes="modal-actions">
@@ -2568,6 +2576,11 @@
                                     </Button>
                                 </Grid>
                             </Border>
+                            <TextBlock Text="{Binding CurrentPasswordError}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       IsVisible="{Binding CurrentPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
                         <StackPanel Spacing="6">
                             <TextBlock Text="{loc:Loc 'New Password'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -2628,6 +2641,11 @@
                                     </TextBlock.Styles>
                                 </TextBlock>
                             </Grid>
+                            <TextBlock Text="{Binding NewPasswordError}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       IsVisible="{Binding NewPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
                         <StackPanel Spacing="6">
                             <TextBlock Text="{loc:Loc 'Confirm New Password'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -2649,9 +2667,12 @@
                                     </Button>
                                 </Grid>
                             </Border>
+                            <TextBlock Text="{Binding ConfirmPasswordError}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       IsVisible="{Binding ConfirmPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
-                        <TextBlock TextWrapping="Wrap" Text="{Binding PasswordError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}"
-                                   IsVisible="{Binding PasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
                     <Border Classes="modal-footer">
                         <StackPanel Classes="modal-actions">
@@ -2695,9 +2716,12 @@
                                     </Button>
                                 </Grid>
                             </Border>
+                            <TextBlock Text="{Binding CurrentPasswordError}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       IsVisible="{Binding CurrentPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                         </StackPanel>
-                        <TextBlock TextWrapping="Wrap" Text="{Binding PasswordError}" FontSize="12" Foreground="{DynamicResource ErrorBrush}"
-                                   IsVisible="{Binding PasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </StackPanel>
                     <Border Classes="modal-footer">
                         <StackPanel Classes="modal-actions">

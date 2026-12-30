@@ -908,21 +908,15 @@ public partial class SearchableDropdown : UserControl, INotifyPropertyChanged
         }
         else
         {
-            var priorityMatches = (PriorityItems ?? Enumerable.Empty<object>())
+            // Both lists are ranked together, so a match spelled as typed in either one hides the near spellings in both.
+            var matches = (PriorityItems ?? Enumerable.Empty<object>())
                 .OfType<object>()
-                .RankBySearch(searchText, i => [GetDisplayText(i), GetMemberText(i, SearchMemberPath)]);
-            foreach (var item in priorityMatches)
+                .Select(i => (Item: i, IsPriority: true))
+                .Concat(ItemsSource.OfType<object>().Where(i => !prioritySet.Contains(i)).Select(i => (Item: i, IsPriority: false)))
+                .RankBySearch(searchText, x => [GetDisplayText(x.Item), GetMemberText(x.Item, SearchMemberPath)]);
+            foreach (var (item, isPriority) in matches)
             {
-                FilteredPriorityItems.Add(item);
-            }
-
-            var matches = ItemsSource
-                .OfType<object>()
-                .Where(i => !prioritySet.Contains(i))
-                .RankBySearch(searchText, i => [GetDisplayText(i), GetMemberText(i, SearchMemberPath)]);
-            foreach (var item in matches)
-            {
-                FilteredItems.Add(item);
+                (isPriority ? FilteredPriorityItems : FilteredItems).Add(item);
             }
         }
 

@@ -45,6 +45,11 @@
                                              Text="{Binding FormName, Mode=TwoWay}"
                                              PlaceholderText="{loc:Loc 'Such as Texas, Austin'}"
                                              MaxLength="80" />
+                                    <TextBlock Text="{Binding FormNameError}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding FormNameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     <TextBlock Text="{loc:Loc 'The combined rate is added to the name, so two places with the same name read apart.'}"
                                                FontSize="12"
                                                TextWrapping="Wrap"

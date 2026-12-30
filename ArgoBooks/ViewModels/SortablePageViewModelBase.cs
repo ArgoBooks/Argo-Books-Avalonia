@@ -43,6 +43,7 @@ public abstract partial class SortablePageViewModelBase : ViewModelBase, ICleanu
     {
         LanguageService.Instance.LanguageChanged -= OnLanguageChanged;
         CancelPendingSearch();
+        EndPendingReload();
 
         if (_deferredReload != null)
         {
@@ -111,6 +112,78 @@ public abstract partial class SortablePageViewModelBase : ViewModelBase, ICleanu
 
     #endregion
 
+    #region Loading
+
+    private int _reloadRequest;
+    private bool _isReloadPending;
+    private bool _isLoadingRecords;
+
+    /// <summary>
+    /// Whether the table's rows are about to change, so it shows that it is loading instead of
+    /// the rows or the empty message it had before.
+    /// </summary>
+    public bool IsTableLoading => _isReloadPending || _isLoadingRecords || IsSearchPending;
+
+    /// <summary>Set while the page waits for records that are still being read from the company file.</summary>
+    protected bool IsLoadingRecords
+    {
+        get => _isLoadingRecords;
+        set
+        {
+            if (_isLoadingRecords == value) return;
+            _isLoadingRecords = value;
+            OnPropertyChanged(nameof(IsTableLoading));
+        }
+    }
+
+    /// <summary>
+    /// Refreshes the table after one frame that shows it loading, so a slow refresh looks like
+    /// loading rather than a frozen or empty table.
+    /// </summary>
+    protected void RefreshShowingLoading()
+    {
+        // With no window on screen there is nothing to show, so the refresh runs straight away.
+        if (App.DesktopMainWindow is not { IsVisible: true } window)
+        {
+            OnSortOrPageChanged();
+            return;
+        }
+
+        var request = ++_reloadRequest;
+        SetReloadPending(true);
+
+        // The first frame paints the loading state, and the refresh runs at the start of the next.
+        window.RequestAnimationFrame(_ => window.RequestAnimationFrame(_ =>
+        {
+            if (request != _reloadRequest)
+                return;
+            try
+            {
+                OnSortOrPageChanged();
+            }
+            finally
+            {
+                EndPendingReload();
+            }
+        }));
+    }
+
+    /// <summary>Drops a refresh still waiting for its frame, because the rows have just been rebuilt.</summary>
+    private void EndPendingReload()
+    {
+        _reloadRequest++;
+        SetReloadPending(false);
+    }
+
+    private void SetReloadPending(bool value)
+    {
+        if (_isReloadPending == value) return;
+        _isReloadPending = value;
+        OnPropertyChanged(nameof(IsTableLoading));
+    }
+
+    #endregion
+
     #region Filter indicator
 
     /// <summary>
@@ -168,7 +241,7 @@ public abstract partial class SortablePageViewModelBase : ViewModelBase, ICleanu
             SortDirection = SortDirection.Ascending;
         }
 
-        OnSortOrPageChanged();
+        RefreshShowingLoading();
     }
 
     #endregion
@@ -197,14 +270,14 @@ public abstract partial class SortablePageViewModelBase : ViewModelBase, ICleanu
     partial void OnCurrentPageChanged(int value)
     {
         NotifyPaginationChanged();
-        OnSortOrPageChanged();
+        RefreshShowingLoading();
     }
 
     partial void OnPageSizeChanged(int value)
     {
         CurrentPage = 1;
         NotifyPaginationChanged();
-        OnSortOrPageChanged();
+        RefreshShowingLoading();
     }
 
     /// <summary>
@@ -262,6 +335,9 @@ public abstract partial class SortablePageViewModelBase : ViewModelBase, ICleanu
             items.Count, CurrentPage, PageSize, TotalPages, singular, plural);
         NotifyPaginationChanged();
 
+        if (_isReloadPending)
+            EndPendingReload();
+
         return PaginationMath.Slice(items, CurrentPage, PageSize).ToList();
     }
 
@@ -288,6 +364,9 @@ public abstract partial class SortablePageViewModelBase : ViewModelBase, ICleanu
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(IsSearchPending))
+            OnPropertyChanged(nameof(IsTableLoading));
+
         if (ColumnVisibilityHelper.GetColumnKey(e.PropertyName) is { } column &&
             ColumnVisibility is { } columns &&
             columns.Defaults.ContainsKey(column) &&

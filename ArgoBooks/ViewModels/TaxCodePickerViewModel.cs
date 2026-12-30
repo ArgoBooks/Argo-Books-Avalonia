@@ -126,6 +126,9 @@ public partial class TaxCodePickerViewModel : ViewModelBase
     private string _formName = string.Empty;
 
     [ObservableProperty]
+    private string? _formNameError;
+
+    [ObservableProperty]
     private string? _formError;
 
     public ObservableCollection<TaxCodePartRow> FormParts { get; } = [];
@@ -289,6 +292,7 @@ public partial class TaxCodePickerViewModel : ViewModelBase
             AgencyOptions.Add(new RegistrationChoice(agencyId, SalesTaxRegistrations.AgencyName(data, agencyId, rules)));
 
         FormName = string.Empty;
+        FormNameError = null;
         FormError = null;
         FormParts.Clear();
         FormParts.Add(NewRow(AgencyOptions[0], ShownPartName(start.Name), start.Percent));
@@ -336,9 +340,11 @@ public partial class TaxCodePickerViewModel : ViewModelBase
     private void SaveCode()
     {
         if (Data is not { } data) return;
+        FormNameError = null;
+        FormError = null;
         if (string.IsNullOrWhiteSpace(FormName))
         {
-            FormError = "Give the code a name.".Translate();
+            FormNameError = "Give the code a name.".Translate();
             return;
         }
 

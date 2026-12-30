@@ -282,13 +282,16 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
             SchemeName = returns.Scheme != null ? SchemeName(reg) : null,
             SchemeOwed = returns.Scheme is { } owedUnder ? owedUnder.Remittance - owedUnder.Credit : null,
             Interest = returns.Interest,
-            Advance = returns.Advance
+            Advance = returns.Advance,
+            Reversed = returns.Parts.Sum(p => p.Reversed)
         };
 
         var parts = returns.Parts.Select(p => PartLine(reg, currency, p.AgencyId, p.Name, p.Collected, p.Refunded, p.ClaimedBack, p.ReverseCharge,
             returns.Scheme != null)).ToList();
         if (amounts.SchemeOwed is { } schemeOwed)
             parts.Add(SchemeLine(amounts.SchemeName, currency, schemeOwed));
+        if (amounts.Reversed != 0)
+            parts.Add(ReversedLine(currency, amounts.Reversed));
         parts.AddRange(returns.Surcharges.Select(s => SurchargeLine(s.Name, currency, s.Amount)));
         if (!loose.IsEmpty)
             parts.Add(WithoutPartsLine(currency, loose.Collected, loose.Refunded, loose.ClaimedBack));
@@ -313,11 +316,14 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
         decimal looseNet = looseCollected - looseRefunded - looseClaimedBack;
         List<FiledSurcharge> surcharges = filing.Surcharges ?? [];
 
+        decimal reversed = filing.Parts.Sum(p => p.Reversed);
         if (scheme != null)
         {
-            decimal partsOwed = filing.Parts.Sum(p => p.ReverseCharge - p.ClaimedBack);
+            decimal partsOwed = filing.Parts.Sum(p => p.ReverseCharge - p.ClaimedBack + p.Reversed);
             lines.Add(SchemeLine(scheme.Name, currency, native(filing.Amount - partsOwed - looseNet - surcharges.Sum(s => s.Amount))));
         }
+        if (reversed != 0)
+            lines.Add(ReversedLine(currency, native(reversed)));
         lines.AddRange(surcharges.Select(s => SurchargeLine(s.Name, currency, native(s.Amount))));
         if (looseCollected != 0 || looseRefunded != 0 || looseClaimedBack != 0)
             lines.Add(WithoutPartsLine(currency, native(looseCollected), native(looseRefunded), native(looseClaimedBack)));
@@ -337,6 +343,9 @@ public partial class SalesTaxPageViewModel : SortablePageViewModelBase
 
     private static SalesTaxPartLine SurchargeLine(string name, string currency, decimal owed) =>
         new(name, currency, null, null, null, null, owed);
+
+    private static SalesTaxPartLine ReversedLine(string currency, decimal owed) =>
+        new("Claimed tax repaid on lost goods".Translate(), currency, null, null, null, null, owed);
 
     private static SalesTaxPartLine WithoutPartsLine(string currency, decimal collected, decimal refunded, decimal claimedBack) =>
         new("Tax without a tax code".Translate(), currency, collected, refunded, claimedBack, 0m, collected - refunded - claimedBack);
@@ -512,6 +521,9 @@ public sealed record SalesTaxRowAmounts(decimal Collected, decimal Refunded, dec
 
     /// <summary>A payment on account already taken off what is owed.</summary>
     public decimal Advance { get; init; }
+
+    /// <summary>Tax claimed on bought goods later lost that the agency takes back, included in what is owed.</summary>
+    public decimal Reversed { get; init; }
 }
 
 /// <summary>One registration's heading on the Sales Tax page: the agency, its filing method and currency, and a note when Argo Books hasn't checked its country.</summary>

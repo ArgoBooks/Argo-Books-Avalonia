@@ -230,7 +230,7 @@ public class EarlierThisYearTests : ModalViewModelTestBase
         vm.SaveCommand.Execute(null);
 
         Assert.Empty(Company.Employees);
-        Assert.NotEmpty(vm.EarlierError);
+        Assert.NotEmpty(vm.EarlierPaidUpToError);
     }
 
     [Fact]

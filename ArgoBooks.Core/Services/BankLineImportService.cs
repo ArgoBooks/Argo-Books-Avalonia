@@ -3,7 +3,10 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.Integrations;
+using ArgoBooks.Core.Services.SalesTax;
 
 namespace ArgoBooks.Core.Services;
 
@@ -12,6 +15,9 @@ public class BankImportCreation
     public List<Transaction> CreatedTransactions { get; } = [];
     public List<OwnerMoneyEntry> CreatedOwnerMoney { get; } = [];
     public List<object> CreatedEntities { get; } = [];
+
+    /// <summary>The "No tax" code made for a company whose home country has no rules.</summary>
+    public List<TaxCode> TaxCodes { get; } = [];
 
     private readonly List<ReleasedLine> _releasedLines = [];
 
@@ -36,6 +42,8 @@ public class BankImportCreation
             else if (entity is Category cat) data.Categories.RemoveRecord(cat);
         }
 
+        IntegrationTaxCodes.RemoveUnused(data, TaxCodes);
+
         // The rows are gone, so their queued conversions have nothing left to convert, and
         // nothing else prunes an entry whose row no longer exists.
         UsdConversion.Restore(data, CreatedTransactions.Select(UsdConversion.KeyOf), []);
@@ -52,6 +60,9 @@ public class BankImportCreation
             else if (entity is Product p) data.Products.RestoreRecord(p);
             else if (entity is Category cat) data.Categories.RestoreRecord(cat);
         }
+
+        foreach (var code in TaxCodes)
+            if (!data.TaxCodes.Contains(code)) data.TaxCodes.Add(code);
 
         foreach (var tx in CreatedTransactions)
         {
@@ -143,8 +154,23 @@ public class BankImportCreation
 /// The USD rate for a currency on a date. Injectable so tests needn't install the exchange rate
 /// singleton; defaults to its cache-only exact-date rate.
 /// </param>
-public class BankLineImportService(UsdRateSource? rates = null)
+/// <param name="rules">The sales tax rules the lines' codes come from; the app's own when null.</param>
+public class BankLineImportService(UsdRateSource? rates = null, SalesTaxRulesService? rules = null)
 {
+    /// <summary>The code a line starts with in the review, from its supplier or customer, product and category; null for a company not registered for sales tax, which imports every line with no tax.</summary>
+    public static string? StartingTaxCode(ImportTaxContext tax, BankLineResolution line)
+    {
+        if (line.Type == BookRecordType.OwnerMoney || SalesTaxRegistrations.Of(tax.Data).Count == 0)
+            return null;
+
+        var date = line.Line.Date.Date;
+        var product = line.ProductId is { } productId ? tax.Data.GetProduct(productId) : null;
+        var isService = product?.ItemType == "Service";
+        return line.Type == BookRecordType.Revenue
+            ? tax.Chooser.ForSale(new SaleContext(date, line.CounterpartyId, product?.Id, isService, Math.Abs(line.Line.Amount))).CodeId
+            : tax.Chooser.ForPurchase(new PurchaseContext(date, line.CounterpartyId, product?.Id, line.ProductCategoryId ?? product?.CategoryId, isService)).CodeId;
+    }
+
     public BankImportCreation CreateFromLines(CompanyData data, IReadOnlyList<BankLineResolution> resolutions, bool linkToBankLine = true, string? importSource = null)
     {
         var creation = new BankImportCreation();
@@ -163,6 +189,8 @@ public class BankLineImportService(UsdRateSource? rates = null)
         var revenueIds = IdGenerator.TakenSet(data.Revenues.Select(r => r.Id));
         var ownerMoneyIds = IdGenerator.TakenSet(data.OwnerMoney.Select(o => o.Id));
         var isIndian = India.IndiaCompany.Is(data);
+        var tax = new ImportTaxContext(data, rules, creation.TaxCodes);
+        var registered = SalesTaxRegistrations.Of(data).Count > 0;
 
         foreach (var r in resolutions)
         {
@@ -230,13 +258,17 @@ public class BankLineImportService(UsdRateSource? rates = null)
                 Description: r.Line.Description,
                 Total: Math.Abs(r.Line.Amount),
                 CounterpartyId: counterpartyId,
-                Notes: "Imported from bank statement",
+                Notes: ImportTracking.BankNote,
                 OriginalCurrency: companyCurrency,
                 ProductId: productId);
 
             Transaction tx = isExpense
                 ? TransactionFactory.CreateExpense(data, draft, expenseIds)
                 : TransactionFactory.CreateRevenue(data, draft, revenueIds);
+
+            // A statement gives only the money that moved, which holds any tax, so the tax is worked out from inside it whatever the country's prices usually do.
+            var codeId = registered ? r.TaxCodeId : IntegrationTaxCodes.HomeNoTax(data, tax.Catalog, tax.Rules, tx.Date, tax.NewCodes);
+            ImportedTax.Apply(tax, tx, codeId, pricesIncludeTax: true, taxGiven: false);
 
             UsdConversion.Apply(data, tx, UsdConversion.CachedRate(tx.OriginalCurrency, tx.Date, rates));
             tx.ImportSource = importSource;

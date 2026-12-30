@@ -5431,5 +5431,16 @@
   "Notice not served": "Notice not served",
   "Leaving": "Leaving",
   "Leave not taken": "Leave not taken",
-  "Pay in place of notice": "Pay in place of notice"
+  "Pay in place of notice": "Pay in place of notice",
+  "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} de Mount, an Ärer Währung zum Cours vu Stripe ofgerechent, plus eventuell Ëmsazsteier",
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} d'Joer, an Ärer Währung zum Cours vu Stripe ofgerechent, plus eventuell Ëmsazsteier",
+  "GST included": "Inkl. GST",
+  "Only {0} left to return.": "Et bleiwen nëmmen nach {0} fir zréckzeginn.",
+  "Only {0} left to mark as lost or damaged.": "Et bleiwen nëmmen nach {0} fir als verluer oder beschiedegt ze markéieren.",
+  "{0} of {1} returned or lost already": "{0} vun {1} scho zréckginn oder verluer",
+  "{0} bought": "{0} kaaft",
+  "Stolen": "Geklaut",
+  "Claimed tax repaid on lost goods": "Zréckbezuelte Virsteier fir verluere Wueren",
+  "Plus tax claimed on goods that were later lost": "Plus Virsteier op Wueren, déi spéider verluer gaange sinn",
+  "{0} repaid on lost goods": "{0} fir verluere Wueren zréckbezuelt"
 }

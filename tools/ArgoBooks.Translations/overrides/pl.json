@@ -5432,5 +5432,16 @@
   "Notice not served": "Notice not served",
   "Leaving": "Leaving",
   "Leave not taken": "Leave not taken",
-  "Pay in place of notice": "Pay in place of notice"
+  "Pay in place of notice": "Pay in place of notice",
+  "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} miesięcznie, pobierane w Twojej walucie po kursie Stripe, plus ewentualny podatek od sprzedaży",
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} rocznie, pobierane w Twojej walucie po kursie Stripe, plus ewentualny podatek od sprzedaży",
+  "GST included": "Z GST",
+  "Only {0} left to return.": "Do zwrotu zostało tylko {0}.",
+  "Only {0} left to mark as lost or damaged.": "Do oznaczenia jako zgubione lub uszkodzone zostało tylko {0}.",
+  "{0} of {1} returned or lost already": "{0} z {1} już zwrócono lub utracono",
+  "{0} bought": "kupiono: {0}",
+  "Stolen": "Skradzione",
+  "Claimed tax repaid on lost goods": "Zwrócony odliczony podatek od utraconych towarów",
+  "Plus tax claimed on goods that were later lost": "Plus podatek odliczony od towarów, które później utracono",
+  "{0} repaid on lost goods": "{0} zwrócony od utraconych towarów"
 }

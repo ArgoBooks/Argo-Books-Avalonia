@@ -25,6 +25,7 @@
             <table:ArgoTable Grid.Row="0"
                                 Title="{Binding IsExpensesTabSelected, Converter={x:Static local:BoolConverters.ToExpenseOrRevenueCategories}}"
                                 ItemsSource="{Binding CurrentCategories}"
+                                IsLoading="{Binding IsTableLoading}"
                                 SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
                                 SearchPlaceholder="{loc:Loc 'Search categories...'}"
                                 ShowFilterButton="False"

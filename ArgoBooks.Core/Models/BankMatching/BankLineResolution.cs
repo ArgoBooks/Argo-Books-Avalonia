@@ -25,4 +25,7 @@ public class BankLineResolution
     /// <summary>Existing supplier (Expense) / customer (Revenue) id, or null.</summary>
     public string? CounterpartyId { get; set; }
     public string? NewCounterpartyName { get; set; }
+
+    /// <summary>The tax code picked for the line in the review, or null to use the code its supplier or customer, product and category give.</summary>
+    public string? TaxCodeId { get; set; }
 }

@@ -5429,5 +5429,16 @@
   "Notice not served": "Notice not served",
   "Leaving": "Leaving",
   "Leave not taken": "Leave not taken",
-  "Pay in place of notice": "Pay in place of notice"
+  "Pay in place of notice": "Pay in place of notice",
+  "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} mēnesī, iekasē jūsu valūtā pēc Stripe kursa, plus piemērojamais pārdošanas nodoklis",
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} gadā, iekasē jūsu valūtā pēc Stripe kursa, plus piemērojamais pārdošanas nodoklis",
+  "GST included": "Ieskaitot GST",
+  "Only {0} left to return.": "Atgriešanai atlicis tikai {0}.",
+  "Only {0} left to mark as lost or damaged.": "Atzīmēšanai kā pazaudētiem vai bojātiem atlicis tikai {0}.",
+  "{0} of {1} returned or lost already": "{0} no {1} jau atgriezti vai pazaudēti",
+  "{0} bought": "Nopirkti: {0}",
+  "Stolen": "Nozagts",
+  "Claimed tax repaid on lost goods": "Atmaksātais atskaitītais nodoklis par pazudušām precēm",
+  "Plus tax claimed on goods that were later lost": "Plus atskaitītais nodoklis par precēm, kas vēlāk pazuda",
+  "{0} repaid on lost goods": "{0} atmaksāts par pazudušām precēm"
 }

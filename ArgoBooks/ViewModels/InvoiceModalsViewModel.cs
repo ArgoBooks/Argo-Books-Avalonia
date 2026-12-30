@@ -480,6 +480,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         decimal CustomFeeAmount, bool CustomFeeIsPercent, decimal DiscountAmount, bool DiscountIsPercent,
         string CustomFeeLabel, string Currency, string? TemplateId,
         bool PassProcessingFee, bool ShowCompanyAddress, bool ShowCompanyPhone, bool ShowDueDateProminent,
+        bool IsRecurring, Frequency RecurringFrequency, DateTimeOffset? RecurringStartDate, DateTimeOffset? RecurringEndDate,
         Helpers.EquatableArray<LineState> LineItems, string India);
 
     // The form as it opened filled in from an invoice, for change detection. Null on a blank form.
@@ -491,6 +492,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         CustomFeeAmount, CustomFeeIsPercent, DiscountAmount, DiscountIsPercent,
         CustomFeeLabel ?? string.Empty, SelectedCurrencyCode, SelectedTemplate?.Id,
         OptPassProcessingFee, OptShowCompanyAddress, OptShowCompanyPhone, OptShowDueDateProminent,
+        IsRecurring, RecurringFrequency, RecurringStartDate, RecurringEndDate,
         new Helpers.EquatableArray<LineState>(LineItems.Select(li =>
             new LineState(li.SelectedProduct?.Id, li.Description, li.Quantity, li.UnitPrice, li.TaxCodeId, li.HsnCode, li.GstUnit))),
         IsIndia ? System.Text.Json.JsonSerializer.Serialize(IndiaToSave(0m)) : string.Empty);
@@ -2588,6 +2590,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var existingDraft = isContinuingDraft
             ? companyData.Invoices.FirstOrDefault(i => i.Id == _editingInvoiceId)
             : null;
+
+        if (existingDraft != null && !HasEditModalChanges)
+        {
+            CloseCreateEditModal();
+            return;
+        }
 
         var newLineItems = LineItems.Select(i => new LineItem
         {

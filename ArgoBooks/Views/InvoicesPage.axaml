@@ -231,6 +231,7 @@
                                 IsVisible="{Binding ShowsInvoiceTable}"
                                 Title="{loc:Loc Invoices}"
                                 ItemsSource="{Binding Invoices}"
+                                IsLoading="{Binding IsTableLoading}"
                                 SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
                                 SearchPlaceholder="{loc:Loc 'Search invoices...'}"
                                 FilterCommand="{Binding OpenFilterModalCommand}"

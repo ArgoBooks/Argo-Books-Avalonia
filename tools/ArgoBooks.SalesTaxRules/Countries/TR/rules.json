@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "country": "TR",
   "name": "Turkey",
-  "revision": 2,
+  "revision": 3,
   "currency": "TRY",
   "checkedOn": "2026-12-25",
   "reviewBy": "2027-12-21",
@@ -18,7 +18,8 @@
         { "frequency": "Monthly", "rule": "dayOfMonth", "months": 1, "day": 28 },
         { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 28 }
       ],
-      "filingMethods": [ "regular" ]
+      "filingMethods": [ "regular" ],
+      "lossReversal": { "from": "1985-01-01", "reasons": [ "Damaged", "Lost", "Stolen", "Expired", "Other" ] }
     }
   ],
   "parts": [

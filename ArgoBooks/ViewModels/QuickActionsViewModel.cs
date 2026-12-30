@@ -19,6 +19,9 @@ public partial class QuickActionsViewModel : ViewModelBase
     private readonly List<QuickActionItem> _allActions = [];
     private SidebarViewModel? _sidebarViewModel;
 
+    /// <summary>Whether an action's title or description contains the current search as typed.</summary>
+    private bool _actionsMatchAsTyped;
+
     #region Properties
 
     [ObservableProperty]
@@ -243,12 +246,12 @@ public partial class QuickActionsViewModel : ViewModelBase
         ToolsItems.Clear();
         TopResults.Clear();
 
-        IEnumerable<(QuickActionItem Item, double Score, double TitleScore)> scoredItems;
+        IEnumerable<(QuickActionItem Item, double Score, double TitleScore, double FieldScore)> scoredItems;
 
         if (string.IsNullOrWhiteSpace(query))
         {
             // No query - show all items with score 1, no title score tracking needed
-            scoredItems = _allActions.Select(a => (a, 1.0, 0.0));
+            scoredItems = _allActions.Select(a => (a, 1.0, 0.0, 1.0));
         }
         else
         {
@@ -278,19 +281,21 @@ public partial class QuickActionsViewModel : ViewModelBase
                         finalScore = Math.Max(titleScore, descScore);
                     }
 
-                    return (Item: a, Score: finalScore, TitleScore: titleScore);
+                    return (Item: a, Score: finalScore, TitleScore: titleScore, FieldScore: Math.Max(titleScore, descScore));
                 })
                 .Where(x => x.Score > 0) // Only include matches
                 .OrderByDescending(x => x.Score);
         }
 
         var filteredList = scoredItems.ToList();
+        _actionsMatchAsTyped = !string.IsNullOrWhiteSpace(query) && filteredList.Exists(x => x.FieldScore >= LevenshteinDistance.StrongMatchScore);
+        LevenshteinDistance.KeepLiteralMatchesIfAny(filteredList, x => x.FieldScore);
 
         // When searching, put strong title matches in Top Results section
         if (!string.IsNullOrWhiteSpace(query))
         {
             var topResultItems = new HashSet<QuickActionItem>();
-            foreach (var (item, _, _) in filteredList.Where(x => x.TitleScore >= LevenshteinDistance.StrongMatchScore).Take(4))
+            foreach (var (item, _, _, _) in filteredList.Where(x => x.TitleScore >= LevenshteinDistance.StrongMatchScore).Take(4))
             {
                 TopResults.Add(item);
                 topResultItems.Add(item);
@@ -510,7 +515,17 @@ public partial class QuickActionsViewModel : ViewModelBase
     private void RunDataSearch(string query)
     {
         SearchResults.Clear();
-        SearchCompanyData(query);
+
+        // Actions that only look like the search go once a record contains it as typed.
+        if (SearchCompanyData(query) && !_actionsMatchAsTyped)
+        {
+            QuickActions.Clear();
+            NavigationItems.Clear();
+            ToolsItems.Clear();
+            OnPropertyChanged(nameof(HasQuickActions));
+            OnPropertyChanged(nameof(HasNavigationItems));
+            OnPropertyChanged(nameof(HasToolsItems));
+        }
 
         OnPropertyChanged(nameof(HasSearchResults));
         OnPropertyChanged(nameof(HasResults));
@@ -518,12 +533,13 @@ public partial class QuickActionsViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Searches CompanyData collections and populates SearchResults.
+    /// Searches CompanyData collections and populates SearchResults. Returns whether any record
+    /// contains the search as typed.
     /// </summary>
-    private void SearchCompanyData(string query)
+    private bool SearchCompanyData(string query)
     {
         var companyData = App.CompanyManager?.CompanyData;
-        if (companyData == null) return;
+        if (companyData == null) return false;
 
         // Every match is scored, but only the few shown get a row, which formats amounts and dates.
         var results = new List<(double Score, string Target, Func<QuickActionItem> Create)>();
@@ -643,6 +659,11 @@ public partial class QuickActionsViewModel : ViewModelBase
                 () => new QuickActionItem(po.PoNumber, $"{supplierName} · {po.Status}", Icons.PurchaseOrders, QuickActionType.SearchResult, "PurchaseOrders", entityId: po.Id));
         }
 
+        // Records that only look like the search go when a record or an action contains it as typed.
+        var recordsMatchAsTyped = results.Exists(r => r.Score >= LevenshteinDistance.StrongMatchScore);
+        if (recordsMatchAsTyped || _actionsMatchAsTyped)
+            results.RemoveAll(r => r.Score < LevenshteinDistance.StrongMatchScore);
+
         // Sort by score and take top results, max 3 per type
         var typeCounts = new Dictionary<string, int>();
         var added = 0;
@@ -655,6 +676,8 @@ public partial class QuickActionsViewModel : ViewModelBase
             SearchResults.Add(create());
             added++;
         }
+
+        return recordsMatchAsTyped;
     }
 
     #endregion

@@ -43,6 +43,7 @@
         <table:ArgoTable Grid.Row="1"
                          Title="{loc:Loc 'Filing periods'}"
                          ItemsSource="{Binding Items}"
+                         IsLoading="{Binding IsTableLoading}"
                          ShowSearch="False"
                          ShowFilterButton="False"
                          ShowAddButton="False"

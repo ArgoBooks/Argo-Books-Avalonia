@@ -1241,6 +1241,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
         NameError = PayRateError = WorkStateError = SsnError = EndDateError = string.Empty;
         TippedJobError = TaxFormsError = DeductionsError = SickLeaveError = EarlierError = string.Empty;
+        EarlierPaidUpToError = EarlierQuarterGrossPayError = string.Empty;
         _loading = false;
 
         RefreshAreas(false, us.WorkLocalAreaIds);
@@ -1978,6 +1979,12 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
     private string _earlierError = string.Empty;
 
     [ObservableProperty]
+    private string _earlierPaidUpToError = string.Empty;
+
+    [ObservableProperty]
+    private string _earlierQuarterGrossPayError = string.Empty;
+
+    [ObservableProperty]
     private string _earlierEmployerHsa = string.Empty;
 
     [ObservableProperty]
@@ -2288,7 +2295,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
 
     private void ValidateEarlier()
     {
-        EarlierError = string.Empty;
+        EarlierError = EarlierPaidUpToError = EarlierQuarterGrossPayError = string.Empty;
 
         RefreshEarlierRows();
         if (EarlierIsEmpty())
@@ -2312,11 +2319,11 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         }
         else if (EarlierPaidUpTo == null)
         {
-            EarlierError = "Enter the date they were paid up to.".Translate();
+            EarlierPaidUpToError = "Enter the date they were paid up to.".Translate();
         }
         else if (ShowEarlierQuarter && string.IsNullOrWhiteSpace(EarlierQuarterGrossPay))
         {
-            EarlierError = "Enter the gross pay paid this quarter, or 0 if there was none.".Translate();
+            EarlierQuarterGrossPayError = "Enter the gross pay paid this quarter, or 0 if there was none.".Translate();
         }
         else if (ShowEarlierQuarter && EarlierQuarterTipBoxes.Zip(EarlierTipBoxes).Any(b => string.IsNullOrWhiteSpace(b.First) && Amount(b.Second) != 0m))
         {
@@ -2451,6 +2458,12 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
             return;
         }
 
+        if (_editing != null && !HasChanges)
+        {
+            Close();
+            return;
+        }
+
         decimal rate = Parse(PayRate);
 
         NameError = string.IsNullOrWhiteSpace(Name) ? "Enter a name.".Translate() : string.Empty;
@@ -2479,7 +2492,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         }
 
         if (TippedJobError.Length > 0 || TaxFormsError.Length > 0 || DeductionsError.Length > 0 || SickLeaveError.Length > 0
-            || EarlierError.Length > 0)
+            || EarlierError.Length > 0 || EarlierPaidUpToError.Length > 0 || EarlierQuarterGrossPayError.Length > 0)
         {
             SelectedTabIndex = TippedJobError.Length > 0 || TaxFormsError.Length > 0 ? 1
                 : DeductionsError.Length > 0 ? 2

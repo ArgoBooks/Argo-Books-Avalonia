@@ -5430,5 +5430,16 @@
   "Notice not served": "Notice not served",
   "Leaving": "Leaving",
   "Leave not taken": "Leave not taken",
-  "Pay in place of notice": "Pay in place of notice"
+  "Pay in place of notice": "Pay in place of notice",
+  "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} kada buwan, sinisingil sa iyong currency sa rate ng Stripe, dagdag ang anumang sales tax",
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} kada taon, sinisingil sa iyong currency sa rate ng Stripe, dagdag ang anumang sales tax",
+  "GST included": "Kasama na ang GST",
+  "Only {0} left to return.": "{0} na lang ang natitirang maibabalik.",
+  "Only {0} left to mark as lost or damaged.": "{0} na lang ang natitirang mamarkahan bilang nawala o nasira.",
+  "{0} of {1} returned or lost already": "{0} sa {1} ang naibalik o nawala na",
+  "{0} bought": "{0} nabili",
+  "Stolen": "Ninakaw",
+  "Claimed tax repaid on lost goods": "Ibinalik na na-claim na buwis sa mga nawalang produkto",
+  "Plus tax claimed on goods that were later lost": "Dagdag ang buwis na na-claim sa mga produktong nawala kalaunan",
+  "{0} repaid on lost goods": "{0} na ibinalik sa mga nawalang produkto"
 }

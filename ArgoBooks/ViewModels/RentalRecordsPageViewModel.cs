@@ -247,7 +247,7 @@ public partial class RentalRecordsPageViewModel : SortablePageViewModelBase
             ActiveFilterCount = modals.ActiveFilterCount;
         }
         CurrentPage = 1;
-        FilterRecords();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.RentalRecordsModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -264,7 +264,7 @@ public partial class RentalRecordsPageViewModel : SortablePageViewModelBase
         FilterDueDateTo = null;
         SearchQuery = null;
         CurrentPage = 1;
-        FilterRecords();
+        RefreshShowingLoading();
     }
 
     #endregion

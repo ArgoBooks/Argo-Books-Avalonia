@@ -108,7 +108,7 @@ public partial class StockAdjustmentsPageViewModel : SortablePageViewModelBase
     partial void OnActiveTabChanged(string value)
     {
         CurrentPage = 1;
-        FilterAdjustments();
+        RefreshShowingLoading();
     }
 
     partial void OnSelectedTabIndexChanged(int value)
@@ -247,7 +247,7 @@ public partial class StockAdjustmentsPageViewModel : SortablePageViewModelBase
         FilterType = e.Type;
         ActiveFilterCount = (sender as StockAdjustmentsModalsViewModel)?.ActiveFilterCount ?? 0;
         CurrentPage = 1;
-        FilterAdjustments();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.StockAdjustmentsModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -260,7 +260,7 @@ public partial class StockAdjustmentsPageViewModel : SortablePageViewModelBase
         FilterProduct = "All";
         FilterType = "All";
         CurrentPage = 1;
-        FilterAdjustments();
+        RefreshShowingLoading();
     }
 
     /// <summary>

@@ -80,7 +80,7 @@ public partial class ReturnsPageViewModel : SortablePageViewModelBase
     partial void OnSelectedTabIndexChanged(int value)
     {
         CurrentPage = 1;
-        FilterReturns();
+        RefreshShowingLoading();
     }
 
     public bool IsExpenseTabActive => SelectedTabIndex == 0;
@@ -164,7 +164,7 @@ public partial class ReturnsPageViewModel : SortablePageViewModelBase
     {
         ActiveFilterCount = App.ReturnsModalsViewModel?.ActiveFilterCount ?? 0;
         CurrentPage = 1;
-        FilterReturns();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.ReturnsModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -174,7 +174,7 @@ public partial class ReturnsPageViewModel : SortablePageViewModelBase
         ActiveFilterCount = 0;
         SearchQuery = null;
         CurrentPage = 1;
-        FilterReturns();
+        RefreshShowingLoading();
     }
 
     private void OnReturnUndone(object? sender, EventArgs e)

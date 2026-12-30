@@ -402,7 +402,7 @@ public partial class ReturnsModalsViewModel : ViewModelBase
         ReturnLines.Clear();
         foreach (var line in TransactionReturns.LinesOf(companyData, transaction))
         {
-            var row = new ReturnLineRow(line, transaction.OriginalCurrency);
+            var row = new ReturnLineRow(line, transaction.OriginalCurrency, isPurchase, left => "Only {0} left to return.".TranslateFormat(left));
             row.PropertyChanged += OnReturnLineChanged;
             ReturnLines.Add(row);
         }
@@ -495,7 +495,8 @@ public partial class ReturnsModalsViewModel : ViewModelBase
         ShowReturnRestocking = restocking != 0;
         ReturnRestockingText = $"-{Money(restocking)}";
         ReturnRefundTotalText = Money(amounts.Total - restocking);
-        CanRecordReturn = RecordReturnDateError == null && (quantities.Count > 0 || (RefundShipping && ShowRefundShipping) || (RefundFee && ShowRefundFee));
+        CanRecordReturn = RecordReturnDateError == null && ReturnLines.All(r => !r.HasQuantityError)
+                          && (quantities.Count > 0 || (RefundShipping && ShowRefundShipping) || (RefundFee && ShowRefundFee));
     }
 
     [RelayCommand]
@@ -544,37 +545,58 @@ public partial class ReturnsModalsViewModel : ViewModelBase
     #endregion
 }
 
-/// <summary>A line of the return form: what was sold or bought, what is left to return, and how much is coming back.</summary>
+/// <summary>A line of the return form or the lost and damaged form: what was sold or bought, what is left, and how much is chosen.</summary>
 public partial class ReturnLineRow : ObservableObject
 {
-    public ReturnLineRow(TransactionReturns.Line line, string currency)
+    /// <param name="overLimit">The message for a quantity above what is left, given that amount.</param>
+    public ReturnLineRow(TransactionReturns.Line line, string currency, bool isPurchase, Func<string, string> overLimit)
     {
         Line = line;
         _currency = currency;
-        _quantity = line.Remaining;
+        _isPurchase = isPurchase;
+        _overLimit = overLimit;
+        _quantity = line.Left;
     }
 
     private readonly string _currency;
+    private readonly bool _isPurchase;
+    private readonly Func<string, string> _overLimit;
 
     public TransactionReturns.Line Line { get; }
 
     public string Description => string.IsNullOrWhiteSpace(Line.Item.Description) ? "Item".Translate() : Line.Item.Description;
 
-    public bool CanReturn => Line.Remaining > 0;
+    public bool HasLeft => Line.Left > 0;
 
-    /// <summary>What was sold or bought, and how much of it came back before.</summary>
-    public string Detail => Line.AlreadyReturned > 0
-        ? "{0} of {1} returned already".TranslateFormat(StockUnits.Format(Line.AlreadyReturned), StockUnits.Format(Line.Sold, Line.Item.Unit))
-        : "{0} sold".TranslateFormat(StockUnits.Format(Line.Sold, Line.Item.Unit));
+    /// <summary>What was sold or bought, and how much of it came back or was lost before.</summary>
+    public string Detail
+    {
+        get
+        {
+            var all = StockUnits.Format(Line.Sold, Line.Item.Unit);
+            if (Line.AlreadyLost > 0)
+                return "{0} of {1} returned or lost already".TranslateFormat(StockUnits.Format(Line.AlreadyReturned + Line.AlreadyLost), all);
+            if (Line.AlreadyReturned > 0)
+                return "{0} of {1} returned already".TranslateFormat(StockUnits.Format(Line.AlreadyReturned), all);
+            return _isPurchase ? "{0} bought".TranslateFormat(all) : "{0} sold".TranslateFormat(all);
+        }
+    }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(QuantityError))]
+    [NotifyPropertyChangedFor(nameof(HasQuantityError))]
     private decimal? _quantity;
 
     [ObservableProperty]
     private string _amountText = string.Empty;
 
+    /// <summary>The red label under the quantity when it is more than is left, or null.</summary>
+    public string? QuantityError => Quantity > Line.Left ? _overLimit(StockUnits.Format(Line.Left, Line.Item.Unit)) : null;
+
+    public bool HasQuantityError => QuantityError != null;
+
     /// <summary>The quantity chosen, kept between none and what is left.</summary>
-    public decimal ChosenQuantity => Math.Clamp(Quantity ?? 0m, 0m, Line.Remaining);
+    public decimal ChosenQuantity => Math.Clamp(Quantity ?? 0m, 0m, Line.Left);
 
     internal void SetAmount(decimal amount) => AmountText = CurrencyInfo.FormatAmount(amount, _currency);
 }

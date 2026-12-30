@@ -5432,5 +5432,16 @@
   "Notice not served": "Notice not served",
   "Leaving": "Leaving",
   "Leave not taken": "Leave not taken",
-  "Pay in place of notice": "Pay in place of notice"
+  "Pay in place of notice": "Pay in place of notice",
+  "{0} a month, charged in your currency at Stripe's rate, plus any sales tax": "{0} в месяц, списывается в вашей валюте по курсу Stripe, плюс налог с продаж, если он есть",
+  "{0} a year, charged in your currency at Stripe's rate, plus any sales tax": "{0} в год, списывается в вашей валюте по курсу Stripe, плюс налог с продаж, если он есть",
+  "GST included": "Включая GST",
+  "Only {0} left to return.": "Для возврата осталось только {0}.",
+  "Only {0} left to mark as lost or damaged.": "Отметить как утерянные или повреждённые можно только {0}.",
+  "{0} of {1} returned or lost already": "{0} из {1} уже возвращено или утеряно",
+  "{0} bought": "Куплено: {0}",
+  "Stolen": "Украдено",
+  "Claimed tax repaid on lost goods": "Восстановленный налог по утерянным товарам",
+  "Plus tax claimed on goods that were later lost": "Плюс налог, принятый к вычету по товарам, утерянным позднее",
+  "{0} repaid on lost goods": "{0}, восстановленный по утерянным товарам"
 }

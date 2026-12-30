@@ -57,6 +57,7 @@
                 <table:ArgoTable Grid.Row="1"
                                  Title="{loc:Loc 'Quotes'}"
                                  ItemsSource="{Binding Quotes}"
+                                 IsLoading="{Binding IsTableLoading}"
                                  SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
                                  SearchPlaceholder="{loc:Loc 'Search quotes...'}"
                                  FilterCommand="{Binding OpenFilterModalCommand}"

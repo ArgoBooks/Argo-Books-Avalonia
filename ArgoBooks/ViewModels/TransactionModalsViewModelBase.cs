@@ -244,6 +244,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     [ObservableProperty]
     private decimal? _modalAssetUsefulLife;
 
+    [ObservableProperty]
+    private string? _modalAssetUsefulLifeError;
+
     public bool ModalAssetIsLand => ModalAssetType?.Type == AssetType.Land;
 
     #endregion
@@ -285,6 +288,15 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     [ObservableProperty]
     private ObservableCollection<string> _currentReasonOptions = [];
+
+    /// <summary>The lines of the sale or purchase being marked lost or damaged, each with how much of it is left.</summary>
+    public ObservableCollection<ReturnLineRow> LostLines { get; } = [];
+
+    /// <summary>The red label under the lines when none of them has a quantity, or null.</summary>
+    [ObservableProperty]
+    private string? _lostQuantityError;
+
+    private Transaction? _losing;
 
     #endregion
 
@@ -688,6 +700,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     private decimal _savedTaxRate;
     private string? _savedTaxInputs;
 
+    // True for a record a bank statement brought in with no tax, whose total is the money that moved and so already holds any tax.
+    private bool _totalHoldsTax;
+
     private SupplyPlace? _supplyPlace;
 
     protected SalesTaxRulesService TaxRules => _taxRules ?? SalesTaxRulesService.Shared;
@@ -718,6 +733,12 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     partial void OnModalTaxCodeIdChanged(string? value)
     {
+        if (_totalHoldsTax && value != null)
+        {
+            _totalHoldsTax = false;
+            ModalPricesIncludeTax = true;
+        }
+
         _taxOverride = null;
         TaxPicker.ShowCommon(value);
         UpdateTotals();
@@ -812,6 +833,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     {
         _taxPaused = false;
         ClearSavedTax();
+        _totalHoldsTax = false;
         _supplyPlace = null;
         SetDefaultPricesIncludeTax();
         _pricesIncludeTaxFollowsCounterparty = true;
@@ -827,6 +849,8 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ModalPricesIncludeTax = transaction.PricesIncludeTax;
         _pricesIncludeTaxFollowsCounterparty = false;
         PricesIncludeTaxNotice = null;
+        _totalHoldsTax = ImportTracking.IsFromBankStatement(transaction) && string.IsNullOrEmpty(transaction.TaxCodeId)
+                         && transaction.TaxAmount == 0 && !transaction.PricesIncludeTax;
         ModalTaxCodeId = string.IsNullOrEmpty(transaction.TaxCodeId) ? null : transaction.TaxCodeId;
         _supplyPlace = transaction.SupplyPlace is { } place ? new SupplyPlace { Country = place.Country, Region = place.Region } : null;
         _taxOverride = null;
@@ -1101,7 +1125,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     protected void LoadCounterpartyOptionsForFilter() =>
         OptionLoader.Fill(CounterpartyOptions, GetCounterpartyOptions(),
-            new CounterpartyOption { Name = $"All {CounterpartyName}s" });
+            new CounterpartyOption { Name = CounterpartyName == "Supplier" ? "All suppliers".Translate() : "All customers".Translate() });
 
     protected void LoadCategoryOptionsForFilter() =>
         OptionLoader.Fill(CategoryOptions,
@@ -1385,6 +1409,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ItemStatusNotes = string.Empty;
         HasItemStatusReasonError = false;
         ItemStatusReasonErrorMessage = string.Empty;
+        FillLostLines(isUndo ? null : (item as ISelectableRow)?.Id);
         IsItemStatusModalOpen = true;
     }
 
@@ -1400,10 +1425,118 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ItemStatusNotes = string.Empty;
         HasItemStatusReasonError = false;
         ItemStatusReasonErrorMessage = string.Empty;
+        FillLostLines(null);
     }
 
+    private void FillLostLines(string? transactionId)
+    {
+        foreach (var row in LostLines)
+            row.PropertyChanged -= OnLostLineChanged;
+        LostLines.Clear();
+        LostQuantityError = null;
+        _losing = null;
+
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null || transactionId == null || BulkRecords(data).FirstOrDefault(t => t.Id == transactionId) is not { } transaction)
+            return;
+
+        _losing = transaction;
+        foreach (var line in TransactionReturns.LinesOf(data, transaction))
+        {
+            var row = new ReturnLineRow(line, transaction.OriginalCurrency, transaction is Expense,
+                left => "Only {0} left to mark as lost or damaged.".TranslateFormat(left));
+            row.SetAmount(ReturnLossAmounts.LostValue(transaction, line.Index, row.ChosenQuantity));
+            row.PropertyChanged += OnLostLineChanged;
+            LostLines.Add(row);
+        }
+    }
+
+    private void OnLostLineChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(ReturnLineRow.Quantity) || sender is not ReturnLineRow row || _losing == null)
+            return;
+        row.SetAmount(ReturnLossAmounts.LostValue(_losing, row.Line.Index, row.ChosenQuantity));
+        LostQuantityError = null;
+    }
+
+    /// <summary>Marks the chosen part of the row lost or damaged, or takes back all its losses, with the stock and purchase tax they move (Calculations.md §10).</summary>
     [RelayCommand]
-    protected abstract void ConfirmItemStatus();
+    protected void ConfirmItemStatus()
+    {
+        if (ItemStatusItem == null)
+        {
+            CloseItemStatusModal();
+            return;
+        }
+
+        var reasonMissing = string.IsNullOrEmpty(SelectedItemStatusReason);
+        HasItemStatusReasonError = reasonMissing;
+        ItemStatusReasonErrorMessage = reasonMissing ? "Please select a reason".Translate() : string.Empty;
+
+        var quantities = LostLines.Where(r => r.ChosenQuantity > 0).ToDictionary(r => r.Line.Index, r => r.ChosenQuantity);
+        var overLimit = LostLines.Any(r => r.HasQuantityError);
+        LostQuantityError = LostLines.Count > 0 && quantities.Count == 0 && !overLimit
+            ? "Enter a quantity above zero.".Translate()
+            : null;
+        if (reasonMissing || overLimit || LostQuantityError != null)
+            return;
+
+        var companyData = App.CompanyManager?.CompanyData;
+        var transaction = companyData == null ? null : BulkRecords(companyData).FirstOrDefault(t => t.Id == (ItemStatusItem as ISelectableRow)?.Id);
+        if (companyData == null || transaction == null
+            || !Enum.TryParse<ArgoBooks.Core.Enums.ItemStatusAction>(ItemStatusAction, out var action))
+        {
+            CloseItemStatusModal();
+            return;
+        }
+
+        var noun = TransactionTypeName.ToLowerInvariant();
+        List<LostDamaged> records;
+        if (action == ArgoBooks.Core.Enums.ItemStatusAction.LostDamaged)
+        {
+            var source = transaction is Expense ? "purchase" : "revenue";
+            records = TransactionLosses.Record(companyData, transaction, quantities, MapToLostDamagedReason(SelectedItemStatusReason!),
+                $"From {source} {transaction.Id}. {ItemStatusNotes}".Trim(), DateTime.Now);
+            if (records.Count > 0)
+            {
+                _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.LostDamagedRecorded);
+                var change = new TransactionLosses.Change(records);
+                App.UndoRedoManager.RecordAction(new DelegateAction(
+                    $"Mark {noun} '{transaction.Id}' as lost/damaged",
+                    () => SwapLosses(companyData, change, putBack: false),
+                    () => SwapLosses(companyData, change, putBack: true)));
+            }
+        }
+        else
+        {
+            records = action == ArgoBooks.Core.Enums.ItemStatusAction.UndoLostDamaged
+                ? companyData.LostDamagedFor(transaction.Id, IsExpenseForm)
+                : [];
+            if (records.Count > 0)
+            {
+                var change = TransactionLosses.Remove(companyData, records);
+                RecordStatusUndo(new DelegateAction(
+                    $"Undo lost/damaged status for {noun} '{transaction.Id}'",
+                    () => SwapLosses(companyData, change, putBack: true),
+                    () => SwapLosses(companyData, change, putBack: false)));
+            }
+        }
+
+        if (records.Count > 0)
+            App.CompanyManager?.MarkAsChanged();
+        CloseItemStatusModal();
+        RaiseTransactionSaved();
+    }
+
+    private void SwapLosses(CompanyData data, TransactionLosses.Change change, bool putBack)
+    {
+        if (putBack)
+            change.PutBack(data);
+        else
+            change.TakeOut(data);
+        data.MarkAsModified();
+        RaiseTransactionSaved();
+    }
 
     /// <summary>
     /// Records the step that takes back a returned or lost status, with the reason and note from
@@ -1432,6 +1565,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         {
             "damaged in transit" or "damaged during storage" or "defective product" or "customer damaged" => LostDamagedReason.Damaged,
             "lost in warehouse" => LostDamagedReason.Lost,
+            "stolen" => LostDamagedReason.Stolen,
             "expired" => LostDamagedReason.Expired,
             _ => LostDamagedReason.Other
         };
@@ -1469,6 +1603,13 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     [RelayCommand]
     protected async Task SaveTransactionAsync()
     {
+        // Saving an edit that changes nothing would put a step in the undo history that does nothing.
+        if (IsEditMode && !HasEditModalChanges)
+        {
+            CloseAddEditModal();
+            return;
+        }
+
         RefreshModalDateError();
         if (ModalDateError != null) return;
 
@@ -1534,8 +1675,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
         if (!IsRevenue && ModalIsAsset && ShowAssetUsefulLife && ModalAssetUsefulLife is not > 0)
         {
-            ValidationMessage = "Enter how many years the asset will be used for.".Translate();
-            HasValidationMessage = true;
+            ModalAssetUsefulLifeError = "Enter how many years the asset will be used for.".Translate();
             return;
         }
 
@@ -1998,6 +2138,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         HasCategoryError = false;
         HasDescriptionError = false;
         HasUnitPriceError = false;
+        ModalAssetUsefulLifeError = null;
         ValidationMessage = string.Empty;
         HasValidationMessage = false;
         HasSaveError = false;
@@ -2611,7 +2752,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             return new BulkEditResult(0, 0, madeElsewhere, 0, 0, null, 0, locked);
 
         var receipts = targets.Select(r => data.Receipts.Where(x => x.TransactionId == r.Id).ToList()).ToList();
-        var lost = targets.Select(r => data.LostDamagedFor(r.Id, IsExpenseForm)).ToList();
+        var lost = targets.Select(r => new TransactionLosses.Change(data.LostDamagedFor(r.Id, IsExpenseForm))).ToList();
         var keys = targets.Select(UsdConversion.KeyOf).ToList();
         var queued = new List<PendingConversion>[targets.Count];
         var stockChanges = new List<StockChange>[targets.Count];
@@ -2626,8 +2767,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                 BulkRemove(data, targets[i]);
                 foreach (var receipt in receipts[i])
                     data.Receipts.RemoveRecord(receipt);
-                foreach (var record in lost[i])
-                    data.LostDamaged.RemoveRecord(record);
+                lost[i].TakeOut(data);
                 queued[i] = UsdConversion.Snapshot(data, [keys[i]]);
                 UsdConversion.Set(data, keys[i], null);
                 returns[i] = TransactionReturns.RemoveAll(data, targets[i].Id);
@@ -2644,11 +2784,10 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                 BulkRestore(data, targets[i]);
                 foreach (var receipt in receipts[i])
                     data.Receipts.RestoreRecord(receipt);
-                foreach (var record in lost[i])
-                    data.LostDamaged.RestoreRecord(record);
                 UsdConversion.Restore(data, [keys[i]], queued[i]);
                 RevertInventoryAdjustments(data, stockChanges[i]);
                 TransactionReturns.PutBackAll(data, returns[i]);
+                lost[i].PutBack(data);
                 ExpenseAssetLink.PutBack(data, assets[i]);
             }
             data.MarkAsModified();
@@ -2684,7 +2823,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         TrackImportedRecordDeleted(transaction);
         var receipts = companyData.Receipts.Where(r => r.TransactionId == transaction.Id).ToList();
         // A loss recorded against the purchase or sale goes with it, or the loss reports keep counting it.
-        var lost = companyData.LostDamagedFor(transaction.Id, isExpense);
+        var lost = new TransactionLosses.Change(companyData.LostDamagedFor(transaction.Id, isExpense));
         var reason = isExpense ? "Expense deleted" : "Revenue deleted";
         var queueKey = UsdConversion.KeyOf(transaction);
         List<StockChange> stockChanges = [];
@@ -2701,8 +2840,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             {
                 foreach (var receipt in receipts)
                     companyData.Receipts.RemoveRecord(receipt);
-                foreach (var record in lost)
-                    companyData.LostDamaged.RemoveRecord(record);
+                lost.TakeOut(companyData);
                 queued = UsdConversion.Snapshot(companyData, [queueKey]);
                 UsdConversion.Set(companyData, queueKey, null);
                 returns = TransactionReturns.RemoveAll(companyData, transaction.Id);
@@ -2714,11 +2852,10 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             {
                 foreach (var receipt in receipts)
                     companyData.Receipts.RestoreRecord(receipt);
-                foreach (var record in lost)
-                    companyData.LostDamaged.RestoreRecord(record);
                 UsdConversion.Restore(companyData, [queueKey], queued);
                 RevertInventoryAdjustments(companyData, stockChanges);
                 TransactionReturns.PutBackAll(companyData, returns);
+                lost.PutBack(companyData);
                 ExpenseAssetLink.PutBack(companyData, assets);
             });
 

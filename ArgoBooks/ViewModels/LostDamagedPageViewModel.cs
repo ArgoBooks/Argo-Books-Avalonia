@@ -147,7 +147,7 @@ public partial class LostDamagedPageViewModel : SortablePageViewModelBase
     {
         ActiveFilterCount = App.LostDamagedModalsViewModel?.ActiveFilterCount ?? 0;
         CurrentPage = 1;
-        FilterItems();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.LostDamagedModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -157,7 +157,7 @@ public partial class LostDamagedPageViewModel : SortablePageViewModelBase
         ActiveFilterCount = 0;
         SearchQuery = null;
         CurrentPage = 1;
-        FilterItems();
+        RefreshShowingLoading();
     }
 
     private void OnItemUndone(object? sender, EventArgs e)

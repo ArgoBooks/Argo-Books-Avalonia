@@ -155,6 +155,10 @@ public partial class ArgoTable : UserControl, INotifyPropertyChanged
     public static readonly StyledProperty<ICommand?> GoToNextPageCommandProperty =
         AvaloniaProperty.Register<ArgoTable, ICommand?>(nameof(GoToNextPageCommand));
 
+    /// <summary>Whether new rows are on their way, so the table shows that it is loading rather than the rows or empty message it had.</summary>
+    public static readonly StyledProperty<bool> IsLoadingProperty =
+        AvaloniaProperty.Register<ArgoTable, bool>(nameof(IsLoading));
+
     // Empty State
     public static readonly StyledProperty<string> EmptyIconProperty =
         AvaloniaProperty.Register<ArgoTable, string>(nameof(EmptyIcon), Icons.Customers);
@@ -444,6 +448,12 @@ public partial class ArgoTable : UserControl, INotifyPropertyChanged
         set => SetValue(GoToNextPageCommandProperty, value);
     }
 
+    public bool IsLoading
+    {
+        get => GetValue(IsLoadingProperty);
+        set => SetValue(IsLoadingProperty, value);
+    }
+
     public string EmptyIcon
     {
         get => GetValue(EmptyIconProperty);
@@ -498,6 +508,13 @@ public partial class ArgoTable : UserControl, INotifyPropertyChanged
             }
         }
     }
+
+    /// <summary>The empty message waits until loading is done, so a table mid-load never reads as having no records.</summary>
+    public bool ShowEmptyState => IsEmpty && !IsLoading;
+
+    public bool ShowLoadingState => IsEmpty && IsLoading;
+
+    public bool ShowLoadingBar => IsLoading && !IsEmpty;
 
     public bool IsSearching => !string.IsNullOrWhiteSpace(SearchQuery);
 
@@ -616,7 +633,7 @@ public partial class ArgoTable : UserControl, INotifyPropertyChanged
     private void ReportEmptyStateIfNeeded()
     {
         // No matches is not the same as no data.
-        if (!IsEmpty || !string.IsNullOrWhiteSpace(SearchQuery))
+        if (!ShowEmptyState || !string.IsNullOrWhiteSpace(SearchQuery))
             return;
 
         var page = _attachedPage;
@@ -632,12 +649,16 @@ public partial class ArgoTable : UserControl, INotifyPropertyChanged
 
         if (change.Property == ItemsSourceProperty)
         {
-            RaisePropertyChanged(nameof(IsEmpty));
+            RaiseEmptyAndLoadingChanged();
 
             if (change.OldValue is INotifyCollectionChanged oldCollection)
                 oldCollection.CollectionChanged -= OnItemsCollectionChanged;
             if (change.NewValue is INotifyCollectionChanged newCollection)
                 newCollection.CollectionChanged += OnItemsCollectionChanged;
+        }
+        else if (change.Property == IsLoadingProperty)
+        {
+            RaiseEmptyAndLoadingChanged();
         }
         else if (change.Property == SearchQueryProperty || change.Property == FilterCountProperty)
         {
@@ -670,7 +691,15 @@ public partial class ArgoTable : UserControl, INotifyPropertyChanged
 
     private void OnItemsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        RaiseEmptyAndLoadingChanged();
+    }
+
+    private void RaiseEmptyAndLoadingChanged()
+    {
         RaisePropertyChanged(nameof(IsEmpty));
+        RaisePropertyChanged(nameof(ShowEmptyState));
+        RaisePropertyChanged(nameof(ShowLoadingState));
+        RaisePropertyChanged(nameof(ShowLoadingBar));
     }
 
     private void OnColumnWidthsPropertyChanged(object? sender, PropertyChangedEventArgs e)

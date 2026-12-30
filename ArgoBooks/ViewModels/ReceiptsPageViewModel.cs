@@ -342,7 +342,7 @@ public partial class ReceiptsPageViewModel : SortablePageViewModelBase
     {
         ActiveFilterCount = App.ReceiptsModalsViewModel?.ActiveFilterCount ?? 0;
         CurrentPage = 1;
-        FilterReceipts();
+        RefreshShowingLoading();
     }
 
     protected override void ClearTableFilters() => App.ReceiptsModalsViewModel?.ClearFiltersCommand.Execute(null);
@@ -352,7 +352,7 @@ public partial class ReceiptsPageViewModel : SortablePageViewModelBase
         ActiveFilterCount = 0;
         SearchQuery = null;
         CurrentPage = 1;
-        FilterReceipts();
+        RefreshShowingLoading();
     }
 
     #endregion
@@ -365,8 +365,10 @@ public partial class ReceiptsPageViewModel : SortablePageViewModelBase
         var manager = App.CompanyManager;
         if (manager != null)
         {
+            IsLoadingRecords = true;
             try { await manager.EnsureReceiptsLoadedAsync(); }
             catch { /* fall through and show whatever is available */ }
+            finally { IsLoadingRecords = false; }
         }
 
         _allReceipts.Clear();

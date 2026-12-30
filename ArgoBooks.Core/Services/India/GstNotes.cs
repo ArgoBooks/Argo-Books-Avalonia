@@ -606,7 +606,7 @@ public sealed class GstNoteBooks
         if (Returned != null)
         {
             data.Returns.RemoveRecord(Returned.Record);
-            Returned.Removed = InventoryStockService.RemoveReturn(data, Returned.Record.Id);
+            Returned.Removed = InventoryStockService.RemoveMoves(data, Returned.Record.Id);
         }
     }
 
@@ -618,7 +618,7 @@ public sealed class GstNoteBooks
         {
             data.Returns.RestoreRecord(Returned.Record);
             if (Returned.Removed != null)
-                InventoryStockService.RestoreReturn(data, Returned.Removed);
+                InventoryStockService.RestoreMoves(data, Returned.Removed);
             Returned.Removed = null;
         }
     }
