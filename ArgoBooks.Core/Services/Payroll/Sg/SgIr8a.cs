@@ -29,7 +29,8 @@ public static class SgIr8a
         var boxes = new Dictionary<SgIr8aBox, decimal>();
         decimal employeeCpf = 0m, donations = 0m, mosqueBuildingFund = 0m;
 
-        foreach (SgPayLine line in LinesIn(data, employee.Id, year))
+        List<(SgPayLine Line, DateTime WageMonth)> paid = [.. LinesWithMonths(data, employee.Id, year)];
+        foreach (SgPayLine line in paid.Select(p => p.Line))
         {
             foreach (SgEarning earning in line.Earnings)
             {
@@ -57,7 +58,9 @@ public static class SgIr8a
             mosqueBuildingFund -= line.MbmfMendaki;
         }
 
-        List<SgEarlierMonth> earlierMonths = sg.EarlierMonths.Where(m => m.Month.Year == year).ToList();
+        // A month both typed in and run in Argo Books counts once, from its pay run, as the AW ceiling counts it.
+        HashSet<int> monthsRun = [.. paid.Select(p => p.WageMonth.Month)];
+        List<SgEarlierMonth> earlierMonths = sg.EarlierMonths.Where(m => m.Month.Year == year && !monthsRun.Contains(m.Month.Month)).ToList();
         bool paysMbmf = PaysMbmf(sg);
         foreach (SgEarlierMonth month in earlierMonths)
         {
@@ -180,13 +183,17 @@ public static class SgIr8a
                                       || sg.EarlierMonths.Any(m => m.Month.Year == year)
                                       || sg.EarlierIr8a.Any(i => i.Year == year)));
 
-    // The year goes by the wage month, since IRAS counts pay in the year it is earned even when it is paid in January.
     private static IEnumerable<SgPayLine> LinesIn(CompanyData data, string employeeId, int year) =>
+        LinesWithMonths(data, employeeId, year).Select(p => p.Line);
+
+    // The year goes by the wage month, since IRAS counts pay in the year it is earned even when it is paid in January.
+    private static IEnumerable<(SgPayLine Line, DateTime WageMonth)> LinesWithMonths(CompanyData data, string employeeId, int year) =>
         data.PayRuns
             .Where(r => r.Status == PayRunStatus.Approved && string.IsNullOrEmpty(r.VoidsPayRunId))
             .SelectMany(r => r.Lines
-                .Where(l => l.EmployeeId == employeeId && l.Sg != null && WageMonth(l.Sg, r).Year == year)
-                .Select(l => l.Sg!));
+                .Where(l => l.EmployeeId == employeeId && l.Sg != null)
+                .Select(l => (Line: l.Sg!, WageMonth: WageMonth(l.Sg!, r))))
+            .Where(p => p.WageMonth.Year == year);
 
     private static DateTime WageMonth(SgPayLine line, PayRun run) => line.WageMonth.Year > 1 ? line.WageMonth : run.PeriodEnd;
 

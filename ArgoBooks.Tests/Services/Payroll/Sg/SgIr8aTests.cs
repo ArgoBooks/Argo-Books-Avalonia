@@ -162,6 +162,21 @@ public class SgIr8aTests
     }
 
     [Fact]
+    public void For_AMonthTypedInAndAlsoRun_CountsOnce()
+    {
+        CompanyData data = SgIr8aSampleCompany.Build();
+        SgEmployee tan = data.Employees.Single(e => e.Id == "EMP-002").Sg!;
+        tan.EarlierIr8a.Clear();
+        tan.EarlierMonths.Add(new SgEarlierMonth { Month = new DateTime(2026, 10, 1), Ow = 5_200m, CpfEmployee = 1_040m, CpfEmployer = 884m, FundAmount = 2m });
+
+        SgIr8aFigures f = SgIr8a.For(data, 2026).Single(r => r.EmployeeId == "EMP-002");
+
+        Assert.Equal(13_520m, f.EmployeeCpf);
+        Assert.Equal(25m, f.Donations);
+        Assert.Equal(62_400m, f.Salary);
+    }
+
+    [Fact]
     public void For_BenefitsInKind_GoInD8AndTheBenefitsList()
     {
         CompanyData data = SgIr8aSampleCompany.Build();
