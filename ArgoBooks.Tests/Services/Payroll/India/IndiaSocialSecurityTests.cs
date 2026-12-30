@@ -295,6 +295,26 @@ public class IndiaSocialSecurityTests : IDisposable
     }
 
     [Fact]
+    public void PayingTheSamePersonTwiceInAMonthTakesOnlyWhatTheWholeMonthStillOwes()
+    {
+        CompanyData data = IndiaSampleStaff.Company();
+        IndiaPayrollService service = Service();
+        PayRun first = service.CreateDraft(data, IndiaSampleStaff.PayDate, IndiaSampleStaff.PeriodStart, IndiaSampleStaff.PayDate, ["EMP-005"])!;
+        data.PayRuns.Add(first);
+        service.ApproveAndRecord(data, first);
+
+        PayRunLine line = service.CreateDraft(data, IndiaSampleStaff.PayDate, IndiaSampleStaff.PeriodStart, IndiaSampleStaff.PayDate, ["EMP-005"])!.Lines.Single();
+
+        // The month's ₹35,200 of Code wages reaches the ₹25,000 ceiling, of which the first run already took PF on ₹17,600.
+        Assert.Equal(7_400m, line.India!.Statutory.Single(s => s.Code == IndiaStatutoryCodes.ProvidentFund).Wages);
+        Assert.Equal(888m, Employee(line, IndiaStatutoryCodes.ProvidentFund));
+        Assert.Equal(617m, Employer(line, IndiaStatutoryCodes.Pension));
+        Assert.Equal(7_400m, line.India.Statutory.Single(s => s.Code == IndiaStatutoryCodes.Edli).Wages);
+        Assert.DoesNotContain(line.India.Statutory, s => s.Code == IndiaStatutoryCodes.ProfessionalTax("MH"));
+        Assert.DoesNotContain(line.India.Statutory, s => s.Code == IndiaStatutoryCodes.LabourWelfareFund("MH"));
+    }
+
+    [Fact]
     public void ASmallRunPaysTheAdminChargesMinimum()
     {
         CompanyData data = IndiaSampleStaff.Company();

@@ -27,11 +27,20 @@ public static class IndiaSocialSecurity
             RequireProvidentFund(input.Rates);
             // The ceiling and pension age go by the days actually worked, so a September joiner after the 17th has only the new ceiling.
             (DateTime from, DateTime to) = IndiaWages.Employed(input);
-            IndiaPfMonth pf = IndiaProvidentFund.For(employee, wages.CodeWages.Wages, wages.BasicPay, from, to, input.Rates.ProvidentFund);
-            lines.Add(Line(IndiaStatutoryCodes.ProvidentFund, PfName, pf.Employee + pf.Voluntary, pf.EmployerPf, pf.PfWages));
-            lines.Add(Line(IndiaStatutoryCodes.Pension, PensionName, 0m, pf.Pension, pf.PensionWages));
-            lines.Add(Line(IndiaStatutoryCodes.Edli, EdliName, 0m, pf.Edli, pf.EdliWages));
-            lines.Add(Line(IndiaStatutoryCodes.PfAdmin, PfAdminName, 0m, pf.Admin, pf.PfWages));
+            List<PayRunLine> sameMonth = IndiaWageMonthRuns.Earlier(input, wages.WageMonth);
+            decimal codeWages = wages.CodeWages.Wages + sameMonth.Sum(l => l.India!.CodeWages);
+            decimal basicPay = wages.BasicPay + sameMonth.Sum(l => l.India!.Earnings.Where(e => e.CodeWages.IsBasicPay()).Sum(e => e.Amount));
+            IndiaPfMonth pf = IndiaProvidentFund.For(employee, codeWages, basicPay, from, to, input.Rates.ProvidentFund);
+            List<IndiaStatutoryLine> month =
+            [
+                Line(IndiaStatutoryCodes.ProvidentFund, PfName, pf.Employee + pf.Voluntary, pf.EmployerPf, pf.PfWages),
+                Line(IndiaStatutoryCodes.Pension, PensionName, 0m, pf.Pension, pf.PensionWages),
+                Line(IndiaStatutoryCodes.Edli, EdliName, 0m, pf.Edli, pf.EdliWages),
+                Line(IndiaStatutoryCodes.PfAdmin, PfAdminName, 0m, pf.Admin, pf.PfWages),
+            ];
+
+            // The ceiling is on the whole month's wages, so a second run in it takes only what the first left.
+            lines.AddRange(sameMonth.Count == 0 ? month : IndiaWageMonthRuns.Less(month, sameMonth, keepWages: true));
         }
 
         if (input.Setup.Esi)

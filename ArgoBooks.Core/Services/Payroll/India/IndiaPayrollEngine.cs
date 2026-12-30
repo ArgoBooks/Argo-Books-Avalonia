@@ -17,7 +17,7 @@ public class IndiaPayrollEngine : IIndiaPayrollCalculator
 
         var statutory = new List<IndiaStatutoryLine>();
         statutory.AddRange(IndiaSocialSecurity.Calculate(input, wages));
-        statutory.AddRange(IndiaStateLevies.Calculate(input, gross, IndiaStateLevies.ContextFor(input, wages)));
+        statutory.AddRange(IndiaStateLevies.ForWageMonth(input, wages));
         statutory.AddRange(IndiaSalaryTds.Calculate(input, wages, statutory));
 
         return new IndiaPayResult(gross, statutory, gross - statutory.Sum(s => s.Employee)) { Wages = wages };

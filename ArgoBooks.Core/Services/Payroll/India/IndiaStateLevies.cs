@@ -132,6 +132,19 @@ public static class IndiaStateLevies
         return lines;
     }
 
+    /// <summary>The month's levies on all its pay so far, less what the employee's earlier runs for the wage month took.</summary>
+    public static IReadOnlyList<IndiaStatutoryLine> ForWageMonth(IndiaPayInput input, IndiaWageBreakdown wages)
+    {
+        List<PayRunLine> earlier = IndiaWageMonthRuns.Earlier(input, wages.WageMonth);
+        if (earlier.Count == 0)
+            return Calculate(input, wages.Gross, ContextFor(input, wages));
+
+        // The earlier runs join this month's pay rather than counting as earlier months of the year.
+        IndiaWageBreakdown month = wages with { Earnings = [.. wages.Earnings, .. IndiaWageMonthRuns.EarningsOf(earlier)] };
+        IndiaPayInput rest = input with { EarlierThisWageYear = [.. input.EarlierInWageYear.Except(earlier)] };
+        return IndiaWageMonthRuns.Less(Calculate(rest, month.Gross, ContextFor(rest, month)), earlier, keepWages: false);
+    }
+
     /// <summary>The context for a month from the business's payroll setup and the month's pay by component.</summary>
     public static IndiaStateLevyContext ContextFor(IndiaPayInput input, IndiaWageBreakdown? wages)
     {
