@@ -794,7 +794,8 @@ public partial class SgEmployeeModalViewModel : ViewModelBase, ICompanyWindow
         PrLine = IsPermanentResident ? PrText(sg) : string.Empty;
 
         SgEmploymentActRates ea = rates.EmploymentAct;
-        Part4Line = SgEmploymentAct.CoveredByPart4(ea, Workman, ManagerOrExecutive, pay.Basic)
+        // Part-time staff paid by the hour are covered by Part 4 unless they manage, as in the pay run.
+        Part4Line = (IsHourly ? !ManagerOrExecutive : SgEmploymentAct.CoveredByPart4(ea, Workman, ManagerOrExecutive, pay.Basic))
             ? Pick("Part 4 of the Employment Act covers him: overtime, rest day and public holiday pay rules apply.".Translate(),
                 "Part 4 of the Employment Act covers her: overtime, rest day and public holiday pay rules apply.".Translate())
             : ManagerOrExecutive

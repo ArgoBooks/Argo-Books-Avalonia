@@ -280,6 +280,20 @@ public class SgEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void AnHourlyEmployeeIsCoveredByPart4UnlessHeManages()
+    {
+        using PayrollReleaseScope release = Singapore();
+        SgEmployeeModalViewModel window = Edit(SgSampleStaff.DanielId);
+        window.HourlyRate = "15.00";
+        window.UsualHours = "44";
+
+        Assert.Equal("Part 4 of the Employment Act covers him: overtime, rest day and public holiday pay rules apply.", window.Part4Line);
+
+        window.ManagerOrExecutive = true;
+        Assert.Equal("Part 4 doesn't cover him: he's a manager or executive.", window.Part4Line);
+    }
+
+    [Fact]
     public void ANewEmployeeSavesWithTheirSingaporeDetailsAndFullName()
     {
         using PayrollReleaseScope release = Singapore();
