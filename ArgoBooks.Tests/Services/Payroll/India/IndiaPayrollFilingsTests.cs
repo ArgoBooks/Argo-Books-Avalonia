@@ -321,6 +321,37 @@ public class IndiaPayrollFilingsTests : IDisposable
     }
 
     [Fact]
+    public void MonthsPaidBeforeArgoBooks_CountInTheStatesReturns()
+    {
+        CompanyData data = Shop();
+        string ptCode = IndiaStatutoryCodes.ProfessionalTax("MH"), lwfCode = IndiaStatutoryCodes.LabourWelfareFund("MH");
+        decimal ptTaken = data.PayRuns.SelectMany(r => r.Lines).SelectMany(l => l.India!.Statutory).Where(s => s.Code == ptCode).Sum(s => s.Employee);
+        foreach (PayRun run in data.PayRuns.Where(r => r.PayDate < new DateTime(2026, 7, 1)).ToList())
+        {
+            foreach (PayRunLine line in run.Lines)
+            {
+                decimal Taken(string code) => line.India!.Statutory.Where(s => s.Code == code).Sum(s => s.Employee);
+                IndiaEmployee india = data.Employees.Single(e => e.Id == line.EmployeeId).India!;
+                if (india.TaxYear("2026-27") is not { } year)
+                    india.TaxYears.Add(year = new IndiaTaxYearDetails { TaxYear = "2026-27" });
+                year.PaidBeforeArgo.Add(new IndiaEarlierMonth
+                {
+                    Month = run.PeriodEnd, Gross = line.GrossPay, ProfessionalTax = Taken(ptCode), LabourWelfareFund = Taken(lwfCode),
+                });
+            }
+
+            data.PayRuns.Remove(run);
+        }
+
+        IReadOnlyList<IndiaStateReturn> returns = IndiaStateReturns.For(data, Table(), 2026, Today);
+        IndiaStateReturn pt = returns.Single(r => r.Kind == IndiaPayrollReturnKind.ProfessionalTax);
+        Assert.Equal(ptTaken, Assert.Single(pt.Periods).Employee);
+        IndiaStateReturn lwf = returns.Single(r => r.Kind == IndiaPayrollReturnKind.LabourWelfareFund);
+        Assert.Equal([500m, 500m], lwf.Periods.Select(p => p.Total));
+        Assert.Contains("June 2026 | Paid before Argo Books | 500", IndiaWorksheetPdfRenderer.Lines(IndiaStateReturns.Worksheet(data, lwf, lwf.Periods[0])));
+    }
+
+    [Fact]
     public void AVoidedAndRedoneRun_CountsOnceInTheProfessionalTaxWorksheet()
     {
         CompanyData data = Shop();
