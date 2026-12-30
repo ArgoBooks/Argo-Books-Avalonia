@@ -251,6 +251,7 @@ public partial class App : Application
     public static IndiaSalaryComponentsModalViewModel? IndiaSalaryComponentsModalViewModel => _appShellViewModel?.IndiaSalaryComponentsModalViewModel;
     public static IndiaPayRunModalViewModel? IndiaPayRunModalViewModel => _appShellViewModel?.IndiaPayRunModalViewModel;
     public static IndiaPayrollFilingsModalViewModel? IndiaPayrollFilingsModalViewModel => _appShellViewModel?.IndiaPayrollFilingsModalViewModel;
+    public static IndiaRemittanceModalViewModel? IndiaRemittanceModalViewModel => _appShellViewModel?.IndiaRemittanceModalViewModel;
     public static IndiaFinalSettlementModalViewModel? IndiaFinalSettlementModalViewModel => _appShellViewModel?.IndiaFinalSettlementModalViewModel;
     public static IndiaBonusGratuityModalViewModel? IndiaBonusGratuityModalViewModel => _appShellViewModel?.IndiaBonusGratuityModalViewModel;
     public static UsPayrollSetupModalViewModel? UsPayrollSetupModalViewModel => _appShellViewModel?.UsPayrollSetupModalViewModel;

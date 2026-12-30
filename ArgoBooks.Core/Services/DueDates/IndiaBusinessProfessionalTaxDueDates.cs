@@ -44,11 +44,10 @@ public sealed class IndiaBusinessProfessionalTaxDueDates(IndiaPayrollRateService
                     continue;
                 }
 
-                decimal amount = business.AmountFor(staff.GetValueOrDefault(state), levies.BusinessKind, levies.Turnover);
+                IndiaStatutoryPayment? paid = IndiaRemittances.OwnTaxPayment(data, state, year);
+                decimal amount = paid?.Amount ?? business.AmountFor(staff.GetValueOrDefault(state), levies.BusinessKind, levies.Turnover);
                 DateTime due = business.DueDate(year);
-
-                // Argo Books keeps no record of paying it yet, so one whose day has passed can't be known to be late.
-                if (amount <= 0m || due < query.Today || due > query.Until)
+                if (amount <= 0m || due > query.Until)
                 {
                     continue;
                 }
@@ -63,7 +62,8 @@ public sealed class IndiaBusinessProfessionalTaxDueDates(IndiaPayrollRateService
                     Amount = amount,
                     Task = DueDateTask.Pay,
                     IsReady = year <= query.Today,
-                    Opens = Opens,
+                    DoneOn = paid?.PaidOn,
+                    Opens = IndiaPayrollDueDates.Opens,
                 };
             }
         }

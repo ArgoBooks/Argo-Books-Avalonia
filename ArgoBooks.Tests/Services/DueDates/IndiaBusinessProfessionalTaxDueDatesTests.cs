@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Core.Services.Payroll.India.Rates;
 using ArgoBooks.Tests.Services.Payroll.India;
@@ -50,7 +51,8 @@ public class IndiaBusinessProfessionalTaxDueDatesTests : IDisposable
         Assert.Equal("PTEC", item.What.Args[1]);
         Assert.Equal("2026-27", Assert.Single(item.For.Args));
         Assert.True(item.IsReady);
-        Assert.Equal(IndiaBusinessProfessionalTaxDueDates.Opens, item.Opens);
+        Assert.Equal(IndiaPayrollDueDates.Opens, item.Opens);
+        Assert.Null(item.DoneOn);
     }
 
     [Fact]
@@ -99,11 +101,28 @@ public class IndiaBusinessProfessionalTaxDueDatesTests : IDisposable
     }
 
     [Fact]
-    public void APassedDate_IsLeftOut_SinceNoPaymentIsRecordedYet()
+    public void APassedDate_StaysUntilThePaymentIsRecorded()
     {
         MoveStaffTo("KA");
+        var today = new DateTime(2026, 5, 10);
+        Assert.Null(Assert.Single(Items(today, new DateTime(2027, 3, 31))).DoneOn);
 
-        Assert.Empty(Items(new DateTime(2026, 5, 10), new DateTime(2027, 3, 31)));
+        _shop.Expenses.Add(new Expense { Id = "EXP-1", Date = new DateTime(2026, 4, 27), Total = 2_500m });
+        _shop.IndiaPayrollFilings = new IndiaPayrollFilingRecords();
+        _shop.IndiaPayrollFilings.Payments.Add(new IndiaStatutoryPayment
+        {
+            Id = "own-pt",
+            AgencyId = "pt-own:KA",
+            PeriodStart = new DateTime(2026, 4, 1),
+            PeriodEnd = new DateTime(2027, 3, 31),
+            PaidOn = new DateTime(2026, 4, 27),
+            Amount = 2_500m,
+            ExpenseId = "EXP-1",
+        });
+
+        var item = Assert.Single(Items(today, new DateTime(2027, 3, 31)));
+        Assert.Equal(new DateTime(2026, 4, 27), item.DoneOn);
+        Assert.DoesNotContain(DueDatesService.Shared.Between(_shop, today, new DateTime(2027, 3, 31)), r => r.Id == item.Id);
     }
 
     [Fact]

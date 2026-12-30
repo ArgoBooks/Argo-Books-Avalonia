@@ -11,7 +11,17 @@ namespace ArgoBooks.Core.Services.Payroll.India;
 /// <param name="Code">The first statutory code paid to the body, such as "pf" or "pt:MH", which says what kind of levy it is.</param>
 /// <param name="Due">The day it must be paid by, or null when the rates give no date.</param>
 /// <param name="Checked">False when the date was not read on an official page.</param>
-public sealed record IndiaRunDue(string AgencyId, string AgencyName, string Code, decimal Amount, DateTime? Due, bool Checked);
+public sealed record IndiaRunDue(string AgencyId, string AgencyName, string Code, decimal Amount, DateTime? Due, bool Checked)
+{
+    /// <summary>The first day of the period the payment is for: the wage month for PF and ESI, the month the tax was taken for TDS, and the state's period for its levies.</summary>
+    public DateTime PeriodStart { get; init; }
+
+    /// <summary>The last day of that period.</summary>
+    public DateTime PeriodEnd { get; init; }
+
+    /// <summary>Whether the state's return is filed with the payment, as Maharashtra's Professional Tax is paid with Form III.</summary>
+    public IndiaDueTask Task { get; init; } = IndiaDueTask.Pay;
+}
 
 /// <summary>Works out when each body is owed a pay run's amounts: PF and ESI on the 15th of the next month, TDS on the 7th, and each state's levies from its rates.</summary>
 public static class IndiaPayrollDues
@@ -35,16 +45,21 @@ public static class IndiaPayrollDues
             }
 
             (PayRunLine line, IndiaStatutoryLine first) = agency.First();
-            (DateTime? due, bool isChecked) = agency.Key switch
+            DateTime payMonth = new(run.PayDate.Year, run.PayDate.Month, 1);
+            (DateTime? due, bool isChecked, IndiaLevyDue? rule) = agency.Key switch
             {
-                // EPF Scheme paragraph 38 and ESI regulation 31 both give fifteen days from the end of the wage month.
-                IndiaStatutoryCodes.Epfo or IndiaStatutoryCodes.Esic => (wageMonth.AddMonths(1).AddDays(14), true),
-                IndiaStatutoryCodes.IncomeTax => (IndiaTds.DepositDue(run.PayDate), true),
-                _ when table == null => (null, false),
+                // The EPF Scheme 2026 (paragraph 28(3)) and the ESI (General) Regulations 2026 (regulation 19) both give fifteen days from the end of the wage month.
+                IndiaStatutoryCodes.Epfo or IndiaStatutoryCodes.Esic => (wageMonth.AddMonths(1).AddDays(14), true, null),
+                IndiaStatutoryCodes.IncomeTax => (IndiaTds.DepositDue(run.PayDate), true, null),
+                _ when table == null => (null, false, null),
                 _ => StateDue(data, run, line, first.Code, agency.Key, table, setup, wageEnd, staff ??= IndiaStateLevyRun.StaffByState(data, run.PeriodEnd)),
             };
 
-            dues.Add(new IndiaRunDue(agency.Key, first.AgencyName, first.Code, amount, due, isChecked));
+            // TDS is owed for the month the tax was taken, which is the month the salary was paid.
+            (DateTime periodStart, DateTime periodEnd) = agency.Key == IndiaStatutoryCodes.IncomeTax
+                ? (payMonth, payMonth.AddMonths(1).AddDays(-1))
+                : rule != null ? (rule.PeriodStart(wageEnd), rule.PeriodEnd(wageEnd)) : (wageMonth, wageEnd);
+            dues.Add(new IndiaRunDue(agency.Key, first.AgencyName, first.Code, amount, due, isChecked) { PeriodStart = periodStart, PeriodEnd = periodEnd, Task = rule?.Task ?? IndiaDueTask.Pay });
         }
 
         return dues;
@@ -64,7 +79,7 @@ public static class IndiaPayrollDues
             .Sum(s => s.Employee);
     }
 
-    private static (DateTime? Due, bool Checked) StateDue(CompanyData data, PayRun run, PayRunLine line, string code, string agencyId,
+    private static (DateTime? Due, bool Checked, IndiaLevyDue? Rule) StateDue(CompanyData data, PayRun run, PayRunLine line, string code, string agencyId,
         IndiaPayrollRateTable table, IndiaPayrollSetup setup, DateTime wageEnd, Dictionary<string, int> staff)
     {
         List<IndiaLevyDue> dues;
@@ -76,7 +91,7 @@ public static class IndiaPayrollDues
             var input = new IndiaPayInput(employee ?? new Employee(), line, run.PayDate, run.PeriodStart, run.PeriodEnd, table, []) { Setup = setup, StaffByState = staff };
             if (IndiaStateLevies.ProfessionalTaxRatesFor(table, state, wageEnd, employee, IndiaStateLevies.ContextFor(input, null)) is not { } pt)
             {
-                return (null, false);
+                return (null, false, null);
             }
 
             decimal lastYearTax = LastYearProfessionalTax(data, state, run.PayDate);
@@ -91,17 +106,17 @@ public static class IndiaPayrollDues
             string? fund = slash >= 0 ? agencyId[(slash + 1)..] : setup.StateLevies.WelfareFunds.GetValueOrDefault(state);
             if (table.LabourWelfareFundFor(state, wageEnd, fund) is not { } lwf)
             {
-                return (null, false);
+                return (null, false, null);
             }
 
             dues = lwf.Dues.Where(d => d.AppliesTo(staff: staff.TryGetValue(state, out int count) ? count : null)).ToList();
         }
         else
         {
-            return (null, false);
+            return (null, false, null);
         }
 
         IndiaLevyDue? first = dues.Where(d => d.Task != IndiaDueTask.File).MinBy(d => d.DueDate(wageEnd, run.PayDate));
-        return first == null ? (null, false) : (first.DueDate(wageEnd, run.PayDate), first.Checked);
+        return first == null ? (null, false, null) : (first.DueDate(wageEnd, run.PayDate), first.Checked, first);
     }
 }

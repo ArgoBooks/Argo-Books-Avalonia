@@ -109,6 +109,7 @@ public partial class IndiaPayrollFilingsModalViewModel : ViewModelBase
 
         PayrollFilingsTab = tab;
         StatusMessage = string.Empty;
+        CancelMonthFiled();
         CancelFiled();
         CancelReturnFiled();
         CloseWorksheet();
@@ -120,6 +121,7 @@ public partial class IndiaPayrollFilingsModalViewModel : ViewModelBase
     private void ClosePayrollFilings()
     {
         IsPayrollFilingsOpen = false;
+        CancelMonthFiled();
         CancelFiled();
         CancelReturnFiled();
         CloseWorksheet();
@@ -131,34 +133,10 @@ public partial class IndiaPayrollFilingsModalViewModel : ViewModelBase
             return;
 
         int year = SelectedYear;
+        FillMonthly(data, year);
         FillQuarterly(data, year);
         FillYearly(data, year);
     }
-
-    #endregion
-
-    #region Monthly
-
-    /// <summary>The monthly PF and ESI files.</summary>
-    public ObservableCollection<IndiaFilingMonth> FilingMonths { get; } = [];
-
-    [ObservableProperty]
-    private bool _isEcrPreviewOpen;
-
-    [ObservableProperty]
-    private bool _isEsiPreviewOpen;
-
-    public IReadOnlyList<string> EcrPreview { get; } = [];
-
-    public IReadOnlyList<string> EsiPreview { get; } = [];
-
-    public string PfHowToFile { get; } = string.Empty;
-
-    [RelayCommand]
-    private void ToggleEcrPreview() => IsEcrPreviewOpen = !IsEcrPreviewOpen;
-
-    [RelayCommand]
-    private void ToggleEsiPreview() => IsEsiPreviewOpen = !IsEsiPreviewOpen;
 
     #endregion
 

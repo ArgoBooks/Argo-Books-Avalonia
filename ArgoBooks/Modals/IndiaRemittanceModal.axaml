@@ -8,10 +8,10 @@
              xmlns:loc="using:ArgoBooks.Localization"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="800"
              x:Class="ArgoBooks.Modals.IndiaRemittanceModal"
-             x:DataType="vm:IndiaSampleViewModel">
+             x:DataType="vm:IndiaRemittanceModalViewModel">
 
     <Design.DataContext>
-        <vm:IndiaSampleViewModel />
+        <vm:IndiaRemittanceModalViewModel />
     </Design.DataContext>
 
     <Panel>
@@ -25,9 +25,17 @@
                                               CloseCommand="{Binding ClosePayDuesCommand}" />
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <ItemsControl Margin="24,20,24,14" ItemsSource="{Binding PayDueCards}">
+                            <StackPanel Margin="24,20,24,14">
+                            <TextBlock Text="{loc:Loc 'Nothing to record yet. Payments show here once a pay run is approved.'}"
+                                       FontSize="14" TextWrapping="Wrap" Margin="0,0,0,10"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       IsVisible="{Binding HasNothingToRecord}" />
+                            <TextBlock Text="{Binding StatusMessage}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,10"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                       IsVisible="{Binding HasStatusMessage}" />
+                            <ItemsControl ItemsSource="{Binding PayDueCards}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="vm:IndiaPayDueCard">
+                                    <DataTemplate DataType="vm:IndiaPaymentCard">
                                         <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                                 CornerRadius="8" Padding="16,14" Margin="0,0,0,10">
                                             <StackPanel Spacing="4">
@@ -42,14 +50,21 @@
                                                               Foreground="{DynamicResource SuccessBrush}"
                                                               IsVisible="{Binding IsRecorded}" />
                                                     <TextBlock Text="{Binding StatusText}" FontSize="13" VerticalAlignment="Center"
-                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               IsVisible="{Binding !IsOverdue}" />
+                                                    <TextBlock Text="{Binding StatusText}" FontSize="13" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource ErrorBrush}"
+                                                               IsVisible="{Binding IsOverdue}" />
                                                 </StackPanel>
                                                 <TextBlock Text="{Binding Breakdown}" FontSize="12" TextWrapping="Wrap"
                                                            Foreground="{DynamicResource TextTertiaryBrush}"
                                                            IsVisible="{Binding HasBreakdown}" />
+                                                <TextBlock Text="{Binding Warning}" FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource WarningTextBrush}"
+                                                           IsVisible="{Binding HasWarning}" />
 
                                                 <!-- The office's receipt number goes into the yearly returns, so it is asked for with the date. -->
-                                                <Grid Margin="0,10,0,0" IsVisible="{Binding CanRecord}">
+                                                <Grid Margin="0,10,0,0" IsVisible="{Binding AsksForReference}">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="*" MinWidth="12" />
@@ -60,7 +75,7 @@
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <Button Grid.Column="0" Classes="secondary-button medium" VerticalAlignment="Bottom"
-                                                            IsVisible="{Binding HasFileButton}">
+                                                            IsVisible="{Binding HasFileButton}" Command="{Binding DownloadFileCommand}">
                                                         <StackPanel Orientation="Horizontal">
                                                             <PathIcon Data="{x:Static icons:Icons.Download}" />
                                                             <TextBlock Text="{Binding FileButton}" />
@@ -69,21 +84,60 @@
                                                     <StackPanel Grid.Column="2" Spacing="4">
                                                         <TextBlock Text="{loc:Loc 'Paid on'}" FontSize="12" FontWeight="Medium"
                                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                        <DatePicker Classes="form-datepicker" Width="170" />
+                                                        <DatePicker Classes="form-datepicker" Width="170" SelectedDate="{Binding PaidOn, Mode=TwoWay}" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="4" Spacing="4">
                                                         <TextBlock Text="{Binding ReferenceLabel}" FontSize="12" FontWeight="Medium"
                                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                        <TextBox Classes="form-input" Width="112" MaxLength="20" />
+                                                        <TextBox Classes="form-input" Width="112" MaxLength="20" Text="{Binding Reference, Mode=TwoWay}" />
                                                     </StackPanel>
                                                     <Button Grid.Column="6" Classes="primary-button" VerticalAlignment="Bottom"
-                                                            Content="{loc:Loc Record}" />
+                                                            Content="{loc:Loc Record}" Command="{Binding RecordCommand}" />
                                                 </Grid>
+
+                                                <!-- Form 138 names each month's challan by its BSR code and serial number, so both are asked for. -->
+                                                <StackPanel Margin="0,10,0,0" Spacing="6" IsVisible="{Binding AsksForChallan}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" MinWidth="12" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="10" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="10" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="10" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="1" Spacing="4">
+                                                            <TextBlock Text="{loc:Loc 'Paid on'}" FontSize="12" FontWeight="Medium"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <DatePicker Classes="form-datepicker" Width="170" SelectedDate="{Binding PaidOn, Mode=TwoWay}" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="3" Spacing="4">
+                                                            <TextBlock Text="{loc:Loc 'BSR code'}" FontSize="12" FontWeight="Medium"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBox Classes="form-input" Width="100" MaxLength="7" Text="{Binding BsrCode, Mode=TwoWay}" />
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="5" Spacing="4">
+                                                            <TextBlock Text="{loc:Loc 'Challan serial number'}" FontSize="12" FontWeight="Medium"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBox Classes="form-input" Width="140" MaxLength="5" Text="{Binding ChallanSerial, Mode=TwoWay}" />
+                                                        </StackPanel>
+                                                        <Button Grid.Column="7" Classes="primary-button" VerticalAlignment="Bottom"
+                                                                Content="{loc:Loc Record}" Command="{Binding RecordCommand}" />
+                                                    </Grid>
+                                                    <TextBlock Text="{loc:Loc 'Pay with challan 281N on the income tax e-filing portal, under e-Pay Tax.'}"
+                                                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+
+                                                <TextBlock Text="{Binding Error}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                                           Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding HasError}" />
                                             </StackPanel>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            </StackPanel>
                         </ScrollViewer>
 
                         <Border Classes="modal-footer" Grid.Row="2">
