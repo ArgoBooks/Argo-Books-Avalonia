@@ -194,6 +194,7 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
             };
             import.Open(IsMatchingTab ? matching.SelectedMonth : null);
         });
+        CompositionReturnModalViewModel.RegisterOpeners();
     }
 
     /// <param name="data">The books, which the sample screens give directly.</param>
