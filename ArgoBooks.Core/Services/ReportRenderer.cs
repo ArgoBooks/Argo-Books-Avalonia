@@ -2028,7 +2028,7 @@ public class ReportRenderer : IDisposable
             {
                 var colWidth = columnWidths[i];
                 var y = headerRect.MidY + (float)(table.HeaderFontSize * _renderScale) / 3;
-                var truncatedText = TruncateText(columns[i], colWidth - cellPadding * 2, headerFont);
+                var truncatedText = TruncateText(Tr(columns[i]), colWidth - cellPadding * 2, headerFont);
                 DrawAlignedText(canvas, truncatedText, colX, colWidth, y, cellPadding, textAlign, headerFont, headerTextPaint);
 
                 // Draw vertical grid line
@@ -2270,7 +2270,7 @@ public class ReportRenderer : IDisposable
             {
                 var colWidth = columnWidths[i];
                 var y = headerRect.MidY + (float)(table.HeaderFontSize * _renderScale) / 3;
-                var truncatedText = TruncateText(columns[i], colWidth - cellPadding * 2, headerFont);
+                var truncatedText = TruncateText(Tr(columns[i]), colWidth - cellPadding * 2, headerFont);
                 DrawAlignedText(canvas, truncatedText, colX, colWidth, y, cellPadding, textAlign, headerFont, headerTextPaint);
 
                 if (table.ShowGridLines && i > 0)
@@ -2571,7 +2571,7 @@ public class ReportRenderer : IDisposable
 
         for (int i = 0; i < columnCount; i++)
         {
-            var headerWidth = headerFont.MeasureShaped(columns[i]) + cellPadding;
+            var headerWidth = headerFont.MeasureShaped(Tr(columns[i])) + cellPadding;
             maxWidths[i] = headerWidth;
 
             // Measure data cells
