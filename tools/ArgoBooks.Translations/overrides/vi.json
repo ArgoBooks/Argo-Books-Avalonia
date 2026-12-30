@@ -4567,5 +4567,14 @@
   "Claimed tax repaid on lost goods": "Thuế đã khấu trừ phải hoàn lại cho hàng bị mất",
   "Plus tax claimed on goods that were later lost": "Cộng thuế đã khấu trừ cho hàng hóa bị mất sau đó",
   "{0} repaid on lost goods": "{0} hoàn lại cho hàng bị mất",
-  "Payroll is part of Premium with payroll": "Bảng lương thuộc gói Premium kèm bảng lương"
+  "Payroll is part of Premium with payroll": "Bảng lương thuộc gói Premium kèm bảng lương",
+  "108(a)": "108(a)",
+  "108(b)": "108(b)",
+  "142(a)": "142(a)",
+  "147(a)": "147(a)",
+  "147(b)": "147(b)",
+  "156(a)": "156(a)",
+  "156(b)": "156(b)",
+  "Imported from bank statement": "Đã nhập từ sao kê ngân hàng",
+  "Run the customer and supplier contact lists, and the item listing, then use the Export button at the top of each one. Choose Excel, or a CSV file if Excel is not installed.": "Mở danh sách liên hệ khách hàng và nhà cung cấp, cùng danh sách mặt hàng, rồi dùng nút Xuất (Export) ở đầu mỗi danh sách. Chọn Excel, hoặc tệp CSV nếu máy chưa cài Excel."
 }

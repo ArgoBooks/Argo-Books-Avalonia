@@ -4571,5 +4571,14 @@
   "Claimed tax repaid on lost goods": "Повернений податковий кредит за втрачені товари",
   "Plus tax claimed on goods that were later lost": "Плюс податок, заявлений до кредиту за товари, згодом втрачені",
   "{0} repaid on lost goods": "{0}, повернений за втрачені товари",
-  "Payroll is part of Premium with payroll": "Зарплата входить до Premium із зарплатою"
+  "Payroll is part of Premium with payroll": "Зарплата входить до Premium із зарплатою",
+  "108(a)": "108(a)",
+  "108(b)": "108(b)",
+  "142(a)": "142(a)",
+  "147(a)": "147(a)",
+  "147(b)": "147(b)",
+  "156(a)": "156(a)",
+  "156(b)": "156(b)",
+  "Imported from bank statement": "Імпортовано з банківської виписки",
+  "Run the customer and supplier contact lists, and the item listing, then use the Export button at the top of each one. Choose Excel, or a CSV file if Excel is not installed.": "Сформуйте списки контактів клієнтів і постачальників, а також список позицій, а потім натисніть кнопку «Експорт» угорі кожного з них. Виберіть Excel або файл CSV, якщо Excel не встановлено."
 }

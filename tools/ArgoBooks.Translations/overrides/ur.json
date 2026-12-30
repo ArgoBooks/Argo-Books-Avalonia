@@ -4571,5 +4571,14 @@
   "Claimed tax repaid on lost goods": "گم شدہ سامان پر واپس کیا گیا دعویٰ شدہ ٹیکس",
   "Plus tax claimed on goods that were later lost": "مزید بعد میں گم ہونے والے سامان پر دعویٰ شدہ ٹیکس",
   "{0} repaid on lost goods": "گم شدہ سامان پر واپس کیا گیا {0}",
-  "Payroll is part of Premium with payroll": "پے رول، پے رول کے ساتھ Premium کا حصہ ہے"
+  "Payroll is part of Premium with payroll": "پے رول، پے رول کے ساتھ Premium کا حصہ ہے",
+  "108(a)": "108(a)",
+  "108(b)": "108(b)",
+  "142(a)": "142(a)",
+  "147(a)": "147(a)",
+  "147(b)": "147(b)",
+  "156(a)": "156(a)",
+  "156(b)": "156(b)",
+  "Imported from bank statement": "بینک اسٹیٹمنٹ سے امپورٹ شدہ",
+  "Run the customer and supplier contact lists, and the item listing, then use the Export button at the top of each one. Choose Excel, or a CSV file if Excel is not installed.": "گاہکوں اور سپلائرز کی رابطہ فہرستیں اور اشیاء کی فہرست کھولیں، پھر ہر ایک کے اوپر موجود ایکسپورٹ (Export) بٹن استعمال کریں۔ Excel منتخب کریں، یا اگر Excel انسٹال نہیں ہے تو CSV فائل منتخب کریں۔"
 }
