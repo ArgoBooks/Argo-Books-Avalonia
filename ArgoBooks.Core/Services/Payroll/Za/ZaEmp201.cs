@@ -13,7 +13,7 @@ namespace ArgoBooks.Core.Services.Payroll.Za;
 /// <param name="Eti">The month's ETI worked out from the pay runs and what the month before carried forward.</param>
 /// <param name="PayePayable">PAYE less the ETI utilised.</param>
 /// <param name="Submitted">The mark that the month's EMP201 was submitted, with its PRN, or null.</param>
-/// <param name="ChangedSinceSubmitted">The ETI figures differ from those saved when the EMP201 was marked submitted, so it needs revising.</param>
+/// <param name="ChangedSinceSubmitted">The liabilities or ETI figures differ from those saved when the EMP201 was marked submitted, so it needs revising.</param>
 public sealed record ZaEmp201Figures(
     DateTime Month, string Period, decimal Paye, decimal Sdl, decimal Uif, decimal PayrollLiability, ZaEtiBalance Eti, decimal PayePayable,
     decimal TotalPayable, PayrollFiledReturn? Submitted, bool ChangedSinceSubmitted);
@@ -38,14 +38,14 @@ public static class ZaEmp201
 
         PayrollFiledReturn? submitted = Submitted(data, first);
         bool changed = submitted != null && SubmittedEti(data, first) is { } saved
-                       && (saved.BroughtForward, saved.Calculated, saved.Utilised, saved.CarriedForward)
-                       != (eti.BroughtForward, eti.Calculated, eti.Utilised, eti.CarriedForward);
+                       && (saved.BroughtForward, saved.Calculated, saved.Utilised, saved.CarriedForward, saved.Paye, saved.Sdl, saved.Uif)
+                       != (eti.BroughtForward, eti.Calculated, eti.Utilised, eti.CarriedForward, paye, sdl, uif);
 
         return new ZaEmp201Figures(first, first.ToString("yyyyMM", CultureInfo.InvariantCulture), paye, sdl, uif, paye + sdl + uif, eti,
             paye - utilised, paye - utilised + sdl + uif, submitted, changed);
     }
 
-    /// <summary>Marks the month's EMP201 submitted on the day with the PRN eFiling showed, in place of an earlier mark, and saves its ETI so later months bring forward what it declared.</summary>
+    /// <summary>Marks the month's EMP201 submitted on the day with the PRN eFiling showed, in place of an earlier mark, and saves its liabilities and ETI so later months bring forward what it declared.</summary>
     public static PayrollFiledReturn MarkSubmitted(CompanyData data, ZaEmp201Figures figures, string prn, DateTime on)
     {
         string reference = prn.Trim();
@@ -69,6 +69,9 @@ public static class ZaEmp201
             Calculated = figures.Eti.Calculated,
             Utilised = figures.Eti.Utilised,
             CarriedForward = figures.Eti.CarriedForward,
+            Paye = figures.Paye,
+            Sdl = figures.Sdl,
+            Uif = figures.Uif,
         });
         return filed;
     }
@@ -93,7 +96,7 @@ public static class ZaEmp201
     public static PayrollFiledReturn? Submitted(CompanyData data, DateTime month) =>
         data.ZaPayrollFilings?.Returns.FirstOrDefault(r => r.Kind == ZaReturnKinds.Emp201 && r.Key == Key(FirstOf(month)));
 
-    /// <summary>The ETI the month's EMP201 declared when it was marked submitted, or null.</summary>
+    /// <summary>The liabilities and ETI the month's EMP201 declared when it was marked submitted, or null.</summary>
     public static ZaEtiMonth? SubmittedEti(CompanyData data, DateTime month) =>
         data.ZaPayrollFilings?.EtiMonths.FirstOrDefault(m => FirstOf(m.Month) == FirstOf(month));
 
