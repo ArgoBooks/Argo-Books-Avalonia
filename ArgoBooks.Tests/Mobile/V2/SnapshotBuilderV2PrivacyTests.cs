@@ -48,6 +48,11 @@ public class SnapshotBuilderV2PrivacyTests
     private const string SingaporeBankAccount = "5550123456";
     private const string Uen = "201912345K";
     private const string CpfSubmissionNumber = "201912345K-PTE-01";
+    private const string StatutoryCode = "STATCODE-PLANTED";
+    private const string StatutoryName = "FUNDNAME-PLANTED";
+    private const string StatutoryAgencyId = "fund:AGENCYID-PLANTED";
+    private const string StatutoryAgencyName = "AGENCYNAME-PLANTED";
+    private const decimal StatutoryWages = 123456.78m;
 
     private static CompanyData PlantedCompany()
     {
@@ -112,8 +117,24 @@ public class SnapshotBuilderV2PrivacyTests
             Id = "EMP-3", Name = "Wei Planted", PayRate = 87654.21m,
             Sg = new SgEmployee { IdNumber = Nric, BankAccountNumber = SingaporeBankAccount }
         });
+        data.PayRuns.Add(new PayRun
+        {
+            Id = "PR-PLANTED", PayDate = DateTime.Today, PeriodStart = DateTime.Today.AddDays(-13), PeriodEnd = DateTime.Today,
+            Status = PayRunStatus.Approved,
+            Lines =
+            [
+                new PayRunLine { EmployeeId = "EMP-2", Za = new ZaPayLine { Statutory = [PlantedStatutoryLine()] } },
+                new PayRunLine { EmployeeId = "EMP-3", Sg = new SgPayLine { Statutory = [PlantedStatutoryLine()] } },
+            ]
+        });
         return data;
     }
+
+    private static PayrollStatutoryLine PlantedStatutoryLine() => new()
+    {
+        Code = StatutoryCode, Name = StatutoryName, AgencyId = StatutoryAgencyId, AgencyName = StatutoryAgencyName,
+        Employee = 11m, Employer = 22m, Wages = StatutoryWages
+    };
 
     private static string Json(CompanyData data) =>
         Encoding.UTF8.GetString(SnapshotBuilderV2.Serialize(SnapshotBuilderV2.Build(data, SnapshotV2TestSupport.Context(SalesTaxRulesService.BuiltInOnly()))));
@@ -164,12 +185,18 @@ public class SnapshotBuilderV2PrivacyTests
     [InlineData("87654.21")]
     [InlineData(Uen)]
     [InlineData(CpfSubmissionNumber)]
+    [InlineData(StatutoryCode)]
+    [InlineData(StatutoryName)]
+    [InlineData(StatutoryAgencyId)]
+    [InlineData(StatutoryAgencyName)]
+    [InlineData("123456.78")]
     public void Snapshot_NeverCarriesASouthAfricanOrSingaporeIdentifierOrSalary(string value)
     {
         var json = Json(PlantedSouthAfricaAndSingapore());
 
         Assert.Contains("\"Thandi Planted\"", json);
         Assert.Contains("\"Wei Planted\"", json);
+        Assert.Contains("\"PR-PLANTED\"", json);
         Assert.DoesNotContain(value, json, StringComparison.OrdinalIgnoreCase);
     }
 
