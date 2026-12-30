@@ -79,7 +79,14 @@
                                                                 <!-- A new item starts with no box, so the person picks one rather than the app deciding it isn't taxed. -->
                                                                 <ComboBox ItemsSource="{Binding BoxChoices}" SelectedIndex="{Binding BoxIndex, Mode=TwoWay}"
                                                                           PlaceholderText="{loc:Loc 'Pick a box'}"
-                                                                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                                          Classes="form-combobox" HorizontalAlignment="Stretch">
+                                                                    <!-- The longest IRAS box names wrap onto a second line rather than being cut off. -->
+                                                                    <ComboBox.ItemTemplate>
+                                                                        <DataTemplate x:DataType="x:String">
+                                                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                                                        </DataTemplate>
+                                                                    </ComboBox.ItemTemplate>
+                                                                </ComboBox>
                                                                 <ComboBox ItemsSource="{Binding ReasonChoices}" SelectedIndex="{Binding ReasonIndex, Mode=TwoWay}"
                                                                           PlaceholderText="{loc:Loc Reason}"
                                                                           Classes="form-combobox" HorizontalAlignment="Stretch"
