@@ -1300,6 +1300,27 @@ public class UsEmployeeModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void MovingAwayAndBackKeepsTheSavedCertificate()
+    {
+        var vm = Opened();
+        Work(vm, "CA", "90001");
+        Field(vm.WorkStateForm, "allowances").Text = "3";
+        vm.WorkStateForm!.AdditionalWithholding = "15";
+        vm.SaveCommand.Execute(null);
+        Employee saved = Company.Employees.Single();
+
+        vm.OpenEdit(saved);
+        vm.WorkState = "OH";
+        vm.WorkState = "CA";
+        Assert.Equal("3", Field(vm.WorkStateForm, "allowances").Text);
+        Assert.Equal("15", vm.WorkStateForm!.AdditionalWithholding);
+        vm.SaveCommand.Execute(null);
+
+        Assert.Equal("3", saved.Us!.StateForm.Fields["allowances"]);
+        Assert.Equal(15m, saved.Us.StateForm.AdditionalWithholding);
+    }
+
+    [Fact]
     public void ReciprocityAddsTheHomeStatesCertificate()
     {
         // REV-415, page 10: Pennsylvania and New Jersey have a reciprocal agreement.

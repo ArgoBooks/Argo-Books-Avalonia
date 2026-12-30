@@ -684,7 +684,8 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         RefreshStateNotes();
         if (!_loading)
         {
-            RefreshWorkStateForm(null);
+            // Going back to the saved state shows its saved certificate again, since saving writes this form over that certificate.
+            RefreshWorkStateForm(Code(value) == _loadedWorkState ? _editing?.Us?.StateForm : null);
             RefreshProgramExemptions();
         }
     }
