@@ -1,6 +1,243 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
              x:Class="ArgoBooks.Views.SgPayRunsPage"
              x:DataType="vm:PayRunsPageViewModel">
+
+    <Design.DataContext>
+        <vm:PayRunsPageViewModel />
+    </Design.DataContext>
+
+    <Panel>
+    <!-- Frozen and blurred behind the upgrade teaser, as on the other countries' Pay Runs page. -->
+    <Grid x:Name="ContentRoot" RowDefinitions="Auto,*" Margin="24" IsHitTestVisible="{Binding !ShowTeaser}">
+
+        <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,24">
+            <controls:StatCard Label="{loc:Loc 'Pay runs this year'}"
+                               Value="{Binding ApprovedCount}"
+                               Icon="{x:Static icons:Icons.Payments}"
+                               IconColor="Primary" />
+            <controls:StatCard Label="{loc:Loc 'Gross paid this year'}"
+                               Value="{Binding YearToDateGross}"
+                               Icon="{x:Static icons:Icons.Cash}"
+                               IconColor="Success" />
+            <controls:StatCard Label="{loc:Loc 'Owed to government'}"
+                               Value="{Binding YearToDateRemittance}"
+                               SecondaryText="{Binding OwedToGovernmentFor}"
+                               Icon="{x:Static icons:Icons.Bank}"
+                               IconColor="Warning" />
+            <controls:StatCard Label="{loc:Loc 'Due next'}"
+                               Value="{Binding RemittanceDue}"
+                               SecondaryText="{Binding DueNextFor}"
+                               Icon="{x:Static icons:Icons.Calendar}"
+                               IconColor="Danger" />
+        </controls:StatCardsRow>
+
+        <table:ArgoTable Grid.Row="1"
+                         Title="{loc:Loc 'Pay runs'}"
+                         ItemsSource="{Binding PayRuns}"
+                         SearchQuery="{Binding SearchQuery, Mode=TwoWay}"
+                         SearchPlaceholder="{loc:Loc 'Search pay runs...'}"
+                         ShowFilterButton="False"
+                         ShowAddButton="{Binding HasPayroll}"
+                         AddCommand="{Binding RunPayrollCommand}"
+                         AddButtonText="{loc:Loc 'Run payroll'}"
+                         AddButtonTooltip="{loc:Loc 'Run payroll'}"
+                         ColumnWidthsManager="{Binding ColumnWidths}"
+                         CurrentPage="{Binding CurrentPage, Mode=TwoWay}"
+                         TotalPages="{Binding TotalPages}"
+                         PageSize="{Binding PageSize, Mode=TwoWay}"
+                         PaginationText="{Binding PaginationText}"
+                         GoToPageCommand="{Binding GoToPageCommand}"
+                         GoToPreviousPageCommand="{Binding GoToPreviousPageCommand}"
+                         GoToNextPageCommand="{Binding GoToNextPageCommand}"
+                         EmptyIcon="{x:Static icons:Icons.Payments}"
+                         EmptyTitle="{loc:Loc 'No pay runs yet'}"
+                         EmptyMessage="{Binding EmptyMessage}">
+
+            <table:ArgoTable.ExtraButtonsContent>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="secondary-button" Content="{loc:Loc 'Record payments'}"
+                            ToolTip.Tip="{Binding RecordRemittanceTip}"
+                            Command="{Binding RecordRemittanceCommand}" />
+                    <Button Classes="secondary-button" Content="{loc:Loc 'Payroll setup'}"
+                            ToolTip.Tip="{loc:Loc 'UEN, CPF Submission Number, pay day and pay items'}"
+                            Command="{Binding OpenPayrollSetupCommand}" />
+                    <Button Classes="secondary-button" Content="{loc:Loc Filings}"
+                            ToolTip.Tip="{Binding YearEndTip}"
+                            Command="{Binding OpenYearEndCommand}" />
+                    <Button Classes="secondary-button" Content="{loc:Loc 'Due dates'}"
+                            Command="{Binding OpenDueDatesCommand}" />
+                </StackPanel>
+            </table:ArgoTable.ExtraButtonsContent>
+
+            <table:ArgoTable.InfoBannerContent>
+                <Border Background="{DynamicResource SurfaceAltBrush}"
+                        Padding="24,14"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="0,0,0,1"
+                        IsVisible="{Binding ShowPayrollUpgradePrompt}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding PayrollUpgradeTitle}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{loc:Loc 'Work out CPF, SDL and the self-help group funds, produce payslips, and record the wages in your books.'}"
+                                       FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="primary-button" VerticalAlignment="Center"
+                                Content="{loc:Loc Upgrade}"
+                                Command="{Binding UpgradeCommand}" />
+                    </Grid>
+                </Border>
+            </table:ArgoTable.InfoBannerContent>
+
+            <table:ArgoTable.HeaderContent>
+                <StackPanel Orientation="Horizontal">
+                    <table:ArgoTableHeader Header="{loc:Loc 'Pay date'}" ColumnName="PayDate" IsSortable="False"
+                                           ColumnWidth="{Binding ColumnWidths.PayDateColumnWidth}"
+                                           ColumnWidths="{Binding ColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc Month}" ColumnName="Period" IsSortable="False"
+                                           ColumnWidth="{Binding ColumnWidths.PeriodColumnWidth}"
+                                           ColumnWidths="{Binding ColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc Employees}" ColumnName="Employees" IsSortable="False"
+                                           ColumnWidth="{Binding ColumnWidths.EmployeesColumnWidth}"
+                                           ColumnWidths="{Binding ColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc Gross}" ColumnName="Gross" IsSortable="False"
+                                           ColumnWidth="{Binding ColumnWidths.GrossColumnWidth}"
+                                           ColumnWidths="{Binding ColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc Net}" ColumnName="Net" IsSortable="False"
+                                           ColumnWidth="{Binding ColumnWidths.NetColumnWidth}"
+                                           ColumnWidths="{Binding ColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" IsSortable="False"
+                                           ColumnWidth="{Binding ColumnWidths.StatusColumnWidth}"
+                                           ColumnWidths="{Binding ColumnWidths}" />
+                    <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions"
+                                           ColumnWidth="{Binding ColumnWidths.ActionsColumnWidth}"
+                                           IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                </StackPanel>
+            </table:ArgoTable.HeaderContent>
+
+            <table:ArgoTable.RowsContent>
+                <ItemsControl Classes="table-rows" ItemsSource="{Binding PayRuns}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:PayRunDisplayItem">
+                            <Border Padding="24,0,0,0"
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="0,0,0,1"
+                                    MinHeight="52">
+                                <StackPanel Orientation="Horizontal">
+                                    <table:ArgoTableCell Text="{Binding PayDate}"
+                                                         ColumnWidth="{Binding $parent[ItemsControl].((vm:PayRunsPageViewModel)DataContext).ColumnWidths.PayDateColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding Period}"
+                                                         ColumnWidth="{Binding $parent[ItemsControl].((vm:PayRunsPageViewModel)DataContext).ColumnWidths.PeriodColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding Employees}"
+                                                         ColumnWidth="{Binding $parent[ItemsControl].((vm:PayRunsPageViewModel)DataContext).ColumnWidths.EmployeesColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding Gross}"
+                                                         ColumnWidth="{Binding $parent[ItemsControl].((vm:PayRunsPageViewModel)DataContext).ColumnWidths.GrossColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding Net}"
+                                                         ColumnWidth="{Binding $parent[ItemsControl].((vm:PayRunsPageViewModel)DataContext).ColumnWidths.NetColumnWidth}" />
+                                    <table:ArgoTableCell Text="{Binding Status, Converter={StaticResource TranslateConverter}}"
+                                                         ColumnWidth="{Binding $parent[ItemsControl].((vm:PayRunsPageViewModel)DataContext).ColumnWidths.StatusColumnWidth}" />
+                                    <table:ArgoTableCell ColumnWidth="{Binding $parent[ItemsControl].((vm:PayRunsPageViewModel)DataContext).ColumnWidths.ActionsColumnWidth}"
+                                                         ShowSeparator="False">
+                                        <table:ArgoTableCell.CellContent>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="4">
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'View payslips'}"
+                                                        IsEnabled="{Binding IsApproved}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:PayRunsPageViewModel)DataContext).ViewStubsCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Reports}" Width="16" Height="16" />
+                                                </Button>
+                                                <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Download payslips, one file per employee'}"
+                                                        IsEnabled="{Binding IsApproved}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:PayRunsPageViewModel)DataContext).DownloadStubsCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Download}" Width="16" Height="16" />
+                                                </Button>
+                                                <Button Classes="icon-button" ToolTip.Tip="{Binding VoidTip}"
+                                                        ToolTip.ShowOnDisabled="True"
+                                                        IsEnabled="{Binding CanVoid}"
+                                                        Command="{Binding $parent[ItemsControl].((vm:PayRunsPageViewModel)DataContext).VoidRunCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <PathIcon Data="{x:Static icons:Icons.Close}" Width="16" Height="16" />
+                                                </Button>
+                                            </StackPanel>
+                                        </table:ArgoTableCell.CellContent>
+                                    </table:ArgoTableCell>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </table:ArgoTable.RowsContent>
+        </table:ArgoTable>
+    </Grid>
+
+    <Panel IsVisible="{Binding ShowTeaser}">
+        <Border Background="#20000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+
+        <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="16" Padding="40"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
+                MinWidth="420" MaxWidth="500" BoxShadow="0 8 32 0 #40000000">
+            <StackPanel Spacing="20" HorizontalAlignment="Center">
+                <Border Width="64" Height="64" CornerRadius="32"
+                        Background="{DynamicResource PrimaryLightBrush}" HorizontalAlignment="Center">
+                    <PathIcon Data="{x:Static icons:Icons.Payments}" Width="28" Height="28"
+                              Foreground="{DynamicResource PrimaryBrush}" />
+                </Border>
+
+                <TextBlock Text="{Binding UnlockTitle}" FontSize="22" FontWeight="Bold"
+                           Foreground="{DynamicResource TextPrimaryBrush}"
+                           HorizontalAlignment="Center" TextAlignment="Center" />
+
+                <TextBlock Text="{Binding PayrollUpgradeTitle}" IsVisible="{Binding PlanCoversCanadaOnly}"
+                           FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                           HorizontalAlignment="Center" TextAlignment="Center" />
+
+                <StackPanel Spacing="10" HorizontalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <PathIcon Data="{x:Static icons:Icons.Check}" Width="16" Height="16" Foreground="{DynamicResource SuccessBrush}" />
+                        <TextBlock Text="{loc:Loc 'CPF, SDL and the self-help group funds worked out for you'}" FontSize="14"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <PathIcon Data="{x:Static icons:Icons.Check}" Width="16" Height="16" Foreground="{DynamicResource SuccessBrush}" />
+                        <TextBlock Text="{loc:Loc 'Payslips ready to hand out'}" FontSize="14"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <PathIcon Data="{x:Static icons:Icons.Check}" Width="16" Height="16" Foreground="{DynamicResource SuccessBrush}" />
+                        <TextBlock Text="{loc:Loc 'Wages recorded in your books automatically'}" FontSize="14"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <PathIcon Data="{x:Static icons:Icons.Check}" Width="16" Height="16" Foreground="{DynamicResource SuccessBrush}" />
+                        <TextBlock Text="{loc:Loc 'The CPF EZPay file and the IR8A for IRAS'}" FontSize="14"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock Text="{loc:Loc 'The figures behind this card are samples.'}" FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           HorizontalAlignment="Center" TextAlignment="Center" />
+
+                <Button Classes="primary-button" HorizontalAlignment="Center" Padding="32,12"
+                        Command="{Binding UpgradeCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Data="{x:Static icons:Icons.Star}" Width="16" Height="16" />
+                        <TextBlock Text="{loc:Loc 'Get Premium with payroll'}" FontSize="14" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+    </Panel>
+    </Panel>
+
 </UserControl>
