@@ -119,7 +119,7 @@ public class ZaPayrollRateValidatorTests : IDisposable
         ZaPayrollRateTable table = Copy();
         table.Holidays.RemoveAll(h => h.Date == new DateTime(2026, 12, 25));
 
-        Assert.Equal(["holiday 2026-12-25 (Christmas Day)"], ZaPayrollRateValidator.Dropped(held, table));
+        Assert.Equal([$"holidays: {held.Holidays.Count} held, {table.Holidays.Count} now"], ZaPayrollRateValidator.Dropped(held, table));
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public class ZaPayrollRateValidatorTests : IDisposable
         table.Eti.Tables[^1].Bands.RemoveAt(2);
 
         Assert.Equal(
-            ["income tax brackets: 7 held, 6 now", $"ETI bands in the table from 2025-04-01: {held.Eti.Tables[^1].Bands.Count} held, {table.Eti.Tables[^1].Bands.Count} now"],
+            ["income tax brackets: 7 held, 6 now", $"ETI bands: {held.Eti.Tables.Sum(t => t.Bands.Count)} held, {table.Eti.Tables.Sum(t => t.Bands.Count)} now"],
             ZaPayrollRateValidator.Dropped(held, table));
     }
 
@@ -144,6 +144,16 @@ public class ZaPayrollRateValidatorTests : IDisposable
             bracket.From = Math.Round(bracket.From * 1.034m);
             bracket.Base = Math.Round(bracket.Base * 1.034m);
         }
+
+        Assert.Empty(ZaPayrollRateValidator.Dropped(BuiltIn("ZA-2027"), table));
+    }
+
+    [Fact]
+    public void ARevisionThatRedatesAnEtiTableAndCorrectsAHolidaysDateDropsNothing()
+    {
+        ZaPayrollRateTable table = Copy();
+        table.Eti.Tables[^1].From = table.Eti.Tables[^1].From.AddMonths(-1);
+        table.Holidays.Single(h => h.Date == new DateTime(2026, 12, 25)).Date = new DateTime(2026, 12, 28);
 
         Assert.Empty(ZaPayrollRateValidator.Dropped(BuiltIn("ZA-2027"), table));
     }

@@ -51,21 +51,16 @@ public static partial class ZaPayrollRateValidator
     {
         var dropped = new List<string>();
 
-        // Brackets and bands are counted rather than matched by amount, because each Budget moves every bracket's starting amount.
+        // Each is counted rather than matched, because a Budget moves every bracket's starting amount and a revision may redate an ETI table or correct a holiday.
         if (table.IncomeTax.Brackets.Count < held.IncomeTax.Brackets.Count)
             dropped.Add($"income tax brackets: {held.IncomeTax.Brackets.Count} held, {table.IncomeTax.Brackets.Count} now");
 
-        foreach (ZaEtiTable heldTable in held.Eti.Tables)
-        {
-            ZaEtiTable? same = table.Eti.Tables.FirstOrDefault(t => t.From.Date == heldTable.From.Date);
-            int now = same?.Bands.Count ?? 0;
-            if (now < heldTable.Bands.Count)
-                dropped.Add($"ETI bands in the table from {heldTable.From:yyyy-MM-dd}: {heldTable.Bands.Count} held, {now} now");
-        }
+        int heldBands = held.Eti.Tables.Sum(t => t.Bands.Count), bands = table.Eti.Tables.Sum(t => t.Bands.Count);
+        if (bands < heldBands)
+            dropped.Add($"ETI bands: {heldBands} held, {bands} now");
 
-        dropped.AddRange(held.Holidays
-            .Where(h => table.Holidays.All(t => t.Date.Date != h.Date.Date))
-            .Select(h => $"holiday {h.Date:yyyy-MM-dd} ({h.Name})"));
+        if (table.Holidays.Count < held.Holidays.Count)
+            dropped.Add($"holidays: {held.Holidays.Count} held, {table.Holidays.Count} now");
 
         return dropped;
     }
