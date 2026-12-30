@@ -37,15 +37,15 @@ public static class Gstr3b
         var settled = ret.Settlement;
         var lines = new List<GstReturnLine>
         {
-            new("sales.igst", "IGST on sales", ret.Owed.Igst),
-            new("sales.cgst", "CGST on sales", ret.Owed.Cgst),
-            new("sales.sgst", "SGST on sales", ret.Owed.Sgst),
-            new("reverse.igst", "IGST on reverse charge", ret.ReverseCharge.Tax.Igst),
-            new("reverse.cgst", "CGST on reverse charge", ret.ReverseCharge.Tax.Cgst),
-            new("reverse.sgst", "SGST on reverse charge", ret.ReverseCharge.Tax.Sgst),
-            new("credit.igst", "IGST credit", ret.NetCredit.Igst),
-            new("credit.cgst", "CGST credit", ret.NetCredit.Cgst),
-            new("credit.sgst", "SGST credit", ret.NetCredit.Sgst),
+            new GstReturnLine("sales.igst", "IGST on sales", ret.Owed.Igst),
+            new GstReturnLine("sales.cgst", "CGST on sales", ret.Owed.Cgst),
+            new GstReturnLine("sales.sgst", "SGST on sales", ret.Owed.Sgst),
+            new GstReturnLine("reverse.igst", "IGST on reverse charge", ret.ReverseCharge.Tax.Igst),
+            new GstReturnLine("reverse.cgst", "CGST on reverse charge", ret.ReverseCharge.Tax.Cgst),
+            new GstReturnLine("reverse.sgst", "SGST on reverse charge", ret.ReverseCharge.Tax.Sgst),
+            new GstReturnLine("credit.igst", "IGST credit", ret.NetCredit.Igst),
+            new GstReturnLine("credit.cgst", "CGST credit", ret.NetCredit.Cgst),
+            new GstReturnLine("credit.sgst", "SGST credit", ret.NetCredit.Sgst),
         };
         if (ret.OwedOnCredit.Total != 0)
         {

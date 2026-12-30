@@ -129,7 +129,7 @@ public partial class SupplierTdsCardViewModel : ObservableObject
     }
 
     private static string Limit(bool over, decimal limit) =>
-        over ? "over {0}".TranslateFormat(RupeesWhole(limit)) : "up to {0}".TranslateFormat(RupeesWhole(limit));
+        over ? "over {0}".TranslateFormat(RupeesWhole(limit)) : "not over {0}".TranslateFormat(RupeesWhole(limit));
 
     /// <summary>An amount in a card whose heading is in rupees: 38,000.00.</summary>
     private static string Amount(decimal amount) => MoneyFormat.Number(amount, SupplierTds.Rupees);

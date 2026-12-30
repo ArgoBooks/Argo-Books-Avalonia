@@ -199,7 +199,7 @@ public sealed class GstReturnBooks
         yield return new GstReturnLine($"{prefix}.sgst", $"SGST {what}", heads.Sgst);
     }
 
-    private static IReadOnlyList<DueText> ProblemsOf(bool pending) =>
+    internal static IReadOnlyList<DueText> ProblemsOf(bool pending) =>
         pending ? [new DueText("Some amounts are waiting for an exchange rate.")] : [];
 
     private static GstReturnFigures MonthlyPayment(GstReturnQuery query)

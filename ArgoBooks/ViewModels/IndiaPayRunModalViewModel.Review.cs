@@ -112,11 +112,11 @@ public partial class IndiaPayRunModalViewModel
                 decimal overtime = india.Earnings.Where(e => e.PaidAs == IndiaComponentPaidAs.OvertimeHours).Sum(e => e.Amount);
                 string text = employee?.India?.Gender switch
                 {
-                    IndiaGender.Female => "{0}: {1} overtime hours at twice her normal rate, {2}.",
-                    IndiaGender.Male => "{0}: {1} overtime hours at twice his normal rate, {2}.",
-                    _ => "{0}: {1} overtime hours at twice their normal rate, {2}.",
+                    IndiaGender.Female => "{0}: {1} overtime hours at twice her normal rate, {2}.".Translate(),
+                    IndiaGender.Male => "{0}: {1} overtime hours at twice his normal rate, {2}.".Translate(),
+                    _ => "{0}: {1} overtime hours at twice their normal rate, {2}.".Translate(),
                 };
-                WorthKnowing.Add(text.TranslateFormat(line.EmployeeName, Number(india.OvertimeHours), IndiaPayText.Rupees(overtime)));
+                WorthKnowing.Add(string.Format(text, line.EmployeeName, Number(india.OvertimeHours), IndiaPayText.Rupees(overtime)));
             }
 
             // Someone who joined or left inside the month has days unpaid for that too, so only a whole month's employee is told what the days cost.
@@ -259,7 +259,7 @@ public partial class IndiaPayRunModalViewModel
             central = central.Concat(table.Wages.Sources);
         foreach (IndiaCentralSource source in central.Where(s => !s.Checked))
         {
-            WorthKnowing.Add("Argo Books hasn't checked this on an official page yet: {0}. Confirm it before you pay.".TranslateFormat(source.Covers.TrimEnd('.')));
+            WorthKnowing.Add("Argo Books hasn't checked this on an official page yet: {0}. Confirm it before you pay.".TranslateFormat(source.Covers.Translate().TrimEnd('.')));
         }
 
         List<string> tax = [.. _draft.Lines.SelectMany(l => l.India?.IncomeTax?.Unchecked ?? []).Distinct(StringComparer.Ordinal)];

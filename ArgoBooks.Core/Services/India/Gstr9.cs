@@ -3,7 +3,6 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
-using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Validation;
 
@@ -82,7 +81,7 @@ public static class Gstr9
             Lines = lines,
             AmountKind = GstAmountKind.None,
             IsNil = ret.IsNil,
-            Problems = ret.Pending ? [new DueText("Some amounts are waiting for an exchange rate.")] : []
+            Problems = GstReturnBooks.ProblemsOf(ret.Pending)
         };
     }
 

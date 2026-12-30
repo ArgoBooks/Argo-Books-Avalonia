@@ -83,7 +83,7 @@ public static class Gstr1
     {
         decimal untaxed = Round(ret.Documents.Concat(ret.InIff).Sum(d => d.Untaxed.Total));
         GstHeads tax = ret.TaxHeads;
-        var lines = new List<GstReturnLine> { new("sales.taxable", "Sales before tax", Round(ret.Documents.Concat(ret.InIff).Sum(d => d.Taxable))) };
+        var lines = new List<GstReturnLine> { new GstReturnLine("sales.taxable", "Sales before tax", Round(ret.Documents.Concat(ret.InIff).Sum(d => d.Taxable))) };
         if (untaxed != 0)
         {
             lines.Add(new GstReturnLine("sales.untaxed", "Nil-rated, exempt and non-GST sales", untaxed));
@@ -805,11 +805,13 @@ public static class Gstr1
             }
 
             var b2cl = documents.Where(d => d.Table == Gstr1Table.B2cl && !d.IsNote).ToList();
-            notes.AddRange(b2cl.Take(3).Select(d => new DueText(
-                d.Date >= LowerB2clLimitFrom
-                    ? "{0} to {1} is over ₹1 lakh and to another state, so it's in table 5."
-                    : "{0} to {1} is over ₹2.5 lakh and to another state, so it's in table 5.",
-                d.Number, d.CustomerName.Length > 0 ? d.CustomerName : d.PlaceOfSupply.Name)));
+            notes.AddRange(b2cl.Take(3).Select(d =>
+            {
+                string buyer = d.CustomerName.Length > 0 ? d.CustomerName : d.PlaceOfSupply.Name;
+                return d.Date >= LowerB2clLimitFrom
+                    ? new DueText("{0} to {1} is over ₹1 lakh and to another state, so it's in table 5.", d.Number, buyer)
+                    : new DueText("{0} to {1} is over ₹2.5 lakh and to another state, so it's in table 5.", d.Number, buyer);
+            }));
             if (b2cl.Count > 3)
             {
                 notes.Add(new DueText("{0} more sales to consumers in other states are in table 5 too.", (b2cl.Count - 3).ToString(CultureInfo.InvariantCulture)));

@@ -326,8 +326,8 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
     {
         string Money(decimal amount) => MoneyFormat.Number(amount, currency);
         string Head(decimal amount) => amount == 0 ? "" : Money(amount);
-        Gstr2bActionItem Act(string text, Action<Gstr2bItem> act) => new(text.Translate(), new RelayCommand(() => act(item)));
-        Gstr2bActionItem ActAsync(string text, Func<Gstr2bItem, Task> act) => new(text.Translate(), new AsyncRelayCommand(() => act(item)));
+        Gstr2bActionItem Act(string text, Action<Gstr2bItem> act) => new(text, new RelayCommand(() => act(item)));
+        Gstr2bActionItem ActAsync(string text, Func<Gstr2bItem, Task> act) => new(text, new AsyncRelayCommand(() => act(item)));
         string InBooks(Gstr2bPurchase purchase) => "Expense, {0}".TranslateFormat(DateFormatService.Format(purchase.Date));
 
         if (item.Document is not { } document)
@@ -346,7 +346,7 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
                     {
                         Taxable = Money(purchase.Taxable), Igst = Head(purchase.Igst), Cgst = Head(purchase.Cgst), Sgst = Head(purchase.Sgst),
                         InBooks = InBooks(purchase), IsInBooks = true,
-                        Actions = [Act("Ask supplier", AskSupplier), item.Choice == Gstr2bChoiceKind.Wait ? Act("Don't wait", StopWaiting) : Act("Wait", Wait)],
+                        Actions = [Act("Ask supplier".Translate(), AskSupplier), item.Choice == Gstr2bChoiceKind.Wait ? Act("Don't wait".Translate(), StopWaiting) : Act("Wait".Translate(), Wait)],
                     }
                 ],
             };
@@ -363,8 +363,8 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
             // A document a later GSTR-2B amends has figures that no longer stand, so they are not offered for the books.
             Actions = item.Kind switch
             {
-                Gstr2bMatchKind.Matched when item.Purchase != null => [Act("Unmatch", Unmatch)],
-                Gstr2bMatchKind.PartlyMatched when item.AmendedIn == null && CanUseFigures(data, item) => [ActAsync("Use GSTR-2B figures", UseFiguresAsync)],
+                Gstr2bMatchKind.Matched when item.Purchase != null => [Act("Unmatch".Translate(), Unmatch)],
+                Gstr2bMatchKind.PartlyMatched when item.AmendedIn == null && CanUseFigures(data, item) => [ActAsync("Use GSTR-2B figures".Translate(), UseFiguresAsync)],
                 Gstr2bMatchKind.MissingInBooks when item.AmendedIn == null => MissingActions(),
                 _ => []
             },
@@ -375,11 +375,11 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
             var actions = new List<Gstr2bActionItem>();
             if (!document.IsCreditNote)
             {
-                actions.Add(Act("Add to books", AddToBooks));
-                actions.Add(Act("Link to an expense", PickExpense));
+                actions.Add(Act("Add to books".Translate(), AddToBooks));
+                actions.Add(Act("Link to an expense".Translate(), PickExpense));
             }
 
-            actions.Add(item.Choice == Gstr2bChoiceKind.RejectInIms ? Act("Don't reject", StopRejecting) : Act("Reject in IMS", Reject));
+            actions.Add(item.Choice == Gstr2bChoiceKind.RejectInIms ? Act("Don't reject".Translate(), StopRejecting) : Act("Reject in IMS".Translate(), Reject));
             return actions;
         }
 
@@ -388,11 +388,11 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
         {
             List<Gstr2bActionItem> actions = item.AmendedIn != null ? [] :
             [
-                item.Choice == Gstr2bChoiceKind.KeepMine ? Act("Check again", CheckAgain) : Act("Keep mine", KeepMine),
-                Act("Ask supplier", AskSupplier),
+                item.Choice == Gstr2bChoiceKind.KeepMine ? Act("Check again".Translate(), CheckAgain) : Act("Keep mine".Translate(), KeepMine),
+                Act("Ask supplier".Translate(), AskSupplier),
             ];
             if (item.NumberDiffers || item.Linked)
-                actions.Add(Act("Unmatch", Unmatch));
+                actions.Add(Act("Unmatch".Translate(), Unmatch));
             figures.Add(new Gstr2bFiguresItem
             {
                 Source = "Books".Translate(),
@@ -434,30 +434,30 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
 
     #region Actions
 
-    public void KeepMine(Gstr2bItem item) => Choose(item, Gstr2bChoiceKind.KeepMine, "Keep mine on {0}");
+    public void KeepMine(Gstr2bItem item) => Choose(item, Gstr2bChoiceKind.KeepMine, "Keep mine on {0}".TranslateFormat(NameOf(item)));
 
-    public void CheckAgain(Gstr2bItem item) => Unchoose(item, Gstr2bChoiceKind.KeepMine, "Check {0} again");
+    public void CheckAgain(Gstr2bItem item) => Unchoose(item, Gstr2bChoiceKind.KeepMine, "Check {0} again".TranslateFormat(NameOf(item)));
 
-    public void Reject(Gstr2bItem item) => Choose(item, Gstr2bChoiceKind.RejectInIms, "Reject {0} in IMS");
+    public void Reject(Gstr2bItem item) => Choose(item, Gstr2bChoiceKind.RejectInIms, "Reject {0} in IMS".TranslateFormat(NameOf(item)));
 
-    public void StopRejecting(Gstr2bItem item) => Unchoose(item, Gstr2bChoiceKind.RejectInIms, "Don't reject {0}");
+    public void StopRejecting(Gstr2bItem item) => Unchoose(item, Gstr2bChoiceKind.RejectInIms, "Don't reject {0}".TranslateFormat(NameOf(item)));
 
-    public void Wait(Gstr2bItem item) => Choose(item, Gstr2bChoiceKind.Wait, "Wait for {0}");
+    public void Wait(Gstr2bItem item) => Choose(item, Gstr2bChoiceKind.Wait, "Wait for {0}".TranslateFormat(NameOf(item)));
 
-    public void StopWaiting(Gstr2bItem item) => Unchoose(item, Gstr2bChoiceKind.Wait, "Don't wait for {0}");
+    public void StopWaiting(Gstr2bItem item) => Unchoose(item, Gstr2bChoiceKind.Wait, "Don't wait for {0}".TranslateFormat(NameOf(item)));
 
-    public void Unmatch(Gstr2bItem item) => Choose(item, Gstr2bChoiceKind.Unmatch, "Unmatch {0}", item.Purchase?.Expense.Id);
+    public void Unmatch(Gstr2bItem item) => Choose(item, Gstr2bChoiceKind.Unmatch, "Unmatch {0}".TranslateFormat(NameOf(item)), item.Purchase?.Expense.Id);
 
     private void Choose(Gstr2bItem item, Gstr2bChoiceKind kind, string undoName, string? expenseId = null)
     {
         if (_match?.Statement is { } statement)
-            ChangeChoices(statement, Gstr2bMatching.WithChoice(statement, Gstr2bMatching.ChoiceOn(item, kind, _today(), expenseId)), undoName.TranslateFormat(NameOf(item)));
+            ChangeChoices(statement, Gstr2bMatching.WithChoice(statement, Gstr2bMatching.ChoiceOn(item, kind, _today(), expenseId)), undoName);
     }
 
     private void Unchoose(Gstr2bItem item, Gstr2bChoiceKind kind, string undoName)
     {
         if (_match?.Statement is { } statement)
-            ChangeChoices(statement, Gstr2bMatching.WithoutChoice(statement, item.Key, kind), undoName.TranslateFormat(NameOf(item)));
+            ChangeChoices(statement, Gstr2bMatching.WithoutChoice(statement, item.Key, kind), undoName);
     }
 
     private void ChangeChoices(Gstr2bStatement statement, List<Gstr2bChoice> after, string undoName, Action? alsoDo = null, Action? alsoUndo = null)
@@ -545,7 +545,7 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
         var currency = data.Settings.Localization.Currency;
         var message = "Expense {0} changes to a taxable value of {1} with {2} of GST, as GSTR-2B shows it.".TranslateFormat(
             purchase.Expense.Id, CurrencyInfo.FormatAmount(document.Taxable, currency), CurrencyInfo.FormatAmount(document.Tax, currency));
-        if (!await _confirm("Use GSTR-2B figures?".Translate(), message))
+        if (!await _confirm("Switch to the GSTR-2B figures?".Translate(), message))
             return;
 
         var expense = purchase.Expense;

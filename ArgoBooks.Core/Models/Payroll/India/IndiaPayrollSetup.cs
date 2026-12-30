@@ -100,6 +100,20 @@ public class IndiaSalaryComponent
     /// <summary>The component a pay run's bonus is paid under.</summary>
     public const string BonusId = "bonus";
 
+    // The names are saved in English and translated where they are shown, so they are constants for the translation tool to find.
+    public const string BasicName = "Basic";
+    public const string DearnessAllowanceName = "Dearness allowance";
+    public const string HouseRentAllowanceName = "House rent allowance";
+    public const string ConveyanceAllowanceName = "Conveyance allowance";
+    public const string SpecialAllowanceName = "Special allowance";
+    public const string OvertimeName = "Overtime";
+    public const string BonusName = "Bonus";
+    public const string CommissionName = "Commission";
+    public const string LeaveNotTakenName = "Leave not taken";
+    public const string NoticePayName = "Pay in place of notice";
+    public const string GratuityName = "Gratuity";
+    public const string RetrenchmentName = "Retrenchment compensation";
+
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
 
@@ -118,14 +132,14 @@ public class IndiaSalaryComponent
     /// <summary>The components a new Indian payroll starts with, as the salary components window lists them.</summary>
     public static List<IndiaSalaryComponent> Defaults() =>
     [
-        new() { Id = BasicId, Name = "Basic", CodeWages = IndiaCodeWagesTreatment.Basic },
-        new() { Id = "da", Name = "Dearness allowance", CodeWages = IndiaCodeWagesTreatment.DearnessAllowance },
-        new() { Id = "hra", Name = "House rent allowance", CodeWages = IndiaCodeWagesTreatment.HouseRentAllowance, Taxable = IndiaTaxTreatment.HraOldRegime },
-        new() { Id = "conveyance", Name = "Conveyance allowance", CodeWages = IndiaCodeWagesTreatment.Conveyance },
-        new() { Id = "special", Name = "Special allowance", CodeWages = IndiaCodeWagesTreatment.Wages },
-        new() { Id = OvertimeId, Name = "Overtime", PaidAs = IndiaComponentPaidAs.OvertimeHours, CodeWages = IndiaCodeWagesTreatment.Overtime },
-        new() { Id = BonusId, Name = "Bonus", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.Bonus },
-        new() { Id = "commission", Name = "Commission", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.Commission },
+        new() { Id = BasicId, Name = BasicName, CodeWages = IndiaCodeWagesTreatment.Basic },
+        new() { Id = "da", Name = DearnessAllowanceName, CodeWages = IndiaCodeWagesTreatment.DearnessAllowance },
+        new() { Id = "hra", Name = HouseRentAllowanceName, CodeWages = IndiaCodeWagesTreatment.HouseRentAllowance, Taxable = IndiaTaxTreatment.HraOldRegime },
+        new() { Id = "conveyance", Name = ConveyanceAllowanceName, CodeWages = IndiaCodeWagesTreatment.Conveyance },
+        new() { Id = "special", Name = SpecialAllowanceName, CodeWages = IndiaCodeWagesTreatment.Wages },
+        new() { Id = OvertimeId, Name = OvertimeName, PaidAs = IndiaComponentPaidAs.OvertimeHours, CodeWages = IndiaCodeWagesTreatment.Overtime },
+        new() { Id = BonusId, Name = BonusName, PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.Bonus },
+        new() { Id = "commission", Name = CommissionName, PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.Commission },
     ];
 
     public const string LeaveNotTakenId = "leave-not-taken";
@@ -146,12 +160,12 @@ public class IndiaSalaryComponent
     /// <summary>The components a final settlement pays under, which never appear in the salary components window.</summary>
     public static List<IndiaSalaryComponent> Leaving() =>
     [
-        new() { Id = LeaveNotTakenId, Name = "Leave not taken", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
-        new() { Id = NoticePayId, Name = "Pay in place of notice", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
-        new() { Id = SettlementBonusId, Name = "Bonus", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
-        new() { Id = SettlementPreviousBonusId, Name = "Bonus", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
-        new() { Id = GratuityId, Name = "Gratuity", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.Gratuity },
-        new() { Id = RetrenchmentId, Name = "Retrenchment compensation", PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
+        new() { Id = LeaveNotTakenId, Name = LeaveNotTakenName, PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
+        new() { Id = NoticePayId, Name = NoticePayName, PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
+        new() { Id = SettlementBonusId, Name = BonusName, PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
+        new() { Id = SettlementPreviousBonusId, Name = BonusName, PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
+        new() { Id = GratuityId, Name = GratuityName, PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.Gratuity },
+        new() { Id = RetrenchmentId, Name = RetrenchmentName, PaidAs = IndiaComponentPaidAs.OneOff, CodeWages = IndiaCodeWagesTreatment.PaidOnLeaving },
     ];
 }
 
