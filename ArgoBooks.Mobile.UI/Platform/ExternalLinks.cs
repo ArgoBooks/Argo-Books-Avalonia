@@ -43,4 +43,10 @@ public static class ExternalLinks
         var normalized = link.TrimEnd('/').ToLowerInvariant();
         return Allowed.FirstOrDefault(a => a == normalized) is { } match ? new Uri(match) : null;
     }
+
+    /// <summary>The app link an Android intent's argobooks:// address stands for, or null for anything else.</summary>
+    public static Uri? FromAndroidIntent(string? link) =>
+        link is not null && link.StartsWith(Scheme + ":", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(link, UriKind.Absolute, out var uri)
+            ? ToAppLink(uri)
+            : null;
 }

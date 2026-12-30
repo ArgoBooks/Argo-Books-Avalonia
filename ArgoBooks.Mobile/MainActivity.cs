@@ -6,6 +6,7 @@ using Android.OS;
 using Android.Views;
 using ArgoBooks.Mobile.Services;
 using ArgoBooks.Mobile.UI;
+using ArgoBooks.Mobile.UI.Platform;
 using Avalonia.Android;
 using MauiPlatform = Microsoft.Maui.ApplicationModel.Platform;
 
@@ -100,8 +101,7 @@ public class MainActivity : AvaloniaMainActivity
 
     private static void OpenLink(Intent? intent)
     {
-        if (intent?.Data?.ToString() is { } link && link.StartsWith("argobooks:", StringComparison.OrdinalIgnoreCase)
-            && Uri.TryCreate(link, UriKind.Absolute, out var uri))
-            MobileApp.HandleDeepLink(uri);
+        if (ExternalLinks.FromAndroidIntent(intent?.Data?.ToString()) is { } link)
+            MobileApp.HandleDeepLink(link);
     }
 }

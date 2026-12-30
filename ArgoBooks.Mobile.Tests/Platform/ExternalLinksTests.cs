@@ -29,4 +29,16 @@ public class ExternalLinksTests
     {
         Assert.Null(ExternalLinks.ToAppLink(new Uri(link)));
     }
+
+    [Theory]
+    [InlineData("argobooks://capture/scan", ExternalLinks.Scan)]
+    [InlineData("argobooks://settings/pair", null)]
+    [InlineData("argobooks://invoice/42/remind", null)]
+    [InlineData("https://argorobots.com/app/capture/scan", null)]
+    [InlineData("not a link", null)]
+    [InlineData(null, null)]
+    public void Android_opens_only_the_shortcut_screens(string? link, string? expected)
+    {
+        Assert.Equal(expected is null ? null : new Uri(expected), ExternalLinks.FromAndroidIntent(link));
+    }
 }
