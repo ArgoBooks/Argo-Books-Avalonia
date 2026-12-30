@@ -40,7 +40,7 @@ public static class IndiaSocialSecurity
             DateTime periodStart = input.Rates.Esi.PeriodStart(wages.WageMonth);
             DateTime entered = input.Employee.StartDate?.Date is { } joined && joined > periodStart ? joined : periodStart;
             decimal atPeriodStart = IndiaWages.MonthlyCodeWagesOn(input, entered).Wages;
-            if (IndiaEsi.IsCovered(employee, wages.MonthlyCodeWages.Wages, wages.WageMonth, input.EarlierThisTaxYear, input.Rates.Esi, atPeriodStart))
+            if (IndiaEsi.IsCovered(employee, wages.MonthlyCodeWages.Wages, wages.WageMonth, input.EarlierInWageYear, input.Rates.Esi, atPeriodStart))
             {
                 (decimal own, decimal employer) = IndiaEsi.Contributions(wages.CodeWages.Wages, wages.DaysPaid, input.Rates.Esi);
                 lines.Add(Line(IndiaStatutoryCodes.Esi, EsiName, own, employer, wages.CodeWages.Wages));

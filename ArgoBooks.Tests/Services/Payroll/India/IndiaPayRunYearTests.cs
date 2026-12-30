@@ -1,8 +1,10 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Models.Payroll.India.Rates;
 using ArgoBooks.Core.Services.Payroll.India;
 using ArgoBooks.Core.Services.Payroll.India.Rates;
+using ArgoBooks.Tests.Services.Payroll.India.Rates;
 using ArgoBooks.Tests.Services.Payroll.Us.Rates;
 using Xunit;
 
@@ -148,6 +150,58 @@ public class IndiaPayRunYearTests : IDisposable
             new IndiaEmployerCost[] { new("PF pension", 1_419m), new("PF", 625m), new("EDLI", 85m), new("ESI", 554m), new("LWF", 75m) },
             slip.EmployerCosts);
         Assert.Equal(18_893m, slip.NetPay);
+    }
+
+    // 2026-27's figures again as 2027-28, so a run paid in April 2027 has an edition for its pay date.
+    private IndiaPayrollService ServiceWithNextYear(Action<IndiaPayrollRateTable>? change = null)
+    {
+        IndiaPayrollRateTable next = IndiaTaxTestData.Edition();
+        next.EditionId = "IN-2027-28";
+        next.EffectiveFrom = new DateTime(2027, 4, 1);
+        next.EffectiveTo = new DateTime(2028, 3, 31);
+        change?.Invoke(next);
+        var rates = new IndiaPayrollRateService(new UsCachePlatformService(_cache), IndiaRateTestData.Embedded(IndiaTaxTestData.Edition(), next), _ => []);
+        return new IndiaPayrollService(new IndiaPayrollEngine(), rates);
+    }
+
+    [Fact]
+    public void MarchWagesPaidInAprilTakeTdsOnThePayDatesYearAndTheRestOnTheWageMonths()
+    {
+        CompanyData data = SampleShop();
+        data.Employees.Single(e => e.Id == "EMP-003").India!.Salaries
+            .Add(IndiaSampleStaff.Salary(new DateTime(2026, 10, 1), ("basic", 14_000m), ("hra", 5_000m), ("special", 9_000m)));
+        IndiaPayrollService service = ServiceWithNextYear(next =>
+        {
+            next.Esi.WageCeiling = 30_000m;
+            next.IncomeTax.NewRegime.StandardDeduction = 1_00_000m;
+        });
+
+        PayRun march = service.CreateDraft(data, new DateTime(2027, 4, 7), new DateTime(2027, 3, 1), new DateTime(2027, 3, 31))!;
+
+        Assert.False(march.Lines.Single(l => l.EmployeeId == "EMP-003").India!.EsiCovered);
+        IndiaTaxWorking priya = march.Lines.Single(l => l.EmployeeId == "EMP-002").India!.IncomeTax!;
+        Assert.Equal("2027-28", priya.TaxYear);
+        Assert.Equal(1_00_000m, priya.StandardDeduction);
+    }
+
+    [Fact]
+    public void WagesPaidTheNextMonthTakeTheYearsProfessionalTaxInTheWagesOwnYear()
+    {
+        CompanyData data = SampleShop();
+        data.Employees.RemoveAll(e => e.Id != "EMP-002");
+        data.Employees[0].Province = "ML";
+        IndiaPayrollService service = ServiceWithNextYear();
+
+        decimal taken = 0m;
+        for (var month = new DateTime(2026, 4, 1); month <= new DateTime(2027, 3, 1); month = month.AddMonths(1))
+        {
+            PayRun run = service.CreateDraft(data, month.AddMonths(1).AddDays(6), month, month.AddMonths(1).AddDays(-1))!;
+            run.Status = PayRunStatus.Approved;
+            data.PayRuns.Add(run);
+            taken += All(run).Where(s => s.Code == IndiaStatutoryCodes.ProfessionalTax("ML")).Sum(s => s.Employee);
+        }
+
+        Assert.Equal(2_500m, taken);
     }
 
     [Fact]
