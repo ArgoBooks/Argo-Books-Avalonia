@@ -5756,5 +5756,14 @@
   "Now in your books": "Nyt kirjanpidossasi",
   "{0}, now in your books": "{0}, nyt kirjanpidossasi",
   "Interest for paying late": "Viivästyskorko",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Tämä vähentää veron velastasi. Korko kirjataan kuluksi maksupäivänä."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Tämä vähentää veron velastasi. Korko kirjataan kuluksi maksupäivänä.",
+  "Add Indian payroll": "Lisää Intian palkanlaskenta",
+  "Add South African payroll": "Lisää Etelä-Afrikan palkanlaskenta",
+  "Add Singapore payroll": "Lisää Singaporen palkanlaskenta",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Suunnitelmasi kattaa Kanadan palkanlaskennan. Intian palkanlaskentaan tarvitaan Premium palkanlaskennan kanssa.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Suunnitelmasi kattaa Kanadan palkanlaskennan. Etelä-Afrikan palkanlaskentaan tarvitaan Premium palkanlaskennan kanssa.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Suunnitelmasi kattaa Kanadan palkanlaskennan. Singaporen palkanlaskentaan tarvitaan Premium palkanlaskennan kanssa.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Aja palkat itse, suoraan kirjanpidossasi: PAYE, UIF ja SDL lasketaan joka kuukausi, ja IRP5-lomakkeet ovat valmiina vuoden lopussa. Yksi hinta, ei työntekijäkohtaisia maksuja.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Aja palkat itse, suoraan kirjanpidossasi: CPF, SDL ja omaapuryhmien rahastomaksut lasketaan joka kuukausi, ja IR8A on valmiina vuoden lopussa. Yksi hinta, ei työntekijäkohtaisia maksuja.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Aja Kanadan, Yhdysvaltain, Intian, Etelä-Afrikan tai Singaporen palkat itse, suoraan kirjanpidossasi. Yksi hinta, ei työntekijäkohtaisia maksuja."
 }

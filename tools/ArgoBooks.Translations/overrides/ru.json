@@ -5755,5 +5755,14 @@
   "Now in your books": "Сейчас в ваших книгах",
   "{0}, now in your books": "{0}, сейчас в ваших книгах",
   "Interest for paying late": "Проценты за просрочку оплаты",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Это вычитает налог из вашего долга. Проценты записываются как расход в день оплаты."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Это вычитает налог из вашего долга. Проценты записываются как расход в день оплаты.",
+  "Add Indian payroll": "Добавить индийскую зарплату",
+  "Add South African payroll": "Добавить южноафриканскую зарплату",
+  "Add Singapore payroll": "Добавить сингапурскую зарплату",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Ваш план покрывает канадскую зарплату. Для индийской зарплаты нужен Premium с зарплатой.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Ваш план покрывает канадскую зарплату. Для южноафриканской зарплаты нужен Premium с зарплатой.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Ваш план покрывает канадскую зарплату. Для сингапурской зарплаты нужен Premium с зарплатой.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Начисляйте зарплату сами, прямо в своих книгах, с расчетом PAYE, UIF и SDL каждый месяц и готовыми IRP5 в конце года. Одна цена, без платы за сотрудника.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Начисляйте зарплату сами, прямо в своих книгах, с расчетом CPF, SDL и взносов в фонды групп самопомощи каждый месяц и готовой IR8A в конце года. Одна цена, без платы за сотрудника.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Начисляйте зарплату для Канады, США, Индии, Южной Африки или Сингапура сами, прямо в своих книгах. Одна цена, без платы за сотрудника."
 }

@@ -5755,5 +5755,14 @@
   "Now in your books": "Most a könyveiben",
   "{0}, now in your books": "{0}, most a könyveiben",
   "Interest for paying late": "Késedelmi kamat",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Ez levonja az adót a tartozásából. A kamat a fizetés napján költségként rögzül."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Ez levonja az adót a tartozásából. A kamat a fizetés napján költségként rögzül.",
+  "Add Indian payroll": "Indiai bérszámfejtés hozzáadása",
+  "Add South African payroll": "Dél-afrikai bérszámfejtés hozzáadása",
+  "Add Singapore payroll": "Szingapúri bérszámfejtés hozzáadása",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "A csomagod fedezi a kanadai bérszámfejtést. Az indiai bérszámfejtéshez Premium bérszámfejtéssel csomag kell.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "A csomagod fedezi a kanadai bérszámfejtést. A dél-afrikai bérszámfejtéshez Premium bérszámfejtéssel csomag kell.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "A csomagod fedezi a kanadai bérszámfejtést. A szingapúri bérszámfejtéshez Premium bérszámfejtéssel csomag kell.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Futtassa saját maga a bérszámfejtést, közvetlenül a könyvelésében, a PAYE, UIF és SDL havi kiszámításával és az év végére elkészülő IRP5 igazolásokkal. Egy ár, nincs alkalmazottankénti díj.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Futtassa saját maga a bérszámfejtést, közvetlenül a könyvelésében, a CPF, SDL és az önsegélyező csoportok alapjaiba fizetett hozzájárulások havi kiszámításával és az év végére elkészülő IR8A-val. Egy ár, nincs alkalmazottankénti díj.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Futtassa saját maga a kanadai, amerikai, indiai, dél-afrikai vagy szingapúri bérszámfejtést, közvetlenül a könyvelésében. Egy ár, nincs alkalmazottankénti díj."
 }

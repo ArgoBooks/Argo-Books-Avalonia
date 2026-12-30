@@ -5754,5 +5754,14 @@
   "Now in your books": "Praegu teie raamatupidamises",
   "{0}, now in your books": "{0}, praegu teie raamatupidamises",
   "Interest for paying late": "Hilinenud maksmise intress",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "See arvab maksu teie võlast maha. Intress kirjendatakse kuluna maksmise päeval."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "See arvab maksu teie võlast maha. Intress kirjendatakse kuluna maksmise päeval.",
+  "Add Indian payroll": "Lisa India palgaarvestus",
+  "Add South African payroll": "Lisa Lõuna-Aafrika palgaarvestus",
+  "Add Singapore payroll": "Lisa Singapuri palgaarvestus",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Teie plaan katab Kanada palgaarvestuse. India palgaarvestus vajab Premiumi koos palgaarvestusega.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Teie plaan katab Kanada palgaarvestuse. Lõuna-Aafrika palgaarvestus vajab Premiumi koos palgaarvestusega.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Teie plaan katab Kanada palgaarvestuse. Singapuri palgaarvestus vajab Premiumi koos palgaarvestusega.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Arvutage palka ise, otse oma raamatupidamises: PAYE, UIF ja SDL arvutatakse iga kuu ning IRP5-d on aasta lõpuks valmis. Üks hind, töötajapõhiseid tasusid pole.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Arvutage palka ise, otse oma raamatupidamises: CPF, SDL ja eneseabirühmade fondide maksed arvutatakse iga kuu ning IR8A on aasta lõpuks valmis. Üks hind, töötajapõhiseid tasusid pole.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Arvutage Kanada, USA, India, Lõuna-Aafrika või Singapuri palka ise, otse oma raamatupidamises. Üks hind, töötajapõhiseid tasusid pole."
 }

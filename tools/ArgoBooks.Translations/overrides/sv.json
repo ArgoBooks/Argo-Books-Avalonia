@@ -6328,5 +6328,14 @@
   "Now in your books": "Nu i din bokföring",
   "{0}, now in your books": "{0}, nu i din bokföring",
   "Interest for paying late": "Ränta för sen betalning",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Det här drar av skatten från det du är skyldig. Räntan bokförs som en utgift den dag du betalar."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Det här drar av skatten från det du är skyldig. Räntan bokförs som en utgift den dag du betalar.",
+  "Add Indian payroll": "Lägg till indisk lön",
+  "Add South African payroll": "Lägg till sydafrikansk lön",
+  "Add Singapore payroll": "Lägg till singaporiansk lön",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Ditt abonnemang omfattar kanadensisk lön. Indisk lön kräver Premium med lön.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Ditt abonnemang omfattar kanadensisk lön. Sydafrikansk lön kräver Premium med lön.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Ditt abonnemang omfattar kanadensisk lön. Singaporiansk lön kräver Premium med lön.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Kör lönen själv, direkt i din bokföring, med PAYE, UIF och SDL uträknade varje månad och IRP5 klara vid årets slut. Ett pris, inga avgifter per anställd.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Kör lönen själv, direkt i din bokföring, med CPF, SDL och avgifter till självhjälpsgruppernas fonder uträknade varje månad och IR8A klar vid årets slut. Ett pris, inga avgifter per anställd.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Kör lön för Kanada, USA, Indien, Sydafrika eller Singapore själv, direkt i din bokföring. Ett pris, inga avgifter per anställd."
 }

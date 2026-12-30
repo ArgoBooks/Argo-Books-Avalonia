@@ -5752,5 +5752,14 @@
   "Now in your books": "Zdaj v vašem knjigovodstvu",
   "{0}, now in your books": "{0}, zdaj v vašem knjigovodstvu",
   "Interest for paying late": "Obresti zaradi zamude pri plačilu",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "To odšteje davek od tega, kar dolgujete. Obresti se zabeležijo kot strošek na dan plačila."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "To odšteje davek od tega, kar dolgujete. Obresti se zabeležijo kot strošek na dan plačila.",
+  "Add Indian payroll": "Dodaj plače za Indijo",
+  "Add South African payroll": "Dodaj plače za Južno Afriko",
+  "Add Singapore payroll": "Dodaj plače za Singapur",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Vaš paket pokriva kanadske plače. Za indijske plače potrebujete Premium s plačami.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Vaš paket pokriva kanadske plače. Za južnoafriške plače potrebujete Premium s plačami.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Vaš paket pokriva kanadske plače. Za singapurske plače potrebujete Premium s plačami.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Sami obračunavajte plače neposredno v svojem knjigovodstvu, s PAYE, UIF in SDL, izračunanimi vsak mesec, ter obrazci IRP5, pripravljenimi ob koncu leta. Ena cena, brez doplačil na zaposlenega.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Sami obračunavajte plače neposredno v svojem knjigovodstvu, s CPF, SDL in prispevki v sklade skupin za samopomoč, izračunanimi vsak mesec, ter obrazcem IR8A, pripravljenim ob koncu leta. Ena cena, brez doplačil na zaposlenega.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Sami obračunavajte plače za Kanado, ZDA, Indijo, Južno Afriko ali Singapur neposredno v svojem knjigovodstvu. Ena cena, brez doplačil na zaposlenega."
 }

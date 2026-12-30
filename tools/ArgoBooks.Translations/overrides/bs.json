@@ -5750,5 +5750,14 @@
   "Now in your books": "Sada u vašim knjigama",
   "{0}, now in your books": "{0}, sada u vašim knjigama",
   "Interest for paying late": "Kamata za kašnjenje s plaćanjem",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Ovim se porez oduzima od onoga što dugujete. Kamata se evidentira kao trošak na dan plaćanja."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Ovim se porez oduzima od onoga što dugujete. Kamata se evidentira kao trošak na dan plaćanja.",
+  "Add Indian payroll": "Dodaj indijski obračun plata",
+  "Add South African payroll": "Dodaj južnoafrički obračun plata",
+  "Add Singapore payroll": "Dodaj singapurski obračun plata",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Vaš plan pokriva kanadski obračun plata. Za indijski obračun plata potreban je Premium s obračunom plata.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Vaš plan pokriva kanadski obračun plata. Za južnoafrički obračun plata potreban je Premium s obračunom plata.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Vaš plan pokriva kanadski obračun plata. Za singapurski obračun plata potreban je Premium s obračunom plata.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Sami obračunavajte plate, direktno u svojim knjigama, uz PAYE, UIF i SDL izračunate svaki mjesec i IRP5 obrasce spremne na kraju godine. Jedna cijena, bez naknada po zaposleniku.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Sami obračunavajte plate, direktno u svojim knjigama, uz CPF, SDL i doprinose fondovima grupa za samopomoć izračunate svaki mjesec i IR8A spreman na kraju godine. Jedna cijena, bez naknada po zaposleniku.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Sami obračunavajte plate za Kanadu, SAD, Indiju, Južnu Afriku ili Singapur, direktno u svojim knjigama. Jedna cijena, bez naknada po zaposleniku."
 }

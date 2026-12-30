@@ -5751,5 +5751,14 @@
   "Now in your books": "Τώρα στα βιβλία σας",
   "{0}, now in your books": "{0}, τώρα στα βιβλία σας",
   "Interest for paying late": "Τόκοι για εκπρόθεσμη πληρωμή",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Αυτό αφαιρεί τον φόρο από όσα οφείλετε. Οι τόκοι καταγράφονται ως έξοδο την ημέρα που πληρώνετε."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Αυτό αφαιρεί τον φόρο από όσα οφείλετε. Οι τόκοι καταγράφονται ως έξοδο την ημέρα που πληρώνετε.",
+  "Add Indian payroll": "Προσθήκη μισθοδοσίας Ινδίας",
+  "Add South African payroll": "Προσθήκη μισθοδοσίας Νότιας Αφρικής",
+  "Add Singapore payroll": "Προσθήκη μισθοδοσίας Σιγκαπούρης",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Το πλάνο σας καλύπτει τη μισθοδοσία του Καναδά. Η μισθοδοσία της Ινδίας χρειάζεται Premium με μισθοδοσία.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Το πλάνο σας καλύπτει τη μισθοδοσία του Καναδά. Η μισθοδοσία της Νότιας Αφρικής χρειάζεται Premium με μισθοδοσία.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Το πλάνο σας καλύπτει τη μισθοδοσία του Καναδά. Η μισθοδοσία της Σιγκαπούρης χρειάζεται Premium με μισθοδοσία.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Εκτελέστε μόνοι σας τη μισθοδοσία, απευθείας στα βιβλία σας, με PAYE, UIF και SDL υπολογισμένα κάθε μήνα και τα IRP5 έτοιμα στο τέλος του έτους. Μία τιμή, χωρίς χρεώσεις ανά υπάλληλο.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Εκτελέστε μόνοι σας τη μισθοδοσία, απευθείας στα βιβλία σας, με CPF, SDL και εισφορές στα ταμεία των ομάδων αυτοβοήθειας υπολογισμένα κάθε μήνα και το IR8A έτοιμο στο τέλος του έτους. Μία τιμή, χωρίς χρεώσεις ανά υπάλληλο.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Εκτελέστε μόνοι σας μισθοδοσία Καναδά, ΗΠΑ, Ινδίας, Νότιας Αφρικής ή Σιγκαπούρης, απευθείας στα βιβλία σας. Μία τιμή, χωρίς χρεώσεις ανά υπάλληλο."
 }

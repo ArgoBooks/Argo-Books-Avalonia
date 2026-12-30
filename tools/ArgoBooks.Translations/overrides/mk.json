@@ -5753,5 +5753,14 @@
   "Now in your books": "Сега во вашите книги",
   "{0}, now in your books": "{0}, сега во вашите книги",
   "Interest for paying late": "Камата за задоцнето плаќање",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Ова го одзема данокот од она што го должите. Каматата се евидентира како трошок на денот кога плаќате."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Ова го одзема данокот од она што го должите. Каматата се евидентира како трошок на денот кога плаќате.",
+  "Add Indian payroll": "Додај индиски плати",
+  "Add South African payroll": "Додај јужноафрикански плати",
+  "Add Singapore payroll": "Додај сингапурски плати",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Вашиот план ги покрива канадските плати. За индиските плати ви треба Премиум со плати.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Вашиот план ги покрива канадските плати. За јужноафриканските плати ви треба Премиум со плати.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Вашиот план ги покрива канадските плати. За сингапурските плати ви треба Премиум со плати.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Пресметувајте плати сами, директно во вашите книги, со PAYE, UIF и SDL пресметани секој месец и IRP5 подготвени на крајот на годината. Една цена, без надомест по вработен.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Пресметувајте плати сами, директно во вашите книги, со CPF, SDL и придонесите во фондовите на групите за самопомош пресметани секој месец и IR8A подготвен на крајот на годината. Една цена, без надомест по вработен.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Пресметувајте плати за Канада, САД, Индија, Јужна Африка или Сингапур сами, директно во вашите книги. Една цена, без надомест по вработен."
 }

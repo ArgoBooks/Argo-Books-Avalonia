@@ -5750,5 +5750,14 @@
   "Now in your books": "Nu i dit regnskab",
   "{0}, now in your books": "{0}, nu i dit regnskab",
   "Interest for paying late": "Renter for at betale for sent",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Dette trækker skatten fra det, du skylder. Renterne bogføres som en udgift den dag, du betaler."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Dette trækker skatten fra det, du skylder. Renterne bogføres som en udgift den dag, du betaler.",
+  "Add Indian payroll": "Tilføj indisk løn",
+  "Add South African payroll": "Tilføj sydafrikansk løn",
+  "Add Singapore payroll": "Tilføj singaporeansk løn",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Din plan dækker canadisk løn. Indisk løn kræver Premium med løn.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Din plan dækker canadisk løn. Sydafrikansk løn kræver Premium med løn.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Din plan dækker canadisk løn. Singaporeansk løn kræver Premium med løn.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Kør selv løn direkte i dit regnskab, med PAYE, UIF og SDL beregnet hver måned og IRP5'er klar ved årets udgang. Én pris, ingen gebyrer pr. medarbejder.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Kør selv løn direkte i dit regnskab, med CPF, SDL og bidrag til selvhjælpsgruppernes fonde beregnet hver måned og IR8A klar ved årets udgang. Én pris, ingen gebyrer pr. medarbejder.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Kør selv løn for Canada, USA, Indien, Sydafrika eller Singapore direkte i dit regnskab. Én pris, ingen gebyrer pr. medarbejder."
 }

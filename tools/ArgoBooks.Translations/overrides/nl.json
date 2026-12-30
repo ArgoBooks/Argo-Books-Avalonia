@@ -5752,5 +5752,14 @@
   "Now in your books": "Nu in je boeken",
   "{0}, now in your books": "{0}, nu in je boeken",
   "Interest for paying late": "Rente voor te laat betalen",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Dit haalt de belasting af van wat je verschuldigd bent. De rente wordt als uitgave geboekt op de dag dat je betaalt."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Dit haalt de belasting af van wat je verschuldigd bent. De rente wordt als uitgave geboekt op de dag dat je betaalt.",
+  "Add Indian payroll": "Indiase loonadministratie toevoegen",
+  "Add South African payroll": "Zuid-Afrikaanse loonadministratie toevoegen",
+  "Add Singapore payroll": "Singaporese loonadministratie toevoegen",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Je plan dekt de Canadese loonadministratie. Voor de Indiase loonadministratie heb je Premium met loonadministratie nodig.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Je plan dekt de Canadese loonadministratie. Voor de Zuid-Afrikaanse loonadministratie heb je Premium met loonadministratie nodig.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Je plan dekt de Canadese loonadministratie. Voor de Singaporese loonadministratie heb je Premium met loonadministratie nodig.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Doe de loonadministratie zelf, direct in je boeken, met PAYE, UIF en SDL elke maand uitgerekend en de IRP5's klaar aan het eind van het jaar. Eén prijs, geen kosten per werknemer.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Doe de loonadministratie zelf, direct in je boeken, met CPF, SDL en de bijdragen aan de fondsen van de zelfhulpgroepen elke maand uitgerekend en de IR8A klaar aan het eind van het jaar. Eén prijs, geen kosten per werknemer.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Doe de loonadministratie voor Canada, de VS, India, Zuid-Afrika of Singapore zelf, direct in je boeken. Eén prijs, geen kosten per werknemer."
 }

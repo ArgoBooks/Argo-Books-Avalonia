@@ -6332,5 +6332,14 @@
   "Now in your books": "Şimdi defterlerinizde",
   "{0}, now in your books": "{0}, şimdi defterlerinizde",
   "Interest for paying late": "Geç ödeme faizi",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Bu, vergiyi borcunuzdan düşer. Faiz, ödediğiniz gün gider olarak kaydedilir."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Bu, vergiyi borcunuzdan düşer. Faiz, ödediğiniz gün gider olarak kaydedilir.",
+  "Add Indian payroll": "Hindistan bordrosu ekle",
+  "Add South African payroll": "Güney Afrika bordrosu ekle",
+  "Add Singapore payroll": "Singapur bordrosu ekle",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Planınız Kanada bordrosunu kapsar. Hindistan bordrosu için Bordrolu Premium gerekir.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Planınız Kanada bordrosunu kapsar. Güney Afrika bordrosu için Bordrolu Premium gerekir.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Planınız Kanada bordrosunu kapsar. Singapur bordrosu için Bordrolu Premium gerekir.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Bordroyu defterlerinizde kendiniz çalıştırın; PAYE, UIF ve SDL her ay hesaplanır, IRP5'ler yıl sonunda hazır olur. Tek fiyat, çalışan başına ücret yok.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Bordroyu defterlerinizde kendiniz çalıştırın; CPF, SDL ve öz yardım grubu fonu katkıları her ay hesaplanır, IR8A yıl sonunda hazır olur. Tek fiyat, çalışan başına ücret yok.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Kanada, ABD, Hindistan, Güney Afrika veya Singapur bordrosunu defterlerinizde kendiniz çalıştırın. Tek fiyat, çalışan başına ücret yok."
 }

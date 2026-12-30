@@ -5753,5 +5753,14 @@
   "Now in your books": "Kini dalam buku anda",
   "{0}, now in your books": "{0}, kini dalam buku anda",
   "Interest for paying late": "Faedah kerana membayar lewat",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Ini mengurangkan cukai daripada yang anda hutang. Faedah direkodkan sebagai perbelanjaan pada hari anda membayar."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Ini mengurangkan cukai daripada yang anda hutang. Faedah direkodkan sebagai perbelanjaan pada hari anda membayar.",
+  "Add Indian payroll": "Tambah gaji India",
+  "Add South African payroll": "Tambah gaji Afrika Selatan",
+  "Add Singapore payroll": "Tambah gaji Singapura",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Pelan anda meliputi gaji Kanada. Gaji India memerlukan Premium dengan gaji.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Pelan anda meliputi gaji Kanada. Gaji Afrika Selatan memerlukan Premium dengan gaji.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Pelan anda meliputi gaji Kanada. Gaji Singapura memerlukan Premium dengan gaji.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Jalankan gaji sendiri, terus dalam buku akaun anda, dengan PAYE, UIF dan SDL dikira setiap bulan serta IRP5 siap pada akhir tahun. Satu harga, tiada yuran setiap pekerja.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Jalankan gaji sendiri, terus dalam buku akaun anda, dengan CPF, SDL dan caruman dana kumpulan bantu diri dikira setiap bulan serta IR8A siap pada akhir tahun. Satu harga, tiada yuran setiap pekerja.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Jalankan gaji Kanada, AS, India, Afrika Selatan atau Singapura sendiri, terus dalam buku akaun anda. Satu harga, tiada yuran setiap pekerja."
 }

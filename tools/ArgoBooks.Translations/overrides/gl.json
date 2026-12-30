@@ -5755,5 +5755,14 @@
   "Now in your books": "Agora nos teus libros",
   "{0}, now in your books": "{0}, agora nos teus libros",
   "Interest for paying late": "Xuros por pagar tarde",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Isto resta o imposto do que debes. Os xuros rexístranse como gasto o día en que pagas."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Isto resta o imposto do que debes. Os xuros rexístranse como gasto o día en que pagas.",
+  "Add Indian payroll": "Engadir nóminas da India",
+  "Add South African payroll": "Engadir nóminas de Suráfrica",
+  "Add Singapore payroll": "Engadir nóminas de Singapur",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "O teu plan cobre as nóminas do Canadá. As nóminas da India necesitan Premium con nóminas.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "O teu plan cobre as nóminas do Canadá. As nóminas de Suráfrica necesitan Premium con nóminas.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "O teu plan cobre as nóminas do Canadá. As nóminas de Singapur necesitan Premium con nóminas.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Fai a nómina ti mesmo, directamente nos teus libros, co PAYE, o UIF e o SDL calculados cada mes e os IRP5 listos ao final do ano. Un só prezo, sen cotas por empregado.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Fai a nómina ti mesmo, directamente nos teus libros, co CPF, o SDL e as achegas aos fondos dos grupos de autoaxuda calculados cada mes e o IR8A listo ao final do ano. Un só prezo, sen cotas por empregado.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Fai a nómina do Canadá, os EUA, a India, Suráfrica ou Singapur ti mesmo, directamente nos teus libros. Un só prezo, sen cotas por empregado."
 }

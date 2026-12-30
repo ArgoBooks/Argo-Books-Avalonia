@@ -5755,5 +5755,14 @@
   "Now in your books": "Teraz w Twoich księgach",
   "{0}, now in your books": "{0}, teraz w Twoich księgach",
   "Interest for paying late": "Odsetki za opóźnioną płatność",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "To odejmuje podatek od tego, co jesteś winien. Odsetki zapisują się jako wydatek w dniu zapłaty."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "To odejmuje podatek od tego, co jesteś winien. Odsetki zapisują się jako wydatek w dniu zapłaty.",
+  "Add Indian payroll": "Dodaj płace w Indiach",
+  "Add South African payroll": "Dodaj płace w RPA",
+  "Add Singapore payroll": "Dodaj płace w Singapurze",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Twój plan obejmuje płace kanadyjskie. Płace w Indiach wymagają planu Premium z płacami.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Twój plan obejmuje płace kanadyjskie. Płace w RPA wymagają planu Premium z płacami.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Twój plan obejmuje płace kanadyjskie. Płace w Singapurze wymagają planu Premium z płacami.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Sam nalicz płace w swoich księgach, z PAYE, UIF i SDL obliczanymi co miesiąc i formularzami IRP5 gotowymi na koniec roku. Jedna cena, bez opłat za pracownika.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Sam nalicz płace w swoich księgach, z CPF, SDL i składkami na fundusze grup samopomocy obliczanymi co miesiąc i formularzem IR8A gotowym na koniec roku. Jedna cena, bez opłat za pracownika.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Sam nalicz płace w Kanadzie, USA, Indiach, RPA lub Singapurze w swoich księgach. Jedna cena, bez opłat za pracownika."
 }

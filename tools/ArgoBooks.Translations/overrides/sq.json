@@ -5754,5 +5754,14 @@
   "Now in your books": "Tani në librat tuaj",
   "{0}, now in your books": "{0}, tani në librat tuaj",
   "Interest for paying late": "Interesi për pagesë me vonesë",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Kjo e zbret taksën nga ajo që detyroheni. Interesi regjistrohet si shpenzim në ditën që paguani."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Kjo e zbret taksën nga ajo që detyroheni. Interesi regjistrohet si shpenzim në ditën që paguani.",
+  "Add Indian payroll": "Shto pagat për Indinë",
+  "Add South African payroll": "Shto pagat për Afrikën e Jugut",
+  "Add Singapore payroll": "Shto pagat për Singaporin",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Plani juaj mbulon pagat kanadeze. Për pagat e Indisë nevojitet Premium me pagat.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Plani juaj mbulon pagat kanadeze. Për pagat e Afrikës së Jugut nevojitet Premium me pagat.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Plani juaj mbulon pagat kanadeze. Për pagat e Singaporit nevojitet Premium me pagat.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Përpunoni vetë pagat, drejt e në librat tuaj, me PAYE, UIF dhe SDL të llogaritura çdo muaj dhe IRP5 gati në fund të vitit. Një çmim, pa tarifa për punonjës.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Përpunoni vetë pagat, drejt e në librat tuaj, me CPF, SDL dhe kontributet për fondet e grupeve të vetëndihmës të llogaritura çdo muaj dhe IR8A gati në fund të vitit. Një çmim, pa tarifa për punonjës.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Përpunoni vetë pagat për Kanadanë, SHBA-në, Indinë, Afrikën e Jugut ose Singaporin, drejt e në librat tuaj. Një çmim, pa tarifa për punonjës."
 }

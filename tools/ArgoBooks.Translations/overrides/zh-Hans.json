@@ -5750,5 +5750,14 @@
   "Now in your books": "账簿中的现值",
   "{0}, now in your books": "{0}，账簿中的现值",
   "Interest for paying late": "逾期缴纳利息",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "这会从你的应缴金额中扣除税款。利息在你付款当天记为费用。"
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "这会从你的应缴金额中扣除税款。利息在你付款当天记为费用。",
+  "Add Indian payroll": "添加印度薪资",
+  "Add South African payroll": "添加南非薪资",
+  "Add Singapore payroll": "添加新加坡薪资",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "你的方案包含加拿大薪资。印度薪资需要含薪资功能的高级版。",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "你的方案包含加拿大薪资。南非薪资需要含薪资功能的高级版。",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "你的方案包含加拿大薪资。新加坡薪资需要含薪资功能的高级版。",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "直接在账簿里自己发薪，PAYE、UIF 和 SDL 每月自动算好，年底备好 IRP5。一口价，不按员工收费。",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "直接在账簿里自己发薪，CPF、SDL 和自助团体基金捐款每月自动算好，年底备好 IR8A。一口价，不按员工收费。",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "直接在账簿里自己处理加拿大、美国、印度、南非或新加坡薪资。一口价，不按员工收费。"
 }

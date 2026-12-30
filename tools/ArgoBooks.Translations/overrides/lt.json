@@ -5747,5 +5747,14 @@
   "Now in your books": "Dabar jūsų apskaitoje",
   "{0}, now in your books": "{0}, dabar jūsų apskaitoje",
   "Interest for paying late": "Palūkanos už pavėluotą mokėjimą",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Tai atima mokestį iš to, ką esate skolingi. Palūkanos įrašomos kaip išlaidos mokėjimo dieną."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Tai atima mokestį iš to, ką esate skolingi. Palūkanos įrašomos kaip išlaidos mokėjimo dieną.",
+  "Add Indian payroll": "Pridėti Indijos algas",
+  "Add South African payroll": "Pridėti Pietų Afrikos algas",
+  "Add Singapore payroll": "Pridėti Singapūro algas",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Jūsų planas apima Kanados algas. Indijos algoms reikia plano „Premium su darbo užmokesčiu“.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Jūsų planas apima Kanados algas. Pietų Afrikos algoms reikia plano „Premium su darbo užmokesčiu“.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Jūsų planas apima Kanados algas. Singapūro algoms reikia plano „Premium su darbo užmokesčiu“.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Skaičiuokite algas patys, tiesiai apskaitoje: PAYE, UIF ir SDL apskaičiuojami kas mėnesį, o IRP5 paruošiamos metų pabaigoje. Viena kaina, jokių mokesčių už darbuotoją.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Skaičiuokite algas patys, tiesiai apskaitoje: CPF, SDL ir įmokos į savipagalbos grupių fondus apskaičiuojamos kas mėnesį, o IR8A paruošiama metų pabaigoje. Viena kaina, jokių mokesčių už darbuotoją.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Patys skaičiuokite Kanados, JAV, Indijos, Pietų Afrikos ar Singapūro algas tiesiai apskaitoje. Viena kaina, jokių mokesčių už darbuotoją."
 }

@@ -5754,5 +5754,14 @@
   "Now in your books": "Jetzt in deinen Büchern",
   "{0}, now in your books": "{0}, jetzt in deinen Büchern",
   "Interest for paying late": "Zinsen für verspätete Zahlung",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Das zieht die Steuer von deiner Schuld ab. Die Zinsen werden am Tag der Zahlung als Ausgabe erfasst."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Das zieht die Steuer von deiner Schuld ab. Die Zinsen werden am Tag der Zahlung als Ausgabe erfasst.",
+  "Add Indian payroll": "Indische Lohnabrechnung hinzufügen",
+  "Add South African payroll": "Südafrikanische Lohnabrechnung hinzufügen",
+  "Add Singapore payroll": "Singapurische Lohnabrechnung hinzufügen",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Dein Tarif deckt die kanadische Lohnabrechnung ab. Für die indische Lohnabrechnung brauchst du Premium mit Lohnabrechnung.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Dein Tarif deckt die kanadische Lohnabrechnung ab. Für die südafrikanische Lohnabrechnung brauchst du Premium mit Lohnabrechnung.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Dein Tarif deckt die kanadische Lohnabrechnung ab. Für die singapurische Lohnabrechnung brauchst du Premium mit Lohnabrechnung.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Mach die Lohnabrechnung selbst, direkt in deinen Büchern, mit PAYE, UIF und SDL jeden Monat berechnet und den IRP5 zum Jahresende bereit. Ein Preis, keine Gebühren pro Mitarbeiter.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Mach die Lohnabrechnung selbst, direkt in deinen Büchern, mit CPF, SDL und den Beiträgen zu den Selbsthilfegruppen-Fonds jeden Monat berechnet und dem IR8A zum Jahresende bereit. Ein Preis, keine Gebühren pro Mitarbeiter.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Mach die Lohnabrechnung für Kanada, die USA, Indien, Südafrika oder Singapur selbst, direkt in deinen Büchern. Ein Preis, keine Gebühren pro Mitarbeiter."
 }

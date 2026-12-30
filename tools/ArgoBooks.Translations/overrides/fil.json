@@ -5753,5 +5753,14 @@
   "Now in your books": "Ngayon ay nasa mga libro mo",
   "{0}, now in your books": "{0}, ngayon ay nasa mga libro mo",
   "Interest for paying late": "Interes sa huling pagbabayad",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Ibinabawas nito ang buwis sa utang mo. Itinatala ang interes bilang gastos sa araw na magbayad ka."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Ibinabawas nito ang buwis sa utang mo. Itinatala ang interes bilang gastos sa araw na magbayad ka.",
+  "Add Indian payroll": "Magdagdag ng payroll ng India",
+  "Add South African payroll": "Magdagdag ng payroll ng South Africa",
+  "Add Singapore payroll": "Magdagdag ng payroll ng Singapore",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Saklaw ng iyong plano ang payroll ng Canada. Kailangan ng payroll ng India ang Premium na may payroll.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Saklaw ng iyong plano ang payroll ng Canada. Kailangan ng payroll ng South Africa ang Premium na may payroll.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Saklaw ng iyong plano ang payroll ng Canada. Kailangan ng payroll ng Singapore ang Premium na may payroll.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Ikaw mismo ang mag-run ng payroll, sa mismong mga libro mo, na may PAYE, UIF at SDL na kinukuwenta buwan-buwan at mga IRP5 na handa sa katapusan ng taon. Isang presyo, walang bayad kada empleyado.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Ikaw mismo ang mag-run ng payroll, sa mismong mga libro mo, na may CPF, SDL at mga kontribusyon sa pondo ng mga self-help group na kinukuwenta buwan-buwan at IR8A na handa sa katapusan ng taon. Isang presyo, walang bayad kada empleyado.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Ikaw mismo ang mag-run ng payroll para sa Canada, US, India, South Africa o Singapore, sa mismong mga libro mo. Isang presyo, walang bayad kada empleyado."
 }

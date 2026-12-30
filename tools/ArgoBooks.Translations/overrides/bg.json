@@ -5751,5 +5751,14 @@
   "Now in your books": "Сега в книгите ви",
   "{0}, now in your books": "{0}, сега в книгите ви",
   "Interest for paying late": "Лихва за забавено плащане",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Това приспада данъка от дължимото. Лихвата се записва като разход в деня на плащането."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Това приспада данъка от дължимото. Лихвата се записва като разход в деня на плащането.",
+  "Add Indian payroll": "Добави заплати за Индия",
+  "Add South African payroll": "Добави заплати за Южна Африка",
+  "Add Singapore payroll": "Добави заплати за Сингапур",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Планът ви покрива канадските заплати. За заплатите в Индия е нужен Premium с заплати.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Планът ви покрива канадските заплати. За заплатите в Южна Африка е нужен Premium с заплати.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Планът ви покрива канадските заплати. За заплатите в Сингапур е нужен Premium с заплати.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Изчислявайте заплатите сами, направо в книгите си, с PAYE, UIF и SDL всеки месец и готови IRP5 в края на годината. Една цена, без такси на служител.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Изчислявайте заплатите сами, направо в книгите си, с CPF, SDL и вноските към фондовете на групите за самопомощ всеки месец и готов IR8A в края на годината. Една цена, без такси на служител.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Изчислявайте сами заплатите за Канада, САЩ, Индия, Южна Африка или Сингапур направо в книгите си. Една цена, без такси на служител."
 }

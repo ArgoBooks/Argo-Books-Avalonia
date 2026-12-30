@@ -5749,5 +5749,14 @@
   "Now in your books": "Ora nella tua contabilità",
   "{0}, now in your books": "{0}, ora nella tua contabilità",
   "Interest for paying late": "Interessi per pagamento in ritardo",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Questo toglie l'imposta da quanto devi. Gli interessi vengono registrati come spesa il giorno in cui paghi."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Questo toglie l'imposta da quanto devi. Gli interessi vengono registrati come spesa il giorno in cui paghi.",
+  "Add Indian payroll": "Aggiungi paghe indiane",
+  "Add South African payroll": "Aggiungi paghe sudafricane",
+  "Add Singapore payroll": "Aggiungi paghe di Singapore",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Il tuo piano copre le paghe canadesi. Le paghe indiane richiedono Premium con paghe.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Il tuo piano copre le paghe canadesi. Le paghe sudafricane richiedono Premium con paghe.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Il tuo piano copre le paghe canadesi. Le paghe di Singapore richiedono Premium con paghe.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Esegui le paghe da solo, direttamente nella tua contabilità, con PAYE, UIF e SDL calcolati ogni mese e i modelli IRP5 pronti a fine anno. Un unico prezzo, nessun costo per dipendente.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Esegui le paghe da solo, direttamente nella tua contabilità, con CPF, SDL e contributi ai fondi dei gruppi di autoaiuto calcolati ogni mese e il modello IR8A pronto a fine anno. Un unico prezzo, nessun costo per dipendente.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Esegui da solo le paghe di Canada, Stati Uniti, India, Sudafrica o Singapore, direttamente nella tua contabilità. Un unico prezzo, nessun costo per dipendente."
 }

@@ -5751,5 +5751,14 @@
   "Now in your books": "Nå i regnskapet ditt",
   "{0}, now in your books": "{0}, nå i regnskapet ditt",
   "Interest for paying late": "Renter for sen betaling",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Dette trekker skatten fra det du skylder. Rentene føres som en utgift den dagen du betaler."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Dette trekker skatten fra det du skylder. Rentene føres som en utgift den dagen du betaler.",
+  "Add Indian payroll": "Legg til indisk lønn",
+  "Add South African payroll": "Legg til sørafrikansk lønn",
+  "Add Singapore payroll": "Legg til singaporsk lønn",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Planen din dekker kanadisk lønn. Indisk lønn krever Premium med lønnskjøring.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Planen din dekker kanadisk lønn. Sørafrikansk lønn krever Premium med lønnskjøring.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Planen din dekker kanadisk lønn. Singaporsk lønn krever Premium med lønnskjøring.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Kjør lønn selv, rett i regnskapet, med PAYE, UIF og SDL beregnet hver måned og IRP5 klare ved årets slutt. Én pris, ingen gebyrer per ansatt.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Kjør lønn selv, rett i regnskapet, med CPF, SDL og bidrag til selvhjelpsgruppenes fond beregnet hver måned og IR8A klar ved årets slutt. Én pris, ingen gebyrer per ansatt.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Kjør lønn for Canada, USA, India, Sør-Afrika eller Singapore selv, rett i regnskapet. Én pris, ingen gebyrer per ansatt."
 }

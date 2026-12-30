@@ -5753,5 +5753,14 @@
   "Now in your books": "الآن في دفاترك",
   "{0}, now in your books": "{0}، الآن في دفاترك",
   "Interest for paying late": "فائدة التأخر في الدفع",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "يخصم هذا الضريبة مما عليك. تُسجَّل الفائدة مصروفًا في يوم الدفع."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "يخصم هذا الضريبة مما عليك. تُسجَّل الفائدة مصروفًا في يوم الدفع.",
+  "Add Indian payroll": "إضافة رواتب الهند",
+  "Add South African payroll": "إضافة رواتب جنوب أفريقيا",
+  "Add Singapore payroll": "إضافة رواتب سنغافورة",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "تغطي خطتك الرواتب الكندية. تحتاج رواتب الهند إلى Premium مع الرواتب.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "تغطي خطتك الرواتب الكندية. تحتاج رواتب جنوب أفريقيا إلى Premium مع الرواتب.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "تغطي خطتك الرواتب الكندية. تحتاج رواتب سنغافورة إلى Premium مع الرواتب.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "شغّل الرواتب بنفسك، داخل دفاترك مباشرة، مع حساب PAYE وUIF وSDL كل شهر ونماذج IRP5 جاهزة في نهاية العام. سعر واحد، دون رسوم لكل موظف.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "شغّل الرواتب بنفسك، داخل دفاترك مباشرة، مع حساب CPF وSDL ومساهمات صناديق مجموعات المساعدة الذاتية كل شهر ونموذج IR8A جاهز في نهاية العام. سعر واحد، دون رسوم لكل موظف.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "شغّل رواتب كندا أو الولايات المتحدة أو الهند أو جنوب أفريقيا أو سنغافورة بنفسك، داخل دفاترك مباشرة. سعر واحد، دون رسوم لكل موظف."
 }

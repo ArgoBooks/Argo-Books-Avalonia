@@ -5747,5 +5747,14 @@
   "Now in your books": "Orain zure liburuetan",
   "{0}, now in your books": "{0}, orain zure liburuetan",
   "Interest for paying late": "Berandu ordaintzeagatiko interesak",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Honek zerga kentzen dio zor duzunari. Interesak gastu gisa erregistratzen dira ordaintzen duzun egunean."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Honek zerga kentzen dio zor duzunari. Interesak gastu gisa erregistratzen dira ordaintzen duzun egunean.",
+  "Add Indian payroll": "Gehitu Indiako nomina",
+  "Add South African payroll": "Gehitu Hegoafrikako nomina",
+  "Add Singapore payroll": "Gehitu Singapurreko nomina",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Zure planak Kanadako nomina hartzen du. Indiako nominak Premium nominarekin behar du.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Zure planak Kanadako nomina hartzen du. Hegoafrikako nominak Premium nominarekin behar du.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Zure planak Kanadako nomina hartzen du. Singapurreko nominak Premium nominarekin behar du.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Egin nomina zeuk, zuzenean zure liburuetan, PAYE, UIF eta SDL hilero kalkulatuta eta IRP5ak urte amaieran prest. Prezio bakarra, langileko kuotarik gabe.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Egin nomina zeuk, zuzenean zure liburuetan, CPF, SDL eta autolaguntza-taldeen funtsetarako ekarpenak hilero kalkulatuta eta IR8A urte amaieran prest. Prezio bakarra, langileko kuotarik gabe.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Egin Kanadako, AEBko, Indiako, Hegoafrikako edo Singapurreko nomina zeuk, zuzenean zure liburuetan. Prezio bakarra, langileko kuotarik gabe."
 }

@@ -5753,5 +5753,14 @@
   "Now in your books": "I do leabhair anois",
   "{0}, now in your books": "{0}, i do leabhair anois",
   "Interest for paying late": "Ús as íoc go déanach",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Baineann sé seo an cháin ón méid atá dlite uait. Taifeadtar an t-ús mar chostas ar an lá a n-íocann tú."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Baineann sé seo an cháin ón méid atá dlite uait. Taifeadtar an t-ús mar chostas ar an lá a n-íocann tú.",
+  "Add Indian payroll": "Cuir párolla na hIndia leis",
+  "Add South African payroll": "Cuir párolla na hAfraice Theas leis",
+  "Add Singapore payroll": "Cuir párolla Shingeapór leis",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Clúdaíonn do phlean párolla Cheanada. Teastaíonn Premium le párolla le haghaidh párolla na hIndia.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Clúdaíonn do phlean párolla Cheanada. Teastaíonn Premium le párolla le haghaidh párolla na hAfraice Theas.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Clúdaíonn do phlean párolla Cheanada. Teastaíonn Premium le párolla le haghaidh párolla Shingeapór.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Déan an párolla tú féin, díreach i do leabhair, agus PAYE, UIF agus SDL á ríomh gach mí agus IRP5anna réidh ag deireadh na bliana. Praghas amháin, gan táillí in aghaidh an fhostaí.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Déan an párolla tú féin, díreach i do leabhair, agus CPF, SDL agus ranníocaíochtaí le cistí na ngrúpaí féinchabhrach á ríomh gach mí agus IR8A réidh ag deireadh na bliana. Praghas amháin, gan táillí in aghaidh an fhostaí.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Déan párolla Cheanada, na Stát Aontaithe, na hIndia, na hAfraice Theas nó Shingeapór tú féin, díreach i do leabhair. Praghas amháin, gan táillí in aghaidh an fhostaí."
 }

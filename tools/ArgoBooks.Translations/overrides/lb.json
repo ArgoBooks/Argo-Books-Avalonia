@@ -5754,5 +5754,14 @@
   "Now in your books": "Elo an Äre Bicher",
   "{0}, now in your books": "{0}, elo an Äre Bicher",
   "Interest for paying late": "Zënse fir ze spéit Bezuelen",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Dat zitt d'Steier vun deem of, wat Dir schëlleg sidd. D'Zënse ginn um Dag vun der Bezuelung als Ausgab erfaasst."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Dat zitt d'Steier vun deem of, wat Dir schëlleg sidd. D'Zënse ginn um Dag vun der Bezuelung als Ausgab erfaasst.",
+  "Add Indian payroll": "Indesch Lounofrechnung derbäisetzen",
+  "Add South African payroll": "Südafrikanesch Lounofrechnung derbäisetzen",
+  "Add Singapore payroll": "Singapurer Lounofrechnung derbäisetzen",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Äre Plang deckt d'kanadesch Lounofrechnung of. Fir d'indesch Lounofrechnung braucht Dir Premium mat Lounofrechnung.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Äre Plang deckt d'kanadesch Lounofrechnung of. Fir d'südafrikanesch Lounofrechnung braucht Dir Premium mat Lounofrechnung.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Äre Plang deckt d'kanadesch Lounofrechnung of. Fir d'Singapurer Lounofrechnung braucht Dir Premium mat Lounofrechnung.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Maacht d'Lounofrechnung selwer, direkt an Äre Bicher, mat PAYE, UIF an SDL all Mount ausgerechent an den IRP5en um Enn vum Joer fäerdeg. Ee Präis, keng Käschte pro Mataarbechter.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Maacht d'Lounofrechnung selwer, direkt an Äre Bicher, mat CPF, SDL an de Bäiträg fir d'Fongen vun de Selbsthëllefgruppen all Mount ausgerechent an dem IR8A um Enn vum Joer fäerdeg. Ee Präis, keng Käschte pro Mataarbechter.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Maacht d'Lounofrechnung fir Kanada, d'USA, Indien, Südafrika oder Singapur selwer, direkt an Äre Bicher. Ee Präis, keng Käschte pro Mataarbechter."
 }

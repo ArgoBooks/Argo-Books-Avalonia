@@ -6323,5 +6323,14 @@
   "Now in your books": "Hiện trong sổ của bạn",
   "{0}, now in your books": "{0}, hiện trong sổ của bạn",
   "Interest for paying late": "Tiền lãi do nộp muộn",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Khoản này trừ tiền thuế vào số bạn phải nộp. Tiền lãi được ghi nhận là chi phí vào ngày bạn trả."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Khoản này trừ tiền thuế vào số bạn phải nộp. Tiền lãi được ghi nhận là chi phí vào ngày bạn trả.",
+  "Add Indian payroll": "Thêm tính lương Ấn Độ",
+  "Add South African payroll": "Thêm tính lương Nam Phi",
+  "Add Singapore payroll": "Thêm tính lương Singapore",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Gói của bạn bao gồm bảng lương Canada. Bảng lương Ấn Độ cần Premium kèm bảng lương.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Gói của bạn bao gồm bảng lương Canada. Bảng lương Nam Phi cần Premium kèm bảng lương.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Gói của bạn bao gồm bảng lương Canada. Bảng lương Singapore cần Premium kèm bảng lương.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Tự chạy bảng lương ngay trong sổ sách, với PAYE, UIF và SDL được tính hằng tháng và IRP5 sẵn sàng vào cuối năm. Một mức giá, không tính phí theo nhân viên.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Tự chạy bảng lương ngay trong sổ sách, với CPF, SDL và khoản đóng góp cho quỹ của các nhóm tự lực được tính hằng tháng và IR8A sẵn sàng vào cuối năm. Một mức giá, không tính phí theo nhân viên.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Tự chạy bảng lương Canada, Hoa Kỳ, Ấn Độ, Nam Phi hoặc Singapore ngay trong sổ sách. Một mức giá, không tính phí theo nhân viên."
 }

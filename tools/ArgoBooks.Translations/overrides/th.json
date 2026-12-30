@@ -6323,5 +6323,14 @@
   "Now in your books": "ตอนนี้ในบัญชีของคุณ",
   "{0}, now in your books": "{0}, ตอนนี้ในบัญชีของคุณ",
   "Interest for paying late": "ดอกเบี้ยจากการจ่ายช้า",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "รายการนี้หักภาษีออกจากยอดที่คุณค้างจ่าย ดอกเบี้ยจะบันทึกเป็นค่าใช้จ่ายในวันที่คุณจ่าย"
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "รายการนี้หักภาษีออกจากยอดที่คุณค้างจ่าย ดอกเบี้ยจะบันทึกเป็นค่าใช้จ่ายในวันที่คุณจ่าย",
+  "Add Indian payroll": "เพิ่มระบบเงินเดือนอินเดีย",
+  "Add South African payroll": "เพิ่มระบบเงินเดือนแอฟริกาใต้",
+  "Add Singapore payroll": "เพิ่มระบบเงินเดือนสิงคโปร์",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "แผนของคุณครอบคลุมระบบเงินเดือนแคนาดา ระบบเงินเดือนอินเดียต้องใช้ Premium พร้อมระบบเงินเดือน",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "แผนของคุณครอบคลุมระบบเงินเดือนแคนาดา ระบบเงินเดือนแอฟริกาใต้ต้องใช้ Premium พร้อมระบบเงินเดือน",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "แผนของคุณครอบคลุมระบบเงินเดือนแคนาดา ระบบเงินเดือนสิงคโปร์ต้องใช้ Premium พร้อมระบบเงินเดือน",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "จ่ายเงินเดือนเองได้ในบัญชีของคุณ พร้อมคำนวณ PAYE, UIF และ SDL ทุกเดือน และมี IRP5 พร้อมเมื่อสิ้นปี ราคาเดียว ไม่มีค่าธรรมเนียมต่อพนักงาน",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "จ่ายเงินเดือนเองได้ในบัญชีของคุณ พร้อมคำนวณ CPF, SDL และเงินสมทบกองทุนกลุ่มช่วยเหลือตนเองทุกเดือน และมี IR8A พร้อมเมื่อสิ้นปี ราคาเดียว ไม่มีค่าธรรมเนียมต่อพนักงาน",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "จ่ายเงินเดือนของแคนาดา สหรัฐฯ อินเดีย แอฟริกาใต้ หรือสิงคโปร์เองได้ในบัญชีของคุณ ราคาเดียว ไม่มีค่าธรรมเนียมต่อพนักงาน"
 }

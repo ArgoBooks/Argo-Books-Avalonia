@@ -5752,5 +5752,14 @@
   "Now in your books": "এখন আপনার হিসাবে",
   "{0}, now in your books": "{0}, এখন আপনার হিসাবে",
   "Interest for paying late": "দেরিতে পরিশোধের সুদ",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "এতে আপনার দেয় থেকে কর বাদ যায়। আপনি যেদিন পরিশোধ করেন, সেদিন সুদ খরচ হিসেবে রেকর্ড হয়।"
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "এতে আপনার দেয় থেকে কর বাদ যায়। আপনি যেদিন পরিশোধ করেন, সেদিন সুদ খরচ হিসেবে রেকর্ড হয়।",
+  "Add Indian payroll": "ভারতের পেরোল যোগ করুন",
+  "Add South African payroll": "দক্ষিণ আফ্রিকার পেরোল যোগ করুন",
+  "Add Singapore payroll": "সিঙ্গাপুরের পেরোল যোগ করুন",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "আপনার প্ল্যানে কানাডার পেরোল আছে। ভারতের পেরোলের জন্য Premium পেরোলসহ লাগবে।",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "আপনার প্ল্যানে কানাডার পেরোল আছে। দক্ষিণ আফ্রিকার পেরোলের জন্য Premium পেরোলসহ লাগবে।",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "আপনার প্ল্যানে কানাডার পেরোল আছে। সিঙ্গাপুরের পেরোলের জন্য Premium পেরোলসহ লাগবে।",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "আপনার হিসাবের মধ্যেই নিজে পেরোল চালান, প্রতি মাসে PAYE, UIF ও SDL হিসাব হয়ে যায় আর বছর শেষে IRP5 তৈরি থাকে। একটাই দাম, কর্মচারী পিছু কোনো ফি নেই।",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "আপনার হিসাবের মধ্যেই নিজে পেরোল চালান, প্রতি মাসে CPF, SDL ও সেলফ-হেল্প গ্রুপ তহবিলের চাঁদা হিসাব হয়ে যায় আর বছর শেষে IR8A তৈরি থাকে। একটাই দাম, কর্মচারী পিছু কোনো ফি নেই।",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "কানাডা, US, ভারত, দক্ষিণ আফ্রিকা বা সিঙ্গাপুরের পেরোল নিজে চালান, আপনার হিসাবের মধ্যেই। একটাই দাম, কর্মচারী পিছু কোনো ফি নেই।"
 }

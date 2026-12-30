@@ -5744,5 +5744,14 @@
   "Now in your books": "Issa fil-kotba tiegħek",
   "{0}, now in your books": "{0}, issa fil-kotba tiegħek",
   "Interest for paying late": "Imgħax għal ħlas tard",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Dan inaqqas it-taxxa minn dak li għandek tħallas. L-imgħax jiġi rreġistrat bħala spiża fil-jum li tħallas."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "Dan inaqqas it-taxxa minn dak li għandek tħallas. L-imgħax jiġi rreġistrat bħala spiża fil-jum li tħallas.",
+  "Add Indian payroll": "Żid il-pagi tal-Indja",
+  "Add South African payroll": "Żid il-pagi tal-Afrika t'Isfel",
+  "Add Singapore payroll": "Żid il-pagi ta' Singapor",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "Il-pjan tiegħek ikopri l-pagi Kanadiżi. Il-pagi tal-Indja jeħtieġu Premium bil-pagi.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "Il-pjan tiegħek ikopri l-pagi Kanadiżi. Il-pagi tal-Afrika t'Isfel jeħtieġu Premium bil-pagi.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "Il-pjan tiegħek ikopri l-pagi Kanadiżi. Il-pagi ta' Singapor jeħtieġu Premium bil-pagi.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "Ħaddem il-pagi int stess, direttament fil-kotba tiegħek, bil-PAYE, l-UIF u l-SDL maħduma kull xahar u l-IRP5 lesti fl-aħħar tas-sena. Prezz wieħed, bla miżati għal kull impjegat.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "Ħaddem il-pagi int stess, direttament fil-kotba tiegħek, bis-CPF, l-SDL u l-kontribuzzjonijiet għall-fondi tal-gruppi ta' awtogħajnuna maħduma kull xahar u l-IR8A lest fl-aħħar tas-sena. Prezz wieħed, bla miżati għal kull impjegat.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "Ħaddem int stess il-pagi tal-Kanada, l-Istati Uniti, l-Indja, l-Afrika t'Isfel jew Singapor, direttament fil-kotba tiegħek. Prezz wieħed, bla miżati għal kull impjegat."
 }

@@ -5751,5 +5751,14 @@
   "Now in your books": "اکنون در دفاتر شما",
   "{0}, now in your books": "{0}، اکنون در دفاتر شما",
   "Interest for paying late": "بهرهٔ تأخیر در پرداخت",
-  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "این کار مالیات را از بدهی شما کم می‌کند. بهره در روز پرداخت به عنوان هزینه ثبت می‌شود."
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "این کار مالیات را از بدهی شما کم می‌کند. بهره در روز پرداخت به عنوان هزینه ثبت می‌شود.",
+  "Add Indian payroll": "افزودن حقوق و دستمزد هند",
+  "Add South African payroll": "افزودن حقوق و دستمزد آفریقای جنوبی",
+  "Add Singapore payroll": "افزودن حقوق و دستمزد سنگاپور",
+  "Your plan covers Canadian payroll. Indian payroll needs Premium with payroll.": "طرح شما حقوق و دستمزد کانادا را پوشش می‌دهد. حقوق و دستمزد هند به «پریمیوم با حقوق و دستمزد» نیاز دارد.",
+  "Your plan covers Canadian payroll. South African payroll needs Premium with payroll.": "طرح شما حقوق و دستمزد کانادا را پوشش می‌دهد. حقوق و دستمزد آفریقای جنوبی به «پریمیوم با حقوق و دستمزد» نیاز دارد.",
+  "Your plan covers Canadian payroll. Singapore payroll needs Premium with payroll.": "طرح شما حقوق و دستمزد کانادا را پوشش می‌دهد. حقوق و دستمزد سنگاپور به «پریمیوم با حقوق و دستمزد» نیاز دارد.",
+  "Run payroll yourself, right in your books, with PAYE, UIF and SDL worked out every month and IRP5s ready at year end. One price, no per-employee fees.": "حقوق و دستمزد را خودتان، درست در دفاترتان اجرا کنید؛ PAYE، UIF و SDL هر ماه محاسبه می‌شود و فرم‌های IRP5 در پایان سال آماده است. یک قیمت، بدون هزینه به ازای هر کارمند.",
+  "Run payroll yourself, right in your books, with CPF, SDL and self-help group funds worked out every month and IR8A ready at year end. One price, no per-employee fees.": "حقوق و دستمزد را خودتان، درست در دفاترتان اجرا کنید؛ CPF، SDL و سهم صندوق‌های گروه‌های خودیاری هر ماه محاسبه می‌شود و فرم IR8A در پایان سال آماده است. یک قیمت، بدون هزینه به ازای هر کارمند.",
+  "Run payroll for Canada, the US, India, South Africa or Singapore yourself, right in your books. One price, no per-employee fees.": "حقوق و دستمزد کانادا، آمریکا، هند، آفریقای جنوبی یا سنگاپور را خودتان، درست در دفاترتان اجرا کنید. یک قیمت، بدون هزینه به ازای هر کارمند."
 }
