@@ -125,16 +125,16 @@ public static partial class ZaCertificates
             missing.Add(MissingFirstNames);
         }
 
-        switch (certificate.Nature)
+        switch (certificate.Identity)
         {
-            case "M":
+            case ZaIdentityKind.AsylumSeeker:
                 if (string.IsNullOrWhiteSpace(certificate.PermitNumber))
                 {
                     missing.Add(MissingPermit);
                 }
 
                 break;
-            case "A" when certificate.IdNumber == null:
+            case ZaIdentityKind.Passport:
                 if ((certificate.PassportNumber?.Replace(" ", string.Empty).Length ?? 0) < 6 || string.IsNullOrWhiteSpace(certificate.PassportCountry))
                 {
                     missing.Add(MissingPassport);
@@ -142,15 +142,7 @@ public static partial class ZaCertificates
 
                 break;
             default:
-                if (string.IsNullOrWhiteSpace(certificate.IdNumber))
-                {
-                    missing.Add(MissingIdNumber);
-                }
-                else if (!ZaIdNumbers.IsValidIdNumber(certificate.IdNumber))
-                {
-                    missing.Add(CheckIdNumber);
-                }
-
+                MissingId(certificate, missing);
                 break;
         }
 
@@ -276,6 +268,18 @@ public static partial class ZaCertificates
         return digits.Length is > 0 and <= 4 && digits == code ? digits.PadLeft(4, '0') : code;
     }
 
+    private static void MissingId(ZaCertificate certificate, List<string> missing)
+    {
+        if (string.IsNullOrWhiteSpace(certificate.IdNumber))
+        {
+            missing.Add(MissingIdNumber);
+        }
+        else if (!ZaIdNumbers.IsValidIdNumber(certificate.IdNumber))
+        {
+            missing.Add(CheckIdNumber);
+        }
+    }
+
     // SARS needs a postal code only for a South African address, where it is four digits and never 0000.
     private static bool PostalCodeFits(ZaAddress address) =>
         address.Country != "ZA" || PostalCode(address) is { Length: 4 } code && code.All(char.IsAsciiDigit) && code != "0000";
@@ -345,6 +349,7 @@ public static partial class ZaCertificates
             Number = numbers.For(setup.PayeReference ?? string.Empty, employee.Id, taxYear, period),
             Kind = irp5 ? ZaCertificateKind.Irp5 : ZaCertificateKind.It3a,
             Nature = za.Identity switch { ZaIdentityKind.AsylumSeeker => "M", ZaIdentityKind.Refugee => "R", _ => "A" },
+            Identity = za.Identity,
             TaxYear = taxYear,
             Period = period,
             From = from,

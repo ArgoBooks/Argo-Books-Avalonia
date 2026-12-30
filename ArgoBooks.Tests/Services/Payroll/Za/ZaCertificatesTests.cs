@@ -433,6 +433,31 @@ public class ZaCertificatesTests
     }
 
     [Fact]
+    public void AnSaIdHolderWithoutTheirIdNumberIsAskedForItNotAPassport()
+    {
+        CompanyData data = Company();
+        SiphoMonths(data, 6);
+        Find(data, "Sipho").Za!.IdNumber = null;
+
+        IReadOnlyList<string> missing = ZaCertificates.Missing(ZaCertificates.Build(data, 2027, "08", Edition()).Single());
+
+        Assert.Equal([ZaCertificates.MissingIdNumber], missing);
+    }
+
+    [Fact]
+    public void APassportHolderWithoutTheirPassportIsAskedForItNotAnIdNumber()
+    {
+        CompanyData data = Company();
+        SiphoMonths(data, 6);
+        ZaEmployee sipho = Find(data, "Sipho").Za!;
+        (sipho.Identity, sipho.IdNumber, sipho.PassportNumber, sipho.PassportCountry) = (ZaIdentityKind.Passport, null, null, "ZWE");
+
+        IReadOnlyList<string> missing = ZaCertificates.Missing(ZaCertificates.Build(data, 2027, "08", Edition()).Single());
+
+        Assert.Equal([ZaCertificates.MissingPassport], missing);
+    }
+
+    [Fact]
     public void AnIt3aBelowTheThresholdNeedsNoIncomeTaxNumber()
     {
         CompanyData data = Company();
