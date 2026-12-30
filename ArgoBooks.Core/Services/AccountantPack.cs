@@ -20,7 +20,7 @@ public static class AccountantPack
     /// </summary>
     public const long MaxEmailBytes = 7 * 1024 * 1024;
 
-    public const string DownloadUrl = "https://argorobots.com/downloads/?source=loop-accountant-pack";
+    public const string AccountantPageUrl = "https://argorobots.com/affiliates/accountants/?source=loop-accountant-pack";
 
     public const string TransactionsFileName = "Transactions.xlsx";
 
@@ -108,7 +108,7 @@ public static class AccountantPack
 
         lines.Add("");
         lines.Add("Prepared in Argo Books, free accounting software for small businesses:");
-        lines.Add(DownloadUrl);
+        lines.Add(AccountantPageUrl);
         return string.Join(Environment.NewLine, lines);
     }
 
