@@ -106,9 +106,11 @@ public class StatutoryPayrollReportTests
 
         AccountingTableData Summary() => new AccountingReportDataService(data, Filters()).GetReportData(AccountingReportType.PayrollSummary);
 
-        Assert.Equal(["Employee", "Gross Pay", "CPP/QPP", "EI/QPIP", "Income Tax", "Net Pay"], Summary().ColumnHeaders);
+        using (new PayrollReleaseScope(southAfrica: false, singapore: false))
+        {
+            Assert.Equal(["Employee", "Gross Pay", "CPP/QPP", "EI/QPIP", "Income Tax", "Net Pay"], Summary().ColumnHeaders);
+        }
 
-        using var _ = new PayrollReleaseScope(southAfrica: false, singapore: true);
         Assert.Equal(["Employee", "Gross", "Net"], Summary().ColumnHeaders);
         Assert.Contains(Summary().Rows, r => r.Label == "No payroll in this period");
     }
