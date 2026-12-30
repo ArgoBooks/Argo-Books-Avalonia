@@ -20,10 +20,10 @@ public class Gstr1ModalViewModelTests : ModalViewModelTestBase
         GstReturnList.For(_books, Registration(_books), new DateTime(2026, 4, 1), GstReturnListTests.Today, GstReturnListTests.Rules, new GstReturnBooks())
             .Single(e => e.Return.Rule.Id == returnId && e.Return.PeriodStart == December);
 
-    private Gstr1ModalViewModel Window(bool premium = true)
+    private Gstr1ModalViewModel Window(bool premium = true, Func<string, Task<bool>>? confirmReplace = null)
     {
         var window = new Gstr1ModalViewModel(() => _books, GstReturnListTests.Rules, () => premium,
-            request => Task.FromResult<string?>(Path.Combine(_folder, request.SuggestedName)), _upgrades.Add, _filed.Add);
+            request => Task.FromResult<string?>(Path.Combine(_folder, request.SuggestedName)), _upgrades.Add, _filed.Add, confirmReplace);
         window.Open(Entry());
         return window;
     }
@@ -92,6 +92,37 @@ public class Gstr1ModalViewModelTests : ModalViewModelTestBase
             await window.DownloadExcelCommand.ExecuteAsync(null);
             Assert.True(File.Exists(Path.Combine(_folder, "GSTR1_27AKXPD4821M1ZM_122026.xlsx")));
             Assert.False(window.MessageIsError);
+        }
+        finally
+        {
+            Directory.Delete(_folder, recursive: true);
+        }
+    }
+
+    [Theory(DisplayName = "Saving where an earlier split download left its parts asks first; yes removes them, no saves nothing")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Download_OverAnEarlierSplitDownload_AsksFirst(bool replace)
+    {
+        Directory.CreateDirectory(_folder);
+        try
+        {
+            string[] earlier = ["GSTR1_27AKXPD4821M1ZM_122026_1.json", "GSTR1_27AKXPD4821M1ZM_122026_2.json"];
+            foreach (var name in earlier)
+                await File.WriteAllTextAsync(Path.Combine(_folder, name), "{}");
+            var asked = new List<string>();
+            var window = Window(confirmReplace: message =>
+            {
+                asked.Add(message);
+                return Task.FromResult(replace);
+            });
+
+            await window.DownloadFileCommand.ExecuteAsync(null);
+
+            Assert.Contains(string.Join(", ", earlier), Assert.Single(asked), StringComparison.Ordinal);
+            var left = Directory.GetFiles(_folder).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray();
+            Assert.Equal(replace ? ["GSTR1_27AKXPD4821M1ZM_122026.json"] : earlier, left);
+            Assert.Equal(replace, window.Message.StartsWith("Saved", StringComparison.Ordinal));
         }
         finally
         {
