@@ -213,8 +213,9 @@ internal sealed class TestEdition : IPayrollEdition
 
 internal sealed class TestEditionService(
     IPlatformService platformService,
-    Func<IEnumerable<(string Name, Func<Stream?> Open)>> embeddedSource)
-    : PayrollEditionService<TestEdition>(TestEditions.Prefix, TestEditions.CacheFolder, TestEditions.File, TestEditions.Validate, TestEdition.CurrentFormatVersion, platformService, embeddedSource)
+    Func<IEnumerable<(string Name, Func<Stream?> Open)>> embeddedSource,
+    Func<TestEdition, List<string>>? validate = null)
+    : PayrollEditionService<TestEdition>(TestEditions.Prefix, TestEditions.CacheFolder, TestEditions.File, validate ?? TestEditions.Validate, TestEdition.CurrentFormatVersion, platformService, embeddedSource)
 {
     protected override List<string> Dropped(TestEdition held, TestEdition table) =>
         held.Items.Where(i => !table.Items.Contains(i)).ToList();

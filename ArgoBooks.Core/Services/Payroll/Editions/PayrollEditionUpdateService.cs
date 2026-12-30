@@ -82,41 +82,49 @@ public abstract class PayrollEditionUpdateService<T> where T : class, IPayrollEd
 
     private bool Accept(string fileId, byte[] bytes)
     {
-        T? table;
-        using (var stream = new MemoryStream(bytes))
+        try
         {
-            table = _rates.EditionFile.Read(stream);
-        }
+            T? table;
+            using (var stream = new MemoryStream(bytes))
+            {
+                table = _rates.EditionFile.Read(stream);
+            }
 
-        if (table == null)
+            if (table == null)
+            {
+                return false;
+            }
+
+            // A server answering with one edition under every name would otherwise overwrite a tax year it does not cover.
+            if (!string.Equals(table.EditionId, _editionPrefix + fileId, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            T? held = _rates.GetEdition(table.EditionId);
+            if (held != null && table.Revision <= held.Revision)
+            {
+                return false;
+            }
+
+            if (_rates.Problems(table).Count > 0)
+            {
+                return false;
+            }
+
+            // A revision missing an item the held copy has would quietly stop taking it from pay.
+            if ((held ?? _rates.GetEmbedded(table.EditionId)) is { } previous && _rates.DroppedFrom(previous, table).Count > 0)
+            {
+                return false;
+            }
+
+            return Write(fileId, bytes);
+        }
+        catch (Exception)
         {
+            // A country's checks can throw on a malformed file, such as an empty list they read the first entry of, and that is a refusal like any other.
             return false;
         }
-
-        // A server answering with one edition under every name would otherwise overwrite a tax year it does not cover.
-        if (!string.Equals(table.EditionId, _editionPrefix + fileId, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        T? held = _rates.GetEdition(table.EditionId);
-        if (held != null && table.Revision <= held.Revision)
-        {
-            return false;
-        }
-
-        if (_rates.Problems(table).Count > 0)
-        {
-            return false;
-        }
-
-        // A revision missing an item the held copy has would quietly stop taking it from pay.
-        if ((held ?? _rates.GetEmbedded(table.EditionId)) is { } previous && _rates.DroppedFrom(previous, table).Count > 0)
-        {
-            return false;
-        }
-
-        return Write(fileId, bytes);
     }
 
     // A temporary file and a move, because the loader would read a half-written file as corrupt.

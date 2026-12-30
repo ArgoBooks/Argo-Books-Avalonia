@@ -118,6 +118,18 @@ public class PayrollEditionUpdateServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ADownloadTheCountrysChecksThrowOnIsRefused()
+    {
+        var rates = new TestEditionService(
+            new UsCachePlatformService(_cache),
+            TestEditions.Embedded(TestEditions.Table(revision: 1)),
+            table => table.Items[0].Length > 0 ? new List<string>() : ["The first item has no name."]);
+
+        Assert.False(await Updater(rates, HttpStatusCode.OK, TestEditions.Bytes(TestEditions.Table(revision: 2))).TryUpdateAsync("2098"));
+        AssertUntouched(rates, 1);
+    }
+
+    [Fact]
     public async Task TheSameRevisionIsNotWrittenAgain()
     {
         TestEditionService rates = Rates(TestEditions.Table(revision: 2));
