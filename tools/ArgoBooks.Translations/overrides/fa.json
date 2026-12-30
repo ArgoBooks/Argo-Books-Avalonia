@@ -5969,5 +5969,6 @@
   "{0} in revenue and {1} in expenses": "{0} درآمد و {1} هزینه",
   "{0} in revenue and {1} in fees": "{0} درآمد و {1} کارمزد",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "«{0}» جزو مشتریان شما نیست. یکی را از فهرست انتخاب کنید یا کادر را خالی کنید.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» جزو محصولات شما نیست. یکی را از فهرست انتخاب کنید یا کادر را خالی کنید."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» جزو محصولات شما نیست. یکی را از فهرست انتخاب کنید یا کادر را خالی کنید.",
+  "Rest of the {0} tax year": "باقی‌مانده سال مالیاتی {0}"
 }

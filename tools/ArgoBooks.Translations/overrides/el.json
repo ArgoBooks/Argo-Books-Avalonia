@@ -5969,5 +5969,6 @@
   "{0} in revenue and {1} in expenses": "{0} σε έσοδα και {1} σε έξοδα",
   "{0} in revenue and {1} in fees": "{0} σε έσοδα και {1} σε τέλη",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "Το «{0}» δεν είναι ένας από τους πελάτες σας. Επιλέξτε έναν από τη λίστα ή καθαρίστε το πεδίο.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "Το «{0}» δεν είναι ένα από τα προϊόντα σας. Επιλέξτε ένα από τη λίστα ή καθαρίστε το πεδίο."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "Το «{0}» δεν είναι ένα από τα προϊόντα σας. Επιλέξτε ένα από τη λίστα ή καθαρίστε το πεδίο.",
+  "Rest of the {0} tax year": "Υπόλοιπο του φορολογικού έτους {0}"
 }

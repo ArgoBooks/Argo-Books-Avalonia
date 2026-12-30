@@ -5972,5 +5972,6 @@
   "{0} in revenue and {1} in expenses": "{0} un Akommes an {1} un Ausgaben",
   "{0} in revenue and {1} in fees": "{0} un Akommes an {1} u Fraisen",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}“ ass keen vun Äre Clienten. Wielt een aus der Lëscht oder maacht d'Feld eidel.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ ass keent vun Äre Produkter. Wielt eent aus der Lëscht oder maacht d'Feld eidel."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ ass keent vun Äre Produkter. Wielt eent aus der Lëscht oder maacht d'Feld eidel.",
+  "Rest of the {0} tax year": "Rescht vum Steierjoer {0}"
 }

@@ -5971,5 +5971,6 @@
   "{0} in revenue and {1} in expenses": "{0} sa kita at {1} sa gastos",
   "{0} in revenue and {1} in fees": "{0} sa kita at {1} sa bayarin",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "Hindi kasama ang \"{0}\" sa iyong mga customer. Pumili ng isa sa listahan, o burahin ang laman ng kahon.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "Hindi kasama ang \"{0}\" sa iyong mga produkto. Pumili ng isa sa listahan, o burahin ang laman ng kahon."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "Hindi kasama ang \"{0}\" sa iyong mga produkto. Pumili ng isa sa listahan, o burahin ang laman ng kahon.",
+  "Rest of the {0} tax year": "Natitira sa taon ng buwis {0}"
 }

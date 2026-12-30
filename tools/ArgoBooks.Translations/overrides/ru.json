@@ -5973,5 +5973,6 @@
   "{0} in revenue and {1} in expenses": "{0} в доходах и {1} в расходах",
   "{0} in revenue and {1} in fees": "{0} в доходах и {1} в комиссиях",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "«{0}» нет среди ваших клиентов. Выберите клиента из списка или очистите поле.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» нет среди ваших товаров. Выберите товар из списка или очистите поле."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» нет среди ваших товаров. Выберите товар из списка или очистите поле.",
+  "Rest of the {0} tax year": "Остаток налогового года {0}"
 }

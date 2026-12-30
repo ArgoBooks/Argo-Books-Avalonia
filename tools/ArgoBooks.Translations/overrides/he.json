@@ -5967,5 +5967,6 @@
   "{0} in revenue and {1} in expenses": "{0} בהכנסות ו-{1} בהוצאות",
   "{0} in revenue and {1} in fees": "{0} בהכנסות ו-{1} בעמלות",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" אינו אחד מהלקוחות שלך. בחר לקוח מהרשימה, או נקה את התיבה.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" אינו אחד מהמוצרים שלך. בחר מוצר מהרשימה, או נקה את התיבה."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" אינו אחד מהמוצרים שלך. בחר מוצר מהרשימה, או נקה את התיבה.",
+  "Rest of the {0} tax year": "שאר שנת המס {0}"
 }

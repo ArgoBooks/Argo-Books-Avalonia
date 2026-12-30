@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.DueDates;
+using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -56,6 +57,7 @@ public partial class DueDatesModalViewModel : ViewModelBase
 
     private readonly DueDatesService _service;
     private readonly Func<DateTime> _today;
+    private List<DueDateKind> _kindsOffered = [];
     private bool _loading;
 
     public DueDatesModalViewModel() : this(DueDatesService.Shared, () => DateTime.Today)
@@ -67,7 +69,8 @@ public partial class DueDatesModalViewModel : ViewModelBase
     {
         _service = service;
         _today = today;
-        _spans = SpansFor(today());
+        _spans = SpansFor(today(), null);
+        _kinds = KindLabels([]);
     }
 
     public ObservableCollection<DueDateRowItem> DueDates { get; } = [];
@@ -81,7 +84,9 @@ public partial class DueDatesModalViewModel : ViewModelBase
     [ObservableProperty]
     private int _spanIndex = 1;
 
-    public IReadOnlyList<string> Kinds { get; } = ["All".Translate(), "GST".Translate(), "Payroll".Translate(), "TDS".Translate(), "Income tax".Translate()];
+    /// <summary>All, then one filter for each kind of date the company's country has.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<string> _kinds;
 
     [ObservableProperty]
     private int _kindIndex;
@@ -96,13 +101,18 @@ public partial class DueDatesModalViewModel : ViewModelBase
     public void Open(DueDateKind? kind = null)
     {
         _loading = true;
-        RemindBeforeDueDates = App.CompanyManager?.CompanyData?.Settings.Notifications.DueDateReminders ?? true;
+        var data = App.CompanyManager?.CompanyData;
+        RemindBeforeDueDates = data?.Settings.Notifications.DueDateReminders ?? true;
         var span = SpanIndex >= 0 ? SpanIndex : 1;
-        var spans = SpansFor(_today());
+        var spans = SpansFor(_today(), data?.Settings.Company.Country);
         if (!spans.SequenceEqual(Spans))
             Spans = spans;
         SpanIndex = span;
-        KindIndex = kind is { } only ? (int)only + 1 : 0;
+        _kindsOffered = data == null ? [] : [.. _service.KindsFor(data)];
+        var kinds = KindLabels(_kindsOffered);
+        if (!kinds.SequenceEqual(Kinds))
+            Kinds = kinds;
+        KindIndex = kind is { } only ? _kindsOffered.IndexOf(only) + 1 : 0;
         _loading = false;
 
         Refresh();
@@ -121,8 +131,8 @@ public partial class DueDatesModalViewModel : ViewModelBase
         {
             var today = _today().Date;
             var currency = data.Settings.Localization.Currency;
-            DueDateKind? kind = KindIndex > 0 ? (DueDateKind)(KindIndex - 1) : null;
-            foreach (var row in _service.Between(data, today, Until(today, SpanIndex), kind))
+            DueDateKind? kind = KindIndex > 0 && KindIndex <= _kindsOffered.Count ? _kindsOffered[KindIndex - 1] : null;
+            foreach (var row in _service.Between(data, today, Until(today, SpanIndex, data.Settings.Company.Country), kind))
                 DueDates.Add(new DueDateRowItem(row, currency, OpenRow));
         }
         HasDueDates = DueDates.Count > 0;
@@ -192,17 +202,40 @@ public partial class DueDatesModalViewModel : ViewModelBase
         }
     }
 
-    /// <summary>The last day a span shows: 30, 60 or 90 days on, or the end of the financial year.</summary>
-    public static DateTime Until(DateTime today, int spanIndex) => spanIndex switch
+    /// <summary>The last day a span shows: 30, 60 or 90 days on, or the end of the tax year of the company's <paramref name="country"/>.</summary>
+    public static DateTime Until(DateTime today, int spanIndex, string? country = null) => spanIndex switch
     {
         0 => today.AddDays(30),
         2 => today.AddDays(90),
-        3 => IndiaFinancialYear.EndOf(today),
+        3 => TaxYearEnd(today, country),
         _ => today.AddDays(60),
     };
 
-    private static IReadOnlyList<string> SpansFor(DateTime today) =>
-        ["Next 30 days".Translate(), "Next 60 days".Translate(), "Next 90 days".Translate(), "Rest of {0}".TranslateFormat(IndiaFinancialYear.NameOf(today))];
+    /// <summary>The last day of the tax year holding the date: the end of February in South Africa, 31 December in Singapore, and 31 March, India's, for any other company.</summary>
+    public static DateTime TaxYearEnd(DateTime today, string? country) =>
+        CraFormat.IsSouthAfrica(country) ? new DateTime(today.Month >= 3 ? today.Year + 1 : today.Year, 3, 1).AddDays(-1)
+        : CraFormat.IsSingapore(country) ? new DateTime(today.Year, 12, 31)
+        : IndiaFinancialYear.EndOf(today);
+
+    private static IReadOnlyList<string> SpansFor(DateTime today, string? country) =>
+        ["Next 30 days".Translate(), "Next 60 days".Translate(), "Next 90 days".Translate(), RestOfTaxYear(today, country)];
+
+    // SARS names a tax year by the year it ends in, so 1 March 2026 to 28 February 2027 is the 2027 tax year.
+    private static string RestOfTaxYear(DateTime today, string? country) =>
+        CraFormat.IsSouthAfrica(country) ? "Rest of the {0} tax year".TranslateFormat(TaxYearEnd(today, country).Year.ToString(CultureInfo.InvariantCulture))
+        : CraFormat.IsSingapore(country) ? "Rest of {0}".TranslateFormat(today.Year.ToString(CultureInfo.InvariantCulture))
+        : "Rest of {0}".TranslateFormat(IndiaFinancialYear.NameOf(today));
+
+    private static IReadOnlyList<string> KindLabels(IEnumerable<DueDateKind> kinds) => ["All".Translate(), .. kinds.Select(KindLabel)];
+
+    private static string KindLabel(DueDateKind kind) => kind switch
+    {
+        DueDateKind.Gst => "GST".Translate(),
+        DueDateKind.Payroll => "Payroll".Translate(),
+        DueDateKind.Tds => "TDS".Translate(),
+        DueDateKind.IncomeTax => "Income tax".Translate(),
+        _ => kind.ToString(),
+    };
 
     /// <summary>A day as the list shows it: Fri 15 Jan.</summary>
     public static string DayText(DateTime date) => date.ToString("ddd d MMM", CultureInfo.InvariantCulture);

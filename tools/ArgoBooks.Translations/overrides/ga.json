@@ -5971,5 +5971,6 @@
   "{0} in revenue and {1} in expenses": "{0} in ioncam agus {1} i gcostais",
   "{0} in revenue and {1} in fees": "{0} in ioncam agus {1} i dtáillí",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "Ní duine de do chustaiméirí é \"{0}\". Roghnaigh ceann ón liosta, nó glan an bosca.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "Ní ceann de do tháirgí é \"{0}\". Roghnaigh ceann ón liosta, nó glan an bosca."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "Ní ceann de do tháirgí é \"{0}\". Roghnaigh ceann ón liosta, nó glan an bosca.",
+  "Rest of the {0} tax year": "An chuid eile de bhliain chánach {0}"
 }

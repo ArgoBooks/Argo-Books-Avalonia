@@ -5967,5 +5967,6 @@
   "{0} in revenue and {1} in expenses": "{0} di ricavi e {1} di spese",
   "{0} in revenue and {1} in fees": "{0} di ricavi e {1} di commissioni",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "“{0}” non è uno dei tuoi clienti. Scegline uno dall'elenco o svuota il campo.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "“{0}” non è uno dei tuoi prodotti. Scegline uno dall'elenco o svuota il campo."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "“{0}” non è uno dei tuoi prodotti. Scegline uno dall'elenco o svuota il campo.",
+  "Rest of the {0} tax year": "Resto dell'anno fiscale {0}"
 }

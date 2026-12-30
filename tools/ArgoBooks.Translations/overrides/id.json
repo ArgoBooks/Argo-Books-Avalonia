@@ -5971,5 +5971,6 @@
   "{0} in revenue and {1} in expenses": "{0} pendapatan dan {1} pengeluaran",
   "{0} in revenue and {1} in fees": "{0} pendapatan dan {1} biaya",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" bukan salah satu pelanggan Anda. Pilih dari daftar, atau kosongkan kotak ini.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" bukan salah satu produk Anda. Pilih dari daftar, atau kosongkan kotak ini."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" bukan salah satu produk Anda. Pilih dari daftar, atau kosongkan kotak ini.",
+  "Rest of the {0} tax year": "Sisa tahun pajak {0}"
 }

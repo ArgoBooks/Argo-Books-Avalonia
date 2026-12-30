@@ -5967,5 +5967,6 @@
   "{0} in revenue and {1} in expenses": "{0} u prihodima i {1} u troškovima",
   "{0} in revenue and {1} in fees": "{0} u prihodima i {1} u naknadama",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}” nije jedan od vaših kupaca. Izaberite sa liste ili obrišite polje.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nije jedan od vaših proizvoda. Izaberite sa liste ili obrišite polje."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nije jedan od vaših proizvoda. Izaberite sa liste ili obrišite polje.",
+  "Rest of the {0} tax year": "Ostatak poreske godine {0}"
 }

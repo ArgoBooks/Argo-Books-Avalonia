@@ -5969,5 +5969,6 @@
   "{0} in revenue and {1} in expenses": "收入 {0}，費用 {1}",
   "{0} in revenue and {1} in fees": "收入 {0}，手續費 {1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "「{0}」不是你的客戶。請從清單中選擇，或清空此欄位。",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "「{0}」不是你的產品。請從清單中選擇，或清空此欄位。"
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "「{0}」不是你的產品。請從清單中選擇，或清空此欄位。",
+  "Rest of the {0} tax year": "{0} 課稅年度剩餘時間"
 }

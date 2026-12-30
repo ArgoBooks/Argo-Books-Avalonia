@@ -5969,5 +5969,6 @@
   "{0} in revenue and {1} in expenses": "{0} i inntekter og {1} i utgifter",
   "{0} in revenue and {1} in fees": "{0} i inntekter og {1} i gebyrer",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "“{0}” er ikke en av kundene dine. Velg en fra listen, eller tøm feltet.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "“{0}” er ikke ett av produktene dine. Velg ett fra listen, eller tøm feltet."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "“{0}” er ikke ett av produktene dine. Velg ett fra listen, eller tøm feltet.",
+  "Rest of the {0} tax year": "Resten av skatteåret {0}"
 }

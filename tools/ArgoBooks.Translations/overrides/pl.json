@@ -5973,5 +5973,6 @@
   "{0} in revenue and {1} in expenses": "Przychody: {0}, wydatki: {1}",
   "{0} in revenue and {1} in fees": "Przychody: {0}, opłaty: {1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}” nie jest jednym z Twoich klientów. Wybierz klienta z listy lub wyczyść pole.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nie jest jednym z Twoich produktów. Wybierz produkt z listy lub wyczyść pole."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nie jest jednym z Twoich produktów. Wybierz produkt z listy lub wyczyść pole.",
+  "Rest of the {0} tax year": "Reszta roku podatkowego {0}"
 }

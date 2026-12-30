@@ -6541,5 +6541,6 @@
   "{0} in revenue and {1} in expenses": "{0} doanh thu và {1} chi phí",
   "{0} in revenue and {1} in fees": "{0} doanh thu và {1} phí",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" không phải là khách hàng của bạn. Hãy chọn trong danh sách, hoặc xóa ô này.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" không phải là sản phẩm của bạn. Hãy chọn trong danh sách, hoặc xóa ô này."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" không phải là sản phẩm của bạn. Hãy chọn trong danh sách, hoặc xóa ô này.",
+  "Rest of the {0} tax year": "Phần còn lại của năm thuế {0}"
 }

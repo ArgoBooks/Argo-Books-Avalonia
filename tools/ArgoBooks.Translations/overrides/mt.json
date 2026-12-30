@@ -5962,5 +5962,6 @@
   "{0} in revenue and {1} in expenses": "{0} fi dħul u {1} fi spejjeż",
   "{0} in revenue and {1} in fees": "{0} fi dħul u {1} fi tariffi",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "“{0}” mhuwiex wieħed mill-klijenti tiegħek. Agħżel wieħed mil-lista, jew battal il-kaxxa.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "“{0}” mhuwiex wieħed mill-prodotti tiegħek. Agħżel wieħed mil-lista, jew battal il-kaxxa."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "“{0}” mhuwiex wieħed mill-prodotti tiegħek. Agħżel wieħed mil-lista, jew battal il-kaxxa.",
+  "Rest of the {0} tax year": "Il-bqija tas-sena tat-taxxa {0}"
 }

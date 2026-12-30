@@ -5974,5 +5974,6 @@
   "{0} in revenue and {1} in expenses": "{0} en ingressos i {1} en despeses",
   "{0} in revenue and {1} in fees": "{0} en ingressos i {1} en comissions",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "«{0}» no és un dels teus clients. Tria'n un de la llista o buida el camp.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» no és un dels teus productes. Tria'n un de la llista o buida el camp."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» no és un dels teus productes. Tria'n un de la llista o buida el camp.",
+  "Rest of the {0} tax year": "Resta de l'any fiscal {0}"
 }

@@ -5981,5 +5981,6 @@
   "{0} in revenue and {1} in expenses": "राजस्व में {0} और व्यय में {1}",
   "{0} in revenue and {1} in fees": "राजस्व में {0} और शुल्क में {1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" आपके ग्राहकों में नहीं है। सूची से एक चुनें, या बॉक्स खाली करें।",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" आपके उत्पादों में नहीं है। सूची से एक चुनें, या बॉक्स खाली करें।"
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" आपके उत्पादों में नहीं है। सूची से एक चुनें, या बॉक्स खाली करें।",
+  "Rest of the {0} tax year": "{0} कर वर्ष का बाकी समय"
 }

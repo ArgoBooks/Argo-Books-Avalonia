@@ -5971,5 +5971,6 @@
   "{0} in revenue and {1} in expenses": "収益{0}、経費{1}",
   "{0} in revenue and {1} in fees": "収益{0}、手数料{1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "「{0}」は顧客に登録されていません。リストから選ぶか、入力欄を空にしてください。",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "「{0}」は商品に登録されていません。リストから選ぶか、入力欄を空にしてください。"
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "「{0}」は商品に登録されていません。リストから選ぶか、入力欄を空にしてください。",
+  "Rest of the {0} tax year": "{0} 課税年度の残り期間"
 }

@@ -5971,5 +5971,6 @@
   "{0} in revenue and {1} in expenses": "{0} din venituri și {1} din cheltuieli",
   "{0} in revenue and {1} in fees": "{0} din venituri și {1} din comisioane",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}” nu este unul dintre clienții tăi. Alege unul din listă sau golește câmpul.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nu este unul dintre produsele tale. Alege unul din listă sau golește câmpul."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nu este unul dintre produsele tale. Alege unul din listă sau golește câmpul.",
+  "Rest of the {0} tax year": "Restul anului fiscal {0}"
 }

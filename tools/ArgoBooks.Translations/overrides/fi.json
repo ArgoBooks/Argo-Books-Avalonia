@@ -5974,5 +5974,6 @@
   "{0} in revenue and {1} in expenses": "{0} liikevaihtoa ja {1} kuluja",
   "{0} in revenue and {1} in fees": "{0} liikevaihtoa ja {1} maksuja",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "”{0}” ei ole asiakkaasi. Valitse asiakas luettelosta tai tyhjennä kenttä.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "”{0}” ei ole tuotteesi. Valitse tuote luettelosta tai tyhjennä kenttä."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "”{0}” ei ole tuotteesi. Valitse tuote luettelosta tai tyhjennä kenttä.",
+  "Rest of the {0} tax year": "Verovuoden {0} loppuosa"
 }

@@ -6541,5 +6541,6 @@
   "{0} in revenue and {1} in expenses": "รายได้ {0} และค่าใช้จ่าย {1}",
   "{0} in revenue and {1} in fees": "รายได้ {0} และค่าธรรมเนียม {1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" ไม่ใช่ลูกค้าของคุณ เลือกจากรายการ หรือล้างช่องนี้",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" ไม่ใช่สินค้าของคุณ เลือกจากรายการ หรือล้างช่องนี้"
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" ไม่ใช่สินค้าของคุณ เลือกจากรายการ หรือล้างช่องนี้",
+  "Rest of the {0} tax year": "ช่วงที่เหลือของปีภาษี {0}"
 }

@@ -5973,5 +5973,6 @@
   "{0} in revenue and {1} in expenses": "{0} bevétel és {1} költség",
   "{0} in revenue and {1} in fees": "{0} bevétel és {1} díj",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}” nem szerepel az ügyfelei között. Válasszon egyet a listából, vagy ürítse ki a mezőt.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nem szerepel a termékei között. Válasszon egyet a listából, vagy ürítse ki a mezőt."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nem szerepel a termékei között. Válasszon egyet a listából, vagy ürítse ki a mezőt.",
+  "Rest of the {0} tax year": "Az adóév hátralévő része ({0})"
 }

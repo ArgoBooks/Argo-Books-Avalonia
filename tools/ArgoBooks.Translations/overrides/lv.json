@@ -5970,5 +5970,6 @@
   "{0} in revenue and {1} in expenses": "Ieņēmumi: {0}, izdevumi: {1}",
   "{0} in revenue and {1} in fees": "Ieņēmumi: {0}, komisijas: {1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" nav starp jūsu klientiem. Izvēlieties klientu no saraksta vai notīriet lauku.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" nav starp jūsu produktiem. Izvēlieties produktu no saraksta vai notīriet lauku."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" nav starp jūsu produktiem. Izvēlieties produktu no saraksta vai notīriet lauku.",
+  "Rest of the {0} tax year": "{0}. taksācijas gada atlikusī daļa"
 }

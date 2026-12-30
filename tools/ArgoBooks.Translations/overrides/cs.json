@@ -5969,5 +5969,6 @@
   "{0} in revenue and {1} in expenses": "{0} v příjmech a {1} ve výdajích",
   "{0} in revenue and {1} in fees": "{0} v příjmech a {1} v poplatcích",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}“ není mezi vašimi zákazníky. Vyberte zákazníka ze seznamu, nebo pole vymažte.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ není mezi vašimi produkty. Vyberte produkt ze seznamu, nebo pole vymažte."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ není mezi vašimi produkty. Vyberte produkt ze seznamu, nebo pole vymažte.",
+  "Rest of the {0} tax year": "Zbytek zdaňovacího roku {0}"
 }

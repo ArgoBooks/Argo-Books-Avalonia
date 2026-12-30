@@ -5969,5 +5969,6 @@
   "{0} in revenue and {1} in expenses": "{0} приходи и {1} разходи",
   "{0} in revenue and {1} in fees": "{0} приходи и {1} такси",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}“ не е от вашите клиенти. Изберете от списъка или изчистете полето.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ не е от вашите продукти. Изберете от списъка или изчистете полето."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ не е от вашите продукти. Изберете от списъка или изчистете полето.",
+  "Rest of the {0} tax year": "Останалата част от данъчна година {0}"
 }

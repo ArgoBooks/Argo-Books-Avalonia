@@ -6552,5 +6552,6 @@
   "{0} in revenue and {1} in expenses": "{0} za mapato na {1} za gharama",
   "{0} in revenue and {1} in fees": "{0} za mapato na {1} za ada",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" si mmoja wa wateja wako. Chagua mmoja kutoka kwenye orodha, au futa kisanduku.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" si mojawapo ya bidhaa zako. Chagua moja kutoka kwenye orodha, au futa kisanduku."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" si mojawapo ya bidhaa zako. Chagua moja kutoka kwenye orodha, au futa kisanduku.",
+  "Rest of the {0} tax year": "Muda uliobaki wa mwaka wa kodi {0}"
 }

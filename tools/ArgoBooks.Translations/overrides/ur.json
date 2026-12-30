@@ -6545,5 +6545,6 @@
   "{0} in revenue and {1} in expenses": "آمدنی میں {0} اور اخراجات میں {1}",
   "{0} in revenue and {1} in fees": "آمدنی میں {0} اور فیس میں {1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "«{0}» آپ کے گاہکوں میں سے نہیں ہے۔ فہرست سے ایک منتخب کریں، یا خانہ خالی کریں۔",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» آپ کی پروڈکٹس میں سے نہیں ہے۔ فہرست سے ایک منتخب کریں، یا خانہ خالی کریں۔"
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» آپ کی پروڈکٹس میں سے نہیں ہے۔ فہرست سے ایک منتخب کریں، یا خانہ خالی کریں۔",
+  "Rest of the {0} tax year": "{0} ٹیکس سال کا باقی حصہ"
 }

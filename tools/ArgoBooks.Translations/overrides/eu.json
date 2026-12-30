@@ -5965,5 +5965,6 @@
   "{0} in revenue and {1} in expenses": "{0} diru-sarreretan eta {1} gastuetan",
   "{0} in revenue and {1} in fees": "{0} diru-sarreretan eta {1} komisioetan",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "«{0}» ez da zure bezeroetako bat. Aukeratu bat zerrendatik, edo hustu laukia.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» ez da zure produktuetako bat. Aukeratu bat zerrendatik, edo hustu laukia."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» ez da zure produktuetako bat. Aukeratu bat zerrendatik, edo hustu laukia.",
+  "Rest of the {0} tax year": "{0} zerga urtearen gainerakoa"
 }

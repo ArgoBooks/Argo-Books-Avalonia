@@ -5970,5 +5970,6 @@
   "{0} in revenue and {1} in expenses": "{0} omzet en {1} aan uitgaven",
   "{0} in revenue and {1} in fees": "{0} omzet en {1} aan kosten",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" is geen van je klanten. Kies er een uit de lijst of maak het veld leeg.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" is geen van je producten. Kies er een uit de lijst of maak het veld leeg."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" is geen van je producten. Kies er een uit de lijst of maak het veld leeg.",
+  "Rest of the {0} tax year": "Rest van het belastingjaar {0}"
 }

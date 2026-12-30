@@ -5973,5 +5973,6 @@
   "{0} in revenue and {1} in expenses": "{0} í tekjur og {1} í kostnað",
   "{0} in revenue and {1} in fees": "{0} í tekjur og {1} í gjöld",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}“ er ekki einn af viðskiptavinum þínum. Veldu einn af listanum eða hreinsaðu reitinn.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ er ekki ein af vörunum þínum. Veldu eina af listanum eða hreinsaðu reitinn."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ er ekki ein af vörunum þínum. Veldu eina af listanum eða hreinsaðu reitinn.",
+  "Rest of the {0} tax year": "Restin af skattárinu {0}"
 }

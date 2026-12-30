@@ -5968,5 +5968,6 @@
   "{0} in revenue and {1} in expenses": "수익 {0}, 비용 {1}",
   "{0} in revenue and {1} in fees": "수익 {0}, 수수료 {1}",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "“{0}”은(는) 고객 목록에 없습니다. 목록에서 선택하거나 입력란을 비우세요.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "“{0}”은(는) 제품 목록에 없습니다. 목록에서 선택하거나 입력란을 비우세요."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "“{0}”은(는) 제품 목록에 없습니다. 목록에서 선택하거나 입력란을 비우세요.",
+  "Rest of the {0} tax year": "{0} 과세 연도의 남은 기간"
 }

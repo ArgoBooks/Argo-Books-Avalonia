@@ -5972,5 +5972,6 @@
   "{0} in revenue and {1} in expenses": "{0} të ardhura dhe {1} shpenzime",
   "{0} in revenue and {1} in fees": "{0} të ardhura dhe {1} tarifa",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}” nuk është një nga klientët tuaj. Zgjidhni një nga lista ose pastroni fushën.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nuk është një nga produktet tuaja. Zgjidhni një nga lista ose pastroni fushën."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}” nuk është një nga produktet tuaja. Zgjidhni një nga lista ose pastroni fushën.",
+  "Rest of the {0} tax year": "Pjesa e mbetur e vitit tatimor {0}"
 }

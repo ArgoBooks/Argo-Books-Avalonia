@@ -5972,5 +5972,6 @@
   "{0} in revenue and {1} in expenses": "{0} ў даходах і {1} ў выдатках",
   "{0} in revenue and {1} in fees": "{0} ў даходах і {1} ў камісіях",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "«{0}» няма сярод вашых кліентаў. Выберыце кліента са спіса або ачысціце поле.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» няма сярод вашых прадуктаў. Выберыце прадукт са спіса або ачысціце поле."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "«{0}» няма сярод вашых прадуктаў. Выберыце прадукт са спіса або ачысціце поле.",
+  "Rest of the {0} tax year": "Рэшта падатковага года {0}"
 }

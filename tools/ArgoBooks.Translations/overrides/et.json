@@ -5972,5 +5972,6 @@
   "{0} in revenue and {1} in expenses": "{0} tulu ja {1} kulu",
   "{0} in revenue and {1} in fees": "{0} tulu ja {1} tasusid",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}“ ei ole teie klient. Valige klient loendist või tühjendage väli.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ ei ole teie toode. Valige toode loendist või tühjendage väli."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ ei ole teie toode. Valige toode loendist või tühjendage väli.",
+  "Rest of the {0} tax year": "Maksuaasta {0} ülejäänud osa"
 }

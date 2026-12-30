@@ -5968,5 +5968,6 @@
   "{0} in revenue and {1} in expenses": "{0} 收入和 {1} 开支",
   "{0} in revenue and {1} in fees": "{0} 收入和 {1} 手续费",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "“{0}”不是你的客户。请从列表中选择，或清空此框。",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "“{0}”不是你的产品。请从列表中选择，或清空此框。"
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "“{0}”不是你的产品。请从列表中选择，或清空此框。",
+  "Rest of the {0} tax year": "{0} 纳税年度剩余时间"
 }

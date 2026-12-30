@@ -6550,5 +6550,6 @@
   "{0} in revenue and {1} in expenses": "{0} gelir ve {1} gider",
   "{0} in revenue and {1} in fees": "{0} gelir ve {1} ücret",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "\"{0}\" müşterilerinizden biri değil. Listeden birini seçin veya kutuyu temizleyin.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" ürünlerinizden biri değil. Listeden birini seçin veya kutuyu temizleyin."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "\"{0}\" ürünlerinizden biri değil. Listeden birini seçin veya kutuyu temizleyin.",
+  "Rest of the {0} tax year": "{0} vergi yılının kalanı"
 }

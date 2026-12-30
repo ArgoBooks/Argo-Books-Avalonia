@@ -5965,5 +5965,6 @@
   "{0} in revenue and {1} in expenses": "{0} pajamos ir {1} išlaidos",
   "{0} in revenue and {1} in fees": "{0} pajamos ir {1} mokesčiai",
   "\"{0}\" is not one of your customers. Pick one from the list, or clear the box.": "„{0}“ nėra tarp jūsų klientų. Pasirinkite klientą iš sąrašo arba išvalykite laukelį.",
-  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ nėra tarp jūsų produktų. Pasirinkite produktą iš sąrašo arba išvalykite laukelį."
+  "\"{0}\" is not one of your products. Pick one from the list, or clear the box.": "„{0}“ nėra tarp jūsų produktų. Pasirinkite produktą iš sąrašo arba išvalykite laukelį.",
+  "Rest of the {0} tax year": "Likusi {0} mokestinių metų dalis"
 }
