@@ -1,5 +1,6 @@
 using System.Text;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Services.Payroll.India;
 using ArgoBooks.Core.Services.Payroll.India.Rates;
@@ -177,5 +178,34 @@ public class IndiaMonthlyReturnsTests : IDisposable
 
         IndiaMonthlyReturn esi = IndiaMonthlyReturns.For(_shop, IndiaPayrollReturnKind.EsiContributions, november)!;
         Assert.Equal((true, new DateTime(2026, 12, 12), "2614532"), (esi.IsFiled, esi.FiledOn, esi.Reference));
+    }
+
+    [Fact]
+    public void APaidMonthVoidedAndDoneAgainTheSame_StaysPaid()
+    {
+        foreach (IndiaAgencyOwed owed in IndiaRemittances.ForRuns(_shop, _rates.GetForDate).Where(o => o.AgencyId is "epfo" or "esic" && o.PeriodStart == IndiaSampleYear.December))
+            IndiaRemittances.Record(_shop, owed, new IndiaPaymentDetails(new DateTime(2027, 1, 12), "2051312000123"));
+        var service = new IndiaPayrollService(new IndiaPayrollEngine(), _rates);
+        PayRun december = IndiaSampleYear.DecemberRun(_shop);
+        service.Void(_shop, december);
+        PayRun again = service.CreateDraft(_shop, december.PayDate, december.PeriodStart, december.PeriodEnd)!;
+        IndiaSampleStaff.EnterDecember(again);
+        service.Recalculate(_shop, again);
+        again.Status = PayRunStatus.Approved;
+        _shop.PayRuns.Add(again);
+
+        IndiaMonthlyReturn ecr = IndiaMonthlyReturns.For(_shop, IndiaPayrollReturnKind.Ecr, IndiaSampleYear.December)!;
+        Assert.Equal((26_608m, true, new DateTime(2027, 1, 12), "2051312000123"), (ecr.Amount, ecr.IsFiled, ecr.FiledOn, ecr.Reference));
+        Assert.True(IndiaMonthlyReturns.For(_shop, IndiaPayrollReturnKind.EsiContributions, IndiaSampleYear.December)!.IsFiled);
+
+        // Paying more the second time leaves the difference owed, so the month is not paid until that is recorded.
+        _shop.PayRuns.Remove(again);
+        again = service.CreateDraft(_shop, december.PayDate, december.PeriodStart, december.PeriodEnd)!;
+        IndiaSampleStaff.EnterDecember(again);
+        again.Lines.Single(l => l.EmployeeId == "EMP-005").India!.DaysWithoutPay = 0m;
+        service.Recalculate(_shop, again);
+        again.Status = PayRunStatus.Approved;
+        _shop.PayRuns.Add(again);
+        Assert.False(IndiaMonthlyReturns.For(_shop, IndiaPayrollReturnKind.Ecr, IndiaSampleYear.December)!.IsFiled);
     }
 }
