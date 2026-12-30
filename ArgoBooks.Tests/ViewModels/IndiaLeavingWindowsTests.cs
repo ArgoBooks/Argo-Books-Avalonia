@@ -275,6 +275,17 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ADeathSettlementSaysAPaymentToTheHeirsMayNotBeTaxableAsSalary()
+    {
+        IndiaFinalSettlementModalViewModel window = OpenSettlement(Amit);
+        Assert.Equal(string.Empty, window.TaxNote);
+
+        window.ReasonIndex = window.LeavingReasons.Select(r => r.Value).ToList().IndexOf(IndiaLeavingReason.Death);
+
+        Assert.Equal("A payment to the heirs after a death may not be taxable as salary. Check the income tax with a CA before you pay.", window.TaxNote);
+    }
+
+    [Fact]
     public void TheGratuityTabShowsSectionThreesFigures()
     {
         var window = new IndiaBonusGratuityModalViewModel(_rates, January15);

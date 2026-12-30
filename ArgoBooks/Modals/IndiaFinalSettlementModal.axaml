@@ -132,6 +132,9 @@
                                         <TextBlock Grid.Column="2" Text="{Binding NetPay}" FontSize="16" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                                     </Grid>
+                                    <TextBlock Text="{Binding TaxNote}" FontSize="12" TextWrapping="Wrap"
+                                               IsVisible="{Binding TaxNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
                                 </StackPanel>
 
                                 <ItemsControl ItemsSource="{Binding Checks}" IsVisible="{Binding CanApprove}">

@@ -102,6 +102,10 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _payByNote = string.Empty;
 
+    /// <summary>That pay after a death goes to the heirs, which may not be taxed as salary.</summary>
+    [ObservableProperty]
+    private string _taxNote = string.Empty;
+
     [ObservableProperty]
     private string _netPay = string.Empty;
 
@@ -200,6 +204,7 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
         Checks.Clear();
         NetPay = string.Empty;
         PayByNote = string.Empty;
+        TaxNote = string.Empty;
         GratuityNote = string.Empty;
         GratuityTaxNote = string.Empty;
         IsGratuityDue = false;
@@ -311,6 +316,10 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
         }
 
         NetPay = IndiaPayText.Amount(line.NetPay);
+
+        // The Income-tax Act 2025 frees only part of a gratuity paid to heirs and says nothing of their leave pay, so the owner is pointed to a CA.
+        if (settlement.Reason == IndiaLeavingReason.Death)
+            TaxNote = "A payment to the heirs after a death may not be taxable as salary. Check the income tax with a CA before you pay.".Translate();
 
         IsGratuityDue = draft.Gratuity.IsDue;
         if (IsGratuityDue && settlement.GratuityPayBy is { } gratuityBy)
