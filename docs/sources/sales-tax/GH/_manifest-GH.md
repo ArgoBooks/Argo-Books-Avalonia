@@ -17,3 +17,12 @@
 ## Added 2026-12-25
 
 - GH-VAT-Guidelines-Act-1151.pdf pages 7 to 8 (act-pages/g09.png, g10.png): an import of services is only services used other than to make taxable supplies; VAT 15% plus NHIL and GETFund 5% (20,000 on 100,000), paid within 21 days after the period. Act 1151 s.49 allows no input tax on it. Added as optional purchase code imported-services; no default reverse charge.
+
+## Added 2026-12-30
+
+| File | Title | Edition | URL |
+|---|---|---|---|
+| gra-vat-page-2026-12-30-returns-and-flat-rates.txt | GRA VAT page: returns and payment by the last working day of the next month; 3% and 5% flat rate schemes removed; local textiles 0% to 2028-12-31 | read 2026-12-30 | https://gra.gov.gh/domestic-tax/tax-types/vat/ |
+
+- Act 1151 s.59(5) p.46 and the GRA VAT page: a return falls due on the last working day of the next month, so a month end on a Saturday or Sunday moves to the Friday before. Added "weekend": "before" to gh-gra.
+- Act 1151 First Schedule p.72 to 77: raw farm and fish produce grown in Ghana (para 2), medical supplies (para 11), domestic passenger transport by road, rail and water (para 13) and petrol, diesel, LPG and kerosene (para 15) are exempt. Added codes fresh-produce, medical-supplies, passenger-transport and the fuel purchase code.

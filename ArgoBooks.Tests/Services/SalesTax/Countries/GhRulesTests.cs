@@ -1,5 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -172,18 +174,52 @@ public class GhRulesTests
         Assert.All(new[] { "exempt", "zero", "export", "none" }, id => Assert.Empty(Rules.Code(id)!.Parts));
     }
 
-    [Theory(DisplayName = "Act 1151 First Schedule p.74 to 77: these supplies are exempt")]
+    [Theory(DisplayName = "Act 1151 First Schedule p.72 to 77: these supplies are exempt")]
     [InlineData("newspapers")]
     [InlineData("medicine")]
     [InlineData("healthcare")]
     [InlineData("education")]
     [InlineData("financialServices")]
     [InlineData("residentialRent")]
+    [InlineData("freshProduce")]
+    [InlineData("medicalDevices")]
+    [InlineData("passengerTransport")]
     public void ExemptProductKinds(string kind)
     {
         TaxCodeRule code = Rules.Codes.Single(c => c.ProductKind == kind);
 
         Assert.Equal(TaxTreatment.Exempt, code.Treatment);
+    }
+
+    [Theory(DisplayName = "Act 1151 First Schedule paras 2, 11 and 13 p.72 to 76: raw produce grown in Ghana, medical supplies and passenger transport by road, rail or water sold in Ghana start with their exempt codes")]
+    [InlineData("freshProduce", "GH:fresh-produce")]
+    [InlineData("medicalDevices", "GH:medical-supplies")]
+    [InlineData("passengerTransport", "GH:passenger-transport")]
+    public void ExemptKindSales_StartWithTheirCodes(string kind, string expected)
+    {
+        TaxChoice choice = SalesTaxTestRules.KindSale("GH", null, ["gh-gra"], "Ghana", null, kind, SaleDate);
+
+        Assert.Equal(expected, choice.CodeId);
+    }
+
+    [Fact(DisplayName = "Act 1151 First Schedule para 15 p.77: petrol, diesel, LPG and kerosene are exempt, so fuel bought in Ghana starts with a code that has no VAT or levies to claim")]
+    public void FuelPurchase_IsExempt()
+    {
+        TaxCodeRule code = Rules.Codes.Single(c => c.PurchaseKind == "fuel");
+        Assert.Equal(TaxTreatment.Exempt, code.Treatment);
+        Assert.Empty(code.Parts);
+        Assert.False(code.ForSales);
+
+        SalesTaxRulesService service = SalesTaxTestRules.Service("GH");
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Ghana";
+        data.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration { Id = "REG-1", Country = "GH", AgencyId = "gh-gra", IsHome = true });
+        data.Suppliers.Add(new Supplier { Id = "sup-1", Address = new Address { Country = "Ghana" } });
+        data.Categories.Add(new Category { Id = "cat-1", Name = "Fuel", Type = CategoryType.Expense, PurchaseKind = "fuel" });
+
+        TaxChoice choice = new TaxCodeChooser(data, new TaxCodeCatalog(data, service), service).ForPurchase(new PurchaseContext(SaleDate, "sup-1", null, "cat-1", false));
+
+        Assert.Equal("GH:fuel", choice.CodeId);
     }
 
     [Fact(DisplayName = "Act 1151 s.59(5) p.46: a monthly return is due by the last working day of the next month")]
@@ -192,6 +228,14 @@ public class GhRulesTests
         Assert.Equal(new DateTime(2027, 3, 31), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 2, 28)));
         Assert.Equal(new DateTime(2027, 4, 30), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 3, 31)));
         Assert.Equal(new DateTime(2027, 5, 31), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 4, 30)));
+    }
+
+    [Fact(DisplayName = "Act 1151 s.59(5) p.46 and GRA VAT page: the last working day of a month ending on a Saturday or Sunday is the Friday before")]
+    public void DueDates_MonthEndOnAWeekend_MovesToTheFridayBefore()
+    {
+        Assert.Equal(new DateTime(2027, 1, 29), Due(SalesTaxFrequency.Monthly, new DateTime(2026, 12, 31)));
+        Assert.Equal(new DateTime(2027, 2, 26), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 1, 31)));
+        Assert.Equal(new DateTime(2027, 7, 30), Due(SalesTaxFrequency.Monthly, new DateTime(2027, 6, 30)));
     }
 
     [Fact(DisplayName = "Act 1151 s.1 definition p.68: the tax period is one calendar month, so monthly is the only frequency")]
