@@ -43,6 +43,9 @@ public partial class SgPayrollSetupModalViewModel : ViewModelBase
 
     private DateTime Today => (AsOf ?? DateTime.Today).Date;
 
+    /// <summary>The income year whose IR8A is due next: the year just ended, until its due date passes.</summary>
+    private int Ir8aYear => Rates?.Ir8a is { } ir8a && Today <= SgDueDays.Ir8aDue(ir8a, Today.Year - 1) ? Today.Year - 1 : Today.Year;
+
     internal Task RatesLoaded { get; private set; } = Task.CompletedTask;
 
     /// <summary>Raised after a save or its undo, so the pages showing payroll can refresh.</summary>
@@ -197,7 +200,7 @@ public partial class SgPayrollSetupModalViewModel : ViewModelBase
             DeclarantPhone = setup.DeclarantPhone;
             DeclarantEmail = setup.DeclarantEmail;
             UenError = CsnError = EmailError = string.Empty;
-            _staff = StaffIn(data, Today.Year);
+            _staff = StaffIn(data, Ir8aYear);
             CpfNote = Rates is { } rates
                 ? "Citizens and permanent residents earning over {0} a month.".TranslateFormat(MoneyFormat.Format(rates.Cpf.NoCpfUpTo, "SGD", "S$", 0))
                 : string.Empty;
@@ -255,7 +258,7 @@ public partial class SgPayrollSetupModalViewModel : ViewModelBase
         if (ir8a == null)
             return string.Empty;
         bool required = _staff >= ir8a.AisThreshold;
-        string due = SgDueDays.Ir8aDue(ir8a, Today.Year).ToString("d MMMM", CultureInfo.CurrentCulture);
+        string due = SgEmployeeText.DayFullMonth(SgDueDays.Ir8aDue(ir8a, Ir8aYear));
         if (AisRegistered)
             return required
                 ? "You had {0} employees this year, so AIS is required.".TranslateFormat(_staff)

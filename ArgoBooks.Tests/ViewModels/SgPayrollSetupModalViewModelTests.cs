@@ -27,11 +27,11 @@ public class SgPayrollSetupModalViewModelTests : ModalViewModelTestBase
 
     private SgPayrollSetup Saved => Company.Settings.Company.SgPayroll!;
 
-    private SgPayrollSetupModalViewModel Open()
+    private SgPayrollSetupModalViewModel Open(DateTime? asOf = null)
     {
         var rates = new SgPayrollRateService(new UsCachePlatformService(_cache));
         rates.GetAll();
-        var setup = new SgPayrollSetupModalViewModel(rates, YearEnd);
+        var setup = new SgPayrollSetupModalViewModel(rates, asOf ?? YearEnd);
         setup.Open();
         return setup;
     }
@@ -130,6 +130,17 @@ public class SgPayrollSetupModalViewModelTests : ModalViewModelTestBase
         var setup = Open();
 
         Assert.StartsWith("You had 6 employees this year, so AIS is required.", setup.AisNote);
+    }
+
+    [Fact]
+    public void InJanuaryTheLineCountsTheYearWhoseIr8aIsDue()
+    {
+        Company.Employees.RemoveRange(5, 2);
+        Company.Employees[0].EndDate = new DateTime(2026, 6, 30);
+
+        var setup = Open(new DateTime(2027, 1, 10));
+
+        Assert.Equal("You had 5 employees this year, so AIS is required. Register on myTax Portal by 1 March.", setup.AisNote);
     }
 
     [Fact]
