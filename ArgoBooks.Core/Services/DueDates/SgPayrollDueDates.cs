@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Services.Payroll;
 using ArgoBooks.Core.Services.Payroll.Sg;
 using ArgoBooks.Core.Services.Payroll.Sg.Rates;
+using SgLeaving = ArgoBooks.Core.Services.Payroll.Sg.SgLeaving;
 
 namespace ArgoBooks.Core.Services.DueDates;
 
@@ -88,7 +89,7 @@ public sealed class SgPayrollDueDates(SgPayrollRateService? rates = null) : IDue
     {
         foreach (Employee employee in query.Data.Employees)
         {
-            if (employee.Sg is not { Leaving: { } leaving } sg || !NeedsIr21(sg))
+            if (employee.Sg is not { Leaving: { } leaving } sg || !SgLeaving.NeedsIr21(sg))
             {
                 continue;
             }
@@ -172,9 +173,6 @@ public sealed class SgPayrollDueDates(SgPayrollRateService? rates = null) : IDue
     /// <summary>The years of the wage months that recorded runs paid Singapore pay in.</summary>
     private static SortedSet<int> PaidYears(CompanyData data) =>
         [.. data.PayRuns.Where(r => r.Status != PayRunStatus.Draft).SelectMany(r => r.Lines.Where(l => l.Sg != null).Select(l => SgRemittances.WageMonthOf(r, l).Year))];
-
-    // Anyone but a citizen needs tax clearance on leaving, unless a reason not to was ticked.
-    private static bool NeedsIr21(SgEmployee sg) => sg.Citizenship != SgCitizenship.Citizen && (sg.Leaving?.Ir21?.Exemptions.Count ?? 0) == 0;
 
     private static DueText What(SgDue due) => due.AgencyId switch
     {
