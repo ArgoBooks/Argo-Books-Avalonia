@@ -296,7 +296,14 @@ public static class IndiaRemittances
         IndiaSalaryTdsChallan? replaced = null;
         if (owed.AgencyId == IndiaStatutoryCodes.IncomeTax)
         {
-            replaced = IndiaSalaryTdsReturns.Challan(data, owed.PeriodStart);
+            // A challan typed in before any of the month's tax was recorded as paid is this payment's, so the payment's challan takes its place.
+            bool monthPaid = data.PayRuns.Any(r => MonthOf(r.PayDate) == MonthOf(owed.PeriodStart) && PaidBy(data, r, IndiaStatutoryCodes.IncomeTax) != null);
+            replaced = monthPaid ? null : IndiaSalaryTdsReturns.EnteredChallan(data, owed.PeriodStart);
+            if (replaced != null)
+            {
+                IndiaSalaryTdsReturns.RemoveChallan(data, replaced);
+            }
+
             challan = IndiaSalaryTdsReturns.RecordChallan(data, new IndiaSalaryTdsChallan
             {
                 Month = owed.PeriodStart,
@@ -304,6 +311,8 @@ public static class IndiaRemittances
                 BsrCode = details.BsrCode,
                 ChallanNumber = details.ChallanSerial,
                 Interest = replaced?.Interest ?? 0m,
+                ExpenseId = expense.Id,
+                Amount = owed.Amount,
             });
         }
         else
@@ -342,7 +351,7 @@ public static class IndiaRemittances
 
         if (recorded.Challan is { } challan)
         {
-            IndiaSalaryTdsReturns.RemoveChallan(data, challan.Month);
+            IndiaSalaryTdsReturns.RemoveChallan(data, challan);
             if (recorded.ReplacedChallan is { } replaced)
             {
                 IndiaSalaryTdsReturns.RecordChallan(data, replaced);
@@ -377,6 +386,11 @@ public static class IndiaRemittances
 
         if (recorded.Challan is { } challan)
         {
+            if (recorded.ReplacedChallan is { } replaced)
+            {
+                IndiaSalaryTdsReturns.RemoveChallan(data, replaced);
+            }
+
             IndiaSalaryTdsReturns.RecordChallan(data, challan);
         }
 
@@ -409,6 +423,8 @@ public static class IndiaRemittances
     }
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private static DateTime MonthOf(DateTime date) => new(date.Year, date.Month, 1);
 
     /// <summary>The expense recording that the run's share to the body was paid, while it is still in the books.</summary>
     private static Expense? PaidBy(CompanyData data, PayRun run, string agencyId) =>
@@ -474,7 +490,9 @@ public static class IndiaRemittances
             Runs = shares.Select(s => s.Run).Distinct().ToList(),
             PaidBy = paidBy,
             Payment = paidBy == null ? null : data.IndiaPayrollFilings?.Payments.FirstOrDefault(p => p.ExpenseId == paidBy.Id),
-            Challan = first.Due.AgencyId == IndiaStatutoryCodes.IncomeTax ? IndiaSalaryTdsReturns.Challan(data, first.Due.PeriodStart) : null,
+            Challan = first.Due.AgencyId != IndiaStatutoryCodes.IncomeTax ? null
+                : paidBy == null ? IndiaSalaryTdsReturns.EnteredChallan(data, first.Due.PeriodStart)
+                : IndiaSalaryTdsReturns.PaidWith(data, first.Due.PeriodStart, paidBy.Id),
         };
     }
 

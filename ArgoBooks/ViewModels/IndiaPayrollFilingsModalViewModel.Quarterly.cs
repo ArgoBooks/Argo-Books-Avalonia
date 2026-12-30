@@ -227,7 +227,7 @@ public partial class IndiaPayrollFilingsModalViewModel
         if (value == null || _company() is not { } data)
             return;
 
-        IndiaSalaryTdsChallan? kept = IndiaSalaryTdsReturns.Challan(data, value.Month);
+        IndiaSalaryTdsChallan? kept = IndiaSalaryTdsReturns.ChallanToFix(data, value.Month);
         DateTime? paid = kept?.PaidOn ?? IndiaSalaryTdsReturns.RemittedOn(data, value.Month);
         ChallanPaidOn = paid is { } day ? new DateTimeOffset(day) : null;
         ChallanBsrCode = kept?.BsrCode ?? string.Empty;
@@ -270,14 +270,20 @@ public partial class IndiaPayrollFilingsModalViewModel
         if (ChallanError != null || ChallanMonth is not { } month || ChallanPaidOn is not { } paidOn)
             return;
 
-        Change("Record challan for {0}".TranslateFormat(month.Label), data => IndiaSalaryTdsReturns.RecordChallan(data, new IndiaSalaryTdsChallan
+        Change("Record challan for {0}".TranslateFormat(month.Label), data =>
         {
-            Month = month.Month,
-            PaidOn = paidOn.Date,
-            BsrCode = bsr,
-            ChallanNumber = serial,
-            Interest = interest!.Value,
-        }));
+            IndiaSalaryTdsChallan? kept = IndiaSalaryTdsReturns.ChallanToFix(data, month.Month);
+            IndiaSalaryTdsReturns.RecordChallan(data, new IndiaSalaryTdsChallan
+            {
+                Month = month.Month,
+                PaidOn = paidOn.Date,
+                BsrCode = bsr,
+                ChallanNumber = serial,
+                Interest = interest!.Value,
+                ExpenseId = kept?.ExpenseId,
+                Amount = kept?.Amount ?? 0m,
+            });
+        });
     }
 
     #endregion

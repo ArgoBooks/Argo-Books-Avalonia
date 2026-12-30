@@ -110,6 +110,43 @@ public class IndiaPayrollFilingsTests : IDisposable
     }
 
     [Fact]
+    public void ASecondTdsPaymentInAMonth_GoesOnItsOwnChallan_WithTheRunItPaid()
+    {
+        CompanyData data = Shop();
+        IndiaPayrollRateService rates = Rates();
+        var december = new DateTime(2026, 12, 1);
+        IndiaAgencyOwed DecembersTds() => IndiaRemittances.ForRuns(data, rates.GetForDate).Single(o => o.AgencyId == "income-tax" && !o.IsPaid && o.PeriodStart == december);
+        IndiaRemittances.Record(data, DecembersTds(), new IndiaPaymentDetails(new DateTime(2027, 1, 6), null, "0510308", "00412"));
+
+        PayRun second = new IndiaPayrollService(new IndiaPayrollEngine(), rates).CreateDraft(data, new DateTime(2026, 12, 31), december, new DateTime(2026, 12, 31), ["EMP-002"])!;
+        second.Status = PayRunStatus.Approved;
+        data.PayRuns.Add(second);
+        decimal tax = second.Lines.Single().India!.Statutory.Where(s => s.Code == IndiaStatutoryCodes.Tds).Sum(s => s.Employee);
+        Assert.True(tax > 0m);
+        IndiaAgencyOwed extra = DecembersTds();
+        Assert.Equal([second], extra.Runs);
+        IndiaRemittanceRecorded recorded = IndiaRemittances.Record(data, extra, new IndiaPaymentDetails(new DateTime(2027, 1, 7), null, "0510308", "00431"));
+
+        (TdsStatement? statement, IReadOnlyList<IndiaSalaryTdsProblem> problems) = IndiaSalaryTdsReturns.Build(data, 2026, TdsQuarter.Q3);
+        Assert.DoesNotContain(problems, p => p.Blocks);
+        Assert.Equal(["00296", "00351", "00412", "00431"], statement!.Challans.Select(c => c.SerialNumber));
+        Assert.Equal((8_125m, 8_125m), (statement.Challans[2].Tax, Assert.Single(statement.Challans[2].Deductees).Tax));
+        Assert.Equal((tax, tax, new DateOnly(2027, 1, 7)), (statement.Challans[3].Tax, Assert.Single(statement.Challans[3].Deductees).Tax, statement.Challans[3].PaidOn));
+        Assert.Empty(TdsStatementWriter.Check(statement, DateOnly.FromDateTime(Today)));
+        Assert.Equal(24_375m + tax, IndiaSalaryTdsReturns.Quarter(data, 2026, TdsQuarter.Q3, Today).TdsPaid);
+        Assert.Equal(["00412", "00431"], IndiaRemittances.ForRuns(data, rates.GetForDate)
+            .Where(o => o.AgencyId == "income-tax" && o.IsPaid && o.PeriodStart == december).Select(o => o.Challan!.ChallanNumber));
+
+        IndiaRemittances.Undo(data, recorded);
+        Assert.Equal(["00412"], IndiaSalaryTdsReturns.Challans(data, december).Select(c => c.ChallanNumber));
+        IndiaSalaryTdsProblem unpaid = Assert.Single(IndiaSalaryTdsReturns.Build(data, 2026, TdsQuarter.Q3).Problems, p => p.Blocks);
+        Assert.Equal((IndiaSalaryTdsIssue.NotPaid, december), (unpaid.Issue, unpaid.Month));
+
+        IndiaRemittances.Redo(data, recorded);
+        Assert.Equal(["00296", "00351", "00412", "00431"], IndiaSalaryTdsReturns.Build(data, 2026, TdsQuarter.Q3).Statement!.Challans.Select(c => c.SerialNumber));
+    }
+
+    [Fact]
     public void JanuaryToMarchWaitsForProteansFormat()
     {
         IndiaSalaryTdsQuarter quarter = IndiaSalaryTdsReturns.Quarter(Shop(), 2026, TdsQuarter.Q4, Today);
