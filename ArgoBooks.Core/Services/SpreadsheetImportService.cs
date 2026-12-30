@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -72,6 +73,9 @@ public class ImportOptions
     /// collection-size delta.
     /// </summary>
     internal int InsertedCount { get; set; }
+
+    /// <summary>The customers, suppliers and employees the company had when the import began, shared by every sheet of one import.</summary>
+    internal ImportNameMatcher? NameMatcher { get; set; }
 
     /// <summary>
     /// Per-row currency resolved deterministically from the amount cells before import
@@ -203,33 +207,92 @@ public class SpreadsheetImportService
     {
         public required Dictionary<string, string> CustomerIndex { get; init; }
         public required Dictionary<string, string> SupplierIndex { get; init; }
+        public required ImportNameMatcher Names { get; init; }
         public List<string> Warnings { get; } = [];
 
-        public static ReferenceResolutionContext Build(CompanyData data) => new()
+        public static ReferenceResolutionContext Build(CompanyData data, ImportNameMatcher names) => new()
         {
             CustomerIndex = BuildCustomerIndex(data),
-            SupplierIndex = ReferenceResolver.BuildIndex(data.Suppliers.Select(s => (s.Id, s.Name)))
+            SupplierIndex = BuildSupplierIndex(data),
+            Names = names
         };
 
         // A business customer is often filed under its contact, with the business the name other records use.
         public static Dictionary<string, string> BuildCustomerIndex(CompanyData data) =>
             ReferenceResolver.BuildIndex(data.Customers.Select(c => (c.Id, c.Name))
                 .Concat(data.Customers.Where(c => !string.IsNullOrWhiteSpace(c.CompanyName)).Select(c => (c.Id, c.CompanyName!))));
+
+        public static Dictionary<string, string> BuildSupplierIndex(CompanyData data) =>
+            ReferenceResolver.BuildIndex(data.Suppliers.Select(s => (s.Id, s.Name)));
     }
 
-    /// <summary>The company's customers by id and by name, built once for a sheet whose rows name customers.</summary>
-    private sealed class CustomerLookup(CompanyData data)
+    /// <summary>The company's customers or suppliers by id and by name, built once for a sheet whose rows name them.</summary>
+    private sealed class ContactLookup(SpreadsheetSheetType type, HashSet<string> ids, Dictionary<string, string> index, ImportNameMatcher? names)
     {
-        private readonly HashSet<string> _ids = data.Customers.Select(c => c.Id).ToHashSet();
-        private readonly Dictionary<string, string> _index = ReferenceResolutionContext.BuildCustomerIndex(data);
+        public static ContactLookup Customers(CompanyData data, ImportNameMatcher? names = null) =>
+            new(SpreadsheetSheetType.Customers, data.Customers.Select(c => c.Id).ToHashSet(), ReferenceResolutionContext.BuildCustomerIndex(data), names);
 
-        /// <summary>The id of the customer a sheet names, or the reference as it was when nobody matches it.</summary>
-        public string Find(string reference)
+        public static ContactLookup Suppliers(CompanyData data, ImportNameMatcher? names = null) =>
+            new(SpreadsheetSheetType.Suppliers, data.Suppliers.Select(s => s.Id).ToHashSet(), ReferenceResolutionContext.BuildSupplierIndex(data), names);
+
+        /// <summary>The id of the customer or supplier a sheet names, or the reference as it was when nobody matches it.</summary>
+        [return: NotNullIfNotNull(nameof(reference))]
+        public string? Find(string? reference)
         {
-            if (string.IsNullOrEmpty(reference) || _ids.Contains(reference)) return reference;
-            return ReferenceResolver.Resolve(reference, _index).MatchedId ?? reference;
+            if (string.IsNullOrEmpty(reference) || ids.Contains(reference)) return reference;
+            return names?.Resolve(type, reference) ?? ReferenceResolver.Resolve(reference, index).MatchedId ?? reference;
         }
     }
+
+    /// <summary>The import's name matcher, kept on its options so every sheet of one import matches against the company as it was before the first.</summary>
+    private static ImportNameMatcher NameMatcherFor(CompanyData data, ImportOptions? options) =>
+        options == null ? new ImportNameMatcher(data) : options.NameMatcher ??= new ImportNameMatcher(data);
+
+    /// <summary>The name a customer, supplier or employee row gives.</summary>
+    private static string RowName(SpreadsheetSheetType type, List<object?> row, List<string> headers)
+    {
+        var name = GetString(row, headers, "Name");
+
+        // A single Name column is what this app exports, but almost nothing else does: payroll systems and HR exports split the name in two.
+        if (type == SpreadsheetSheetType.Employees && string.IsNullOrWhiteSpace(name))
+        {
+            name = string.Join(' ', new[]
+            {
+                GetString(row, headers, "First Name"),
+                GetString(row, headers, "Last Name"),
+            }.Where(part => !string.IsNullOrWhiteSpace(part))).Trim();
+        }
+
+        return name;
+    }
+
+    /// <summary>The existing customer, supplier or employee a row stands for, by its id or else by its name.</summary>
+    private static IRecord? ExistingPerson(CompanyData data, ImportNameMatcher names, SpreadsheetSheetType type, string? rowId, string? name) => type switch
+    {
+        SpreadsheetSheetType.Customers => names.Existing(data.Customers, type, rowId, name),
+        SpreadsheetSheetType.Suppliers => names.Existing(data.Suppliers, type, rowId, name),
+        SpreadsheetSheetType.Employees => names.Existing(data.Employees, type, rowId, name),
+        _ => null
+    };
+
+    /// <summary>Counts the names on every people sheet of an import and matches their rows before any sheet goes in, so a sheet that refers to a matched row finds it whichever sheet comes first.</summary>
+    private static void MatchNamesAhead(CompanyData data, IEnumerable<ImportSheet> sheets, ImportOptions options)
+    {
+        var names = NameMatcherFor(data, options);
+        var people = sheets.Where(s => ImportNameMatcher.Covers(s.Type)).ToList();
+        foreach (var sheet in people)
+        {
+            foreach (var row in sheet.Rows)
+                names.CountRow(sheet.Type, RowName(sheet.Type, row, sheet.Headers));
+        }
+
+        foreach (var sheet in people)
+        {
+            foreach (var row in sheet.Rows)
+                ExistingPerson(data, names, sheet.Type, GetString(row, sheet.Headers, "ID"), RowName(sheet.Type, row, sheet.Headers));
+        }
+    }
+
     /// <summary>
     /// Validates an Excel file before importing, checking for missing references.
     /// </summary>
@@ -300,6 +363,7 @@ public class SpreadsheetImportService
                     .OfType<ImportSheet>()
                     .ToList();
                 ReserveIdNumbers(companyData, sheets);
+                MatchNamesAhead(companyData, sheets, options);
 
                 // If auto-creating references, do that first
                 if (options.AutoCreateMissingReferences || options.AutoCreateTypes.Count > 0)
@@ -364,6 +428,7 @@ public class SpreadsheetImportService
                 var worksheets = workbook.Worksheets.ToList();
                 var sheets = worksheets.Select(ws => ReadMappedSheet(ws, analysis, result)).ToList();
                 ReserveIdNumbers(companyData, sheets.OfType<ImportSheet>());
+                MatchNamesAhead(companyData, sheets.OfType<ImportSheet>(), options);
 
                 if (options.AutoCreateMissingReferences || options.AutoCreateTypes.Count > 0)
                 {
@@ -455,6 +520,7 @@ public class SpreadsheetImportService
 
                     var csvSheet = new ImportSheet(csvSheetName, sheetType, headers, rows);
                     ReserveIdNumbers(companyData, [csvSheet]);
+                    MatchNamesAhead(companyData, [csvSheet], options);
                     if (options.AutoCreateMissingReferences || options.AutoCreateTypes.Count > 0)
                         CreateMissingReferences(csvSheet, companyData, options);
 
@@ -646,7 +712,8 @@ public class SpreadsheetImportService
 
         // Build the name->id indexes once for this import so reference resolution can link a
         // by-name reference to an existing customer/supplier instead of creating a placeholder.
-        var refContext = ReferenceResolutionContext.Build(companyData);
+        var names = NameMatcherFor(companyData, options);
+        var refContext = ReferenceResolutionContext.Build(companyData, names);
 
         // Deduplicate entities across chunks by ID, later chunks win on conflict. The LLM processes chunks independently and may produce duplicate IDs, especially at chunk boundaries.
         var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -714,6 +781,12 @@ public class SpreadsheetImportService
 
         int reimportMatches = 0;
 
+        foreach (var (chunkEntityType, entityJson, _) in deduplicatedEntities)
+        {
+            if (ImportNameMatcher.Covers(chunkEntityType))
+                names.CountRow(chunkEntityType, JsonText(entityJson, "name"));
+        }
+
         foreach (var (chunkEntityType, entityJson, madeUpId) in deduplicatedEntities)
         {
             var existingId = ExtractEntityId(entityJson);
@@ -722,6 +795,16 @@ public class SpreadsheetImportService
             var madeUpIdTaken = madeUpId && !string.IsNullOrEmpty(existingId)
                 && ExistingIdsFor(chunkEntityType).Contains(existingId)
                 && !IsSameRecord(entityJson, ExistingRecordJson(companyData, chunkEntityType, existingId));
+
+            // Other sheets can refer to a person only by an id the sheet gave, never by one the AI made up.
+            if (ImportNameMatcher.Covers(chunkEntityType)
+                && ExistingPerson(companyData, names, chunkEntityType, madeUpId ? null : existingId, JsonText(entityJson, "name")) is { } person
+                && person.Id != existingId)
+            {
+                entitiesToImport.Add((chunkEntityType, WithId(entityJson, person.Id), false));
+                continue;
+            }
+
             if (!string.IsNullOrEmpty(existingId) && !madeUpIdTaken)
             {
                 // Real id (the common case): flow through unchanged. Count a re-import match if
@@ -2618,19 +2701,25 @@ public class SpreadsheetImportService
         ImportValidationResult result)
     {
         // Count new vs updated records
-        var idColumn = SpreadsheetSheetTypeExtensions.ParseSheetName(sheetName) == SpreadsheetSheetType.Invoices
+        var sheetType = SpreadsheetSheetTypeExtensions.ParseSheetName(sheetName);
+        var idColumn = sheetType == SpreadsheetSheetType.Invoices
             ? "Invoice #"
             : "ID";
 
-        if (headers.Contains(idColumn))
+        // A customer, supplier or employee row with no id the company knows can still be someone it has, found by name.
+        var names = ImportNameMatcher.Covers(sheetType) ? new ImportNameMatcher(data) : null;
+        if (headers.Contains(idColumn) || names != null)
         {
             var summary = new ImportSummary { TotalInFile = rows.Count };
             var existingIds = GetExistingIds(sheetName, data);
+            foreach (var row in rows)
+                names?.CountRow(sheetType, RowName(sheetType, row, headers));
 
             foreach (var row in rows)
             {
                 var id = GetString(row, headers, idColumn);
-                if (existingIds.Contains(id))
+                if (existingIds.Contains(id)
+                    || (names != null && ExistingPerson(data, names, sheetType, id, RowName(sheetType, row, headers)) != null))
                     summary.UpdatedRecords++;
                 else
                     summary.NewRecords++;
@@ -2640,7 +2729,6 @@ public class SpreadsheetImportService
         }
 
         // Validate references based on sheet type
-        var sheetType = SpreadsheetSheetTypeExtensions.ParseSheetName(sheetName);
         switch (sheetType)
         {
             case SpreadsheetSheetType.Products:
@@ -2697,6 +2785,7 @@ public class SpreadsheetImportService
         {
             SpreadsheetSheetType.Customers => data.Customers.Select(c => c.Id).ToHashSet(),
             SpreadsheetSheetType.Suppliers => data.Suppliers.Select(s => s.Id).ToHashSet(),
+            SpreadsheetSheetType.Employees => data.Employees.Select(e => e.Id).ToHashSet(),
             SpreadsheetSheetType.Products => data.Products.Select(p => p.Id).ToHashSet(),
             SpreadsheetSheetType.Categories => data.Categories.Select(c => c.Id).ToHashSet(),
             SpreadsheetSheetType.Locations => data.Locations.Select(l => l.Id).ToHashSet(),
@@ -3361,7 +3450,7 @@ public class SpreadsheetImportService
                 break;
 
             case "Suppliers":
-                if (data.Suppliers.All(s => s.Id != id))
+                if (data.Suppliers.All(s => s.Id != id) && ContactLookup.Suppliers(data).Find(id) == id)
                 {
                     data.Suppliers.Add(new Supplier
                     {
@@ -3372,7 +3461,7 @@ public class SpreadsheetImportService
                 break;
 
             case "Customers":
-                if (data.Customers.All(c => c.Id != id) && new CustomerLookup(data).Find(id) == id)
+                if (data.Customers.All(c => c.Id != id) && ContactLookup.Customers(data).Find(id) == id)
                 {
                     data.Customers.Add(new Customer
                     {
@@ -3954,6 +4043,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportCustomers(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Customers.Select(c => c.Id), headers, rows, "ID");
+        var names = NameMatcherFor(data, options);
 
         foreach (var row in rows)
         {
@@ -3964,12 +4054,13 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             if (string.IsNullOrWhiteSpace(id) && string.IsNullOrWhiteSpace(name))
                 continue;
 
+            var existing = names.Existing(data.Customers, SpreadsheetSheetType.Customers, id, name);
+
             // Blank ID: mint a unique one so distinct rows aren't collapsed into a single record
             // (or skipped as "already exists"). Mirrors ImportPurchases/ImportPayments/ImportSales.
-            if (string.IsNullOrWhiteSpace(id))
+            if (existing == null && string.IsNullOrWhiteSpace(id))
                 id = new IdGenerator(data).NextCustomerId(takenIds);
 
-            var existing = data.Customers.FirstOrDefault(c => c.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
 
             var customer = existing ?? new Customer();
@@ -3977,7 +4068,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             // Updating a customer changes only what the sheet has columns for; a new one takes every field.
             bool Set(params string[] columns) => existing == null || columns.Any(headers.Contains);
 
-            customer.Id = id;
+            customer.Id = existing?.Id ?? id;
             if (Set("Name"))
                 customer.Name = NameOrUnknown(name);
             if (Set("Company"))
@@ -4012,7 +4103,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     {
         // Numbers too: a row with only a number is identified by it, and line items match on either.
         var takenIds = TakenIds(data.Invoices.SelectMany(i => new[] { i.Id, i.InvoiceNumber }), headers, rows, "ID", "Invoice #");
-        var customers = new CustomerLookup(data);
+        var customers = ContactLookup.Customers(data, NameMatcherFor(data, options));
 
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
@@ -4125,6 +4216,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportPurchases(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Expenses.Select(e => e.Id), headers, rows, "ID");
+        var suppliers = ContactLookup.Suppliers(data, NameMatcherFor(data, options));
 
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
@@ -4137,7 +4229,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 description = GetString(row, headers, "Description");
 
             var date = GetDateTime(row, headers, "Date");
-            var supplierId = GetNullableString(row, headers, "Supplier ID");
+            var supplierId = suppliers.Find(GetNullableString(row, headers, "Supplier ID"));
 
             // Skip summary/blank rows (e.g. "Subtotal", "Grand Total") that carry an amount but no
             // real expense content, so they aren't imported as junk records.
@@ -4226,6 +4318,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
         var suppliersByName = new Dictionary<string, Supplier>(StringComparer.OrdinalIgnoreCase);
         foreach (var s in data.Suppliers)
             suppliersByName.TryAdd(s.Name, s);
+        var suppliers = ContactLookup.Suppliers(data, NameMatcherFor(data, options));
         var categoriesById = data.Categories.ToDictionary(c => c.Id, c => c);
         var takenIds = TakenIds(data.Products.Select(p => p.Id), headers, rows, "ID");
 
@@ -4317,7 +4410,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 product.CategoryId = categoryId;
 
             // Handle Supplier - prefer ID, fall back to name lookup
-            var supplierId = GetNullableString(row, headers, "Supplier ID");
+            var supplierId = suppliers.Find(GetNullableString(row, headers, "Supplier ID"));
             if (string.IsNullOrEmpty(supplierId))
             {
                 var supplierName = GetNullableString(row, headers, "Supplier Name");
@@ -4421,6 +4514,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportPayments(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Payments.Select(p => p.Id), headers, rows, "ID");
+        var customers = ContactLookup.Customers(data, NameMatcherFor(data, options));
 
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
@@ -4429,7 +4523,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
             var date = GetDateTime(row, headers, "Date");
             var amount = GetDecimal(row, headers, "Amount");
-            var customerId = GetString(row, headers, "Customer ID");
+            var customerId = customers.Find(GetString(row, headers, "Customer ID"));
             var invoiceId = GetString(row, headers, "Invoice ID");
 
             // Skip summary/blank rows that carry no real payment content.
@@ -4486,6 +4580,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportSuppliers(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Suppliers.Select(s => s.Id), headers, rows, "ID");
+        var names = NameMatcherFor(data, options);
 
         foreach (var row in rows)
         {
@@ -4496,11 +4591,12 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             if (string.IsNullOrWhiteSpace(id) && string.IsNullOrWhiteSpace(name))
                 continue;
 
+            var existing = names.Existing(data.Suppliers, SpreadsheetSheetType.Suppliers, id, name);
+
             // Blank ID: mint a unique one so distinct rows aren't collapsed into a single record.
-            if (string.IsNullOrWhiteSpace(id))
+            if (existing == null && string.IsNullOrWhiteSpace(id))
                 id = new IdGenerator(data).NextSupplierId(takenIds);
 
-            var existing = data.Suppliers.FirstOrDefault(s => s.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
 
             var supplier = existing ?? new Supplier();
@@ -4508,7 +4604,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             // Updating a supplier changes only what the sheet has columns for; a new one takes every field.
             bool Set(params string[] columns) => existing == null || columns.Any(headers.Contains);
 
-            supplier.Id = id;
+            supplier.Id = existing?.Id ?? id;
             if (Set("Name"))
                 supplier.Name = name;
             if (Set("Email"))
@@ -4553,31 +4649,23 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportEmployees(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Employees.Select(e => e.Id), headers, rows, "ID");
+        var names = NameMatcherFor(data, options);
 
         foreach (var row in rows)
         {
             var id = GetString(row, headers, "ID");
-            var name = GetString(row, headers, "Name");
-
-            // A single Name column is what this app exports, but almost nothing else does: payroll systems and HR exports split the name in two.
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                name = string.Join(' ', new[]
-                {
-                    GetString(row, headers, "First Name"),
-                    GetString(row, headers, "Last Name"),
-                }.Where(part => !string.IsNullOrWhiteSpace(part))).Trim();
-            }
+            var name = RowName(SpreadsheetSheetType.Employees, row, headers);
 
             // Skip fully-empty rows so trailing/blank template rows aren't imported as junk records.
             if (string.IsNullOrWhiteSpace(id) && string.IsNullOrWhiteSpace(name))
                 continue;
 
+            var existing = names.Existing(data.Employees, SpreadsheetSheetType.Employees, id, name);
+
             // Blank ID: mint a unique one so distinct rows aren't collapsed into a single record.
-            if (string.IsNullOrWhiteSpace(id))
+            if (existing == null && string.IsNullOrWhiteSpace(id))
                 id = new IdGenerator(data).NextEmployeeId(takenIds);
 
-            var existing = data.Employees.FirstOrDefault(e => e.Id == id);
             if (options?.SkipExistingRecords == true && existing != null) { options.SkippedCount++; continue; }
 
             var employee = existing ?? new Models.Payroll.Employee();
@@ -4585,7 +4673,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             // A column the sheet does not carry leaves the stored value alone.
             bool Has(params string[] columns) => columns.Any(headers.Contains);
 
-            employee.Id = id;
+            employee.Id = existing?.Id ?? id;
             if (Has("Name", "First Name", "Last Name"))
                 employee.Name = name;
 
@@ -4889,7 +4977,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportSales(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Revenues.Select(r => r.Id), headers, rows, "ID");
-        var customers = new CustomerLookup(data);
+        var customers = ContactLookup.Customers(data, NameMatcherFor(data, options));
 
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
@@ -5004,6 +5092,9 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
         if (ctx != null)
         {
+            if (ctx.Names.Resolve(SpreadsheetSheetType.Customers, customerId) is { } rowMatched)
+                return rowMatched;
+
             var (matchedId, isAmbiguous) = ReferenceResolver.Resolve(customerId, ctx.CustomerIndex);
             if (matchedId != null)
                 return matchedId; // link to the existing record; no placeholder
@@ -5029,6 +5120,9 @@ Respond with ONLY a JSON array, one entry per product in the same order:
 
         if (ctx != null)
         {
+            if (ctx.Names.Resolve(SpreadsheetSheetType.Suppliers, supplierId) is { } rowMatched)
+                return rowMatched;
+
             var (matchedId, isAmbiguous) = ReferenceResolver.Resolve(supplierId, ctx.SupplierIndex);
             if (matchedId != null)
                 return matchedId; // link to the existing record; no placeholder
@@ -5452,6 +5546,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             groupedRows[id].Add(row);
         }
 
+        var customers = ContactLookup.Customers(data, NameMatcherFor(data, options));
         foreach (var (id, idRows) in groupedRows)
         {
             var existing = data.Rentals.FirstOrDefault(r => r.Id == id);
@@ -5466,7 +5561,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             // Use first row for shared record fields
             var firstRow = idRows[0];
             if (Set("Customer ID"))
-                record.CustomerId = GetString(firstRow, headers, "Customer ID");
+                record.CustomerId = customers.Find(GetString(firstRow, headers, "Customer ID"));
             if (Set("Start Date"))
                 record.StartDate = GetDateTime(firstRow, headers, "Start Date");
             if (Set("Due Date"))
@@ -5636,11 +5731,12 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportRecurringInvoices(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.RecurringInvoices.Select(r => r.Id), headers, rows, "ID");
+        var customers = ContactLookup.Customers(data, NameMatcherFor(data, options));
 
         foreach (var row in rows)
         {
             var id = GetString(row, headers, "ID");
-            var customerId = GetString(row, headers, "Customer ID");
+            var customerId = customers.Find(GetString(row, headers, "Customer ID"));
             var amount = GetDecimal(row, headers, "Amount");
             var description = GetString(row, headers, "Description");
 
@@ -5753,12 +5849,13 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportPurchaseOrders(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.PurchaseOrders.SelectMany(p => new[] { p.Id, p.PoNumber }), headers, rows, "ID", "PO Number");
+        var suppliers = ContactLookup.Suppliers(data, NameMatcherFor(data, options));
 
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
             var row = rows[rowIndex];
             var id = GetString(row, headers, "ID");
-            var supplierId = GetString(row, headers, "Supplier ID");
+            var supplierId = suppliers.Find(GetString(row, headers, "Supplier ID"));
             var orderDate = GetDateTime(row, headers, "Order Date");
             var total = GetDecimal(row, headers, "Total");
 
@@ -5962,6 +6059,9 @@ Respond with ONLY a JSON array, one entry per product in the same order:
     private void ImportReturns(CompanyData data, List<string> headers, List<List<object?>> rows, ImportOptions? options = null)
     {
         var takenIds = TakenIds(data.Returns.Select(r => r.Id), headers, rows, "ID");
+        var names = NameMatcherFor(data, options);
+        var customers = ContactLookup.Customers(data, names);
+        var suppliers = ContactLookup.Suppliers(data, names);
 
         foreach (var row in rows)
         {
@@ -5995,9 +6095,9 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                     returnRecord.ReturnType = "Customer";
             }
             if (Set("Customer ID"))
-                returnRecord.CustomerId = GetString(row, headers, "Customer ID");
+                returnRecord.CustomerId = customers.Find(GetString(row, headers, "Customer ID"));
             if (Set("Supplier ID"))
-                returnRecord.SupplierId = GetString(row, headers, "Supplier ID");
+                returnRecord.SupplierId = suppliers.Find(GetString(row, headers, "Supplier ID"));
             if (Set("Return Date"))
                 returnRecord.ReturnDate = GetDateTime(row, headers, "Return Date");
             if (Set("Refund Amount"))
