@@ -155,6 +155,7 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
             employees.EditEmployeeCommand.Execute(item);
             employees.RecordOfEmploymentCommand.Execute(item);
             employees.FinalSettlementCommand.Execute(item);
+            employees.LeavingCommand.Execute(item);
             employees.ArchiveEmployeeCommand.Execute(item);
             runs.RunPayrollCommand.Execute(null);
             runs.RecordRemittanceCommand.Execute(null);
@@ -162,7 +163,7 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
             runs.OpenYearEndCommand.Execute(null);
             runs.OpenBonusAndGratuityCommand.Execute(null);
 
-            Assert.Equal(10, asked);
+            Assert.Equal(11, asked);
             Assert.False(employee.IsArchived);
             Assert.False(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
             Assert.False(shell.PayRunModalsViewModel.IsRunModalOpen);
