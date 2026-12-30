@@ -6205,5 +6205,8 @@
   "SGST on credit taken back": "SGST on credit taken back",
   "IGST credit left": "IGST credit left",
   "CGST credit left": "CGST credit left",
-  "SGST credit left": "SGST credit left"
+  "SGST credit left": "SGST credit left",
+  "Argo Books has run every pay since they joined, so there's nothing to add.": "Argo Books has run every pay since they joined, so there's nothing to add.",
+  "They worked here all of {0}.": "They worked here all of {0}.",
+  "Earning over {0} when joining makes this employee an \"excluded employee\" under paragraph 2(f)(i) of the EPF Scheme: PF is only needed if you both agree to it. Leave this ticked if you do.": "Earning over {0} when joining makes this employee an \"excluded employee\" under paragraph 2(f)(i) of the EPF Scheme: PF is only needed if you both agree to it. Leave this ticked if you do."
 }

@@ -824,19 +824,23 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
             EarlierMonths.Add(new IndiaEarlierMonthRow(month, year?.PaidBeforeArgo.FirstOrDefault(m => m.Month.Year == month.Year && m.Month.Month == month.Month), Changed));
         OnPropertyChanged(nameof(HasEarlierMonths));
 
-        string first = FirstName.Length > 0 ? FirstName : "they".Translate();
+        bool named = FirstName.Length > 0;
         BeforeArgoNote = EarlierMonths.Count > 0
             ? "Enter what you paid each month before you started payroll in Argo Books. These count towards the year's tax and statements.".Translate()
             : firstRun == null
                 ? "Nothing to add: the tax year started this month.".Translate()
                 : joined is { } since && since > yearStart
-                    ? "Argo Books has run every pay since {0} joined, so there's nothing to add.".TranslateFormat(first)
+                    ? named
+                        ? "Argo Books has run every pay since {0} joined, so there's nothing to add.".TranslateFormat(FirstName)
+                        : "Argo Books has run every pay since they joined, so there's nothing to add.".Translate()
                     : "Argo Books has run every pay since April, so there's nothing to add.".Translate();
 
         EarlierEmployersNote = joined is { } start && start > yearStart
             ? "{0} joined on {1}. Enter what earlier employers paid this year so tax is right for the whole year.".TranslateFormat(
                 $"{FirstName} {LastName}".Trim(), IndiaPayText.Date(start))
-            : "{0} worked here all of {1}.".TranslateFormat(first, label);
+            : named
+                ? "{0} worked here all of {1}.".TranslateFormat(FirstName, label)
+                : "They worked here all of {0}.".TranslateFormat(label);
 
         IndiaEarlierEmployers earlier = year?.EarlierEmployers ?? new IndiaEarlierEmployers();
         EarlierAmounts.Clear();
@@ -985,8 +989,11 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
         // Someone joining PF above the ceiling is an "excluded employee": PF is only needed if both sides choose it.
         bool joining = _editing == null || !_loadedPfMember;
         PfExcludedNote = IsPfMember && joining && codeWages > ceiling
-            ? "Earning over {0} when joining makes {1} an \"excluded employee\" under paragraph 2(f)(i) of the EPF Scheme: PF is only needed if you both agree to it. Leave this ticked if you do."
-                .TranslateFormat(IndiaPayText.Rupees(ceiling), FirstName.Length > 0 ? FirstName : "them".Translate())
+            ? FirstName.Length > 0
+                ? "Earning over {0} when joining makes {1} an \"excluded employee\" under paragraph 2(f)(i) of the EPF Scheme: PF is only needed if you both agree to it. Leave this ticked if you do."
+                    .TranslateFormat(IndiaPayText.Rupees(ceiling), FirstName)
+                : "Earning over {0} when joining makes this employee an \"excluded employee\" under paragraph 2(f)(i) of the EPF Scheme: PF is only needed if you both agree to it. Leave this ticked if you do."
+                    .TranslateFormat(IndiaPayText.Rupees(ceiling))
             : string.Empty;
     }
 
