@@ -534,7 +534,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     public decimal DiscountCalculated => InvoiceMath.Discount(Subtotal, DiscountAmount, DiscountIsPercent);
     public decimal TaxableBase => InvoiceMath.TaxableBase(Subtotal, DiscountCalculated, CustomFeeCalculated, ShippingAmount);
     public decimal TaxAmount => DocumentTax(TaxableBase);
-    public decimal Total => WithRoundOff(InvoiceMath.Total(TaxableBase, TaxAddedToTotal(TaxAmount), SecurityDeposit));
+    public decimal Total => WithRoundOff(InvoiceMath.Total(TaxableBase, TaxAddedToTotal(TaxAmount), SecurityDeposit)) + IndiaTcs().Sum(t => t.Tcs);
 
     protected override DateTime TaxDate => InvoiceParticulars.TaxPoint((ModalIssueDate ?? DateTimeOffset.Now).Date, ModalSupplyDate?.Date);
 
@@ -1801,8 +1801,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         invoice.PricesIncludeTax = HasLineTaxCodes && PricesIncludeTax;
         invoice.SupplyPlace = SupplyPlaceToSave();
         var exactTotal = InvoiceMath.Total(taxableBase, TaxAddedToTotal(invoice.TaxAmount), invoice.SecurityDeposit);
-        invoice.Total = WithRoundOff(exactTotal);
-        ApplyIndiaTo(invoice, exactTotal);
+        var tcs = IndiaTcs().Sum(t => t.Tcs);
+        invoice.Total = WithRoundOff(exactTotal) + tcs;
+        ApplyIndiaTo(invoice, exactTotal + tcs);
     }
 
     private void GeneratePreviewHtml()
@@ -1865,9 +1866,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             previewInvoice.Subtotal, DiscountCalculated, CustomFeeCalculated, ShippingAmount);
         previewInvoice.TaxAmount = TaxAmount;
         var previewExactTotal = InvoiceMath.Total(previewTaxableBase, TaxAddedToTotal(previewInvoice.TaxAmount), SecurityDeposit);
-        previewInvoice.Total = WithRoundOff(previewExactTotal);
+        var previewTcs = IndiaTcs().Sum(t => t.Tcs);
+        previewInvoice.Total = WithRoundOff(previewExactTotal) + previewTcs;
         previewInvoice.Balance = previewInvoice.Total;
-        previewInvoice.India = IndiaToSave(previewInvoice.Total - previewExactTotal);
+        previewInvoice.India = IndiaToSave(previewInvoice.Total - previewTcs - previewExactTotal);
 
         // Render HTML using the same renderer as the template designer
         var renderer = new InvoiceHtmlRenderer(TaxRules);

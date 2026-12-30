@@ -1,6 +1,6 @@
 namespace ArgoBooks.Core.Models.India;
 
-/// <summary>What an Indian company has done with the TDS it took from suppliers: each payment to the government, each Form 140 filed and each certificate sent.</summary>
+/// <summary>What an Indian company has done with the TDS it took from suppliers and the TCS it collected on sales: each payment to the government, each Form 140 and Form 143 filed and each certificate sent.</summary>
 public sealed record SupplierTdsRecords
 {
     [JsonPropertyName("deposits")]
@@ -12,14 +12,29 @@ public sealed record SupplierTdsRecords
     [JsonPropertyName("certificates")]
     public List<SupplierTdsCertificate> Certificates { get; set; } = [];
 
-    public bool IsEmpty => Deposits.Count == 0 && Returns.Count == 0 && Certificates.Count == 0;
+    /// <summary>Each payment of a month's TCS, on its own challan since Form 143 reports it apart from TDS.</summary>
+    [JsonPropertyName("tcsDeposits")]
+    public List<SupplierTdsDeposit> TcsDeposits { get; set; } = [];
+
+    /// <summary>Each Form 143 marked as filed, with its token number.</summary>
+    [JsonPropertyName("tcsReturns")]
+    public List<SupplierTdsReturn> TcsReturns { get; set; } = [];
+
+    [JsonPropertyName("tcsCertificates")]
+    public List<SalesTcsCertificate> TcsCertificates { get; set; } = [];
+
+    public bool IsEmpty => Deposits.Count == 0 && Returns.Count == 0 && Certificates.Count == 0
+                           && TcsDeposits.Count == 0 && TcsReturns.Count == 0 && TcsCertificates.Count == 0;
 
     /// <summary>A copy whose lists and entries are its own.</summary>
     public SupplierTdsRecords Copy() => new()
     {
         Deposits = Deposits.Select(d => d with { }).ToList(),
         Returns = Returns.Select(r => r with { }).ToList(),
-        Certificates = Certificates.Select(c => c with { }).ToList()
+        Certificates = Certificates.Select(c => c with { }).ToList(),
+        TcsDeposits = TcsDeposits.Select(d => d with { }).ToList(),
+        TcsReturns = TcsReturns.Select(r => r with { }).ToList(),
+        TcsCertificates = TcsCertificates.Select(c => c with { }).ToList()
     };
 }
 
@@ -102,6 +117,22 @@ public sealed record SupplierTdsCertificate
 
     [JsonPropertyName("supplierId")]
     public string SupplierId { get; set; } = string.Empty;
+
+    [JsonPropertyName("sentOn")]
+    public DateTime SentOn { get; set; }
+}
+
+/// <summary>A buyer's Form 133 TCS certificate for a quarter, marked as sent to them.</summary>
+public sealed record SalesTcsCertificate
+{
+    [JsonPropertyName("taxYear")]
+    public int TaxYear { get; set; }
+
+    [JsonPropertyName("quarter")]
+    public int Quarter { get; set; }
+
+    [JsonPropertyName("customerId")]
+    public string CustomerId { get; set; } = string.Empty;
 
     [JsonPropertyName("sentOn")]
     public DateTime SentOn { get; set; }

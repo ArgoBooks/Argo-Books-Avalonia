@@ -126,6 +126,7 @@ public static class IndiaFieldText
     [
         new(null, "None".Translate()),
         new(TcsGoods.Scrap, "Scrap".Translate()),
+        new(TcsGoods.Timber, "Timber".Translate()),
         new(TcsGoods.ForestProduce, "Forest produce".Translate()),
         new(TcsGoods.Minerals, "Minerals".Translate()),
         new(TcsGoods.MotorVehicle, "Motor vehicle over ₹10 lakh".Translate())
