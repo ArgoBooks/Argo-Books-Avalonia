@@ -230,4 +230,17 @@ public class IndiaRemittancesTests : IDisposable
         Assert.Empty(recorded.Runs);
         Assert.Equal(new DateTime(2027, 1, 20), IndiaRemittances.OwnTaxPayment(_shop, "MH", new DateTime(2026, 6, 1))!.PaidOn);
     }
+
+    [Fact]
+    public void LastYearsOwnProfessionalTax_IsStillOwedAfter31March_UntilPaid()
+    {
+        var april = new DateTime(2027, 4, 2);
+        IndiaAgencyOwed own = Assert.Single(IndiaRemittances.OwnProfessionalTax(_shop, april, _rates.GetForDate));
+        Assert.Equal(("pt-own:MH", new DateTime(2026, 4, 1), new DateTime(2027, 3, 31), 2_500m), (own.AgencyId, own.PeriodStart, own.Due, own.Amount));
+        Assert.False(own.IsPaid);
+
+        IndiaRemittances.Record(_shop, own, new IndiaPaymentDetails(april, "MH-PTEC-0051"));
+
+        Assert.True(Assert.Single(IndiaRemittances.OwnProfessionalTax(_shop, april, _rates.GetForDate)).IsPaid);
+    }
 }

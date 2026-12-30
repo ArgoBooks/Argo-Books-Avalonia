@@ -144,18 +144,43 @@ public static class IndiaRemittances
         return Sorted(result);
     }
 
-    /// <summary>The business's own Professional Tax for each state it has staff in, for the tax year holding the day, with the payment that paid it.</summary>
+    /// <summary>The business's own Professional Tax for each state it has staff in, for the tax year holding the day and last year's, with the payment that paid it.</summary>
     public static List<IndiaAgencyOwed> OwnProfessionalTax(CompanyData data, DateTime day, Func<DateTime, IndiaPayrollRateTable?> tables)
     {
         var result = new List<IndiaAgencyOwed>();
-        DateTime year = IndiaFinancialYear.StartOf(day);
-        if (tables(year) is not { } table)
-        {
-            return result;
-        }
-
         IndiaStateLevySetup levies = data.Settings.Company.IndiaPayroll?.StateLevies ?? new IndiaStateLevySetup();
         Dictionary<string, int> staff = IndiaWorkStates.Staff(data);
+        foreach (DateTime year in OwnTaxYears(data, day, day))
+        {
+            if (tables(year) is { } table)
+            {
+                result.AddRange(OwnProfessionalTax(data, year, table, levies, staff));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>The tax years whose own Professional Tax shows: last year's for a company that ran India payroll in it, so an unpaid one stays until paid, then this year's on.</summary>
+    public static IEnumerable<DateTime> OwnTaxYears(CompanyData data, DateTime day, DateTime until)
+    {
+        DateTime year = IndiaFinancialYear.StartOf(day);
+        DateTime last = year.AddYears(-1);
+        if (data.PayRuns.Any(r => IndiaPayrollService.Stands(r) && r.Lines.Any(l => l.India != null) && IndiaFinancialYear.StartOf(r.PeriodEnd) == last))
+        {
+            yield return last;
+        }
+
+        for (; year <= until; year = year.AddYears(1))
+        {
+            yield return year;
+        }
+    }
+
+    private static List<IndiaAgencyOwed> OwnProfessionalTax(CompanyData data, DateTime year, IndiaPayrollRateTable table, IndiaStateLevySetup levies,
+        Dictionary<string, int> staff)
+    {
+        var result = new List<IndiaAgencyOwed>();
         foreach (string state in IndiaWorkStates.Of(data).Where(s => !levies.ProfessionalTaxOff.Contains(s, StringComparer.OrdinalIgnoreCase)))
         {
             if (table.ProfessionalTaxFor(state, year) is not { Levied: true, BusinessOwnTax: { } business })

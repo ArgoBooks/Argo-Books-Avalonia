@@ -30,7 +30,7 @@ public sealed class IndiaBusinessProfessionalTaxDueDates(IndiaPayrollRateService
         IndiaStateLevySetup levies = data.Settings.Company.IndiaPayroll?.StateLevies ?? new IndiaStateLevySetup();
         List<string> states = IndiaWorkStates.Of(data);
         IndiaPayrollRateService service = rates ?? IndiaPayrollRateService.Shared;
-        for (DateTime year = IndiaFinancialYear.StartOf(query.Today); year <= query.Until; year = year.AddYears(1))
+        foreach (DateTime year in IndiaRemittances.OwnTaxYears(data, query.Today, query.Until))
         {
             if (service.GetForDate(year) is not { } table)
             {
