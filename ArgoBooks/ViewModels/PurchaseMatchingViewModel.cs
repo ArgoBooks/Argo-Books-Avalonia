@@ -353,17 +353,19 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
         }
 
         var sign = document.Sign;
+        var amended = item.AmendedIn is { } later ? "Amended in {0}'s GSTR-2B".TranslateFormat(ShortPeriodName(later.PeriodStart, later.PeriodEnd)) : null;
         var gstr2b = new Gstr2bFiguresItem
         {
             Source = item.Kind == Gstr2bMatchKind.PartlyMatched ? "GSTR-2B" : "",
             Taxable = Money(sign * document.Taxable), Igst = Head(sign * document.Igst), Cgst = Head(sign * document.Cgst), Sgst = Head(sign * document.Sgst),
-            InBooks = item.Purchase is { } paired ? InBooks(paired) : "Not in your books".Translate(),
+            InBooks = item.Purchase is { } paired ? InBooks(paired) : amended ?? "Not in your books".Translate(),
             IsInBooks = item.Purchase != null,
+            // A document a later GSTR-2B amends has figures that no longer stand, so they are not offered for the books.
             Actions = item.Kind switch
             {
                 Gstr2bMatchKind.Matched when item.Purchase != null => [Act("Unmatch", Unmatch)],
-                Gstr2bMatchKind.PartlyMatched when CanUseFigures(data, item) => [ActAsync("Use GSTR-2B figures", UseFiguresAsync)],
-                Gstr2bMatchKind.MissingInBooks => MissingActions(),
+                Gstr2bMatchKind.PartlyMatched when item.AmendedIn == null && CanUseFigures(data, item) => [ActAsync("Use GSTR-2B figures", UseFiguresAsync)],
+                Gstr2bMatchKind.MissingInBooks when item.AmendedIn == null => MissingActions(),
                 _ => []
             },
         };
@@ -384,20 +386,20 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
         var figures = new List<Gstr2bFiguresItem> { gstr2b };
         if (item.Kind == Gstr2bMatchKind.PartlyMatched && item.Purchase is { } books)
         {
-            var actions = new List<Gstr2bActionItem>
-            {
+            List<Gstr2bActionItem> actions = item.AmendedIn != null ? [] :
+            [
                 item.Choice == Gstr2bChoiceKind.KeepMine ? Act("Check again", CheckAgain) : Act("Keep mine", KeepMine),
                 Act("Ask supplier", AskSupplier),
-            };
+            ];
             if (item.NumberDiffers || item.Linked)
                 actions.Add(Act("Unmatch", Unmatch));
             figures.Add(new Gstr2bFiguresItem
             {
                 Source = "Books".Translate(),
                 Taxable = Money(books.Taxable), Igst = Head(books.Igst), Cgst = Head(books.Cgst), Sgst = Head(books.Sgst),
-                InBooks = item.Choice == Gstr2bChoiceKind.KeepMine ? "Keeping yours".Translate()
-                    : item.NumberDiffers ? "Your number: {0}".TranslateFormat(books.Number ?? "") : "",
-                IsInBooks = item.Choice == Gstr2bChoiceKind.KeepMine,
+                InBooks = amended ?? (item.Choice == Gstr2bChoiceKind.KeepMine ? "Keeping yours".Translate()
+                    : item.NumberDiffers ? "Your number: {0}".TranslateFormat(books.Number ?? "") : ""),
+                IsInBooks = item.Choice == Gstr2bChoiceKind.KeepMine || amended != null,
                 Actions = actions,
             });
         }
