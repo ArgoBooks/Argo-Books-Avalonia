@@ -91,8 +91,7 @@ public class ZaEasyFileWriterTests
         Assert.Contains("2024,\"U230767891\"", header);
         Assert.Contains("2025,\"Naledi\",2036,\"Mokoena\"", header);
         Assert.Contains("2026,\"0214620188\"", header);
-        Assert.Contains("2028,\"Argo Books\"", header);
-        Assert.Contains($"2029,\"{AppInfo.VersionNumber}\"", header);
+        Assert.Contains($"2028,\"Argo Robots\",2029,\"Argo Books {AppInfo.VersionNumber}\"", header);
         Assert.Contains("2030,2027", header);
         Assert.Contains("2031,202702", header);
         Assert.Contains("2082,\"10710\"", header);
