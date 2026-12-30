@@ -180,6 +180,16 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             bonus.PayRunChanged += OnPayRunChanged;
         }
 
+        if (App.ZaPayrollHub is { } za)
+        {
+            za.Changed += OnPayRunChanged;
+        }
+
+        if (App.SgPayrollHub is { } sg)
+        {
+            sg.Changed += OnPayRunChanged;
+        }
+
         App.PlanStatusChanged += OnPlanStatusChanged;
     }
 
@@ -215,6 +225,16 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         if (App.IndiaBonusGratuityModalViewModel is { } bonus)
         {
             bonus.PayRunChanged -= OnPayRunChanged;
+        }
+
+        if (App.ZaPayrollHub is { } za)
+        {
+            za.Changed -= OnPayRunChanged;
+        }
+
+        if (App.SgPayrollHub is { } sg)
+        {
+            sg.Changed -= OnPayRunChanged;
         }
 
         App.PlanStatusChanged -= OnPlanStatusChanged;
@@ -269,6 +289,8 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     [NotifyPropertyChangedFor(nameof(IsUnitedStates))]
     [NotifyPropertyChangedFor(nameof(IsIndia))]
     [NotifyPropertyChangedFor(nameof(IsCanada))]
+    [NotifyPropertyChangedFor(nameof(IsSouthAfrica))]
+    [NotifyPropertyChangedFor(nameof(IsSingapore))]
     private PayrollRegion _region;
 
     public bool IsUnitedStates => Region == PayrollRegion.UnitedStates;
@@ -276,6 +298,10 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     public bool IsIndia => Region == PayrollRegion.India;
 
     public bool IsCanada => Region == PayrollRegion.Canada;
+
+    public bool IsSouthAfrica => Region == PayrollRegion.SouthAfrica;
+
+    public bool IsSingapore => Region == PayrollRegion.Singapore;
 
     [ObservableProperty]
     private string _recordRemittanceTip = "Record what you paid CRA, so it is no longer shown as owed".Translate();
@@ -330,6 +356,16 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             PayrollRegion.India => IndiaEmptyMessage,
             _ => CanadianEmptyMessage,
         };
+
+        switch (Region)
+        {
+            case PayrollRegion.SouthAfrica:
+                ApplyZaText();
+                break;
+            case PayrollRegion.Singapore:
+                ApplySgText();
+                break;
+        }
     }
 
     protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
@@ -361,10 +397,17 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             return;
         }
 
-        if (PayrollCountry.IsIndia(App.CompanyManager?.CompanyData))
+        switch (PayrollCountry.For(App.CompanyManager?.CompanyData))
         {
-            IndiaPayrollWindows.OpenSetup();
-            return;
+            case PayrollRegion.India:
+                IndiaPayrollWindows.OpenSetup();
+                return;
+            case PayrollRegion.SouthAfrica:
+                ZaPayrollWindows.OpenSetup();
+                return;
+            case PayrollRegion.Singapore:
+                SgPayrollWindows.OpenSetup();
+                return;
         }
 
         App.UsPayrollSetupModalViewModel?.Open();
@@ -390,6 +433,12 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 return;
             case PayrollRegion.India:
                 IndiaPayrollWindows.OpenFilings();
+                return;
+            case PayrollRegion.SouthAfrica:
+                ZaPayrollWindows.OpenFilings();
+                return;
+            case PayrollRegion.Singapore:
+                SgPayrollWindows.OpenFilings();
                 return;
             default:
                 App.YearEndModalViewModel?.Open();
@@ -437,6 +486,12 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 return;
             case PayrollRegion.India:
                 IndiaPayrollWindows.OpenRecordPayments();
+                return;
+            case PayrollRegion.SouthAfrica:
+                ZaPayrollWindows.OpenRecordPayments();
+                return;
+            case PayrollRegion.Singapore:
+                SgPayrollWindows.OpenRecordPayments();
                 return;
         }
 
@@ -497,10 +552,17 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             return;
         }
 
-        if (App.CompanyManager?.CompanyData is { } indiaData && PayrollCountry.IsIndia(indiaData))
+        switch (PayrollCountry.For(App.CompanyManager?.CompanyData))
         {
-            IndiaPayrollWindows.OpenRunPayroll();
-            return;
+            case PayrollRegion.India:
+                IndiaPayrollWindows.OpenRunPayroll();
+                return;
+            case PayrollRegion.SouthAfrica:
+                ZaPayrollWindows.OpenRunPayroll();
+                return;
+            case PayrollRegion.Singapore:
+                SgPayrollWindows.OpenRunPayroll();
+                return;
         }
 
         if (App.CompanyManager?.CompanyData is not { } data || !PayrollCountry.IsUnitedStates(data))
@@ -567,6 +629,8 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             string symbol = CurrencyService.CurrentSymbol;
             bool isUs = run.RateEditionId.StartsWith("US-", StringComparison.Ordinal);
             bool isIndia = run.RateEditionId.StartsWith("IN-", StringComparison.Ordinal);
+            bool isSouthAfrica = run.RateEditionId.StartsWith("ZA-", StringComparison.Ordinal);
+            bool isSingapore = run.RateEditionId.StartsWith("SG-", StringComparison.Ordinal);
 
             // One entry per employee, each holding a closure rather than bytes. Nothing is rendered until a name is chosen, and the viewer's cache keeps a second look at the same person instant.
             var documents = run.Lines.Select(line => new ViewerDocument
@@ -586,6 +650,16 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                     if (isIndia)
                     {
                         return IndiaSettlementPdfRenderer.RenderFor(data, run, line, LanguageServiceTranslationProvider.Instance);
+                    }
+
+                    if (isSouthAfrica)
+                    {
+                        return ZaPayrollWindows.PayslipPdf(data, run, line);
+                    }
+
+                    if (isSingapore)
+                    {
+                        return SgPayrollWindows.PayslipPdf(data, run, line);
                     }
 
                     PayrollYearToDate ytd = _payroll.YearToDateFor(data, line.EmployeeId, run);
@@ -659,6 +733,14 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
                 else if (run.RateEditionId.StartsWith("IN-", StringComparison.Ordinal))
                 {
                     bytes = await Task.Run(() => IndiaSettlementPdfRenderer.RenderFor(data, run, line, LanguageServiceTranslationProvider.Instance));
+                }
+                else if (run.RateEditionId.StartsWith("ZA-", StringComparison.Ordinal))
+                {
+                    bytes = await Task.Run(() => ZaPayrollWindows.PayslipPdf(data, run, line));
+                }
+                else if (run.RateEditionId.StartsWith("SG-", StringComparison.Ordinal))
+                {
+                    bytes = await Task.Run(() => SgPayrollWindows.PayslipPdf(data, run, line));
                 }
                 else
                 {
@@ -739,6 +821,8 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         {
             PayrollRegion.UnitedStates => new UsPayrollService().Void(data, run),
             PayrollRegion.India => new IndiaPayrollService().Void(data, run),
+            PayrollRegion.SouthAfrica => ZaPayrollWindows.VoidRun(data, run),
+            PayrollRegion.Singapore => SgPayrollWindows.VoidRun(data, run),
             _ => _payroll.Void(data, run),
         };
         if (reversal == null)
@@ -820,6 +904,14 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         {
             IndiaPayrollRateUpdateService.CheckForUpdateOnce();
         }
+        else if (IsSouthAfrica)
+        {
+            ZaPayrollWindows.CheckForRateUpdate();
+        }
+        else if (IsSingapore)
+        {
+            SgPayrollWindows.CheckForRateUpdate();
+        }
 
         List<PayRun>? runs = App.CompanyManager?.CompanyData?.PayRuns;
         if (runs != null)
@@ -854,10 +946,17 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     /// </summary>
     private void PopulateSampleData()
     {
-        if (IsIndia)
+        switch (Region)
         {
-            PopulateIndiaSampleData();
-            return;
+            case PayrollRegion.India:
+                PopulateIndiaSampleData();
+                return;
+            case PayrollRegion.SouthAfrica:
+                PopulateZaSampleData();
+                return;
+            case PayrollRegion.Singapore:
+                PopulateSgSampleData();
+                return;
         }
 
         ApprovedCount = 3;
@@ -946,10 +1045,20 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
 
     private void UpdateStatistics()
     {
-        if (App.CompanyManager?.CompanyData is { } indiaData && PayrollCountry.IsIndia(indiaData))
+        if (App.CompanyManager?.CompanyData is { } countryData)
         {
-            UpdateIndiaStatistics(indiaData);
-            return;
+            switch (PayrollCountry.For(countryData))
+            {
+                case PayrollRegion.India:
+                    UpdateIndiaStatistics(countryData);
+                    return;
+                case PayrollRegion.SouthAfrica:
+                    UpdateZaStatistics(countryData);
+                    return;
+                case PayrollRegion.Singapore:
+                    UpdateSgStatistics(countryData);
+                    return;
+            }
         }
 
         int year = DateTime.Today.Year;
@@ -1201,9 +1310,14 @@ public partial class PayRunDisplayItem : ObservableObject
 
     public string VoidTip => LockedTooltip ?? "Void".Translate();
 
-    public static PayRunDisplayItem From(PayRun run, CompanyData? data) => run.RateEditionId.StartsWith("IN-", StringComparison.Ordinal)
-        ? FromIndia(run, data)
-        : new PayRunDisplayItem
+    public static PayRunDisplayItem From(PayRun run, CompanyData? data) =>
+        run.RateEditionId.StartsWith("IN-", StringComparison.Ordinal) ? FromIndia(run, data)
+        : run.RateEditionId.StartsWith("ZA-", StringComparison.Ordinal) ? FromZa(run, data)
+        : run.RateEditionId.StartsWith("SG-", StringComparison.Ordinal) ? FromSg(run, data)
+        : Standard(run, data);
+
+    /// <summary>A run in the Canadian and US style, which any country without a style of its own also gets.</summary>
+    private static PayRunDisplayItem Standard(PayRun run, CompanyData? data) => new()
     {
         Id = run.Id,
         PayDate = run.PayDate.ToString("yyyy-MM-dd"),
