@@ -348,6 +348,18 @@ public class IndiaFinalSettlement(IndiaPayrollRateService? rates = null, IIndiaP
             .Select(p => (p.Employee!, p.Line))];
     }
 
+    /// <summary>The recorded pay run that paid the gratuity a settlement in the run left for later, which has to be voided before the settlement can be.</summary>
+    public static PayRun? GratuityPaidLater(CompanyData data, PayRun run)
+    {
+        if (!IndiaPayrollService.Stands(run))
+            return null;
+        List<(string EmployeeId, DateTime LastDay)> left = [.. run.Lines
+            .Where(l => l.India?.Settlement is { GratuityLater: true, GratuityOnly: false })
+            .Select(l => (l.EmployeeId, l.India!.Settlement!.LastWorkingDay.Date))];
+        return left.Count == 0 ? null : data.PayRuns.LastOrDefault(r => r != run && IndiaPayrollService.Stands(r)
+            && r.Lines.Any(l => l.India?.Settlement is { GratuityOnly: true } paid && left.Contains((l.EmployeeId, paid.LastWorkingDay.Date))));
+    }
+
     /// <summary>Records the settlement's run and expenses, and ends the employee's employment: their last day, archived, and their leave paid out.</summary>
     public IndiaSettlementApproval Approve(CompanyData data, PayRun run, Employee employee)
     {

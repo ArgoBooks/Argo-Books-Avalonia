@@ -312,6 +312,26 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ASettlementCantBeVoidedBeforeTheGratuityItLeftForLater()
+    {
+        Employee rahul = Company.Employees.Single(e => e.Name == "Rahul Patil");
+        IndiaFinalSettlementModalViewModel settlement = OpenSettlement(rahul);
+        settlement.GratuityLater = true;
+        settlement.ApproveCommand.Execute(null);
+        PayRun settled = Company.PayRuns[^1];
+        var window = new IndiaBonusGratuityModalViewModel(_rates, new DateTime(2027, 2, 1));
+        window.Open(1);
+        window.GratuityOwed[0].PayCommand.Execute(null);
+        PayRun gratuity = Company.PayRuns[^1];
+
+        PayRunDisplayItem item = PayRunDisplayItem.From(settled, Company);
+
+        Assert.False(item.CanVoid);
+        Assert.Equal($"Void pay run {gratuity.Id} first: it pays the gratuity this settlement left for later.", item.VoidTip);
+        Assert.True(PayRunDisplayItem.From(gratuity, Company).CanVoid);
+    }
+
+    [Fact]
     public void AddingBonusesOpensRunPayrollWithThemFilledIn()
     {
         var window = new IndiaBonusGratuityModalViewModel(_rates, January15);

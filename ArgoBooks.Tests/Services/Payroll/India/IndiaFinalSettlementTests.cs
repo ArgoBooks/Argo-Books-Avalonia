@@ -343,6 +343,29 @@ public class IndiaFinalSettlementTests : IDisposable
     }
 
     [Fact]
+    public void ASettlementCantBeVoidedWhileItsGratuityPaidLaterStands()
+    {
+        IndiaPayrollRateService rates = Rates();
+        var service = new IndiaPayrollService(new IndiaPayrollEngine(), rates);
+        CompanyData data = Shop(service, new DateTime(2027, 1, 1));
+        var settlement = new IndiaFinalSettlement(rates);
+        Employee rahul = data.Employees.Single(e => e.Name == "Rahul Patil");
+        PayRun first = settlement.Draft(data, rahul, Request(gratuityLater: true))!.Run!;
+        settlement.Approve(data, first, rahul);
+        PayRun later = settlement.GratuityLater(data, rahul, IndiaFinalSettlement.GratuityOwed(data)[0].Line, new DateTime(2027, 2, 1))!;
+        settlement.Approve(data, later, rahul);
+
+        Assert.Same(later, IndiaFinalSettlement.GratuityPaidLater(data, first));
+        Assert.Null(service.Void(data, first));
+        Assert.Equal(PayRunStatus.Approved, first.Status);
+
+        Assert.NotNull(service.Void(data, later));
+
+        Assert.Null(IndiaFinalSettlement.GratuityPaidLater(data, first));
+        Assert.NotNull(service.Void(data, first));
+    }
+
+    [Fact]
     public void ARunAlreadyPaidPastTheLastDayLeavesOnlyTheSettlementAmounts()
     {
         (CompanyData data, IndiaFinalSettlement settlement, _) = Setup();
