@@ -5696,5 +5696,11 @@
   "Turnover": "گردش مالی",
   "Turnover (5N)": "گردش مالی (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "هر جا دفاتر شما پس از ثبت اظهارنامه تغییر کرده باشد، سطر هر دو رقم را نشان می‌دهد. GSTR-9 آنچه ثبت شده را گزارش می‌کند؛ تغییرات بعدی را در اظهارنامه‌های سال بعد گزارش کنید.",
-  "Input tax credit": "اعتبار مالیاتی خرید"
+  "Input tax credit": "اعتبار مالیاتی خرید",
+  "Pay {0}": "Pay {0}",
+  "The date has to be after the period ends, on {0}.": "The date has to be after the period ends, on {0}.",
+  "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.": "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.",
+  "code": "code",
+  "Could not save the PDF: {0}": "Could not save the PDF: {0}",
+  "Could not save the file: {0}": "Could not save the file: {0}"
 }

@@ -5699,5 +5699,11 @@
   "Turnover": "Chiffre d’affaires",
   "Turnover (5N)": "Chiffre d’affaires (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Lorsque vos livres ont changé après la production d’une déclaration, la ligne affiche les deux chiffres. Le GSTR-9 reprend ce qui a été produit ; déclarez les changements ultérieurs dans les déclarations de l’année suivante.",
-  "Input tax credit": "Crédit de taxe sur les intrants"
+  "Input tax credit": "Crédit de taxe sur les intrants",
+  "Pay {0}": "Pay {0}",
+  "The date has to be after the period ends, on {0}.": "The date has to be after the period ends, on {0}.",
+  "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.": "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.",
+  "code": "code",
+  "Could not save the PDF: {0}": "Could not save the PDF: {0}",
+  "Could not save the file: {0}": "Could not save the file: {0}"
 }

@@ -6274,5 +6274,11 @@
   "Turnover": "Omsättning",
   "Turnover (5N)": "Omsättning (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Där din bokföring har ändrats efter att en deklaration lämnats in visar raden båda siffrorna. GSTR-9 redovisar det som lämnades in; redovisa senare ändringar i följande års deklarationer.",
-  "Input tax credit": "Kredit för ingående skatt"
+  "Input tax credit": "Kredit för ingående skatt",
+  "Pay {0}": "Pay {0}",
+  "The date has to be after the period ends, on {0}.": "The date has to be after the period ends, on {0}.",
+  "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.": "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.",
+  "code": "code",
+  "Could not save the PDF: {0}": "Could not save the PDF: {0}",
+  "Could not save the file: {0}": "Could not save the file: {0}"
 }

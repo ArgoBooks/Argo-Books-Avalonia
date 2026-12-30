@@ -5698,5 +5698,11 @@
   "Turnover": "Omzet",
   "Turnover (5N)": "Omzet (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Jika pembukuan Anda berubah setelah laporan diajukan, baris tersebut menampilkan kedua angka. GSTR-9 melaporkan yang sudah diajukan; laporkan perubahan setelahnya di laporan tahun berikutnya.",
-  "Input tax credit": "Kredit pajak masukan"
+  "Input tax credit": "Kredit pajak masukan",
+  "Pay {0}": "Pay {0}",
+  "The date has to be after the period ends, on {0}.": "The date has to be after the period ends, on {0}.",
+  "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.": "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.",
+  "code": "code",
+  "Could not save the PDF: {0}": "Could not save the PDF: {0}",
+  "Could not save the file: {0}": "Could not save the file: {0}"
 }
