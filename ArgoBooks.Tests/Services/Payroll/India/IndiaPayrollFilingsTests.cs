@@ -249,6 +249,28 @@ public class IndiaPayrollFilingsTests : IDisposable
     }
 
     [Fact]
+    public void AVoidedAndRedoneRun_CountsOnceInTheProfessionalTaxWorksheet()
+    {
+        CompanyData data = Shop();
+        var service = new IndiaPayrollService(new IndiaPayrollEngine(), Rates());
+        PayRun december = data.PayRuns.Single(r => r.PeriodStart == new DateTime(2026, 12, 1));
+        service.Void(data, december);
+        PayRun again = service.CreateDraft(data, december.PayDate, december.PeriodStart, december.PeriodEnd)!;
+        IndiaSampleStaff.EnterDecember(again);
+        service.Recalculate(data, again);
+        again.Status = PayRunStatus.Approved;
+        data.PayRuns.Add(again);
+
+        IndiaStateReturn pt = IndiaStateReturns.For(data, Table(), 2026, Today).Single(r => r.Kind == IndiaPayrollReturnKind.ProfessionalTax);
+        IndiaStateReturnPeriod year = Assert.Single(pt.Periods);
+        IndiaWorksheet sheet = IndiaStateReturns.Worksheet(data, pt, year);
+
+        Assert.Equal(7_200m, year.Employee);
+        Assert.Equal(["₹200 a month|36|7,200", "Total|36|7,200"], sheet.Sections[0].Rows.Select(r => string.Join("|", [r.Label, .. r.Values])));
+        Assert.All(sheet.Sections[1].Rows.SkipLast(1), r => Assert.Equal("9", r.Values[0]));
+    }
+
+    [Fact]
     public void FilingRecordsDisappearOnceEmpty()
     {
         CompanyData data = Shop();

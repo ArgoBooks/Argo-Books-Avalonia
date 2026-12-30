@@ -62,14 +62,31 @@ public static class IndiaMonthlyReturns
 
         List<IndiaStatutoryLine> lines = LinesFor(data, month).SelectMany(l => l.India!.Statutory).Where(s => s.AgencyId == agency).ToList();
         int members = LinesFor(data, month).Where(l => l.India!.Statutory.Any(s => s.AgencyId == agency)).Select(l => l.EmployeeId).Distinct().Count();
-        List<Expense?> paid = runs
-            .Select(r => r.IndiaRemittanceExpenseIds?.GetValueOrDefault(agency) is { Length: > 0 } id ? data.Expenses.FirstOrDefault(e => e.Id == id) : null)
-            .ToList();
-        Expense? latest = paid.All(e => e != null) ? paid.MaxBy(e => e!.Date) : null;
+        Expense? latest = LatestPayment(data, agency, month.Date);
         IndiaFiledPayrollReturn? filed = data.IndiaPayrollFilings?.Returns.FirstOrDefault(f => f.Kind == form && f.Key == Key(month));
         return new IndiaMonthlyReturn(form, month.Date, lines.Sum(s => s.Employee + s.Employer), members, DueOf(month), filed, latest?.Date,
             latest == null ? null : data.IndiaPayrollFilings?.Payments.FirstOrDefault(p => p.ExpenseId == latest.Id));
     }
+
+    // The month is paid once nothing for it is left to pay, which a paid run that was voided and done again also leaves when the new run owes no more.
+    private static Expense? LatestPayment(CompanyData data, string agency, DateTime month)
+    {
+        var recorded = data.PayRuns
+            .Where(r => r.Status != PayRunStatus.Draft)
+            .Select(r => (Run: r, Amount: r.Lines.Where(l => l.India != null && WageMonthOf(r, l) == month)
+                .SelectMany(l => l.India!.Statutory).Where(s => s.AgencyId == agency).Sum(s => s.Employee + s.Employer), PaidBy: PaidBy(data, r, agency)))
+            .ToList();
+        decimal owing = recorded.Where(p => p.PaidBy == null && Owes(data, p.Run, agency)).Sum(p => p.Amount);
+        return owing > 0m ? null : recorded.Where(p => p.Amount != 0m).Select(p => p.PaidBy).OfType<Expense>().MaxBy(e => e.Date);
+    }
+
+    // A voided run owes nothing, and nor does its reversal unless the voided run was paid, when the reversal is a credit.
+    private static bool Owes(CompanyData data, PayRun run, string agency) =>
+        run.Status != PayRunStatus.Void
+        && (run.VoidsPayRunId is not { Length: > 0 } voided || data.PayRuns.FirstOrDefault(r => r.Id == voided) is { } original && PaidBy(data, original, agency) != null);
+
+    private static Expense? PaidBy(CompanyData data, PayRun run, string agency) =>
+        run.IndiaRemittanceExpenseIds?.GetValueOrDefault(agency) is { Length: > 0 } id ? data.Expenses.FirstOrDefault(e => e.Id == id) : null;
 
     /// <summary>Both are due fifteen days after the wage month ends, under the EPF Scheme 2026 and the ESI (General) Regulations 2026.</summary>
     public static DateTime DueOf(DateTime month) => new DateTime(month.Year, month.Month, 1).AddMonths(1).AddDays(14);

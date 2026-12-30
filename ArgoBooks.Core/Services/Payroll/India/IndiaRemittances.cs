@@ -119,10 +119,17 @@ public static class IndiaRemittances
 
         foreach (IGrouping<string, Share> agency in shares.Where(s => s.PaidBy == null).GroupBy(s => s.Due.AgencyId, StringComparer.OrdinalIgnoreCase))
         {
-            // A credit from a voided run that was already paid comes off the agency's next payment, and one larger than that payment carries on to the next.
+            // A credit from a voided run that was already paid comes off a state's next payment, and one larger than that payment carries on to the next.
             var held = new List<Share>();
+            bool monthly = IsPaidByTheMonth(agency.Key);
             foreach (IGrouping<DateTime, Share> payment in agency.GroupBy(s => s.Due.Due ?? s.Due.PeriodEnd).OrderBy(g => g.Key))
             {
+                // EPFO and ESIC make each month's challan from that month's upload, and Form 138 quotes each month's TDS challan, so a credit stays with its own month.
+                if (monthly)
+                {
+                    held = [];
+                }
+
                 held.AddRange(payment);
                 if (held.Sum(s => s.Amount) <= 0m)
                 {
@@ -232,6 +239,10 @@ public static class IndiaRemittances
 
         return total;
     }
+
+    /// <summary>Whether the body is paid month by month, each month on its own challan: EPFO, ESIC and the Income Tax Department.</summary>
+    public static bool IsPaidByTheMonth(string agencyId) =>
+        agencyId is IndiaStatutoryCodes.Epfo or IndiaStatutoryCodes.Esic or IndiaStatutoryCodes.IncomeTax;
 
     private static bool Employed(Employee employee, DateTime start, DateTime end) =>
         (employee.StartDate is not { } joined || joined.Date <= end) && (employee.EndDate is not { } left || left.Date >= start);
