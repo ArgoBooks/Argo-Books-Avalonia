@@ -157,6 +157,8 @@ public static class ImportSchemaDefinition
                 new("Category Name", "string", "Name of the category the product is in", JsonName: "categoryName"),
                 new("Supplier ID", "string", "Supplier identifier", JsonName: "supplierId"),
                 new("Supplier Name", "string", "Name of the supplier (alternative to ID)"),
+                new("Unit Price", "decimal", "Selling price per unit, in the company's currency", JsonName: "unitPrice"),
+                new("Cost Price", "decimal", "Cost price per unit, what the business pays its supplier, in the company's currency", JsonName: "costPrice"),
                 new("Reorder Point", "decimal", "Stock level that triggers reorder", JsonName: "reorderPoint"),
                 new("Overstock Threshold", "decimal", "Stock level considered overstock", JsonName: "overstockThreshold"),
             ],
