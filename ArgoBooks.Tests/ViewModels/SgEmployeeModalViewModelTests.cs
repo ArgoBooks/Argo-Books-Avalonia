@@ -303,10 +303,10 @@ public class SgEmployeeModalViewModelTests : ModalViewModelTestBase
         Assert.True(window.IsAdding);
         Assert.Equal("Add employee", window.Title);
         Assert.Equal(["Basic salary"], window.SalaryRows.Select(r => r.Name));
+        Assert.Equal(-1, window.SexIndex);
 
         window.FullName = "Siti Aminah binte Yusof";
         window.IdNumber = "s1234567d";
-        window.SexIndex = (int)SgSex.Female;
         window.DateOfBirth = new DateTimeOffset(new DateTime(1992, 4, 18));
         window.CitizenshipIndex = (int)SgCitizenship.Citizen;
         window.RaceIndex = (int)SgRace.Malay;
@@ -316,6 +316,14 @@ public class SgEmployeeModalViewModelTests : ModalViewModelTestBase
         window.StartDate = new DateTimeOffset(new DateTime(2026, 12, 1));
         window.PostalCode = "199463";
         window.SalaryRows[0].Monthly = "3,000";
+        window.SelectedTab = 1;
+        window.SaveCommand.Execute(null);
+
+        Assert.True(window.IsOpen);
+        Assert.Equal(0, window.SelectedTab);
+        Assert.Equal("Choose their sex.", window.SexError);
+
+        window.SexIndex = (int)SgSex.Female;
         window.SaveCommand.Execute(null);
 
         Assert.False(window.IsOpen);
@@ -329,6 +337,7 @@ public class SgEmployeeModalViewModelTests : ModalViewModelTestBase
         SgEmployee sg = Assert.IsType<SgEmployee>(siti.Sg);
         Assert.Equal("S1234567D", sg.IdNumber);
         Assert.Equal(SgIdType.Nric, sg.IdType);
+        Assert.Equal(SgSex.Female, sg.Sex);
         Assert.Equal(SgCitizenship.Citizen, sg.Citizenship);
         Assert.True(sg.Muslim);
         Assert.True(sg.Workman);

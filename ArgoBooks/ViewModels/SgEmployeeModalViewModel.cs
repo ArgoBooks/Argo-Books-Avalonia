@@ -254,6 +254,9 @@ public partial class SgEmployeeModalViewModel : ViewModelBase, ICompanyWindow
     private int _sexIndex;
 
     [ObservableProperty]
+    private string _sexError = string.Empty;
+
+    [ObservableProperty]
     private DateTimeOffset? _dateOfBirth;
 
     [ObservableProperty]
@@ -599,7 +602,8 @@ public partial class SgEmployeeModalViewModel : ViewModelBase, ICompanyWindow
             SgEmployee sg = e?.Sg ?? new SgEmployee { WorkWeek = setup.WorkWeek, RestDay = setup.RestDay };
 
             FullName = e?.Name.Trim() ?? string.Empty;
-            SexIndex = (int)sg.Sex;
+            // Someone new starts with no sex picked, so the IR8A never carries one nobody chose.
+            SexIndex = e?.Sg != null ? (int)sg.Sex : -1;
             DateOfBirth = Offset(sg.DateOfBirth);
             IdNumber = sg.IdNumber;
             CitizenshipIndex = (int)sg.Citizenship;
@@ -706,7 +710,7 @@ public partial class SgEmployeeModalViewModel : ViewModelBase, ICompanyWindow
 
     private void ClearErrors()
     {
-        FullNameError = IdNumberError = StartDateError = PostalCodeError = EmailError = UnusedLeaveError = string.Empty;
+        FullNameError = SexError = IdNumberError = StartDateError = PostalCodeError = EmailError = UnusedLeaveError = string.Empty;
         SalaryError = FundsError = EarlierError = string.Empty;
     }
 
@@ -1210,6 +1214,7 @@ public partial class SgEmployeeModalViewModel : ViewModelBase, ICompanyWindow
         ClearErrors();
         string amountsMessage = "Enter amounts as numbers, like 4,000.00.".Translate();
         FullNameError = string.IsNullOrWhiteSpace(FullName) ? "Enter the full name as on the NRIC or work pass.".Translate() : string.Empty;
+        SexError = SexIndex is 0 or 1 ? string.Empty : "Choose their sex.".Translate();
         IdNumberError = IdProblem();
         StartDateError = StartDate == null ? "Enter the date they joined.".Translate() : string.Empty;
         PostalCodeError = PostalCode.Trim().Length > 0 && !SgIds.IsPostalCode(PostalCode) ? "A postal code is 6 digits, like 199463.".Translate() : string.Empty;
@@ -1245,7 +1250,7 @@ public partial class SgEmployeeModalViewModel : ViewModelBase, ICompanyWindow
                 : string.Empty;
         EarlierError = EarlierMonths.Any(m => !m.IsValid) || Ir8aAmounts.Any(a => !a.IsValid) ? amountsMessage : string.Empty;
 
-        bool details = FullNameError.Length + IdNumberError.Length + StartDateError.Length + PostalCodeError.Length + EmailError.Length
+        bool details = FullNameError.Length + SexError.Length + IdNumberError.Length + StartDateError.Length + PostalCodeError.Length + EmailError.Length
             + UnusedLeaveError.Length == 0;
         if (!details)
             SelectedTab = 0;

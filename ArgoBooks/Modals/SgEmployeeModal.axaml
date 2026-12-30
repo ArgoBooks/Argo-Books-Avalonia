@@ -85,9 +85,10 @@
 
                                     <Grid ColumnDefinitions="*,16,*">
                                         <StackPanel Grid.Column="0" Spacing="6">
-                                            <TextBlock Classes="field-label" Text="{loc:Loc Sex}" />
+                                            <TextBlock Classes="field-label"><Run Text="{loc:Loc Sex}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" /></TextBlock>
                                             <ComboBox ItemsSource="{Binding Sexes}" SelectedIndex="{Binding SexIndex, Mode=TwoWay}"
                                                       Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                            <TextBlock Classes="field-error" Text="{Binding SexError}" IsVisible="{Binding SexError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Spacing="6">
                                             <TextBlock Classes="field-label" Text="{loc:Loc 'Date of birth'}" />
