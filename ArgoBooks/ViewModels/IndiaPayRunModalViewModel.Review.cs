@@ -176,13 +176,12 @@ public partial class IndiaPayRunModalViewModel
                                                                                 && IndiaStateLevyRun.StateOf(string.IsNullOrWhiteSpace(p.Line.Province) ? p.Employee!.Province : p.Line.Province) == state
                                                                                 && !(p.Line.India?.Statutory.Any(IsWelfareFund) ?? false)))
             {
-                string text = employee?.India?.Gender switch
+                WorthKnowing.Add(employee?.India?.Gender switch
                 {
-                    IndiaGender.Female => "{0} is a manager, so she isn't covered.".Translate(),
-                    IndiaGender.Male => "{0} is a manager, so he isn't covered.".Translate(),
-                    _ => "{0} is a manager, so they aren't covered.".Translate(),
-                };
-                WorthKnowing.Add(string.Format(text, line.EmployeeName));
+                    IndiaGender.Female => "{0} is a manager, so the Labour Welfare Fund doesn't cover her.".TranslateFormat(line.EmployeeName),
+                    IndiaGender.Male => "{0} is a manager, so the Labour Welfare Fund doesn't cover him.".TranslateFormat(line.EmployeeName),
+                    _ => "{0} is a manager, so the Labour Welfare Fund doesn't cover them.".TranslateFormat(line.EmployeeName),
+                });
             }
         }
     }
@@ -246,7 +245,7 @@ public partial class IndiaPayRunModalViewModel
 
         foreach ((string agency, List<IndiaUncheckedPart> parts) in levies)
         {
-            WorthKnowing.Add("{0}: Argo Books hasn't checked {1} on an official page yet. Confirm them before you pay.".TranslateFormat(
+            WorthKnowing.Add("{0}: Argo Books hasn't checked {1} on an official page yet. Confirm before you pay.".TranslateFormat(
                 agency, IndiaPayText.List([.. parts.Order().Select(PartName)])));
         }
 
@@ -266,7 +265,7 @@ public partial class IndiaPayRunModalViewModel
         List<string> tax = [.. _draft.Lines.SelectMany(l => l.India?.IncomeTax?.Unchecked ?? []).Distinct(StringComparer.Ordinal)];
         if (tax.Count > 0)
         {
-            WorthKnowing.Add("Income tax: Argo Books hasn't checked {0} on an official page yet. Confirm them before you pay.".TranslateFormat(
+            WorthKnowing.Add("Income tax: Argo Books hasn't checked {0} on an official page yet. Confirm before you pay.".TranslateFormat(
                 IndiaPayText.List([.. tax.Select(TaxFigureName)])));
         }
     }

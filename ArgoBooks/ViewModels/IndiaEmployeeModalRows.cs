@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using ArgoBooks.Core.Models.Payroll.India.Rates;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Localization;
+using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ArgoBooks.ViewModels;
@@ -14,7 +15,7 @@ internal static class IndiaPayText
 
     public static string Rupees(decimal amount) => MoneyFormat.Format(amount, "INR", "₹", 0);
 
-    public static string Date(DateTime date) => date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+    public static string Date(DateTime date) => DateFormatService.Format(date);
 
     public static string LongDate(DateTime date) => date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
 

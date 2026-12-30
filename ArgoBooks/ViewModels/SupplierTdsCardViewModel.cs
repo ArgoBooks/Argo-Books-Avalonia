@@ -1,9 +1,9 @@
-using System.Globalization;
 using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Validation;
 using ArgoBooks.Localization;
+using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ArgoBooks.ViewModels;
@@ -48,7 +48,7 @@ public partial class SupplierTdsCardViewModel : ObservableObject
     public string? TdsOnThisBillNote => Working switch
     {
         { TakenOnLaterBills: > 0, LaterBillDate: { } later } w =>
-            "{0} taken on the bill of {1}".TranslateFormat(RupeesWhole(w.TakenOnLaterBills), later.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)),
+            "{0} taken on the bill of {1}".TranslateFormat(RupeesWhole(w.TakenOnLaterBills), DateFormatService.Format(later)),
         { Payment: TdsPayment.BuyingGoods, State: SupplierTdsState.TakesTds } w =>
             "on {0}, the part over {1}".TranslateFormat(RupeesWhole(w.TaxedOnThisBill), RupeesWhole(w.PeriodLimit)),
         _ => null
@@ -66,7 +66,7 @@ public partial class SupplierTdsCardViewModel : ObservableObject
             var amount = RupeesWhole(w.EarlierBills.Sum(r => r.Base));
             if (bills.Count == 1)
             {
-                var date = bills[0].EarlierBillDate?.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) ?? "";
+                var date = DateFormatService.Format(bills[0].EarlierBillDate);
                 return w.IsMonthly
                     ? "bill of {0} ({1}), now over the monthly limit".TranslateFormat(date, amount)
                     : "bill of {0} ({1}), now over the yearly limit".TranslateFormat(date, amount);

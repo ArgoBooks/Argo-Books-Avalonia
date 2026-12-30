@@ -34,10 +34,10 @@ public partial class IndiaPayrollFilingsModalViewModel
             {
                 Title = "Salary and tax statements (Form 130 Part C)".Translate(),
                 Detail = final
-                    ? "{0} employees · give them by {1}".TranslateFormat(people, DocumentDate(IndiaSalaryStatements.Due(year)))
+                    ? "{0} employees · give them by {1}".TranslateFormat(people, ShortDate(IndiaSalaryStatements.Due(year)))
                     : "Ready after March's pay run".Translate(),
                 Note = "Parts A and B come from TRACES after you file the January–March return. Download them there and give each employee all three parts by {0}."
-                    .TranslateFormat(DocumentDate(IndiaSalaryStatements.Due(year))),
+                    .TranslateFormat(ShortDate(IndiaSalaryStatements.Due(year))),
                 Status = final ? "Ready".Translate() : "Open".Translate(),
                 Tone = final ? IndiaTone.Info : IndiaTone.Neutral,
             });
@@ -52,11 +52,11 @@ public partial class IndiaPayrollFilingsModalViewModel
             bool late = current.IsLate(Today) && ended;
             string period = IndiaStateReturns.Period(current, LanguageServiceTranslationProvider.Instance);
             var notes = ret.Periods.Where(p => p != current).Select(p => p.Filed is { } done
-                    ? "{0} · filed {1}".TranslateFormat(IndiaStateReturns.Period(p, LanguageServiceTranslationProvider.Instance), DocumentDate(done.FiledOn))
-                    : "{0} · due {1}".TranslateFormat(IndiaStateReturns.Period(p, LanguageServiceTranslationProvider.Instance), DocumentDate(p.Due)))
+                    ? "{0} · filed {1}".TranslateFormat(IndiaStateReturns.Period(p, LanguageServiceTranslationProvider.Instance), ShortDate(done.FiledOn))
+                    : "{0} · due {1}".TranslateFormat(IndiaStateReturns.Period(p, LanguageServiceTranslationProvider.Instance), ShortDate(p.Due)))
                 .ToList();
             if (ret.BusinessTax is { } own)
-                notes.Add("The business's own {0}: {1}, due {2}.".TranslateFormat(own.Name, Rupees(own.Amount), DocumentDate(own.Due)));
+                notes.Add("The business's own {0}: {1}, due {2}.".TranslateFormat(own.Name, Rupees(own.Amount), ShortDate(own.Due)));
             if (!ret.DueChecked)
                 notes.Add("Check the due date with the state: nobody has confirmed it on an official page yet.".Translate());
 
@@ -70,8 +70,8 @@ public partial class IndiaPayrollFilingsModalViewModel
             {
                 Title = title,
                 Detail = current.Filed is { } filed
-                    ? "{0} · {1} · filed {2}".TranslateFormat(period, Rupees(current.Total), DocumentDate(filed.FiledOn))
-                    : "{0} · due {1} · {2}".TranslateFormat(period, DocumentDate(current.Due), Rupees(current.Total)),
+                    ? "{0} · {1} · filed {2}".TranslateFormat(period, Rupees(current.Total), ShortDate(filed.FiledOn))
+                    : "{0} · due {1} · {2}".TranslateFormat(period, ShortDate(current.Due), Rupees(current.Total)),
                 Note = string.Join("\n", notes),
                 Status = current.Filed != null ? "Filed".Translate()
                     : !ended ? "Open".Translate()

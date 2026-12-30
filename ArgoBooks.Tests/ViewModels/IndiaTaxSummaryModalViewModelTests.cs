@@ -11,6 +11,8 @@ namespace ArgoBooks.Tests.ViewModels;
 /// <summary>India's Tax Return Summary window on Deshmukh Traders' books, as design screens I1 and I2 show them on 15 January 2027.</summary>
 public class IndiaTaxSummaryModalViewModelTests : ModalViewModelTestBase
 {
+    public IndiaTaxSummaryModalViewModelTests() => Company.Settings.Localization.DateFormat = "DD/MM/YYYY";
+
     private async Task<(IndiaTaxSummaryModalViewModel Window, CompanyData Data)> OpenAsync()
     {
         UseNoExchangeRates();
@@ -82,7 +84,7 @@ public class IndiaTaxSummaryModalViewModelTests : ModalViewModelTestBase
         Assert.True(window.IsAdvanceTab);
         Assert.Equal("You'll owe about ₹1,12,320 for 2026-27. That's over ₹10,000, so it's paid during the year. "
             + "With the presumptive scheme you can pay it all by 15 March 2027.", window.AdvanceTaxIntro);
-        Assert.Equal([new IndiaAdvanceTaxRowViewModel("15-03-2027", "1,12,320.00 (100%)", "0.00", "1,12,320.00")], window.AdvanceTaxRows);
+        Assert.Equal([new IndiaAdvanceTaxRowViewModel("15/03/2027", "1,12,320.00 (100%)", "0.00", "1,12,320.00")], window.AdvanceTaxRows);
         Assert.Equal("Pay with challan 280N on the e-filing portal under e-Pay Tax: choose the Income Tax Act 2025, then Advance Tax (100) for 2026-27.",
             window.ChallanText);
     }
@@ -108,7 +110,7 @@ public class IndiaTaxSummaryModalViewModelTests : ModalViewModelTestBase
         var payment = Assert.Single(data.TaxSummaryYears.Single(y => y.Year == 2027).AdvanceTaxPayments);
         Assert.Equal((new DateTime(2027, 1, 10), 50_000m, "0510308", "123"), (payment.Date, payment.Amount, payment.BsrCode, payment.ChallanNumber));
         Assert.Equal(("50,000.00", "62,320.00"), (window.AdvanceTaxRows[0].Paid, window.AdvanceTaxRows[0].StillToPay));
-        Assert.Equal("10-01-2027: ₹50,000, BSR code 0510308, challan no. 123", Assert.Single(window.Payments).Text);
+        Assert.Equal("10/01/2027: ₹50,000, BSR code 0510308, challan no. 123", Assert.Single(window.Payments).Text);
 
         window.CloseCommand.Execute(null);
         Undo();

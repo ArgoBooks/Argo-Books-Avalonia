@@ -215,7 +215,7 @@ public class TranslationGeneratorShapeTests
         Assert.Contains("Salary for the year", employee);
         Assert.Contains("Limit {0} with PF", employee);
         Assert.Contains("Extra PF she chooses to pay (VPF)", employee);
-        Assert.Contains("{0} is a manager, so they aren't covered.", payRun);
+        Assert.Contains("{0} is a manager, so the Labour Welfare Fund doesn't cover them.", payRun);
         Assert.Contains("GST Returns", gstReturns);
         Assert.Contains("Dearness allowance", components);
         Assert.Contains("Trading account", sections);

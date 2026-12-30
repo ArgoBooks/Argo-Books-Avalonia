@@ -11,6 +11,7 @@ using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.InvoiceTemplates;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Localization;
+using ArgoBooks.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ArgoBooks.ViewModels;
@@ -228,7 +229,7 @@ public partial class InvoiceModalsViewModel
             if (!int.TryParse(DistanceKm.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var km) || km <= 0
                 || TaxRules.For("IN")?.EwayBill is not { } rule)
                 return string.Empty;
-            return rule.ValidUntil((ModalIssueDate ?? DateTimeOffset.Now).Date, km).ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+            return DateFormatService.Format(rule.ValidUntil((ModalIssueDate ?? DateTimeOffset.Now).Date, km));
         }
     }
 
