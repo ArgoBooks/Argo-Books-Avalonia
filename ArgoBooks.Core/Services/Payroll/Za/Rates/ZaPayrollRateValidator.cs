@@ -51,16 +51,16 @@ public static partial class ZaPayrollRateValidator
     {
         var dropped = new List<string>();
 
-        dropped.AddRange(held.IncomeTax.Brackets
-            .Where(b => table.IncomeTax.Brackets.All(t => t.From != b.From))
-            .Select(b => $"income tax bracket from {Amount(b.From)}"));
+        // Brackets and bands are counted rather than matched by amount, because each Budget moves every bracket's starting amount.
+        if (table.IncomeTax.Brackets.Count < held.IncomeTax.Brackets.Count)
+            dropped.Add($"income tax brackets: {held.IncomeTax.Brackets.Count} held, {table.IncomeTax.Brackets.Count} now");
 
         foreach (ZaEtiTable heldTable in held.Eti.Tables)
         {
             ZaEtiTable? same = table.Eti.Tables.FirstOrDefault(t => t.From.Date == heldTable.From.Date);
-            dropped.AddRange(heldTable.Bands
-                .Where(b => same == null || same.Bands.All(t => t.From != b.From))
-                .Select(b => $"ETI band from {Amount(b.From)} in the table from {heldTable.From:yyyy-MM-dd}"));
+            int now = same?.Bands.Count ?? 0;
+            if (now < heldTable.Bands.Count)
+                dropped.Add($"ETI bands in the table from {heldTable.From:yyyy-MM-dd}: {heldTable.Bands.Count} held, {now} now");
         }
 
         dropped.AddRange(held.Holidays

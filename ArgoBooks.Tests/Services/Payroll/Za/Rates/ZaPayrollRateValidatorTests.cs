@@ -131,8 +131,21 @@ public class ZaPayrollRateValidatorTests : IDisposable
         table.Eti.Tables[^1].Bands.RemoveAt(2);
 
         Assert.Equal(
-            ["income tax bracket from 1,878,600", "ETI band from 5,500 in the table from 2025-04-01"],
+            ["income tax brackets: 7 held, 6 now", $"ETI bands in the table from 2025-04-01: {held.Eti.Tables[^1].Bands.Count} held, {table.Eti.Tables[^1].Bands.Count} now"],
             ZaPayrollRateValidator.Dropped(held, table));
+    }
+
+    [Fact]
+    public void ABudgetThatMovesEveryBracketDropsNothing()
+    {
+        ZaPayrollRateTable table = Copy();
+        foreach (ZaBracket bracket in table.IncomeTax.Brackets)
+        {
+            bracket.From = Math.Round(bracket.From * 1.034m);
+            bracket.Base = Math.Round(bracket.Base * 1.034m);
+        }
+
+        Assert.Empty(ZaPayrollRateValidator.Dropped(BuiltIn("ZA-2027"), table));
     }
 
     [Fact]
