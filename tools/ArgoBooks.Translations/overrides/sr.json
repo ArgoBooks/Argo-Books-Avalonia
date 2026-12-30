@@ -5709,5 +5709,6 @@
   "Leave encashment free of tax under section 19(1)": "Leave encashment free of tax under section 19(1)",
   "SALARY": "SALARY",
   "TAX": "TAX",
-  "Void pay run {0} first: it pays the gratuity this settlement left for later.": "Void pay run {0} first: it pays the gratuity this settlement left for later."
+  "Void pay run {0} first: it pays the gratuity this settlement left for later.": "Void pay run {0} first: it pays the gratuity this settlement left for later.",
+  "Recoveries": "Recoveries"
 }

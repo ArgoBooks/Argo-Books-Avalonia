@@ -27,14 +27,29 @@ public class AccountingReportIndiaPayrollTests
     {
         var d = new AccountingReportDataService(IndiaData(), Filters()).GetReportData(AccountingReportType.PayrollSummary);
 
-        Assert.Equal(["Employee", "Gross", "PF", "ESI", "Professional Tax", "Labour Welfare Fund", "Income tax (TDS)", "Net"], d.ColumnHeaders);
-        Assert.Equal(["$52,000.00", "$3,000.00", "$0.00", "$200.00", "$0.00", "$0.00", "$48,800.00"], Row(d, "Rahul Sharma"));
-        Assert.Equal(["$125,000.00", "$3,000.00", "$0.00", "$200.00", "$25.00", "$8,125.00", "$113,650.00"], Row(d, "Priya Nair"));
-        Assert.Equal(["$19,500.00", "$1,860.00", "$117.00", "$0.00", "$25.00", "$0.00", "$17,498.00"], Row(d, "Sneha Patil"));
-        Assert.Equal(["$250,505.00", "$12,772.00", "$425.00", "$800.00", "$125.00", "$8,125.00", "$228,258.00"], Row(d, "Total"));
+        Assert.Equal(["Employee", "Gross", "PF", "ESI", "Professional Tax", "Labour Welfare Fund", "Income tax (TDS)", "Recoveries", "Net"], d.ColumnHeaders);
+        Assert.Equal(["$52,000.00", "$3,000.00", "$0.00", "$200.00", "$0.00", "$0.00", "$0.00", "$48,800.00"], Row(d, "Rahul Sharma"));
+        Assert.Equal(["$125,000.00", "$3,000.00", "$0.00", "$200.00", "$25.00", "$8,125.00", "$0.00", "$113,650.00"], Row(d, "Priya Nair"));
+        Assert.Equal(["$19,500.00", "$1,860.00", "$117.00", "$0.00", "$25.00", "$0.00", "$0.00", "$17,498.00"], Row(d, "Sneha Patil"));
+        Assert.Equal(["$250,505.00", "$12,772.00", "$425.00", "$800.00", "$125.00", "$8,125.00", "$0.00", "$228,258.00"], Row(d, "Total"));
         // Employer PF here is the 12,772 split between pension and PF, plus EDLI 532 and the admin charge 532, all paid to EPFO.
-        Assert.Equal(["", "$13,836.00", "$1,835.00", "", "$375.00", "", ""], Row(d, "Employer contributions"));
+        Assert.Equal(["", "$13,836.00", "$1,835.00", "", "$375.00", "", "", ""], Row(d, "Employer contributions"));
         Assert.Equal("$266,551.00", Row(d, "Total payroll cost")[0]);
+    }
+
+    [Fact]
+    public void Summary_takes_a_settlements_recoveries_off_gross_with_the_deductions()
+    {
+        var data = IndiaData();
+        var sneha = data.PayRuns[0].Lines.Single(l => l.EmployeeName == "Sneha Patil");
+        sneha.India!.Recoveries = [new() { Code = "advance", Name = "Advances recovered", Amount = 1_000m }];
+        sneha.NetPay -= 1_000m;
+
+        var d = new AccountingReportDataService(data, Filters()).GetReportData(AccountingReportType.PayrollSummary);
+
+        // 19,500 less PF 1,860, ESI 117, the welfare fund's 25 and the 1,000 advance is the 16,498 paid.
+        Assert.Equal(["$19,500.00", "$1,860.00", "$117.00", "$0.00", "$25.00", "$0.00", "$1,000.00", "$16,498.00"], Row(d, "Sneha Patil"));
+        Assert.Equal("$1,000.00", Row(d, "Total")[6]);
     }
 
     [Fact]
