@@ -218,7 +218,6 @@ public partial class IndiaSampleViewModel
         FillReturnsPage();
         FillPurchaseMatching();
         FillComposition();
-        FillGstr9();
     }
 
     /// <summary>A rupee amount for a return's table, left blank when there is nothing in it.</summary>
@@ -640,74 +639,6 @@ public partial class IndiaSampleViewModel
     #region S22 GSTR-9
 
     public static DateTime Gstr9Filed { get; } = new(2026, 12, 29);
-
-    [ObservableProperty]
-    private bool _isGstr9Open;
-
-    public string Gstr9Title => "GSTR-9 · 2025-26";
-
-    public string Gstr9Intro => "Annual return. Needed because your 2025-26 turnover, {0}, is over ₹2 crore.".TranslateFormat(RupeesWhole(TurnoverLastYear));
-
-    public string Gstr9AuditNote => "GSTR-9C isn't needed: that's only over ₹5 crore.".Translate();
-
-    public string Gstr9FiledText => "Filed {0}".TranslateFormat(ShortDate(Gstr9Filed));
-
-    public ObservableCollection<object> Gstr9Cards { get; } = [];
-
-    public IReadOnlyList<GstStep> Gstr9Steps { get; } =
-    [
-        new("1", "On gst.gov.in, open GSTR-9 for 2025-26 and download the system-computed file.".Translate()),
-        new("2", "Open it in GSTN's GSTR-9 offline tool and enter these figures in the matching tables, or paste them from the Excel download.".Translate()),
-        new("3", "Generate the upload file in the tool, upload it, check and file with EVC or DSC.".Translate()),
-    ];
-
-    [RelayCommand]
-    private void CloseGstr9() => IsGstr9Open = false;
-
-    private void FillGstr9()
-    {
-        var zero = Amount(0m);
-        Gstr9Cards.Add(new GstFormCard
-        {
-            Number = "Part II".Translate(), Title = "Sales".Translate(),
-            H1 = "Taxable value".Translate(), H2 = "IGST", H3 = "CGST", H4 = "SGST",
-            Lines =
-            [
-                new GstFormLine { Number = "4A", Label = "Sales to consumers".Translate(), A1 = Amount(1_33_20_000m), A2 = Amount(3_24_000m), A3 = Amount(9_84_800m), A4 = Amount(9_84_800m) },
-                new GstFormLine { Number = "4B", Label = "Sales to registered businesses".Translate(), A1 = Amount(1_09_20_000m), A2 = Amount(4_32_000m), A3 = Amount(7_66_800m), A4 = Amount(7_66_800m) },
-                new GstFormLine { Number = "4G", Label = "Reverse-charge purchases".Translate(), A1 = Amount(7_20_000m), A2 = zero, A3 = Amount(64_800m), A4 = Amount(64_800m) },
-                new GstFormLine { Number = "4I", Label = "Credit notes".Translate(), A1 = Amount(-2_40_000m), A2 = zero, A3 = Amount(-21_600m), A4 = Amount(-21_600m) },
-                new GstFormLine { Number = "4N", Label = "Total".Translate(), IsTotal = true, A1 = Amount(2_47_20_000m), A2 = Amount(7_56_000m), A3 = Amount(17_94_800m), A4 = Amount(17_94_800m) },
-            ],
-        });
-
-        Gstr9Cards.Add(new GstFormCard
-        {
-            Number = "Part III".Translate(), Title = "Credit".Translate(),
-            H2 = "IGST", H3 = "CGST", H4 = "SGST",
-            Lines =
-            [
-                new GstFormLine { Number = "6A", Label = "Credit claimed in GSTR-3Bs".Translate(), A2 = Amount(4_80_000m), A3 = Amount(3_10_000m), A4 = Amount(3_10_000m) },
-                new GstFormLine { Number = "6B", Label = "Inputs".Translate(), A2 = Amount(4_80_000m), A3 = Amount(2_20_000m), A4 = Amount(2_20_000m) },
-                new GstFormLine { Number = "6B", Label = "Input services".Translate(), A2 = zero, A3 = Amount(25_200m), A4 = Amount(25_200m) },
-                new GstFormLine { Number = "6C", Label = "Reverse charge, unregistered suppliers".Translate(), A2 = zero, A3 = Amount(64_800m), A4 = Amount(64_800m) },
-                new GstFormLine { Number = "6O", Label = "Total of 6B to 6N".Translate(), IsTotal = true, A2 = Amount(4_80_000m), A3 = Amount(3_10_000m), A4 = Amount(3_10_000m) },
-                new GstFormLine { Number = "6J", Label = "Difference (6A − 6O)".Translate(), A2 = zero, A3 = zero, A4 = zero },
-                new GstFormLine { Number = "8A", Label = "Credit in GSTR-2B".Translate(), Detail = "The portal fills this.".Translate() },
-            ],
-        });
-
-        Gstr9Cards.Add(new GstPaymentCard
-        {
-            Number = "Part IV".Translate(), Title = "Tax paid".Translate(),
-            Lines =
-            [
-                new GstFormLine { Label = "IGST", A1 = Amount(7_56_000m), A2 = Amount(4_80_000m), A3 = Amount(2_76_000m) },
-                new GstFormLine { Label = "CGST", A1 = Amount(17_94_800m), A2 = Amount(3_10_000m), A3 = Amount(14_84_800m) },
-                new GstFormLine { Label = "SGST", A1 = Amount(17_94_800m), A2 = Amount(3_10_000m), A3 = Amount(14_84_800m) },
-            ],
-        });
-    }
 
     #endregion
 

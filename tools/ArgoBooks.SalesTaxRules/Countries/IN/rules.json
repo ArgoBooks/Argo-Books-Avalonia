@@ -2,7 +2,7 @@
   "formatVersion": 3,
   "country": "IN",
   "name": "India",
-  "revision": 8,
+  "revision": 9,
   "currency": "INR",
   "checkedOn": "2026-12-29",
   "reviewBy": "2027-12-21",
@@ -102,7 +102,7 @@
         { "id": "cmp-08", "name": "CMP-08", "filingMethods": ["composition"], "due": { "frequency": "Quarterly", "rule": "dayOfMonth", "months": 1, "day": 18 }, "interestPercent": 18, "checked": true },
         { "id": "gstr-4", "name": "GSTR-4", "filingMethods": ["composition"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 1 }, "from": "2020-03-31", "to": "2024-03-31", "lateFee": [{ "nil": true, "perDay": 20, "max": 500 }, { "perDay": 50, "max": 2000 }], "checked": true },
         { "id": "gstr-4", "name": "GSTR-4", "filingMethods": ["composition"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 3 }, "from": "2025-03-31", "lateFee": [{ "nil": true, "perDay": 20, "max": 500 }, { "perDay": 50, "max": 2000 }], "checked": true },
-        { "id": "gstr-9", "name": "GSTR-9", "filingMethods": ["regular"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 9 }, "turnoverAbove": 20000000, "lateFee": [{ "turnoverUpTo": 50000000, "perDay": 50, "maxPercentOfTurnover": 0.04 }, { "turnoverUpTo": 200000000, "perDay": 100, "maxPercentOfTurnover": 0.04 }, { "perDay": 200, "maxPercentOfTurnover": 0.5 }], "checked": false },
+        { "id": "gstr-9", "name": "GSTR-9", "filingMethods": ["regular"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 9 }, "turnoverAbove": 20000000, "lateFee": [{ "turnoverUpTo": 50000000, "perDay": 50, "maxPercentOfTurnover": 0.04 }, { "turnoverUpTo": 200000000, "perDay": 100, "maxPercentOfTurnover": 0.04 }, { "perDay": 200, "maxPercentOfTurnover": 0.5 }], "checked": true },
         { "id": "gstr-9c", "name": "GSTR-9C", "filingMethods": ["regular"], "due": { "frequency": "Yearly", "rule": "endOfMonth", "months": 9 }, "turnoverAbove": 50000000, "checked": true }
       ],
       "lossReversal": { "from": "2017-07-01", "reasons": ["Damaged", "Lost", "Stolen", "Expired", "Other"] }
@@ -352,7 +352,7 @@
     { "title": "Notification No. 85/2020-Central Tax: fixed sum method, 35% of the last quarter or 100% of its last month", "edition": "10 November 2020", "url": "https://www.gstcouncil.gov.in/sites/default/files/2024-04/notfctn-85-central-tax-english-2020.pdf", "file": "IN/notification-85-2020-CT.pdf" },
     { "title": "CBIC Circular No. 143/13/2020-GST: the QRMP scheme, IFF and PMT-06 by the 25th", "edition": "10 November 2020", "url": "https://cbic-gst.gov.in/pdf/circular-cgst-143.pdf", "file": "IN/circular-143-13-2020-GST.pdf" },
     { "title": "Notification No. 37/2017-Central Tax: LUT furnished for a financial year", "edition": "4 October 2017", "url": "https://www.gstcouncil.gov.in/sites/default/files/2024-04/notfctn-37-central-tax-english.pdf", "file": "IN/notification-37-2017-CT.pdf" },
-    { "title": "Notification No. 15/2025-Central Tax: GSTR-9 not required up to ₹2 crore (secondary copy only, official copy not reached)", "edition": "17 September 2025", "url": "https://taxinformation.cbic.gov.in/", "file": "IN/notification-15-2025-CT.pdf" },
+    { "title": "Notification No. 15/2025-Central Tax: GSTR-9 not required up to ₹2 crore", "edition": "17 September 2025", "url": "https://taxinformation.cbic.gov.in/view-pdf/1010465/ENG/Notifications", "file": "IN/notification-15-2025-CT.pdf" },
     { "title": "Maharashtra GST Department: e-way bill inside the State above ₹1 lakh, Notification 15E/2018 (secondary copy only, official site not reached)", "edition": "29 June 2018, in force 1 July 2018", "url": "https://www.mahagst.gov.in/public/uploads/mvatservices/1776424470_TRADE%20CIRCULAR%2014T%202018%2020.04.2018.pdf", "file": "IN/maharashtra-eway-bill-limit.pdf" },
     { "title": "Rajasthan Commercial Taxes Department, notification F.17(131-Pt.-II)ACCT/GST/2017/6672 under RGST rule 138(14)(d): no e-way bill inside the State up to ₹1 lakh, except tobacco products and pan masala", "edition": "30 March 2021, in force 1 April 2021", "url": "http://rajtax.gov.in/vatweb/download/gst/ARNR/uploadewaybill_31321.pdf", "file": "IN/rajasthan-eway-bill-limit-2021.pdf" },
     {
@@ -581,6 +581,24 @@
       "edition": "Read 2026-12-29",
       "url": "https://gstcouncil.gov.in/sites/default/files/2024-05/07_eng.pdf",
       "file": "IN/notification-07-2023-ct.pdf"
+    },
+    {
+      "title": "Notification 13/2025-Central Tax: GSTR-9 tables for 2024-25 onwards",
+      "edition": "17 September 2025, read 2026-12-29",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1010462/ENG/Notifications",
+      "file": "IN/notification-13-2025-ct.pdf"
+    },
+    {
+      "title": "Notification 05/2026-Central Tax: GSTR-9 instructions for 2025-26, the optional tables",
+      "edition": "26 October 2026, read 2026-12-29",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1010782/ENG/Notifications",
+      "file": "IN/notification-05-2026-ct.pdf"
+    },
+    {
+      "title": "GST portal: GSTR-9 offline tool manual",
+      "edition": "Updated 8 September 2026, read 2026-12-29",
+      "url": "https://tutorial.gst.gov.in/downloads/gstr9offlineutility.pdf",
+      "file": "IN/gstr9-offline-tool-manual.pdf"
     },
     {
       "title": "PIB release on the 43rd GST Council meeting: late fee caps as CGST plus SGST, ₹10,000 above ₹5 crore",

@@ -330,7 +330,8 @@ public static class Gstr3b
             {
                 Gstin = supplier?.India?.Gstin,
                 Description = supplier != null ? expense.Description : string.Empty,
-                Note = note
+                Note = note,
+                ExpenseId = expense.Id
             };
 
         private static string? SupplierNumber(Expense expense) =>
@@ -417,7 +418,10 @@ public static class Gstr3b
                     continue;
                 }
 
-                var source = new Gstr3bSource(document.Number, document.SupplierName, document.Date, document.Taxable, default) { Gstin = document.SupplierGstin };
+                var source = new Gstr3bSource(document.Number, document.SupplierName, document.Date, document.Taxable, default)
+                {
+                    Gstin = document.SupplierGstin, ExpenseId = item.Purchase?.Expense.Id
+                };
                 if (!document.CreditAvailable)
                 {
                     if (!document.IsCreditNote)

@@ -221,7 +221,7 @@ public class InGstReturnsTests
     {
         Assert.Equal(["CMP-08", "GSTR-1", "GSTR-2B", "GSTR-3B", "GSTR-4", "GSTR-9", "GSTR-9C", "IFF", "PMT-06"],
             Agency.Returns!.Select(r => r.Name).Distinct().OrderBy(n => n, StringComparer.Ordinal));
-        Assert.False(Agency.Returns!.Single(r => r.Id == "gstr-9").Checked);
+        Assert.True(Agency.Returns!.Single(r => r.Id == "gstr-9").Checked);
         Assert.True(Agency.Returns!.Single(r => r.Id == "cmp-08").Checked);
     }
 

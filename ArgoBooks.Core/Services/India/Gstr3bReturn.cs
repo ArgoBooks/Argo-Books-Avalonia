@@ -39,6 +39,9 @@ public sealed record Gstr3bSource(string Number, string Party, DateTime Date, de
     public string Description { get; init; } = string.Empty;
 
     public Gstr3bSourceNote Note { get; init; }
+
+    /// <summary>The purchase in the books, when the record is one.</summary>
+    public string? ExpenseId { get; init; }
 }
 
 /// <summary>One line of a GSTR-3B table in rupees: its value, its tax by head and cess, and the records behind it.</summary>
