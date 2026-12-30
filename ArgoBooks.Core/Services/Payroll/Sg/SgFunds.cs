@@ -62,7 +62,7 @@ public static class SgFunds
     private static (decimal Amount, decimal Mendaki) FromTable(SgFundRates funds, SgFund fund, decimal totalWages)
     {
         SgFundBand band = funds.Tables.FirstOrDefault(t => t.Fund == fund)?.Bands.FirstOrDefault(b => b.UpTo is not { } upTo || totalWages <= upTo)
-                          ?? throw new SgPayrollNotSupportedException($"The payroll tables have no {fund.ToString().ToUpperInvariant()} amounts.");
+                          ?? throw new SgPayrollNotSupportedException($"the payroll tables have no {fund.ToString().ToUpperInvariant()} amounts");
         return (band.Amount, band.Mendaki ?? 0m);
     }
 
