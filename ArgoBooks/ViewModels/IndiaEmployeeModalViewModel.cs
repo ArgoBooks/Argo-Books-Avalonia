@@ -1373,6 +1373,7 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
         ApplyFormTo(employee);
         Employee after = Snapshot(employee);
 
+        HistoryFields.IndiaEmployee.Note(before, after);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Edit employee '{employee.Name}'",
             () =>

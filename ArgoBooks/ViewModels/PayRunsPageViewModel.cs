@@ -495,6 +495,9 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             return;
 
         App.CompanyManager?.MarkAsChanged();
+        HistoryFields.Note(recorded.ToDictionary(
+            r => r.Agency == PayrollBooks.Agency.Cra ? "Paid to CRA" : "Paid to Revenu Quebec",
+            r => new Core.Models.FieldChange { NewValue = $"{HistoryFields.Money(r.Expense.Total, r.Expense.OriginalCurrency)}, pay runs {string.Join(", ", r.Runs.Select(run => run.Id))}" }));
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Record payroll remittance",
             () =>
@@ -804,6 +807,10 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         App.CompanyManager?.MarkAsChanged();
         Action leavingAfter = ZaLeavingAsNow(data, run);
 
+        HistoryFields.Note(new()
+        {
+            ["Status"] = new() { OldValue = HistoryFields.Words(PayRunStatus.Approved), NewValue = HistoryFields.Words(run.Status) }
+        });
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Void pay run {run.Id}",
             () =>

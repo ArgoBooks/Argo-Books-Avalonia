@@ -227,6 +227,7 @@ public partial class IndiaBonusGratuityModalViewModel : ViewModelBase
         }
 
         Set(after);
+        HistoryFields.Note(HistoryFields.IndiaBonusPercentChange(before, after));
         App.UndoRedoManager.RecordAction(new DelegateAction("Change bonus percentage", () => Set(before), () => Set(after)));
     }
 
@@ -494,6 +495,7 @@ public partial class IndiaBonusGratuityModalViewModel : ViewModelBase
         IndiaSettlementApproval approval = _settlement.Approve(data, run, employee);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunApproved, PayRunModalsViewModel.TelemetryRegionFor(PayrollRegion.India));
         App.CompanyManager?.MarkAsChanged();
+        HistoryFields.Note(HistoryFields.IndiaGratuityPaid(settled.India?.Settlement?.Gratuity ?? 0m));
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Pay gratuity to {0}".TranslateFormat(employee.Name),
             () =>

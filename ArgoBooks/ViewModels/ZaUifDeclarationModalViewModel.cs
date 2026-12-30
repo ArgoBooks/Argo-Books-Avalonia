@@ -171,6 +171,7 @@ public partial class ZaUifDeclarationModalViewModel : ViewModelBase, ICompanyWin
             Sent?.Invoke(this, EventArgs.Empty);
         }
 
+        HistoryFields.Note(HistoryFields.ZaFilingChanges(before, after));
         App.UndoRedoManager.RecordAction(new DelegateAction(description, () => Apply(before), () => Apply(after)));
         Show();
     }

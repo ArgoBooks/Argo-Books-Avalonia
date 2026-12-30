@@ -414,6 +414,7 @@ public partial class YearEndModalViewModel : ViewModelBase
         _loading = false;
 
         _detailsOnOpen = CurrentDetails();
+        _historyOnOpen = data == null ? null : HistoryFields.CaFilingDetails.Capture(data.Settings.Company);
 
         // Reselect before lifting the guard, so the whole refill produces exactly one rebuild here rather than one from the setter and another from this call.
         SelectedYear = null;
@@ -440,6 +441,8 @@ public partial class YearEndModalViewModel : ViewModelBase
 
     private FilingDetails? _detailsOnOpen;
 
+    private HistoryValues? _historyOnOpen;
+
     private FilingDetails CurrentDetails() => new(
         AccountNumber, ContactName, ContactPhone, ContactEmail,
         QuebecIdentificationNumber, RemitterType);
@@ -457,7 +460,9 @@ public partial class YearEndModalViewModel : ViewModelBase
         }
 
         FilingDetails after = CurrentDetails();
+        HistoryValues? history = _historyOnOpen;
         _detailsOnOpen = null;
+        _historyOnOpen = null;
 
         if (after == before)
         {
@@ -474,6 +479,11 @@ public partial class YearEndModalViewModel : ViewModelBase
             company.QuebecIdentificationNumber = details.QuebecIdentificationNumber;
             company.RemitterType = details.RemitterType;
             App.CompanyManager?.MarkAsChanged();
+        }
+
+        if (history != null)
+        {
+            HistoryFields.CaFilingDetails.Note(history, data.Settings.Company);
         }
 
         App.UndoRedoManager.RecordAction(new DelegateAction(

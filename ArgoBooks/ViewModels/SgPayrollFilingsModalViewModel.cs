@@ -178,6 +178,7 @@ public partial class SgPayrollFilingsModalViewModel : ViewModelBase, ICompanyWin
             Changed();
         }
 
+        HistoryFields.Note(HistoryFields.SgFilingChanges(before, after));
         App.UndoRedoManager.RecordAction(new DelegateAction(description, () => Apply(before), () => Apply(after)));
         Changed();
     }

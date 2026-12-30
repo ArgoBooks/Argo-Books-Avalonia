@@ -2556,6 +2556,7 @@ public partial class UsEmployeeModalViewModel : ViewModelBase
         ApplyFormTo(employee, rate);
         Employee after = Snapshot(employee);
 
+        HistoryFields.UsEmployee.Note(before, after);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Edit employee '{employee.Name}'",
             () =>

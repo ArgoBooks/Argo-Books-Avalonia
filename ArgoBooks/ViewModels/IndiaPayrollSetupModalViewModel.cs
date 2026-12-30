@@ -850,6 +850,7 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
         }
 
         IndiaPayrollSetup after = Copy(setup);
+        HistoryFields.IndiaPayrollSetup.Note(before, after);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Change payroll setup",
             () => Restore(data, before),

@@ -406,10 +406,13 @@ public partial class ZaFinalPayModalViewModel : ViewModelBase, ICompanyWindow
         if (_draft is not { } draft || _employee is not { } employee || _company() is not { } data)
             return;
 
+        HistoryValues leaving = HistoryFields.ZaLeaver.Capture(employee);
         ZaFinalPayApproval approval = ZaFinalPay.Approve(data, draft.Run, employee, draft.Status, draft.LastDay, _payroll);
         _approval = approval;
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.PayRunApproved, PayRunModalsViewModel.TelemetryRegionFor(PayrollRegion.SouthAfrica));
         Changed();
+
+        HistoryFields.ZaLeaver.Note(leaving, employee);
 
         // Undo takes the run, its wage expenses and the leaving back together, or the employee would be left gone with nothing paid.
         App.UndoRedoManager.RecordAction(new DelegateAction(

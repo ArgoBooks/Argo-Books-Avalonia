@@ -474,6 +474,10 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
         Apply(!wasArchived, DateTime.UtcNow);
 
+        HistoryFields.Note(new()
+        {
+            ["Status"] = new() { OldValue = wasArchived ? "Archived" : "Active", NewValue = wasArchived ? "Active" : "Archived" }
+        });
         App.UndoRedoManager.RecordAction(new DelegateAction(
             wasArchived ? $"Restore employee '{employee.Name}'" : $"Archive employee '{employee.Name}'",
             () => Apply(wasArchived, previousUpdate),

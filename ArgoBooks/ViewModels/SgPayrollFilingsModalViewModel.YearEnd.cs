@@ -396,6 +396,7 @@ public partial class SgPayrollFilingsModalViewModel
             return;
         }
 
+        var history = HistoryFields.SgBenefits.Capture(sg.Benefits.FirstOrDefault(b => b.Year == year) ?? new SgYearBenefits());
         List<SgYearBenefits> before = Clone(sg.Benefits);
         sg.Benefits.RemoveAll(b => b.Year == year);
         if (benefits is { } entered && (entered.Total != 0m || entered.Accommodation.Count > 0))
@@ -410,6 +411,7 @@ public partial class SgPayrollFilingsModalViewModel
             Changed();
         }
 
+        HistoryFields.SgBenefits.Note(history, sg.Benefits.FirstOrDefault(b => b.Year == year) ?? new SgYearBenefits());
         App.UndoRedoManager.RecordAction(new DelegateAction("Benefits in kind for {0}".TranslateFormat(employee.Name), () => Apply(before), () => Apply(after)));
         BenefitsEditor = null;
         BenefitsError = null;

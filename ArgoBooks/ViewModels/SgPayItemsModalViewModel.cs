@@ -230,11 +230,13 @@ public partial class SgPayItemsModalViewModel : ViewModelBase
 
         Error = string.Empty;
         SgPayrollSetup setup = data.Settings.Company.SgPayroll ??= new SgPayrollSetup();
+        var history = HistoryFields.SgPayItems.Capture(setup);
         List<SgPayItem> before = Copy(setup.PayItems);
         var ids = setup.PayItems.Select(i => i.Id).Concat(Items.Where(r => !r.IsNew).Select(r => r.Id)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         List<SgPayItem> after = Items.Select(r => r.ToItem(r.IsNew ? NewId(r.Name, ids) : r.Id)).ToList();
         setup.PayItems = Copy(after);
 
+        HistoryFields.SgPayItems.Note(history, setup);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Change pay items",
             () => Put(data, before),
