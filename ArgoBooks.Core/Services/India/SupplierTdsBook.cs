@@ -89,6 +89,9 @@ public enum TdsFilingIssue
     /// <summary>A supplier has no PAN, so the statement marks their TDS as taken at the higher rate. Worth knowing, but nothing to fix.</summary>
     SupplierWithoutPan,
 
+    /// <summary>A supplier's TDS was taken at the usual rate, but their PAN is now missing, so the statement can't name them.</summary>
+    SupplierPanMissing,
+
     /// <summary>A month's TDS isn't recorded as paid in full.</summary>
     NotPaid,
     NoBsrCode,
@@ -333,6 +336,8 @@ public static class SupplierTdsBook
         var lines = Lines(data, taxYear, quarter);
         foreach (var supplier in lines.Where(l => l.Deduction.NoPan).Select(l => l.Supplier).Distinct())
             problems.Add(new TdsFilingProblem(TdsFilingIssue.SupplierWithoutPan, supplier));
+        foreach (var supplier in lines.Where(l => !l.Deduction.NoPan && l.Pan == null).Select(l => l.Supplier).Distinct())
+            problems.Add(new TdsFilingProblem(TdsFilingIssue.SupplierPanMissing, supplier));
 
         var deposits = data.SupplierTds?.Deposits ?? [];
         var challans = new List<TdsChallan>();
@@ -465,7 +470,8 @@ public static class SupplierTdsBook
         // An earlier bill from a past quarter is reported on the day its TDS was taken, since every date in the statement falls inside its quarter.
         if (credited < TdsQuarters.Start(taxYear, quarter))
             credited = deducted;
-        var noPan = line.Deduction.NoPan || line.Pan == null;
+        // The rate the TDS was taken at, not the supplier's PAN today, decides whether the statement reports it as taken without a PAN.
+        var noPan = line.Deduction.NoPan;
         return new TdsDeductee
         {
             Pan = noPan ? NoPanText : line.Pan!,
@@ -481,21 +487,37 @@ public static class SupplierTdsBook
         };
     }
 
-    /// <summary>Puts each line on a deposit of its month, filling each deposit's tax in turn; one deposit takes them all.</summary>
+    /// <summary>Puts each line on a deposit of its month so that no deposit carries more tax than it paid, keeping the lines' order within each; one deposit takes them all.</summary>
     private static IEnumerable<(SupplierTdsDeposit Deposit, List<Line> Lines)> Allocate(List<Line> lines, List<SupplierTdsDeposit> deposits)
     {
-        var groups = deposits.Select(d => (Deposit: d, Lines: new List<Line>(), Left: d.Tax)).ToList();
-        var last = groups.Count - 1;
-        foreach (var line in lines)
+        var taken = deposits.Select(_ => new List<int>()).ToList();
+        var left = deposits.Select(d => d.Tax).ToList();
+        var rest = Enumerable.Range(0, lines.Count).ToList();
+
+        // A business often pays each kind of payment on its own challan, so a deposit of exactly one section's tax takes that section's lines.
+        foreach (var section in rest.GroupBy(i => lines[i].Deduction.SectionCode).ToList())
         {
-            var index = groups.FindIndex(g => g.Left >= line.Row.Tds);
+            var index = Enumerable.Range(0, deposits.Count).FirstOrDefault(d => taken[d].Count == 0 && left[d] == section.Sum(i => lines[i].Row.Tds), -1);
             if (index < 0)
-                index = last;
-            var group = groups[index];
-            group.Lines.Add(line);
-            groups[index] = group with { Left = group.Left - line.Row.Tds };
+                continue;
+            taken[index].AddRange(section);
+            left[index] = 0m;
+            rest.RemoveAll(section.Contains);
         }
-        return groups.Where(g => g.Lines.Count > 0).Select(g => (g.Deposit, g.Lines));
+
+        // The rest go largest first to the deposit with the least room that still holds them.
+        foreach (var i in rest.OrderByDescending(i => lines[i].Row.Tds))
+        {
+            var tds = lines[i].Row.Tds;
+            var fits = Enumerable.Range(0, deposits.Count).Where(d => left[d] >= tds).ToList();
+            var index = fits.Count > 0 ? fits.MinBy(d => left[d]) : Enumerable.Range(0, deposits.Count).MaxBy(d => left[d]);
+            taken[index].Add(i);
+            left[index] -= tds;
+        }
+
+        return Enumerable.Range(0, deposits.Count)
+            .Where(d => taken[d].Count > 0)
+            .Select(d => (deposits[d], taken[d].Order().Select(i => lines[i]).ToList()));
     }
 
     #endregion

@@ -231,6 +231,58 @@ public class SupplierTdsBookTests
     }
 
     [Fact]
+    public void ASupplierWhosePanIsRemovedAfterTheirTdsAtTheUsualRate_StopsTheFile_RatherThanReportingTheHigherRate()
+    {
+        var data = Sample();
+        data.GetSupplier(Ganesh)!.India!.Pan = null;
+
+        var (statement, problems) = SupplierTdsBook.Build(data, 2026, TdsQuarter.Q3);
+
+        Assert.Null(statement);
+        Assert.Contains(new TdsFilingProblem(TdsFilingIssue.SupplierPanMissing, "Shree Ganesh Interiors"), problems);
+        Assert.DoesNotContain(problems, p => p.Issue == TdsFilingIssue.SupplierWithoutPan);
+        Assert.Equal(TdsReturnState.NotReady, SupplierTdsBook.Return(data, 2026, TdsQuarter.Q3, Today).State);
+    }
+
+    [Fact]
+    public void AMonthPaidOnOneChallanPerKindOfPayment_PutsEachKindOnItsOwnChallan()
+    {
+        var data = Sample(paid: false);
+        data.Suppliers.Add(new Supplier
+        {
+            Id = "SUP-020", Name = "Kale Associates",
+            India = new SupplierIndia { Pan = "AAFFK5521Q", DeductTds = true, TdsPayment = TdsPayment.ProfessionalFees }
+        });
+        data.InvalidateLookupCaches();
+        Enter(data, new DateTime(2026, 12, 28), 60_000m, "SUP-020");
+        SupplierTdsBook.AddDeposit(data, new SupplierTdsDeposit { Month = new DateTime(2026, 10, 1), PaidOn = new DateTime(2026, 11, 6), Tax = 450m, BsrCode = "0510308", ChallanNumber = "00287" });
+        SupplierTdsBook.AddDeposit(data, new SupplierTdsDeposit { Month = new DateTime(2026, 12, 1), PaidOn = new DateTime(2027, 1, 5), Tax = 6_000m, BsrCode = "0510308", ChallanNumber = "00412" });
+        SupplierTdsBook.AddDeposit(data, new SupplierTdsDeposit { Month = new DateTime(2026, 12, 1), PaidOn = new DateTime(2027, 1, 6), Tax = 630m, BsrCode = "0510308", ChallanNumber = "00413" });
+
+        var (statement, problems) = SupplierTdsBook.Build(data, 2026, TdsQuarter.Q3);
+
+        Assert.Empty(TdsStatementWriter.Check(statement!, TdsSampleCompany.Today));
+        var december = statement!.Challans.Where(c => c.SerialNumber is "00412" or "00413").ToList();
+        Assert.Equal([["1027"], ["1023", "1023"]], december.Select(c => c.Deductees.Select(d => d.SectionCode).ToList()));
+        Assert.Equal([250m, 380m], december[1].Deductees.Select(d => d.Tax));
+        Assert.DoesNotContain(problems, p => p.Blocks);
+    }
+
+    [Fact]
+    public void RenamingASupplier_KeepsTheirCertificatesSent_AndTheirForm141Payments()
+    {
+        var data = Sample();
+        SupplierTdsBook.MarkFiled(data, 2026, TdsQuarter.Q3, new DateTime(2027, 1, 20), "123456789012345");
+        SupplierTdsBook.MarkSent(data, 2026, TdsQuarter.Q3, Ganesh, new DateTime(2027, 2, 1));
+        SupplierTdsBook.AddDeposit(data, new SupplierTdsDeposit { Month = new DateTime(2026, 9, 1), PaidOn = new DateTime(2026, 10, 20), Tax = 1_000m, Form141Supplier = Ganesh });
+
+        ArgoBooks.Core.Services.CompanyManager.CreateForTesting(data).ChangeSupplierId(data.GetSupplier(Ganesh)!, "SUP-900");
+
+        Assert.Equal(TdsCertificateState.Sent, Assert.Single(SupplierTdsBook.Certificates(data, 2026, Today)).State);
+        Assert.Equal("SUP-900", Assert.Single(data.SupplierTds!.Deposits, d => d.IsForm141).Form141Supplier);
+    }
+
+    [Fact]
     public void AMonthWhoseBillsTookNothing_GoesInAsANilChallan()
     {
         var data = Deshmukh();
@@ -318,5 +370,59 @@ public class SupplierTdsBookTests
         Assert.Equal(450m, SupplierTdsBook.Withheld(bill, 45_000m));
         Assert.Equal(5.40m, SupplierTdsBook.Withheld(bill, 540m));
         Assert.Equal(0m, SupplierTdsBook.Withheld(new Expense { Total = 25_000m, Tds = new SupplierTdsDeduction() }, 25_000m));
+    }
+}
+
+/// <summary>A bill's TDS rows and the TDS window's records survive a save and a reopen, and a company with no records writes no file for them.</summary>
+public class SupplierTdsPersistenceTests : IDisposable
+{
+    private readonly string _file = Path.Combine(Path.GetTempPath(), $"argo-tds-{Guid.NewGuid():N}.argo");
+    private readonly List<string> _temps = [];
+
+    private static ArgoBooks.Core.Services.FileService Service() =>
+        new(new ArgoBooks.Core.Services.CompressionService(), new ArgoBooks.Core.Services.FooterService(), new ArgoBooks.Core.Services.EncryptionService());
+
+    [Fact]
+    public async Task TdsRowsAndRecords_SurviveASaveAndReopen()
+    {
+        var service = Service();
+        await service.CreateCompanyAsync(_file, "TDS Co");
+        var temp = await service.OpenCompanyAsync(_file);
+        _temps.Add(temp);
+        var path = Path.Combine(temp, "supplierTds.json");
+        var data = new SupplierTdsBookTests().Sample();
+        SupplierTdsBook.MarkFiled(data, 2026, TdsQuarter.Q3, new DateTime(2027, 1, 20), "123456789012345");
+        SupplierTdsBook.MarkSent(data, 2026, TdsQuarter.Q3, "SUP-006", new DateTime(2027, 2, 1));
+        data.Settings.Company.India!.TdsResponsible = new TdsResponsibleDetails { Name = "Anil Deshmukh", Designation = "Proprietor", Pan = "AKXPD4821M" };
+
+        await service.SaveCompanyDataAsync(temp, data);
+        await service.SaveCompanyAsync(_file, temp);
+        var reopened = Service();
+        var temp2 = await reopened.OpenCompanyAsync(_file);
+        _temps.Add(temp2);
+        var loaded = await reopened.LoadCompanyDataAsync(temp2);
+
+        Assert.Equal(data.Expenses.SelectMany(e => e.Tds!.Rows), loaded.Expenses.SelectMany(e => e.Tds!.Rows));
+        Assert.Equal(data.Expenses.Select(e => (e.Tds!.Payment, e.Tds.SectionCode, e.Tds.Base)), loaded.Expenses.Select(e => (e.Tds!.Payment, e.Tds.SectionCode, e.Tds.Base)));
+        Assert.Equal(data.SupplierTds!.Deposits, loaded.SupplierTds!.Deposits);
+        Assert.Equal(data.SupplierTds.Returns, loaded.SupplierTds.Returns);
+        Assert.Equal(data.SupplierTds.Certificates, loaded.SupplierTds.Certificates);
+        Assert.Equal(data.Settings.Company.India.TdsResponsible, loaded.Settings.Company.India!.TdsResponsible);
+        Assert.Equal(TdsReturnState.Filed, SupplierTdsBook.Return(loaded, 2026, TdsQuarter.Q3, SupplierTdsBookTests.Today).State);
+
+        data.SupplierTds = null;
+        await service.SaveCompanyDataAsync(temp, data);
+        Assert.False(File.Exists(path));
+    }
+
+    public void Dispose()
+    {
+        foreach (var temp in _temps)
+        {
+            try { Directory.Delete(temp, true); } catch (IOException) { }
+        }
+
+        try { File.Delete(_file); } catch (IOException) { }
+        GC.SuppressFinalize(this);
     }
 }

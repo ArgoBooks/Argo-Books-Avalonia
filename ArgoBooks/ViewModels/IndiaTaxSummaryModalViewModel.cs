@@ -55,7 +55,7 @@ public partial class IndiaTaxSummaryModalViewModel : ViewModelBase
 
     /// <summary>Set when the business files a return the summary doesn't cover, in place of the figures.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasForm), nameof(ShowsFigures))]
+    [NotifyPropertyChangedFor(nameof(HasForm), nameof(ShowsFigures), nameof(ShowsMissingRules))]
     private string? _otherReturnText;
 
     public bool HasForm => OtherReturnText == null;
@@ -103,6 +103,11 @@ public partial class IndiaTaxSummaryModalViewModel : ViewModelBase
     public bool IsWaitingForRates => HasForm && _summary is { NeedsRates: true };
 
     public bool ShowsFigures => HasForm && _summary is { NeedsRates: false, Rules: not null };
+
+    /// <summary>True for a year the rules file doesn't cover yet, which shows why in place of the figures.</summary>
+    public bool ShowsMissingRules => HasForm && _summary is { NeedsRates: false, Rules: null };
+
+    public string MissingRulesText => string.Join(" ", Problems);
 
     public string WaitingText => RatesFailed
         ? "Could not get the exchange rates for {0}. Check your internet connection, then open this window again.".TranslateFormat(YearShown)
@@ -509,6 +514,8 @@ public partial class IndiaTaxSummaryModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasPayments));
         OnPropertyChanged(nameof(IsWaitingForRates));
         OnPropertyChanged(nameof(ShowsFigures));
+        OnPropertyChanged(nameof(ShowsMissingRules));
+        OnPropertyChanged(nameof(MissingRulesText));
         OnPropertyChanged(nameof(WaitingText));
         OnPropertyChanged(nameof(FooterText));
         OnPropertyChanged(nameof(CanDownload));
