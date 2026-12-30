@@ -58,6 +58,11 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
         ?? data.Revenues.FirstOrDefault(r => r.ShopifyOrderId == null && r.ReferenceNumber == orderName
                                              && (r.ImportSource == ImportTracking.Shopify || r.Notes == ImportTracking.ShopifyNote));
 
+    /// <summary>The Shopify Payments fee expense a Shopify sync made for the order, by its name, such as #1003, and the day it was processed.</summary>
+    private static Expense? FeeFor(CompanyData data, string orderName, DateTime date) =>
+        data.Expenses.FirstOrDefault(e => e.ImportSource == ImportTracking.Shopify && e.Description == FeeDescription
+                                          && e.ReferenceNumber == orderName && e.Date.Date == date.Date);
+
     /// <summary>Shopify's yyyy-MM-dd in the store's time zone, or today when the server sent something else.</summary>
     internal static DateTime ParseDate(string? value) =>
         DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : DateTime.Today;
@@ -80,7 +85,8 @@ public class ShopifyImporter(SalesTaxRulesService? rules = null)
         // A gift card becomes income on the order that spends it, so the sale leaves out the cards it sold, and an order of only gift cards keeps just the fee on its payment.
         if (order.WithoutGiftCards() is not { } sold)
         {
-            if (!ImportFees(data, order, date, currency, catalog, chooser, creation))
+            // Such an order makes no sale to find it by, so its fee expense is what shows it is already in the books.
+            if (FeeFor(data, order.Name, date) != null || !ImportFees(data, order, date, currency, catalog, chooser, creation))
                 creation.SkippedOrderIds.Add(order.Id);
             return;
         }

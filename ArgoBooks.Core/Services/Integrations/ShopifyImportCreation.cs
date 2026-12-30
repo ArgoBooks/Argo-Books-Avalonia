@@ -32,7 +32,7 @@ public class ShopifyImportCreation : IntegrationImportCreation
     protected override void UndoIntegrationState(CompanyData data)
     {
         var shopify = data.Settings.Integrations.Shopify;
-        foreach (var code in TaxCodes) data.TaxCodes.Remove(code);
+        IntegrationTaxCodes.RemoveUnused(data, TaxCodes);
         foreach (var payout in Payouts) shopify.ImportedPayouts.Remove(payout);
         if (BatchId != null) shopify.ImportedBatches.Remove(BatchId);
         shopify.LastSyncTime = PreviousSyncTime;
