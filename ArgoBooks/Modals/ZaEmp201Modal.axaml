@@ -1,0 +1,140 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.ZaEmp201Modal"
+             x:DataType="vm:ZaEmp201ModalViewModel">
+
+    <Design.DataContext>
+        <vm:ZaEmp201ModalViewModel />
+    </Design.DataContext>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="680" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,16,24,20" Spacing="12">
+                                <TextBlock Text="{Binding Intro}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{Binding ErrorMessage}" FontSize="13" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding HasErrorMessage}" />
+
+                                <ItemsControl ItemsSource="{Binding Rows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:ZaEmp201Row">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Heading}" FontSize="13" FontWeight="SemiBold" Margin="0,12,0,4"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           IsVisible="{Binding HasHeading}" />
+                                                <Grid ColumnDefinitions="*,Auto,40" Margin="0,3">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="14" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Amount}" FontSize="14" VerticalAlignment="Center"
+                                                               HorizontalAlignment="Right"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <Button Grid.Column="2" Classes="icon-button" ToolTip.Tip="{loc:Loc 'Copy'}"
+                                                            HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                            IsVisible="{Binding CanCopy}"
+                                                            Command="{Binding CopyCommand}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Copy}" Width="14" Height="14" />
+                                                    </Button>
+                                                </Grid>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <StackPanel Spacing="6" IsVisible="{Binding HasEtiEmployees}">
+                                    <Button Classes="secondary-button medium" HorizontalAlignment="Left" Command="{Binding ToggleEtiCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <PathIcon Data="{x:Static icons:Icons.ChevronRightNav}" Width="12" Height="12"
+                                                      IsVisible="{Binding !IsEtiExpanded}" />
+                                            <PathIcon Data="{x:Static icons:Icons.ChevronDownSmall}" Width="12" Height="12"
+                                                      IsVisible="{Binding IsEtiExpanded}" />
+                                            <TextBlock Text="{loc:Loc 'ETI by employee'}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <ItemsControl ItemsSource="{Binding EtiEmployees}" Margin="18,0,40,0" IsVisible="{Binding IsEtiExpanded}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:ZaEtiEmployeeRow">
+                                                <Grid ColumnDefinitions="150,*,Auto,12,Auto,12,Auto" Margin="0,3">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Detail}" FontSize="13" TextWrapping="Wrap" Margin="0,0,12,0"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Pay}" FontSize="13"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBlock Grid.Column="4" Text="{Binding Hours}" FontSize="13"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <TextBlock Grid.Column="6" Text="{Binding Amount}" FontSize="13" MinWidth="70" TextAlignment="Right"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <TextBlock Text="{loc:Loc 'Answer Yes to the ETI question only if all your returns are in and nothing is owed.'}"
+                                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                                           IsVisible="{Binding ShowsEtiQuestion}" />
+
+                                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsSubmitted}">
+                                    <PathIcon Data="{x:Static icons:Icons.Check}" Width="14" Height="14" VerticalAlignment="Center"
+                                              Foreground="{DynamicResource SuccessBrush}" />
+                                    <TextBlock Text="{Binding SubmittedText}" FontSize="14" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </StackPanel>
+                                <StackPanel Spacing="2" IsVisible="{Binding IsChanged}">
+                                    <TextBlock Text="{loc:Loc 'Changed since you submitted it'}" FontSize="13" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource WarningTextBrush}" />
+                                    <ItemsControl ItemsSource="{Binding ChangedLines}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource WarningTextBrush}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <StackPanel Spacing="4" IsVisible="{Binding ShowsPrnBox}">
+                                    <TextBlock Text="{loc:Loc 'Payment reference number (PRN)'}" FontSize="12" FontWeight="Medium"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBox Classes="form-input" Width="260" HorizontalAlignment="Left" MaxLength="30"
+                                             Text="{Binding Prn, Mode=TwoWay}" />
+                                    <TextBlock Text="{Binding PrnError}" FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding HasPrnError}" />
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding StatusMessage}" FontSize="13" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource SuccessBrush}"
+                                           IsVisible="{Binding HasStatusMessage}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Mark as not submitted'}"
+                                        IsVisible="{Binding CanUnmark}" Command="{Binding UnmarkCommand}" />
+                                <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Mark as submitted'}"
+                                        IsVisible="{Binding ShowsPrnBox}" Command="{Binding MarkSubmittedCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>
