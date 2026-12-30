@@ -29,7 +29,7 @@ public partial class IndiaPayrollFilingsModalViewModel : ViewModelBase
     {
     }
 
-    /// <param name="company">The books to show, which the screens tool and tests give; null shows the open company's.</param>
+    /// <param name="company">The books to show, which tests give; null shows the open company's.</param>
     /// <param name="today">The day the window is for; null is today.</param>
     /// <param name="hasPremium">Whether the plan makes the files; null asks the app.</param>
     public IndiaPayrollFilingsModalViewModel(Func<CompanyData?>? company, Func<DateTime>? today, Func<bool>? hasPremium, IndiaPayrollRateService? rates)
@@ -214,7 +214,7 @@ public partial class IndiaPayrollFilingsModalViewModel : ViewModelBase
 
     private static string Rupees(decimal amount) => IndiaTaxSummaryModalViewModel.Rupees(amount);
 
-    private static string DocumentDate(DateTime date) => IndiaTaxSummaryModalViewModel.DocumentDate(date);
+    private static string ShortDate(DateTime date) => IndiaTaxSummaryModalViewModel.ShortDate(date);
 
     /// <summary>A month with its year: December 2026.</summary>
     private static string MonthText(DateTime month) => $"{IndiaTaxSummaryModalViewModel.Show(DueText.Month(month))} {month.Year}";

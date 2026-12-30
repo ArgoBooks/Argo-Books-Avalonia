@@ -7,6 +7,12 @@ namespace ArgoBooks.Core.Services.India;
 /// <summary>One upload file: its name and its JSON.</summary>
 public sealed record Gstr1FilePart(string FileName, string Json);
 
+/// <summary>What an earlier download of the same return left in a folder: parts a new download writes over beside its first file, and files it no longer writes, whose figures are out of date.</summary>
+public sealed record Gstr1EarlierFiles(IReadOnlyList<string> Replaced, IReadOnlyList<string> Stale)
+{
+    public bool Any => Replaced.Count > 0 || Stale.Count > 0;
+}
+
 /// <summary>
 /// The file the GST portal's "Prepare offline" upload takes for GSTR-1 or the IFF, laid out as GSTN's offline tool writes it,
 /// split into several files when it would be over the portal's 5 MB.
@@ -27,6 +33,30 @@ public static class Gstr1File
     public static string Period(Gstr1Return ret) => ret.PeriodEnd.ToString("MMyyyy", CultureInfo.InvariantCulture);
 
     public static string FileName(Gstr1Return ret) => $"{(ret.IsIff ? "IFF" : "GSTR1")}_{ret.Gstin}_{Period(ret)}.json";
+
+    /// <summary>
+    /// The files in a folder, by name, that an earlier download of the return left and that saving <paramref name="parts"/> there,
+    /// the first under <paramref name="chosenName"/>, writes over or leaves out of date. The save dialog asks about the first file itself.
+    /// </summary>
+    public static Gstr1EarlierFiles EarlierFiles(Gstr1Return ret, IReadOnlyList<Gstr1FilePart> parts, string chosenName, IEnumerable<string> namesInFolder)
+    {
+        string stem = Path.GetFileNameWithoutExtension(FileName(ret));
+        var besideFirst = parts.Skip(1).Select(p => p.FileName).Where(n => !n.Equals(chosenName, StringComparison.OrdinalIgnoreCase))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var names = namesInFolder.Where(n => IsDownloadOf(n, stem) && !n.Equals(chosenName, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(n => n.Length).ThenBy(n => n, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        return new Gstr1EarlierFiles(names.Where(besideFirst.Contains).ToList(), names.Where(n => !besideFirst.Contains(n)).ToList());
+    }
+
+    // A download is the return in one file, GSTR1_<gstin>_<MMyyyy>.json, or split into numbered parts, GSTR1_<gstin>_<MMyyyy>_<n>.json.
+    private static bool IsDownloadOf(string name, string stem)
+    {
+        if (!name.StartsWith(stem, StringComparison.OrdinalIgnoreCase) || !name.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+            return false;
+        string rest = name[stem.Length..^".json".Length];
+        return rest.Length == 0 || (rest.Length > 1 && rest[0] == '_' && rest[1..].All(char.IsAsciiDigit));
+    }
 
     /// <summary>The whole return as one file.</summary>
     public static string Build(Gstr1Return ret) => Write(ret, ListedDocuments(ret), summaries: true);

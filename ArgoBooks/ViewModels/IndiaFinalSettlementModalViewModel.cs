@@ -455,7 +455,7 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
         }
 
         foreach (string cover in covers.Distinct(StringComparer.Ordinal))
-            Checks.Add("Argo Books hasn't checked this on an official page yet: {0}. Confirm it before you pay.".TranslateFormat(cover.TrimEnd('.')));
+            Checks.Add("Argo Books hasn't checked this on an official page yet: {0}. Confirm it before you pay.".TranslateFormat(cover.Translate().TrimEnd('.')));
     }
 
     [RelayCommand(CanExecute = nameof(CanApprove))]

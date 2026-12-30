@@ -60,7 +60,7 @@ internal sealed class SalesTaxFormBooks
         Func<string?, SupplyPlace?, TaxRegistration?> taker = SalesTaxReturns.WithoutPartsTaker(data, rules);
         SalesTaxPeriodBooks books = SalesTaxPeriodBooks.For(data, reg, period, currency, taker, rules);
         var form = new SalesTaxFormBooks(currency, books) { Pending = books.RateMissing || books.Returns!.Pending };
-        var catalog = new TaxCodeCatalog(data, rules);
+        var catalog = new TaxCodeCatalog(data, rules).Remembering();
         SalesTaxRules? file = SalesTaxRegistrations.RulesOf(reg, rules);
         bool cashBasis = SalesTaxReturns.UsesCashBasis(reg, rules);
         Dictionary<string, Revenue> revenues = data.Revenues.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.First());

@@ -11,7 +11,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.Services.Payroll.India;
 
-// The engine pieces are still to come, so a stand-in answers with the design's hand-worked December figures and these tests check everything around it.
+// A stand-in calculator answers with the design's hand-worked December figures, so these tests check everything around the engine.
 public class IndiaPayrollServiceTests : IDisposable
 {
     private readonly string _cache = Path.Combine(Path.GetTempPath(), "argo-india-service-" + Guid.NewGuid().ToString("N"));

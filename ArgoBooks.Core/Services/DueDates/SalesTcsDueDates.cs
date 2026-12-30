@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.Tds;
 
@@ -7,6 +8,8 @@ namespace ArgoBooks.Core.Services.DueDates;
 public sealed class SalesTcsDueDates : IDueDateProvider
 {
     public string Id => "tcs";
+
+    public IEnumerable<DueDateKind> KindsFor(CompanyData data) => IndiaCompany.Is(data) ? [DueDateKind.Tds] : [];
 
     public IEnumerable<DueDateItem> DueDates(DueDateQuery query)
     {

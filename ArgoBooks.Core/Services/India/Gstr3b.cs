@@ -27,7 +27,12 @@ public static class Gstr3b
     /// <summary>How long a supplier can wait to be paid before the credit on its invoice is taken back (section 16(2), rule 37).</summary>
     public const int UnpaidDays = 180;
 
-    public static Gstr3bReturn Build(GstReturnQuery query) => new Builder(query).Build();
+    public static Gstr3bReturn Build(GstReturnQuery query)
+    {
+        var work = query.Work ?? new GstReturnWork();
+        bool quarterly = query.Return.Rule.Due.Frequency == SalesTaxFrequency.Quarterly;
+        return work.Gstr3bFor(query, quarterly, () => new Builder(query, work).Build());
+    }
 
     public static GstReturnFigures Figures(GstReturnQuery query) => FiguresOf(Build(query));
 
@@ -37,15 +42,15 @@ public static class Gstr3b
         var settled = ret.Settlement;
         var lines = new List<GstReturnLine>
         {
-            new("sales.igst", "IGST on sales", ret.Owed.Igst),
-            new("sales.cgst", "CGST on sales", ret.Owed.Cgst),
-            new("sales.sgst", "SGST on sales", ret.Owed.Sgst),
-            new("reverse.igst", "IGST on reverse charge", ret.ReverseCharge.Tax.Igst),
-            new("reverse.cgst", "CGST on reverse charge", ret.ReverseCharge.Tax.Cgst),
-            new("reverse.sgst", "SGST on reverse charge", ret.ReverseCharge.Tax.Sgst),
-            new("credit.igst", "IGST credit", ret.NetCredit.Igst),
-            new("credit.cgst", "CGST credit", ret.NetCredit.Cgst),
-            new("credit.sgst", "SGST credit", ret.NetCredit.Sgst),
+            new GstReturnLine("sales.igst", "IGST on sales", ret.Owed.Igst),
+            new GstReturnLine("sales.cgst", "CGST on sales", ret.Owed.Cgst),
+            new GstReturnLine("sales.sgst", "SGST on sales", ret.Owed.Sgst),
+            new GstReturnLine("reverse.igst", "IGST on reverse charge", ret.ReverseCharge.Tax.Igst),
+            new GstReturnLine("reverse.cgst", "CGST on reverse charge", ret.ReverseCharge.Tax.Cgst),
+            new GstReturnLine("reverse.sgst", "SGST on reverse charge", ret.ReverseCharge.Tax.Sgst),
+            new GstReturnLine("credit.igst", "IGST credit", ret.NetCredit.Igst),
+            new GstReturnLine("credit.cgst", "CGST credit", ret.NetCredit.Cgst),
+            new GstReturnLine("credit.sgst", "SGST credit", ret.NetCredit.Sgst),
         };
         if (ret.OwedOnCredit.Total != 0)
         {
@@ -222,51 +227,97 @@ public static class Gstr3b
     }
 
     /// <summary>The purchases whose credit a GSTR-3B before <paramref name="start"/> claimed: the filed copies' own record, or for a period not filed, what its GSTR-2B matched or else what its books claim.</summary>
-    public static HashSet<string> ClaimedBefore(CompanyData data, TaxRegistration reg, DateTime start, bool quarterly)
+    public static HashSet<string> ClaimedBefore(CompanyData data, TaxRegistration reg, DateTime start, bool quarterly) =>
+        new(new GstReturnWork().ClaimsOf(data, reg, quarterly).Before(start), StringComparer.Ordinal);
+
+    /// <summary>The purchases each GSTR-3B of one registration and frequency claimed, worked out period by period from the first, so a later GSTR-3B carries on from where an earlier one stopped.</summary>
+    internal sealed class Claims
     {
-        var claimed = new HashSet<string>(StringComparer.Ordinal);
-        var filed = GstFilings.Of(data, reg).Where(f => f.ReturnId == ReturnId && f.PeriodEnd.Date < start.Date).ToList();
-        var statements = Gstr2bMatching.Of(data, reg).Where(s => s.PeriodEnd.Date < start.Date).ToList();
-        var dates = data.Expenses.Where(e => e.Date.Date < start.Date && ChargedParts(e, reg).Count > 0).Select(e => e.Date.Date)
-            .Concat(statements.Select(s => s.PeriodStart.Date))
-            .Concat(filed.Select(f => f.PeriodStart.Date))
-            .ToList();
-        if (dates.Count == 0)
+        private sealed record Checkpoint(DateTime First, HashSet<string> Claimed, SalesTaxPeriods.Period Next);
+
+        private readonly CompanyData _data;
+        private readonly TaxRegistration _reg;
+        private readonly Func<Gstr2bStatement, Gstr2bMatchResult> _matchOf;
+        private readonly SalesTaxFrequency _frequency;
+        private readonly int _yearStart;
+        private readonly (DateTime From, DateTime Until)? _composition;
+        private readonly List<GstFiledReturn> _filed;
+        private readonly IReadOnlyList<Gstr2bStatement> _statements;
+        private readonly DateTime? _firstCharged;
+        private readonly List<Expense> _fromBooks;
+        private readonly SortedList<DateTime, Checkpoint> _done = [];
+
+        public Claims(CompanyData data, TaxRegistration reg, bool quarterly, Func<Gstr2bStatement, Gstr2bMatchResult> matchOf)
         {
+            _data = data;
+            _reg = reg;
+            _matchOf = matchOf;
+            _frequency = quarterly ? SalesTaxFrequency.Quarterly : SalesTaxFrequency.Monthly;
+            _yearStart = reg.YearStartMonth is >= 1 and <= 12 ? reg.YearStartMonth : 4;
+            _composition = GstSchemes.CompositionSpan(reg);
+            _filed = GstFilings.Of(data, reg).Where(f => f.ReturnId == ReturnId).ToList();
+            _statements = Gstr2bMatching.Of(data, reg);
+            var charged = data.Expenses.Where(e => ChargedParts(e, reg).Count > 0).ToList();
+            _firstCharged = charged.Count > 0 ? charged.Min(e => e.Date.Date) : null;
+            _fromBooks = charged.Where(e => !GstSchemes.CompositionOn(reg, e.Date)).ToList();
+        }
+
+        public IReadOnlySet<string> Before(DateTime start)
+        {
+            start = start.Date;
+            var filed = _filed.Where(f => f.PeriodEnd.Date < start).ToList();
+            var dates = _statements.Where(s => s.PeriodEnd.Date < start).Select(s => s.PeriodStart.Date)
+                .Concat(filed.Select(f => f.PeriodStart.Date))
+                .ToList();
+            if (_firstCharged is { } charged && charged < start)
+            {
+                dates.Add(charged);
+            }
+
+            if (dates.Count == 0)
+            {
+                return new HashSet<string>(StringComparer.Ordinal);
+            }
+
+            var first = SalesTaxPeriods.Containing(dates.Min(), _frequency, _yearStart);
+            if (_done.TryGetValue(start, out var known) && known.First == first.Start)
+            {
+                return known.Claimed;
+            }
+
+            // An earlier start's work still holds when no return filed since it reaches back into the periods it worked through.
+            var from = _done.Where(d => d.Key < start && d.Value.First == first.Start
+                    && filed.All(f => f.PeriodEnd.Date < d.Key || f.PeriodStart.Date >= d.Value.Next.Start))
+                .Select(d => d.Value)
+                .LastOrDefault();
+            var claimed = from != null ? new HashSet<string>(from.Claimed, StringComparer.Ordinal) : new HashSet<string>(StringComparer.Ordinal);
+            var period = from?.Next ?? first;
+            for (; period.Start < start; period = SalesTaxPeriods.Containing(period.End.AddDays(1), _frequency, _yearStart))
+            {
+                // Copies filed at another frequency, such as months filed before a switch to quarterly returns, still say what their period claimed.
+                var copies = filed.Where(f => f.PeriodStart.Date <= period.End && f.PeriodEnd.Date >= period.Start).OrderBy(f => f.PeriodStart).ToList();
+                var (regularFrom, regularUntil) = RegularDays(_composition, period.Start, period.End);
+                if (regularFrom <= regularUntil && Covers(copies, regularFrom, regularUntil))
+                {
+                    claimed.UnionWith(copies.SelectMany(c => c.Lines).Where(l => l.Key.StartsWith(ClaimPrefix, StringComparison.Ordinal))
+                        .Select(l => l.Key[ClaimPrefix.Length..]).ToList());
+                }
+                else if (Gstr2bMatching.Find(_data, _reg, period.Start, period.End) is { } statement)
+                {
+                    var match = _matchOf(statement);
+                    claimed.UnionWith(ClaimedFrom(match, claimed));
+                    claimed.UnionWith(LateMatches(_data, _reg, period.Start, period.End, claimed, filed, match, _matchOf).Select(i => i.Purchase!.Expense.Id).ToList());
+                }
+                else
+                {
+                    var end = period.End;
+                    claimed.UnionWith(_fromBooks.Where(e => !claimed.Contains(e.Id) && ClaimableFromBooks(e, end)).Select(e => e.Id).ToList());
+                }
+            }
+
+            _done[start] = new Checkpoint(first.Start, claimed, period);
             return claimed;
         }
-
-        var frequency = quarterly ? SalesTaxFrequency.Quarterly : SalesTaxFrequency.Monthly;
-        int yearStart = reg.YearStartMonth is >= 1 and <= 12 ? reg.YearStartMonth : 4;
-        var composition = GstSchemes.CompositionSpan(reg);
-        var matches = new Dictionary<Gstr2bStatement, Gstr2bMatchResult>(ReferenceEqualityComparer.Instance);
-        Gstr2bMatchResult MatchOf(Gstr2bStatement statement) =>
-            matches.TryGetValue(statement, out var known) ? known : matches[statement] = Gstr2bMatching.Match(data, reg, statement);
-        for (var period = SalesTaxPeriods.Containing(dates.Min(), frequency, yearStart);
-             period.Start < start.Date;
-             period = SalesTaxPeriods.Containing(period.End.AddDays(1), frequency, yearStart))
-        {
-            // Copies filed at another frequency, such as months filed before a switch to quarterly returns, still say what their period claimed.
-            var copies = filed.Where(f => f.PeriodStart.Date <= period.End && f.PeriodEnd.Date >= period.Start).OrderBy(f => f.PeriodStart).ToList();
-            var (from, until) = RegularDays(composition, period.Start, period.End);
-            if (from <= until && Covers(copies, from, until))
-            {
-                claimed.UnionWith(copies.SelectMany(c => c.Lines).Where(l => l.Key.StartsWith(ClaimPrefix, StringComparison.Ordinal))
-                    .Select(l => l.Key[ClaimPrefix.Length..]).ToList());
-            }
-            else if (Gstr2bMatching.Find(data, reg, period.Start, period.End) is { } statement)
-            {
-                var match = MatchOf(statement);
-                claimed.UnionWith(ClaimedFrom(match, claimed));
-                claimed.UnionWith(LateMatches(data, reg, period.Start, period.End, claimed, filed, match, MatchOf).Select(i => i.Purchase!.Expense.Id).ToList());
-            }
-            else
-            {
-                claimed.UnionWith(data.Expenses.Where(e => !claimed.Contains(e.Id) && ClaimableFromBooks(e, reg, period.End)).Select(e => e.Id).ToList());
-            }
-        }
-
-        return claimed;
     }
 
     /// <summary>The days of a period on the regular scheme, as one stretch; empty, with the first after the last, when it was all on composition.</summary>
@@ -306,8 +357,10 @@ public static class Gstr3b
 
     /// <summary>Whether a GSTR-3B for a period ending on <paramref name="periodEnd"/> can claim an expense's GST from the books: dated by then, not on a day under composition, which claims no credit, and before section 16(4)'s limit of 30 November after its financial year.</summary>
     private static bool ClaimableFromBooks(Expense expense, TaxRegistration reg, DateTime periodEnd) =>
-        expense.Date.Date <= periodEnd.Date && periodEnd.Date < new DateTime(IndiaFinancialYear.StartOf(expense.Date).Year + 1, 11, 30)
-        && !GstSchemes.CompositionOn(reg, expense.Date) && ChargedParts(expense, reg).Count > 0;
+        ClaimableFromBooks(expense, periodEnd) && !GstSchemes.CompositionOn(reg, expense.Date) && ChargedParts(expense, reg).Count > 0;
+
+    private static bool ClaimableFromBooks(Expense expense, DateTime periodEnd) =>
+        expense.Date.Date <= periodEnd.Date && periodEnd.Date < new DateTime(IndiaFinancialYear.StartOf(expense.Date).Year + 1, 11, 30);
 
     /// <summary>The documents earlier GSTR-2Bs listed whose month's GSTR-3B is filed without them, now matched to a purchase added since, which the GSTR-3B for <paramref name="start"/> to <paramref name="end"/> claims while section 16(4)'s limit allows.</summary>
     private static List<Gstr2bItem> LateMatches(CompanyData data, TaxRegistration reg, DateTime start, DateTime end, IReadOnlySet<string> claimed,
@@ -316,6 +369,7 @@ public static class Gstr3b
         var inCurrent = current.Items.Where(i => i.Purchase != null).Select(i => i.Purchase!.Expense.Id).ToHashSet(StringComparer.Ordinal);
         DateTime oldest = IndiaFinancialYear.StartOf(end).AddYears(-1);
         var late = new List<Gstr2bItem>();
+        var lateIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var statement in Gstr2bMatching.Of(data, reg).Where(s => s.PeriodEnd.Date < start.Date && s.PeriodStart.Date >= oldest))
         {
             var copies = filed.Where(f => f.ReturnId == ReturnId && f.PeriodEnd.Date < start.Date
@@ -325,11 +379,17 @@ public static class Gstr3b
                 continue;
             }
 
-            late.AddRange(matchOf(statement).Items.Where(i =>
-                i is { Document: { ReverseCharge: false, IsCreditNote: false, CreditAvailable: true } document, Purchase: { } purchase }
-                && i.Choice != Gstr2bChoiceKind.RejectInIms && i.ClaimTotal > 0
-                && !claimed.Contains(purchase.Expense.Id) && !inCurrent.Contains(purchase.Expense.Id) && !late.Any(l => l.Purchase!.Expense.Id == purchase.Expense.Id)
-                && end.Date < new DateTime(IndiaFinancialYear.StartOf(document.Date).Year + 1, 11, 30)));
+            foreach (var item in matchOf(statement).Items)
+            {
+                if (item is { Document: { ReverseCharge: false, IsCreditNote: false, CreditAvailable: true } document, Purchase: { } purchase }
+                    && item.Choice != Gstr2bChoiceKind.RejectInIms && item.ClaimTotal > 0
+                    && !claimed.Contains(purchase.Expense.Id) && !inCurrent.Contains(purchase.Expense.Id) && !lateIds.Contains(purchase.Expense.Id)
+                    && end.Date < new DateTime(IndiaFinancialYear.StartOf(document.Date).Year + 1, 11, 30))
+                {
+                    late.Add(item);
+                    lateIds.Add(purchase.Expense.Id);
+                }
+            }
         }
 
         return late;
@@ -379,6 +439,7 @@ public static class Gstr3b
         private readonly string _currency;
         private readonly PurchaseTaxRule _rule;
         private readonly GstState? _home;
+        private readonly GstReturnWork _work;
         private bool _pending;
 
         private readonly Tally _outward = new(), _zeroRated = new(), _nilExempt = new(), _reverse = new(), _nonGst = new();
@@ -386,8 +447,9 @@ public static class Gstr3b
         private readonly Tally _blocked = new(), _otherReversed = new(), _reclaimed = new(), _ineligible = new();
         private readonly List<Gstr3bClaim> _claims = [];
 
-        public Builder(GstReturnQuery query)
+        public Builder(GstReturnQuery query, GstReturnWork work)
         {
+            _work = work;
             _data = query.Data;
             _reg = query.Registration;
             _rules = query.Rules;
@@ -403,14 +465,14 @@ public static class Gstr3b
 
         public Gstr3bReturn Build()
         {
-            var sales = Gstr1.Build(_data, _reg, _start, _end, rules: _rules);
+            var sales = Gstr1.Sales(_data, _reg, _start, _end, _rules, _work);
             var documents = sales.Documents.Concat(sales.InIff).ToList();
             AddSales(documents);
             AddReverseCharge();
 
-            var claimedBefore = ClaimedBefore(_data, _reg, _start, _quarterly);
+            var claimedBefore = _work.ClaimsOf(_data, _reg, _quarterly).Before(_start);
             var statement = Gstr2bMatching.Find(_data, _reg, _start, _end);
-            Gstr2bMatchResult? match = statement != null ? Gstr2bMatching.Match(_data, _reg, statement) : null;
+            Gstr2bMatchResult? match = statement != null ? _work.MatchesOf(_data, _reg).Result(statement) : null;
             var (notInBooks, differences, claimedEarlier, rejected) = match != null
                 ? AddGstr2b(match, claimedBefore)
                 : (0, new List<Gstr3bDifference>(), 0, 0);
@@ -629,7 +691,7 @@ public static class Gstr3b
         }
 
         /// <summary>Table 4 from the matched GSTR-2B: each document's credit at the lower of its figure and the books', less any purchase an earlier GSTR-3B claimed.</summary>
-        private (int NotInBooks, List<Gstr3bDifference> Differences, int ClaimedEarlier, int Rejected) AddGstr2b(Gstr2bMatchResult match, HashSet<string> claimedBefore)
+        private (int NotInBooks, List<Gstr3bDifference> Differences, int ClaimedEarlier, int Rejected) AddGstr2b(Gstr2bMatchResult match, IReadOnlySet<string> claimedBefore)
         {
             int notInBooks = 0, claimedEarlier = 0, rejected = 0;
             var differences = new List<Gstr3bDifference>();
@@ -711,11 +773,11 @@ public static class Gstr3b
         }
 
         /// <summary>Table 4 from documents earlier GSTR-2Bs listed while their purchases weren't in the books, claimed now the purchases are, at the lower of the two figures.</summary>
-        private decimal AddLateGstr2b(Gstr2bMatchResult match, HashSet<string> claimedBefore)
+        private decimal AddLateGstr2b(Gstr2bMatchResult match, IReadOnlySet<string> claimedBefore)
         {
             decimal total = 0m;
             var filed = GstFilings.Of(_data, _reg).Where(f => f.ReturnId == ReturnId).ToList();
-            foreach (var item in LateMatches(_data, _reg, _start, _end, claimedBefore, filed, match, s => Gstr2bMatching.Match(_data, _reg, s)))
+            foreach (var item in LateMatches(_data, _reg, _start, _end, claimedBefore, filed, match, _work.MatchesOf(_data, _reg).Result))
             {
                 var document = item.Document!;
                 var purchase = item.Purchase!;
@@ -743,7 +805,7 @@ public static class Gstr3b
         }
 
         /// <summary>Table 4 from the books while the period's GSTR-2B isn't imported: the GST charged on each purchase dated by the period's end that no earlier GSTR-3B claimed, such as one entered after its own month was filed.</summary>
-        private void AddBooksCredit(HashSet<string> claimedBefore)
+        private void AddBooksCredit(IReadOnlySet<string> claimedBefore)
         {
             foreach (var expense in _data.Expenses.Where(e => !claimedBefore.Contains(e.Id) && ClaimableFromBooks(e, _reg, _end)))
             {
@@ -774,7 +836,7 @@ public static class Gstr3b
         }
 
         /// <summary>4B(2) and 4D(1): credit on a bill still unpaid 180 days after its date is taken back, and claimed again in the period it is paid.</summary>
-        private void AddUnpaidBills(HashSet<string> claimedBefore)
+        private void AddUnpaidBills(IReadOnlySet<string> claimedBefore)
         {
             foreach (var expense in _data.Expenses.Where(e => e.IsBill && claimedBefore.Contains(e.Id)))
             {

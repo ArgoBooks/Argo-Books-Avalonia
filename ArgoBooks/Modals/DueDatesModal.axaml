@@ -34,7 +34,7 @@
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <TextBlock Text="{loc:Loc Show}" FontSize="14" VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
-                                <ComboBox Classes="form-combobox" Width="190"
+                                <ComboBox Classes="form-combobox" Width="240"
                                           ItemsSource="{Binding Spans}"
                                           SelectedIndex="{Binding SpanIndex, Mode=TwoWay}" />
                                 <ComboBox Classes="form-combobox" Width="150"

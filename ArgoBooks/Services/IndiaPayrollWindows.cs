@@ -3,10 +3,7 @@ using ArgoBooks.Core.Services.DueDates;
 
 namespace ArgoBooks.Services;
 
-/// <summary>
-/// The India payroll windows the Employees and Pay Runs pages open for a company in India, in place of the Canadian and US ones.
-/// A window not yet wired to real data opens nothing.
-/// </summary>
+/// <summary>The India payroll windows the Employees and Pay Runs pages open for a company in India, in place of the Canadian and US ones.</summary>
 public static class IndiaPayrollWindows
 {
     /// <summary>The India employee window, empty for a new employee.</summary>

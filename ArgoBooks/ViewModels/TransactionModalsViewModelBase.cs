@@ -2599,6 +2599,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     protected abstract void SetCounterpartyId(Transaction record, string? id);
 
+    /// <summary>Brings what other records worked out from <paramref name="record"/> up to date after it is deleted or moved from that counterparty and date, and returns how to put them back.</summary>
+    protected virtual Action? FollowMove(CompanyData data, Transaction record, string? fromCounterpartyId, DateTime fromDate) => null;
+
     /// <summary>Which records another one made and keeps in step, such as payroll wages or an invoice's sale, so bulk changes leave them alone.</summary>
     protected abstract Func<Transaction, bool> MadeElsewhere(CompanyData data);
 
@@ -2715,24 +2718,37 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             return new BulkEditResult(0, unchanged, madeElsewhere, 0, 0, null, withReturn, locked);
 
         var before = changed.Select(CounterpartyIdOf).ToList();
+        var followed = new Action?[changed.Count];
 
-        void Apply(Func<int, string?> counterpartyOf)
+        void Move()
         {
             for (var i = 0; i < changed.Count; i++)
             {
-                SetCounterpartyId(changed[i], counterpartyOf(i));
+                SetCounterpartyId(changed[i], counterpartyId);
+                changed[i].UpdatedAt = DateTime.UtcNow;
+                SyncDocumentsToRecord(data, changed[i], DocumentType);
+                followed[i] = FollowMove(data, changed[i], before[i], changed[i].Date);
+            }
+        }
+
+        void MoveBack()
+        {
+            for (var i = changed.Count - 1; i >= 0; i--)
+            {
+                followed[i]?.Invoke();
+                SetCounterpartyId(changed[i], before[i]);
                 changed[i].UpdatedAt = DateTime.UtcNow;
                 SyncDocumentsToRecord(data, changed[i], DocumentType);
             }
         }
 
-        Apply(_ => counterpartyId);
+        Move();
         foreach (var record in changed)
             TrackImportCorrection(record, CounterpartyField);
         var action = new DelegateAction(
             $"Change the {CounterpartyName.ToLowerInvariant()} of {changed.Count} {BulkNoun(changed.Count)}",
-            () => { Apply(i => before[i]); RaiseTransactionSaved(); },
-            () => { Apply(_ => counterpartyId); RaiseTransactionSaved(); });
+            () => { MoveBack(); RaiseTransactionSaved(); },
+            () => { Move(); RaiseTransactionSaved(); });
 
         App.UndoRedoManager.RecordAction(action);
         App.CompanyManager?.MarkAsChanged();
@@ -2758,6 +2774,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         var stockChanges = new List<StockChange>[targets.Count];
         var returns = new List<TransactionReturns.Change>[targets.Count];
         var assets = new List<FixedAsset>[targets.Count];
+        var followed = new Action?[targets.Count];
         var reason = IsExpenseForm ? "Expense deleted" : "Revenue deleted";
 
         void Remove()
@@ -2773,6 +2790,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                 returns[i] = TransactionReturns.RemoveAll(data, targets[i].Id);
                 assets[i] = IsExpenseForm ? ExpenseAssetLink.RemoveFor(data, targets[i].Id) : [];
                 stockChanges[i] = AdjustInventoryForEdit(data, targets[i], targets[i].LineItems, [], IsExpenseForm, reason);
+                followed[i] = FollowMove(data, targets[i], CounterpartyIdOf(targets[i]), targets[i].Date);
             }
             data.MarkAsModified();
         }
@@ -2781,6 +2799,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         {
             for (var i = targets.Count - 1; i >= 0; i--)
             {
+                followed[i]?.Invoke();
                 BulkRestore(data, targets[i]);
                 foreach (var receipt in receipts[i])
                     data.Receipts.RestoreRecord(receipt);
@@ -2830,6 +2849,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         List<PendingConversion> queued = [];
         List<TransactionReturns.Change> returns = [];
         List<FixedAsset> assets = [];
+        Action? followed = null;
 
         // The queued conversion leaves with the row and comes back with it as it was, keeping the
         // date whose rate it waits for.
@@ -2847,9 +2867,11 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                 if (isExpense)
                     assets = ExpenseAssetLink.RemoveFor(companyData, transaction.Id);
                 stockChanges = AdjustInventoryForEdit(companyData, transaction, transaction.LineItems, [], isExpense, reason);
+                followed = FollowMove(companyData, transaction, CounterpartyIdOf(transaction), transaction.Date);
             },
             onRestore: () =>
             {
+                followed?.Invoke();
                 foreach (var receipt in receipts)
                     companyData.Receipts.RestoreRecord(receipt);
                 UsdConversion.Restore(companyData, [queueKey], queued);

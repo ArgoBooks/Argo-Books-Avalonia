@@ -224,11 +224,12 @@ public partial class Gstr9ModalViewModel : ViewModelBase
         var today = _today().Date;
         DateTime yearStart = shown.Return.PeriodStart;
         // The row is listed again so a filing just recorded or undone shows.
-        var entry = GstReturnList.For(data, shown.Registration, yearStart, today, _rules, _books)
-            .FirstOrDefault(e => e.Return.Rule.Id == Gstr9.ReturnId && e.Return.PeriodStart == yearStart) ?? shown;
+        var books = _books.Remembering();
+        var entry = GstReturnList.Find(data, shown.Registration, yearStart, today,
+            r => r.Rule.Id == Gstr9.ReturnId && r.PeriodStart == yearStart, _rules, books) ?? shown;
         _entry = entry;
 
-        var built = Gstr9.Build(new GstReturnQuery(data, entry.Registration, entry.Return, _rules));
+        var built = Gstr9.Build(books.Sharing(new GstReturnQuery(data, entry.Registration, entry.Return, _rules)));
         var ret = entry.Filed is { } filed ? Gstr9.AsFiled(built, filed) : built;
         Return = ret;
 

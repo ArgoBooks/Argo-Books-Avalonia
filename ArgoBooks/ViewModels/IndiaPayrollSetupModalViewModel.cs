@@ -193,6 +193,9 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
 
     private static CompanyData? Data => App.CompanyManager?.CompanyData;
 
+    private static string StaysCovered(int staff) =>
+        "Once registered, you stay covered even if you later have fewer than {0} employees.".TranslateFormat(staff);
+
     private IndiaPayrollRateTable? Rates =>
         _rates.IsLoaded ? _rates.GetForDate(Today) ?? _rates.GetAll().OrderByDescending(t => t.EffectiveFrom).FirstOrDefault() : null;
 
@@ -216,6 +219,10 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _esiCodeError = string.Empty;
+
+    public string PfStaysCovered { get; } = StaysCovered(ProvidentFundStaff);
+
+    public string EsiStaysCovered { get; } = StaysCovered(EsiStaff);
 
     public ObservableCollection<IndiaRegistrationRow> Registrations { get; } = [];
 
@@ -530,7 +537,7 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
         if (funds.Count > 1)
         {
             List<string> names = funds.Select(f => rates!.LabourWelfareFundFor(state, Today, f) is { } version
-                ? version.Covers is { Length: > 0 } covers ? $"{version.AgencyNameOrDefault()}: {covers}" : version.AgencyNameOrDefault()
+                ? version.Covers is { Length: > 0 } covers ? $"{version.AgencyNameOrDefault()}: {covers.Translate()}" : version.AgencyNameOrDefault()
                 : f).ToList();
             int index = Math.Max(0, funds.FindIndex(f => string.Equals(f, fund, StringComparison.OrdinalIgnoreCase)));
             program.Choices.Add(new IndiaProgramChoice("fund", "Fund your business pays into".Translate(), names, index, Refresh));

@@ -49,7 +49,7 @@ public sealed partial class EwayBillRowViewModel : ObservableObject
 
     public string Invoice => Record.InvoiceNumber;
 
-    public string DateText => Record.IssueDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+    public string DateText => DateFormatService.Format(Record.IssueDate);
 
     public string Customer { get; }
 
@@ -85,7 +85,7 @@ public sealed partial class EwayBillRowViewModel : ObservableObject
     {
         { Status: EwayBillStatus.NeedsOne } => "Needs one".Translate(),
         { Status: EwayBillStatus.Expired } => "Expired".Translate(),
-        { Status: EwayBillStatus.Valid, ValidUntil: { } until } => "Valid till {0}".TranslateFormat(until.ToString("dd-MM", CultureInfo.InvariantCulture)),
+        { Status: EwayBillStatus.Valid, ValidUntil: { } until } => "Valid till {0}".TranslateFormat(DateFormatService.Format(until)),
         _ => "Made".Translate()
     };
 
@@ -104,7 +104,7 @@ public sealed partial class EwayBillRowViewModel : ObservableObject
 }
 
 /// <summary>The E-way bills window: a month's invoices whose goods need an e-way bill, the portal's upload file for those ticked, and the numbers typed back.</summary>
-public partial class EwayBillsModalViewModel : ViewModelBase
+public partial class EwayBillsModalViewModel : ViewModelBase, ICompanyWindow
 {
     public const string UpgradeSource = "gst-return-file";
 
@@ -121,7 +121,7 @@ public partial class EwayBillsModalViewModel : ViewModelBase
     {
     }
 
-    /// <summary>Tests and the sample screens give the day, the plan check, where the file is saved, the upgrade window and the rules; each defaults to the app's own.</summary>
+    /// <summary>Tests give the day, the plan check, where the file is saved, the upgrade window and the rules; each defaults to the app's own.</summary>
     public EwayBillsModalViewModel(Func<DateTime>? today = null, Func<bool>? hasPremium = null, Func<string, string, Task<string?>>? saveFile = null,
         Action<string>? openUpgrade = null, SalesTaxRulesService? rules = null)
     {
@@ -192,7 +192,7 @@ public partial class EwayBillsModalViewModel : ViewModelBase
             Open(data);
     }
 
-    /// <summary>Opens the window on <paramref name="data"/>, which the sample screens give in place of the open company, showing <paramref name="month"/> when given.</summary>
+    /// <summary>Opens the window on <paramref name="data"/>, showing <paramref name="month"/> when given.</summary>
     public void Open(CompanyData data, DateTime? month = null)
     {
         if (Rules.For("IN")?.EwayBill is not { } rule)
@@ -265,6 +265,16 @@ public partial class EwayBillsModalViewModel : ViewModelBase
     {
         Commit();
         IsOpen = false;
+    }
+
+    /// <summary>Closes the window without putting what was typed on the invoices, and lets go of the company it was opened on.</summary>
+    public void CloseForCompanyChange()
+    {
+        IsOpen = false;
+        _data = null;
+        Message = null;
+        LoadRows();
+        Months = [];
     }
 
     [RelayCommand]

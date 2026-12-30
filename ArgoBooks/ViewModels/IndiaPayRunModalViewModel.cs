@@ -19,7 +19,7 @@ using CoreComponent = ArgoBooks.Core.Models.Payroll.India.IndiaSalaryComponent;
 namespace ArgoBooks.ViewModels;
 
 /// <summary>The Run payroll window for a company in India: the month and who is paid, attendance and extra pay, then every line to review before approving.</summary>
-public partial class IndiaPayRunModalViewModel : ViewModelBase
+public partial class IndiaPayRunModalViewModel : ViewModelBase, ICompanyWindow
 {
     private readonly IndiaPayrollRateService _rates;
     private readonly IndiaPayrollService _payroll;
@@ -284,6 +284,17 @@ public partial class IndiaPayRunModalViewModel : ViewModelBase
         _draft = null;
     }
 
+    /// <summary>Closes the window and drops the run it was working out, so approving can never add it to another company.</summary>
+    public void CloseForCompanyChange()
+    {
+        _openRequests++;
+        _bonuses = null;
+        Close();
+        SelectableEmployees.Clear();
+        Attendance.Clear();
+        ClearReview();
+    }
+
     // The month after the last one paid, or with nothing paid yet the month being worked in, or the one before it where pay goes out on the 7th.
     private DateTime NextMonthToPay(CompanyData data, IndiaPayrollSetup setup)
     {
@@ -342,7 +353,7 @@ public partial class IndiaPayRunModalViewModel : ViewModelBase
                 Id = e.Id,
                 Name = e.Name,
                 Detail = e.EndDate is { } leaving
-                    ? "{0} · Leaving {1}".TranslateFormat(RegionCodes.NameOf("India", e.Province), leaving.ToString("d MMM yyyy", CultureInfo.InvariantCulture))
+                    ? "{0} · Leaving {1}".TranslateFormat(RegionCodes.NameOf("India", e.Province), IndiaPayText.Date(leaving))
                     : RegionCodes.NameOf("India", e.Province),
                 IsSelected = true,
             });

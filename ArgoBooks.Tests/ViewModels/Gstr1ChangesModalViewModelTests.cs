@@ -75,7 +75,7 @@ public class Gstr1ChangesModalViewModelTests : ModalViewModelTestBase
         Assert.Equal("GSTR-1A has no upload file, so enter these on the portal:", window.StepsTitle);
         Assert.Equal(
         [
-            "On gst.gov.in, open Services › Returns › Returns Dashboard, choose 2026-27 and December, and under GSTR-1A choose Prepare Online.",
+            "For GSTR-1A, on gst.gov.in open Services › Returns › Returns Dashboard, choose 2026-27 and December, and under GSTR-1A choose Prepare Online.",
             "In 9A - Amended B2B Invoice, amend INV/26-27/0438 as shown.",
             "In 12, enter what changed for each HSN code: B2B 9405 at 18%: +₹3,200.00 taxable, CGST +₹288.00, SGST +₹288.00.",
             "Choose Generate Summary, then Proceed to File/Summary, and file GSTR-1A with EVC or DSC. File GSTR-3B after it.",
@@ -102,7 +102,7 @@ public class Gstr1ChangesModalViewModelTests : ModalViewModelTestBase
         Assert.StartsWith($"INV/26-27/0438A · {day}\n27AAJFC8821P1ZT\n", row.Now);
         Assert.Equal(
         [
-            "On gst.gov.in, open Services › Returns › Returns Dashboard, choose 2026-27 and December, and under GSTR-1A choose Prepare Online.",
+            "For GSTR-1A, on gst.gov.in open Services › Returns › Returns Dashboard, choose 2026-27 and December, and under GSTR-1A choose Prepare Online.",
             $"In 9A - Amended B2B Invoice, amend INV/26-27/0438 of {day}: enter INV/26-27/0438A of {day} as its revised number and date, and the rest as shown.",
             "Choose Generate Summary, then Proceed to File/Summary, and file GSTR-1A with EVC or DSC. File GSTR-3B after it.",
             "Click Mark GSTR-1A as filed and paste the ARN.",

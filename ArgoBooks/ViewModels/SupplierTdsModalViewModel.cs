@@ -29,7 +29,7 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
     {
     }
 
-    /// <param name="company">The books to show, which the screens tool and tests give; null shows the open company's.</param>
+    /// <param name="company">The books to show, which tests give; null shows the open company's.</param>
     /// <param name="today">The day the window is for; null is today.</param>
     /// <param name="hasPremium">Whether the plan makes the return file; null asks the app.</param>
     public SupplierTdsModalViewModel(Func<CompanyData?>? company, Func<DateTime>? today, Func<bool>? hasPremium)
@@ -208,17 +208,17 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
         {
             Bills.Add(new SupplierTdsBillRow
             {
-                Date = DocumentDate(row.Date),
+                Date = ShortDate(row.Date),
                 Supplier = row.Supplier,
                 Pan = row.Pan ?? "No PAN".Translate(),
                 For = PaymentText(row.Payment, row.Rate) + (row.Deduction.Form141 ? " · " + "Form 141".Translate() : string.Empty),
                 Bill = Amount(row.Base),
                 Tds = Amount(row.Tds),
                 PaidToGovernment = row.Tds <= 0 ? "Under the limit".Translate()
-                    : row.PaidOn is { } paid ? DocumentDate(paid)
+                    : row.PaidOn is { } paid ? ShortDate(paid)
                     : "Not paid yet".Translate(),
                 PaidNote = row.TakenLater > 0 && row.LaterBillDate is { } later
-                    ? "{0} taken on {1}".TranslateFormat(Rupees(row.TakenLater), later.ToString("dd-MM", System.Globalization.CultureInfo.InvariantCulture))
+                    ? "{0} taken on {1}".TranslateFormat(Rupees(row.TakenLater), ShortDate(later))
                     : string.Empty,
             });
         }
@@ -301,8 +301,8 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
                 Month = MonthText(month.Month),
                 Form141Line = month.IsForm141 ? "Form 141: {0}".TranslateFormat(data.GetSupplier(month.Form141Supplier!)?.Name ?? string.Empty) : string.Empty,
                 Tds = Amount(month.Tds),
-                Due = month.Due is { } due ? DocumentDate(due) : string.Empty,
-                PaidOn = month.PaidOn is { } paid ? DocumentDate(paid) : string.Empty,
+                Due = month.Due is { } due ? ShortDate(due) : string.Empty,
+                PaidOn = month.PaidOn is { } paid ? ShortDate(paid) : string.Empty,
                 Bsr = string.Join(", ", month.Deposits.Select(d => d.BsrCode).Where(b => !string.IsNullOrEmpty(b)).Distinct()),
                 Challan = string.Join(", ", month.Deposits.Select(d => d.ChallanNumber).Where(c => !string.IsNullOrEmpty(c))),
                 Status = month.State switch
@@ -342,7 +342,7 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
         Payments.Clear();
         foreach (var deposit in (data.SupplierTds?.Deposits ?? []).Where(d => d.Month >= start && d.Month < start.AddYears(1)).OrderByDescending(d => d.Month).ThenBy(d => d.PaidOn))
         {
-            var text = "{0}: {1} paid {2}".TranslateFormat(MonthText(deposit.Month), Rupees(deposit.Tax), DocumentDate(deposit.PaidOn));
+            var text = "{0}: {1} paid {2}".TranslateFormat(MonthText(deposit.Month), Rupees(deposit.Tax), ShortDate(deposit.PaidOn));
             if (deposit.Interest > 0)
                 text += " · " + "interest {0}".TranslateFormat(Rupees(deposit.Interest));
             if (!string.IsNullOrEmpty(deposit.BsrCode))
@@ -450,7 +450,7 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
                 () => CreateFileAsync(quarter.Quarter), () => StartFiled(quarter.Quarter), () => UnmarkFiled(quarter.Quarter))
             {
                 Quarter = name,
-                Due = DocumentDate(quarter.Due),
+                Due = ShortDate(quarter.Due),
                 Payments = quarter.State == TdsReturnState.Open && quarter.Lines == 0 ? string.Empty : quarter.Lines.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 Tds = quarter.State == TdsReturnState.Open && quarter.Lines == 0 ? string.Empty : Amount(quarter.Tds),
                 Status = late ? "Overdue".Translate() : quarter.State switch
@@ -469,7 +469,7 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
                     _ => IndiaTone.Neutral,
                 },
                 Detail = quarter.Filed is { } filed
-                    ? "Filed {0} · token {1}".TranslateFormat(DocumentDate(filed.FiledOn), filed.Token)
+                    ? "Filed {0} · token {1}".TranslateFormat(ShortDate(filed.FiledOn), filed.Token)
                     : string.Empty,
                 CanCreateFile = quarter.State == TdsReturnState.Ready,
                 CanMarkFiled = quarter.State == TdsReturnState.Ready,
@@ -707,10 +707,10 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
                 Quarter = QuarterName(SupplierTdsBook.Start(row.TaxYear, row.Quarter)),
                 Supplier = row.Supplier,
                 Tds = Amount(row.Tds),
-                GiveBy = DocumentDate(row.Due),
+                GiveBy = ShortDate(row.Due),
                 Status = row.State switch
                 {
-                    TdsCertificateState.Sent => "Sent {0}".TranslateFormat(DocumentDate(row.SentOn!.Value)),
+                    TdsCertificateState.Sent => "Sent {0}".TranslateFormat(ShortDate(row.SentOn!.Value)),
                     TdsCertificateState.Ready => Today > row.Due ? "Overdue".Translate() : "Ready".Translate(),
                     _ => "Not ready".Translate(),
                 },
@@ -783,7 +783,7 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
 
     private static string Rupees(decimal amount) => IndiaTaxSummaryModalViewModel.Rupees(amount);
 
-    private static string DocumentDate(DateTime date) => IndiaTaxSummaryModalViewModel.DocumentDate(date);
+    private static string ShortDate(DateTime date) => IndiaTaxSummaryModalViewModel.ShortDate(date);
 
     /// <summary>A month with its year: December 2026.</summary>
     private static string MonthText(DateTime month) => $"{IndiaTaxSummaryModalViewModel.Show(DueText.Month(month))} {month.Year}";

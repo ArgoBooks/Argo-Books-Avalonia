@@ -224,9 +224,9 @@ public class IndiaFinalSettlement(IndiaPayrollRateService? rates = null, IIndiaP
 
         var recoveries = new List<IndiaRecovery>();
         if (noticeRecovered > 0m)
-            recoveries.Add(new IndiaRecovery { Code = IndiaRecovery.NoticeCode, Name = "Notice not served", Amount = noticeRecovered });
+            recoveries.Add(new IndiaRecovery { Code = IndiaRecovery.NoticeCode, Name = IndiaRecovery.NoticeName, Amount = noticeRecovered });
         if (advances > 0m)
-            recoveries.Add(new IndiaRecovery { Code = IndiaRecovery.AdvanceCode, Name = "Advances recovered", Amount = advances });
+            recoveries.Add(new IndiaRecovery { Code = IndiaRecovery.AdvanceCode, Name = IndiaRecovery.AdvanceName, Amount = advances });
         india.Recoveries = recoveries.Count > 0 ? recoveries : null;
 
         IndiaBonusQuote bonus;

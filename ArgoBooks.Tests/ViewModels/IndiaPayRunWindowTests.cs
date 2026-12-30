@@ -1,6 +1,9 @@
+using System.Reflection;
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Payroll.India;
 using ArgoBooks.Core.Services.Payroll.India.Rates;
 using ArgoBooks.Tests.Services.Payroll.India;
@@ -25,6 +28,7 @@ public class IndiaPayRunWindowTests : ModalViewModelTestBase
         Company.Settings.Company.Country = "India";
         Company.Settings.Company.ProvinceState = "MH";
         Company.Settings.Localization.Currency = "INR";
+        Company.Settings.Localization.DateFormat = "DD/MM/YYYY";
         Company.Settings.Company.IndiaPayroll = new IndiaPayrollSetup();
         Company.Employees.AddRange(staff.Employees);
         Company.Employees.Single(e => e.Name == "Priya Kulkarni").India!.Pan = "BQKPK7723L";
@@ -65,6 +69,32 @@ public class IndiaPayRunWindowTests : ModalViewModelTestBase
         IndiaPayRunModalViewModel window = AttendanceEntered();
         window.NextCommand.Execute(null);
         return window;
+    }
+
+    [Fact]
+    public void ARunLeftOnReviewWhenTheCompanyCloses_IsNeverApprovedIntoTheNextCompany()
+    {
+        IndiaPayRunModalViewModel window = Reviewed();
+        Assert.NotNull(window.Draft);
+
+        var shell = new AppShellViewModel();
+        typeof(AppShellViewModel).GetField("_indiaPayRunModalViewModel", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(shell, window);
+        shell.CloseCompanyWindows();
+        var next = new CompanyData();
+        next.Settings.Company.Country = "India";
+        next.Settings.Company.ProvinceState = "MH";
+        next.Settings.Localization.Currency = "INR";
+        next.Settings.Company.IndiaPayroll = new IndiaPayrollSetup();
+        App.SetCompanyManagerForTesting(CompanyManager.CreateForTesting(next));
+        window.NextCommand.Execute(null);
+
+        Assert.False(window.IsOpen);
+        Assert.Null(window.Draft);
+        Assert.Empty(window.ReviewEmployees);
+        Assert.Empty(window.Attendance);
+        Assert.Empty(next.PayRuns);
+        Assert.Empty(next.Expenses);
+        Assert.False(App.UndoRedoManager.CanUndo);
     }
 
     [Fact]
@@ -119,7 +149,7 @@ public class IndiaPayRunWindowTests : ModalViewModelTestBase
         Assert.Equal("₹2,28,258.00", window.TotalNet);
         Assert.Equal("Paid to your employees on 31 December 2026", window.NetNote);
         Assert.Equal("₹38,293.00", window.Owed);
-        Assert.Equal("PF and ESI by 15 Jan, TDS by 7 Jan, LWF by 14 Jan, Professional Tax by 15 Mar", window.OwedNote);
+        Assert.Equal("PF and ESI by 15/01/2027, TDS by 07/01/2027, LWF by 14/01/2027, Professional Tax by 15/03/2027", window.OwedNote);
         Assert.Equal("22,247.00", window.TakenFromPay);
         Assert.Equal("16,046.00", window.EmployerShare);
         Assert.Equal("₹2,66,551.00", window.TotalCost);
@@ -235,10 +265,10 @@ public class IndiaPayRunWindowTests : ModalViewModelTestBase
             Assert.Equal("₹29,668", page.YearToDateRemittance);
             Assert.Equal("PF, ESI, PT", page.OwedToGovernmentFor);
             Assert.Equal("₹28,868", page.RemittanceDue);
-            Assert.Equal("PF and ESI by 15 Jan", page.DueNextFor);
+            Assert.Equal("PF and ESI by 15/01/2027", page.DueNextFor);
 
             PayRunDisplayItem row = page.PayRuns.First();
-            Assert.Equal("31-12-2026", row.PayDate);
+            Assert.Equal("31/12/2026", row.PayDate);
             Assert.Equal("1–31 Dec 2026", row.Period);
             Assert.Equal("2,50,505.00", row.Gross);
             Assert.Equal("2,28,258.00", row.Net);

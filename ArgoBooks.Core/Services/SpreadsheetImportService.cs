@@ -1585,7 +1585,8 @@ public class SpreadsheetImportService
     {
         if (India.IndiaCompany.Is(data))
         {
-            foreach (var expense in _expensesImported.Where(data.Expenses.Contains).OrderBy(e => e.Date).ThenBy(e => e.CreatedAt))
+            var inBooks = data.Expenses.ToHashSet(ReferenceEqualityComparer.Instance);
+            foreach (var expense in _expensesImported.Where(inBooks.Contains).OrderBy(e => e.Date).ThenBy(e => e.CreatedAt))
                 expense.Tds = India.SupplierTds.DeductionFor(data, expense);
         }
         _expensesImported.Clear();
