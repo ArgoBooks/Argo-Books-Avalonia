@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Validation;
 
@@ -73,7 +74,7 @@ public static class Gstr3b
         };
     }
 
-    /// <summary>The purchases whose credit a GSTR-3B before <paramref name="start"/> claimed: a filed copy's own record, or for a period filed without one, what its GSTR-2B matched or else the purchases dated in it.</summary>
+    /// <summary>The purchases whose credit a GSTR-3B before <paramref name="start"/> claimed: the filed copies' own record, or for a period not filed, what its GSTR-2B matched or else what its books claim.</summary>
     public static HashSet<string> ClaimedBefore(CompanyData data, TaxRegistration reg, DateTime start, bool quarterly)
     {
         var claimed = new HashSet<string>(StringComparer.Ordinal);
@@ -94,11 +95,12 @@ public static class Gstr3b
              period.Start < start.Date;
              period = SalesTaxPeriods.Containing(period.End.AddDays(1), frequency, yearStart))
         {
-            var copy = filed.LastOrDefault(f => f.PeriodStart.Date == period.Start && f.PeriodEnd.Date == period.End);
-            var kept = copy?.Lines.Where(l => l.Key.StartsWith(ClaimPrefix, StringComparison.Ordinal)).Select(l => l.Key[ClaimPrefix.Length..]).ToList();
-            if (kept is { Count: > 0 })
+            // Copies filed at another frequency, such as months filed before a switch to quarterly returns, still say what their period claimed.
+            var copies = filed.Where(f => f.PeriodStart.Date <= period.End && f.PeriodEnd.Date >= period.Start).OrderBy(f => f.PeriodStart).ToList();
+            if (Covers(copies, period.Start, period.End))
             {
-                claimed.UnionWith(kept);
+                claimed.UnionWith(copies.SelectMany(c => c.Lines).Where(l => l.Key.StartsWith(ClaimPrefix, StringComparison.Ordinal))
+                    .Select(l => l.Key[ClaimPrefix.Length..]).ToList());
             }
             else if (Gstr2bMatching.Find(data, reg, period.Start, period.End) is { } statement)
             {
@@ -106,13 +108,36 @@ public static class Gstr3b
             }
             else
             {
-                claimed.UnionWith(data.Expenses.Where(e => e.Date.Date >= period.Start && e.Date.Date <= period.End && ChargedParts(e, reg).Count > 0)
-                    .Select(e => e.Id).ToList());
+                claimed.UnionWith(data.Expenses.Where(e => !claimed.Contains(e.Id) && ClaimableFromBooks(e, reg, period.End)).Select(e => e.Id).ToList());
             }
         }
 
         return claimed;
     }
+
+    private static bool Covers(IReadOnlyList<GstFiledReturn> copies, DateTime start, DateTime end)
+    {
+        var day = start.Date;
+        foreach (var copy in copies)
+        {
+            if (copy.PeriodStart.Date > day)
+            {
+                return false;
+            }
+
+            if (copy.PeriodEnd.Date >= day)
+            {
+                day = copy.PeriodEnd.Date.AddDays(1);
+            }
+        }
+
+        return day > end.Date;
+    }
+
+    /// <summary>Whether a GSTR-3B for a period ending on <paramref name="periodEnd"/> can claim an expense's GST from the books: dated by then, and before section 16(4)'s limit of 30 November after its financial year.</summary>
+    private static bool ClaimableFromBooks(Expense expense, TaxRegistration reg, DateTime periodEnd) =>
+        expense.Date.Date <= periodEnd.Date && periodEnd.Date < new DateTime(IndiaFinancialYear.StartOf(expense.Date).Year + 1, 11, 30)
+        && ChargedParts(expense, reg).Count > 0;
 
     /// <summary>The purchases a matched GSTR-2B claims credit on for the first time.</summary>
     private static IEnumerable<string> ClaimedFrom(Gstr2bMatchResult match, IReadOnlySet<string> before) =>
@@ -487,10 +512,10 @@ public static class Gstr3b
             return (notInBooks, differences, claimedEarlier, rejected);
         }
 
-        /// <summary>Table 4 from the books while the period's GSTR-2B isn't imported: the GST charged on each purchase dated in the period that no earlier GSTR-3B claimed.</summary>
+        /// <summary>Table 4 from the books while the period's GSTR-2B isn't imported: the GST charged on each purchase dated by the period's end that no earlier GSTR-3B claimed, such as one entered after its own month was filed.</summary>
         private void AddBooksCredit(HashSet<string> claimedBefore)
         {
-            foreach (var expense in _data.Expenses.Where(e => InPeriod(e.Date) && !claimedBefore.Contains(e.Id)))
+            foreach (var expense in _data.Expenses.Where(e => !claimedBefore.Contains(e.Id) && ClaimableFromBooks(e, _reg, _end)))
             {
                 var parts = ChargedParts(expense, _reg);
                 if (parts.Count == 0 || !_rule.Claims(_reg.AgencyId, expense))
