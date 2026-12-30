@@ -309,7 +309,7 @@
                                 </Panel>
 
                                 <!-- Premium with payroll Plan -->
-                                <Border Classes="plan-card plan-card-premium" MaxWidth="340">
+                                <Border Classes="plan-card plan-card-premium" MaxWidth="340" IsVisible="{Binding ShowPayrollCard}">
                                     <StackPanel>
                                         <!-- Plan name: chip + "with payroll" -->
                                         <Grid ColumnDefinitions="Auto,*,Auto">

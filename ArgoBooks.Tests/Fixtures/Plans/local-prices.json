@@ -2,6 +2,7 @@
     "AU": {
         "country": "AU",
         "sellable": true,
+        "payroll_offered": false,
         "currency": "AUD",
         "symbol": "$",
         "exact": true,
@@ -63,6 +64,7 @@
     "CH": {
         "country": "CH",
         "sellable": true,
+        "payroll_offered": false,
         "currency": "CHF",
         "symbol": "CHF ",
         "exact": true,
@@ -124,6 +126,7 @@
     "CN": {
         "country": "CN",
         "sellable": false,
+        "payroll_offered": false,
         "currency": "CAD",
         "symbol": "$",
         "exact": true,
@@ -185,6 +188,7 @@
     "DE": {
         "country": "DE",
         "sellable": true,
+        "payroll_offered": false,
         "currency": "EUR",
         "symbol": "€",
         "exact": true,
@@ -246,6 +250,7 @@
     "GH": {
         "country": "GH",
         "sellable": true,
+        "payroll_offered": false,
         "currency": "USD",
         "symbol": "$",
         "exact": true,
@@ -307,6 +312,7 @@
     "IN": {
         "country": "IN",
         "sellable": true,
+        "payroll_offered": true,
         "currency": "INR",
         "symbol": "₹",
         "exact": true,
@@ -368,6 +374,7 @@
     "JP": {
         "country": "JP",
         "sellable": true,
+        "payroll_offered": false,
         "currency": "JPY",
         "symbol": "¥",
         "exact": true,
@@ -429,6 +436,7 @@
     "NG": {
         "country": "NG",
         "sellable": true,
+        "payroll_offered": false,
         "currency": "NGN",
         "symbol": "₦",
         "exact": true,
@@ -490,6 +498,7 @@
     "PK": {
         "country": "PK",
         "sellable": true,
+        "payroll_offered": false,
         "currency": "PKR",
         "symbol": "Rs ",
         "exact": true,
@@ -551,6 +560,7 @@
     "PL": {
         "country": "PL",
         "sellable": true,
+        "payroll_offered": false,
         "currency": "PLN",
         "symbol": "zł ",
         "exact": true,
@@ -612,6 +622,7 @@
     "US": {
         "country": "US",
         "sellable": true,
+        "payroll_offered": true,
         "currency": "USD",
         "symbol": "$",
         "exact": true,

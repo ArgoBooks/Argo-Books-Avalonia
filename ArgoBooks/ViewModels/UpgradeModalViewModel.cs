@@ -143,6 +143,12 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
     partial void OnIsSellableChanged(bool value) => OnPlanChanged(Plan);
 
+    /// <summary>False outside the countries Premium with payroll runs payroll for, where the website neither shows nor sells it.</summary>
+    [ObservableProperty]
+    private bool _isPayrollOffered = true;
+
+    partial void OnIsPayrollOfferedChanged(bool value) => OnPlanChanged(Plan);
+
     // The line under a paid price: the Canadian price that is charged under an estimate, or that tax is already included.
     [ObservableProperty]
     private string _premiumPriceNote = "";
@@ -261,11 +267,14 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
     public bool ShowCancelPayroll => HasPayroll && !CanadaOnlyHere;
 
-    private bool PayrollOffered => Plan is PlanTier.Free or PlanTier.Premium || CanadaOnlyHere;
+    /// <summary>The payroll card stays for a customer who already has payroll, so they can still manage it.</summary>
+    public bool ShowPayrollCard => IsPayrollOffered || HasPayroll;
 
-    public bool ShowSelectPayroll => PayrollOffered && IsSellable;
+    private bool CanTakePayroll => (Plan is PlanTier.Free or PlanTier.Premium || CanadaOnlyHere) && IsPayrollOffered;
 
-    public bool ShowPayrollNotSold => PayrollOffered && !IsSellable;
+    public bool ShowSelectPayroll => CanTakePayroll && IsSellable;
+
+    public bool ShowPayrollNotSold => CanTakePayroll && !IsSellable;
 
     public string PayrollCtaText => CanadaOnlyHere
         ? "Add US payroll".Translate()
@@ -278,7 +287,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
             : null;
 
     /// <summary>Three cards need the wider window, and two fit the narrower one.</summary>
-    public double ModalWidth => ShowFreeCard ? 1120 : 780;
+    public double ModalWidth => (ShowFreeCard ? 1 : 0) + (ShowPremiumCard ? 1 : 0) + (ShowPayrollCard ? 1 : 0) >= 3 ? 1120 : 780;
 
     /// <summary>The Premium card pitch is the same everywhere, since payroll has its own card.</summary>
     public static string PlanPitchFor(string? country) =>
@@ -305,6 +314,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowSelectPremium));
         OnPropertyChanged(nameof(ShowPremiumNotSold));
         OnPropertyChanged(nameof(ShowCancelPremium));
+        OnPropertyChanged(nameof(ShowPayrollCard));
         OnPropertyChanged(nameof(ShowPayrollActive));
         OnPropertyChanged(nameof(ShowCancelPayroll));
         OnPropertyChanged(nameof(ShowSelectPayroll));
@@ -380,7 +390,8 @@ public partial class UpgradeModalViewModel : ViewModelBase
         PayrollCurrencyDisplay = _payrollPrice.SymbolBeforeAmount;
         PayrollCurrencyAfterDisplay = _payrollPrice.SymbolAfterAmount;
 
-        var (savings, savingsExact) = _yearlySavings > 0 ? (_yearlySavings, _yearlySavingsExact) : LargestSaving();
+        // The server's own figure can be payroll's saving, so it is only used where payroll is offered.
+        var (savings, savingsExact) = _yearlySavings > 0 && IsPayrollOffered ? (_yearlySavings, _yearlySavingsExact) : LargestSaving();
         // An empty pill when there is no saving, so a response without yearly prices does not keep the last figure.
         YearlySavingsDisplay = _premiumPrice.Yearly > 0 && savings > 0
             ? "Save up to {0}".TranslateFormat((_premiumPrice with { Exact = savingsExact }).Money(savings))
@@ -394,12 +405,10 @@ public partial class UpgradeModalViewModel : ViewModelBase
     }
 
     // The pill sits on the cycle toggle above every card, so it only counts a saving in Premium's currency.
-    private (double Amount, bool Exact) LargestSaving()
-    {
-        var premium = _premiumPrice.Monthly * 12 - _premiumPrice.Yearly;
-        var payroll = _payrollPrice.Currency == _premiumPrice.Currency ? _payrollPrice.Monthly * 12 - _payrollPrice.Yearly : 0;
-        return payroll > premium ? (payroll, _payrollPrice.Exact) : (premium, _premiumPrice.Exact);
-    }
+    private (double Amount, bool Exact) LargestSaving() =>
+        IsPayrollOffered && _payrollPrice.Currency == _premiumPrice.Currency && _payrollPrice.Savings > _premiumPrice.Savings
+            ? (_payrollPrice.Savings, _payrollPrice.Exact)
+            : (_premiumPrice.Savings, _premiumPrice.Exact);
 
     /// <summary>
     /// Rebuilds the parts of the price block that depend on the selected billing
@@ -846,6 +855,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
         {
             (_premiumPrice, _payrollPrice, _yearlySavings, _yearlySavingsExact) = ReadPrices(pricing);
             IsSellable = pricing.Local?.Sellable ?? true;
+            IsPayrollOffered = pricing.Local?.PayrollOffered ?? true;
             RefreshPricingDisplay();
         }
 
@@ -1046,7 +1056,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
         [JsonPropertyName("premium_payroll_yearly_per_month")]
         public double PayrollYearlyPerMonth { get; init; }
 
-        // An older server sends this without a note, and only for India, where the rupee price already includes GST.
+        // A server without tax notes sends this only for India, where the rupee price already includes GST.
         [JsonPropertyName("tax_included")]
         public bool TaxIncluded { get; init; }
 
@@ -1055,6 +1065,9 @@ public partial class UpgradeModalViewModel : ViewModelBase
 
         [JsonPropertyName("sellable")]
         public bool Sellable { get; init; } = true;
+
+        [JsonPropertyName("payroll_offered")]
+        public bool PayrollOffered { get; init; } = true;
 
         [JsonPropertyName("payroll_exact")]
         public bool? PayrollExact { get; init; }
@@ -1112,6 +1125,9 @@ public partial class UpgradeModalViewModel : ViewModelBase
         [JsonPropertyName("per_month_decimals")]
         public int? PerMonthDecimals { get; init; }
 
+        [JsonPropertyName("savings")]
+        public double Savings { get; init; }
+
         // Whether the entry names its note at all, because a null note means this plan has none even where Premium's has one.
         [JsonPropertyName("tax_note")]
         public string? TaxNote
@@ -1142,7 +1158,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
             var taxNote = HasTaxNote ? TaxNote : exact && sameCurrency ? local.SharedTaxNote : null;
             return UpgradePlanPrice.Create(currency, Symbol ?? (sameCurrency ? local.Symbol : null), exact, Monthly, Yearly,
                 CadMonthly > 0 ? CadMonthly : cadMonthly, CadYearly > 0 ? CadYearly : cadYearly, taxNote,
-                SymbolAfter, CodeLabel, YearlyPerMonth, PerMonthDecimals);
+                SymbolAfter, CodeLabel, YearlyPerMonth, PerMonthDecimals, Savings);
         }
     }
 

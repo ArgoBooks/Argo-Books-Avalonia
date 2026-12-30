@@ -5,11 +5,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.ViewModels;
 
-/// <summary>
-/// The upgrade window reads each plan's own price from the server, since Premium with payroll can be an
-/// estimate or in Canadian dollars beside an exact local Premium price. The fixture holds the website's
-/// answers for a set of countries, worked out by its own code from fixed exchange rates.
-/// </summary>
+/// <summary>Each plan's own price, read from the website's answers for a set of countries, which its own code worked out from fixed exchange rates.</summary>
 public class UpgradeModalPlanPricesTests
 {
     private const string PayrollMonthlyEstimateNote = "CA$30 a month, charged in your currency at Stripe's rate, plus any sales tax";
@@ -27,10 +23,14 @@ public class UpgradeModalPlanPricesTests
         return vm;
     }
 
+    // The website offers payroll only where it runs payroll, so this switches it on to show how payroll's own price would read elsewhere.
+    private static UpgradeModalViewModel LoadedWithPayrollFor(string country) =>
+        LoadedFor(country, local => local["payroll_offered"] = true);
+
     private static JsonObject Plan(JsonObject local, string plan) => local["plans"]![plan]!.AsObject();
 
     [Fact]
-    public void Germany_ShowsExactEuroPremium_AndAnEstimateForPayroll()
+    public void Germany_ShowsExactEuroPremium_WithoutThePayrollCard()
     {
         var vm = LoadedFor("DE");
 
@@ -39,7 +39,37 @@ public class UpgradeModalPlanPricesTests
         Assert.Equal("9", vm.PremiumAmountDisplay);
         Assert.Equal("EUR/month", vm.PremiumBillingPeriod);
         Assert.Equal("VAT included", vm.PremiumPriceNote);
+        Assert.Equal("Save up to €18", vm.YearlySavingsDisplay);
+        Assert.False(vm.IsPayrollOffered);
+        Assert.False(vm.ShowPayrollCard);
+        Assert.False(vm.ShowSelectPayroll);
+        Assert.Equal(780, vm.ModalWidth);
 
+        vm.IsYearlyBilling = true;
+        Assert.Equal("7.50", vm.PremiumAmountDisplay);
+        Assert.Equal("Billed annually at €90 EUR", vm.PremiumBilledText);
+    }
+
+    [Fact]
+    public void PayrollSubscriber_KeepsThePayrollCard_WherePayrollIsNotOffered()
+    {
+        var vm = LoadedFor("DE");
+
+        vm.Plan = PlanTier.PremiumPayroll;
+
+        Assert.True(vm.ShowPayrollCard);
+        Assert.True(vm.ShowPayrollActive);
+        Assert.True(vm.ShowCancelPayroll);
+        Assert.False(vm.ShowSelectPayroll);
+    }
+
+    [Fact]
+    public void PayrollEstimate_BesideExactPremium_IsMarked_AndNamesTheCanadianCharge()
+    {
+        var vm = LoadedWithPayrollFor("DE");
+
+        Assert.Equal("€", vm.PaidCurrencyDisplay);
+        Assert.Equal("VAT included", vm.PremiumPriceNote);
         Assert.Equal("≈ €", vm.PayrollCurrencyDisplay);
         Assert.Equal("21", vm.PayrollAmountDisplay);
         Assert.Equal("EUR/month", vm.PayrollBillingPeriod);
@@ -48,8 +78,6 @@ public class UpgradeModalPlanPricesTests
         Assert.Equal("Save up to ≈ €42", vm.YearlySavingsDisplay);
 
         vm.IsYearlyBilling = true;
-        Assert.Equal("7.50", vm.PremiumAmountDisplay);
-        Assert.Equal("Billed annually at €90 EUR", vm.PremiumBilledText);
         Assert.Equal("17", vm.PayrollAmountDisplay);
         Assert.Equal("Billed annually at ≈ €208 EUR", vm.PayrollBilledText);
         Assert.Equal("CA$300 a year, charged in your currency at Stripe's rate, plus any sales tax", vm.PayrollPriceNote);
@@ -58,7 +86,7 @@ public class UpgradeModalPlanPricesTests
     [Fact]
     public void Australia_SaysGstIsIncludedOnlyUnderPremium()
     {
-        var vm = LoadedFor("AU");
+        var vm = LoadedWithPayrollFor("AU");
 
         Assert.Equal("GST included", vm.PremiumPriceNote);
         Assert.Equal("≈ $", vm.PayrollCurrencyDisplay);
@@ -68,7 +96,7 @@ public class UpgradeModalPlanPricesTests
     [Fact]
     public void Nigeria_ShowsPayrollInCanadianDollars_BesideNairaPremium()
     {
-        var vm = LoadedFor("NG");
+        var vm = LoadedWithPayrollFor("NG");
 
         Assert.Equal("₦", vm.PaidCurrencyDisplay);
         Assert.Equal("4,900", vm.PremiumAmountDisplay);
@@ -140,8 +168,11 @@ public class UpgradeModalPlanPricesTests
     {
         var vm = LoadedFor("US");
 
+        Assert.True(vm.ShowPayrollCard);
+        Assert.Equal(1120, vm.ModalWidth);
         Assert.Equal("Sales tax added at checkout", vm.PremiumPriceNote);
         Assert.Equal("Sales tax added at checkout", vm.PayrollPriceNote);
+        Assert.Equal("Save up to $48", vm.YearlySavingsDisplay);
 
         vm.IsYearlyBilling = true;
         Assert.Equal("10", vm.PremiumAmountDisplay);
@@ -151,7 +182,7 @@ public class UpgradeModalPlanPricesTests
     [Fact]
     public void Ghana_GivesEachPlanItsOwnNote()
     {
-        var vm = LoadedFor("GH");
+        var vm = LoadedWithPayrollFor("GH");
 
         Assert.Equal("Tax included", vm.PremiumPriceNote);
         Assert.Equal("Tax added at checkout", vm.PayrollPriceNote);
@@ -165,13 +196,19 @@ public class UpgradeModalPlanPricesTests
         Assert.False(vm.IsSellable);
         Assert.False(vm.ShowSelectPremium);
         Assert.True(vm.ShowPremiumNotSold);
-        Assert.False(vm.ShowSelectPayroll);
-        Assert.True(vm.ShowPayrollNotSold);
+        Assert.False(vm.ShowPayrollCard);
         Assert.Equal("15", vm.PremiumAmountDisplay);
 
         vm.Plan = PlanTier.Premium;
         Assert.True(vm.ShowCancelPremium);
         Assert.False(vm.ShowPremiumNotSold);
+    }
+
+    [Fact]
+    public void WhereNothingIsSold_ThePayrollButtonGivesWayToALineToo()
+    {
+        var vm = LoadedWithPayrollFor("CN");
+
         Assert.False(vm.ShowSelectPayroll);
         Assert.True(vm.ShowPayrollNotSold);
     }
@@ -179,7 +216,7 @@ public class UpgradeModalPlanPricesTests
     [Fact]
     public void WherePremiumIsSold_TheBuyButtonsShow()
     {
-        var vm = LoadedFor("DE");
+        var vm = LoadedFor("IN");
 
         Assert.True(vm.ShowSelectPremium);
         Assert.False(vm.ShowPremiumNotSold);
@@ -198,9 +235,22 @@ public class UpgradeModalPlanPricesTests
     }
 
     [Fact]
+    public void AnEntryWhoseNoteIsNull_ShowsNoNote_EvenWherePremiumHasOne()
+    {
+        var vm = LoadedFor("IN", local => Plan(local, "premium_payroll")["tax_note"] = null);
+
+        Assert.Equal("GST included", vm.PremiumPriceNote);
+        Assert.Equal("", vm.PayrollPriceNote);
+    }
+
+    [Fact]
     public void WithoutPlanEntries_PayrollExactStillMarksTheEstimate()
     {
-        var vm = LoadedFor("DE", local => local.Remove("plans"));
+        var vm = LoadedFor("DE", local =>
+        {
+            local.Remove("plans");
+            local.Remove("payroll_offered");
+        });
 
         Assert.Equal("€", vm.PaidCurrencyDisplay);
         Assert.Equal("VAT included", vm.PremiumPriceNote);
@@ -226,7 +276,9 @@ public class UpgradeModalPlanPricesTests
         vm.ApplyPlansJson(Fixture("plans-usd.json"));
 
         Assert.True(vm.IsSellable);
+        Assert.True(vm.IsPayrollOffered);
         Assert.True(vm.ShowSelectPremium);
         Assert.False(vm.ShowPremiumNotSold);
+        Assert.True(vm.ShowPayrollCard);
     }
 }

@@ -42,6 +42,9 @@ internal sealed record UpgradePlanPrice
 
     public int PerMonthDecimals { get; private init; }
 
+    /// <summary>What a year costs less than twelve months, which for an estimate is the website's own rounded figure.</summary>
+    public double Savings { get; private init; }
+
     /// <summary>The website's English note beside an exact price, such as "VAT included", or null when it sends none.</summary>
     public string? TaxNote { get; private init; }
 
@@ -56,7 +59,7 @@ internal sealed record UpgradePlanPrice
     /// <summary>Builds a price from what the server sent, working out anything an older server leaves out the way the website does.</summary>
     public static UpgradePlanPrice Create(string? currency, string? symbol, bool exact, double monthly, double yearly,
         double cadMonthly, double cadYearly, string? taxNote = null, bool? symbolAfter = null, string? codeLabel = null,
-        double yearlyPerMonth = 0, int? perMonthDecimals = null)
+        double yearlyPerMonth = 0, int? perMonthDecimals = null, double savings = 0)
     {
         currency = string.IsNullOrWhiteSpace(currency) ? "CAD" : currency.Trim().ToUpperInvariant();
         symbol = string.IsNullOrEmpty(symbol) ? CurrencyInfo.All.GetValueOrDefault(currency)?.Symbol ?? "$" : symbol;
@@ -73,6 +76,7 @@ internal sealed record UpgradePlanPrice
             TaxNote = string.IsNullOrWhiteSpace(taxNote) ? null : taxNote,
             CadMonthly = cadMonthly,
             CadYearly = cadYearly,
+            Savings = savings > 0 ? savings : monthly * 12 - yearly,
         };
         var decimals = perMonthDecimals ?? price.DefaultPerMonthDecimals();
         return price with
