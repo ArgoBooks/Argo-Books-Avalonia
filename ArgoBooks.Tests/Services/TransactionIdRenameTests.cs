@@ -104,6 +104,28 @@ public class TransactionIdRenameTests
         Assert.Equal("CR-7", data.Returns[0].RefundRecordId);
     }
 
+    /// <summary>A US pay run names the expense that paid each agency, and a missed rename shows the remittance owing again.</summary>
+    [Fact]
+    public void RenamingAUsRemittance_CarriesThePayRun_AndUndoingTheRenameTakesItBack()
+    {
+        var data = new CompanyData();
+        var irs = new Expense { Id = "EXP-0042", Amount = 900m };
+        data.Expenses.Add(irs);
+        data.PayRuns.Add(new PayRun
+        {
+            Id = "RUN-1",
+            UsRemittanceExpenseIds = new Dictionary<string, string> { ["irs"] = "EXP-0042", ["state:CA"] = "EXP-0043" }
+        });
+        var manager = OpenCompany(data);
+
+        manager.ChangeExpenseId(irs, "EXP-IRS-Q1");
+        Assert.Equal("EXP-IRS-Q1", data.PayRuns[0].UsRemittanceExpenseIds!["irs"]);
+        Assert.Equal("EXP-0043", data.PayRuns[0].UsRemittanceExpenseIds!["state:CA"]);
+
+        manager.ChangeExpenseId(irs, "EXP-0042");
+        Assert.Equal("EXP-0042", data.PayRuns[0].UsRemittanceExpenseIds!["irs"]);
+    }
+
     [Fact]
     public void RenamingAnExpense_LeavesASaleRefundWithTheSameIdAlone()
     {
