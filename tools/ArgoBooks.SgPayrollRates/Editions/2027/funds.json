@@ -1,0 +1,167 @@
+{
+  "sources": [
+    "https://www.cpf.gov.sg/employer/employer-obligations/contributions-to-self-help-groups",
+    "https://www.cpf.gov.sg/service/article/are-self-help-group-shg-contributions-payable-for-an-intern-on-an-internship-programme",
+    "https://www.cdac.org.sg/cdac-funding-info",
+    "https://www.eurasians.sg/ecf-contribution",
+    "https://www.eurasians.sg/s/ECF-FAQ.pdf",
+    "https://www.muis.gov.sg/give-back/mbmf/employer-information/",
+    "https://www.sinda.org.sg/donate/sindafundcontribution/",
+    "https://www.cpf.gov.sg/content/dam/web/employer/making-cpf-contributions/documents/CPFEZPayFTPSpecifications.pdf"
+  ],
+  "minimumWages": 50,
+  "tables": [
+    {
+      "fund": "Cdac",
+      "name": "CDAC",
+      "paymentCode": "04",
+      "bands": [
+        {
+          "upTo": 2000,
+          "amount": 0.5
+        },
+        {
+          "upTo": 3500,
+          "amount": 1
+        },
+        {
+          "upTo": 5000,
+          "amount": 1.5
+        },
+        {
+          "upTo": 7500,
+          "amount": 2
+        },
+        {
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "fund": "Ecf",
+      "name": "ECF",
+      "paymentCode": "05",
+      "bands": [
+        {
+          "upTo": 1000,
+          "amount": 2
+        },
+        {
+          "upTo": 1500,
+          "amount": 4
+        },
+        {
+          "upTo": 2500,
+          "amount": 6
+        },
+        {
+          "upTo": 4000,
+          "amount": 9
+        },
+        {
+          "upTo": 7000,
+          "amount": 12
+        },
+        {
+          "upTo": 10000,
+          "amount": 16
+        },
+        {
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "fund": "Mbmf",
+      "name": "MBMF",
+      "paymentCode": "02",
+      "bands": [
+        {
+          "upTo": 1000,
+          "amount": 3,
+          "mosqueAndEducation": 1.75,
+          "mendaki": 1.25
+        },
+        {
+          "upTo": 2000,
+          "amount": 4.5,
+          "mosqueAndEducation": 3,
+          "mendaki": 1.5
+        },
+        {
+          "upTo": 3000,
+          "amount": 6.5,
+          "mosqueAndEducation": 5,
+          "mendaki": 1.5
+        },
+        {
+          "upTo": 4000,
+          "amount": 15,
+          "mosqueAndEducation": 11,
+          "mendaki": 4
+        },
+        {
+          "upTo": 6000,
+          "amount": 19.5,
+          "mosqueAndEducation": 13.5,
+          "mendaki": 6
+        },
+        {
+          "upTo": 8000,
+          "amount": 22,
+          "mosqueAndEducation": 14.5,
+          "mendaki": 7.5
+        },
+        {
+          "upTo": 10000,
+          "amount": 24,
+          "mosqueAndEducation": 16,
+          "mendaki": 8
+        },
+        {
+          "amount": 26,
+          "mosqueAndEducation": 17.5,
+          "mendaki": 8.5
+        }
+      ]
+    },
+    {
+      "fund": "Sinda",
+      "name": "SINDA",
+      "paymentCode": "03",
+      "bands": [
+        {
+          "upTo": 1000,
+          "amount": 1
+        },
+        {
+          "upTo": 1500,
+          "amount": 3
+        },
+        {
+          "upTo": 2500,
+          "amount": 5
+        },
+        {
+          "upTo": 4500,
+          "amount": 7
+        },
+        {
+          "upTo": 7500,
+          "amount": 9
+        },
+        {
+          "upTo": 10000,
+          "amount": 12
+        },
+        {
+          "upTo": 15000,
+          "amount": 18
+        },
+        {
+          "amount": 30
+        }
+      ]
+    }
+  ]
+}

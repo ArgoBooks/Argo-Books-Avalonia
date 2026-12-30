@@ -1,0 +1,11 @@
+{
+  "sources": [
+    "https://www.iras.gov.sg/taxes/individual-income-tax/employers/tax-clearance-for-foreign-spr-employees-(ir21)/tax-clearance-for-employees",
+    "https://www.iras.gov.sg/taxes/individual-income-tax/employers/tax-clearance-for-foreign-spr-employees-(ir21)/getting-tax-clearance-a-step-by-step-guide",
+    "https://www.iras.gov.sg/taxes/individual-income-tax/employers/tax-clearance-for-foreign-spr-employees-(ir21)/clearance-directives"
+  ],
+  "shortStayDays": 60,
+  "lowIncome": 21000,
+  "noticeMonths": 1,
+  "directivePayDays": 10
+}
