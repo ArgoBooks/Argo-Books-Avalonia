@@ -110,6 +110,26 @@ public class IndiaInvoiceHtmlTests
         Assert.DoesNotContain("Scan to pay", Render(data, invoice));
     }
 
+    [Fact(DisplayName = "An invoice with a credit note against it prints the credit, so its rows add up to the balance due")]
+    public void Credited_RowsAddUpToTheBalance()
+    {
+        var data = Books();
+        var invoice = CafeMocha(data);
+        invoice.AmountPaid = 20_000m;
+        invoice.AmountCredited = 4_720m;
+
+        var html = Render(data, invoice);
+
+        Assert.Matches(">Amount paid</td><td[^>]*>-20,000.00<", html);
+        Assert.Matches(">Credit</td><td[^>]*>-4,720.00<", html);
+        Assert.Matches(">Balance due</td><td[^>]*>₹17,760.00<", html);
+
+        invoice.AmountPaid = 0;
+        var creditedOnly = Render(data, invoice);
+        Assert.Matches(">Credit</td><td[^>]*>-4,720.00<", creditedOnly);
+        Assert.Matches(">Balance due</td><td[^>]*>₹37,760.00<", creditedOnly);
+    }
+
     [Fact(DisplayName = "S8: the template's QR setting turns it off")]
     public void QrSetting_Off()
     {

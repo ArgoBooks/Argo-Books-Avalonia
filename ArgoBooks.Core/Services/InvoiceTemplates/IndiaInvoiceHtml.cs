@@ -532,9 +532,12 @@ public static class IndiaInvoiceHtml
                 if (RoundOff != 0 || (_editable && LiveTotals))
                     Row(s, "Round off", (RoundOff > 0 ? "+" : "") + Num(RoundOff), "roundOff", hidden: RoundOff == 0);
                 TotalRow(s, IsExport ? $"Total ({_currency})" : "Total", Money(Total), "total");
-                if (_invoice.AmountPaid > 0 && AsksForMoney)
+                if ((_invoice.AmountPaid > 0 || _invoice.AmountCredited > 0) && AsksForMoney)
                 {
-                    Row(s, "Amount paid", "-" + Num(_invoice.AmountPaid));
+                    if (_invoice.AmountPaid > 0)
+                        Row(s, "Amount paid", "-" + Num(_invoice.AmountPaid));
+                    if (_invoice.AmountCredited > 0)
+                        Row(s, "Credit", "-" + Num(_invoice.AmountCredited));
                     TotalRow(s, "Balance due", Money(Balance));
                 }
             }
