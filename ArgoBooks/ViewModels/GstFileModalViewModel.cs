@@ -235,6 +235,7 @@ public partial class GstFileModalViewModel : ViewModelBase
         }
 
         Add();
+        HistoryFields.NoteAdded(HistoryFields.GstReturn, filed);
         App.UndoRedoManager.RecordAction(new DelegateAction("Mark {0} as filed".TranslateFormat(name), Take, Add));
         App.CompanyManager?.MarkAsChanged();
     }
@@ -288,7 +289,9 @@ public partial class GstFileModalViewModel : ViewModelBase
             Changed(data);
         }
 
+        var history = HistoryFields.GstReturn.Capture(filed);
         Take();
+        HistoryFields.GstReturn.Note(history, null);
         App.UndoRedoManager.RecordAction(new DelegateAction("Undo filing of {0}".TranslateFormat(name), Add, Take));
         App.CompanyManager?.MarkAsChanged();
     }

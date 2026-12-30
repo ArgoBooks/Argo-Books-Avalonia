@@ -238,6 +238,7 @@ public partial class RevenuePageViewModel : SortablePageViewModelBase
         entry.NeedsReview = false;
         item.NeedsReview = false;
 
+        HistoryFields.Note(HistoryFields.OneChange("Needs review", "Yes", "No"));
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Accept {entry.Id}",
             () => { entry.NeedsReview = true; item.NeedsReview = true; },
@@ -259,6 +260,7 @@ public partial class RevenuePageViewModel : SortablePageViewModelBase
         foreach (var entry in accepted)
             entry.NeedsReview = false;
 
+        HistoryFields.Note(HistoryFields.ForEach(accepted.Select(e => (e.Id, HistoryFields.OneChange("Needs review", "Yes", "No")))));
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Accept {accepted.Count} generated entries",
             () => { foreach (var entry in accepted) entry.NeedsReview = true; },

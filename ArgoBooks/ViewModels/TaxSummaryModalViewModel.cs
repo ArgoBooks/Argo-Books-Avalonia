@@ -383,6 +383,7 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
         }
 
         _stateOnOpen = StoredState(data);
+        _historyOnOpen = HistoryFields.CaptureTaxSummary(data);
 
         // Reselect before lifting the guard, so the refill produces one rebuild here rather than one from the setter as well.
         SelectedYear = null;
@@ -477,6 +478,7 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
     }
 
     private StoredChoices? _stateOnOpen;
+    private HistoryFields.TaxSummaryState? _historyOnOpen;
 
     private static StoredChoices StoredState(CompanyData data) => new(
         data.TaxCategoryLines.Select(l => (l.CategoryId, l.Form, l.Line)).ToList(),
@@ -518,6 +520,9 @@ public partial class TaxSummaryModalViewModel : ViewModelBase
             App.CompanyManager?.MarkAsChanged();
         }
 
+        if (_historyOnOpen is { } history)
+            HistoryFields.NoteTaxSummary(history, data, india: false);
+        _historyOnOpen = null;
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Edit tax return summary",
             () => Apply(before),

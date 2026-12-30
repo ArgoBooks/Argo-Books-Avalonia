@@ -382,6 +382,7 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
             var before = stored.Clone();
             stored.Take(_note);
             var after = stored.Clone();
+            HistoryFields.GstNote.Note(before, after);
             App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
                 $"Edit note '{stored.Number}'",
                 () =>
@@ -426,10 +427,12 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
                            && GstNotes.PaidOnline(data, invoice);
         var target = _stored ?? _note;
         var before = _stored?.Clone();
+        var history = HistoryFields.GstNote.Capture(before ?? target);
         if (_stored != null)
             _stored.Take(_note);
         var issue = GstNotes.Issue(data, invoice, target);
         var after = target.Clone();
+        HistoryFields.GstNote.Note(history, after);
         App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
             $"Issue note '{target.Number}'",
             () =>

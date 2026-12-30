@@ -174,6 +174,7 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
         }
 
         Add();
+        HistoryFields.NoteAdded(HistoryFields.SalesTaxReturn, filing);
         App.UndoRedoManager.RecordAction(new DelegateAction($"File sales tax for {row.FullName}", Take, Add));
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.SalesTaxFiled,
             $"{filing.Frequency.ToString().ToLowerInvariant()}:{(filing.Amount < 0 ? "refund" : "paid")}");
@@ -226,7 +227,9 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
             Changed(data);
         }
 
+        var history = HistoryFields.SalesTaxReturn.Capture(filing);
         Take();
+        HistoryFields.SalesTaxReturn.Note(history, null);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Undo sales tax filing for {SalesTaxPeriods.NameOf(new SalesTaxPeriods.Period(filing.PeriodStart, filing.PeriodEnd, filing.DueDate), filing.Frequency)}",
             Add, Take));
@@ -247,8 +250,10 @@ public partial class SalesTaxModalsViewModel : ViewModelBase
         void Apply() { filing.Unlocked = unlocked; Changed(data); }
         void Revert() { filing.Unlocked = !unlocked; Changed(data); }
 
+        var history = HistoryFields.SalesTaxReturn.Capture(filing);
         Apply();
         var name = SalesTaxPeriods.NameOf(new SalesTaxPeriods.Period(filing.PeriodStart, filing.PeriodEnd, filing.DueDate), filing.Frequency);
+        HistoryFields.SalesTaxReturn.Note(history, filing);
         App.UndoRedoManager.RecordAction(new DelegateAction(describe(name), Revert, Apply));
         if (unlocked)
             _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.SalesTaxPeriodUnlocked, filing.Frequency.ToString().ToLowerInvariant());

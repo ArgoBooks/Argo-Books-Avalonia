@@ -198,6 +198,7 @@ public partial class ImportGstr2bModalViewModel : ViewModelBase
         var before = data.Gstr2bStatements;
         var after = Gstr2bMatching.WithImported(data, registration, read, _today());
         var imported = after[^1];
+        var history = HistoryFields.Gstr2bImport.Capture(Gstr2bMatching.Find(data, registration, imported.PeriodStart, imported.PeriodEnd));
 
         void Set(List<Gstr2bStatement>? statements)
         {
@@ -207,6 +208,8 @@ public partial class ImportGstr2bModalViewModel : ViewModelBase
         }
 
         Set(after);
+        HistoryFields.Note(HistoryFields.ForEach([("GSTR-2B " + PurchaseMatchingViewModel.PeriodName(imported.PeriodStart, imported.PeriodEnd),
+            HistoryFields.Gstr2bImport.Changes(history, imported))]));
         App.UndoRedoManager.RecordAction(new DelegateAction("Import GSTR-2B".Translate(), () => Set(before), () => Set(after)));
         App.CompanyManager?.MarkAsChanged();
         IsOpen = false;

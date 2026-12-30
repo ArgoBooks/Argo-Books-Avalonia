@@ -126,9 +126,11 @@ public partial class RecurringSchedulesViewModel : ViewModelBase, ICleanupViewMo
             ? RecurrenceSchedule.FirstOnOrAfter(dateBefore, schedule.Frequency, schedule.StartDate.Day, DateTime.Today)
             : dateBefore;
 
+        var history = HistoryFields.RecurringSchedule.Capture(schedule);
         schedule.Status = after;
         schedule.NextDate = dateAfter;
 
+        HistoryFields.RecurringSchedule.Note(history, schedule);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             after == RecurringTransactionStatus.Paused
                 ? $"Pause schedule {schedule.Id}"
@@ -158,9 +160,11 @@ public partial class RecurringSchedulesViewModel : ViewModelBase, ICleanupViewMo
         var advanced = RecurrenceSchedule.AdvanceDate(
             schedule.NextDate, schedule.Frequency, schedule.StartDate.Day);
 
+        var history = HistoryFields.RecurringSchedule.Capture(schedule);
         RecurringTransactionService.SkipOccurrence(schedule, skipped);
         schedule.NextDate = advanced;
 
+        HistoryFields.RecurringSchedule.Note(history, schedule);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Skip {skipped:MMM d} on {schedule.Id}",
             () =>

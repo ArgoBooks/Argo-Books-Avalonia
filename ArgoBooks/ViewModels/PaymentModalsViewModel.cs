@@ -409,6 +409,20 @@ public partial class PaymentModalsViewModel : ViewModelBase
 
     private static string IdsOf(IEnumerable<Payment> parts) => string.Join(", ", parts.Select(p => p.Id));
 
+    /// <summary>Hands the version history the fields of payments a step records, shown against blanks.</summary>
+    private static void NoteRecorded(IEnumerable<Payment> parts) =>
+        HistoryFields.Note(HistoryFields.ForEach(parts.Select(p =>
+        {
+            var changes = new Dictionary<string, FieldChange>();
+            HistoryFields.AddIfDifferent(changes, "Invoice", null, p.InvoiceId);
+            HistoryFields.AddIfDifferent(changes, "Date", null, DateFormatService.Format(p.Date));
+            HistoryFields.AddIfDifferent(changes, "Amount", null, HistoryFields.Money(p.Amount, p.OriginalCurrency));
+            HistoryFields.AddIfDifferent(changes, "Payment Method", null, p.PaymentMethod.GetDisplayName());
+            HistoryFields.AddIfDifferent(changes, "Reference", null, p.ReferenceNumber);
+            HistoryFields.AddIfDifferent(changes, "Notes", null, p.Notes);
+            return (p.Id, changes);
+        })));
+
     private static void RecalcInvoices(CompanyData companyData, IEnumerable<string> invoiceIds)
     {
         foreach (var invoiceId in invoiceIds.Distinct())
@@ -591,6 +605,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
 
         var paymentToUndo = newPayment;
         var invoiceIdForRecalc = newPayment.InvoiceId;
+        NoteRecorded([newPayment]);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Record payment '{newPayment.Id}'",
             () =>
@@ -650,6 +665,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
         RecalcInvoices(companyData, invoiceIds);
         companyData.MarkAsModified();
 
+        NoteRecorded(parts);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Record payment '{IdsOf(parts)}'",
             () =>

@@ -255,6 +255,7 @@ public partial class LostDamagedModalsViewModel : ViewModelBase
         history?.SetPendingNote(string.IsNullOrWhiteSpace(UndoItemReason) ? null : $"Reason: {UndoItemReason.Trim()}");
         var change = TransactionLosses.Remove(companyData, [lostDamagedRecord]);
         companyData.MarkAsModified();
+        HistoryFields.Note(HistoryFields.Losses([lostDamagedRecord], added: false));
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Undo lost/damaged '{lostDamagedRecord.Id}'",
             () => Swap(change.PutBack),

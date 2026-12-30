@@ -122,6 +122,7 @@ public partial class ShareOnWhatsAppViewModel : ViewModelBase
         var before = customer.Phone;
         var after = WhatsAppShare.DisplayNumber(Number);
         customer.Phone = after;
+        HistoryFields.Note(HistoryFields.ForEach([(customer.Name, HistoryFields.OneChange("Phone", before, after))]));
         App.UndoRedoManager.RecordAction(new DelegateAction("Save customer's mobile number".Translate(),
             () => { customer.Phone = before; App.CompanyManager?.MarkAsChanged(); },
             () => { customer.Phone = after; App.CompanyManager?.MarkAsChanged(); }));

@@ -751,6 +751,7 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
         }
 
         Changed();
+        HistoryFields.Note(HistoryFields.SupplierTdsChanges(before.Records, before.Responsible, after.Records, after.Responsible));
         App.UndoRedoManager.RecordAction(new DelegateAction(description, () => Apply(before), () => Apply(after)));
         Refresh();
     }

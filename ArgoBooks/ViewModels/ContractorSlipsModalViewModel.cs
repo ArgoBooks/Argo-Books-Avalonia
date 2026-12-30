@@ -442,6 +442,15 @@ public partial class ContractorSlipsModalViewModel : ViewModelBase
             App.CompanyManager?.MarkAsChanged();
         }
 
+        var changes = new Dictionary<string, FieldChange>();
+        HistoryFields.Concealed(changes, "Payroll account number", before.AccountNumber, after.AccountNumber);
+        HistoryFields.AddIfDifferent(changes, "Contact name", before.ContactName, after.ContactName);
+        HistoryFields.AddIfDifferent(changes, "Contact phone", before.ContactPhone, after.ContactPhone);
+        HistoryFields.AddIfDifferent(changes, "Contact email", before.ContactEmail, after.ContactEmail);
+        HistoryFields.Concealed(changes, "EIN", before.Ein, after.Ein);
+        HistoryFields.AddIfDifferent(changes, "Your ABN", before.Abn, after.Abn);
+        HistoryFields.SlipAmounts(changes, before.Amounts, after.Amounts, IsUnitedStates ? "USD" : IsAustralia ? "AUD" : "CAD");
+        HistoryFields.Note(changes);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Edit contractor slips",
             () => Apply(before),

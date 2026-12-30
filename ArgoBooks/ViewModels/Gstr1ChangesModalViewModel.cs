@@ -428,6 +428,7 @@ public partial class Gstr1ChangesModalViewModel : ViewModelBase
         }
 
         Add();
+        HistoryFields.NoteAdded(HistoryFields.GstReturn, copy);
         App.UndoRedoManager.RecordAction(new DelegateAction(action, Take, Add));
         App.CompanyManager?.MarkAsChanged();
     }

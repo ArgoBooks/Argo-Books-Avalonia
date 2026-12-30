@@ -621,7 +621,9 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
     {
         if (row == null) return;
         var line = row.Line;
+        var status = line.MatchStatus;
         SetLineIgnored(line);
+        NoteLineStatus(line, status);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Ignore bank line".Translate(),
             () => SetLineRestored(line),
@@ -639,13 +641,18 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
     {
         if (row == null) return;
         var line = row.Line;
+        var status = line.MatchStatus;
         SetLineRestored(line);
+        NoteLineStatus(line, status);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Restore bank line".Translate(),
             () => SetLineIgnored(line),
             () => SetLineRestored(line)));
         App.CompanyManager?.MarkAsChanged();
     }
+
+    private static void NoteLineStatus(BankStatementLine line, BankLineMatchStatus before) =>
+        HistoryFields.Note(HistoryFields.ForEach([(line.Description.Trim() is { Length: > 0 } name ? name : "Bank line", HistoryFields.OneChange("Status", HistoryFields.Words(before), HistoryFields.Words(line.MatchStatus)))]));
 
     /// <summary>Unlinks a confirmed match, clearing the flag on the book record. Tracked in undo/redo.</summary>
     [RelayCommand]

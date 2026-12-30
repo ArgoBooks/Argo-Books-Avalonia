@@ -642,6 +642,7 @@ public partial class CategoryModalsViewModel : ViewModelBase
         category.ParentId = newParentId;
         companyData?.MarkAsModified();
 
+        HistoryFields.Note(HistoryFields.OneChange("Parent category", HistoryFields.Category(oldParentId), HistoryFields.Category(newParentId)));
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Move category '{category.Name}'",
             () => { category.ParentId = oldParentId; companyData?.MarkAsModified(); CategorySaved?.Invoke(this, EventArgs.Empty); },

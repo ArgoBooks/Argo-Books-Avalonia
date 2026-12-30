@@ -230,7 +230,10 @@ public partial class TaxCodePickerViewModel : ViewModelBase
             NotifyManage();
         }
 
+        var touched = before.Append(code).ToList();
+        var history = touched.Select(HistoryFields.DefaultTaxCode.Capture).ToList();
         Apply();
+        HistoryFields.Note(HistoryFields.ForEach(touched.Select((c, i) => (c.Name, HistoryFields.DefaultTaxCode.Changes(history[i], c)))));
         App.UndoRedoManager.RecordAction(new DelegateAction($"Make {code.Name} the default tax code", () =>
         {
             code.IsDefault = false;
@@ -255,6 +258,7 @@ public partial class TaxCodePickerViewModel : ViewModelBase
         }
 
         Apply();
+        HistoryFields.Note(HistoryFields.OneChange("Tax code", code.Name, string.Empty));
         App.UndoRedoManager.RecordAction(new DelegateAction($"Remove tax code {code.Name}", () =>
         {
             data.TaxCodes.Insert(Math.Min(index, data.TaxCodes.Count), code);
