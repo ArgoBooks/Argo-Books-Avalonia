@@ -21,7 +21,7 @@ public class GeoLocationData
     public string Region { get; set; } = "Unknown";
 
     /// <summary>
-    /// City name.
+    /// Always "Unknown", since the privacy policy promises no city-level location.
     /// </summary>
     public string City { get; set; } = "Unknown";
 
