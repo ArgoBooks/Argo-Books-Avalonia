@@ -5696,5 +5696,6 @@
   "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.": "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.",
   "code": "code",
   "Could not save the PDF: {0}": "Could not save the PDF: {0}",
-  "Could not save the file: {0}": "Could not save the file: {0}"
+  "Could not save the file: {0}": "Could not save the file: {0}",
+  "PMT-06 payments left for later returns": "PMT-06 payments left for later returns"
 }
