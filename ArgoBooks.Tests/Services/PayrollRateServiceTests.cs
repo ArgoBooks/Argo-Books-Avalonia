@@ -1,3 +1,4 @@
+using System.Reflection;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Platform;
 using ArgoBooks.Core.Services;
@@ -214,6 +215,19 @@ public class PayrollRateServiceTests : IDisposable
     {
         Assert.False(Directory.Exists(_cache));
         Assert.NotNull(Service().GetForDate(new DateTime(2026, 8, 15)));
+    }
+
+    [Fact]
+    public void EveryEditionTheLoaderReturns_IsACraHalfYear()
+    {
+        // Other countries' rate files sit under the same resource folder, so one saved as plain .json would be read as a CRA edition.
+        MethodInfo? loadAll = typeof(PayrollRateService).GetMethod("LoadAll", BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.NotNull(loadAll);
+
+        var editions = (List<PayrollRateTable>)loadAll.Invoke(Service(), null)!;
+
+        Assert.NotEmpty(editions);
+        Assert.All(editions, t => Assert.Matches(@"^\d{4}-(01|07)$", t.EditionId));
     }
 
     #endregion

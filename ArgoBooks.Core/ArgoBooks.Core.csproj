@@ -23,6 +23,8 @@
         <EmbeddedResource Include="Resources\Payroll\*.json" />
         <EmbeddedResource Include="Resources\Payroll\Us\*.json.gz" />
         <EmbeddedResource Include="Resources\Payroll\India\*.json.gz" />
+        <EmbeddedResource Include="Resources\Payroll\Za\*.json.gz" />
+        <EmbeddedResource Include="Resources\Payroll\Sg\*.json.gz" />
         <EmbeddedResource Include="Resources\SalesTax\*.json.gz" />
         <EmbeddedResource Include="Resources\Assets\*.json" />
         <EmbeddedResource Include="Resources\Mileage\*.json" />
