@@ -53,7 +53,7 @@ public static class ZaPayDays
 
             case PayFrequency.Biweekly:
                 DateTime first = fortnightFirstPayDay?.Date
-                    ?? throw new ZaPayrollNotSupportedException("Fortnightly pay needs the first fortnightly pay day in payroll setup.");
+                    ?? throw new ZaPayrollNotSupportedException(ZaPayRefusals.NoFirstFortnightlyPayDay);
                 int fortnights = (int)Math.Floor((from - first).TotalDays / 14) + 1;
                 return first.AddDays(14 * fortnights);
 

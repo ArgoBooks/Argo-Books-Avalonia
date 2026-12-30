@@ -18,7 +18,7 @@ public static class ZaAllowances
     public static ZaKilometreSplit Kilometres(decimal km, decimal amountPaid, bool hasTravelAllowance, ZaAllowanceRates r)
     {
         if (r.KilometreRate <= 0m)
-            throw new ZaPayrollNotSupportedException("Argo Books doesn't have SARS's rate a kilometre for this tax year.");
+            throw new ZaPayrollNotSupportedException(ZaPayRefusals.NoKilometreRate);
 
         decimal notTaxable = Math.Min(amountPaid, Cents(km * r.KilometreRate));
         decimal taxable = amountPaid - notTaxable;
