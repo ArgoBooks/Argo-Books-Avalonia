@@ -1997,6 +1997,7 @@ public class SpreadsheetImportService
         SpreadsheetSheetType.Payments => "PAY",
         SpreadsheetSheetType.Customers => "CUS",
         SpreadsheetSheetType.Suppliers => "SUP",
+        SpreadsheetSheetType.Employees => "EMP",
         SpreadsheetSheetType.Products => "PRD",
         _ => type.ToString().ToUpperInvariant()
     };
@@ -2039,6 +2040,7 @@ public class SpreadsheetImportService
     {
         SpreadsheetSheetType.Customers => data.Customers,
         SpreadsheetSheetType.Suppliers => data.Suppliers,
+        SpreadsheetSheetType.Employees => data.Employees,
         SpreadsheetSheetType.Products => data.Products,
         SpreadsheetSheetType.Invoices => data.Invoices,
         SpreadsheetSheetType.Expenses => data.Expenses,
