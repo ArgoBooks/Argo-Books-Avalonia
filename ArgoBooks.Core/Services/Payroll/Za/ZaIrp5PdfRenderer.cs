@@ -251,11 +251,11 @@ public static class ZaIrp5PdfRenderer
         }
 
         AddNonZero(tax, ZaIrp5Codes.SeveranceTax, c.Severance, t);
-        AddNonZero(tax, ZaIrp5Codes.MedicalCredit, c.MedicalCredit, t);
-        AddNonZero(tax, ZaIrp5Codes.AdditionalMedicalCredit, c.AdditionalMedicalCredit, t);
         AddNonZero(tax, ZaIrp5Codes.Uif, c.Uif, t);
         AddNonZero(tax, ZaIrp5Codes.Sdl, c.Sdl, t);
         tax.Add(Row(ZaIrp5Codes.TotalTax, c.TotalTax, t, bold: true));
+        AddNonZero(tax, ZaIrp5Codes.MedicalCredit, c.MedicalCredit, t);
+        AddNonZero(tax, ZaIrp5Codes.AdditionalMedicalCredit, c.AdditionalMedicalCredit, t);
         if (c.Kind == ZaCertificateKind.It3a && !string.IsNullOrWhiteSpace(c.ReasonNoTax))
         {
             tax.Add(new CodeRow(ZaIrp5Codes.ReasonNoTax, Title(ZaIrp5Codes.ReasonNoTax, t), c.ReasonNoTax));
