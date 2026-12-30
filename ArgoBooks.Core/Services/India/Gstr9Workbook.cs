@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Data;
 using ClosedXML.Excel;
 
 namespace ArgoBooks.Core.Services.India;
@@ -151,10 +152,13 @@ public static class Gstr9Workbook
         var hsn = Sheet(workbook, "17 HSN Outward",
             ["HSN code", "Description", "UQC", "Total quantity", "Total taxable value", "Is supply applicable for concessional rate", "Rate of tax (%)", "Integrated tax",
                 "Central tax", "State/UT tax", "Cess", "Action"]);
+        // The tool stops on a UQC of NA, wants no unit or quantity for a service, and greys out the concessional-rate column from 2024-25.
+        string concessional = ret.YearStart.Year >= 2024 ? string.Empty : "No";
         foreach (var row in ret.Hsn)
         {
-            Add(hsn, row.Hsn, row.Description, row.Unit, (double)row.Quantity, row.Taxable, "No", (double)row.Rate, row.Tax.Igst, row.Tax.Cgst, row.Tax.Sgst, 0m,
-                "Add");
+            bool service = row.IsService || row.Unit == GstUnits.ForServices;
+            Add(hsn, row.Hsn, row.Description, service ? string.Empty : Gstr1Workbook.Unit(row.Unit), service ? string.Empty : (double)row.Quantity, row.Taxable,
+                concessional, (double)row.Rate, row.Tax.Igst, row.Tax.Cgst, row.Tax.Sgst, 0m, "Add");
         }
 
         foreach (IXLWorksheet sheet in workbook.Worksheets)

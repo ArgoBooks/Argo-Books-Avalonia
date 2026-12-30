@@ -454,4 +454,19 @@ public class Gstr9Tests
         var reduced = workbook.Worksheet("10 PY trans in current FY").RowsUsed().Single(r => r.Cell(1).GetString() == "11");
         Assert.Equal((2_000m, 360m), (reduced.Cell(3).GetValue<decimal>(), reduced.Cell(6).GetValue<decimal>()));
     }
+
+    [Fact(DisplayName = "GSTN's offline tool manual: table 17 takes units from the tool's list, such as NOS-NUMBERS, and none for a service code")]
+    public void Workbook_HsnUnits_FollowTheTool()
+    {
+        var ret = Gstr9Sample.Build(Gstr9Sample.Books());
+
+        using var stream = new MemoryStream(Gstr9Workbook.Write(ret, "Guide"));
+        using var workbook = new XLWorkbook(stream);
+
+        var rows = workbook.Worksheet("17 HSN Outward").RowsUsed().Skip(1).ToList();
+        var curtains = rows.Single(r => r.Cell(1).GetString() == "6303");
+        Assert.Equal(("NOS-NUMBERS", 640d, ""), (curtains.Cell(3).GetString(), curtains.Cell(4).GetDouble(), curtains.Cell(6).GetString()));
+        var fitting = rows.First(r => r.Cell(1).GetString() == "9987");
+        Assert.Equal(("", ""), (fitting.Cell(3).GetString(), fitting.Cell(4).GetString()));
+    }
 }
