@@ -5551,5 +5551,6 @@
   "The date can't be before {0}.": "The date can't be before {0}.",
   "GSTR-1A can't change a customer's GSTIN, so this goes in your next GSTR-1.": "GSTR-1A can't change a customer's GSTIN, so this goes in your next GSTR-1.",
   "As filed": "As filed",
-  "Mark GSTR-1A as filed": "Mark GSTR-1A as filed"
+  "Mark GSTR-1A as filed": "Mark GSTR-1A as filed",
+  "The government hasn't published the file format for the January–March return yet. Argo Books will make it once it does.": "The government hasn't published the file format for the January–March return yet. Argo Books will make it once it does."
 }
