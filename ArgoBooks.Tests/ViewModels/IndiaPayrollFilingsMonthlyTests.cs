@@ -35,7 +35,7 @@ public class IndiaPayrollFilingsMonthlyTests : ModalViewModelTestBase, IDisposab
 
     private IndiaPayrollFilingsModalViewModel Open()
     {
-        var window = new IndiaPayrollFilingsModalViewModel(() => _shop, () => Today, () => true, _rates);
+        var window = new IndiaPayrollFilingsModalViewModel(() => _shop, () => Today, _rates);
         window.Open(0);
         return window;
     }

@@ -211,12 +211,6 @@ public partial class SgPayrollFilingsModalViewModel
     private async Task CreateImportFileAsync()
     {
         StatusMessage = string.Empty;
-        if (!App.HasPayrollFeatures)
-        {
-            App.OpenPayrollUpgrade();
-            return;
-        }
-
         (IReadOnlyList<(string Name, byte[] Bytes)>? files, string? message) = await BuildImportFilesAsync();
         StatusMessage = files == null ? message ?? string.Empty : await SgPayrollFiles.SaveIr8aAsync(files) ?? string.Empty;
     }
@@ -227,11 +221,6 @@ public partial class SgPayrollFilingsModalViewModel
         StatusMessage = string.Empty;
         if (Data is not { } data)
             return;
-        if (!App.HasPayrollFeatures)
-        {
-            App.OpenPayrollUpgrade();
-            return;
-        }
 
         int year = Year;
         DateTime declaredOn = Today;
@@ -433,11 +422,6 @@ public partial class SgPayrollFilingsModalViewModel
         StatusMessage = string.Empty;
         if (Data is not { } data)
             return;
-        if (!App.HasPayrollFeatures)
-        {
-            App.OpenPayrollUpgrade();
-            return;
-        }
 
         int year = Year;
         DateTime declaredOn = Today;

@@ -168,13 +168,13 @@ public class CountryPayrollSeamsTests : ModalViewModelTestBase
     [Theory]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
-    public void WithoutThePayrollPlanTheLeavingActionAsksToUpgrade(string country)
+    public void WithoutThePayrollPlanTheLeavingActionOpensWithoutAsking(string country)
     {
         using var release = SwitchOn(country);
         Company.Settings.Company.Country = country;
         Company.Employees.Add(new Employee { Id = "EMP-001", Name = "Thandi Nkosi" });
 
-        WithShell(_ =>
+        WithShell(shell =>
         {
             var page = new EmployeesPageViewModel { HasPayroll = false };
             int asked = 0;
@@ -182,7 +182,8 @@ public class CountryPayrollSeamsTests : ModalViewModelTestBase
 
             page.LeavingCommand.Execute(Assert.Single(page.Employees));
 
-            Assert.Equal(1, asked);
+            Assert.Equal(0, asked);
+            Assert.True(country == "South Africa" ? shell.ZaPayrollHub.FinalPayModal.IsOpen : shell.SgPayrollHub.Leaving.IsOpen);
             page.Cleanup();
         });
     }

@@ -41,6 +41,7 @@ public partial class ZaFinalPayModalViewModel : ViewModelBase, ICompanyWindow
     private readonly Func<DateTime> _today;
     private readonly ZaPayrollService _payroll;
     private readonly bool _ownBooks;
+    private readonly Func<bool> _hasPayroll;
     private Employee? _employee;
     private ZaFinalPayDraft? _draft;
     private ZaFinalPayApproval? _approval;
@@ -53,12 +54,14 @@ public partial class ZaFinalPayModalViewModel : ViewModelBase, ICompanyWindow
     /// <param name="company">The books to work in, which tests give; null uses the open company's.</param>
     /// <param name="today">The day the window is for; null is today.</param>
     /// <param name="payroll">The payroll service, whose rates the pay is worked on; null is the app's.</param>
-    public ZaFinalPayModalViewModel(Func<CompanyData?>? company, Func<DateTime>? today, ZaPayrollService? payroll)
+    /// <param name="hasPayroll">Whether the plan unlocks payroll; null asks the app.</param>
+    public ZaFinalPayModalViewModel(Func<CompanyData?>? company, Func<DateTime>? today, ZaPayrollService? payroll, Func<bool>? hasPayroll = null)
     {
         _ownBooks = company != null;
         _company = company ?? (() => App.CompanyManager?.CompanyData);
         _today = today ?? (() => DateTime.Today);
         _payroll = payroll ?? ZaPayrollService.Shared;
+        _hasPayroll = hasPayroll ?? (() => App.HasPayrollFeatures);
         _reason = Reasons[0];
     }
 
@@ -393,6 +396,13 @@ public partial class ZaFinalPayModalViewModel : ViewModelBase, ICompanyWindow
     [RelayCommand(CanExecute = nameof(CanApproveNow))]
     private void Approve()
     {
+        // Approving makes a new pay run, so it needs the plan, while the papers printed after it stay open without one.
+        if (!_hasPayroll())
+        {
+            App.OpenPayrollUpgrade();
+            return;
+        }
+
         if (_draft is not { } draft || _employee is not { } employee || _company() is not { } data)
             return;
 

@@ -4017,7 +4017,7 @@
   "Plus tax claimed on goods that were later lost": "Að viðbættum skatti sem var dreginn frá af vörum sem týndust síðar",
   "{0} repaid on lost goods": "{0} endurgreitt vegna týndra vara",
   "Payroll is part of Premium with payroll.": "Laun eru hluti af Premium með launakerfi.",
-  "Payroll is part of Premium with payroll": "Laun eru hluti af Premium með launakerfi",
+  "Running payroll needs Premium with payroll": "Til að keyra laun þarf Premium með launakerfi",
   "A GSTIN has 15 characters.": "GSTIN er 15 stafir.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "Fyrstu tveir tölustafirnir eiga að vera fylkiskóði, til dæmis 27 fyrir Maharashtra.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "Stafir 3 til 12 eiga að vera PAN, til dæmis AKXPD4821M.",

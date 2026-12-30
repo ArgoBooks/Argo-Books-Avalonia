@@ -4016,7 +4016,7 @@
   "Plus tax claimed on goods that were later lost": "Pluss hiljem kadunud kaupadelt maha arvatud maks",
   "{0} repaid on lost goods": "{0} kadunud kaupadelt tagasi makstud",
   "Payroll is part of Premium with payroll.": "Palgaarvestus kuulub paketti Premium koos palgaarvestusega.",
-  "Payroll is part of Premium with payroll": "Palgaarvestus kuulub paketti Premium koos palgaarvestusega",
+  "Running payroll needs Premium with payroll": "Palga arvutamiseks on vaja paketti Premium koos palgaarvestusega",
   "A GSTIN has 15 characters.": "GSTIN-il on 15 märki.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "Kaks esimest numbrit peaksid olema osariigi kood, näiteks Maharashtra puhul 27.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "Märgid 3–12 peaksid olema PAN, näiteks AKXPD4821M.",

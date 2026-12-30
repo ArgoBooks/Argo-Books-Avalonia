@@ -16,13 +16,9 @@ namespace ArgoBooks.Services;
 /// <param name="Saved">What to tell the owner once it is written.</param>
 internal sealed record ZaFileToSave(string Title, string FileName, string Extension, string TypeName, Func<byte[]> Bytes, string ErrorContext, string Saved, bool InFolder);
 
-/// <summary>Saves the South African payroll files and PDFs, each of which needs Premium with payroll.</summary>
+/// <summary>Saves the South African payroll files and PDFs, which come from payroll already recorded and so need no plan.</summary>
 public static class ZaPayrollFiles
 {
-    internal static Func<bool> HasPayroll = () => App.HasPayrollFeatures;
-
-    internal static Action OpenUpgrade = App.OpenPayrollUpgrade;
-
     internal static Func<ZaFileToSave, Task<string?>> Save = SaveWithPickerAsync;
 
     internal static Func<DateTime, ZaPayrollRateTable?> EditionFor = ZaPayrollRateService.Shared.GetForDate;
@@ -32,9 +28,6 @@ public static class ZaPayrollFiles
     /// <returns>What to tell the owner, or null when nothing happened.</returns>
     public static async Task<string?> SaveUifFileAsync(CompanyData data, DateTime month, bool test, bool replace)
     {
-        if (!Allowed())
-            return null;
-
         string? reference = data.Settings.Company.ZaPayroll?.LabourUifReference;
         if (!ZaIdNumbers.IsValidLabourUifReference(reference ?? string.Empty))
             return "Add the business's Department of Labour UIF reference in payroll setup.".Translate();
@@ -47,9 +40,6 @@ public static class ZaPayrollFiles
     /// <summary>Asks where to save the reconciliation's e@syFile import file and writes it, once nothing is missing from a certificate.</summary>
     public static async Task<string?> SaveEasyFileAsync(CompanyData data, int taxYear, string period, bool test)
     {
-        if (!Allowed())
-            return null;
-
         if (Certificates(data, taxYear, period) is not { } certificates)
             return NoRatesText(taxYear);
         if (certificates.Count == 0)
@@ -70,7 +60,7 @@ public static class ZaPayrollFiles
     /// <param name="copy">Prints "Copy" on year-end certificates until the annual EMP501 is submitted.</param>
     public static async Task<string?> SaveCertificatesPdfAsync(CompanyData data, IReadOnlyList<ZaCertificate> certificates, bool copy)
     {
-        if (!Allowed() || certificates.Count == 0)
+        if (certificates.Count == 0)
             return null;
 
         string company = CompanyName(data);
@@ -85,9 +75,6 @@ public static class ZaPayrollFiles
     /// <summary>Records a leaver's final certificate as issued before saving it, so the number it prints is never given to anyone else.</summary>
     public static async Task<string?> SaveLeaverCertificateAsync(CompanyData data, Employee employee, ZaPayrollRateTable edition)
     {
-        if (!Allowed())
-            return null;
-
         ZaCertificate certificate = ZaCertificates.ForLeaver(data, employee, edition);
         ZaCertificates.Issue(data, [certificate], DateTime.Today);
         App.CompanyManager?.MarkAsChanged();
@@ -98,9 +85,6 @@ public static class ZaPayrollFiles
     /// <param name="year">The assessment year, named by the year it ends.</param>
     public static async Task<string?> SaveCoidaPdfAsync(CompanyData data, int year)
     {
-        if (!Allowed())
-            return null;
-
         if (EditionFor(ZaTaxYear.End(year)) is not { } edition)
             return NoRatesText(year);
 
@@ -113,9 +97,6 @@ public static class ZaPayrollFiles
     /// <summary>Asks where to save a leaver's UI-19 and writes it.</summary>
     public static async Task<string?> SaveUi19Async(CompanyData data, Employee employee)
     {
-        if (!Allowed())
-            return null;
-
         string name = "{0} UI-19 {1}.pdf".TranslateFormat(CompanyName(data), employee.Name);
         return await SavePdf("Save the UI-19".Translate(), name, () => ZaUi19PdfRenderer.Render(ZaUi19.For(data, employee), LanguageServiceTranslationProvider.Instance),
             "Payroll.ZaUi19Pdf");
@@ -125,9 +106,6 @@ public static class ZaPayrollFiles
     /// <param name="withReason">The employee asked for the reason they left to be on it.</param>
     public static async Task<string?> SaveServiceCertificateAsync(CompanyData data, Employee employee, bool withReason)
     {
-        if (!Allowed())
-            return null;
-
         string name = "{0} certificate of service {1}.pdf".TranslateFormat(CompanyName(data), employee.Name);
         return await SavePdf("Save the certificate of service".Translate(), name,
             () => ZaServiceCertificatePdfRenderer.Render(ZaServiceCertificate.For(data, employee, withReason), LanguageServiceTranslationProvider.Instance),
@@ -170,14 +148,6 @@ public static class ZaPayrollFiles
     public static string KindName(ZaCertificateKind kind) => kind == ZaCertificateKind.It3a ? "IT3(a)" : "IRP5";
 
     #endregion
-
-    private static bool Allowed()
-    {
-        if (HasPayroll())
-            return true;
-        OpenUpgrade();
-        return false;
-    }
 
     private static string NoRatesText(int taxYear) =>
         "Argo Books doesn't have the South African payroll rates for {0}.".TranslateFormat(ZaTaxYear.Label(taxYear));

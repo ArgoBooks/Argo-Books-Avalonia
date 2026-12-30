@@ -4017,7 +4017,7 @@
   "Plus tax claimed on goods that were later lost": "Plusz a később elveszett árukra levont adó",
   "{0} repaid on lost goods": "Elveszett árukra visszafizetett {0}",
   "Payroll is part of Premium with payroll.": "A bérszámfejtés a Premium bérszámfejtéssel csomag része.",
-  "Payroll is part of Premium with payroll": "A bérszámfejtés a Premium bérszámfejtéssel csomag része",
+  "Running payroll needs Premium with payroll": "A bérfuttatáshoz a Premium bérszámfejtéssel csomag szükséges",
   "A GSTIN has 15 characters.": "A GSTIN 15 karakterből áll.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "Az első két számjegy az állam kódja, például 27 Maharashtra esetén.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "A 3–12. karakternek egy PAN-nak kell lennie, például AKXPD4821M.",

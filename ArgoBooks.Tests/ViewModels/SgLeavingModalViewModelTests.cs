@@ -62,7 +62,7 @@ public class SgLeavingModalViewModelTests : ModalViewModelTestBase
 
     private SgLeavingModalViewModel Open(Employee employee)
     {
-        var window = new SgLeavingModalViewModel(_rates, January8);
+        var window = new SgLeavingModalViewModel(_rates, January8, () => true);
         window.Open(employee);
         return window;
     }

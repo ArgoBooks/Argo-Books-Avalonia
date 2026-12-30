@@ -4013,7 +4013,7 @@
   "Plus tax claimed on goods that were later lost": "加：後來遺失貨物的已扣抵稅額",
   "{0} repaid on lost goods": "遺失貨物轉出的{0}",
   "Payroll is part of Premium with payroll.": "薪資功能包含在「含薪資的 Premium」中。",
-  "Payroll is part of Premium with payroll": "薪資功能包含在「含薪資的 Premium」中",
+  "Running payroll needs Premium with payroll": "執行發薪需要含薪資的 Premium",
   "A GSTIN has 15 characters.": "GSTIN 有 15 個字元。",
   "The first two digits should be a state code, like 27 for Maharashtra.": "前兩位數字應為州代碼，例如馬哈拉什特拉邦是 27。",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "第 3 到第 12 個字元應為 PAN，例如 AKXPD4821M。",

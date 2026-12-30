@@ -21,7 +21,7 @@ public class ZaFinalPayWindowTests : ModalViewModelTestBase
 
     private ZaFinalPayModalViewModel Open()
     {
-        var window = new ZaFinalPayModalViewModel(() => _bakery, () => Today, null)
+        var window = new ZaFinalPayModalViewModel(() => _bakery, () => Today, null, () => true)
         {
             PrintIrp5 = e => Print("IRP5 " + e.Name),
             PrintUi19 = e => Print("UI-19 " + e.Name),

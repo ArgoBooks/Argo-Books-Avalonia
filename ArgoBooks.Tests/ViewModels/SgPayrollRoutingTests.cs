@@ -13,7 +13,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.ViewModels;
 
-/// <summary>With Singapore payroll released, a Singapore company's payroll pages and Due dates rows open the Singapore windows on the hub, and only with the payroll plan.</summary>
+/// <summary>With Singapore payroll released, a Singapore company's payroll pages and Due dates rows open the Singapore windows on the hub, and only new payroll needs the payroll plan.</summary>
 public class SgPayrollRoutingTests : ModalViewModelTestBase
 {
     private static readonly FieldInfo AppShellField =
@@ -223,12 +223,13 @@ public class SgPayrollRoutingTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public Task WithoutThePayrollPlanEveryActionAsksToUpgradeAndOpensNoSingaporeWindow()
+    public Task WithoutThePayrollPlanOnlyNewPayrollAsksToUpgrade()
     {
         Bakery();
 
         return WithShell(payrollPlan: false, async shell =>
         {
+            SgPayrollHubViewModel hub = shell.SgPayrollHub;
             var employees = new EmployeesPageViewModel { HasPayroll = false };
             var runs = new PayRunsPageViewModel { HasPayroll = false };
             int asked = 0;
@@ -237,40 +238,49 @@ public class SgPayrollRoutingTests : ModalViewModelTestBase
             EmployeeDisplayItem rizal = employees.Employees.Single(e => e.Id == SgSampleStaff.RizalId);
 
             employees.AddEmployeeCommand.Execute(null);
-            employees.EditEmployeeCommand.Execute(rizal);
-            employees.LeavingCommand.Execute(rizal);
             await runs.RunPayrollCommand.ExecuteAsync(null);
-            runs.OpenPayrollSetupCommand.Execute(null);
-            await runs.RecordRemittanceCommand.ExecuteAsync(null);
-            runs.OpenYearEndCommand.Execute(null);
 
-            Assert.Equal(7, asked);
-            Assert.False(AnySingaporeWindowOpen(shell.SgPayrollHub));
+            Assert.Equal(2, asked);
+            Assert.False(AnySingaporeWindowOpen(hub));
+
+            employees.EditEmployeeCommand.Execute(rizal);
+            Assert.True(hub.Employee.IsOpen);
+            employees.LeavingCommand.Execute(rizal);
+            Assert.True(hub.Leaving.IsOpen);
+            runs.OpenPayrollSetupCommand.Execute(null);
+            Assert.True(hub.Setup.IsOpen);
+            await runs.RecordRemittanceCommand.ExecuteAsync(null);
+            Assert.True(hub.Remittance.IsOpen);
+            runs.OpenYearEndCommand.Execute(null);
+            Assert.True(hub.Filings.IsOpen);
+
+            Assert.Equal(2, asked);
             employees.Cleanup();
             runs.Cleanup();
         });
     }
 
     [Fact]
-    public Task WithoutThePayrollPlanDueDatesRowsOfferThePlanInstead()
+    public Task WithoutThePayrollPlanDueDatesRowsStillOpenTheirWindows()
     {
         Bakery();
 
         return WithShell(payrollPlan: false, shell =>
         {
             SgPayrollHubViewModel hub = shell.SgPayrollHub;
+            hub.Filings.AsOf = YearEndDay;
             DueDatesModalViewModel window = DueDates(CpfRow(), Ir8aRow(), Ir21Row());
 
-            foreach (string id in new[] { "payroll-sg:cpf:2026-12", "payroll-sg:ir8a:2026", SgPayrollDueDates.Ir21Prefix + SgSampleStaff.RizalId })
-            {
-                shell.UpgradeModalViewModel.CloseCommand.Execute(null);
-                Click(window, id);
+            Click(window, "payroll-sg:cpf:2026-12");
+            Assert.True(hub.Remittance.IsOpen);
 
-                Assert.True(shell.UpgradeModalViewModel.IsOpen);
-                Assert.Equal("Payroll is part of Premium with payroll.", shell.UpgradeModalViewModel.Notice);
-            }
+            Click(window, "payroll-sg:ir8a:2026");
+            Assert.True(hub.Filings.IsOpen);
 
-            Assert.False(AnySingaporeWindowOpen(hub));
+            Click(window, SgPayrollDueDates.Ir21Prefix + SgSampleStaff.RizalId);
+            Assert.True(hub.Leaving.IsOpen);
+
+            Assert.False(shell.UpgradeModalViewModel.IsOpen);
             return Task.CompletedTask;
         });
     }

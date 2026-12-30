@@ -4013,7 +4013,7 @@
   "Plus tax claimed on goods that were later lost": "Pluss skatt fradragsført på varer som senere gikk tapt",
   "{0} repaid on lost goods": "{0} tilbakebetalt for tapte varer",
   "Payroll is part of Premium with payroll.": "Lønn inngår i Premium med lønnskjøring.",
-  "Payroll is part of Premium with payroll": "Lønn inngår i Premium med lønnskjøring",
+  "Running payroll needs Premium with payroll": "Lønnskjøring krever Premium med lønnskjøring",
   "A GSTIN has 15 characters.": "Et GSTIN har 15 tegn.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "De to første sifrene skal være en delstatskode, for eksempel 27 for Maharashtra.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "Tegn 3 til 12 skal være et PAN, for eksempel AKXPD4821M.",

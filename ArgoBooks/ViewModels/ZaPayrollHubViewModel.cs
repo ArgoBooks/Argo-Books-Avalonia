@@ -31,8 +31,8 @@ public partial class ZaPayrollHubViewModel : ViewModelBase, ICompanyWindow
         Emp501Modal.Submitted += OnWindowChanged;
         FinalPayModal.FinalPayChanged += OnWindowChanged;
 
-        DueDatesModalViewModel.RegisterOpener(ZaPayrollDueDates.Opens, ZaPayrollWindows.NeedsPayrollPlan(OpenPayment));
-        DueDatesModalViewModel.RegisterOpener(ZaPayrollDueDates.FilingsOpens, ZaPayrollWindows.NeedsPayrollPlan(OpenFiling));
+        DueDatesModalViewModel.RegisterOpener(ZaPayrollDueDates.Opens, OpenPayment);
+        DueDatesModalViewModel.RegisterOpener(ZaPayrollDueDates.FilingsOpens, OpenFiling);
     }
 
     /// <summary>Raised when a South African payroll window changes employees, pay runs, payments or filings, so the payroll pages reload.</summary>

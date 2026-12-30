@@ -4589,7 +4589,7 @@
   "Claimed tax repaid on lost goods": "Avdragen skatt återbetald för förlorade varor",
   "Plus tax claimed on goods that were later lost": "Plus avdragen skatt på varor som senare förlorades",
   "{0} repaid on lost goods": "{0} återbetald för förlorade varor",
-  "Payroll is part of Premium with payroll": "Lön ingår i Premium med lön",
+  "Running payroll needs Premium with payroll": "Lönekörning kräver Premium med lön",
   "A GSTIN has 15 characters.": "Ett GSTIN har 15 tecken.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "De två första siffrorna ska vara en delstatskod, till exempel 27 för Maharashtra.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "Tecken 3 till 12 ska vara ett PAN, till exempel AKXPD4821M.",

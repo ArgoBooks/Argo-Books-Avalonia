@@ -13,10 +13,9 @@ public partial class SgPayrollHubViewModel : ViewModelBase, ICompanyWindow
         Employee.EmployeeSaved += (_, _) => PayRun.EmployeeChanged();
 
         // The openers go through the shell's hub, so a Due dates row always reaches the windows on screen.
-        DueDatesModalViewModel.RegisterOpener(SgPayrollDueDates.Opens, SgPayrollWindows.NeedsPayrollPlan(row => App.SgPayrollHub?.Remittance.OpenFor(row)));
-        DueDatesModalViewModel.RegisterOpener(SgPayrollDueDates.FilingsOpens, SgPayrollWindows.NeedsPayrollPlan(row => App.SgPayrollHub?.Filings.OpenFor(row)));
-        DueDatesModalViewModel.RegisterOpener(SgPayrollDueDates.LeavingOpens,
-            SgPayrollWindows.NeedsPayrollPlan(row => App.SgPayrollHub?.Leaving.OpenFor(SgPayrollDueDates.EmployeeIdOf(row.Id))));
+        DueDatesModalViewModel.RegisterOpener(SgPayrollDueDates.Opens, row => App.SgPayrollHub?.Remittance.OpenFor(row));
+        DueDatesModalViewModel.RegisterOpener(SgPayrollDueDates.FilingsOpens, row => App.SgPayrollHub?.Filings.OpenFor(row));
+        DueDatesModalViewModel.RegisterOpener(SgPayrollDueDates.LeavingOpens, row => App.SgPayrollHub?.Leaving.OpenFor(SgPayrollDueDates.EmployeeIdOf(row.Id)));
     }
 
     public SgPayrollSetupModalViewModel Setup { get; } = new();

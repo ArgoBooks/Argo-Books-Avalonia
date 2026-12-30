@@ -4584,7 +4584,7 @@
   "Claimed tax repaid on lost goods": "Thuế đã khấu trừ phải hoàn lại cho hàng bị mất",
   "Plus tax claimed on goods that were later lost": "Cộng thuế đã khấu trừ cho hàng hóa bị mất sau đó",
   "{0} repaid on lost goods": "{0} hoàn lại cho hàng bị mất",
-  "Payroll is part of Premium with payroll": "Bảng lương thuộc gói Premium kèm bảng lương",
+  "Running payroll needs Premium with payroll": "Chạy bảng lương cần Premium kèm bảng lương",
   "A GSTIN has 15 characters.": "GSTIN có 15 ký tự.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "Hai chữ số đầu phải là mã tiểu bang, ví dụ 27 cho Maharashtra.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "Ký tự 3 đến 12 phải là PAN, ví dụ AKXPD4821M.",

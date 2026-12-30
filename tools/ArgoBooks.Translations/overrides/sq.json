@@ -4016,7 +4016,7 @@
   "Plus tax claimed on goods that were later lost": "Plus tatimi i zbritur për mallra që humbën më vonë",
   "{0} repaid on lost goods": "{0} i kthyer për mallra të humbura",
   "Payroll is part of Premium with payroll.": "Pagat janë pjesë e Premium me pagat.",
-  "Payroll is part of Premium with payroll": "Pagat janë pjesë e Premium me pagat",
+  "Running payroll needs Premium with payroll": "Për të përpunuar pagat nevojitet Premium me pagat",
   "A GSTIN has 15 characters.": "Një GSTIN ka 15 karaktere.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "Dy shifrat e para duhet të jenë kodi i shtetit, si 27 për Maharashtra.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "Karakteret 3 deri 12 duhet të jenë një PAN, si AKXPD4821M.",

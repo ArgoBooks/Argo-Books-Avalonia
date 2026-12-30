@@ -4593,7 +4593,7 @@
   "Claimed tax repaid on lost goods": "Kaybolan mallar için geri ödenen indirilen vergi",
   "Plus tax claimed on goods that were later lost": "Artı sonradan kaybolan mallarda indirilen vergi",
   "{0} repaid on lost goods": "Kaybolan mallar için geri ödenen {0}",
-  "Payroll is part of Premium with payroll": "Bordro, Bordrolu Premium'un bir parçasıdır",
+  "Running payroll needs Premium with payroll": "Bordro çalıştırmak için Bordrolu Premium gerekir",
   "A GSTIN has 15 characters.": "GSTIN 15 karakterdir.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "İlk iki rakam bir eyalet kodu olmalıdır, örneğin Maharashtra için 27.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "3 ile 12 arasındaki karakterler bir PAN olmalıdır, örneğin AKXPD4821M.",

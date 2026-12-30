@@ -4595,7 +4595,7 @@
   "Claimed tax repaid on lost goods": "Kodi iliyodaiwa iliyorejeshwa kwa bidhaa zilizopotea",
   "Plus tax claimed on goods that were later lost": "Pamoja na kodi iliyodaiwa kwa bidhaa zilizopotea baadaye",
   "{0} repaid on lost goods": "{0} iliyorejeshwa kwa bidhaa zilizopotea",
-  "Payroll is part of Premium with payroll": "Mishahara ni sehemu ya Premium pamoja na mishahara",
+  "Running payroll needs Premium with payroll": "Kuendesha mishahara kunahitaji Premium pamoja na mishahara",
   "A GSTIN has 15 characters.": "GSTIN ina herufi 15.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "Tarakimu mbili za kwanza ziwe msimbo wa jimbo, kama 27 kwa Maharashtra.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "Herufi ya 3 hadi 12 ziwe PAN, kama AKXPD4821M.",

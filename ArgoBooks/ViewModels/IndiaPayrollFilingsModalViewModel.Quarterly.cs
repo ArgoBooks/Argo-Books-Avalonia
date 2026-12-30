@@ -121,11 +121,6 @@ public partial class IndiaPayrollFilingsModalViewModel
     private async Task CreateFileAsync(TdsQuarter quarter)
     {
         StatusMessage = string.Empty;
-        if (!_hasPremium())
-        {
-            App.OpenUpgradeModal("india-payroll-file");
-            return;
-        }
         if (_company() is not { } data)
             return;
 

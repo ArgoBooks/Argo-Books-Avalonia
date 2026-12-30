@@ -4014,7 +4014,7 @@
   "Plus tax claimed on goods that were later lost": "এছাড়া পরে হারিয়ে যাওয়া পণ্যের উপর দাবি করা কর",
   "{0} repaid on lost goods": "হারানো পণ্যের জন্য ফেরত দেওয়া {0}",
   "Payroll is part of Premium with payroll.": "পেরোল \"Premium পেরোলসহ\" প্ল্যানের অংশ।",
-  "Payroll is part of Premium with payroll": "পেরোল \"Premium পেরোলসহ\" প্ল্যানের অংশ",
+  "Running payroll needs Premium with payroll": "পেরোল চালাতে Premium পেরোলসহ লাগবে",
   "A GSTIN has 15 characters.": "GSTIN-এ 15টি অক্ষর থাকে।",
   "The first two digits should be a state code, like 27 for Maharashtra.": "প্রথম দুটি সংখ্যা রাজ্যের কোড হওয়া উচিত, যেমন মহারাষ্ট্রের জন্য 27।",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "3 থেকে 12 নম্বর অক্ষর একটি PAN হওয়া উচিত, যেমন AKXPD4821M।",

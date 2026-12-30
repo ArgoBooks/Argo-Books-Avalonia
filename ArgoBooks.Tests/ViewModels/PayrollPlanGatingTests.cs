@@ -7,7 +7,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.ViewModels;
 
-/// <summary>The payroll screens need the payroll plan: without it every action asks to upgrade, while real records stay listed.</summary>
+/// <summary>Without the payroll plan only new payroll asks to upgrade, while everything already recorded stays open.</summary>
 public class PayrollPlanGatingTests : ModalViewModelTestBase
 {
     private static readonly FieldInfo AppShellField =
@@ -82,25 +82,28 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void WithoutPayroll_RecordRemittanceAsksToUpgrade()
+    public async Task WithoutPayroll_RecordRemittanceRecordsWhatIsOwed()
     {
         Company.Settings.Company.Country = "Canada";
-        AddApprovedRun("PR-0001", PayDate);
+        AddApprovedRun("PR-0001", PayDate.AddYears(-1));
         int expensesBefore = Company.Expenses.Count;
-
-        WithShell(_ =>
+        var page = new PayRunsPageViewModel();
+        int asked = 0;
+        page.UpgradeRequested += (_, _) => asked++;
+        var priorDialog = ConfirmationDialogProperty.GetValue(null);
+        ConfirmationDialogProperty.SetValue(null, null);
+        try
         {
-            var page = new PayRunsPageViewModel();
-            int asked = 0;
-            page.UpgradeRequested += (_, _) => asked++;
+            await page.RecordRemittanceCommand.ExecuteAsync(null);
 
-            page.RecordRemittanceCommand.Execute(null);
-
-            Assert.Equal(1, asked);
-            Assert.Equal(expensesBefore, Company.Expenses.Count);
+            Assert.Equal(0, asked);
+            Assert.Equal(expensesBefore + 1, Company.Expenses.Count);
+        }
+        finally
+        {
+            ConfirmationDialogProperty.SetValue(null, priorDialog);
             page.Cleanup();
-            return 0;
-        });
+        }
     }
 
     [Theory]
@@ -109,7 +112,7 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
     [InlineData("India")]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
-    public void WithoutPayroll_YearEndAsksToUpgrade(string country)
+    public void WithoutPayroll_YearEndOpensWithoutAsking(string country)
     {
         using var release = new PayrollReleaseScope(southAfrica: true, singapore: true);
         Company.Settings.Company.Country = country;
@@ -122,9 +125,10 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
 
             page.OpenYearEndCommand.Execute(null);
 
-            Assert.Equal(1, asked);
-            Assert.False(shell.YearEndModalViewModel.IsOpen);
-            Assert.False(shell.UsYearEndModalViewModel.IsOpen);
+            Assert.Equal(0, asked);
+            Assert.False(shell.UpgradeModalViewModel.IsOpen);
+            if (country == "Canada")
+                Assert.True(shell.YearEndModalViewModel.IsOpen);
             page.Cleanup();
             return 0;
         });
@@ -136,11 +140,11 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
     [InlineData("India")]
     [InlineData("South Africa")]
     [InlineData("Singapore")]
-    public void WithoutPayroll_EveryPayrollActionAsksToUpgrade(string country)
+    public void WithoutPayroll_OnlyNewPayrollAsksToUpgrade(string country)
     {
         using var release = new PayrollReleaseScope(southAfrica: true, singapore: true);
         Company.Settings.Company.Country = country;
-        Employee employee = AddEmployee();
+        AddEmployee();
 
         WithShell(shell =>
         {
@@ -152,19 +156,10 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
             var item = employees.Employees.Single();
 
             employees.AddEmployeeCommand.Execute(null);
-            employees.EditEmployeeCommand.Execute(item);
-            employees.RecordOfEmploymentCommand.Execute(item);
             employees.FinalSettlementCommand.Execute(item);
-            employees.LeavingCommand.Execute(item);
-            employees.ArchiveEmployeeCommand.Execute(item);
             runs.RunPayrollCommand.Execute(null);
-            runs.RecordRemittanceCommand.Execute(null);
-            runs.OpenPayrollSetupCommand.Execute(null);
-            runs.OpenYearEndCommand.Execute(null);
-            runs.OpenBonusAndGratuityCommand.Execute(null);
 
-            Assert.Equal(11, asked);
-            Assert.False(employee.IsArchived);
+            Assert.Equal(3, asked);
             Assert.False(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
             Assert.False(shell.PayRunModalsViewModel.IsRunModalOpen);
             employees.Cleanup();
@@ -174,7 +169,7 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void WithoutPayroll_UsSetupAsksToUpgrade()
+    public void WithoutPayroll_UsSetupOpens()
     {
         Company.Settings.Company.Country = "United States";
 
@@ -186,8 +181,8 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
 
             page.OpenPayrollSetupCommand.Execute(null);
 
-            Assert.Equal(1, asked);
-            Assert.False(shell.UsPayrollSetupModalViewModel.IsOpen);
+            Assert.Equal(0, asked);
+            Assert.True(shell.UsPayrollSetupModalViewModel.IsOpen);
             page.Cleanup();
             return 0;
         });
@@ -252,8 +247,9 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
     }
 
     [Fact]
-    public void WithoutPayroll_EditRoeAndArchiveAskToUpgrade()
+    public void WithoutPayroll_EditRoeAndArchiveWork()
     {
+        Company.Settings.Company.Country = "Canada";
         Employee employee = AddEmployee();
 
         WithShell(shell =>
@@ -267,10 +263,9 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
             page.RecordOfEmploymentCommand.Execute(item);
             page.ArchiveEmployeeCommand.Execute(item);
 
-            Assert.Equal(3, asked);
-            Assert.False(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
-            Assert.False(shell.PayrollModalsViewModel.Roe.IsOpen);
-            Assert.False(employee.IsArchived);
+            Assert.Equal(0, asked);
+            Assert.True(shell.PayrollModalsViewModel.IsEmployeeModalOpen);
+            Assert.True(employee.IsArchived);
             page.Cleanup();
             return 0;
         });
@@ -355,7 +350,7 @@ public class PayrollPlanGatingTests : ModalViewModelTestBase
 
             App.RaisePlanStatusChanged(false, false, false);
 
-            Assert.Equal("Payroll is part of Premium with payroll", runs.PayrollUpgradeTitle);
+            Assert.Equal("Running payroll needs Premium with payroll", runs.PayrollUpgradeTitle);
         }
         finally
         {

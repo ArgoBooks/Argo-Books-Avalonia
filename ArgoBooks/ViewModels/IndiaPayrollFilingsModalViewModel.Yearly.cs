@@ -150,11 +150,6 @@ public partial class IndiaPayrollFilingsModalViewModel
     private async Task DownloadWorksheetAsync()
     {
         StatusMessage = string.Empty;
-        if (!_hasPremium())
-        {
-            App.OpenUpgradeModal("india-payroll-file");
-            return;
-        }
         if (_worksheetSource is not { } source)
             return;
 

@@ -19,25 +19,22 @@ public partial class IndiaPayrollFilingsModalViewModel : ViewModelBase
 {
     private readonly Func<CompanyData?> _company;
     private readonly Func<DateTime> _today;
-    private readonly Func<bool> _hasPremium;
     private readonly IndiaPayrollRateService _rates;
     private readonly bool _ownBooks;
     private readonly List<int> _years = [];
     private bool _refreshing;
 
-    public IndiaPayrollFilingsModalViewModel() : this(null, null, null, null)
+    public IndiaPayrollFilingsModalViewModel() : this(null, null, null)
     {
     }
 
     /// <param name="company">The books to show, which tests give; null shows the open company's.</param>
     /// <param name="today">The day the window is for; null is today.</param>
-    /// <param name="hasPremium">Whether the plan makes the files; null asks the app.</param>
-    public IndiaPayrollFilingsModalViewModel(Func<CompanyData?>? company, Func<DateTime>? today, Func<bool>? hasPremium, IndiaPayrollRateService? rates)
+    public IndiaPayrollFilingsModalViewModel(Func<CompanyData?>? company, Func<DateTime>? today, IndiaPayrollRateService? rates)
     {
         _ownBooks = company != null;
         _company = company ?? (() => App.CompanyManager?.CompanyData);
         _today = today ?? (() => DateTime.Today);
-        _hasPremium = hasPremium ?? (() => App.HasPremiumFeatures);
         _rates = rates ?? IndiaPayrollRateService.Shared;
     }
 

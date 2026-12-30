@@ -1,5 +1,4 @@
 using ArgoBooks.Core.Models.Payroll;
-using ArgoBooks.Core.Services.DueDates;
 
 namespace ArgoBooks.Services;
 
@@ -32,16 +31,4 @@ public static class IndiaPayrollWindows
 
     /// <summary>The payroll filings window: the monthly, quarterly and yearly returns and statements.</summary>
     public static void OpenFilings() => App.IndiaPayrollFilingsModalViewModel?.Open();
-
-    /// <summary>Opens a Due dates row's window only with the payroll plan, as the Pay Runs page does, and otherwise offers the plan.</summary>
-    public static Action<DueDateRow> NeedsPayrollPlan(Action<DueDateRow> open) => row =>
-    {
-        if (!App.HasPayrollFeatures)
-        {
-            App.OpenPayrollUpgrade();
-            return;
-        }
-
-        open(row);
-    };
 }

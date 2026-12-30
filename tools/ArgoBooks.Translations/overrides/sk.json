@@ -4015,7 +4015,7 @@
   "Plus tax claimed on goods that were later lost": "Plus daň odpočítaná z tovaru, ktorý sa neskôr stratil",
   "{0} repaid on lost goods": "{0} vrátená za stratený tovar",
   "Payroll is part of Premium with payroll.": "Mzdy sú súčasťou Premium s mzdovou agendou.",
-  "Payroll is part of Premium with payroll": "Mzdy sú súčasťou Premium s mzdovou agendou",
+  "Running payroll needs Premium with payroll": "Spustenie miezd vyžaduje Premium s mzdovou agendou",
   "A GSTIN has 15 characters.": "GSTIN má 15 znakov.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "Prvé dve číslice majú byť kód štátu, napríklad 27 pre Maháráštru.",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "Znaky 3 až 12 majú byť PAN, napríklad AKXPD4821M.",

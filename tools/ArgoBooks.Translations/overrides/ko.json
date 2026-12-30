@@ -4012,7 +4012,7 @@
   "Plus tax claimed on goods that were later lost": "추가: 나중에 분실된 상품에 대해 공제한 세액",
   "{0} repaid on lost goods": "분실 상품에 대해 반환한 {0}",
   "Payroll is part of Premium with payroll.": "급여 기능은 급여 포함 프리미엄에 포함되어 있습니다.",
-  "Payroll is part of Premium with payroll": "급여 기능은 급여 포함 프리미엄에 포함되어 있습니다",
+  "Running payroll needs Premium with payroll": "급여를 실행하려면 급여 포함 프리미엄이 필요합니다",
   "A GSTIN has 15 characters.": "GSTIN은 15자입니다.",
   "The first two digits should be a state code, like 27 for Maharashtra.": "처음 두 자리는 주 코드여야 합니다(예: 마하라슈트라는 27).",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "3~12번째 문자는 PAN이어야 합니다(예: AKXPD4821M).",

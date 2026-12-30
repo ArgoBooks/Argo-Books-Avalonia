@@ -80,14 +80,17 @@ public partial class IndiaBonusGratuityModalViewModel : ViewModelBase
 {
     private readonly IndiaPayrollRateService _rates;
     private readonly IndiaFinalSettlement _settlement;
+    private readonly Func<bool> _hasPayroll;
     private decimal _percent;
     private string _year = string.Empty;
     private bool _filling;
 
-    public IndiaBonusGratuityModalViewModel(IndiaPayrollRateService? rates = null, DateTime? asOf = null)
+    /// <param name="hasPayroll">Whether the plan unlocks payroll; null asks the app.</param>
+    public IndiaBonusGratuityModalViewModel(IndiaPayrollRateService? rates = null, DateTime? asOf = null, Func<bool>? hasPayroll = null)
     {
         _rates = rates ?? IndiaPayrollRateService.Shared;
         _settlement = new IndiaFinalSettlement(_rates);
+        _hasPayroll = hasPayroll ?? (() => App.HasPayrollFeatures);
         AsOf = asOf;
     }
 
@@ -348,10 +351,16 @@ public partial class IndiaBonusGratuityModalViewModel : ViewModelBase
 
     private void RefreshCanAdd() => CanAddToPayRun = BonusRows.Any(r => r.CanPay && r.IsSelected) && !HasBonusError;
 
-    /// <summary>Opens Run payroll with the ticked bonuses filled in, for the next pay run.</summary>
+    /// <summary>Opens Run payroll with the ticked bonuses filled in, for the next pay run, which needs the payroll plan.</summary>
     [RelayCommand(CanExecute = nameof(CanAddToPayRun))]
     private void AddToPayRun()
     {
+        if (!_hasPayroll())
+        {
+            App.OpenPayrollUpgrade();
+            return;
+        }
+
         Dictionary<string, decimal> bonuses = BonusRows.Where(r => r.CanPay && r.IsSelected).ToDictionary(r => r.EmployeeId, r => r.Owed);
         if (bonuses.Count == 0)
             return;
@@ -456,9 +465,15 @@ public partial class IndiaBonusGratuityModalViewModel : ViewModelBase
         HasGratuityOwed = GratuityOwed.Count > 0;
     }
 
-    /// <summary>Pays a gratuity a final settlement left for later, as a one-person pay run.</summary>
+    /// <summary>Pays a gratuity a final settlement left for later, as a one-person pay run, which needs the payroll plan.</summary>
     internal void PayGratuity(Employee employee, PayRunLine settled)
     {
+        if (!_hasPayroll())
+        {
+            App.OpenPayrollUpgrade();
+            return;
+        }
+
         if (Data is not { } data)
             return;
 

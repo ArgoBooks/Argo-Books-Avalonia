@@ -3999,7 +3999,7 @@
   "Plus tax claimed on goods that were later lost": "साथ में बाद में खोए माल पर दावा किया गया कर",
   "{0} repaid on lost goods": "खोए माल पर लौटाया गया {0}",
   "Payroll is part of Premium with payroll.": "पेरोल, \"पेरोल के साथ प्रीमियम\" प्लान का हिस्सा है।",
-  "Payroll is part of Premium with payroll": "पेरोल, \"पेरोल के साथ प्रीमियम\" प्लान का हिस्सा है",
+  "Running payroll needs Premium with payroll": "पेरोल चलाने के लिए पेरोल के साथ प्रीमियम चाहिए",
   "A GSTIN has 15 characters.": "GSTIN में 15 अक्षर होते हैं।",
   "The first two digits should be a state code, like 27 for Maharashtra.": "पहले दो अंक राज्य कोड होने चाहिए, जैसे महाराष्ट्र के लिए 27।",
   "Characters 3 to 12 should be a PAN, like AKXPD4821M.": "अक्षर 3 से 12 तक PAN होना चाहिए, जैसे AKXPD4821M।",
