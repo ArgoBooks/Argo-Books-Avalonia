@@ -40,6 +40,7 @@ internal static class MoreScreens
         ScreenCatalog.Register("settings", ctx =>
         {
             Fresh(ctx);
+            UseFreePlan(ctx);
             UseScans(3);
             return ctx.Shell(Routes.More, nav => nav.Open(Routes.Settings));
         }, "Settings: app lock, theme, hide amounts, photos on mobile data, AI reads this month, about, remove");
@@ -49,6 +50,7 @@ internal static class MoreScreens
             Fresh(ctx);
             ctx.Preferences.SetBool(PhoneSettings.LockEnabledKey, false);
             ctx.Preferences.SetBool(PhoneSettings.PhotosOnMobileDataKey, false);
+            UseFreePlan(ctx);
             UseScans(10);
             return ctx.Shell(Routes.More, nav => nav.Open(Routes.Settings));
         }, "Settings with the lock off, photos on Wi-Fi only and every AI read used");
@@ -195,6 +197,14 @@ internal static class MoreScreens
         var books = new FakeBooks(null, uid, name);
         ctx.Hub.Add(books);
         return books;
+    }
+
+    /// <summary>Puts the sample company on the free plan, whose AI reads Settings counts.</summary>
+    private static void UseFreePlan(ScreenContext ctx)
+    {
+        var books = ctx.CopySnapshot();
+        books.Company.Plan = SnapPlans.Free;
+        ctx.Books.SetSnapshot(books);
     }
 
     /// <summary>Records AI receipt reads this month in the fresh fake secure store.</summary>

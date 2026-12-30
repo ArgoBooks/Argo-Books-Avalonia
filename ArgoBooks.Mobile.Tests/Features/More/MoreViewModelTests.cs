@@ -1,3 +1,4 @@
+using ArgoBooks.Mobile.Tests.Features.Capture;
 using ArgoBooks.Mobile.UI;
 using ArgoBooks.Mobile.UI.Controls;
 using ArgoBooks.Mobile.UI.Features.More;
@@ -97,8 +98,9 @@ public class SettingsViewModelTests
         UiThread.Post = action => action();
     }
 
-    private SettingsViewModel Model() =>
-        new(new FakeBooksHub(new FakeBooks(Books())), _preferences, _biometrics, _secureStore, new FixedClock(Now), new DisplaySettings(), new FakeAppInfo());
+    private SettingsViewModel Model(int? readsLeft = 10) =>
+        new(new FakeBooksHub(new FakeBooks(Books())), _preferences, _biometrics, _secureStore, new FixedClock(Now), new DisplaySettings(), new FakeAppInfo(),
+            new FakeAllowance(readsLeft));
 
     [Fact]
     public async Task TurnsTheLockOffOnlyAfterTheFingerprint()
@@ -156,13 +158,22 @@ public class SettingsViewModelTests
     [Fact]
     public async Task ShowsThisMonthsReceiptReads()
     {
-        for (var i = 0; i < 3; i++)
-            await ScanUsageStore.IncrementAsync(_secureStore);
-        var model = Model();
+        var model = Model(readsLeft: ScanQuota.FreeMonthlyLimit - 3);
         await model.LoadScanUsageAsync();
 
         Assert.True(model.ScanUsageKnown);
         Assert.Equal($"3 of {ScanQuota.FreeMonthlyLimit} used this month", model.ScanUsedText);
+    }
+
+    [Fact]
+    public async Task ShowsNoReadMeterOnAPlanWithNoLimit()
+    {
+        for (var i = 0; i < ScanQuota.FreeMonthlyLimit; i++)
+            await ScanUsageStore.IncrementAsync(_secureStore);
+        var model = Model(readsLeft: null);
+        await model.LoadScanUsageAsync();
+
+        Assert.False(model.ScanUsageKnown);
     }
 }
 
