@@ -107,6 +107,8 @@ public static class IndiaSettlementPdfRenderer
             taxFree.Add(string.Format(t.Translate("gratuity {0}"), Rupees(s.GratuityTaxFree)));
         if (s.LeaveTaxFree > 0m)
             taxFree.Add(string.Format(t.Translate("leave not taken {0}"), Rupees(s.LeaveTaxFree)));
+        if (s.RetrenchmentTaxFree > 0m)
+            taxFree.Add(string.Format(t.Translate("retrenchment compensation {0}"), Rupees(s.RetrenchmentTaxFree)));
         if (taxFree.Count > 0)
             sheet.Notes.Add(string.Format(t.Translate("Free of income tax: {0}."), string.Join(", ", taxFree)));
 

@@ -343,6 +343,60 @@ public class IndiaFinalSettlementTests : IDisposable
     }
 
     [Fact]
+    public void ARetrenchedWorkerGetsFifteenDaysAveragePayForEachYear()
+    {
+        (CompanyData data, IndiaFinalSettlement settlement, _) = Setup();
+        Employee rahul = data.Employees.Single(e => e.Name == "Rahul Patil");
+
+        IndiaSettlementDraft draft = settlement.Draft(data, rahul, Request(IndiaLeavingReason.Retrenched))!;
+
+        // 7 years 7 months count as 8, each paid at half his 39,000 a month of Code wages, all of it free of tax.
+        IndiaEarning paid = draft.Line!.India!.Earnings.Single(e => e.ComponentId == IndiaSalaryComponent.RetrenchmentId);
+        Assert.Equal(1_56_000m, paid.Amount);
+        Assert.Equal(1_56_000m, paid.TaxExempt);
+        Assert.Equal(8, draft.Settlement.RetrenchmentYears);
+        Assert.Contains("Retrenchment compensation for 8 years of service", Labels(IndiaSettlementStatements.For(data, draft.Run!, draft.Line)));
+        Assert.DoesNotContain(settlement.Draft(data, rahul, Request())!.Line!.India!.Earnings, e => e.ComponentId == IndiaSalaryComponent.RetrenchmentId);
+    }
+
+    [Fact]
+    public void RetrenchmentCompensationNeedsAYearAndIsFreeOfTaxUpToTheLimit()
+    {
+        (CompanyData data, IndiaFinalSettlement settlement, var table) = Setup();
+        Employee meena = data.Employees.Single(e => e.Name == "Meena Gaikwad");
+
+        IndiaSettlementDraft draft = settlement.Draft(data, meena, Request(IndiaLeavingReason.Retrenched))!;
+
+        Assert.DoesNotContain(draft.Line!.India!.Earnings, e => e.ComponentId == IndiaSalaryComponent.RetrenchmentId);
+        Assert.Contains("Retrenchment compensation: none, as it needs a year of service", Labels(IndiaSettlementStatements.For(data, draft.Run!, draft.Line)));
+        Assert.Equal(5_00_000m, IndiaLeaving.RetrenchmentTaxFree(table.Leaving, 6_00_000m));
+        Assert.Equal(1_56_000m, IndiaLeaving.RetrenchmentTaxFree(table.Leaving, 1_56_000m));
+    }
+
+    [Fact]
+    public void ASettlementCantBeVoidedWhileItsGratuityPaidLaterStands()
+    {
+        IndiaPayrollRateService rates = Rates();
+        var service = new IndiaPayrollService(new IndiaPayrollEngine(), rates);
+        CompanyData data = Shop(service, new DateTime(2027, 1, 1));
+        var settlement = new IndiaFinalSettlement(rates);
+        Employee rahul = data.Employees.Single(e => e.Name == "Rahul Patil");
+        PayRun first = settlement.Draft(data, rahul, Request(gratuityLater: true))!.Run!;
+        settlement.Approve(data, first, rahul);
+        PayRun later = settlement.GratuityLater(data, rahul, IndiaFinalSettlement.GratuityOwed(data)[0].Line, new DateTime(2027, 2, 1))!;
+        settlement.Approve(data, later, rahul);
+
+        Assert.Same(later, IndiaFinalSettlement.GratuityPaidLater(data, first));
+        Assert.Null(service.Void(data, first));
+        Assert.Equal(PayRunStatus.Approved, first.Status);
+
+        Assert.NotNull(service.Void(data, later));
+
+        Assert.Null(IndiaFinalSettlement.GratuityPaidLater(data, first));
+        Assert.NotNull(service.Void(data, first));
+    }
+
+    [Fact]
     public void ARunAlreadyPaidPastTheLastDayLeavesOnlyTheSettlementAmounts()
     {
         (CompanyData data, IndiaFinalSettlement settlement, _) = Setup();
@@ -352,6 +406,20 @@ public class IndiaFinalSettlementTests : IDisposable
         Assert.Equal(new DateTime(2027, 1, 1), draft.Run!.PeriodStart);
         Assert.Equal(0m, draft.PayForDays);
         Assert.Equal(2_862m, draft.LeavePay);
+    }
+
+    [Fact]
+    public void ASettlementInAMonthWithNoDayEmployedTakesNoProfessionalTaxOrWelfareFund()
+    {
+        (CompanyData data, IndiaFinalSettlement settlement, _) = Setup();
+
+        IndiaSettlementDraft draft = settlement.Draft(data, Amit(data), Request(lastDay: YearEnd))!;
+
+        // December is paid in full, so the leave and bonus are paid in a run for 1 January, a month Amit never worked.
+        Assert.Equal(new DateTime(2027, 1, 1), draft.Run!.PeriodStart);
+        Assert.True(draft.Line!.GrossPay > 0m);
+        Assert.DoesNotContain(draft.Line.India!.Statutory, s => s.Code.StartsWith(IndiaStatutoryCodes.ProfessionalTaxPrefix, StringComparison.Ordinal)
+                                                               || s.Code.StartsWith(IndiaStatutoryCodes.LabourWelfareFundPrefix, StringComparison.Ordinal));
     }
 
     [Fact]

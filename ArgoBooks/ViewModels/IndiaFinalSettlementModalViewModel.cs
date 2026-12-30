@@ -102,6 +102,10 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _payByNote = string.Empty;
 
+    /// <summary>That pay after a death goes to the heirs, which may not be taxed as salary.</summary>
+    [ObservableProperty]
+    private string _taxNote = string.Empty;
+
     [ObservableProperty]
     private string _netPay = string.Empty;
 
@@ -200,6 +204,7 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
         Checks.Clear();
         NetPay = string.Empty;
         PayByNote = string.Empty;
+        TaxNote = string.Empty;
         GratuityNote = string.Empty;
         GratuityTaxNote = string.Empty;
         IsGratuityDue = false;
@@ -312,6 +317,10 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
 
         NetPay = IndiaPayText.Amount(line.NetPay);
 
+        // The Income-tax Act 2025 frees only part of a gratuity paid to heirs and says nothing of their leave pay, so the owner is pointed to a CA.
+        if (settlement.Reason == IndiaLeavingReason.Death)
+            TaxNote = "A payment to the heirs after a death may not be taxable as salary. Check the income tax with a CA before you pay.".Translate();
+
         IsGratuityDue = draft.Gratuity.IsDue;
         if (IsGratuityDue && settlement.GratuityPayBy is { } gratuityBy)
         {
@@ -324,11 +333,11 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
             }
         }
 
-        AddAfterPaying(data, employee, run, line, settlement);
+        AddAfterPaying(data, employee, run, line, settlement, rules);
         AddChecks(run, india, draft, rules);
     }
 
-    private void AddAfterPaying(CompanyData data, Employee employee, PayRun run, PayRunLine line, IndiaSettlement settlement)
+    private void AddAfterPaying(CompanyData data, Employee employee, PayRun run, PayRunLine line, IndiaSettlement settlement, IndiaLeavingRules rules)
     {
         IndiaGender? gender = employee.India?.Gender;
         string first = FirstName(employee);
@@ -393,6 +402,12 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
             AfterPaying.Add("Pay the gratuity of {0} by {1} from Pay Runs › Bonus and gratuity.".TranslateFormat(
                 IndiaPayText.Rupees(settlement.Gratuity), IndiaPayText.LongDate(by)));
         }
+
+        if (settlement.Reason == IndiaLeavingReason.Retrenched && rules.ReskillingFundDays > 0m)
+        {
+            AfterPaying.Add("The business also owes the worker re-skilling fund {0} days' wages last drawn, under section 83 of the Industrial Relations Code."
+                .TranslateFormat(Count(rules.ReskillingFundDays)));
+        }
     }
 
     // The EPFO portal's own English wording, so the owner picks the same reason there; retiring at the pension age is superannuation.
@@ -425,8 +440,10 @@ public partial class IndiaFinalSettlementModalViewModel : ViewModelBase
             figures.Add(IndiaLeavingFigures.LeaveRate);
         if (draft.NoticePay > 0m || draft.NoticeRecovered > 0m)
             figures.Add(IndiaLeavingFigures.NoticeRate);
-        if (india.Earnings.Any(e => e.TaxExempt > 0m))
+        if (india.Earnings.Any(e => e.TaxExempt > 0m && e.ComponentId != Core.Models.Payroll.India.IndiaSalaryComponent.RetrenchmentId))
             figures.Add(IndiaLeavingFigures.TaxFree);
+        if (draft.Settlement.Reason == IndiaLeavingReason.Retrenched)
+            figures.Add(IndiaLeavingFigures.Retrenchment);
 
         IEnumerable<string> covers = rules.Unchecked([.. figures]).Select(s => s.Covers);
         if (_rates.GetForDate(run.PayDate) is { } table)

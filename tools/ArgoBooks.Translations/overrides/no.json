@@ -5722,5 +5722,15 @@
   "When the IFF or GSTR-1 with these amendments was filed, and its ARN": "When the IFF or GSTR-1 with these amendments was filed, and its ARN",
   "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
   "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions",
-  "Salary TDS for {0} was paid before Argo Books. Enter its challan under Challan details.": "Salary TDS for {0} was paid before Argo Books. Enter its challan under Challan details."
+  "Salary TDS for {0} was paid before Argo Books. Enter its challan under Challan details.": "Salary TDS for {0} was paid before Argo Books. Enter its challan under Challan details.",
+  "Void pay run {0} first: it pays the gratuity this settlement left for later.": "Void pay run {0} first: it pays the gratuity this settlement left for later.",
+  "Recoveries": "Recoveries",
+  "Retrenchment compensation": "Retrenchment compensation",
+  "Retrenchment compensation for 1 year of service": "Retrenchment compensation for 1 year of service",
+  "Retrenchment compensation for {0} years of service": "Retrenchment compensation for {0} years of service",
+  "Retrenchment compensation: none, as it needs a year of service": "Retrenchment compensation: none, as it needs a year of service",
+  "retrenchment compensation {0}": "retrenchment compensation {0}",
+  "Retrenchment compensation free of tax under section 19(1)": "Retrenchment compensation free of tax under section 19(1)",
+  "The business also owes the worker re-skilling fund {0} days' wages last drawn, under section 83 of the Industrial Relations Code.": "The business also owes the worker re-skilling fund {0} days' wages last drawn, under section 83 of the Industrial Relations Code.",
+  "A payment to the heirs after a death may not be taxable as salary. Check the income tax with a CA before you pay.": "A payment to the heirs after a death may not be taxable as salary. Check the income tax with a CA before you pay."
 }

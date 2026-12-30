@@ -47,6 +47,8 @@ public sealed class IndiaSettlementStatement
 
     public decimal LeaveTaxFree { get; init; }
 
+    public decimal RetrenchmentTaxFree { get; init; }
+
     public string RateEdition { get; init; } = string.Empty;
 
     public decimal TotalDeductions => Deductions.Sum(d => d.Amount) + Recoveries.Sum(r => r.Amount);
@@ -83,6 +85,7 @@ public static class IndiaSettlementStatements
             NetPay = line.NetPay,
             GratuityTaxFree = Exempt(india, IndiaSalaryComponent.GratuityId),
             LeaveTaxFree = Exempt(india, IndiaSalaryComponent.LeaveNotTakenId),
+            RetrenchmentTaxFree = Exempt(india, IndiaSalaryComponent.RetrenchmentId),
             RateEdition = run.RateEditionId,
         };
     }
@@ -115,6 +118,19 @@ public static class IndiaSettlementStatements
         {
             string count = Count(settlement.NoticePaidDays);
             rows.Add(new IndiaStatementRow(t => string.Format(t.Translate("Pay in place of notice ({0} days)"), count), notice));
+        }
+
+        decimal retrenchment = Amount(india, IndiaSalaryComponent.RetrenchmentId);
+        if (retrenchment != 0m)
+        {
+            int years = settlement.RetrenchmentYears;
+            rows.Add(new IndiaStatementRow(t => years == 1
+                ? t.Translate("Retrenchment compensation for 1 year of service")
+                : string.Format(t.Translate("Retrenchment compensation for {0} years of service"), years), retrenchment));
+        }
+        else if (settlement is { Reason: IndiaLeavingReason.Retrenched, GratuityOnly: false })
+        {
+            rows.Add(new IndiaStatementRow(t => t.Translate("Retrenchment compensation: none, as it needs a year of service"), 0m));
         }
 
         if (!settlement.GratuityOnly)

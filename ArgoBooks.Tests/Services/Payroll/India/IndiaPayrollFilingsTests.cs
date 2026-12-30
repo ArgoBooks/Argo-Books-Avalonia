@@ -305,6 +305,24 @@ public class IndiaPayrollFilingsTests : IDisposable
     }
 
     [Fact]
+    public void RetrenchmentCompensationFreeOfTaxIsInTheSalaryAndTakenOffUnderSection19()
+    {
+        CompanyData data = Shop();
+        Employee rahul = data.Employees.Single(e => e.Name == "Rahul Patil");
+        var settlement = new IndiaFinalSettlement(Rates());
+        var lastDay = new DateTime(2027, 1, 15);
+        PayRun run = settlement.Draft(data, rahul, new IndiaSettlementRequest { LastWorkingDay = lastDay, Reason = IndiaLeavingReason.Retrenched, Today = lastDay })!.Run!;
+        settlement.Approve(data, run, rahul);
+
+        IndiaSalaryStatement statement = IndiaSalaryStatements.Statement(data, rahul, Table(), 2026, false);
+        IReadOnlyList<string> lines = IndiaWorksheetPdfRenderer.Lines(IndiaSalaryStatements.Worksheet(data, statement));
+
+        Assert.Equal(1_56_000m, statement.RetrenchmentTaxFree);
+        Assert.Equal(statement.Components.Sum(c => c.Amount), statement.Salary);
+        Assert.Contains("Retrenchment compensation free of tax under section 19(1) | 1,56,000", lines);
+    }
+
+    [Fact]
     public void TheWelfareFundReturnCoversEachHalfYear()
     {
         CompanyData data = Shop();

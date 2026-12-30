@@ -3476,8 +3476,8 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         {
             Title = "Payroll Summary",
             Subtitle = GetCurrencySubtitle(),
-            ColumnHeaders = ["Employee", "Gross", "PF", "ESI", "Professional Tax", "Labour Welfare Fund", "Income tax (TDS)", "Net"],
-            ColumnWidthRatios = [0.22, 0.12, 0.1, 0.1, 0.12, 0.12, 0.11, 0.11]
+            ColumnHeaders = ["Employee", "Gross", "PF", "ESI", "Professional Tax", "Labour Welfare Fund", "Income tax (TDS)", "Recoveries", "Net"],
+            ColumnWidthRatios = [0.2, 0.11, 0.09, 0.08, 0.11, 0.11, 0.1, 0.09, 0.11]
         };
 
         var runs = (companyData?.PayRuns ?? [])
@@ -3496,6 +3496,7 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
                 Pt: g.Sum(l => IndiaAmount(l, IsIndiaPt)),
                 Lwf: g.Sum(l => IndiaAmount(l, IsIndiaLwf)),
                 Tds: g.Sum(l => IndiaAmount(l, c => c == Payroll.India.IndiaStatutoryCodes.Tds)),
+                Recovered: g.Sum(l => l.India?.TotalRecovered ?? 0m),
                 Net: g.Sum(l => l.NetPay),
                 PfEmployer: g.Sum(l => IndiaAmount(l, IsIndiaPf, employer: true)),
                 EsiEmployer: g.Sum(l => IndiaAmount(l, c => c == Payroll.India.IndiaStatutoryCodes.Esi, employer: true)),
@@ -3504,13 +3505,14 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
             .OrderBy(e => e.Name)
             .ToList();
 
-        string[] Cells(decimal gross, decimal pf, decimal esi, decimal pt, decimal lwf, decimal tds, decimal net) =>
-            [FormatCurrency(gross), FormatCurrency(pf), FormatCurrency(esi), FormatCurrency(pt), FormatCurrency(lwf), FormatCurrency(tds), FormatCurrency(net)];
+        // A final settlement keeps back advances and notice not served, which come off gross with the deductions to give net pay.
+        string[] Cells(decimal gross, decimal pf, decimal esi, decimal pt, decimal lwf, decimal tds, decimal recovered, decimal net) =>
+            [FormatCurrency(gross), FormatCurrency(pf), FormatCurrency(esi), FormatCurrency(pt), FormatCurrency(lwf), FormatCurrency(tds), FormatCurrency(recovered), FormatCurrency(net)];
 
         foreach (var e in employees)
-            data.Rows.Add(new AccountingRow { Label = e.Name, Values = [.. Cells(e.Gross, e.Pf, e.Esi, e.Pt, e.Lwf, e.Tds, e.Net)] });
+            data.Rows.Add(new AccountingRow { Label = e.Name, Values = [.. Cells(e.Gross, e.Pf, e.Esi, e.Pt, e.Lwf, e.Tds, e.Recovered, e.Net)] });
 
-        var blank = new string[7].Select(_ => "").ToList();
+        var blank = new string[8].Select(_ => "").ToList();
         if (employees.Count == 0)
             data.Rows.Add(new AccountingRow { Label = "No payroll in this period", Values = [.. blank] });
 
@@ -3522,14 +3524,14 @@ public class AccountingReportDataService(CompanyData? companyData, ReportFilters
         {
             Label = "Total",
             Values = [.. Cells(gross, employees.Sum(e => e.Pf), employees.Sum(e => e.Esi), employees.Sum(e => e.Pt),
-                employees.Sum(e => e.Lwf), employees.Sum(e => e.Tds), employees.Sum(e => e.Net))],
+                employees.Sum(e => e.Lwf), employees.Sum(e => e.Tds), employees.Sum(e => e.Recovered), employees.Sum(e => e.Net))],
             RowType = AccountingRowType.TotalRow
         });
         data.Rows.Add(new AccountingRow
         {
             Label = "Employer contributions",
             Values = ["", FormatCurrency(employees.Sum(e => e.PfEmployer)), FormatCurrency(employees.Sum(e => e.EsiEmployer)), "",
-                FormatCurrency(employees.Sum(e => e.LwfEmployer)), "", ""]
+                FormatCurrency(employees.Sum(e => e.LwfEmployer)), "", "", ""]
         });
         data.Rows.Add(new AccountingRow
         {

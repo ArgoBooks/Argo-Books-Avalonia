@@ -103,10 +103,16 @@ internal static class IndiaRateTestData
         MonthlyPayByDay = 7,
         LeaveDaysPerMonth = 26m,
         NoticeDaysPerMonth = 30m,
+        RetrenchmentDaysPerYear = 15m,
+        RetrenchmentDaysPerMonth = 30m,
+        RetrenchmentMinimumYears = 1,
+        RetrenchmentAverageMonths = 3,
+        ReskillingFundDays = 15m,
         GratuityTaxFreeLimit = 20_00_000m,
         LeaveTaxFreeLimit = 25_00_000m,
         LeaveTaxFreeDaysPerYear = 30m,
         LeaveTaxFreeMonths = 10,
+        RetrenchmentTaxFreeLimit = 5_00_000m,
     };
 
     public static IndiaWageRules Wages() => new()

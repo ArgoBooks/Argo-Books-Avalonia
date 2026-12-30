@@ -262,6 +262,30 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void RetrenchingRahulPaysCompensationAndNamesTheReskillingFund()
+    {
+        IndiaFinalSettlementModalViewModel window = OpenSettlement(Company.Employees.Single(e => e.Name == "Rahul Patil"));
+
+        window.ReasonIndex = window.LeavingReasons.Select(r => r.Value).ToList().IndexOf(IndiaLeavingReason.Retrenched);
+
+        Assert.Contains(("Retrenchment compensation for 8 years of service", "1,56,000.00"), window.Earnings.Select(l => (l.Name, l.Amount)));
+        Assert.Contains("The business also owes the worker re-skilling fund 15 days' wages last drawn, under section 83 of the Industrial Relations Code.",
+            window.AfterPaying);
+        Assert.Contains(window.Checks, c => c.Contains("half a month's average Code wages"));
+    }
+
+    [Fact]
+    public void ADeathSettlementSaysAPaymentToTheHeirsMayNotBeTaxableAsSalary()
+    {
+        IndiaFinalSettlementModalViewModel window = OpenSettlement(Amit);
+        Assert.Equal(string.Empty, window.TaxNote);
+
+        window.ReasonIndex = window.LeavingReasons.Select(r => r.Value).ToList().IndexOf(IndiaLeavingReason.Death);
+
+        Assert.Equal("A payment to the heirs after a death may not be taxable as salary. Check the income tax with a CA before you pay.", window.TaxNote);
+    }
+
+    [Fact]
     public void TheGratuityTabShowsSectionThreesFigures()
     {
         var window = new IndiaBonusGratuityModalViewModel(_rates, January15);
@@ -309,6 +333,26 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
         Undo();
 
         Assert.Equal(runs, Company.PayRuns.Count);
+    }
+
+    [Fact]
+    public void ASettlementCantBeVoidedBeforeTheGratuityItLeftForLater()
+    {
+        Employee rahul = Company.Employees.Single(e => e.Name == "Rahul Patil");
+        IndiaFinalSettlementModalViewModel settlement = OpenSettlement(rahul);
+        settlement.GratuityLater = true;
+        settlement.ApproveCommand.Execute(null);
+        PayRun settled = Company.PayRuns[^1];
+        var window = new IndiaBonusGratuityModalViewModel(_rates, new DateTime(2027, 2, 1));
+        window.Open(1);
+        window.GratuityOwed[0].PayCommand.Execute(null);
+        PayRun gratuity = Company.PayRuns[^1];
+
+        PayRunDisplayItem item = PayRunDisplayItem.From(settled, Company);
+
+        Assert.False(item.CanVoid);
+        Assert.Equal($"Void pay run {gratuity.Id} first: it pays the gratuity this settlement left for later.", item.VoidTip);
+        Assert.True(PayRunDisplayItem.From(gratuity, Company).CanVoid);
     }
 
     [Fact]

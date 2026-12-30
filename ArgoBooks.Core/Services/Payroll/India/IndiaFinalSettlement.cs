@@ -34,6 +34,7 @@ public sealed class IndiaSettlementRequest
 /// <param name="UnpaidMonth">A month before the last one the employee hasn't been paid for, which a pay run must cover first; the run is then null.</param>
 /// <param name="SettledBy">The recorded pay run that already settled this employment, which has to be voided before settling again; the run is then null.</param>
 /// <param name="PreviousBonus">The bonus for the accounting year before, when it was still owed and this settlement pays it.</param>
+/// <param name="Retrenchment">The retrenchment compensation, when the employee is retrenched.</param>
 public sealed record IndiaSettlementDraft(
     PayRun? Run,
     IndiaSettlement Settlement,
@@ -45,7 +46,8 @@ public sealed record IndiaSettlementDraft(
     decimal Advances,
     DateTime? UnpaidMonth = null,
     PayRun? SettledBy = null,
-    IndiaBonusQuote? PreviousBonus = null)
+    IndiaBonusQuote? PreviousBonus = null,
+    IndiaRetrenchmentQuote? Retrenchment = null)
 {
     public PayRunLine? Line => Run?.Lines.FirstOrDefault();
 
@@ -213,6 +215,13 @@ public class IndiaFinalSettlement(IndiaPayrollRateService? rates = null, IIndiaP
             settlement.GratuityLater = false;
         }
 
+        IndiaRetrenchmentQuote? retrenchment = settlement.Reason == IndiaLeavingReason.Retrenched ? IndiaLeaving.Retrenchment(data, employee, table, lastDay) : null;
+        if (retrenchment is { IsDue: true })
+        {
+            settlement.RetrenchmentYears = retrenchment.Years;
+            india.OneOffs.Add(OneOff(IndiaSalaryComponent.RetrenchmentId, retrenchment.Amount, IndiaLeaving.RetrenchmentTaxFree(table.Leaving, retrenchment.Amount)));
+        }
+
         var recoveries = new List<IndiaRecovery>();
         if (noticeRecovered > 0m)
             recoveries.Add(new IndiaRecovery { Code = IndiaRecovery.NoticeCode, Name = "Notice not served", Amount = noticeRecovered });
@@ -260,7 +269,7 @@ public class IndiaFinalSettlement(IndiaPayrollRateService? rates = null, IIndiaP
             employee.EndDate = endDate;
         }
 
-        return new IndiaSettlementDraft(run, settlement, gratuity, bonus, leavePay, noticePay, noticeRecovered, advances, PreviousBonus: previous);
+        return new IndiaSettlementDraft(run, settlement, gratuity, bonus, leavePay, noticePay, noticeRecovered, advances, PreviousBonus: previous, Retrenchment: retrenchment);
     }
 
     /// <summary>The recorded pay run that settled the employee's current employment, or null when none stands.</summary>
@@ -346,6 +355,18 @@ public class IndiaFinalSettlement(IndiaPayrollRateService? rates = null, IIndiaP
             .Select(l => (Employee: data.Employees.FirstOrDefault(e => e.Id == l.EmployeeId), Line: l))
             .Where(p => p.Employee != null)
             .Select(p => (p.Employee!, p.Line))];
+    }
+
+    /// <summary>The recorded pay run that paid the gratuity a settlement in the run left for later, which has to be voided before the settlement can be.</summary>
+    public static PayRun? GratuityPaidLater(CompanyData data, PayRun run)
+    {
+        if (!IndiaPayrollService.Stands(run))
+            return null;
+        List<(string EmployeeId, DateTime LastDay)> left = [.. run.Lines
+            .Where(l => l.India?.Settlement is { GratuityLater: true, GratuityOnly: false })
+            .Select(l => (l.EmployeeId, l.India!.Settlement!.LastWorkingDay.Date))];
+        return left.Count == 0 ? null : data.PayRuns.LastOrDefault(r => r != run && IndiaPayrollService.Stands(r)
+            && r.Lines.Any(l => l.India?.Settlement is { GratuityOnly: true } paid && left.Contains((l.EmployeeId, paid.LastWorkingDay.Date))));
     }
 
     /// <summary>Records the settlement's run and expenses, and ends the employee's employment: their last day, archived, and their leave paid out.</summary>

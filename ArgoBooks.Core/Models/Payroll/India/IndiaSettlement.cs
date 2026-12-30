@@ -128,6 +128,11 @@ public class IndiaSettlement
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? PreviousBonusYear { get; set; }
 
+    /// <summary>The years of service retrenchment compensation is paid for, a part year over six months counting as a whole one.</summary>
+    [JsonPropertyName("retrenchmentYears")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int RetrenchmentYears { get; set; }
+
     /// <summary>The day gratuity has to be paid by.</summary>
     [JsonPropertyName("gratuityPayBy")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

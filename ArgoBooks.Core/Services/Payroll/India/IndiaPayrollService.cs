@@ -189,6 +189,10 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
 
     public PayRun? Void(CompanyData data, PayRun run)
     {
+        // Settling again after this void would pay a gratuity that a later run has already paid.
+        if (IndiaFinalSettlement.GratuityPaidLater(data, run) != null)
+            return null;
+
         var reversal = _canadian.Void(data, run);
         if (reversal == null)
             return null;

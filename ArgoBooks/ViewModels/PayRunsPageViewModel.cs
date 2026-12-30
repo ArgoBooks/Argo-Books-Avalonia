@@ -1237,6 +1237,9 @@ public partial class PayRunDisplayItem : ObservableObject
             _ => run.VoidsPayRunId is { Length: > 0 } ? "Reversal" : "Paid",
         },
         IsApproved = run.Status == PayRunStatus.Approved && run.VoidsPayRunId is not { Length: > 0 },
-        LockedTooltip = FiledPeriodText.Tooltip(data, run.PayDate),
+        LockedTooltip = FiledPeriodText.Tooltip(data, run.PayDate)
+                        ?? (data != null && IndiaFinalSettlement.GratuityPaidLater(data, run) is { } gratuity
+                            ? "Void pay run {0} first: it pays the gratuity this settlement left for later.".TranslateFormat(gratuity.Id)
+                            : null),
     };
 }
