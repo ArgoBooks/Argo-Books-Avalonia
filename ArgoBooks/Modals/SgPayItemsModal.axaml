@@ -18,7 +18,7 @@
     <Panel>
         <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
             <controls:ModalOverlay.ModalContent>
-                <Border Classes="modal-card" Width="880" MaxHeight="800">
+                <Border Classes="modal-card" Width="1000" MaxHeight="800">
                     <Grid RowDefinitions="Auto,Auto,*,Auto">
                         <controls:ModalHeader Grid.Row="0"
                                               Title="{loc:Loc 'Pay items'}"
@@ -28,15 +28,15 @@
                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1"
                                 Padding="24,0,0,0">
                             <StackPanel Orientation="Horizontal">
-                                <table:ArgoTableHeader Header="{loc:Loc Item}" ColumnName="Item" ColumnWidth="180"
+                                <table:ArgoTableHeader Header="{loc:Loc Item}" ColumnName="Item" ColumnWidth="220"
                                                        IsSortable="False" IsResizable="False" />
-                                <table:ArgoTableHeader Header="{loc:Loc 'Paid as'}" ColumnName="PaidAs" ColumnWidth="196"
+                                <table:ArgoTableHeader Header="{loc:Loc 'Paid as'}" ColumnName="PaidAs" ColumnWidth="170"
                                                        IsSortable="False" IsResizable="False" />
-                                <table:ArgoTableHeader Header="{loc:Loc CPF}" ColumnName="Cpf" ColumnWidth="124"
+                                <table:ArgoTableHeader Header="{loc:Loc CPF}" ColumnName="Cpf" ColumnWidth="150"
                                                        IsSortable="False" IsResizable="False" />
-                                <table:ArgoTableHeader Header="{loc:Loc 'IR8A box'}" ColumnName="Ir8aBox" ColumnWidth="210"
+                                <table:ArgoTableHeader Header="{loc:Loc 'IR8A box'}" ColumnName="Ir8aBox" ColumnWidth="260"
                                                        IsSortable="False" IsResizable="False" />
-                                <table:ArgoTableHeader Header="{loc:Loc 'In gross rate'}" ColumnName="InGrossRate" ColumnWidth="96"
+                                <table:ArgoTableHeader Header="{loc:Loc 'In gross rate'}" ColumnName="InGrossRate" ColumnWidth="110"
                                                        IsSortable="False" IsResizable="False" ShowSeparator="False" />
                             </StackPanel>
                         </Border>
@@ -49,13 +49,13 @@
                                             <Border Padding="24,0,0,0" MinHeight="50"
                                                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <table:ArgoTableCell ColumnWidth="180">
+                                                    <table:ArgoTableCell ColumnWidth="220">
                                                         <table:ArgoTableCell.CellContent>
                                                             <TextBox Text="{Binding Name, Mode=TwoWay}" Classes="form-input" Margin="0,4,12,4"
                                                                      PlaceholderText="{loc:Loc 'Name, such as Shift allowance'}" />
                                                         </table:ArgoTableCell.CellContent>
                                                     </table:ArgoTableCell>
-                                                    <table:ArgoTableCell ColumnWidth="196">
+                                                    <table:ArgoTableCell ColumnWidth="170">
                                                         <table:ArgoTableCell.CellContent>
                                                             <Panel>
                                                                 <TextBlock Text="{Binding PaidAsText}" FontSize="14" VerticalAlignment="Center" Margin="13,0,12,0"
@@ -67,13 +67,13 @@
                                                             </Panel>
                                                         </table:ArgoTableCell.CellContent>
                                                     </table:ArgoTableCell>
-                                                    <table:ArgoTableCell ColumnWidth="124">
+                                                    <table:ArgoTableCell ColumnWidth="150">
                                                         <table:ArgoTableCell.CellContent>
                                                             <ComboBox ItemsSource="{Binding CpfChoices}" SelectedIndex="{Binding CpfIndex, Mode=TwoWay}"
                                                                       Classes="form-combobox" HorizontalAlignment="Stretch" Margin="0,4,12,4" />
                                                         </table:ArgoTableCell.CellContent>
                                                     </table:ArgoTableCell>
-                                                    <table:ArgoTableCell ColumnWidth="210">
+                                                    <table:ArgoTableCell ColumnWidth="260">
                                                         <table:ArgoTableCell.CellContent>
                                                             <StackPanel Margin="0,4,12,4" Spacing="6">
                                                                 <!-- A new item starts with no box, so the person picks one rather than the app deciding it isn't taxed. -->
@@ -87,7 +87,7 @@
                                                             </StackPanel>
                                                         </table:ArgoTableCell.CellContent>
                                                     </table:ArgoTableCell>
-                                                    <table:ArgoTableCell ColumnWidth="96" ShowSeparator="False">
+                                                    <table:ArgoTableCell ColumnWidth="110" ShowSeparator="False">
                                                         <table:ArgoTableCell.CellContent>
                                                             <ComboBox ItemsSource="{Binding InGrossRateChoices}" SelectedIndex="{Binding InGrossRateIndex, Mode=TwoWay}"
                                                                       Classes="form-combobox" HorizontalAlignment="Stretch" Margin="0,4,12,4" />
