@@ -99,13 +99,15 @@ public static class Gstr3b
 
         var frequency = quarterly ? SalesTaxFrequency.Quarterly : SalesTaxFrequency.Monthly;
         int yearStart = reg.YearStartMonth is >= 1 and <= 12 ? reg.YearStartMonth : 4;
+        var composition = GstSchemes.CompositionSpan(reg);
         for (var period = SalesTaxPeriods.Containing(dates.Min(), frequency, yearStart);
              period.Start < start.Date;
              period = SalesTaxPeriods.Containing(period.End.AddDays(1), frequency, yearStart))
         {
             // Copies filed at another frequency, such as months filed before a switch to quarterly returns, still say what their period claimed.
             var copies = filed.Where(f => f.PeriodStart.Date <= period.End && f.PeriodEnd.Date >= period.Start).OrderBy(f => f.PeriodStart).ToList();
-            if (Covers(copies, period.Start, period.End))
+            var (from, until) = RegularDays(composition, period.Start, period.End);
+            if (from <= until && Covers(copies, from, until))
             {
                 claimed.UnionWith(copies.SelectMany(c => c.Lines).Where(l => l.Key.StartsWith(ClaimPrefix, StringComparison.Ordinal))
                     .Select(l => l.Key[ClaimPrefix.Length..]).ToList());
@@ -121,6 +123,22 @@ public static class Gstr3b
         }
 
         return claimed;
+    }
+
+    /// <summary>The days of a period on the regular scheme, as one stretch; empty, with the first after the last, when it was all on composition.</summary>
+    private static (DateTime From, DateTime Until) RegularDays((DateTime From, DateTime Until)? composition, DateTime start, DateTime end)
+    {
+        if (composition is not { } span || span.Until < start || span.From > end)
+        {
+            return (start, end);
+        }
+
+        if (span.From > start)
+        {
+            return (start, span.From.AddDays(-1));
+        }
+
+        return span.Until >= end ? (end, start) : (span.Until.AddDays(1), end);
     }
 
     private static bool Covers(IReadOnlyList<GstFiledReturn> copies, DateTime start, DateTime end)
@@ -142,10 +160,10 @@ public static class Gstr3b
         return day > end.Date;
     }
 
-    /// <summary>Whether a GSTR-3B for a period ending on <paramref name="periodEnd"/> can claim an expense's GST from the books: dated by then, and before section 16(4)'s limit of 30 November after its financial year.</summary>
+    /// <summary>Whether a GSTR-3B for a period ending on <paramref name="periodEnd"/> can claim an expense's GST from the books: dated by then, not on a day under composition, which claims no credit, and before section 16(4)'s limit of 30 November after its financial year.</summary>
     private static bool ClaimableFromBooks(Expense expense, TaxRegistration reg, DateTime periodEnd) =>
         expense.Date.Date <= periodEnd.Date && periodEnd.Date < new DateTime(IndiaFinancialYear.StartOf(expense.Date).Year + 1, 11, 30)
-        && ChargedParts(expense, reg).Count > 0;
+        && !GstSchemes.CompositionOn(reg, expense.Date) && ChargedParts(expense, reg).Count > 0;
 
     /// <summary>The purchases a matched GSTR-2B claims credit on for the first time.</summary>
     private static IEnumerable<string> ClaimedFrom(Gstr2bMatchResult match, IReadOnlySet<string> before) =>

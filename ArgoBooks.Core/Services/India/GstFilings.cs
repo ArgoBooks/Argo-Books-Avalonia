@@ -75,6 +75,7 @@ public static class GstFilings
             RegistrationId = reg.Id,
             PeriodStart = ret.PeriodStart,
             PeriodEnd = ret.PeriodEnd,
+            Frequency = ret.Rule.Due.Frequency,
             DueDate = ret.Due,
             FiledOn = details.FiledOn.Date,
             Arn = Trimmed(details.Arn),

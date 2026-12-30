@@ -25,6 +25,11 @@ public class GstFiledReturn
     [JsonPropertyName("periodEnd")]
     public DateTime PeriodEnd { get; set; }
 
+    /// <summary>How often the return was filed for, which a period cut short by a change of scheme doesn't show by its length; null on a copy kept before this was recorded.</summary>
+    [JsonPropertyName("frequency")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Enums.SalesTaxFrequency? Frequency { get; set; }
+
     [JsonPropertyName("dueDate")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? DueDate { get; set; }

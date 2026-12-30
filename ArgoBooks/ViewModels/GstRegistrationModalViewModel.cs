@@ -43,12 +43,20 @@ public partial class GstRegistrationModalViewModel : ViewModelBase
     private DateTimeOffset? _registeredFrom;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowLut))]
+    [NotifyPropertyChangedFor(nameof(ShowLut), nameof(ShowCompositionUntil), nameof(ShowCompositionRate), nameof(CompositionDatesHelp))]
     private bool _isRegularScheme = true;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowFilingFrequency), nameof(ShowMonthlyPayment))]
+    [NotifyPropertyChangedFor(nameof(ShowFilingFrequency), nameof(ShowMonthlyPayment), nameof(ShowCompositionRate), nameof(CompositionDatesHelp))]
     private bool _isCompositionScheme;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowFilingFrequency), nameof(ShowMonthlyPayment), nameof(ShowCompositionRate))]
+    private DateTimeOffset? _compositionFrom;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowCompositionRate))]
+    private DateTimeOffset? _compositionUntil;
 
     [ObservableProperty]
     private bool _filesMonthly = true;
@@ -82,9 +90,20 @@ public partial class GstRegistrationModalViewModel : ViewModelBase
 
     public string? GstinError => Line.Error;
 
-    public bool ShowFilingFrequency => !IsCompositionScheme;
+    /// <summary>The frequency of the regular returns, which a business on composition has only for the time before it joined.</summary>
+    public bool ShowFilingFrequency => !IsCompositionScheme || CompositionFrom != null;
 
-    public bool ShowMonthlyPayment => FilesQuarterly && !IsCompositionScheme;
+    public bool ShowMonthlyPayment => FilesQuarterly && ShowFilingFrequency;
+
+    /// <summary>Only a business that has left composition has a last day on it.</summary>
+    public bool ShowCompositionUntil => IsRegularScheme;
+
+    /// <summary>The rate CMP-08 is worked out at, which a regular business needs for the time it was on composition.</summary>
+    public bool ShowCompositionRate => IsCompositionScheme || CompositionFrom != null || CompositionUntil != null;
+
+    public string CompositionDatesHelp => IsCompositionScheme
+        ? "Leave empty if the business has been on composition since it registered.".Translate()
+        : "Only if the business was on composition before. Leave both empty if it never was.".Translate();
 
     // A composition dealer can't supply outside its state, so it never exports under a LUT.
     public bool ShowLut => IsRegularScheme;
@@ -112,6 +131,8 @@ public partial class GstRegistrationModalViewModel : ViewModelBase
         LegalName = "";
         TradeName = tradeName ?? "";
         RegisteredFrom = null;
+        CompositionFrom = null;
+        CompositionUntil = null;
         ChooseScheme(composition: false);
         ChooseFrequency(quarterly: false);
         ChoosePayment(selfAssessed: false);
@@ -130,6 +151,8 @@ public partial class GstRegistrationModalViewModel : ViewModelBase
         LegalName = india?.LegalName ?? "";
         TradeName = india?.TradeName ?? tradeName ?? "";
         RegisteredFrom = india?.RegisteredFrom is { } from ? new DateTimeOffset(from.Date, TimeSpan.Zero) : null;
+        CompositionFrom = india?.CompositionFrom is { } joined ? new DateTimeOffset(joined.Date, TimeSpan.Zero) : null;
+        CompositionUntil = india?.CompositionUntil is { } left ? new DateTimeOffset(left.Date, TimeSpan.Zero) : null;
         ChooseScheme(IndiaCompany.IsComposition(registration));
         ChooseFrequency(registration.Frequency == SalesTaxFrequency.Quarterly);
         ChoosePayment(india?.PaysSelfAssessed == true);
@@ -240,13 +263,22 @@ public partial class GstRegistrationModalViewModel : ViewModelBase
             return;
         }
 
-        Error = null;
         var composition = IsCompositionScheme;
+        if (CompositionError(composition) is { } datesError)
+        {
+            Error = datesError;
+            return;
+        }
+
+        Error = null;
+        DateTime? until = composition ? null : CompositionUntil?.Date;
         var india = (_editing?.India?.Copy() ?? new GstRegistrationDetails()) with
         {
             LegalName = string.IsNullOrWhiteSpace(LegalName) ? null : LegalName.Trim(),
             TradeName = string.IsNullOrWhiteSpace(TradeName) ? null : TradeName.Trim(),
             RegisteredFrom = RegisteredFrom?.Date,
+            CompositionFrom = CompositionFrom?.Date,
+            CompositionUntil = until,
             PaysSelfAssessed = ShowMonthlyPayment && PaysSelfAssessed
         };
         india.Luts = WithThisYearsLut(india.Luts, composition ? "" : LutArn);
@@ -258,14 +290,32 @@ public partial class GstRegistrationModalViewModel : ViewModelBase
         registration.IsHome = true;
         registration.Number = IndianIds.Clean(Gstin);
         registration.YearStartMonth = 4;
-        // Composition dealers file CMP-08 every quarter, so the window hides the choice and saves it.
-        registration.Frequency = composition || FilesQuarterly ? SalesTaxFrequency.Quarterly : SalesTaxFrequency.Monthly;
+        // Composition dealers file CMP-08 every quarter, so without regular returns before it the window hides the choice and saves it.
+        registration.Frequency = !ShowFilingFrequency || FilesQuarterly ? SalesTaxFrequency.Quarterly : SalesTaxFrequency.Monthly;
         registration.FilingMethodId = composition ? IndiaCompany.CompositionMethodId : "regular";
-        registration.SchemeOption = composition ? CompositionRate?.Value ?? TraderOption : null;
+        registration.SchemeOption = composition || until != null ? CompositionRate?.Value ?? TraderOption : null;
         registration.India = india;
 
         IsOpen = false;
         Saved?.Invoke(this, registration);
+    }
+
+    /// <summary>Why the composition dates can't be saved, or null when they can.</summary>
+    private string? CompositionError(bool composition)
+    {
+        DateTime? from = CompositionFrom?.Date, until = composition ? null : CompositionUntil?.Date;
+        if (composition)
+        {
+            return from > DateTime.Today ? "Composition can't start after today. Choose it on the day it starts.".Translate() : null;
+        }
+
+        if (from != null && until == null)
+            return "Enter the last day on composition, or leave both dates empty.".Translate();
+        if (until < from)
+            return "The last day on composition can't be before the first.".Translate();
+        if (until > DateTime.Today)
+            return "The last day on composition can't be after today. Keep Composition chosen until then.".Translate();
+        return null;
     }
 
     /// <summary>The LUTs as saved, with this financial year's ARN set to what is typed, or removed when the box is empty.</summary>

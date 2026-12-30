@@ -519,16 +519,16 @@ public static class Gstr9
         /// <summary>The GSTR-3Bs that end between the dates, with any filed for a period the schedule no longer gives, such as after a change between monthly and quarterly.</summary>
         private List<ScheduledReturn> Summaries(DateTime from, DateTime to)
         {
-            var scheduled = SalesTaxReturnSchedule.EndingBetween(_data, _reg, from, to, _rules)
+            var scheduled = GstSchemes.EndingBetween(_data, _reg, from, to, _rules)
                 .Where(r => r.Rule.Id == Gstr3b.ReturnId && r.PeriodStart >= from)
                 .ToList();
             var filed = GstFilings.Of(_data, _reg).Where(f => f.ReturnId == Gstr3b.ReturnId && f.PeriodStart.Date >= from && f.PeriodEnd.Date <= to).ToList();
             var rules = _rules.For(_reg.Country)?.Agency(_reg.AgencyId)?.Returns ?? [];
             foreach (var copy in filed.Where(f => !scheduled.Any(r => r.PeriodStart == f.PeriodStart.Date && r.PeriodEnd == f.PeriodEnd.Date)))
             {
-                var frequency = copy.PeriodEnd.Month - copy.PeriodStart.Month + 12 * (copy.PeriodEnd.Year - copy.PeriodStart.Year) >= 2
+                var frequency = copy.Frequency ?? (copy.PeriodEnd.Month - copy.PeriodStart.Month + 12 * (copy.PeriodEnd.Year - copy.PeriodStart.Year) >= 2
                     ? SalesTaxFrequency.Quarterly
-                    : SalesTaxFrequency.Monthly;
+                    : SalesTaxFrequency.Monthly);
                 if (rules.Where(r => r.Id == Gstr3b.ReturnId).OrderBy(r => r.Due.Frequency == frequency ? 0 : 1).FirstOrDefault() is not { } rule)
                     continue;
 

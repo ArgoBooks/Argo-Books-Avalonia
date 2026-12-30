@@ -186,6 +186,79 @@ public class GstRegistrationModalViewModelTests
         Assert.Null(Save(vm));
         Assert.Equal("Enter your GSTIN.", vm.Error);
     }
+
+    private static TaxRegistration OnComposition() => new()
+    {
+        Id = "REG-1", Country = "IN", AgencyId = "in-gst", IsHome = true, Number = Gstin, YearStartMonth = 4,
+        FilingMethodId = "composition", SchemeOption = "trader", Frequency = SalesTaxFrequency.Quarterly,
+        India = new GstRegistrationDetails { RegisteredFrom = new DateTime(2019, 7, 1) }
+    };
+
+    [Fact(DisplayName = "Leaving composition: regular with the last day on composition keeps the composition rate for the returns before it")]
+    public void Save_LeavingComposition()
+    {
+        var vm = new GstRegistrationModalViewModel();
+        vm.OpenEdit(OnComposition(), Pan, null, Turnover);
+
+        vm.IsRegularScheme = true;
+        Assert.True(vm.ShowCompositionUntil);
+        vm.CompositionUntil = new DateTimeOffset(new DateTime(2026, 8, 31), TimeSpan.Zero);
+        vm.FilesMonthly = true;
+        Assert.True(vm.ShowCompositionRate);
+
+        var saved = Save(vm)!;
+        Assert.Equal("regular", saved.FilingMethodId);
+        Assert.Equal(SalesTaxFrequency.Monthly, saved.Frequency);
+        Assert.Equal("trader", saved.SchemeOption);
+        Assert.Equal((null, new DateTime(2026, 8, 31)), (saved.India!.CompositionFrom, saved.India.CompositionUntil));
+        Assert.False(GstSchemes.CompositionOn(saved, new DateTime(2026, 9, 1)));
+        Assert.True(GstSchemes.CompositionOn(saved, new DateTime(2026, 8, 31)));
+    }
+
+    [Fact(DisplayName = "Joining composition: the first day on it shows how often the regular returns before it were filed, and saves it")]
+    public void Save_JoiningComposition()
+    {
+        var vm = new GstRegistrationModalViewModel();
+        vm.OpenAdd(Pan, null, Turnover);
+        vm.Gstin = Gstin;
+
+        vm.IsCompositionScheme = true;
+        Assert.False(vm.ShowFilingFrequency);
+        Assert.False(vm.ShowCompositionUntil);
+        vm.CompositionFrom = new DateTimeOffset(new DateTime(2026, 4, 1), TimeSpan.Zero);
+        Assert.True(vm.ShowFilingFrequency);
+
+        var saved = Save(vm)!;
+        Assert.Equal(IndiaCompany.CompositionMethodId, saved.FilingMethodId);
+        Assert.Equal(SalesTaxFrequency.Monthly, saved.Frequency);
+        Assert.Equal((new DateTime(2026, 4, 1), (DateTime?)null), (saved.India!.CompositionFrom, saved.India.CompositionUntil));
+    }
+
+    [Fact(DisplayName = "Composition dates that can't be right block the save with their messages")]
+    public void Save_CompositionDatesChecked()
+    {
+        var vm = new GstRegistrationModalViewModel();
+        vm.OpenEdit(OnComposition(), Pan, null, Turnover);
+        vm.IsRegularScheme = true;
+
+        vm.CompositionFrom = new DateTimeOffset(new DateTime(2026, 4, 1), TimeSpan.Zero);
+        Assert.Null(Save(vm));
+        Assert.Equal("Enter the last day on composition, or leave both dates empty.", vm.Error);
+
+        vm.CompositionUntil = new DateTimeOffset(new DateTime(2026, 3, 31), TimeSpan.Zero);
+        Assert.Null(Save(vm));
+        Assert.Equal("The last day on composition can't be before the first.", vm.Error);
+
+        vm.CompositionFrom = null;
+        vm.CompositionUntil = new DateTimeOffset(DateTime.Today.AddDays(10));
+        Assert.Null(Save(vm));
+        Assert.Equal("The last day on composition can't be after today. Keep Composition chosen until then.", vm.Error);
+
+        vm.IsCompositionScheme = true;
+        vm.CompositionFrom = new DateTimeOffset(DateTime.Today.AddDays(10));
+        Assert.Null(Save(vm));
+        Assert.Equal("Composition can't start after today. Choose it on the day it starts.", vm.Error);
+    }
 }
 
 /// <summary>Edit Company's India section with the sample company's figures.</summary>

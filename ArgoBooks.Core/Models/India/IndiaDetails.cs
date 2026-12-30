@@ -120,6 +120,16 @@ public sealed record GstRegistrationDetails
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? RegisteredFrom { get; set; }
 
+    /// <summary>The first day on the composition scheme; null for one on it since it registered.</summary>
+    [JsonPropertyName("compositionFrom")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? CompositionFrom { get; set; }
+
+    /// <summary>The last day on the composition scheme for a business that has left it; null while it is still on it, or was never on it.</summary>
+    [JsonPropertyName("compositionUntil")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? CompositionUntil { get; set; }
+
     /// <summary>True when a quarterly filer pays each month what it actually owes, rather than the portal's fixed sum.</summary>
     [JsonPropertyName("paysSelfAssessed")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

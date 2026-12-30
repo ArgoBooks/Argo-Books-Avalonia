@@ -5712,5 +5712,14 @@
   "Gratuity free of tax under section 19(1)": "Gratuity free of tax under section 19(1)",
   "Leave encashment free of tax under section 19(1)": "Leave encashment free of tax under section 19(1)",
   "SALARY": "SALARY",
-  "TAX": "TAX"
+  "TAX": "TAX",
+  "Composition can't start after today. Choose it on the day it starts.": "Composition can't start after today. Choose it on the day it starts.",
+  "Composition from": "Composition from",
+  "Composition until": "Composition until",
+  "Enter the last day on composition, or leave both dates empty.": "Enter the last day on composition, or leave both dates empty.",
+  "How often you file": "How often you file",
+  "Leave empty if the business has been on composition since it registered.": "Leave empty if the business has been on composition since it registered.",
+  "Only if the business was on composition before. Leave both empty if it never was.": "Only if the business was on composition before. Leave both empty if it never was.",
+  "The last day on composition can't be after today. Keep Composition chosen until then.": "The last day on composition can't be after today. Keep Composition chosen until then.",
+  "The last day on composition can't be before the first.": "The last day on composition can't be before the first."
 }

@@ -119,7 +119,7 @@ public static class GstReturnList
         DateTime from = StartOf(data, reg, today);
         var turnover = new GstTurnovers(data, reg, rules, today);
 
-        var listed = SalesTaxReturnSchedule.EndingBetween(data, reg, yearStart.AddYears(-1), yearEnd, rules, turnover.ForFloor)
+        var listed = GstSchemes.EndingBetween(data, reg, yearStart.AddYears(-1), yearEnd, rules, turnover.ForFloor)
             .Where(r => r.Rule.Due.Frequency == SalesTaxFrequency.Yearly
                 ? r.PeriodEnd >= from && r.PeriodStart >= yearStart.AddYears(-1)
                 : r.PeriodStart >= yearStart && r.PeriodEnd < today && r.PeriodEnd >= from)
@@ -176,7 +176,7 @@ public static class GstReturnList
 
         // The running period's returns come next once everything before it is filed.
         var turnover = new GstTurnovers(data, reg, rules, today);
-        var running = SalesTaxReturnSchedule.EndingBetween(data, reg, today, today.AddYears(1), rules, turnover.ForFloor)
+        var running = GstSchemes.EndingBetween(data, reg, today, today.AddYears(1), rules, turnover.ForFloor)
             .Where(r => r.Rule.Kind != ReturnRule.KindStatement && !r.Rule.Optional && r.PeriodStart <= today)
             .Select(r => Entry(data, reg, r, today, rules, books, turnover))
             .Where(e => !e.IsFiled);
@@ -186,6 +186,7 @@ public static class GstReturnList
     private static GstReturnEntry Entry(CompanyData data, TaxRegistration reg, ScheduledReturn ret, DateTime today, SalesTaxRulesService rules,
         GstReturnBooks books, GstTurnovers turnover)
     {
+        reg = GstSchemes.For(reg, ret);
         var figures = books.For(new GstReturnQuery(data, reg, ret, rules));
         GstFiledReturn? filed = GstFilings.Find(data, reg, ret);
         SalesTaxFiling? payment = GstFilings.PaymentFor(data, reg, ret, filed);
@@ -290,8 +291,13 @@ public static class GstReturnList
             && f.PeriodStart.Date <= ret.PeriodEnd && f.PeriodEnd.Date >= ret.PeriodStart && FrequencyOf(f) != frequency);
     }
 
-    private static SalesTaxFrequency FrequencyOf(GstFiledReturn filed)
+    internal static SalesTaxFrequency FrequencyOf(GstFiledReturn filed)
     {
+        if (filed.Frequency is { } frequency)
+        {
+            return frequency;
+        }
+
         int months = (filed.PeriodEnd.Year - filed.PeriodStart.Year) * 12 + filed.PeriodEnd.Month - filed.PeriodStart.Month + 1;
         return months switch { >= 12 => SalesTaxFrequency.Yearly, >= 3 => SalesTaxFrequency.Quarterly, _ => SalesTaxFrequency.Monthly };
     }
