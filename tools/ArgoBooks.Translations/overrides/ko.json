@@ -1078,6 +1078,8 @@
   "Quick Method credit on sales with GST only": "GST만 부과된 판매에 대한 간이 계산법 공제",
   "Quick Method rate on your sales": "판매에 적용되는 간이 계산법 세율",
   "Refunds on sales with {0}": "{0} 적용 판매 환불",
+  "Reversal": "역분개",
+  "Reverses a cancelled pay run": "취소된 급여 실행을 상쇄합니다",
   "Rounding difference": "반올림 차이",
   "Sales with {0}": "{0} 적용 판매",
   "Sales without a tax code": "세금 코드 없는 판매",

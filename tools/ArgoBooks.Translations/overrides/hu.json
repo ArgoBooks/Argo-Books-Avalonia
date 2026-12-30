@@ -1080,6 +1080,8 @@
   "Quick Method credit on sales with GST only": "A gyorsított módszer jóváírása csak GST-vel terhelt értékesítésre",
   "Quick Method rate on your sales": "A gyorsított módszer kulcsa az értékesítésre",
   "Refunds on sales with {0}": "Visszatérítések értékesítésnél ezzel: {0}",
+  "Reversal": "Ellentétel",
+  "Reverses a cancelled pay run": "Egy visszavont bérfuttatás ellentétele",
   "Rounding difference": "Kerekítési különbözet",
   "Sales with {0}": "Értékesítés ezzel: {0}",
   "Sales without a tax code": "Értékesítés adókód nélkül",

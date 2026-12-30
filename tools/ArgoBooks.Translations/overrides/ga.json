@@ -1081,6 +1081,8 @@
   "Quick Method credit on sales with GST only": "Creidmheas an Mhodha Thapa ar dhíolacháin le GST amháin",
   "Quick Method rate on your sales": "Ráta an Mhodha Thapa ar do dhíolacháin",
   "Refunds on sales with {0}": "Aisíocaíochtaí ar dhíolacháin le {0}",
+  "Reversal": "Aisiompú",
+  "Reverses a cancelled pay run": "Aisiompaíonn sé rith párolla cealaithe",
   "Rounding difference": "Difríocht slánaithe",
   "Sales with {0}": "Díolacháin le {0}",
   "Sales without a tax code": "Díolacháin gan cód cánach",

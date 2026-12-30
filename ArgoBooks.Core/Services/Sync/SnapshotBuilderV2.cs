@@ -1128,7 +1128,7 @@ public static class SnapshotBuilderV2
             PayDate = Day(run.PayDate),
             PeriodStart = Day(run.PeriodStart),
             PeriodEnd = Day(run.PeriodEnd),
-            Status = run.Status.ToString(),
+            Status = run.VoidsPayRunId is { Length: > 0 } ? "Reversal" : run.Status.ToString(),
             EmployeeCount = run.Lines.Count,
             TotalGross = Round(run.TotalGross),
             TotalNetPay = Round(run.TotalNetPay),

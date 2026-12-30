@@ -1207,6 +1207,8 @@
   "Quick Method credit on sales with GST only": "เครดิตตามวิธีแบบเร็วสำหรับการขายที่มี GST เท่านั้น",
   "Quick Method rate on your sales": "อัตราตามวิธีแบบเร็วสำหรับยอดขายของคุณ",
   "Refunds on sales with {0}": "การคืนเงินจากการขายที่มี {0}",
+  "Reversal": "รายการกลับรายการ",
+  "Reverses a cancelled pay run": "กลับรายการรอบจ่ายเงินเดือนที่ยกเลิกแล้ว",
   "Rounding difference": "ผลต่างจากการปัดเศษ",
   "Sales with {0}": "การขายที่มี {0}",
   "Sales without a tax code": "การขายที่ไม่มีรหัสภาษี",

@@ -1081,6 +1081,8 @@
   "Quick Method credit on sales with GST only": "Creditul metodei rapide pentru vânzările doar cu GST",
   "Quick Method rate on your sales": "Cota metodei rapide aplicată vânzărilor tale",
   "Refunds on sales with {0}": "Rambursări pentru vânzări cu {0}",
+  "Reversal": "Stornare",
+  "Reverses a cancelled pay run": "Stornează un stat de plată anulat",
   "Rounding difference": "Diferență din rotunjire",
   "Sales with {0}": "Vânzări cu {0}",
   "Sales without a tax code": "Vânzări fără cod fiscal",

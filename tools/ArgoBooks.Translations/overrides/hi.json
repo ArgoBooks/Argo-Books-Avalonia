@@ -1082,6 +1082,8 @@
   "Quick Method credit on sales with GST only": "केवल GST वाली बिक्री पर त्वरित विधि क्रेडिट",
   "Quick Method rate on your sales": "आपकी बिक्री पर त्वरित विधि की दर",
   "Refunds on sales with {0}": "{0} वाली बिक्री पर रिफंड",
+  "Reversal": "रिवर्सल",
+  "Reverses a cancelled pay run": "रद्द किए गए वेतन रन को उलटता है",
   "Rounding difference": "पूर्णांकन अंतर",
   "Sales with {0}": "{0} वाली बिक्री",
   "Sales without a tax code": "बिना टैक्स कोड वाली बिक्री",

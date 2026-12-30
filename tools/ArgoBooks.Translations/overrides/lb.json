@@ -1081,6 +1081,8 @@
   "Quick Method credit on sales with GST only": "Steierkredit vun der Schnellmethod op Verkeef nëmme mat GST",
   "Quick Method rate on your sales": "Saz vun der Schnellmethod op Äre Verkeef",
   "Refunds on sales with {0}": "Remboursementer op Verkeef mat {0}",
+  "Reversal": "Stornobuchung",
+  "Reverses a cancelled pay run": "Gläicht eng annuléiert Lounofrechnung aus",
   "Rounding difference": "Ofronnungsdifferenz",
   "Sales with {0}": "Verkeef mat {0}",
   "Sales without a tax code": "Verkeef ouni Steiercode",

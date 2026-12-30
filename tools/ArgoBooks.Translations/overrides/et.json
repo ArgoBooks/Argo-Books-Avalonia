@@ -1081,6 +1081,8 @@
   "Quick Method credit on sales with GST only": "Kiirmeetodi soodustus ainult GST-ga müügilt",
   "Quick Method rate on your sales": "Kiirmeetodi määr teie müügilt",
   "Refunds on sales with {0}": "Tagasimaksed müügilt koodiga {0}",
+  "Reversal": "Tagasipööramine",
+  "Reverses a cancelled pay run": "Pöörab tagasi tühistatud palgaarvestuse",
   "Rounding difference": "Ümardusvahe",
   "Sales with {0}": "Müük koodiga {0}",
   "Sales without a tax code": "Müük ilma maksukoodita",

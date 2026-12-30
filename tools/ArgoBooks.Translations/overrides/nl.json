@@ -1078,6 +1078,8 @@
   "Quick Method credit on sales with GST only": "Korting van de snelle methode op verkopen met alleen GST",
   "Quick Method rate on your sales": "Tarief van de snelle methode op je verkopen",
   "Refunds on sales with {0}": "Terugbetalingen op verkopen met {0}",
+  "Reversal": "Tegenboeking",
+  "Reverses a cancelled pay run": "Draait een geannuleerde loonrun terug",
   "Rounding difference": "Afrondingsverschil",
   "Sales with {0}": "Verkopen met {0}",
   "Sales without a tax code": "Verkopen zonder belastingcode",

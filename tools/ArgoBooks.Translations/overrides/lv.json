@@ -1079,6 +1079,8 @@
   "Quick Method credit on sales with GST only": "Ātrās metodes kredīts par pārdošanu tikai ar GST",
   "Quick Method rate on your sales": "Ātrās metodes likme jūsu pārdošanai",
   "Refunds on sales with {0}": "Atmaksas par pārdošanu ar {0}",
+  "Reversal": "Stornējums",
+  "Reverses a cancelled pay run": "Stornē atceltu algu aprēķinu",
   "Rounding difference": "Noapaļošanas starpība",
   "Sales with {0}": "Pārdošana ar {0}",
   "Sales without a tax code": "Pārdošana bez nodokļa koda",

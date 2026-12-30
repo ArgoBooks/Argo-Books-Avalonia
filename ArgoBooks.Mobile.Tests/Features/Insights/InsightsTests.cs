@@ -341,4 +341,26 @@ public class InsightsTests
         Assert.Equal(80m, model.YearNet);
         Assert.Equal(["2027", "2026", "2025"], model.Years.Select(y => y.Title));
     }
+
+    [Fact]
+    public void AVoidedRunAndItsReversalLeaveThePayrollTotalsAlone()
+    {
+        var books = Books(b =>
+        {
+            b.Company.Features.Payroll = true;
+            b.Lists.PayRuns.Add(new SnapPayRun { Id = "r1", PayDate = Today.AddDays(-10), Status = "Approved", TotalGross = 100m, TotalWithheld = 20m, TotalNetPay = 80m });
+            b.Lists.PayRuns.Add(new SnapPayRun { Id = "r2", PayDate = Today.AddDays(-3), Status = "Void", TotalGross = 50m, TotalWithheld = 10m, TotalNetPay = 40m });
+            b.Lists.PayRuns.Add(new SnapPayRun { Id = "r3", PayDate = Today.AddDays(-3), Status = "Reversal", TotalGross = -50m, TotalWithheld = -10m, TotalNetPay = -40m });
+        });
+        var hub = new FakeBooksHub(new FakeBooks(books));
+
+        var payroll = new PayrollViewModel(hub);
+        var reports = new ReportsViewModel(hub);
+        var reversal = new PayRunDetailViewModel("r3", hub);
+
+        Assert.Equal((100m, 20m, 80m), (payroll.YearGross, payroll.YearDeductions, payroll.YearNet));
+        Assert.Equal(80m, reports.PayrollAmount);
+        Assert.Equal("Reversal", reversal.StatusText);
+        Assert.Equal("Reverses a cancelled pay run", reversal.Subtitle);
+    }
 }

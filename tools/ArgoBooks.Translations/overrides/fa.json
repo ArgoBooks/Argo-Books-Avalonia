@@ -1079,6 +1079,8 @@
   "Quick Method credit on sales with GST only": "اعتبار روش سریع روی فروش‌های فقط با GST",
   "Quick Method rate on your sales": "نرخ روش سریع روی فروش شما",
   "Refunds on sales with {0}": "بازپرداخت‌های فروش با {0}",
+  "Reversal": "برگشت",
+  "Reverses a cancelled pay run": "یک نوبت حقوق لغوشده را برمی‌گرداند",
   "Rounding difference": "اختلاف گردکردن",
   "Sales with {0}": "فروش با {0}",
   "Sales without a tax code": "فروش بدون کد مالیاتی",

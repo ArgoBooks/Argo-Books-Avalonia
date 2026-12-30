@@ -1078,6 +1078,8 @@
   "Quick Method credit on sales with GST only": "Greitojo metodo kreditas už pardavimus tik su GST",
   "Quick Method rate on your sales": "Greitojo metodo tarifas jūsų pardavimams",
   "Refunds on sales with {0}": "Pinigų grąžinimai už pardavimus su {0}",
+  "Reversal": "Stornavimas",
+  "Reverses a cancelled pay run": "Stornuoja atšauktą algų skaičiavimą",
   "Rounding difference": "Apvalinimo skirtumas",
   "Sales with {0}": "Pardavimai su {0}",
   "Sales without a tax code": "Pardavimai be mokesčių kodo",

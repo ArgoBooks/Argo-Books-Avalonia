@@ -1209,6 +1209,8 @@
   "Quick Method credit on sales with GST only": "Відрахування за «швидким методом» на продажі лише з GST",
   "Quick Method rate on your sales": "Ставка «швидкого методу» для ваших продажів",
   "Refunds on sales with {0}": "Повернення коштів за продажами з {0}",
+  "Reversal": "Сторно",
+  "Reverses a cancelled pay run": "Сторнує скасовану виплату зарплати",
   "Rounding difference": "Різниця від округлення",
   "Sales with {0}": "Продажі з {0}",
   "Sales without a tax code": "Продажі без податкового коду",

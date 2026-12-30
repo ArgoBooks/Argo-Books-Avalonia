@@ -1081,6 +1081,8 @@
   "Quick Method credit on sales with GST only": "Кредит по брзата метода за продажби само со GST",
   "Quick Method rate on your sales": "Стапка по брзата метода за вашите продажби",
   "Refunds on sales with {0}": "Поврат на пари за продажби со {0}",
+  "Reversal": "Сторно",
+  "Reverses a cancelled pay run": "Сторнира откажана пресметка на плата",
   "Rounding difference": "Разлика од заокружување",
   "Sales with {0}": "Продажби со {0}",
   "Sales without a tax code": "Продажби без даночен код",

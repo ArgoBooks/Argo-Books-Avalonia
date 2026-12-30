@@ -1081,6 +1081,8 @@
   "Quick Method credit on sales with GST only": "Zbritja e Metodës së Shpejtë për shitjet vetëm me GST",
   "Quick Method rate on your sales": "Norma e Metodës së Shpejtë për shitjet tuaja",
   "Refunds on sales with {0}": "Rimbursime për shitje me {0}",
+  "Reversal": "Rikthim",
+  "Reverses a cancelled pay run": "Kthen mbrapsht një listëpagesë të anuluar",
   "Rounding difference": "Diferencë nga rrumbullakimi",
   "Sales with {0}": "Shitje me {0}",
   "Sales without a tax code": "Shitje pa kod tatimor",

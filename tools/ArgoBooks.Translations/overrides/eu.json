@@ -1081,6 +1081,8 @@
   "Quick Method credit on sales with GST only": "Metodo azkarraren kenkaria GST soilik duten salmentetan",
   "Quick Method rate on your sales": "Metodo azkarraren tasa zure salmentetan",
   "Refunds on sales with {0}": "{0} duten salmenten itzulketak",
+  "Reversal": "Itzulketa",
+  "Reverses a cancelled pay run": "Bertan behera utzitako nomina-ordainketa bat itzultzen du",
   "Rounding difference": "Biribiltze-aldea",
   "Sales with {0}": "{0} duten salmentak",
   "Sales without a tax code": "Zerga koderik gabeko salmentak",

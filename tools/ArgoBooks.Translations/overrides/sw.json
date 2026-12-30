@@ -1213,6 +1213,8 @@
   "Quick Method credit on sales with GST only": "Punguzo la Mbinu ya Haraka kwa mauzo yenye GST pekee",
   "Quick Method rate on your sales": "Kiwango cha Mbinu ya Haraka kwenye mauzo yako",
   "Refunds on sales with {0}": "Marejesho ya pesa kwa mauzo yenye {0}",
+  "Reversal": "Marejesho",
+  "Reverses a cancelled pay run": "Inarejesha malipo ya mishahara yaliyoghairiwa",
   "Rounding difference": "Tofauti ya ukadiriaji",
   "Sales with {0}": "Mauzo yenye {0}",
   "Sales without a tax code": "Mauzo bila msimbo wa kodi",

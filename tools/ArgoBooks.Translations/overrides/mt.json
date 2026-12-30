@@ -1077,6 +1077,8 @@
   "Quick Method credit on sales with GST only": "Kreditu tal-Metodu Rapidu fuq bejgħ bil-GST biss",
   "Quick Method rate on your sales": "Rata tal-Metodu Rapidu fuq il-bejgħ tiegħek",
   "Refunds on sales with {0}": "Rifużjonijiet fuq bejgħ bil-kodiċi {0}",
+  "Reversal": "Riversjoni",
+  "Reverses a cancelled pay run": "Treġġa' lura paga kkanċellata",
   "Rounding difference": "Differenza mill-arrotondament",
   "Sales with {0}": "Bejgħ bil-kodiċi {0}",
   "Sales without a tax code": "Bejgħ mingħajr kodiċi tat-taxxa",

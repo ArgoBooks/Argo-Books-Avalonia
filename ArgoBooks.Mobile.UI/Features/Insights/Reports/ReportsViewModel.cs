@@ -119,7 +119,7 @@ public sealed partial class ReportsViewModel : InsightsViewModel
         MileageText = InsightsFormat.Distance(distance, books.Company.MileageUnit);
 
         ShowPayroll = books.Company.Features.Payroll && (books.Lists.PayRuns.Count > 0 || books.Lists.Employees.Count > 0);
-        var latest = books.Lists.PayRuns.Where(r => r.Status != "Void").OrderByDescending(r => r.PayDate).FirstOrDefault();
+        var latest = books.Lists.PayRuns.Where(r => r.Status == "Approved").OrderByDescending(r => r.PayDate).FirstOrDefault();
         PayrollAmount = latest?.TotalNetPay;
         PayrollMeta = latest is null ? null : "Paid {0}".TranslateFormat(DateText.Short(latest.PayDate));
         OnPropertyChanged(nameof(ShowRecords));

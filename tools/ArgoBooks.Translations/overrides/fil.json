@@ -1081,6 +1081,8 @@
   "Quick Method credit on sales with GST only": "Credit ng Quick Method sa benta na may GST lang",
   "Quick Method rate on your sales": "Rate ng Quick Method sa benta mo",
   "Refunds on sales with {0}": "Mga refund sa benta na may {0}",
+  "Reversal": "Reversal",
+  "Reverses a cancelled pay run": "Binabaligtad ang isang kinanselang pay run",
   "Rounding difference": "Diperensiya sa pag-round",
   "Sales with {0}": "Benta na may {0}",
   "Sales without a tax code": "Benta na walang tax code",

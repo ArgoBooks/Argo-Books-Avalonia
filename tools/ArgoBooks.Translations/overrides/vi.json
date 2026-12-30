@@ -1207,6 +1207,8 @@
   "Quick Method credit on sales with GST only": "Khoản trừ theo Phương pháp nhanh cho bán hàng chỉ có GST",
   "Quick Method rate on your sales": "Tỷ lệ Phương pháp nhanh trên doanh số của bạn",
   "Refunds on sales with {0}": "Hoàn tiền cho bán hàng có {0}",
+  "Reversal": "Bút toán đảo",
+  "Reverses a cancelled pay run": "Đảo ngược một đợt trả lương đã hủy",
   "Rounding difference": "Chênh lệch do làm tròn",
   "Sales with {0}": "Bán hàng có {0}",
   "Sales without a tax code": "Bán hàng không có mã thuế",

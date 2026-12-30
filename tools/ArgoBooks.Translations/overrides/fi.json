@@ -1081,6 +1081,8 @@
   "Quick Method credit on sales with GST only": "Pikamenetelmän hyvitys myynnistä, jossa on vain GST",
   "Quick Method rate on your sales": "Pikamenetelmän prosentti myynnistäsi",
   "Refunds on sales with {0}": "Hyvitykset myynnistä, jossa on {0}",
+  "Reversal": "Vastakirjaus",
+  "Reverses a cancelled pay run": "Kumoaa perutun palkka-ajon",
   "Rounding difference": "Pyöristysero",
   "Sales with {0}": "Myynti, jossa on {0}",
   "Sales without a tax code": "Myynti ilman verokoodia",

@@ -1081,6 +1081,8 @@
   "Quick Method credit on sales with GST only": "Kredit Metode Cepat atas penjualan dengan GST saja",
   "Quick Method rate on your sales": "Tarif Metode Cepat atas penjualan Anda",
   "Refunds on sales with {0}": "Pengembalian dana atas penjualan dengan {0}",
+  "Reversal": "Pembalikan",
+  "Reverses a cancelled pay run": "Membalik proses gaji yang dibatalkan",
   "Rounding difference": "Selisih pembulatan",
   "Sales with {0}": "Penjualan dengan {0}",
   "Sales without a tax code": "Penjualan tanpa kode pajak",

@@ -1081,6 +1081,8 @@
   "Quick Method credit on sales with GST only": "Inneign flýtiaðferðar af sölu með GST eingöngu",
   "Quick Method rate on your sales": "Hlutfall flýtiaðferðar af sölunni þinni",
   "Refunds on sales with {0}": "Endurgreiðslur á sölu með {0}",
+  "Reversal": "Bakfærsla",
+  "Reverses a cancelled pay run": "Bakfærir launakeyrslu sem hætt var við",
   "Rounding difference": "Sléttunarmunur",
   "Sales with {0}": "Sala með {0}",
   "Sales without a tax code": "Sala án skattkóða",

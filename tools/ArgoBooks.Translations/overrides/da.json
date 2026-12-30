@@ -1078,6 +1078,8 @@
   "Quick Method credit on sales with GST only": "Hurtigmetodens fradrag på salg med kun GST",
   "Quick Method rate on your sales": "Hurtigmetodens sats på dit salg",
   "Refunds on sales with {0}": "Refusioner på salg med {0}",
+  "Reversal": "Tilbageførsel",
+  "Reverses a cancelled pay run": "Tilbagefører en annulleret lønkørsel",
   "Rounding difference": "Afrundingsdifference",
   "Sales with {0}": "Salg med {0}",
   "Sales without a tax code": "Salg uden skattekode",

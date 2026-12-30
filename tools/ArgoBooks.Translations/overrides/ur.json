@@ -1210,6 +1210,8 @@
   "Quick Method credit on sales with GST only": "صرف GST والی فروخت پر کوئیک میتھڈ کریڈٹ",
   "Quick Method rate on your sales": "آپ کی فروخت پر کوئیک میتھڈ کی شرح",
   "Refunds on sales with {0}": "{0} والی فروخت پر ریفنڈز",
+  "Reversal": "ریورسل",
+  "Reverses a cancelled pay run": "منسوخ شدہ پے رن کو الٹ دیتا ہے",
   "Rounding difference": "راؤنڈنگ کا فرق",
   "Sales with {0}": "{0} والی فروخت",
   "Sales without a tax code": "ٹیکس کوڈ کے بغیر فروخت",

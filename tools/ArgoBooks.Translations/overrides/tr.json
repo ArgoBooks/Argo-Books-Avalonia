@@ -1210,6 +1210,8 @@
   "Quick Method credit on sales with GST only": "Yalnızca GST uygulanan satışlarda Hızlı Yöntem indirimi",
   "Quick Method rate on your sales": "Satışlarınıza uygulanan Hızlı Yöntem oranı",
   "Refunds on sales with {0}": "{0} uygulanan satışlardaki iadeler",
+  "Reversal": "Ters kayıt",
+  "Reverses a cancelled pay run": "İptal edilen bir bordroyu ters kayıtla kapatır",
   "Rounding difference": "Yuvarlama farkı",
   "Sales with {0}": "{0} uygulanan satışlar",
   "Sales without a tax code": "Vergi kodu olmayan satışlar",

@@ -1081,6 +1081,8 @@
   "Quick Method credit on sales with GST only": "Odbitek po »hitri metodi« za prodajo samo z GST",
   "Quick Method rate on your sales": "Stopnja »hitre metode« za vašo prodajo",
   "Refunds on sales with {0}": "Vračila denarja pri prodaji z davčno kodo {0}",
+  "Reversal": "Stornacija",
+  "Reverses a cancelled pay run": "Stornira preklican obračun plač",
   "Rounding difference": "Razlika zaradi zaokroževanja",
   "Sales with {0}": "Prodaja z davčno kodo {0}",
   "Sales without a tax code": "Prodaja brez davčne kode",

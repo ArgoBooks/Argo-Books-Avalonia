@@ -1061,7 +1061,7 @@ public sealed class SnapPayRun
 
     [JsonPropertyName("periodEnd")] public DateOnly PeriodEnd { get; set; }
 
-    /// <summary>"Draft", "Approved" or "Void".</summary>
+    /// <summary>"Draft", "Approved", "Void", or "Reversal" for the run that cancels a voided one with negative amounts.</summary>
     [JsonPropertyName("status")] public string Status { get; set; } = string.Empty;
 
     [JsonPropertyName("employeeCount")] public int EmployeeCount { get; set; }

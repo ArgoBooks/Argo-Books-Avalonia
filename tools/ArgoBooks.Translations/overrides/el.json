@@ -1078,6 +1078,8 @@
   "Quick Method credit on sales with GST only": "Έκπτωση γρήγορης μεθόδου σε πωλήσεις μόνο με GST",
   "Quick Method rate on your sales": "Συντελεστής γρήγορης μεθόδου στις πωλήσεις σας",
   "Refunds on sales with {0}": "Επιστροφές χρημάτων σε πωλήσεις με {0}",
+  "Reversal": "Αντιλογισμός",
+  "Reverses a cancelled pay run": "Αντιλογίζει μια ακυρωμένη μισθοδοσία",
   "Rounding difference": "Διαφορά στρογγυλοποίησης",
   "Sales with {0}": "Πωλήσεις με {0}",
   "Sales without a tax code": "Πωλήσεις χωρίς φορολογικό κώδικα",

@@ -1081,6 +1081,8 @@
   "Quick Method credit on sales with GST only": "Crédito del método rápido en ventas solo con GST",
   "Quick Method rate on your sales": "Tipo del método rápido sobre tus ventas",
   "Refunds on sales with {0}": "Reembolsos de ventas con {0}",
+  "Reversal": "Reversión",
+  "Reverses a cancelled pay run": "Revierte una nómina cancelada",
   "Rounding difference": "Diferencia de redondeo",
   "Sales with {0}": "Ventas con {0}",
   "Sales without a tax code": "Ventas sin código fiscal",

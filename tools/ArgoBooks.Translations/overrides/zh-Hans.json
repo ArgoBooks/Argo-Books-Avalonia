@@ -1078,6 +1078,8 @@
   "Quick Method credit on sales with GST only": "仅收取 GST 的销售的快速法抵扣",
   "Quick Method rate on your sales": "你的销售适用的快速法税率",
   "Refunds on sales with {0}": "适用 {0} 的销售退款",
+  "Reversal": "冲销",
+  "Reverses a cancelled pay run": "冲销一次已取消的发薪",
   "Rounding difference": "舍入差额",
   "Sales with {0}": "适用 {0} 的销售",
   "Sales without a tax code": "无税码的销售",

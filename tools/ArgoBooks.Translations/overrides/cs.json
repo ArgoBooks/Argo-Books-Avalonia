@@ -1080,6 +1080,8 @@
   "Quick Method credit on sales with GST only": "Sleva podle rychlé metody u prodejů jen s GST",
   "Quick Method rate on your sales": "Sazba rychlé metody z vašich prodejů",
   "Refunds on sales with {0}": "Vrácení peněz u prodejů s {0}",
+  "Reversal": "Storno",
+  "Reverses a cancelled pay run": "Stornuje zrušenou výplatu",
   "Rounding difference": "Rozdíl ze zaokrouhlení",
   "Sales with {0}": "Prodeje s {0}",
   "Sales without a tax code": "Prodeje bez daňového kódu",

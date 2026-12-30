@@ -1081,6 +1081,8 @@
   "Quick Method credit on sales with GST only": "خصم الطريقة السريعة على المبيعات الخاضعة لـ GST فقط",
   "Quick Method rate on your sales": "نسبة الطريقة السريعة على مبيعاتك",
   "Refunds on sales with {0}": "الاستردادات على المبيعات الخاضعة لـ {0}",
+  "Reversal": "عكس",
+  "Reverses a cancelled pay run": "يعكس دورة رواتب ملغاة",
   "Rounding difference": "فرق التقريب",
   "Sales with {0}": "المبيعات الخاضعة لـ {0}",
   "Sales without a tax code": "المبيعات بلا رمز ضريبي",

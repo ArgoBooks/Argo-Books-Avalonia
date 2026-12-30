@@ -1209,6 +1209,8 @@
   "Quick Method credit on sales with GST only": "Snabbmetodens avdrag på försäljning med endast GST",
   "Quick Method rate on your sales": "Snabbmetodens sats på din försäljning",
   "Refunds on sales with {0}": "Återbetalningar på försäljning med {0}",
+  "Reversal": "Återföring",
+  "Reverses a cancelled pay run": "Återför en avbruten lönekörning",
   "Rounding difference": "Avrundningsdifferens",
   "Sales with {0}": "Försäljning med {0}",
   "Sales without a tax code": "Försäljning utan skattekod",

@@ -17,6 +17,7 @@ public static class PayrollWords
         "Approved" => ("Approved".Translate(), PillKind.Success),
         "Draft" => ("Draft".Translate(), PillKind.Warning),
         "Void" => ("Void".Translate(), PillKind.Neutral),
+        "Reversal" => ("Reversal".Translate(), PillKind.Neutral),
         _ => (InsightsFormat.SentenceCase(status), PillKind.Neutral)
     };
 
@@ -193,6 +194,7 @@ public sealed partial class PayRunDetailViewModel : InsightsViewModel
         {
             "Approved" => "Paid to {0}".TranslateFormat(people),
             "Void" => "Cancelled on your computer".Translate(),
+            "Reversal" => "Reverses a cancelled pay run".Translate(),
             _ => "Waiting for approval · {0}".TranslateFormat(people)
         };
         (StatusText, StatusKind) = PayrollWords.RunStatus(run.Status);

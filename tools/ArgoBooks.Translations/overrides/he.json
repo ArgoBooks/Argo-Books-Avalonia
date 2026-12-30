@@ -1078,6 +1078,8 @@
   "Quick Method credit on sales with GST only": "זיכוי בשיטה המהירה על מכירות עם GST בלבד",
   "Quick Method rate on your sales": "שיעור השיטה המהירה על המכירות שלכם",
   "Refunds on sales with {0}": "החזרים על מכירות עם {0}",
+  "Reversal": "רישום נגדי",
+  "Reverses a cancelled pay run": "רישום נגדי להרצת שכר שבוטלה",
   "Rounding difference": "הפרש עיגול",
   "Sales with {0}": "מכירות עם {0}",
   "Sales without a tax code": "מכירות ללא קוד מס",
