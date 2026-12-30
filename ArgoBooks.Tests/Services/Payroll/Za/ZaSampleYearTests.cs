@@ -8,7 +8,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.Services.Payroll.Za;
 
-/// <summary>Fynbos Bakery's tax year to Monday 4 January 2027, built through the payroll service, against every figure of design section 3.</summary>
+/// <summary>Fynbos Bakery's tax year to Monday 4 January 2027, built through the payroll service, against every figure of the sample year.</summary>
 public class ZaSampleYearTests
 {
     private static readonly DateTime Today = new(2027, 1, 4);

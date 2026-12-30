@@ -8,12 +8,12 @@ using ArgoBooks.Core.Services.Payroll.Za.Rates;
 
 namespace ArgoBooks.Tests.Services.Payroll.Za;
 
-/// <summary>Fynbos Bakery's 2026/27 tax year as design section 3 tells it, built through the real payroll service: every pay run, payment and filing up to a day.</summary>
+/// <summary>Fynbos Bakery's 2026/27 tax year, built through the real payroll service: every pay run, payment and filing up to a day.</summary>
 internal static class ZaSampleYear
 {
     public static readonly Func<DateTime, ZaPayrollRateTable?> EditionFor = ZaPayrollRateService.Shared.GetForDate;
 
-    /// <summary>The monthly pay dates of design section 3: the 25th, or the working day before.</summary>
+    /// <summary>The sample year's monthly pay dates: the 25th, or the working day before.</summary>
     public static readonly DateTime[] MonthlyPayDates =
     [
         new(2026, 3, 25), new(2026, 4, 24), new(2026, 5, 25), new(2026, 6, 25), new(2026, 7, 24),
@@ -33,7 +33,7 @@ internal static class ZaSampleYear
 
     public const decimal AyeshasUnusedLeave = 6.5m;
 
-    /// <summary>The PRN eFiling gives the month's EMP201, as design 3.3 prints November's.</summary>
+    /// <summary>The PRN eFiling gives the month's EMP201: the PAYE reference, L, the period and a sequence number.</summary>
     public static string Prn(DateTime month) => "7230767891L" + month.ToString("yyMM", CultureInfo.InvariantCulture) + "0043";
 
     /// <summary>The day each month's SARS and fund payments are made: the 4th of the next month, or the working day before.</summary>

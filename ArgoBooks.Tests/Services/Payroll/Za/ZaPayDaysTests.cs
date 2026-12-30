@@ -54,6 +54,12 @@ public class ZaPayDaysTests
     }
 
     [Fact]
+    public void AMonthlyPayDayMovedForwardNeverLeavesItsMonth()
+    {
+        Assert.Equal(new DateTime(2027, 2, 26), ZaPayDays.MonthlyPayDate(2027, 2, 28, Holidays2027, toDayAfter: true));
+    }
+
+    [Fact]
     public void AWorkingDayStaysPut()
     {
         Assert.Equal(new DateTime(2026, 12, 24), ZaPayDays.Move(new DateTime(2026, 12, 24), Holidays2027, toDayAfter: true));

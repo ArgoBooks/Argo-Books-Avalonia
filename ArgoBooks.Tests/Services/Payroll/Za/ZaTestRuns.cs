@@ -108,7 +108,7 @@ internal static class ZaTestRuns
 
     #region The sample company's lines
 
-    /// <summary>The monthly pay days of design section 3, March to December 2026.</summary>
+    /// <summary>The sample year's monthly pay days, March to December 2026.</summary>
     public static readonly DateTime[] MonthlyPayDays =
     [
         new(2026, 3, 25), new(2026, 4, 24), new(2026, 5, 25), new(2026, 6, 25), new(2026, 7, 24),
@@ -117,7 +117,7 @@ internal static class ZaTestRuns
 
     public static Employee Find(CompanyData data, string firstName) => data.Employees.Single(e => e.Za!.FirstNames == firstName);
 
-    /// <summary>Ayesha's ten monthly lines March to December 2026 with the December bonus, and her final pay of 29 January 2027 (design 3.5), leaving as resigned.</summary>
+    /// <summary>Ayesha's ten monthly lines March to December 2026 with the December bonus, and her final pay of 29 January 2027, leaving as resigned.</summary>
     public static void AyeshaToLeaving(CompanyData data)
     {
         Employee ayesha = Find(data, "Ayesha");
@@ -152,7 +152,7 @@ internal static class ZaTestRuns
         }
     }
 
-    /// <summary>The December 2026 monthly run of design 3.1 and Lerato's five weekly runs of design 3.2.</summary>
+    /// <summary>The December 2026 monthly run and Lerato's five weekly runs.</summary>
     public static void December(CompanyData data)
     {
         Employee naledi = Find(data, "Naledi"), pieter = Find(data, "Pieter"), ayesha = Find(data, "Ayesha");

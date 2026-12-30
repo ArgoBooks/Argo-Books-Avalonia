@@ -27,8 +27,10 @@ public static class ZaPayDays
     /// <summary>The month's pay date for a pay day of 1 to 31 (past the month's end means its last day), or 0 for the last working day.</summary>
     public static DateTime MonthlyPayDate(int year, int month, int payDay, IReadOnlyCollection<DateTime> holidays, bool toDayAfter)
     {
-        // The last working day is found by stepping back, whichever way the setup moves other pay days, so it stays in its month.
-        return Move(NominalMonthly(year, month, payDay), holidays, payDay != 0 && toDayAfter);
+        // A monthly pay stays in its month, so its tax year and EMP201 month stay right: a move forward out of the month steps back instead.
+        DateTime nominal = NominalMonthly(year, month, payDay);
+        DateTime moved = Move(nominal, holidays, payDay != 0 && toDayAfter);
+        return moved.Month == nominal.Month ? moved : Move(nominal, holidays, false);
     }
 
     public static DateTime MonthlyPayDate(int year, int month, int payDay, IReadOnlyCollection<DateTime> holidays, ZaPayDayMove move) =>

@@ -9,7 +9,7 @@ using Xunit;
 
 namespace ArgoBooks.Tests.Services.Payroll.Za;
 
-/// <summary>The pay engine on the sample company: the December 2026 monthly run of design table 3.1, Lerato's weekly pay, Ayesha's final pay, mileage and late tables.</summary>
+/// <summary>The pay engine on the sample company: the December 2026 monthly run, Lerato's weekly pay, Ayesha's final pay, mileage and late tables.</summary>
 public class ZaPayrollEngineTests
 {
     private static readonly DateTime DecemberStart = new(2026, 12, 1);

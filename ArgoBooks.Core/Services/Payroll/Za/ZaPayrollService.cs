@@ -106,7 +106,7 @@ public sealed class ZaPayrollService(IZaPayrollCalculator? calculator = null, Za
             Status = PayRunStatus.Draft,
         };
 
-        foreach (Employee employee in data.Employees.Where(e => !e.IsArchived && e.PayFrequency == frequency && EmployedIn(e, periodStart, periodEnd)))
+        foreach (Employee employee in data.Employees.Where(e => !e.IsArchived && e.PayFrequency == frequency && EmployedIn(e, periodStart, periodEnd) && !FinalPayApproved(data, e)))
         {
             run.Lines.Add(NewLine(employee, frequency));
         }
@@ -147,7 +147,7 @@ public sealed class ZaPayrollService(IZaPayrollCalculator? calculator = null, Za
         }
         catch (Exception ex) when (ex is not ZaPayrollNotSupportedException)
         {
-            // A downloaded or cached edition the engine trips over gives way to the copy built into the app.
+            // A downloaded or cached edition the engine can't use falls back to the copy built into the app, so a damaged download can't stop a pay run.
             if (Rates.GetEmbedded(edition.EditionId) is not { } embedded || ReferenceEquals(embedded, edition))
                 throw;
 
@@ -286,8 +286,7 @@ public sealed class ZaPayrollService(IZaPayrollCalculator? calculator = null, Za
         return _shared.ApproveAndRecord(data, run);
     }
 
-    /// <summary>Voids an approved run with a reversal whose South African figures are the run's own negated, or null when the run isn't approved.</summary>
-    /// <remarks>The next run approved in the month takes the incentive the void changes, so the month's ETI settles itself.</remarks>
+    /// <summary>Voids an approved run with a reversal whose South African figures are the run's own negated, its ETI line settling the month's incentive, or null when the run isn't approved.</summary>
     public PayRun? Void(CompanyData data, PayRun run)
     {
         PayRun? reversal = _shared.Void(data, run);
@@ -300,6 +299,14 @@ public sealed class ZaPayrollService(IZaPayrollCalculator? calculator = null, Za
             if (run.Lines[i].Za is { } za)
                 reversal.Lines[i].Za = Negate(za);
         }
+
+        // The ETI line settles the month's incentive on the line that held the run's own, so each reversed line still mirrors its original.
+        decimal eti = ZaEtiOnRuns.AmountFor(data, reversal, Rates.GetForDate);
+        PayrollStatutoryLine? own = reversal.Lines.SelectMany(l => l.Za?.Statutory ?? []).FirstOrDefault(s => s.Code == ZaStatutoryCodes.Eti);
+        if (own == null || eti == 0m)
+            ZaEtiOnRuns.Apply(data, reversal, Rates.GetForDate);
+        else
+            own.Employer = eti;
 
         return reversal;
     }
@@ -390,6 +397,10 @@ public sealed class ZaPayrollService(IZaPayrollCalculator? calculator = null, Za
     private static bool EmployedIn(Employee employee, DateTime periodStart, DateTime periodEnd) =>
         (employee.StartDate is not { } joined || joined.Date <= periodEnd.Date)
         && (LastDayOf(employee) is not { } left || left.Date >= periodStart.Date);
+
+    // A leaver paid through their last day has nothing more to come from a regular run.
+    private static bool FinalPayApproved(CompanyData data, Employee employee) =>
+        LastDayOf(employee) is { } left && employee.Za?.Leaving != null && ZaFinalPay.PaidThrough(data, employee.Id) is { } paid && paid >= left.Date;
 
     private static ZaPayrollSetup Setup(CompanyData data) => data.Settings.Company.ZaPayroll ?? new ZaPayrollSetup();
 }

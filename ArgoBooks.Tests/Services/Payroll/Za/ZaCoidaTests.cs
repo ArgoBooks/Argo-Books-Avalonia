@@ -87,7 +87,7 @@ public class ZaCoidaTests
         Assert.Empty(figures.Directors);
     }
 
-    /// <summary>Every 2026 pay of design section 3 up to December, as COIDA counts it.</summary>
+    /// <summary>Every 2026 pay of the sample bakery up to December, as COIDA counts it.</summary>
     private static CompanyData SampleYear()
     {
         CompanyData data = ZaSampleStaff.Company();

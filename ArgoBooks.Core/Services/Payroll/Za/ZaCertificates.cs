@@ -305,6 +305,15 @@ public static partial class ZaCertificates
 
         List<ZaCertificateAmount> income = Income(zaLines, before);
         List<ZaCertificateAmount> deductions = Deductions(zaLines, before);
+
+        // SARS rejects a 4582 below 20% or above 80% of the whole-rand allowances, and flooring each code on its own can push it past either edge.
+        decimal allowanceBase = income.Where(a => a.Code is ZaIrp5Codes.TravelAllowance or ZaIrp5Codes.CarBenefit or "3816").Sum(a => a.Amount);
+        int part = deductions.FindIndex(d => d.Code == ZaIrp5Codes.TaxableAllowancePart);
+        if (part >= 0)
+        {
+            deductions[part] = deductions[part] with { Amount = Math.Min(Math.Max(deductions[part].Amount, Math.Ceiling(allowanceBase * 0.2m)), Math.Floor(allowanceBase * 0.8m)) };
+        }
+
         decimal grossNonTaxable = income.Where(a => ZaIrp5Codes.IsNonTaxable(a.Code)).Sum(a => a.Amount);
         decimal grossTaxable = income.Sum(a => a.Amount) - grossNonTaxable;
 
@@ -322,7 +331,9 @@ public static partial class ZaCertificates
             periodsInYear = employee.PayFrequency is PayFrequency.Weekly or PayFrequency.Biweekly ? ZaTaxYear.PeriodsInYear(employee.PayFrequency) : 12;
         }
 
-        int worked = lines.Select(l => l.Run.PeriodEnd.Date).Distinct().Count() + (before?.PeriodsPaid ?? 0);
+        // A final pay for the days after a period already paid in full adds no period worked of its own.
+        DateTime lastDay = ZaPayrollService.LastDayOf(employee)?.Date ?? DateTime.MaxValue;
+        int worked = lines.Where(l => l.Run.PeriodStart.Date <= lastDay).Select(l => l.Run.PeriodEnd.Date).Distinct().Count() + (before?.PeriodsPaid ?? 0);
 
         var certificate = new ZaCertificate
         {

@@ -65,6 +65,9 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
 
         private string Name => _employee.Name;
 
+        // A final pay for a period an earlier run already paid in full adds no pay period of its own.
+        private bool AfterLastDay => ZaPayrollService.LastDayOf(_employee) is { } left && left.Date < _input.PeriodStart.Date;
+
         private decimal HoursPerWeek => _employee.StandardHoursPerWeek ?? 0m;
 
         public ZaPayResult Work()
@@ -117,7 +120,7 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
                 SundayHours = _input.Entries.SundayHours,
                 HolidayHours = _input.Entries.HolidayHours,
                 LeaveTaken = _input.Entries.LeaveDays,
-                LeaveBuilt = ZaLeave.BuiltPerPay(_za.DaysPerWeek, _periods, _rates.Bcea),
+                LeaveBuilt = AfterLastDay ? 0m : ZaLeave.BuiltPerPay(_za.DaysPerWeek, _periods, _rates.Bcea),
                 LeavePaidOut = _input.Entries.LeavePayoutDays,
                 CoidaEarnings = ZaCoida.Earnings(_items),
                 Severance = _input.Entries.Severance,
@@ -371,8 +374,8 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
                     continue;
 
                 bool percent = membership.Basis == ZaFundBasis.PercentOfSalary;
-                decimal employee = percent ? Cents(membership.Employee / 100m * salary) : Cents(membership.Employee * 12m / _periods);
-                decimal employer = percent ? Cents(membership.Employer / 100m * salary) : Cents(membership.Employer * 12m / _periods);
+                decimal employee = percent ? Cents(membership.Employee / 100m * salary) : AfterLastDay ? 0m : Cents(membership.Employee * 12m / _periods);
+                decimal employer = percent ? Cents(membership.Employer / 100m * salary) : AfterLastDay ? 0m : Cents(membership.Employer * 12m / _periods);
                 var statutory = new PayrollStatutoryLine
                 {
                     Code = ZaStatutoryCodes.CodeFor(fund.Kind),
@@ -411,8 +414,8 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
             if (_za.MedicalAid is { } medical)
             {
                 ZaFund fund = setup.Fund(medical.FundId) ?? throw new ZaPayrollNotSupportedException(ZaPayRefusals.MissingFund);
-                decimal employer = Cents(medical.EmployerMonthly * 12m / _periods);
-                decimal employee = Cents(Math.Max(0m, medical.MonthlyContribution - medical.EmployerMonthly) * 12m / _periods);
+                decimal employer = AfterLastDay ? 0m : Cents(medical.EmployerMonthly * 12m / _periods);
+                decimal employee = AfterLastDay ? 0m : Cents(Math.Max(0m, medical.MonthlyContribution - medical.EmployerMonthly) * 12m / _periods);
                 _medical = new PayrollStatutoryLine
                 {
                     Code = ZaStatutoryCodes.Medical,
@@ -458,7 +461,7 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
             decimal irregularTotal = irregular.Sum(i => i.Amount);
             decimal regular = remuneration - irregularTotal;
             int age = ZaTaxYear.AgeAtYearEnd(_za.DateOfBirth ?? ZaIdNumbers.BirthDate(_za.IdNumber, _input.PayDate), _taxYear);
-            int members = _za.MedicalAid is { MonthlyContribution: > 0m } medical ? medical.Members : 0;
+            int members = !AfterLastDay && _za.MedicalAid is { MonthlyContribution: > 0m } medical ? medical.Members : 0;
             decimal fees = _za.MedicalAid?.MonthlyContribution ?? 0m;
             bool tables = settings.Method == ZaTaxMethod.Tables;
             bool lastOfYear = _input.FinalPeriod || IsLastPayOfTaxYear();
@@ -553,7 +556,7 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
             return new ZaFinalPeriod(
                 _earlier.Sum(l => l.Za!.Tax.Balance) + balance + before.Balance,
                 annual,
-                NetPays() + 1 + before.Periods,
+                NetPays() + (AfterLastDay ? 0 : 1) + before.Periods,
                 _earlier.Sum(l => l.Za!.Tax.MedicalCredit + l.Za.Tax.AdditionalMedicalCredit) + credits + before.Credits,
                 _earlier.Sum(l => Taken(l.Za!.Tax)) + before.Paye);
         }
@@ -688,7 +691,7 @@ public sealed class ZaPayrollEngine : IZaPayrollCalculator
         private int PeriodNumber()
         {
             int before = _za.BeforeArgo is { } figures && figures.TaxYear == _taxYear ? figures.PeriodsPaid : 0;
-            return before + NetPays() + 1;
+            return before + NetPays() + (AfterLastDay ? 0 : 1);
         }
 
         #endregion

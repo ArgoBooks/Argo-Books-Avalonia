@@ -169,7 +169,7 @@ public class ZaEtiTests
         new(2026, 12, 4), new(2026, 12, 11), new(2026, 12, 18), new(2026, 12, 24), new(2026, 12, 31),
     ];
 
-    /// <summary>ETI calculated by month in design 3.3, every month fully utilised.</summary>
+    /// <summary>The sample bakery's ETI calculated by month, every month fully utilised.</summary>
     private static readonly Dictionary<int, decimal> CalculatedByMonth = new()
     {
         [3] = 1_725.00m, [4] = 1_725.00m, [5] = 1_725.00m, [6] = 1_725.00m, [7] = 2_550.00m,
@@ -219,7 +219,7 @@ public class ZaEtiTests
         Employee = employee,
     };
 
-    /// <summary>The monthly runs for Naledi, Sipho and Thabo and Lerato's weekly runs, March to December 2026, with the ETI lines of design 3.1 and 3.2 in December and each earlier month's ETI utilised in full on Naledi's line.</summary>
+    /// <summary>The monthly runs for Naledi, Sipho and Thabo and Lerato's weekly runs, March to December 2026, with December's ETI lines and each earlier month's ETI utilised in full on Naledi's line.</summary>
     private static CompanyData SampleYear(bool withLastWeeklyRun = true)
     {
         CompanyData data = ZaSampleStaff.Company();

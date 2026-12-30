@@ -164,7 +164,7 @@ public class ZaEasyFileWriterTests
         Assert.DoesNotContain("3220", Codes(sipho));
         Assert.Equal(12, Codes(sipho).Count(c => c == "7006"));
         Assert.Contains("7006,\"03\",7005,1,7007,160.0000,7002,5400.00,7003,30.23,7008,31.15,7004,1500.00", sipho);
-        Assert.Contains("7006,\"02\",7005,0,7007,0.0000,7003,30.23,7004,0.00,9999", sipho);
+        Assert.Contains("7006,\"02\",7005,0,7007,0.0000,7002,0.00,7003,30.23,7008,0.00,7004,0.00,9999", sipho);
     }
 
     [Fact]
