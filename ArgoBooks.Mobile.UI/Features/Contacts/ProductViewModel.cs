@@ -58,7 +58,7 @@ public sealed class ProductViewModel : ContactDetailViewModel
         if (!string.IsNullOrWhiteSpace(product.Unit) && !string.Equals(product.Unit, "Each", StringComparison.OrdinalIgnoreCase))
             facts.Add(new Fact("Sold by".Translate(), product.Unit));
         if (!string.Equals(product.Status, "Active", StringComparison.OrdinalIgnoreCase) && product.Status.Length > 0)
-            facts.Add(new Fact("Status".Translate(), product.Status));
+            facts.Add(new Fact("Status".Translate(), ContactsText.StatusText(product.Status)));
 
         var sections = new List<DetailSection>();
         if (product.SupplierId is { } supplierId && books.Lists.Suppliers.FirstOrDefault(s => s.Id == supplierId) is { } supplier)

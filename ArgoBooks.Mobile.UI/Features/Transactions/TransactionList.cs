@@ -305,6 +305,10 @@ public static class TransactionRows
 
     public static Geometry KindIcon(bool isRevenue) => isRevenue ? Icons.Payments : Icons.ShoppingBag;
 
+    /// <summary>A category name to show, with the computer's "Uncategorized" in the phone's language.</summary>
+    public static string? CategoryText(string? name) =>
+        string.Equals(name?.Trim(), Uncategorized, StringComparison.OrdinalIgnoreCase) ? "Uncategorized".Translate() : name;
+
     /// <summary>Whether a category name says something; "Uncategorized" doesn't.</summary>
     public static bool IsMeaningful(string? category) =>
         !string.IsNullOrWhiteSpace(category) && !string.Equals(category, Uncategorized, StringComparison.OrdinalIgnoreCase);

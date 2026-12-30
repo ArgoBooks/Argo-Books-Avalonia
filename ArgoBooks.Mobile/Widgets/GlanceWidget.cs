@@ -4,6 +4,7 @@ using Android.Appwidget;
 using Android.Content;
 using Android.Views;
 using Android.Widget;
+using ArgoBooks.Mobile.Services;
 using ArgoBooks.Mobile.UI.Platform;
 
 namespace ArgoBooks.Mobile.Widgets;
@@ -37,18 +38,19 @@ public class GlanceWidget : AppWidgetProvider
 
     private static RemoteViews Build(Context context)
     {
+        HeadText.UseAppLanguage(new AndroidPreferences());
         var dataPath = context.FilesDir!.AbsolutePath;
         var summary = WidgetSummary.Read(dataPath);
         var views = new RemoteViews(context.PackageName, Resource.Layout.widget_glance);
         views.SetOnClickPendingIntent(Resource.Id.widget_root, AppLinks.PendingIntent(context, AppLinks.Home, 1));
         views.SetTextViewText(Resource.Id.company, summary.Company ?? "Argo Books");
-        views.SetTextViewText(Resource.Id.updated, summary.UpdatedAtUtc is { } at ? UpdatedText(at) : string.Empty);
+        views.SetTextViewText(Resource.Id.updated, summary.UpdatedAtUtc is { } at ? HeadText.WidgetUpdated(at, Android.Text.Format.DateFormat.Is24HourFormat(context)) : string.Empty);
 
         string? message = null;
         if (!summary.Paired)
-            message = "Open Argo Books and pair it with your computer to see your books here.";
+            message = HeadText.WidgetNotPaired;
         else if (summary.Owed is null)
-            message = "Your books are on their way from your computer.";
+            message = HeadText.WidgetBooksOnTheWay;
 
         views.SetViewVisibility(Resource.Id.figures, message is null ? ViewStates.Visible : ViewStates.Gone);
         views.SetViewVisibility(Resource.Id.message, message is null ? ViewStates.Gone : ViewStates.Visible);
@@ -58,16 +60,6 @@ public class GlanceWidget : AppWidgetProvider
         views.SetTextViewText(Resource.Id.in_amount, summary.MoneyIn ?? string.Empty);
         views.SetTextViewText(Resource.Id.in_note, summary.MoneyInNote ?? string.Empty);
         return views;
-    }
-
-    // The same words as the app's sync chip: the time for today, otherwise the date.
-    private static string UpdatedText(DateTime utc)
-    {
-        var local = DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToLocalTime();
-        var format = Android.Text.Format.DateFormat.Is24HourFormat(Application.Context) ? "H:mm" : "h:mm";
-        return local.Date == DateTime.Now.Date
-            ? "Updated " + local.ToString(format, System.Globalization.CultureInfo.InvariantCulture)
-            : "Updated " + local.ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture);
     }
 }
 

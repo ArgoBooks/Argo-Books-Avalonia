@@ -56,7 +56,7 @@ public sealed class IosQrScanner : IQrScanner
 
             var hint = new UILabel
             {
-                Text = "Point the camera at the code on your computer",
+                Text = HeadText.QrHint,
                 TextColor = UIColor.White,
                 TextAlignment = UITextAlignment.Center,
                 Lines = 0,
@@ -64,7 +64,7 @@ public sealed class IosQrScanner : IQrScanner
                 TranslatesAutoresizingMaskIntoConstraints = false,
             };
             var cancel = UIButton.FromType(UIButtonType.System);
-            cancel.SetTitle("Cancel", UIControlState.Normal);
+            cancel.SetTitle(HeadText.Cancel, UIControlState.Normal);
             cancel.SetTitleColor(UIColor.White, UIControlState.Normal);
             cancel.TitleLabel!.Font = UIFont.PreferredHeadline;
             cancel.TranslatesAutoresizingMaskIntoConstraints = false;

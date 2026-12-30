@@ -9,9 +9,9 @@ namespace ArgoBooks.Mobile.iOS.Services;
 /// <summary>Apple's document scanner (VisionKit): it finds the page edges, crops, straightens and cleans each page.</summary>
 public sealed class IosDocumentScanner(IAppStorage storage) : IDocumentScanner
 {
-    private const string CannotRunMessage = "This iPhone can't run the scanner. You can still import a photo.";
-    private const string NoCameraMessage = "Argo Books can't use the camera. Allow it in Settings, or import a photo for now.";
-    private const string SaveFailedMessage = "The scan couldn't be saved on this iPhone. Check there's free space, then try again.";
+    private static string CannotRunMessage => HeadText.IosScannerCannotRun;
+    private static string NoCameraMessage => HeadText.IosNoCamera;
+    private static string SaveFailedMessage => HeadText.IosScanNotSaved;
 
     private TaskCompletionSource<ScanResult>? _pending;
 
@@ -23,7 +23,7 @@ public sealed class IosDocumentScanner(IAppStorage storage) : IDocumentScanner
     public async Task<ScanResult> ScanAsync(ScanOptions options, CancellationToken ct = default)
     {
         if (_pending is not null)
-            return new ScanResult(ScanOutcome.Failed, [], Message: "The scanner is already open.");
+            return new ScanResult(ScanOutcome.Failed, [], Message: HeadText.ScannerAlreadyOpen);
         if (!IsAvailable)
             return new ScanResult(ScanOutcome.Unavailable, [], Message: CannotRunMessage);
         if (!await Camera.EnsureAccessAsync())

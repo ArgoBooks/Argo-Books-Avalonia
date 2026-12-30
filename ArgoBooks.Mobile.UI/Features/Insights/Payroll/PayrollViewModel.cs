@@ -29,6 +29,15 @@ public static class PayrollWords
         _ => (InsightsFormat.SentenceCase(status), PillKind.Neutral)
     };
 
+    /// <summary>How a person is paid, as the computer words it, in the phone's language.</summary>
+    public static string Role(string? role) => role switch
+    {
+        null or "" => "Employee".Translate(),
+        "Hourly" => "Hourly".Translate(),
+        "Salaried" => "Salaried".Translate(),
+        _ => role
+    };
+
     /// <summary>"Dec 6 to Dec 19".</summary>
     public static string Period(SnapPayRun run) => InsightsFormat.Range(run.PeriodStart, run.PeriodEnd);
 }
@@ -261,7 +270,7 @@ public sealed partial class EmployeesViewModel : InsightsViewModel
             .Select((e, i) =>
             {
                 var (text, kind) = PayrollWords.EmployeeStatus(e.Status);
-                return new EmployeeRow(e.Name, string.IsNullOrWhiteSpace(e.Role) ? "Employee".Translate() : e.Role, text, kind) { HasDivider = i > 0 };
+                return new EmployeeRow(e.Name, PayrollWords.Role(e.Role?.Trim()), text, kind) { HasDivider = i > 0 };
             })
             .ToList();
 }

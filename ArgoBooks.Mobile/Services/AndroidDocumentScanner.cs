@@ -28,8 +28,8 @@ public sealed class AndroidDocumentScanner(IAppStorage storage, IPreferences pre
     private const string LaunchKey = "scanner.launch";
     private const string RecordName = "scan.json";
     private const long MinimumMemory = 1_700_000_000;
-    private const string CannotRunMessage = "This phone can't run Google's scanner. You can still take a photo or import one.";
-    private const string NotReadyMessage = "The scanner isn't ready on this phone yet. Check your connection, or import a photo for now.";
+    private static string CannotRunMessage => HeadText.AndroidScannerCannotRun;
+    private static string NotReadyMessage => HeadText.AndroidScannerNotReady;
 
     private TaskCompletionSource<ScanResult>? _pending;
     private bool? _canRun;
@@ -43,7 +43,7 @@ public sealed class AndroidDocumentScanner(IAppStorage storage, IPreferences pre
         if (MauiPlatform.CurrentActivity is not { } activity)
             return new ScanResult(ScanOutcome.Unavailable, []);
         if (_pending is not null)
-            return new ScanResult(ScanOutcome.Failed, [], Message: "The scanner is already open.");
+            return new ScanResult(ScanOutcome.Failed, [], Message: HeadText.ScannerAlreadyOpen);
         if (!IsAvailable)
             return await TakePhotoAsync(ct);
 
@@ -139,7 +139,7 @@ public sealed class AndroidDocumentScanner(IAppStorage storage, IPreferences pre
         catch (Exception ex) when (ex is IOException or Java.Lang.Exception or UnauthorizedAccessException)
         {
             Android.Util.Log.Warn("ArgoBooks", $"A scan could not be saved: {ex.Message}");
-            result = new ScanResult(ScanOutcome.Failed, [], Message: "The scan couldn't be saved on this phone. Check there's free space, then try again.");
+            result = new ScanResult(ScanOutcome.Failed, [], Message: HeadText.AndroidScanNotSaved);
         }
         pending?.TrySetResult(result);
         return true;
@@ -245,7 +245,7 @@ public sealed class AndroidDocumentScanner(IAppStorage storage, IPreferences pre
         if (percent is not null && step == _shownStep)
             return;
         _shownStep = step;
-        var text = percent is { } value and > 0 ? $"Getting the scanner ready… {value}%" : "Getting the scanner ready…";
+        var text = HeadText.ScannerGettingReady(percent);
         Dispatcher.UIThread.Post(() =>
         {
             if (!MobileApp.HasRoot)

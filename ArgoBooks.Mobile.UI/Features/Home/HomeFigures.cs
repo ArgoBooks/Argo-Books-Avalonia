@@ -393,7 +393,8 @@ public static class HomeFigures
         var revenue = t.Kind == SnapTransactionKind.Revenue;
         var direction = revenue ? MoneyDirection.In : MoneyDirection.Out;
         var name = FirstText(t.CounterpartyName, t.Description, revenue ? "Revenue".Translate() : "Expense".Translate());
-        var detail = string.IsNullOrWhiteSpace(t.CounterpartyName) ? t.CategoryName : FirstText(t.CategoryName, t.Description);
+        var category = Transactions.TransactionRows.CategoryText(t.CategoryName);
+        var detail = string.IsNullOrWhiteSpace(t.CounterpartyName) ? category : FirstText(category, t.Description);
         var subtitle = string.IsNullOrWhiteSpace(detail) ? DateText.Day(t.Date, today) : detail + " \u00B7 " + DateText.Day(t.Date, today);
         var (amount, text, meta) = Amount(t.Total, t.OriginalTotal, t.Currency, t.Pending, direction, currency);
         return new ActivityItem(name, subtitle, name, amount, direction, text, meta, t.HasReceipt, booked, null, PillKind.Neutral, Routes.Transaction(t.Id));

@@ -89,7 +89,7 @@ public sealed class CustomerViewModel : ContactDetailViewModel
         facts.Add(new Fact("Paid this year".Translate(), Money.Display(ContactFigures.PaidBy(books, customer.Id, today.Year))));
         facts.Add(new Fact("Lifetime sales".Translate(), Money.Display(customer.LifetimeSales)));
         if (!string.Equals(customer.Status, "Active", StringComparison.OrdinalIgnoreCase) && customer.Status.Length > 0)
-            facts.Add(new Fact("Status".Translate(), customer.Status));
+            facts.Add(new Fact("Status".Translate(), ContactsText.StatusText(customer.Status)));
         if (customer.Tags.Count > 0)
             facts.Add(new Fact("Tags".Translate(), string.Join(", ", customer.Tags)));
         return facts;

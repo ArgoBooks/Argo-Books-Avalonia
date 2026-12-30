@@ -51,7 +51,8 @@ public class ShareTargetActivity : Activity
             }
             else
             {
-                Toast.MakeText(this, "Argo Books can take photos and PDFs.", ToastLength.Long)?.Show();
+                HeadText.UseAppLanguage(new AndroidPreferences());
+                Toast.MakeText(this, HeadText.ShareTakesPhotosAndPdfs, ToastLength.Long)?.Show();
             }
             Finish();
         }, TaskScheduler.FromCurrentSynchronizationContext());

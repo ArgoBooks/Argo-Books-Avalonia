@@ -125,9 +125,12 @@ public static class ContactsText
         return $"{text} {currencyCode}";
     }
 
-    /// <summary>The computer's English word for an invoice or quote status, in the language the phone shows.</summary>
+    /// <summary>The computer's English word for a status, in the language the phone shows.</summary>
     public static string StatusText(string statusLabel) => statusLabel switch
     {
+        "Active" => "Active".Translate(),
+        "Inactive" => "Inactive".Translate(),
+        "Archived" => "Archived".Translate(),
         "Draft" => "Draft".Translate(),
         "Pending" => "Pending".Translate(),
         "Sent" => "Sent".Translate(),

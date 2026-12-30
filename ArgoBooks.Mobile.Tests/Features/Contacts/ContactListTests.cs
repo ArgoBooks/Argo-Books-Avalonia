@@ -1,4 +1,5 @@
 using ArgoBooks.Mobile.UI.Features.Contacts;
+using ArgoBooks.Mobile.UI.Localization;
 using ArgoBooks.Mobile.UI.Navigation;
 using ArgoBooks.Mobile.UI.Platform.Fakes;
 using ArgoBooks.Shared.Mobile.V2;
@@ -28,6 +29,25 @@ public class ContactListTests
         Assert.Equal(ContactListState.Rows, model.State);
         Assert.Equal(["Adam Brooks", "Mia Chen", "Zoe Park"], model.Rows.Select(r => r.Title));
         Assert.StartsWith("3 customers", model.Summary);
+    }
+
+    [Fact]
+    public void AnArchivedCustomerSaysSoInThePhonesLanguage()
+    {
+        var snapshot = ContactsTestBooks.Build();
+        snapshot.Lists.Customers.Single(c => c.Id == "CUS-1").Status = "Archived";
+        var (_, hub) = ContactsTestBooks.Company(snapshot);
+        try
+        {
+            PhoneLanguage.Use("fr");
+            var model = Customers(hub);
+
+            Assert.Contains("Archiv\u00e9", model.Rows.Single(r => r.Title == "Zoe Park").Subtitle);
+        }
+        finally
+        {
+            PhoneLanguage.Use("en");
+        }
     }
 
     [Fact]
