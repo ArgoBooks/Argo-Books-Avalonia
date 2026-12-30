@@ -5701,5 +5701,11 @@
   "Turnover": "Obrót",
   "Turnover (5N)": "Obrót (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Gdy Twoje księgi zmieniły się po złożeniu deklaracji, wiersz pokazuje obie wartości. GSTR-9 wykazuje to, co złożono; późniejsze zmiany zgłoś w deklaracjach z następnego roku.",
-  "Input tax credit": "Odliczenie podatku naliczonego"
+  "Input tax credit": "Odliczenie podatku naliczonego",
+  "Pay {0}": "Pay {0}",
+  "The date has to be after the period ends, on {0}.": "The date has to be after the period ends, on {0}.",
+  "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.": "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.",
+  "code": "code",
+  "Could not save the PDF: {0}": "Could not save the PDF: {0}",
+  "Could not save the file: {0}": "Could not save the file: {0}"
 }

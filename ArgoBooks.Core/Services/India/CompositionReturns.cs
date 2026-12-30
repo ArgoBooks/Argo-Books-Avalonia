@@ -348,11 +348,18 @@ public static class CompositionReturns
         int withoutGstin = 0;
         bool pending = false;
 
-        foreach (Expense expense in data.Expenses.Where(e => e.Date.Date >= from.Date && e.Date.Date <= to.Date))
+        foreach (Expense expense in data.Expenses)
         {
             List<RecordedTaxPart> parts = expense.TaxParts.Where(p => p.AgencyId == reg.AgencyId && GstReturnBooks.HeadOf(p.PartId, p.Name) != null).ToList();
-            Supplier? supplier = expense.SupplierId is { } id ? data.GetSupplier(id) : null;
             bool reverseCharge = parts.Any(p => p.ReverseCharge);
+            // Reverse charge is owed on its tax point, as GSTR-3B counts it, and other purchases go by their date.
+            DateTime day = reverseCharge ? ReverseChargePurchases.TaxPoint(data, expense) : expense.Date.Date;
+            if (day < from.Date || day > to.Date)
+            {
+                continue;
+            }
+
+            Supplier? supplier = expense.SupplierId is { } id ? data.GetSupplier(id) : null;
             List<RecordedTaxPart> charged = parts.Where(p => p.ReverseCharge == reverseCharge).ToList();
 
             decimal? Converted(decimal amount, decimal usdPerUnit) => amount == 0 ? 0m

@@ -5699,5 +5699,11 @@
   "Turnover": "Perolehan",
   "Turnover (5N)": "Perolehan (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Jika buku anda berubah selepas penyata difailkan, baris itu menunjukkan kedua-dua angka. GSTR-9 melaporkan apa yang difailkan; laporkan perubahan kemudian dalam penyata tahun berikutnya.",
-  "Input tax credit": "Kredit cukai input"
+  "Input tax credit": "Kredit cukai input",
+  "Pay {0}": "Pay {0}",
+  "The date has to be after the period ends, on {0}.": "The date has to be after the period ends, on {0}.",
+  "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.": "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.",
+  "code": "code",
+  "Could not save the PDF: {0}": "Could not save the PDF: {0}",
+  "Could not save the file: {0}": "Could not save the file: {0}"
 }

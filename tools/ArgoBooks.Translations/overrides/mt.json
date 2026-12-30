@@ -5690,5 +5690,11 @@
   "Turnover": "Fatturat",
   "Turnover (5N)": "Fatturat (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Fejn il-kotba tiegħek inbidlu wara li ġie sottomess ritorn, il-linja turi ż-żewġ ċifri. Il-GSTR-9 jirrapporta dak li ġie sottomess; irrapporta bidliet aktar tard fir-ritorni tas-sena ta' wara.",
-  "Input tax credit": "Kreditu tat-taxxa tal-input"
+  "Input tax credit": "Kreditu tat-taxxa tal-input",
+  "Pay {0}": "Pay {0}",
+  "The date has to be after the period ends, on {0}.": "The date has to be after the period ends, on {0}.",
+  "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.": "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.",
+  "code": "code",
+  "Could not save the PDF: {0}": "Could not save the PDF: {0}",
+  "Could not save the file: {0}": "Could not save the file: {0}"
 }

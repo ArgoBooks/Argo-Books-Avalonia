@@ -6274,5 +6274,11 @@
   "Turnover": "ٹرن اوور",
   "Turnover (5N)": "ٹرن اوور (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "جہاں ریٹرن فائل ہونے کے بعد آپ کی کتابیں بدلی ہیں، وہاں لائن دونوں اعداد دکھاتی ہے۔ GSTR-9 وہی رپورٹ کرتا ہے جو فائل ہوا تھا؛ بعد کی تبدیلیاں اگلے سال کے ریٹرن میں رپورٹ کریں۔",
-  "Input tax credit": "ان پٹ ٹیکس کریڈٹ"
+  "Input tax credit": "ان پٹ ٹیکس کریڈٹ",
+  "Pay {0}": "Pay {0}",
+  "The date has to be after the period ends, on {0}.": "The date has to be after the period ends, on {0}.",
+  "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.": "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.",
+  "code": "code",
+  "Could not save the PDF: {0}": "Could not save the PDF: {0}",
+  "Could not save the file: {0}": "Could not save the file: {0}"
 }

@@ -173,7 +173,7 @@ public sealed record Gstr3bReturn
 
     public GstSettlement Settlement { get; init; } = new(default, default, default);
 
-    /// <summary>For a quarter, what its PMT-06 payments already deposited.</summary>
+    /// <summary>What PMT-06 payments already deposited for the period: a quarter's own, and any the GSTR-3B before didn't need.</summary>
     public decimal PaidAhead { get; init; }
 
     public IReadOnlyList<Gstr3bClaim> Claims { get; init; } = [];

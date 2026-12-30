@@ -6281,5 +6281,11 @@
   "Turnover": "Mauzo",
   "Turnover (5N)": "Mauzo (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Pale hesabu zako zilipobadilika baada ya rejesho kuwasilishwa, mstari unaonyesha takwimu zote mbili. GSTR-9 inaripoti kilichowasilishwa; ripoti mabadiliko ya baadaye kwenye marejesho ya mwaka unaofuata.",
-  "Input tax credit": "Mkopo wa kodi ya manunuzi"
+  "Input tax credit": "Mkopo wa kodi ya manunuzi",
+  "Pay {0}": "Pay {0}",
+  "The date has to be after the period ends, on {0}.": "The date has to be after the period ends, on {0}.",
+  "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.": "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.",
+  "code": "code",
+  "Could not save the PDF: {0}": "Could not save the PDF: {0}",
+  "Could not save the file: {0}": "Could not save the file: {0}"
 }

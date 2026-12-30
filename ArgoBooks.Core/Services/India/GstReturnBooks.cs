@@ -78,21 +78,24 @@ public readonly record struct GstHeads(decimal Igst, decimal Cgst, decimal Sgst)
 /// <summary>What a GSTR-3B pays: the tax each head owes after credit, the credit used, and the credit left for later months.</summary>
 public sealed record GstSettlement(GstHeads Cash, GstHeads CreditUsed, GstHeads CreditLeft)
 {
-    /// <summary>Sets credit against tax in the order of section 49 and rule 88A: IGST credit pays IGST, CGST, then SGST; CGST and SGST credit pay their own head, then IGST.</summary>
+    /// <summary>Sets credit against tax in the order of section 49 and rule 88A: IGST credit pays IGST, then CGST and SGST in whatever split leaves the least to pay in cash, and is used up before CGST and SGST credit pay their own head, then IGST.</summary>
     public static GstSettlement Settle(GstHeads owed, GstHeads credit)
     {
         decimal igst = Math.Max(0m, owed.Igst), cgst = Math.Max(0m, owed.Cgst), sgst = Math.Max(0m, owed.Sgst);
         decimal igstCredit = Math.Max(0m, credit.Igst), cgstCredit = Math.Max(0m, credit.Cgst), sgstCredit = Math.Max(0m, credit.Sgst);
 
-        decimal Use(ref decimal tax, ref decimal from)
+        decimal Use(ref decimal tax, ref decimal from, decimal most = decimal.MaxValue)
         {
-            decimal used = Math.Min(tax, from);
+            decimal used = Math.Min(Math.Min(tax, from), most);
             tax -= used;
             from -= used;
             return used;
         }
 
-        decimal fromIgst = Use(ref igst, ref igstCredit) + Use(ref cgst, ref igstCredit) + Use(ref sgst, ref igstCredit);
+        decimal fromIgst = Use(ref igst, ref igstCredit);
+        // Rule 88A lets IGST credit pay CGST and SGST in any proportion, so it goes first to what their own credit can't cover.
+        fromIgst += Use(ref cgst, ref igstCredit, Math.Max(0m, cgst - cgstCredit)) + Use(ref sgst, ref igstCredit, Math.Max(0m, sgst - sgstCredit));
+        fromIgst += Use(ref cgst, ref igstCredit) + Use(ref sgst, ref igstCredit);
         decimal fromCgst = Use(ref cgst, ref cgstCredit) + Use(ref igst, ref cgstCredit);
         decimal fromSgst = Use(ref sgst, ref sgstCredit) + Use(ref igst, ref sgstCredit);
         return new GstSettlement(new GstHeads(igst, cgst, sgst), new GstHeads(fromIgst, fromCgst, fromSgst),
@@ -205,15 +208,23 @@ public sealed class GstReturnBooks
         var parts = form.Returns.Parts;
         GstHeads owed = Heads(parts, p => p.Collected - p.Refunded);
         GstHeads reverse = Heads(parts, p => p.ReverseCharge);
-        GstSettlement settled = GstSettlement.Settle(owed, Heads(parts, p => p.ClaimedBack));
-        decimal cash = Round(settled.Cash.Total + reverse.Total);
+        var (ledgerCredit, ledgerCash) = LedgersBefore(query);
+        GstSettlement settled = GstSettlement.Settle(owed, Heads(parts, p => p.ClaimedBack) + ledgerCredit);
+        decimal needed = settled.Cash.Total + reverse.Total;
+        decimal fromCashLedger = Round(Math.Min(ledgerCash, needed));
+        decimal cash = Round(needed - fromCashLedger);
         List<GstReturnLine> lines =
         [
             .. HeadLines("sales", "on sales", owed),
             .. HeadLines("reverse", "on reverse charge", reverse),
-            new GstReturnLine("paid.credit", "Paid with credit", settled.CreditUsed.Total),
-            new GstReturnLine("paid.cash", "Paid in cash", cash),
+            new GstReturnLine("paid.credit", "Paid with credit", Round(settled.CreditUsed.Total)),
         ];
+        if (fromCashLedger != 0)
+        {
+            lines.Add(new GstReturnLine("paid.pmt06", "Paid by PMT-06", fromCashLedger));
+        }
+
+        lines.Add(new GstReturnLine("paid.cash", "Paid in cash", cash));
 
         // A month whose credit covers its tax needs no payment; otherwise a business on the portal's fixed sum pays a share of what its last GSTR-3B paid in cash.
         if (cash != 0 && query.Registration.India?.PaysSelfAssessed != true && FixedSum(query) is { } fixedSum)
@@ -230,6 +241,33 @@ public sealed class GstReturnBooks
             IsNil = cash == 0,
             Problems = ProblemsOf(form.Pending)
         };
+    }
+
+    /// <summary>The credit and cash in the ledgers as the month starts: what the last GSTR-3B filed before its quarter left, less what the quarter's earlier months need of it, as the QRMP advisory's FAQs 12 and 16 count them.</summary>
+    private static (GstHeads Credit, decimal Cash) LedgersBefore(GstReturnQuery query)
+    {
+        DateTime quarterStart = SalesTaxPeriods.Containing(query.Period.Start, Enums.SalesTaxFrequency.Quarterly, 4).Start;
+        GstFiledReturn? last = GstFilings.Of(query.Data, query.Registration)
+            .Where(f => f.ReturnId == Gstr3b.ReturnId && f.PeriodEnd.Date < quarterStart)
+            .MaxBy(f => f.PeriodEnd);
+        decimal Left(string key) => last?.Lines.FirstOrDefault(l => l.Key == key)?.Amount ?? 0m;
+        var credit = new GstHeads(Left("left.igst"), Left("left.cgst"), Left("left.sgst"));
+        decimal cash = Left(Gstr3b.CashLeftKey);
+        if (credit.Total == 0 && cash == 0)
+        {
+            return (credit, cash);
+        }
+
+        for (DateTime month = quarterStart; month < query.Period.Start.Date; month = month.AddMonths(1))
+        {
+            var parts = SalesTaxFormBooks.For(query.Data, query.Registration, new SalesTaxPeriods.Period(month, month.AddMonths(1).AddDays(-1), null), query.Rules)
+                .Returns.Parts;
+            GstSettlement earlier = GstSettlement.Settle(Heads(parts, p => p.Collected - p.Refunded), Heads(parts, p => p.ClaimedBack) + credit);
+            credit = earlier.CreditLeft;
+            cash -= Math.Min(cash, earlier.Cash.Total + Heads(parts, p => p.ReverseCharge).Total);
+        }
+
+        return (credit, cash);
     }
 
     /// <summary>The portal's fixed sum for a month of a quarter: 35% of the cash the quarter before's GSTR-3B paid, or all of it when that return was for one month; null until that return is marked filed, as the portal offers the sum only then.</summary>
