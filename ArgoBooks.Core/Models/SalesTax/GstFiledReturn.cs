@@ -99,12 +99,22 @@ public class GstFiledLine
     public GstFiledFacts? Facts { get; set; }
 }
 
-/// <summary>What GSTR-1 reported a document as: its table, the buyer's GSTIN, the place of supply and its lines.</summary>
+/// <summary>What GSTR-1 reported a document as: its table, number and date, the buyer's GSTIN, the place of supply and its lines.</summary>
 public class GstFiledFacts
 {
     /// <summary>The table's number, such as 4A or 7.</summary>
     [JsonPropertyName("table")]
     public string Table { get; set; } = string.Empty;
+
+    /// <summary>The document's number as reported, or null in a return filed before numbers were kept.</summary>
+    [JsonPropertyName("number")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Number { get; set; }
+
+    /// <summary>The document's date as reported, or null in a return filed before dates were kept.</summary>
+    [JsonPropertyName("date")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? Date { get; set; }
 
     [JsonPropertyName("gstin")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -5694,5 +5694,7 @@
   "Turnover": "מחזור",
   "Turnover (5N)": "מחזור (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "כאשר הספרים שלך השתנו לאחר הגשת דוח, השורה מציגה את שני הנתונים. GSTR-9 מדווח על מה שהוגש; דווח על שינויים מאוחרים יותר בדוחות השנה הבאה.",
-  "Input tax credit": "זיכוי מס תשומות"
+  "Input tax credit": "זיכוי מס תשומות",
+  "Number or date changed": "Number or date changed",
+  "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown.": "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown."
 }

@@ -5698,5 +5698,7 @@
   "Turnover": "حجم الأعمال",
   "Turnover (5N)": "حجم الأعمال (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "حيث تغيّرت دفاترك بعد تقديم إقرار، يعرض السطر كلا الرقمين. يبلّغ GSTR-9 عمّا قُدِّم؛ أبلغ عن التغييرات اللاحقة في إقرارات السنة التالية.",
-  "Input tax credit": "رصيد ضريبة المدخلات"
+  "Input tax credit": "رصيد ضريبة المدخلات",
+  "Number or date changed": "Number or date changed",
+  "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown.": "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown."
 }

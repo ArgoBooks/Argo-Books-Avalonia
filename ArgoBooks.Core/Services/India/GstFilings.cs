@@ -203,7 +203,7 @@ public static class GstFilings
 
     internal static GstFiledFacts? FiledFacts(GstDocumentFacts? facts) => facts == null ? null : new GstFiledFacts
     {
-        Table = facts.Table, Gstin = facts.Gstin, PlaceOfSupply = facts.PlaceOfSupply, ReverseCharge = facts.ReverseCharge,
+        Table = facts.Table, Number = facts.Number, Date = facts.Date, Gstin = facts.Gstin, PlaceOfSupply = facts.PlaceOfSupply, ReverseCharge = facts.ReverseCharge,
         Lines = facts.Lines.Select(l => new GstFiledFactLine
         {
             Hsn = l.Hsn, Rate = l.Rate, Taxable = l.Taxable, Igst = l.Tax.Igst, Cgst = l.Tax.Cgst, Sgst = l.Tax.Sgst

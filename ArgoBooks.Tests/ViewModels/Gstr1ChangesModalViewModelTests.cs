@@ -88,6 +88,28 @@ public class Gstr1ChangesModalViewModelTests : ModalViewModelTestBase
         Assert.False(window.ShowsAmendedButton);
     }
 
+    [Fact(DisplayName = "A renumbered invoice shows its number and date as filed and now, with a 9A step that enters the revised number and date")]
+    public void Renumbered_StepEntersTheRevisedNumberAndDate()
+    {
+        Invoice(_books, 438).InvoiceNumber = "INV/26-27/0438A";
+        string day = DateFormatService.Format(new DateTime(2026, 12, 21));
+
+        var window = Window();
+
+        var row = Assert.Single(window.Rows);
+        Assert.Equal(("Number or date changed", "INV/26-27/0438A", "4A"), (row.Change, row.Document, row.Table));
+        Assert.StartsWith($"INV/26-27/0438 · {day}\n27AAJFC8821P1ZT\n", row.AsFiled);
+        Assert.StartsWith($"INV/26-27/0438A · {day}\n27AAJFC8821P1ZT\n", row.Now);
+        Assert.Equal(
+        [
+            "On gst.gov.in, open Services › Returns › Returns Dashboard, choose 2026-27 and December, and under GSTR-1A choose Prepare Online.",
+            $"In 9A - Amended B2B Invoice, amend INV/26-27/0438 of {day}: enter INV/26-27/0438A of {day} as its revised number and date, and the rest as shown.",
+            "Choose Generate Summary, then Proceed to File/Summary, and file GSTR-1A with EVC or DSC. File GSTR-3B after it.",
+            "Click Mark GSTR-1A as filed and paste the ARN.",
+        ], window.Steps.Select(s => s.Text));
+        Assert.Equal("Effect on tax: none. ₹2,16,050.00 before and after.", window.Effect);
+    }
+
     [Fact(DisplayName = "Mark GSTR-1A as filed records a copy with undo; the window then lists only the GSTIN, for the next GSTR-1")]
     public void MarkGstr1AFiled_KeepsTheCopy_WithUndo()
     {

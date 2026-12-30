@@ -5701,5 +5701,7 @@
   "Turnover": "Liikevaihto",
   "Turnover (5N)": "Liikevaihto (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Jos kirjanpitosi on muuttunut ilmoituksen antamisen jälkeen, rivi näyttää molemmat luvut. GSTR-9 kertoo sen, mitä ilmoitettiin; ilmoita myöhemmät muutokset seuraavan vuoden ilmoituksissa.",
-  "Input tax credit": "Ostojen verohyvitys"
+  "Input tax credit": "Ostojen verohyvitys",
+  "Number or date changed": "Number or date changed",
+  "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown.": "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown."
 }

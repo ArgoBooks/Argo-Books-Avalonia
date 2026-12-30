@@ -5697,5 +5697,7 @@
   "Turnover": "টার্নওভার",
   "Turnover (5N)": "টার্নওভার (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "রিটার্ন দাখিলের পর আপনার হিসাব বদলে থাকলে লাইনে দুটি অঙ্কই দেখানো হয়। GSTR-9 যা দাখিল হয়েছিল তাই রিপোর্ট করে; পরের পরিবর্তন পরের বছরের রিটার্নে রিপোর্ট করুন।",
-  "Input tax credit": "ইনপুট ট্যাক্স ক্রেডিট"
+  "Input tax credit": "ইনপুট ট্যাক্স ক্রেডিট",
+  "Number or date changed": "Number or date changed",
+  "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown.": "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown."
 }

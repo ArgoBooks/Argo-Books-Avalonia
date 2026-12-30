@@ -264,7 +264,10 @@ public sealed record Gstr1Return
 /// <summary>What GSTR-1 reported a document as, kept with a filed return so a later change can say what moved.</summary>
 /// <param name="Table">The table's number, such as 4A or 7.</param>
 /// <param name="PlaceOfSupply">The state code, such as 27.</param>
-public sealed record GstDocumentFacts(string Table, string? Gstin, string PlaceOfSupply, bool ReverseCharge, IReadOnlyList<GstDocumentFactLine> Lines);
+/// <param name="Number">The document's number as reported.</param>
+/// <param name="Date">The document's date as reported.</param>
+public sealed record GstDocumentFacts(string Table, string? Gstin, string PlaceOfSupply, bool ReverseCharge, IReadOnlyList<GstDocumentFactLine> Lines,
+    string? Number = null, DateTime? Date = null);
 
 /// <summary>A line of a reported document: its HSN code and rate with the value and tax, in rupees; a nil-rated, exempt or non-GST line has rate 0 and no tax.</summary>
 public sealed record GstDocumentFactLine(string Hsn, decimal Rate, decimal Taxable, GstHeads Tax);

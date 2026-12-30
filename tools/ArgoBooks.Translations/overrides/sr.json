@@ -5694,5 +5694,7 @@
   "Turnover": "Promet",
   "Turnover (5N)": "Promet (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Gde su se vaše knjige promenile posle podnošenja prijave, red prikazuje oba iznosa. GSTR-9 iskazuje ono što je podneto; kasnije izmene prijavite u prijavama naredne godine.",
-  "Input tax credit": "Kredit za ulazni porez"
+  "Input tax credit": "Kredit za ulazni porez",
+  "Number or date changed": "Number or date changed",
+  "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown.": "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown."
 }

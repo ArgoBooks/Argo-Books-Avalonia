@@ -188,6 +188,7 @@ public partial class Gstr1ChangesModalViewModel : ViewModelBase
             Gstr1ChangeKind.GstinRemoved => "Customer GSTIN removed",
             Gstr1ChangeKind.PlaceChanged => "Place of supply changed",
             Gstr1ChangeKind.HsnOrRateChanged => "HSN or rate changed",
+            Gstr1ChangeKind.NumberOrDateChanged => "Number or date changed",
             _ => "Amount changed"
         }).Translate();
         string table = (change.FromTable, change.ToTable) switch
@@ -198,16 +199,19 @@ public partial class Gstr1ChangesModalViewModel : ViewModelBase
             var (from, to) => $"{from} → {to}"
         };
         bool showPlace = change.Kind is Gstr1ChangeKind.PlaceChanged or Gstr1ChangeKind.HsnOrRateChanged;
+        bool showNumber = change.Kind == Gstr1ChangeKind.NumberOrDateChanged;
         return new Gstr1ChangeRow(label, change.Number, change.Date is { } date ? DateFormatService.Format(date) : "", change.Customer, table,
-            change.Filed is { } filed && change.Kind != Gstr1ChangeKind.NewDocument ? Side(filed, showPlace) : "Not filed".Translate(),
-            change.Now is { } now ? Side(now, showPlace) : "Not in your books now".Translate(),
+            change.Filed is { } filed && change.Kind != Gstr1ChangeKind.NewDocument ? Side(filed, showPlace, showNumber) : "Not filed".Translate(),
+            change.Now is { } now ? Side(now, showPlace, showNumber) : "Not in your books now".Translate(),
             change.Reason is { } reason ? DueDatesModalViewModel.Show(reason) : "");
     }
 
-    /// <summary>A document as filed or as it is now: the buyer's GSTIN or the kind of sale, the state and rate for a consumer, the value and the tax.</summary>
-    private static string Side(GstFiledFacts facts, bool showPlace)
+    /// <summary>A document as filed or as it is now: its number and date when they changed, the buyer's GSTIN or the kind of sale, the state and rate for a consumer, the value and the tax.</summary>
+    private static string Side(GstFiledFacts facts, bool showPlace, bool showNumber)
     {
         var lines = new List<string>();
+        if (showNumber)
+            lines.Add(NumberAndDate(facts.Number, facts.Date));
         string? gstin = string.IsNullOrWhiteSpace(facts.Gstin) ? null : facts.Gstin;
         lines.Add(gstin ?? (facts.Table switch
         {
@@ -260,24 +264,34 @@ public partial class Gstr1ChangesModalViewModel : ViewModelBase
         foreach (var change in plan.In(target))
         {
             string from = change.FromTable, to = change.ToTable;
+            // The portal finds the record to amend by the number it was filed with.
+            string filedNumber = change.Filed?.Number ?? change.Number;
             if (change.Kind == Gstr1ChangeKind.GstinChanged && from == to)
             {
-                yield return "In {0}, amend {1} and change its GSTIN from {2} to {3}.".TranslateFormat(AmendTile(change.Filed!), change.Number,
+                yield return "In {0}, amend {1} and change its GSTIN from {2} to {3}.".TranslateFormat(AmendTile(change.Filed!), filedNumber,
                     change.Filed!.Gstin ?? "", change.Now!.Gstin ?? "");
+                continue;
+            }
+
+            if (change.Kind == Gstr1ChangeKind.NumberOrDateChanged)
+            {
+                yield return "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown.".TranslateFormat(
+                    AmendTile(change.Filed!), filedNumber, ShortDate(change.Filed!.Date ?? change.Date), change.Now!.Number ?? change.Number,
+                    ShortDate(change.Now.Date ?? change.Date));
                 continue;
             }
 
             if (from == to && from is not ("7" or "8"))
             {
-                yield return "In {0}, amend {1} as shown.".TranslateFormat(AmendTile(change.Filed!), change.Number);
+                yield return "In {0}, amend {1} as shown.".TranslateFormat(AmendTile(change.Filed!), filedNumber);
                 continue;
             }
 
             if (from.Length > 0 && from != "7")
             {
                 yield return from == "8"
-                    ? NilStep(change.Number, -change.Filed!.Lines.Sum(l => l.Taxable))
-                    : "In {0}, amend {1} to zero taxable value and tax.".TranslateFormat(AmendTile(change.Filed!), change.Number);
+                    ? NilStep(filedNumber, -change.Filed!.Lines.Sum(l => l.Taxable))
+                    : "In {0}, amend {1} to zero taxable value and tax.".TranslateFormat(AmendTile(change.Filed!), filedNumber);
             }
 
             if (to.Length > 0 && to != "7")
@@ -514,6 +528,9 @@ public partial class Gstr1ChangesModalViewModel : ViewModelBase
     private static string LongDate(DateTime date) => date.ToString("d MMMM yyyy", CultureInfo.CurrentCulture);
 
     private static string ShortDate(DateTime? date) => date is { } day ? DateFormatService.Format(day) : "";
+
+    private static string NumberAndDate(string? number, DateTime? date) =>
+        string.Join(" · ", new[] { number ?? "", ShortDate(date) }.Where(s => s.Length > 0));
 
     private static string Money(decimal amount) => CurrencyInfo.FormatAmount(amount, "INR");
 

@@ -5695,5 +5695,7 @@
   "Turnover": "매출액",
   "Turnover (5N)": "매출액(5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "신고 후에 장부가 변경된 항목은 두 수치를 모두 표시합니다. GSTR-9에는 신고한 내용을 보고하고, 이후 변경 사항은 다음 연도 신고서에 보고하세요.",
-  "Input tax credit": "매입세액 공제"
+  "Input tax credit": "매입세액 공제",
+  "Number or date changed": "Number or date changed",
+  "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown.": "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown."
 }

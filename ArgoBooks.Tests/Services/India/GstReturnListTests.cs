@@ -430,7 +430,14 @@ public class GstFiledReturnsPersistenceTests : IDisposable
             {
                 Id = "GST-001", ReturnId = "gstr-1", Name = "GSTR-1", RegistrationId = "in", PeriodStart = new DateTime(2026, 12, 1),
                 PeriodEnd = new DateTime(2026, 12, 31), FiledOn = new DateTime(2027, 1, 10), Arn = "AA2712260012345", Amount = 2_16_050m,
-                Lines = [new GstFiledLine { Key = "doc:REV-1", Label = "INV-0042", Amount = 1_44_000m, Taxable = 8_00_000m, Document = true }]
+                Lines =
+                [
+                    new GstFiledLine
+                    {
+                        Key = "doc:REV-1", Label = "INV-0042", Amount = 1_44_000m, Taxable = 8_00_000m, Document = true,
+                        Facts = new GstFiledFacts { Table = "4A", Number = "INV-0042", Date = new DateTime(2026, 12, 4), PlaceOfSupply = "27" }
+                    }
+                ]
             }
         ];
         await service.SaveCompanyDataAsync(temp, data);
@@ -441,6 +448,7 @@ public class GstFiledReturnsPersistenceTests : IDisposable
         CompanyData loaded = await reopened.LoadCompanyDataAsync(await Open(reopened));
         GstFiledReturn filed = Assert.Single(loaded.GstFiledReturns!);
         Assert.Equal(("AA2712260012345", 2_16_050m, 8_00_000m), (filed.Arn, filed.Amount!.Value, filed.Lines[0].Taxable!.Value));
+        Assert.Equal(("INV-0042", new DateTime(2026, 12, 4)), (filed.Lines[0].Facts!.Number, filed.Lines[0].Facts!.Date!.Value));
 
         data.GstFiledReturns = null;
         await service.SaveCompanyDataAsync(temp, data);

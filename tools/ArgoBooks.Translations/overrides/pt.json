@@ -5697,5 +5697,7 @@
   "Turnover": "Faturamento",
   "Turnover (5N)": "Faturamento (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Quando seus livros mudaram depois de uma declaração entregue, a linha mostra os dois valores. O GSTR-9 informa o que foi declarado; informe mudanças posteriores nas declarações do ano seguinte.",
-  "Input tax credit": "Crédito de imposto sobre compras"
+  "Input tax credit": "Crédito de imposto sobre compras",
+  "Number or date changed": "Number or date changed",
+  "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown.": "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown."
 }

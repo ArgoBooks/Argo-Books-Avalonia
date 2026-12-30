@@ -5696,5 +5696,7 @@
   "Turnover": "Omsetning",
   "Turnover (5N)": "Omsetning (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Der regnskapet ditt er endret etter at en oppgave ble levert, viser linjen begge tallene. GSTR-9 oppgir det som ble levert; oppgi senere endringer i neste års oppgaver.",
-  "Input tax credit": "Kreditt for inngående avgift"
+  "Input tax credit": "Kreditt for inngående avgift",
+  "Number or date changed": "Number or date changed",
+  "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown.": "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown."
 }

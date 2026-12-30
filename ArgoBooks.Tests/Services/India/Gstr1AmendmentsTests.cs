@@ -2,6 +2,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.India;
 using Xunit;
@@ -152,6 +153,46 @@ public class Gstr1AmendmentsTests
 
         Assert.Equal((Gstr1ChangeKind.PlaceChanged, "30", "24", Gstr1AmendIn.Gstr1A), (change.Kind, change.Filed!.PlaceOfSupply, change.Now!.PlaceOfSupply, change.AmendIn));
         Assert.Equal([("24", true), ("30", true)], plan.B2cs(Gstr1AmendIn.Gstr1A).Select(a => (a.PlaceOfSupply, a.WasReported)));
+    }
+
+    [Fact(DisplayName = "A filed invoice given a new number or a new date in the month is a change, for table 9A of GSTR-1A while it is open")]
+    public void NumberOrDateChanged_IsAChange()
+    {
+        var data = Filed();
+        Invoice(data, 438).InvoiceNumber = "INV/26-27/0438A";
+        Invoice(data, 405).IssueDate = new DateTime(2026, 12, 6);
+
+        Assert.Equal(2, Entry(data).ChangeCount);
+        var plan = Plan(data);
+
+        Assert.Equal(
+        [
+            ("INV/26-27/0405", new DateTime(2026, 12, 6), "INV/26-27/0405", new DateTime(2026, 12, 5)),
+            ("INV/26-27/0438A", new DateTime(2026, 12, 21), "INV/26-27/0438", new DateTime(2026, 12, 21)),
+        ], plan.Changes.Select(c => (c.Number, c.Date!.Value, c.Filed!.Number, c.Filed.Date!.Value)));
+        Assert.All(plan.Changes, c => Assert.Equal((Gstr1ChangeKind.NumberOrDateChanged, Gstr1AmendIn.Gstr1A, "4A"), (c.Kind, c.AmendIn, c.ToTable)));
+        Assert.Equal((2_16_050m, 2_16_050m), (plan.TaxAsFiled, plan.TaxNow));
+        Assert.Empty(plan.Hsn(Gstr1AmendIn.Gstr1A));
+    }
+
+    [Fact(DisplayName = "A counter sale's number isn't reported, so changing it changes nothing; nor does a new number against a filing kept without numbers")]
+    public void NumberOrDate_ComparedOnlyWhereReportedAndKept()
+    {
+        var data = Filed();
+        Invoice(data, 442).InvoiceNumber = "INV/26-27/0442A";
+        Assert.Equal(0, Entry(data).ChangeCount);
+
+        foreach (var facts in data.GstFiledReturns!.Single(f => f.ReturnId == Gstr1.ReturnId).Lines.Select(l => l.Facts).OfType<GstFiledFacts>())
+        {
+            facts.Number = null;
+            facts.Date = null;
+        }
+
+        Invoice(data, 438).InvoiceNumber = "INV/26-27/0438A";
+        Invoice(data, 405).IssueDate = new DateTime(2026, 12, 6);
+
+        Assert.Equal(0, Entry(data).ChangeCount);
+        Assert.Empty(Plan(data).Changes);
     }
 
     [Fact(DisplayName = "GSTR-1A opens on the GSTR-1 due date when GSTR-1 was filed early, and closes once GSTR-3B is filed")]

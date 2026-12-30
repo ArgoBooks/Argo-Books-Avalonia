@@ -5701,5 +5701,7 @@
   "Turnover": "Facturació",
   "Turnover (5N)": "Facturació (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Quan els teus llibres han canviat després de presentar una declaració, la línia mostra les dues xifres. El GSTR-9 recull el que es va presentar; declara els canvis posteriors a les declaracions de l'any següent.",
-  "Input tax credit": "Crèdit fiscal suportat"
+  "Input tax credit": "Crèdit fiscal suportat",
+  "Number or date changed": "Number or date changed",
+  "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown.": "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown."
 }

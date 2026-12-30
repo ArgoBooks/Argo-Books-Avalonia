@@ -5697,5 +5697,7 @@
   "Turnover": "Omzet",
   "Turnover (5N)": "Omzet (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Waar je boeken zijn gewijzigd nadat een aangifte is ingediend, toont de regel beide cijfers. GSTR-9 vermeldt wat is ingediend; meld latere wijzigingen in de aangiften van het volgende jaar.",
-  "Input tax credit": "Voorbelastingtegoed"
+  "Input tax credit": "Voorbelastingtegoed",
+  "Number or date changed": "Number or date changed",
+  "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown.": "In {0}, amend {1} of {2}: enter {3} of {4} as its revised number and date, and the rest as shown."
 }

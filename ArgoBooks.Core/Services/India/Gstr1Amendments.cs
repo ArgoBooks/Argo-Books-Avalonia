@@ -24,6 +24,9 @@ public enum Gstr1ChangeKind
 
     HsnOrRateChanged,
 
+    /// <summary>The document's number or date changed, which only an amendment table (9A, or 9C for a note) can correct.</summary>
+    NumberOrDateChanged,
+
     AmountChanged
 }
 
@@ -332,14 +335,26 @@ public static class Gstr1Amendments
         };
     }
 
-    /// <summary>True when two reports of a document say the same: the same table, buyer, place of supply and lines, to the rupee. A side without facts says nothing to compare.</summary>
+    /// <summary>True when two reports of a document say the same: the same table, number, date, buyer, place of supply and lines, to the rupee. A side without facts says nothing to compare.</summary>
     public static bool SameFacts(GstFiledFacts? a, GstFiledFacts? b)
     {
         if (a == null || b == null)
             return true;
 
-        return a.Table == b.Table && GstinOf(a) == GstinOf(b) && a.PlaceOfSupply == b.PlaceOfSupply && a.ReverseCharge == b.ReverseCharge
-            && LinesOf(a).SequenceEqual(LinesOf(b));
+        return a.Table == b.Table && SameNumberAndDate(a, b) && GstinOf(a) == GstinOf(b) && a.PlaceOfSupply == b.PlaceOfSupply
+            && a.ReverseCharge == b.ReverseCharge && LinesOf(a).SequenceEqual(LinesOf(b));
+    }
+
+    /// <summary>True when a document keeps the number and date it was reported with; a return filed before they were kept has nothing to compare.</summary>
+    private static bool SameNumberAndDate(GstFiledFacts a, GstFiledFacts b)
+    {
+        // Tables 7 and 8 report totals, not documents, so a number or date there is never sent to the portal.
+        if (a.Table is "7" or "8" || b.Table is "7" or "8")
+            return true;
+
+        bool sameNumber = a.Number == null || b.Number == null || string.Equals(a.Number.Trim(), b.Number.Trim(), StringComparison.Ordinal);
+        bool sameDate = a.Date == null || b.Date == null || a.Date.Value.Date == b.Date.Value.Date;
+        return sameNumber && sameDate;
     }
 
     internal static decimal Rupees(decimal amount) => Math.Round(amount, 0, MidpointRounding.AwayFromZero);
@@ -393,6 +408,8 @@ public static class Gstr1Amendments
             return Gstr1ChangeKind.GstinRemoved;
         if (before != after)
             return Gstr1ChangeKind.GstinChanged;
+        if (was.Table == now.Table && !SameNumberAndDate(was, now))
+            return Gstr1ChangeKind.NumberOrDateChanged;
         if (was.PlaceOfSupply != now.PlaceOfSupply)
             return Gstr1ChangeKind.PlaceChanged;
 
