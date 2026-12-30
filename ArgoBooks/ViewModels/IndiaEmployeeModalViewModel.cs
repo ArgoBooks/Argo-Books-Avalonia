@@ -45,7 +45,7 @@ public partial class IndiaEmployeeModalViewModel : ViewModelBase
         AsOf = asOf;
     }
 
-    /// <summary>The day the window works its notes out for; today unless a test or the screens tool sets another.</summary>
+    /// <summary>The day the window works its notes out for; today unless a test sets another.</summary>
     public DateTime? AsOf { get; set; }
 
     private DateTime Today => (AsOf ?? DateTime.Today).Date;

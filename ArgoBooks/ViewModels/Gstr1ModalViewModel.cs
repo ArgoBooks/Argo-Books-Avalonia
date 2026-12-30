@@ -10,6 +10,7 @@ using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Localization;
+using ArgoBooks.Services;
 using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -357,7 +358,7 @@ public partial class Gstr1ModalViewModel : ViewModelBase
                     d.PlaceOfSupply.PlaceOfSupply, rates }
                 : [d.Gstin ?? "", d.PlaceOfSupply.PlaceOfSupply, rates, d.ExportType ?? "", "invoice value {0}".TranslateFormat(Amount(d.Value))];
             string who = d.CustomerName.Length > 0 ? $" · {d.CustomerName}" : "";
-            return new GstFormSource($"{d.Number} · {IndiaSampleViewModel.ShortDate(d.Date)}{who}", string.Join(" · ", detail.Where(p => p.Length > 0)),
+            return new GstFormSource($"{d.Number} · {DateFormatService.Format(d.Date)}{who}", string.Join(" · ", detail.Where(p => p.Length > 0)),
                 "", Amount(d.Taxable), Cell(d.Tax.Igst), Cell(d.Tax.Cgst), Cell(d.Tax.Sgst));
         }).ToList();
     }

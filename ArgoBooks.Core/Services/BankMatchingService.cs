@@ -47,8 +47,7 @@ public class BankMatchingService
         // All in-scope book records, aligned to bank sign convention, that aren't already matched.
         var records = new RecordsByAmount(UnmatchedRecordRefs(data, options.Scope));
 
-        // A UTR names one payment, so lines carrying one are settled before amounts can hand their records to other lines.
-        // Only Indian books carry UPI references; elsewhere a 12-digit number on a bank line is usually a policy or account number.
+        // A UTR names one payment, so its lines settle before amounts can hand their records to other lines; only Indian books are searched, as elsewhere a 12-digit number is usually a policy or account number.
         var byUtr = India.IndiaCompany.Is(data) ? RecordsByUtr(data) : [];
         foreach (var line in result.Lines)
         {

@@ -522,7 +522,7 @@ public static class SupplierTdsBook
             rest.RemoveAll(section.Contains);
         }
 
-        // The rest go largest first to the deposit with the least room that still holds them.
+        // The largest go first, each to the fullest deposit that still holds it, which leaves the most room for the rest.
         foreach (var i in rest.OrderByDescending(i => lines[i].Row.Tds))
         {
             var tds = lines[i].Row.Tds;

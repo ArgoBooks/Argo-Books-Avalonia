@@ -319,8 +319,7 @@ public sealed class InvoiceSendService(
         var feeAmount = InvoiceMath.CustomFee(invoice.Subtotal, invoice.CustomFeeAmount, invoice.CustomFeeIsPercent);
         var discountAmount = InvoiceMath.Discount(invoice.Subtotal, invoice.DiscountAmount, invoice.DiscountIsPercent);
 
-        // The deposit is held for the customer, not earned, so it stays out of the revenue (docs/Calculations.md §4). A deposit kept when the rental comes back is added then.
-        // TCS is collected for the government, so it stays out of the revenue too.
+        // The deposit is held for the customer and TCS for the government, so neither is revenue (docs/Calculations.md §4); a deposit kept when the rental comes back is added then.
         var total = invoice.Total - invoice.SecurityDeposit - India.SalesTcs.On(invoice);
 
         var revenue = new Revenue

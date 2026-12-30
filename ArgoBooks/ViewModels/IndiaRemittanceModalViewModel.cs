@@ -114,7 +114,7 @@ public partial class IndiaRemittanceModalViewModel : ViewModelBase
     {
     }
 
-    /// <param name="company">The books to show, which the screens tool and tests give; null shows the open company's.</param>
+    /// <param name="company">The books to show, which tests give; null shows the open company's.</param>
     /// <param name="today">The day the window is for; null is today.</param>
     /// <param name="hasPremium">Whether the plan makes the upload files; null asks the app.</param>
     public IndiaRemittanceModalViewModel(Func<CompanyData?>? company, Func<DateTime>? today, Func<bool>? hasPremium, IndiaPayrollRateService? rates)

@@ -896,7 +896,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         RemittanceDueLabel = "Due next".Translate();
         RemittanceDueQuebec = null;
         var firstOfMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
-        DueNextFor = "{0} by {1}".TranslateFormat("PF and ESI".Translate(), firstOfMonth.AddDays(14).ToString("d MMM", CultureInfo.InvariantCulture));
+        DueNextFor = "{0} by {1}".TranslateFormat("PF and ESI".Translate(), IndiaPayText.Date(firstOfMonth.AddDays(14)));
 
         PayRuns.Clear();
         for (int back = 1; back <= 3; back++)
@@ -926,7 +926,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     internal static string IndiaPeriod(DateTime start, DateTime end) =>
         start.Year == end.Year && start.Month == end.Month
             ? $"{start.Day}–{end.Day} {end.ToString("MMM yyyy", CultureInfo.InvariantCulture)}"
-            : $"{start.ToString("d MMM yyyy", CultureInfo.InvariantCulture)} – {end.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}";
+            : $"{IndiaPayText.Date(start)} – {IndiaPayText.Date(end)}";
 
     private static PayRunDisplayItem SampleRun(
         DateTime payDate, DateTime periodStart, DateTime periodEnd, decimal gross, decimal net) => new()
@@ -1013,7 +1013,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     /// <summary>The India rate editions the due dates are read from; tests swap in their own.</summary>
     public IndiaPayrollRateService IndiaRates { get; set; } = IndiaPayrollRateService.Shared;
 
-    /// <summary>The day the India cards are counted on, today unless tests and screens pick another.</summary>
+    /// <summary>The day the India cards are counted on, today unless a test picks another.</summary>
     public DateTime? IndiaAsOf { get; set; }
 
     // The India rate service whose first read the page is waiting on, so a second Load doesn't start a second wait.

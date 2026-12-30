@@ -16,6 +16,8 @@ public class Gstr1ModalViewModelTests : ModalViewModelTestBase
     private readonly List<GstReturnEntry> _filed = [];
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"argo-gstr1-{Guid.NewGuid():N}");
 
+    public Gstr1ModalViewModelTests() => Company.Settings.Localization.DateFormat = "DD/MM/YYYY";
+
     private GstReturnEntry Entry(string returnId = Gstr1.ReturnId) =>
         GstReturnList.For(_books, Registration(_books), new DateTime(2026, 4, 1), GstReturnListTests.Today, GstReturnListTests.Rules, new GstReturnBooks())
             .Single(e => e.Return.Rule.Id == returnId && e.Return.PeriodStart == December);
@@ -39,7 +41,7 @@ public class Gstr1ModalViewModelTests : ModalViewModelTestBase
         var b2b = window.Tables[0];
         Assert.Equal(("9", "4,86,000.00", "19,800.00", "33,840.00"), (b2b.A1, b2b.A2, b2b.A3, b2b.A4));
         Assert.Equal(9, b2b.Sources.Count);
-        Assert.Equal("INV/26-27/0399 · 1 Dec 2026 · Kothari Developers LLP", b2b.Sources[0].Title);
+        Assert.Equal("INV/26-27/0399 · 01/12/2026 · Kothari Developers LLP", b2b.Sources[0].Title);
         Assert.Equal(("64", "13,05,000.00", "47,160.00", "84,445.00"), (window.Total.A1, window.Total.A2, window.Total.A3, window.Total.A4));
         Assert.Equal("Nothing to report in 4B, 6A, 6B, 6C, 8 and 9B (consumers).", window.NothingToReport);
         Assert.Equal(("Tax on your December sales", "₹2,16,050.00"), (window.ResultLabel, window.ResultAmount));

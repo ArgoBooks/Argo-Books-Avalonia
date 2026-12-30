@@ -29,7 +29,7 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
     {
     }
 
-    /// <param name="company">The books to show, which the screens tool and tests give; null shows the open company's.</param>
+    /// <param name="company">The books to show, which tests give; null shows the open company's.</param>
     /// <param name="today">The day the window is for; null is today.</param>
     /// <param name="hasPremium">Whether the plan makes the return file; null asks the app.</param>
     public SupplierTdsModalViewModel(Func<CompanyData?>? company, Func<DateTime>? today, Func<bool>? hasPremium)
@@ -218,7 +218,7 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
                     : row.PaidOn is { } paid ? ShortDate(paid)
                     : "Not paid yet".Translate(),
                 PaidNote = row.TakenLater > 0 && row.LaterBillDate is { } later
-                    ? "{0} taken on {1}".TranslateFormat(Rupees(row.TakenLater), later.ToString("dd-MM", System.Globalization.CultureInfo.InvariantCulture))
+                    ? "{0} taken on {1}".TranslateFormat(Rupees(row.TakenLater), ShortDate(later))
                     : string.Empty,
             });
         }

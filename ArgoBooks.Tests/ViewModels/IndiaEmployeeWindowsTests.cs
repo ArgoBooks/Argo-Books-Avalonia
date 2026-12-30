@@ -504,7 +504,7 @@ public class IndiaEmployeeWindowsTests : ModalViewModelTestBase
         Assert.Equal("₹1,25,000.00", priya.MonthlyPay);
         Assert.Equal("New", priya.TaxRegime);
         Assert.Equal("Active", priya.Status);
-        Assert.Equal("Leaving 15 Jan", page.Employees.Single(e => e.Name == "Amit Shinde").Status);
+        Assert.Equal("Leaving 15/01/2099", page.Employees.Single(e => e.Name == "Amit Shinde").Status);
         page.Cleanup();
     }
 }
