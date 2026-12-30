@@ -29,6 +29,7 @@ public partial class IndiaTaxSummaryModalViewModel : ViewModelBase
     private IndiaTaxReturn? _summary;
     private readonly List<TaxLineOption> _lineOptions = [];
     private string? _stateOnOpen;
+    private HistoryFields.TaxSummaryState? _historyOnOpen;
     private bool _refillingYears;
     private bool _showingInputs;
 
@@ -312,6 +313,7 @@ public partial class IndiaTaxSummaryModalViewModel : ViewModelBase
         foreach (var year in years)
             AvailableYears.Add(new TaxYearChoice(year, YearName(year, current)));
         _stateOnOpen = StoredState(data);
+        _historyOnOpen = HistoryFields.CaptureTaxSummary(data);
         SelectedYear = null;
         SelectedYear = current;
         _refillingYears = false;
@@ -452,6 +454,9 @@ public partial class IndiaTaxSummaryModalViewModel : ViewModelBase
             App.CompanyManager?.MarkAsChanged();
         }
 
+        if (_historyOnOpen is { } history)
+            HistoryFields.NoteTaxSummary(history, data, india: true);
+        _historyOnOpen = null;
         App.UndoRedoManager.RecordAction(new DelegateAction("Edit tax return summary", () => Apply(before), () => Apply(after)));
     }
 

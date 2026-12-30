@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services;
@@ -514,6 +515,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
         else
         {
             var before = Capture(existing);
+            var history = HistoryFields.RecurringSchedule.Capture(existing);
             var statusBefore = existing.Status;
             var dateBefore = existing.NextDate;
             var lastGeneratedBefore = existing.LastGeneratedAt;
@@ -550,6 +552,7 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
             var lastGeneratedAfter = existing.LastGeneratedAt;
             var statusAfter = existing.Status;
 
+            HistoryFields.RecurringSchedule.Note(history, existing);
             App.UndoRedoManager.RecordAction(new DelegateAction(
                 $"Edit recurring schedule {existing.Id}",
                 () =>
@@ -791,8 +794,10 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
 
         if (result != ConfirmationResult.Primary) return;
 
+        var watched = correctable.Select(Watch).ToList();
         var correction = RecurringTransactionService.CorrectOccurrences(data, schedule, correctable, rules: TaxRules);
 
+        HistoryFields.Note(HistoryFields.ForEach(correctable.Select((entry, i) => (entry.Id, watched[i]()))));
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Update {correctable.Count} past entries for {schedule.Id}",
             () =>
@@ -808,5 +813,21 @@ public partial class RecurringScheduleEditorViewModel : ViewModelBase
 
         App.CompanyManager?.MarkAsChanged();
         Saved?.Invoke();
+    }
+
+    /// <summary>Captures an expense or revenue entry, returning what reads differently on it when called later.</summary>
+    private static Func<Dictionary<string, FieldChange>> Watch(Transaction entry)
+    {
+        switch (entry)
+        {
+            case Expense expense:
+                var expenseBefore = HistoryFields.Expense.Capture(expense);
+                return () => HistoryFields.Expense.Changes(expenseBefore, expense);
+            case Revenue revenue:
+                var revenueBefore = HistoryFields.Revenue.Capture(revenue);
+                return () => HistoryFields.Revenue.Changes(revenueBefore, revenue);
+            default:
+                return () => new Dictionary<string, FieldChange>();
+        }
     }
 }

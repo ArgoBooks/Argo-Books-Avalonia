@@ -362,7 +362,9 @@ public partial class EwayBillsModalViewModel : ViewModelBase, ICompanyWindow
             App.CompanyManager?.MarkAsChanged();
         }
 
+        var history = changes.Select(c => HistoryFields.EwayBill.Capture(c.Invoice)).ToList();
         Apply();
+        HistoryFields.Note(HistoryFields.ForEach(changes.Select((c, i) => (c.Invoice.InvoiceNumber, HistoryFields.EwayBill.Changes(history[i], c.Invoice)))));
         App.UndoRedoManager.RecordAction(new DelegateAction(
             "Record e-way bills".Translate(),
             () =>

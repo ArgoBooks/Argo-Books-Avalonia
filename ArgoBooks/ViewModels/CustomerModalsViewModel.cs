@@ -936,6 +936,9 @@ public partial class CustomerModalsViewModel : ViewModelBase
             // Only the avatar changed, record a dedicated undo entry so the user
             // can revert just the image change.
             var customerForAvatarUndo = _editingCustomer;
+            var photo = new Dictionary<string, FieldChange>();
+            HistoryFields.Picture(photo, "Photo", oldAvatarBytes, newAvatarBytes);
+            HistoryFields.Note(photo);
             App.UndoRedoManager.RecordAction(new DelegateAction(
                 $"Change customer '{customerForAvatarUndo.Name}' photo",
                 () =>
@@ -972,6 +975,7 @@ public partial class CustomerModalsViewModel : ViewModelBase
         if (oldAddr != newAddr) changes["Address"] = new FieldChange { OldValue = oldAddr, NewValue = newAddr };
         if (oldNotes != newNotes) changes["Notes"] = new FieldChange { OldValue = oldNotes, NewValue = newNotes };
         if (hasTagChanges) changes["Tags"] = new FieldChange { OldValue = CustomerTags.Join(oldTags), NewValue = CustomerTags.Join(newTags) };
+        if (hasAvatarChanges) HistoryFields.Picture(changes, "Photo", oldAvatarBytes, newAvatarBytes);
         if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
 
         // Apply the Id rename FIRST so a failure (e.g. unique-constraint race) doesn't leave the entity with new field values but the old Id.

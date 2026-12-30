@@ -1066,11 +1066,13 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             ? oldDate
             : RecurrenceSchedule.FirstOnOrAfter(oldDate, schedule.Frequency, schedule.StartDate.Day, DateTime.Today);
 
+        var history = HistoryFields.RecurringInvoice.Capture(schedule);
         schedule.Status = newStatus;
         schedule.NextInvoiceDate = newDate;
         companyData.MarkAsModified();
         LoadSchedules();
 
+        HistoryFields.RecurringInvoice.Note(history, schedule);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             pausing ? "Pause recurring invoice" : "Resume recurring invoice",
             () => { schedule.Status = oldStatus; schedule.NextInvoiceDate = oldDate; companyData.MarkAsModified(); LoadSchedules(); },

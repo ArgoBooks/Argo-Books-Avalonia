@@ -14,6 +14,7 @@ public partial class DocumentNumbersModalViewModel : ViewModelBase
 {
     private readonly Func<DateTime> _today;
     private Action? _onSaved;
+    private CompanyData? _data;
 
     public DocumentNumbersModalViewModel() : this(() => DateTime.Today)
     {
@@ -42,6 +43,7 @@ public partial class DocumentNumbersModalViewModel : ViewModelBase
     public void Open(CompanyData data, Action? onSaved = null)
     {
         _onSaved = onSaved;
+        _data = data;
         Editor = new DocumentNumbersEditor(data, _today());
         IsOpen = true;
     }
@@ -54,11 +56,14 @@ public partial class DocumentNumbersModalViewModel : ViewModelBase
     {
         if (Editor == null) return;
 
+        var history = _data == null ? null : HistoryFields.DocumentNumbers.Capture(_data);
         var change = Editor.Save();
         if (change == null && !Editor.CanSave) return;
 
         if (change != null)
         {
+            if (history != null)
+                HistoryFields.DocumentNumbers.Note(history, _data!);
             App.UndoRedoManager.RecordAction(new DelegateAction(
                 "Change document numbers".Translate(),
                 () =>

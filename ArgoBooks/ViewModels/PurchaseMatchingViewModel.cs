@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows.Input;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
@@ -460,9 +461,12 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
             ChangeChoices(statement, Gstr2bMatching.WithoutChoice(statement, item.Key, kind), undoName);
     }
 
-    private void ChangeChoices(Gstr2bStatement statement, List<Gstr2bChoice> after, string undoName, Action? alsoDo = null, Action? alsoUndo = null)
+    private void ChangeChoices(Gstr2bStatement statement, List<Gstr2bChoice> after, string undoName, Action? alsoDo = null, Action? alsoUndo = null,
+        Dictionary<string, FieldChange>? alsoChanged = null)
     {
         var before = statement.Choices;
+        var items = _match?.Items ?? [];
+        var changes = HistoryFields.Gstr2bChoices(before, after, key => items.FirstOrDefault(i => i.Key == key) is { } item ? NameOf(item) : key);
         void Set(List<Gstr2bChoice> choices, Action? with)
         {
             statement.Choices = choices;
@@ -471,6 +475,12 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
         }
 
         Set(after, alsoDo);
+        if (alsoChanged != null)
+        {
+            foreach (var (label, change) in alsoChanged)
+                changes[label] = change;
+        }
+        HistoryFields.Note(changes);
         App.UndoRedoManager.RecordAction(new DelegateAction(undoName, () => Set(before, alsoUndo), () => Set(after, alsoDo)));
         App.CompanyManager?.MarkAsChanged();
     }
@@ -497,7 +507,8 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
             ? (oldGst ?? new ExpenseGst()) with { SupplierInvoiceNumber = number.Length > 16 ? number[..16] : number }
             : oldGst;
         ChangeChoices(statement, Gstr2bMatching.WithChoice(statement, Gstr2bMatching.ChoiceOn(item, Gstr2bChoiceKind.Link, _today(), expenseId)),
-            "Link {0} to an expense".TranslateFormat(NameOf(item)), () => expense.Gst = newGst, () => expense.Gst = oldGst);
+            "Link {0} to an expense".TranslateFormat(NameOf(item)), () => expense.Gst = newGst, () => expense.Gst = oldGst,
+            HistoryFields.ForEach([(expense.Id, HistoryFields.OneChange("Supplier's invoice no.", oldGst?.SupplierInvoiceNumber, newGst?.SupplierInvoiceNumber))]));
     }
 
     /// <summary>Opens the "Choose matching book entry" picker with the purchases GSTR-2B hasn't matched, the supplier's first.</summary>
@@ -550,6 +561,7 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
 
         var expense = purchase.Expense;
         var before = TransactionState.Capture(expense, expense.SupplierId);
+        var history = HistoryFields.Expense.Capture(expense);
         Gstr2bMatching.UseFigures(data, reg, purchase, document);
         var after = TransactionState.Capture(expense, expense.SupplierId);
         void Restore(TransactionState state)
@@ -561,6 +573,7 @@ public partial class PurchaseMatchingViewModel : ViewModelBase
         }
 
         Changed();
+        HistoryFields.Expense.Note(history, expense);
         App.UndoRedoManager.RecordAction(new DelegateAction("Use GSTR-2B figures on {0}".TranslateFormat(NameOf(item)), () => Restore(before), () => Restore(after)));
         App.CompanyManager?.MarkAsChanged();
     }

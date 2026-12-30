@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using System.Collections.ObjectModel;
 using ArgoBooks.Core;
+using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.InvoiceTemplates;
@@ -589,6 +590,13 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
                 var newSnapshot = template.Clone();
                 var templateToUndo = template;
 
+                var changes = HistoryFields.InvoiceTemplate.Changes(oldSnapshot, newSnapshot);
+                HistoryFields.Picture(changes, "Logo", oldSnapshot.LogoBase64, newSnapshot.LogoBase64);
+                HistoryFields.Picture(changes, "Signature image", oldSnapshot.SignatureBase64, newSnapshot.SignatureBase64);
+                HistoryFields.ChangedOnly(changes, "Payment Instructions", oldSnapshot.PaymentInstructions, newSnapshot.PaymentInstructions);
+                foreach (var other in companyData.InvoiceTemplates.Where(t => oldDefaults.Contains(t.Id) && !t.IsDefault))
+                    changes[$"{other.Name}, Set as default template"] = new FieldChange { OldValue = "Yes", NewValue = "No" };
+                HistoryFields.Note(changes);
                 App.UndoRedoManager.RecordAction(new DelegateAction(
                     $"Edit invoice template '{newSnapshot.Name}'",
                     () =>

@@ -127,7 +127,12 @@ public partial class InvoicesPageViewModel
             return;
 
         var status = note.Status;
+        var history = HistoryFields.GstNote.Capture(note);
         var undo = draft ? GstNotes.DeleteDraft(data, note) : GstNotes.Cancel(data, note);
+        if (draft)
+            HistoryFields.Note(HistoryFields.OneChange("Status", HistoryFields.Words(status), "Deleted"));
+        else
+            HistoryFields.GstNote.Note(history, note);
         App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
             $"Cancel note '{note.Number}'",
             () =>

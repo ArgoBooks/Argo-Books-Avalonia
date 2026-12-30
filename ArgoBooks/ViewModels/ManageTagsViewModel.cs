@@ -304,6 +304,14 @@ public partial class ManageTagsViewModel : ViewModelBase
         }
 
         var tagsBeforeChanged = changed.ToDictionary(c => c, c => tagsBefore[c]);
+        var history = HistoryFields.ForEach(changed.Select(c => (c.Name, HistoryFields.OneChange("Tags", CustomerTags.Join(tagsBefore[c]), CustomerTags.Join(c.Tags)))));
+        foreach (var tag in colorsBefore.Keys.Union(colorsAfter.Keys))
+        {
+            var oldColor = colorsBefore.TryGetValue(tag, out var was) ? HistoryFields.Words(was) : string.Empty;
+            var newColor = colorsAfter.TryGetValue(tag, out var now) ? HistoryFields.Words(now) : string.Empty;
+            HistoryFields.AddIfDifferent(history, $"Tag color ({tag})", oldColor, newColor);
+        }
+        HistoryFields.Note(history);
         App.UndoRedoManager.RecordAction(new DelegateAction(description,
             () => Restore(tagsBeforeChanged, colorsBefore, reverse),
             () => Restore(tagsAfter, colorsAfter, forward)));

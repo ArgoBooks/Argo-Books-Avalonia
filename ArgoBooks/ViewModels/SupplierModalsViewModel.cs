@@ -865,6 +865,9 @@ public partial class SupplierModalsViewModel : ViewModelBase
             // Only the avatar changed, record a dedicated undo entry so the user
             // can revert just the image change.
             var supplierForAvatarUndo = _editingSupplier;
+            var photo = new Dictionary<string, FieldChange>();
+            HistoryFields.Picture(photo, "Photo", oldAvatarBytes, newAvatarBytes);
+            HistoryFields.Note(photo);
             App.UndoRedoManager.RecordAction(new DelegateAction(
                 $"Change supplier '{supplierForAvatarUndo.Name}' photo",
                 () =>
@@ -910,6 +913,7 @@ public partial class SupplierModalsViewModel : ViewModelBase
         if (oldIndia?.DeductTds != newIndia?.DeductTds || oldIndia?.TdsPayment != newIndia?.TdsPayment)
             changes["TDS"] = new FieldChange { OldValue = oldIndia?.DeductTds == true ? oldIndia.TdsPayment?.ToString() ?? "" : "", NewValue = newIndia?.DeductTds == true ? newIndia.TdsPayment?.ToString() ?? "" : "" };
         if (oldIndia?.LowerRate != newIndia?.LowerRate) changes["Lower TDS certificate"] = new FieldChange { OldValue = oldIndia?.LowerRate?.Number ?? "", NewValue = newIndia?.LowerRate?.Number ?? "" };
+        if (hasAvatarChanges) HistoryFields.Picture(changes, "Photo", oldAvatarBytes, newAvatarBytes);
         if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
 
         // Apply the Id rename FIRST so a failure doesn't leave the entity with new field values but the old Id. Validation already prevents conflicts; this ordering is defense-in-depth.

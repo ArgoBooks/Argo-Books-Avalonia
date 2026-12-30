@@ -227,8 +227,10 @@ public partial class ReturnsModalsViewModel : ViewModelBase
         }
 
         // Undoing a return takes out its refund and puts back the stock it moved, along with the record.
+        var history = HistoryFields.ReturnRecord.Capture(_undoReturn);
         var change = TransactionReturns.Remove(companyData, _undoReturn);
         companyData.MarkAsModified();
+        HistoryFields.ReturnRecord.Note(history, null);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Undo return '{change.Record.Id}'",
             () => { change.PutBack(companyData); Changed(companyData, change, ReturnUndone); },
@@ -528,6 +530,7 @@ public partial class ReturnsModalsViewModel : ViewModelBase
             RecordReturnNotes.Trim(),
             (RecordReturnDate ?? DateTimeOffset.Now).DateTime));
 
+        HistoryFields.NoteAdded(HistoryFields.ReturnRecord, change.Record);
         App.UndoRedoManager.RecordAction(new DelegateAction(
             $"Record return '{change.Record.Id}' of '{transaction.Id}'",
             () => { change.TakeOut(companyData); Changed(companyData, change, ReturnRecorded); },

@@ -1047,6 +1047,7 @@ public partial class App
                     if (!hasNonCurrencyChanges) return;
 
                     var changes = HistoryFields.Company.Changes(history, settings);
+                    HistoryFields.Concealed(changes, "PAN", oldIndia?.Pan, settings.Company.India?.Pan);
                     if (!(oldLogoBytes ?? []).AsSpan().SequenceEqual(newLogoBytes ?? []))
                         changes["Company Logo"] = new FieldChange { OldValue = oldLogoBytes == null ? "" : "Logo", NewValue = newLogoBytes == null ? "" : "New logo" };
                     HistoryFields.Note(changes);

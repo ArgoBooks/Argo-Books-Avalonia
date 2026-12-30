@@ -1501,6 +1501,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             {
                 _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.LostDamagedRecorded);
                 var change = new TransactionLosses.Change(records);
+                HistoryFields.Note(HistoryFields.Losses(records, added: true));
                 App.UndoRedoManager.RecordAction(new DelegateAction(
                     $"Mark {noun} '{transaction.Id}' as lost/damaged",
                     () => SwapLosses(companyData, change, putBack: false),
@@ -1515,6 +1516,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             if (records.Count > 0)
             {
                 var change = TransactionLosses.Remove(companyData, records);
+                HistoryFields.Note(HistoryFields.Losses(records, added: false));
                 RecordStatusUndo(new DelegateAction(
                     $"Undo lost/damaged status for {noun} '{transaction.Id}'",
                     () => SwapLosses(companyData, change, putBack: true),
