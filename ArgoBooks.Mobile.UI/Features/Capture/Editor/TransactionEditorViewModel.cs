@@ -564,6 +564,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
         await books.DiscardAsync(ItemId);
         if (_store is not null && Record is { } record)
             await _store.DeleteAsync(record.CompanyUid, record.DraftId);
+        LetGoOfRecord();
         _nav.Haptic(HapticKind.Confirm);
         Discarded?.Invoke(this, EventArgs.Empty);
     }
@@ -618,6 +619,13 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
             return;
         record.Edits = CaptureState();
         await _store.SaveAsync(record);
+    }
+
+    /// <summary>Stops keeping this form's edits beside a record that was deleted or moved to another draft.</summary>
+    public void LetGoOfRecord()
+    {
+        _persist?.Cancel();
+        Record = null;
     }
 
     protected override void OnBooksChanged() => Recompute();
@@ -960,6 +968,7 @@ public sealed partial class TransactionEditorViewModel : BooksViewModel
                 if (record.FileHashes.Count > 0)
                     await _store.RememberAsync(record.CompanyUid, outcome.Item!.Id, record.FileHashes, DateTime.UtcNow);
             }
+            LetGoOfRecord();
             _nav.Haptic(HapticKind.Confirm);
             LastSavedMessage = message;
             Saved?.Invoke(this, outcome.Item!);
