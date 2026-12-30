@@ -65,12 +65,15 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
         if (run.Status != PayRunStatus.Draft)
             return;
 
-        IndiaPayrollRateTable table = Rates.GetForDate(run.PayDate)
+        IndiaPayrollRateTable payDateTable = Rates.GetForDate(run.PayDate)
+                                             ?? throw new IndiaPayrollNotSupportedException(
+                                                 $"The Indian payroll tables don't cover a pay date of {run.PayDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}.");
+        IndiaPayrollRateTable table = Rates.GetForDate(run.PeriodEnd)
                                       ?? throw new IndiaPayrollNotSupportedException(
-                                          $"The Indian payroll tables don't cover a pay date of {run.PayDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}.");
+                                          $"The Indian payroll tables don't cover wages for {run.PeriodEnd.ToString("MMMM yyyy", CultureInfo.InvariantCulture)}.");
         try
         {
-            Recalculate(data, run, table);
+            Recalculate(data, run, table, payDateTable);
         }
         catch (Exception ex) when (ex is not IndiaPayrollNotSupportedException)
         {
@@ -80,7 +83,7 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
 
             try
             {
-                Recalculate(data, run, embedded);
+                Recalculate(data, run, embedded, payDateTable);
             }
             catch
             {
@@ -93,8 +96,10 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
         }
     }
 
-    private void Recalculate(CompanyData data, PayRun run, IndiaPayrollRateTable table)
+    // The wage month's edition sets PF, ESI and the state levies, and the pay date's sets salary TDS, as March's wages paid in April show.
+    private void Recalculate(CompanyData data, PayRun run, IndiaPayrollRateTable table, IndiaPayrollRateTable payDateTable)
     {
+        IndiaPayrollRateTable? payDateRates = string.Equals(payDateTable.EditionId, table.EditionId, StringComparison.OrdinalIgnoreCase) ? null : payDateTable;
         IndiaPayrollSetup setup = data.Settings.Company.IndiaPayroll ?? new IndiaPayrollSetup();
         Dictionary<string, int> staff = IndiaStateLevyRun.StaffByState(data, run.PeriodEnd);
         foreach (var line in run.Lines)
@@ -108,7 +113,10 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
             try
             {
                 result = _calculator.Calculate(new IndiaPayInput(employee, line, run.PayDate, run.PeriodStart, run.PeriodEnd, table,
-                    EarlierThisTaxYear(data, employee.Id, run)) { Setup = setup, StaffByState = staff });
+                    EarlierThisTaxYear(data, employee.Id, run))
+                {
+                    Setup = setup, StaffByState = staff, PayDateRates = payDateRates, EarlierThisWageYear = EarlierThisWageYear(data, employee.Id, run),
+                });
             }
             catch (IndiaPayrollNotSupportedException ex)
             {
@@ -158,6 +166,24 @@ public class IndiaPayrollService(IIndiaPayrollCalculator? calculator = null, Ind
             .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employeeId))
             .ToList();
     }
+
+    /// <summary>The employee's lines from the other runs that stand for the wage month's tax year up to the wage month, so a voided run gives no ESI cover.</summary>
+    public static List<PayRunLine> EarlierThisWageYear(CompanyData data, string employeeId, PayRun run)
+    {
+        DateTime month = new(run.PeriodEnd.Year, run.PeriodEnd.Month, 1);
+        DateTime from = IndiaTaxYear.Start(month);
+        return data.PayRuns
+            .Where(r => r.Id != run.Id && Stands(r))
+            .OrderBy(r => r.PayDate)
+            .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employeeId && WageMonthOf(l, r) >= from && WageMonthOf(l, r) <= month))
+            .ToList();
+    }
+
+    /// <summary>Whether a recorded run stands, rather than being a voided run or the reversal that cancels it.</summary>
+    public static bool Stands(PayRun run) => run.Status == PayRunStatus.Approved && string.IsNullOrEmpty(run.VoidsPayRunId);
+
+    private static DateTime WageMonthOf(PayRunLine line, PayRun run) =>
+        line.India is { WageMonth.Year: > 1 } india ? new DateTime(india.WageMonth.Year, india.WageMonth.Month, 1) : new DateTime(run.PeriodEnd.Year, run.PeriodEnd.Month, 1);
 
     public List<Expense> ApproveAndRecord(CompanyData data, PayRun run) => _canadian.ApproveAndRecord(data, run);
 

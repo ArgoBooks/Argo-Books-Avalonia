@@ -175,6 +175,20 @@ public class IndiaEmployeeFiguresTests
     }
 
     [Fact]
+    public void AVoidedRunAndItsReversalGiveNoCoverInTheWindow()
+    {
+        (CompanyData data, _) = Company();
+        Employee sneha = Staff(data, "Sneha Joshi");
+        PayRunLine covered = new() { EmployeeId = sneha.Id, India = new IndiaPayLine { WageMonth = new DateTime(2026, 10, 1), EsiCovered = true } };
+        PayRunLine reversed = new() { EmployeeId = sneha.Id, India = new IndiaPayLine { WageMonth = new DateTime(2026, 10, 1), EsiCovered = true } };
+        data.PayRuns.Add(new PayRun { Id = "PR-1", Status = PayRunStatus.Void, PeriodEnd = new DateTime(2026, 10, 31), Lines = [covered] });
+        data.PayRuns.Add(new PayRun { Id = "PR-2", Status = PayRunStatus.Approved, VoidsPayRunId = "PR-1", PeriodEnd = new DateTime(2026, 10, 31), Lines = [reversed] });
+        sneha.India!.Salaries = [IndiaSampleStaff.Salary(new DateTime(2026, 10, 1), ("basic", 14_000m), ("hra", 5_000m), ("special", 9_000m))];
+
+        Assert.False(IndiaEmployeeFigures.Esi(data, sneha, 23_000m, Rates, new DateTime(2026, 11, 20)).Covered);
+    }
+
+    [Fact]
     public void PriyaIsNotCoveredByEsi()
     {
         (CompanyData data, _) = Company();
