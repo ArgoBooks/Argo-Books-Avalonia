@@ -12,7 +12,8 @@ internal sealed class HarnessHandler(HttpMessageHandler inner) : DelegatingHandl
 
     // Every test company shares 127.0.0.1, so the per-address limits are lifted unless a test is about them.
     public const string GenerousLimits =
-        "RL_SYNC_PUSH_MAX=1000000,RL_SYNC_PUSH_DEVICE_MAX=1000000,RL_SYNC_REDEEM_MAX=1000000,RL_SYNC_PAIR_MAX=1000000,RL_SYNC_CLAIM_MAX=1000000";
+        "RL_SYNC_PUSH_MAX=1000000,RL_SYNC_PUSH_DEVICE_MAX=1000000,RL_SYNC_REDEEM_MAX=1000000,RL_SYNC_PAIR_MAX=1000000,RL_SYNC_CLAIM_MAX=1000000,"
+        + "RL_SYNC_PUSH_DAILY_MAX=1000000,RL_SYNC_SNAPSHOT_MAX=1000000,RL_SYNC_SNAPSHOT_NEW_MAX=1000000,RL_SYNC_RECEIVER_MAX=1000000";
 
     /// <summary>The X-Harness-Env pairs sent with each request, or null to send none.</summary>
     public string? Limits { get; set; } = GenerousLimits;
