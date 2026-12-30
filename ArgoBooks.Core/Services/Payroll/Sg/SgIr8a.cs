@@ -98,7 +98,7 @@ public static class SgIr8a
         return new SgIr8aFigures(
             employee.Id,
             employee.Name.Trim(),
-            sg.IdType,
+            SgIds.TypeOf(sg),
             SgIds.Normalize(sg.IdNumber),
             sg.Sex,
             sg.DateOfBirth,

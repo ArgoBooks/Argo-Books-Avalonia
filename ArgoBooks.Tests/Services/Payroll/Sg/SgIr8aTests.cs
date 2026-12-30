@@ -75,6 +75,21 @@ public class SgIr8aTests
         Assert.Equal("G5123456T", rows[6].IdNumber);
     }
 
+    [Theory]
+    [InlineData("G5123456T", SgIdType.Nric, SgIdType.Fin)]
+    [InlineData("s1234567d", SgIdType.Fin, SgIdType.Nric)]
+    [InlineData("K1234567", SgIdType.Passport, SgIdType.Passport)]
+    [InlineData("G12345678", SgIdType.Passport, SgIdType.Passport)]
+    public void For_IdType_ComesFromAnNricOrFinItselfAndOtherwiseFromTheSavedType(string idNumber, SgIdType saved, SgIdType expected)
+    {
+        CompanyData data = SgIr8aSampleCompany.Build();
+        SgEmployee rizal = data.Employees.Single(e => e.Id == "EMP-007").Sg!;
+        rizal.IdNumber = idNumber;
+        rizal.IdType = saved;
+
+        Assert.Equal(expected, SgIr8a.For(data, 2026).Single(r => r.EmployeeId == "EMP-007").IdType);
+    }
+
     [Fact]
     public void For_Ir21FiledIncludingTheYear_MarksTheEmployeeOnIr21()
     {
