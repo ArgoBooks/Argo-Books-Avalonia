@@ -195,6 +195,36 @@ public class TranslationGeneratorShapeTests
     }
 
     [Fact]
+    public void ThePayrollRatesCoversNotesAreCollectedButNotTheReturnPeriods()
+    {
+        var strings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        new TranslationGenerator("").CollectFromPayrollRates("""
+            {
+              "covers": "Shops, offices and other commercial establishments",
+              "sources": [ { "covers": "EDLI at 0.5% and the PF admin charge at 0.5%, at least ₹500 a month", "url": "https://example.org" } ],
+              "due": [ { "covers": "TaxYear", "day": 30 } ]
+            }
+            """, strings);
+
+        Assert.Equal(["EDLI at 0.5% and the PF admin charge at 0.5%, at least ₹500 a month", "Shops, offices and other commercial establishments"],
+            strings.Values.Order().ToList());
+    }
+
+    [Fact]
+    public void EveryCoversNoteInTheIndiaPayrollEditionsIsCollected()
+    {
+        var strings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var generator = new TranslationGenerator("");
+        foreach (string file in Directory.GetFiles(Path.Combine(RepoRoot(), "tools", "ArgoBooks.IndiaPayrollRates", "Editions"), "*.json", SearchOption.AllDirectories))
+            generator.CollectFromPayrollRates(File.ReadAllText(file), strings);
+
+        Assert.Contains("PF wage ceiling of ₹25,000 a month from 17 September 2026 (S.O. 5109(E))", strings.Values);
+        Assert.Contains("Shops, offices and other commercial establishments", strings.Values);
+        Assert.DoesNotContain("TaxYear", strings.Values);
+        Assert.True(strings.Count > 30, $"Only {strings.Count} covers notes were collected from the payroll editions.");
+    }
+
+    [Fact]
     public void TheIndiaScreensHandTheirTextToTheTranslatorInWaysTheToolFinds()
     {
         List<string> dueDates = CollectFile("ArgoBooks.Core", "Services", "DueDates", "GstDueDates.cs");

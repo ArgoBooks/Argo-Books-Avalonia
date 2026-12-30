@@ -259,7 +259,7 @@ public partial class IndiaPayRunModalViewModel
             central = central.Concat(table.Wages.Sources);
         foreach (IndiaCentralSource source in central.Where(s => !s.Checked))
         {
-            WorthKnowing.Add("Argo Books hasn't checked this on an official page yet: {0}. Confirm it before you pay.".TranslateFormat(source.Covers.TrimEnd('.')));
+            WorthKnowing.Add("Argo Books hasn't checked this on an official page yet: {0}. Confirm it before you pay.".TranslateFormat(source.Covers.Translate().TrimEnd('.')));
         }
 
         List<string> tax = [.. _draft.Lines.SelectMany(l => l.India?.IncomeTax?.Unchecked ?? []).Distinct(StringComparer.Ordinal)];

@@ -218,6 +218,22 @@ public partial class TranslationGenerator
             }
         }
 
+        var payrollEditionsDirectory = Path.Combine(Path.GetDirectoryName(sourceDirectory) ?? sourceDirectory, "tools", "ArgoBooks.IndiaPayrollRates", "Editions");
+        if (Directory.Exists(payrollEditionsDirectory))
+        {
+            foreach (var file in Directory.GetFiles(payrollEditionsDirectory, "*.json", SearchOption.AllDirectories))
+            {
+                try
+                {
+                    CollectFromPayrollRates(File.ReadAllText(file), strings);
+                }
+                catch (Exception ex)
+                {
+                    App.ErrorLogger?.LogWarning($"Error scanning {file}: {ex.Message}");
+                }
+            }
+        }
+
         // The phone app asks for every label it translates by name, so only those calls are read there.
         var phoneDirectory = Path.Combine(Path.GetDirectoryName(sourceDirectory) ?? sourceDirectory, "ArgoBooks.Mobile.UI");
         if (Directory.Exists(phoneDirectory))
@@ -539,6 +555,35 @@ public partial class TranslationGenerator
             return;
 
         AddString(strings, text);
+    }
+
+    /// <summary>Collects the covers notes of an India payroll rates file, which the pay run, final settlement and setup windows translate.</summary>
+    public void CollectFromPayrollRates(string json, Dictionary<string, string> strings)
+    {
+        using var document = JsonDocument.Parse(json);
+        CollectCovers(document.RootElement, strings);
+    }
+
+    private void CollectCovers(JsonElement element, Dictionary<string, string> strings)
+    {
+        if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+                CollectCovers(item, strings);
+            return;
+        }
+
+        if (element.ValueKind != JsonValueKind.Object)
+            return;
+
+        foreach (var property in element.EnumerateObject())
+        {
+            // A one-word value such as "TaxYear" is the period a Professional Tax return covers, not a note.
+            if (property.Name == "covers" && property.Value.ValueKind == JsonValueKind.String && property.Value.GetString()!.Contains(' '))
+                AddString(strings, property.Value.GetString()!);
+            else
+                CollectCovers(property.Value, strings);
+        }
     }
 
     /// <summary>Files that hold data rather than labels, such as a sample company, government form boxes and the headings of portal upload files, which nothing hands to the translator.</summary>

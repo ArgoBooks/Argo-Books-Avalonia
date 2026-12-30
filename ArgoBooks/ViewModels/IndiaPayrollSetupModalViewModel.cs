@@ -537,7 +537,7 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
         if (funds.Count > 1)
         {
             List<string> names = funds.Select(f => rates!.LabourWelfareFundFor(state, Today, f) is { } version
-                ? version.Covers is { Length: > 0 } covers ? $"{version.AgencyNameOrDefault()}: {covers}" : version.AgencyNameOrDefault()
+                ? version.Covers is { Length: > 0 } covers ? $"{version.AgencyNameOrDefault()}: {covers.Translate()}" : version.AgencyNameOrDefault()
                 : f).ToList();
             int index = Math.Max(0, funds.FindIndex(f => string.Equals(f, fund, StringComparison.OrdinalIgnoreCase)));
             program.Choices.Add(new IndiaProgramChoice("fund", "Fund your business pays into".Translate(), names, index, Refresh));
