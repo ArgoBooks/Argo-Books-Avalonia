@@ -242,6 +242,10 @@ public static class IndiaInvoices
         };
     }
 
+    /// <summary>What is left of each line once the whole invoice's discount comes off, as a share of the line: 1 with no discount.</summary>
+    public static decimal AfterDiscount(decimal subtotal, decimal discountAmount, bool discountIsPercent) =>
+        subtotal > 0 ? (subtotal - InvoiceMath.Discount(subtotal, discountAmount, discountIsPercent)) / subtotal : 1m;
+
     /// <summary>True for a discount, fee, shipping or deposit on the whole invoice, which the line-by-line Indian layout cannot add up, so the standard layout prints it.</summary>
     public static bool HasWholeInvoiceCharges(Invoice invoice) =>
         invoice.DiscountAmount != 0 || invoice.CustomFeeAmount != 0 || invoice.ShippingAmount != 0 || invoice.SecurityDeposit != 0;

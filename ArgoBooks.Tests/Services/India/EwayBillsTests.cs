@@ -160,6 +160,27 @@ public class EwayBillsTests
         Assert.Equal(47_200m, Assert.Single(InDecember(data)).GoodsValue);
     }
 
+    [Fact(DisplayName = "A ₹8,000 discount on the whole invoice comes off the goods: 11 stools to Goa are ₹41,500 and ₹7,470 IGST, under the limit, and so in the file")]
+    public void WholeInvoiceDiscount_ComesOffTheGoods()
+    {
+        var data = Books();
+        var invoice = Sent(Invoice("INV/26-27/0454", Goa, 48_970m, Line(data, Stool, 11, 4_500m, "IN:igst-18")), "30", new DateTime(2026, 12, 24));
+        invoice.DiscountAmount = 8_000m;
+        invoice.TaxAmount = 7_470m;
+        data.Invoices.Add(invoice);
+
+        Assert.Empty(InDecember(data));
+        invoice.India!.EwayBillNumber = "1412 2233 4477";
+        Assert.Equal(48_970m, Assert.Single(InDecember(data)).GoodsValue);
+
+        var bill = Bill(data, invoice);
+        Assert.Equal(41_500m, bill.GetProperty("totalValue").GetDecimal());
+        Assert.Equal(7_470m, bill.GetProperty("igstValue").GetDecimal());
+        Assert.Equal(0m, bill.GetProperty("OthValue").GetDecimal());
+        Assert.Equal(48_970m, bill.GetProperty("totInvValue").GetDecimal());
+        Assert.Equal(41_500m, bill.GetProperty("itemList")[0].GetProperty("taxableAmount").GetDecimal());
+    }
+
     [Fact(DisplayName = "An invoice under the limit that already has an e-way bill number is still listed")]
     public void InMonth_ListsAnyInvoiceWithANumber()
     {
