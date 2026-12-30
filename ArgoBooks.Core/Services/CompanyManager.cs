@@ -2165,7 +2165,12 @@ public class CompanyManager : IDisposable
                 if (line.ExpenseId == oldId) line.ExpenseId = trimmed;
             if (run.CraRemittanceExpenseId == oldId) run.CraRemittanceExpenseId = trimmed;
             if (run.QuebecRemittanceExpenseId == oldId) run.QuebecRemittanceExpenseId = trimmed;
+            foreach (var agency in run.IndiaRemittanceExpenseIds?.Where(p => p.Value == oldId).Select(p => p.Key).ToList() ?? [])
+                run.IndiaRemittanceExpenseIds![agency] = trimmed;
         }
+
+        foreach (var payment in CompanyData.IndiaPayrollRecords?.Payments ?? [])
+            if (payment.ExpenseId == oldId) payment.ExpenseId = trimmed;
 
         foreach (var asset in CompanyData.Assets)
             if (asset.ExpenseId == oldId) asset.ExpenseId = trimmed;
