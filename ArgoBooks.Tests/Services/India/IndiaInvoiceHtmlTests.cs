@@ -110,6 +110,20 @@ public class IndiaInvoiceHtmlTests
         Assert.DoesNotContain("Scan to pay", Render(data, invoice));
     }
 
+    [Fact(DisplayName = "The HSN table adds up to the tax rows: a stool and a lamp at ₹100.05 make CGST of ₹18.01, so 9401 takes ₹9.01 and 9405 ₹9.00")]
+    public void HsnTable_AddsUpToTheTaxRows()
+    {
+        var data = Books();
+        var invoice = Invoice("INV/26-27/0460", Cafe, 236.12m, Line(data, Stool, 1, 100.05m), Line(data, Lamp, 1, 100.05m));
+
+        var html = Render(data, invoice);
+
+        Assert.Matches(">CGST 9%</td><td[^>]*>18.01<", html);
+        Assert.Matches(">9401</td><td[^>]*>100.05</td><td[^>]*>9%</td><td[^>]*>9.01</td><td[^>]*>9%</td><td[^>]*>9.01</td><td[^>]*>18.02<", html);
+        Assert.Matches(">9405</td><td[^>]*>100.05</td><td[^>]*>9%</td><td[^>]*>9.00</td><td[^>]*>9%</td><td[^>]*>9.00</td><td[^>]*>18.00<", html);
+        Assert.Matches(">Total</td><td[^>]*>200.10</td><td[^>]*></td><td[^>]*>18.01</td><td[^>]*></td><td[^>]*>18.01</td><td[^>]*>36.02<", html);
+    }
+
     [Fact(DisplayName = "An invoice with a credit note against it prints the credit, so its rows add up to the balance due")]
     public void Credited_RowsAddUpToTheBalance()
     {

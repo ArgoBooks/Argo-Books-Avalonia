@@ -684,6 +684,13 @@ public static class IndiaInvoiceHtml
                     return (g.Key.Hsn, g.Key.GstRate, Taxable: taxable, Tax: _columns.Select(c => TaxOf(g, g.Key.GstRate, c)).ToArray());
                 })
                 .ToList();
+            // Each code's tax is rounded on its own, so the paisa left over against its rate's tax row goes on the rate's largest code.
+            foreach (var rate in groups.GroupBy(g => g.GstRate))
+            {
+                var largest = rate.MaxBy(g => g.Taxable);
+                foreach (var (column, ci) in _columns.Select((c, ci) => (c, ci)))
+                    largest.Tax[ci] += TaxOf(_rows.Where(r => r.Details.GstRate == rate.Key), rate.Key, column) - rate.Sum(g => g.Tax[ci]);
+            }
             var taxed = ChargesGst;
             var s = new StringBuilder();
             s.Append($"<tr><td style=\"padding: 12px {_pad} 0 {_pad};\">");
