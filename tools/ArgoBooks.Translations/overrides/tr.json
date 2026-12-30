@@ -6308,5 +6308,7 @@
   "Changed in your books since you filed": "Changed in your books since you filed",
   "Each line that changed shows what your books give now under it. A filed GSTR-3B can't be changed, so report the differences in a later return, with interest on any tax paid late.": "Each line that changed shows what your books give now under it. A filed GSTR-3B can't be changed, so report the differences in a later return, with interest on any tax paid late.",
   "Now in your books": "Now in your books",
-  "{0}, now in your books": "{0}, now in your books"
+  "{0}, now in your books": "{0}, now in your books",
+  "Interest for paying late": "Interest for paying late",
+  "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.": "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay."
 }

@@ -59,7 +59,11 @@ public partial class GstFileModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _dateError = "";
 
-    partial void OnFiledOnChanged(DateTimeOffset? value) => DateError = "";
+    partial void OnFiledOnChanged(DateTimeOffset? value)
+    {
+        DateError = "";
+        ShowPayment();
+    }
 
     public ObservableCollection<string> PaidFromOptions { get; } = ["Bank transfer", "Cheque", "Credit card", "Cash"];
 
@@ -91,20 +95,12 @@ public partial class GstFileModalViewModel : ViewModelBase
         _entry = entry;
         _amendment = null;
         var ret = entry.Return;
-        var currency = data.Settings.Localization.Currency;
-        var info = CurrencyInfo.GetByCode(currency);
         var isPayment = ret.Rule.Kind == ReturnRule.KindPayment;
         Title = (isPayment ? "Pay {0}" : "File {0}").TranslateFormat($"{ret.Rule.Name} {GstReturnsPageViewModel.PeriodText(ret)}");
         Subtitle = "Due {0}".TranslateFormat(DateFormatService.Format(ret.Due));
 
         PaysTax = entry.Figures.AmountKind == GstAmountKind.ToPay;
         Lines.Clear();
-        if (PaysTax)
-        {
-            foreach (var (label, amount) in PaymentLines(entry.Figures))
-                Lines.Add(new SalesTaxFileLine(label, info.Format(amount)));
-            NetText = info.Format(entry.Figures.Amount ?? 0m);
-        }
 
         DateLabel = PaysTax ? "Paid on".Translate() : "Filed on".Translate();
         HasArn = !isPayment;
@@ -113,11 +109,31 @@ public partial class GstFileModalViewModel : ViewModelBase
             ? "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.".Translate()
             : "Argo Books keeps a copy of the figures you filed, so later changes to these records show on the GST Returns page.".Translate();
         FiledOn = DateTimeOffset.Now;
+        ShowPayment();
         DateError = "";
         PaidFrom = PaidFromOptions[0];
         Challan = "";
         Arn = "";
         IsOpen = true;
+    }
+
+    /// <summary>The payment's lines for the day it is paid, with the interest a late CMP-08 adds.</summary>
+    private void ShowPayment()
+    {
+        if (_entry is not { } entry || !PaysTax || _data() is not { } data)
+            return;
+
+        var info = CurrencyInfo.GetByCode(data.Settings.Localization.Currency);
+        decimal interest = GstInterest.For(data, entry.Registration, entry.Return, (FiledOn ?? DateTimeOffset.Now).Date, _rules);
+        Lines.Clear();
+        foreach (var (label, amount) in PaymentLines(entry.Figures))
+            Lines.Add(new SalesTaxFileLine(label, info.Format(amount)));
+        if (interest > 0)
+            Lines.Add(new SalesTaxFileLine("Interest for paying late".Translate(), info.Format(interest)));
+        NetText = info.Format((entry.Figures.Amount ?? 0m) + interest);
+        Note = interest > 0
+            ? "This takes the tax off what you owe. The interest is recorded as an expense on the day you pay.".Translate()
+            : "This takes the amount off what you owe. It isn't counted as a business expense, since the tax was never your money.".Translate();
     }
 
     /// <summary>Opens the window for a filing the GST Returns page has no row of its own for, such as GSTR-1A: a date and an ARN, recorded the way the changes window says.</summary>
@@ -201,16 +217,20 @@ public partial class GstFileModalViewModel : ViewModelBase
     public static void Record(CompanyData data, GstReturnEntry entry, GstFilingDetails details, bool nil, SalesTaxRulesService? rules = null)
     {
         var (filed, payment) = GstFilings.Record(data, entry.Registration, entry.Return, entry.Figures, details, nil, rules);
+        var interest = GstInterest.Expense(data, entry.Registration, entry.Return, details, rules);
+        filed.InterestExpenseId = interest?.Expense.Id;
         var name = $"{entry.Return.Rule.Name} {GstReturnsPageViewModel.PeriodText(entry.Return)}";
 
         void Add()
         {
             GstFilings.Add(data, filed, payment);
+            interest?.Add(data);
             Changed(data);
         }
         void Take()
         {
             GstFilings.Remove(data, filed, payment);
+            interest?.Remove(data);
             Changed(data);
         }
 
@@ -236,6 +256,7 @@ public partial class GstFileModalViewModel : ViewModelBase
 
         var filed = entry.Filed!;
         var payment = entry.Payment;
+        var interest = GstInterest.Of(data, filed);
         var lines = payment == null
             ? []
             : data.BankImportSessions.SelectMany(s => s.Lines)
@@ -247,6 +268,7 @@ public partial class GstFileModalViewModel : ViewModelBase
         void Take()
         {
             GstFilings.Remove(data, filed, payment);
+            interest?.Remove(data);
             foreach (var (line, _, _, _) in lines)
                 new BankMatchingService().RejectMatch(line);
             Changed(data);
@@ -254,6 +276,7 @@ public partial class GstFileModalViewModel : ViewModelBase
         void Add()
         {
             GstFilings.Add(data, filed, payment);
+            interest?.Add(data);
             foreach (var (line, status, date, confidence) in lines)
             {
                 line.MatchStatus = status;

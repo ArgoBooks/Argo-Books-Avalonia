@@ -70,6 +70,11 @@ public class GstFiledReturn
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SalesTaxFilingId { get; set; }
 
+    /// <summary>The expense recorded for the interest on a CMP-08 paid after its due date.</summary>
+    [JsonPropertyName("interestExpenseId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? InterestExpenseId { get; set; }
+
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

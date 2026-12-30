@@ -2,6 +2,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.India;
+using ArgoBooks.Tests.Services.India;
 using ArgoBooks.ViewModels;
 using Xunit;
 using Sample = ArgoBooks.Tests.Services.India.GstReturnListTests;
@@ -86,6 +87,46 @@ public class GstReturnsPageViewModelTests : ModalViewModelTestBase
         Redo();
         Assert.Single(data.GstFiledReturns!);
         Assert.Single(data.SalesTaxFilings);
+    }
+
+    [Fact(DisplayName = "CGST Act s.50(1): a CMP-08 paid 30 days late records ₹275.18 of interest as an expense on the day it was paid, with undo and redo")]
+    public void MarkPaid_LateCmp08_RecordsTheInterest()
+    {
+        var data = Use(CompositionReturnsTests.SaiKirana());
+        var window = new GstFileModalViewModel(() => data, Sample.Rules);
+
+        window.Open(Entry(data, "cmp-08", 10));
+        window.FiledOn = new DateTimeOffset(new DateTime(2027, 1, 18));
+        Assert.Equal(["Tax owed"], window.Lines.Select(l => l.Label));
+        window.FiledOn = new DateTimeOffset(new DateTime(2027, 2, 17));
+        window.Challan = "27021700012345";
+
+        Assert.Equal(["Tax owed", "Interest for paying late"], window.Lines.Select(l => l.Label));
+        Assert.Contains("275.18", window.Lines[1].Amount);
+        Assert.Contains("18,875.18", window.NetText);
+
+        window.ConfirmCommand.Execute(null);
+
+        var filed = data.GstFiledReturns!.Single(f => f.ReturnId == "cmp-08" && f.PeriodStart == new DateTime(2026, 10, 1));
+        var interest = data.Expenses.Single(e => e.Id == filed.InterestExpenseId);
+        Assert.Equal((275.18m, new DateTime(2027, 2, 17), "Interest on late CMP-08, Oct 2026 to Dec 2026"), (interest.Total, interest.Date, interest.Description));
+        var product = data.Products.Single(p => p.Id == interest.LineItems[0].ProductId);
+        Assert.Equal(("GST Interest", "GST Interest"), (product.Name, data.Categories.Single(c => c.Id == product.CategoryId).Name));
+        Assert.Equal(18_600m, data.SalesTaxFilings.Single(f => f.Id == filed.SalesTaxFilingId).Owed);
+
+        Undo();
+        Assert.DoesNotContain(interest, data.Expenses);
+        Assert.DoesNotContain(product, data.Products);
+
+        Redo();
+        Assert.Contains(interest, data.Expenses);
+        Assert.Contains(product, data.Products);
+
+        GstFileModalViewModel.UndoFiling(Entry(data, "cmp-08", 10));
+        Assert.DoesNotContain(interest, data.Expenses);
+
+        Undo();
+        Assert.Contains(interest, data.Expenses);
     }
 
     [Fact]
