@@ -8,7 +8,11 @@ namespace ArgoBooks.Tests.Tools;
 /// <summary>The website sends its tax notes in English, so each one needs a translation in every language the app ships.</summary>
 public class UpgradeTaxNoteTranslationTests
 {
-    private const string NotSoldLine = "Premium isn't available to buy in your region.";
+    private static readonly string[] AppLines =
+    [
+        "Premium isn't available to buy in your region.",
+        "Premium with payroll isn't available to buy in your region.",
+    ];
 
     private static string RepoRoot()
     {
@@ -24,7 +28,7 @@ public class UpgradeTaxNoteTranslationTests
     }
 
     [Fact]
-    public void EveryNoteAndTheNotSoldLine_HasAnOverrideInEveryLanguage()
+    public void EveryNoteAndTheUnsoldLines_HaveAnOverrideInEveryLanguage()
     {
         string[] files = Directory.GetFiles(Path.Combine(RepoRoot(), "tools", "ArgoBooks.Translations", "overrides"), "*.json");
         Assert.True(files.Length > 50, $"Only {files.Length} override files were found.");
@@ -33,7 +37,7 @@ public class UpgradeTaxNoteTranslationTests
         foreach (string file in files)
         {
             using var overrides = JsonDocument.Parse(File.ReadAllText(file));
-            foreach (string text in UpgradePlanPrice.ServerTaxNotes.Append(NotSoldLine))
+            foreach (string text in UpgradePlanPrice.ServerTaxNotes.Concat(AppLines))
             {
                 if (!overrides.RootElement.TryGetProperty(text, out var translation) || string.IsNullOrWhiteSpace(translation.GetString()))
                     missing.Add($"{Path.GetFileName(file)}: {text}");

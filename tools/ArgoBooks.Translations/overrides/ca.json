@@ -3990,6 +3990,7 @@
   "Sales tax added at checkout": "L'impost sobre les vendes s'afegeix en pagar",
   "Consumption tax added at checkout": "L'impost sobre el consum s'afegeix en pagar",
   "Premium isn't available to buy in your region.": "Premium no es pot comprar a la teva regió.",
+  "Premium with payroll isn't available to buy in your region.": "Premium amb nòmines no es pot comprar a la teva regió.",
   "Only {0} left to return.": "Només en queden {0} per retornar.",
   "Only {0} left to mark as lost or damaged.": "Només en queden {0} per marcar com a perduts o malmesos.",
   "{0} of {1} returned or lost already": "{0} de {1} ja retornats o perduts",

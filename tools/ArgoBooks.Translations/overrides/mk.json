@@ -3987,6 +3987,7 @@
   "Sales tax added at checkout": "Данокот на продажба се додава при плаќање",
   "Consumption tax added at checkout": "Данокот на потрошувачка се додава при плаќање",
   "Premium isn't available to buy in your region.": "Премиум не може да се купи во вашиот регион.",
+  "Premium with payroll isn't available to buy in your region.": "Премиум со плати не може да се купи во вашиот регион.",
   "Only {0} left to return.": "Останаа само {0} за враќање.",
   "Only {0} left to mark as lost or damaged.": "Останаа само {0} за означување како изгубени или оштетени.",
   "{0} of {1} returned or lost already": "{0} од {1} веќе се вратени или изгубени",

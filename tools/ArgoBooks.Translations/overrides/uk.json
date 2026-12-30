@@ -4562,6 +4562,7 @@
   "Sales tax added at checkout": "Податок з продажу додається під час оплати",
   "Consumption tax added at checkout": "Податок на споживання додається під час оплати",
   "Premium isn't available to buy in your region.": "Premium не можна придбати у вашому регіоні.",
+  "Premium with payroll isn't available to buy in your region.": "Premium із зарплатою не можна придбати у вашому регіоні.",
   "Only {0} left to return.": "Для повернення залишилося лише {0}.",
   "Only {0} left to mark as lost or damaged.": "Позначити як втрачені або пошкоджені можна лише {0}.",
   "{0} of {1} returned or lost already": "{0} з {1} уже повернуто або втрачено",

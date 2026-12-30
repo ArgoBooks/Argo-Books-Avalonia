@@ -3981,6 +3981,7 @@
   "Sales tax added at checkout": "Salmenten gaineko zerga ordaintzean gehitzen da",
   "Consumption tax added at checkout": "Kontsumoaren gaineko zerga ordaintzean gehitzen da",
   "Premium isn't available to buy in your region.": "Premium ezin da erosi zure eskualdean.",
+  "Premium with payroll isn't available to buy in your region.": "Premium nominarekin ezin da erosi zure eskualdean.",
   "Only {0} left to return.": "{0} bakarrik geratzen dira itzultzeko.",
   "Only {0} left to mark as lost or damaged.": "{0} bakarrik geratzen dira galdutzat edo hondatutzat markatzeko.",
   "{0} of {1} returned or lost already": "{1}(e)tik {0} itzulita edo galduta daude jada",

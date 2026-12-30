@@ -3986,6 +3986,7 @@
   "Sales tax added at checkout": "Pārdošanas nodoklis tiek pieskaitīts apmaksas laikā",
   "Consumption tax added at checkout": "Patēriņa nodoklis tiek pieskaitīts apmaksas laikā",
   "Premium isn't available to buy in your region.": "Jūsu reģionā Premium nav iespējams iegādāties.",
+  "Premium with payroll isn't available to buy in your region.": "Jūsu reģionā plānu Premium ar algām nav iespējams iegādāties.",
   "Only {0} left to return.": "Atgriešanai atlicis tikai {0}.",
   "Only {0} left to mark as lost or damaged.": "Atzīmēšanai kā pazaudētiem vai bojātiem atlicis tikai {0}.",
   "{0} of {1} returned or lost already": "{0} no {1} jau atgriezti vai pazaudēti",

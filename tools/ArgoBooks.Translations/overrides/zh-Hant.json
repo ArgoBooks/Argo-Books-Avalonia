@@ -3985,6 +3985,7 @@
   "Sales tax added at checkout": "銷售稅將於結帳時加收",
   "Consumption tax added at checkout": "消費稅將於結帳時加收",
   "Premium isn't available to buy in your region.": "您所在的地區無法購買 Premium。",
+  "Premium with payroll isn't available to buy in your region.": "您所在的地區無法購買含薪資的 Premium。",
   "Only {0} left to return.": "僅剩 {0} 可退回。",
   "Only {0} left to mark as lost or damaged.": "僅剩 {0} 可標記為遺失或損壞。",
   "{0} of {1} returned or lost already": "{1} 中已有 {0} 退回或遺失",

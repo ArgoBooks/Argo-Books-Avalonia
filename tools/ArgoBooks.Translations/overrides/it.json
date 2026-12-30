@@ -3983,6 +3983,7 @@
   "Sales tax added at checkout": "Imposta sulle vendite aggiunta al pagamento",
   "Consumption tax added at checkout": "Imposta sui consumi aggiunta al pagamento",
   "Premium isn't available to buy in your region.": "Premium non può essere acquistato nella tua regione.",
+  "Premium with payroll isn't available to buy in your region.": "Premium con paghe non può essere acquistato nella tua regione.",
   "Only {0} left to return.": "Ne restano solo {0} da restituire.",
   "Only {0} left to mark as lost or damaged.": "Ne restano solo {0} da segnare come persi o danneggiati.",
   "{0} of {1} returned or lost already": "{0} di {1} già restituiti o persi",

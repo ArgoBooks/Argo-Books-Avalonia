@@ -4567,6 +4567,7 @@
   "Sales tax added at checkout": "Satış vergisi ödeme sırasında eklenir",
   "Consumption tax added at checkout": "Tüketim vergisi ödeme sırasında eklenir",
   "Premium isn't available to buy in your region.": "Premium bölgenizde satın alınamıyor.",
+  "Premium with payroll isn't available to buy in your region.": "Bordrolu Premium bölgenizde satın alınamıyor.",
   "Only {0} left to return.": "İade edilecek yalnızca {0} kaldı.",
   "Only {0} left to mark as lost or damaged.": "Kayıp veya hasarlı olarak işaretlenecek yalnızca {0} kaldı.",
   "{0} of {1} returned or lost already": "{1} içinden {0} zaten iade edildi veya kayboldu",

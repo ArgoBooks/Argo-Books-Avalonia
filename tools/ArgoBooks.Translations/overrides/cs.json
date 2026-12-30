@@ -3985,6 +3985,7 @@
   "Sales tax added at checkout": "Daň z prodeje se připočte při platbě",
   "Consumption tax added at checkout": "Spotřební daň se připočte při platbě",
   "Premium isn't available to buy in your region.": "Premium ve vašem regionu nelze zakoupit.",
+  "Premium with payroll isn't available to buy in your region.": "Premium se mzdami ve vašem regionu nelze zakoupit.",
   "Only {0} left to return.": "K vrácení zbývá jen {0}.",
   "Only {0} left to mark as lost or damaged.": "K označení jako ztracené nebo poškozené zbývá jen {0}.",
   "{0} of {1} returned or lost already": "{0} z {1} již vráceno nebo ztraceno",

@@ -4558,6 +4558,7 @@
   "Sales tax added at checkout": "Thuế bán hàng được cộng khi thanh toán",
   "Consumption tax added at checkout": "Thuế tiêu thụ được cộng khi thanh toán",
   "Premium isn't available to buy in your region.": "Không thể mua Premium tại khu vực của bạn.",
+  "Premium with payroll isn't available to buy in your region.": "Không thể mua Premium kèm bảng lương tại khu vực của bạn.",
   "Only {0} left to return.": "Chỉ còn {0} để trả lại.",
   "Only {0} left to mark as lost or damaged.": "Chỉ còn {0} để đánh dấu là bị mất hoặc hư hỏng.",
   "{0} of {1} returned or lost already": "Đã trả lại hoặc bị mất {0}/{1}",

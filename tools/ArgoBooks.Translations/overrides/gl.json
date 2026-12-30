@@ -3989,6 +3989,7 @@
   "Sales tax added at checkout": "O imposto sobre as vendas engádese ao pagar",
   "Consumption tax added at checkout": "O imposto sobre o consumo engádese ao pagar",
   "Premium isn't available to buy in your region.": "Premium non se pode mercar na túa rexión.",
+  "Premium with payroll isn't available to buy in your region.": "Premium con nóminas non se pode mercar na túa rexión.",
   "Only {0} left to return.": "Só quedan {0} por devolver.",
   "Only {0} left to mark as lost or damaged.": "Só quedan {0} por marcar como perdidos ou danados.",
   "{0} of {1} returned or lost already": "{0} de {1} xa devoltos ou perdidos",

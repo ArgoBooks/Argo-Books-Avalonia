@@ -3988,6 +3988,7 @@
   "Sales tax added at checkout": "Müügimaks lisatakse maksmisel",
   "Consumption tax added at checkout": "Tarbimismaks lisatakse maksmisel",
   "Premium isn't available to buy in your region.": "Premiumi ei saa teie piirkonnas osta.",
+  "Premium with payroll isn't available to buy in your region.": "Premiumi koos palgaarvestusega ei saa teie piirkonnas osta.",
   "Only {0} left to return.": "Tagastada saab ainult {0}.",
   "Only {0} left to mark as lost or damaged.": "Kadunuks või kahjustatuks saab märkida ainult {0}.",
   "{0} of {1} returned or lost already": "{0} / {1} juba tagastatud või kadunud",

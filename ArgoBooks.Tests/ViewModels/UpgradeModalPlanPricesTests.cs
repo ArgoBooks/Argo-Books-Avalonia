@@ -64,6 +64,62 @@ public class UpgradeModalPlanPricesTests
     }
 
     [Fact]
+    public void ACanadianCompany_KeepsThePayrollCard_WhereTheServerOffersNoPayroll()
+    {
+        var vm = LoadedFor("DE");
+
+        vm.CompanyCountry = "Canada";
+
+        Assert.False(vm.IsPayrollOffered);
+        Assert.True(vm.ShowPayrollCard);
+        Assert.True(vm.ShowSelectPayroll);
+        Assert.Equal(1120, vm.ModalWidth);
+        Assert.Equal("Save up to ≈ €42", vm.YearlySavingsDisplay);
+    }
+
+    [Fact]
+    public void ACompanyPayrollDoesNotCover_HasNoPayrollCard_WhereTheServerOffersNoPayroll()
+    {
+        var vm = LoadedFor("DE");
+
+        vm.CompanyCountry = "Germany";
+
+        Assert.False(vm.ShowPayrollCard);
+        Assert.False(vm.ShowSelectPayroll);
+        Assert.Equal(780, vm.ModalWidth);
+    }
+
+    [Theory]
+    [InlineData("DE", "Germany", "Premium with payroll isn't available to buy in your region.")]
+    [InlineData("DE", "Canada", "Payroll is part of Premium with payroll.")]
+    [InlineData("US", "Germany", "Payroll is part of Premium with payroll.")]
+    public void ThePayrollPrompt_OnlyPointsToThePayrollPlanWhereItsCardShows(string server, string company, string expected)
+    {
+        var vm = LoadedFor(server);
+        vm.CompanyCountry = company;
+
+        vm.ShowPayrollNotice();
+
+        Assert.Equal(expected, vm.Notice);
+    }
+
+    [Fact]
+    public void ThePayrollPrompt_FollowsThePricesWhenTheyArriveAfterIt()
+    {
+        var vm = new UpgradeModalViewModel { CompanyCountry = "Germany" };
+        vm.ShowPayrollNotice();
+        Assert.Equal("Payroll is part of Premium with payroll.", vm.Notice);
+
+        var response = JsonNode.Parse(Fixture("plans.json"))!.AsObject();
+        response["pricing"]!["local"] = JsonNode.Parse(Fixture("local-prices.json"))!["DE"]!.DeepClone();
+        vm.ApplyPlansJson(response.ToJsonString());
+
+        Assert.Equal("Premium with payroll isn't available to buy in your region.", vm.Notice);
+        vm.CloseCommand.Execute(null);
+        Assert.Null(vm.Notice);
+    }
+
+    [Fact]
     public void PayrollEstimate_BesideExactPremium_IsMarked_AndNamesTheCanadianCharge()
     {
         var vm = LoadedWithPayrollFor("DE");
