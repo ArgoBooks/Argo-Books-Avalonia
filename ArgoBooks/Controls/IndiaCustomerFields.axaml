@@ -36,5 +36,14 @@
             <TextBlock Text="{Binding StateNote}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
                        IsVisible="{Binding StateNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding ShowPan}">
+            <TextBlock Text="{loc:Loc PAN}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBox Classes="form-input" Text="{Binding Pan, Mode=TwoWay}" MaxLength="10" />
+            <TextBlock Text="{Binding PanError}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
+                       IsVisible="{Binding PanError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Text="{loc:Loc 'TCS on your sales to them is 5% without a PAN.'}"
+                       FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+        </StackPanel>
     </StackPanel>
 </UserControl>

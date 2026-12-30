@@ -76,7 +76,8 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         AddTds(screens, "T2-tds-deposits", "TDS window, the monthly deposits", 1);
         AddTds(screens, "T2-tds-returns", "TDS window, Form 140 each quarter", 2);
         AddTds(screens, "T2-tds-certificates", "TDS window, the Form 131 certificates", 3);
-        AddTds(screens, "T3-tcs", "TCS on a sale of scrap", 4);
+        AddTcs(screens, "T3-tcs", "TCS on a sale of scrap", scrollTo: null);
+        AddTcs(screens, "T3-tcs-deposits", "TCS deposits, the payment form and the Form 133 certificates", scrollTo: "Record a TCS payment");
 
         AddIncomeTax(screens, "I1-tax-summary", "Tax Return Summary, ITR-4 business income", 0, presumptive: true, scrollTo: null);
         AddIncomeTax(screens, "I1-tax-summary-tax", "Tax Return Summary, the tax for the year", 0, presumptive: true, scrollTo: "Financial details at year end");
@@ -146,7 +147,7 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
             context.Sample.IsBonusGratuityOpen = true;
         });
 
-    /// <summary>The TDS window on the books, with section 3's three bills and the October and December challans; the TCS tab shows the sample's sale.</summary>
+    /// <summary>The TDS window on the books, with section 3's three bills and the October and December challans.</summary>
     private static void AddTds(ScreenList screens, string name, string description, int tab) =>
         screens.Add(name, description, context =>
         {
@@ -170,11 +171,73 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
             });
 
             var window = new SupplierTdsModalViewModel(() => data, () => IndiaSampleViewModel.Today, () => true);
-            if (tab == 4)
-                window.TcsContent = context.Sample;
             context.AddModals(new TdsModal { DataContext = window });
             window.Open();
             window.Tab = tab;
+        });
+
+    /// <summary>The TDS window's TCS tab on the books: T3's wood offcuts sold as scrap to Shivneri Scrap Traders on 20 December, and December's TCS paid on 6 January.</summary>
+    private static void AddTcs(ScreenList screens, string name, string description, string? scrollTo) =>
+        screens.Add(name, description, async context =>
+        {
+            context.ShowAppPage(PageNames.Suppliers);
+            var data = App.CompanyManager!.CompanyData!;
+            var company = data.Settings.Company;
+            var postalCode = company.PostalCode;
+            var sells = company.India!.SellsTcsGoods;
+            company.PostalCode = "411004";
+            company.India.SellsTcsGoods = true;
+            var scrap = new Product
+            {
+                Id = "PRD-901", Name = "Wood offcuts (scrap)", UnitPrice = 30m, ItemType = "Product",
+                India = new ProductIndia { HsnCode = "4401", GstUnit = "KGS", GstRate = 5m, Tcs = TcsGoods.Scrap }
+            };
+            var shivneri = new Customer
+            {
+                Id = "CUS-901", Name = "Shivneri Scrap Traders", TaxNumber = "27AAKFS2210G1ZG",
+                India = new CustomerIndia { GstStatus = GstStatus.Registered },
+                Address = new Address { Street = "Plot 12, Bhosari MIDC", City = "Pune", State = "MH", ZipCode = "411026", Country = "India" }
+            };
+            data.Products.Add(scrap);
+            data.Customers.Add(shivneri);
+            data.InvalidateLookupCaches();
+
+            var date = new DateTime(2026, 12, 20);
+            var sale = new Invoice
+            {
+                Id = "INV/26-27/0466", InvoiceNumber = "INV/26-27/0466", CustomerId = shivneri.Id, IssueDate = date, DueDate = date.AddDays(15),
+                Status = Core.Enums.InvoiceStatus.Sent, OriginalCurrency = "INR", CreatedAt = date,
+                LineItems = [new LineItem { ProductId = scrap.Id, Description = scrap.Name, Quantity = 1_600m, UnitPrice = 30m, TaxCodeId = "IN:cgst-sgst-5", HsnCode = "4401", GstUnit = "KGS", GstRate = 5m }],
+                India = new Core.Models.Invoices.InvoiceIndia { Kind = Core.Models.Invoices.IndiaDocumentKind.TaxInvoice, PlaceOfSupply = "27" }
+            };
+            sale.Subtotal = InvoiceMath.Subtotal(sale.LineItems);
+            InvoiceMath.RecomputeCodedTax(sale, new Core.Services.SalesTax.TaxCodeCatalog(data, Core.Services.SalesTax.SalesTaxRulesService.Shared));
+            SalesTcs.Apply(data, sale);
+            sale.Balance = sale.Total;
+            data.Invoices.Add(sale);
+            SalesTcsBook.AddDeposit(data, new SupplierTdsDeposit
+            {
+                Month = new DateTime(2026, 12, 1), PaidOn = new DateTime(2027, 1, 6), Tax = sale.India.TcsTotal, BsrCode = "0510308", ChallanNumber = "00414"
+            });
+            context.OnDone(() =>
+            {
+                data.Invoices.Remove(sale);
+                data.Products.Remove(scrap);
+                data.Customers.Remove(shivneri);
+                data.InvalidateLookupCaches();
+                data.SupplierTds = null;
+                company.India.SellsTcsGoods = sells;
+                company.PostalCode = postalCode;
+            });
+
+            var window = new SupplierTdsModalViewModel(() => data, () => IndiaSampleViewModel.Today, () => true);
+            context.AddModals(new TdsModal { DataContext = window });
+            window.Open();
+            window.Tab = 4;
+            if (scrollTo == null)
+                return;
+            await context.WaitAsync(600);
+            context.ScrollTo(scrollTo);
         });
 
     private static void AddIncomeTax(ScreenList screens, string name, string description, int tab, bool presumptive, string? scrollTo) =>

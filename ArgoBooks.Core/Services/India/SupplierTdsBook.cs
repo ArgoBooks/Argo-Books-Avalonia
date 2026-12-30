@@ -319,17 +319,7 @@ public static class SupplierTdsBook
     /// <summary>The quarter's Form 140 statement, or null with the problems that stop it being built.</summary>
     public static (TdsStatement? Statement, IReadOnlyList<TdsFilingProblem> Problems) Build(CompanyData data, int taxYear, TdsQuarter quarter)
     {
-        var company = data.Settings.Company;
-        var india = company.India;
-        var problems = new List<TdsFilingProblem>();
-        if (!IndianIds.IsTan(india?.Tan))
-            problems.Add(new TdsFilingProblem(TdsFilingIssue.NoTan));
-        if (!IndianIds.IsPan(india?.Pan))
-            problems.Add(new TdsFilingProblem(TdsFilingIssue.NoCompanyPan));
-        var responsible = Responsible(data);
-        if (responsible == null || string.IsNullOrWhiteSpace(responsible.Name) || string.IsNullOrWhiteSpace(responsible.Designation) || !IndianIds.IsPan(responsible.Pan))
-            problems.Add(new TdsFilingProblem(TdsFilingIssue.NoResponsiblePerson));
-
+        var problems = PartyProblems(data);
         var lines = Lines(data, taxYear, quarter);
         foreach (var supplier in lines.Where(l => l.Deduction.NoPan).Select(l => l.Supplier).Distinct())
             problems.Add(new TdsFilingProblem(TdsFilingIssue.SupplierWithoutPan, supplier));
@@ -372,41 +362,68 @@ public static class SupplierTdsBook
         if (problems.Any(p => p.Blocks))
             return (null, problems);
 
-        var previous = data.SupplierTds?.Returns
-            .Where(r => r.TaxYear * 10 + r.Quarter < taxYear * 10 + (int)quarter)
-            .OrderByDescending(r => r.TaxYear * 10 + r.Quarter)
-            .FirstOrDefault();
-        var address = TdsAddress.From(company.Address, company.City, company.ProvinceState, company.PostalCode);
+        var (deductor, person) = Parties(data);
         var statement = new TdsStatement
         {
             Form = TdsForm.Form140,
             TaxYear = taxYear,
             Quarter = quarter,
-            Deductor = new TdsDeductor
-            {
-                Tan = IndianIds.Clean(india!.Tan),
-                Pan = IndianIds.Clean(india.Pan),
-                Name = company.Name,
-                Address = address,
-                Email = company.Email,
-                Phone = company.Phone ?? "",
-                Type = DeductorType(company.BusinessType),
-                Gstin = IndiaCompany.Gstin(data)
-            },
-            ResponsiblePerson = new TdsResponsiblePerson
-            {
-                Name = responsible!.Name,
-                Designation = responsible.Designation,
-                Pan = IndianIds.Clean(responsible.Pan),
-                Address = address,
-                Email = company.Email,
-                Phone = company.Phone ?? ""
-            },
-            PreviousToken = previous?.Token,
+            Deductor = deductor,
+            ResponsiblePerson = person,
+            PreviousToken = PreviousToken(data.SupplierTds?.Returns, taxYear, quarter),
             Challans = challans
         };
         return (statement, problems);
     }
+
+    /// <summary>What is missing from the company's own details for any of its TDS and TCS statements.</summary>
+    internal static List<TdsFilingProblem> PartyProblems(CompanyData data)
+    {
+        var india = data.Settings.Company.India;
+        var problems = new List<TdsFilingProblem>();
+        if (!IndianIds.IsTan(india?.Tan))
+            problems.Add(new TdsFilingProblem(TdsFilingIssue.NoTan));
+        if (!IndianIds.IsPan(india?.Pan))
+            problems.Add(new TdsFilingProblem(TdsFilingIssue.NoCompanyPan));
+        var responsible = Responsible(data);
+        if (responsible == null || string.IsNullOrWhiteSpace(responsible.Name) || string.IsNullOrWhiteSpace(responsible.Designation) || !IndianIds.IsPan(responsible.Pan))
+            problems.Add(new TdsFilingProblem(TdsFilingIssue.NoResponsiblePerson));
+        return problems;
+    }
+
+    /// <summary>The company and its responsible person as a statement names them, once <see cref="PartyProblems"/> finds nothing.</summary>
+    internal static (TdsDeductor Deductor, TdsResponsiblePerson Person) Parties(CompanyData data)
+    {
+        var company = data.Settings.Company;
+        var india = company.India!;
+        var responsible = Responsible(data)!;
+        var address = TdsAddress.From(company.Address, company.City, company.ProvinceState, company.PostalCode);
+        return (new TdsDeductor
+        {
+            Tan = IndianIds.Clean(india.Tan),
+            Pan = IndianIds.Clean(india.Pan),
+            Name = company.Name,
+            Address = address,
+            Email = company.Email,
+            Phone = company.Phone ?? "",
+            Type = DeductorType(company.BusinessType),
+            Gstin = IndiaCompany.Gstin(data)
+        }, new TdsResponsiblePerson
+        {
+            Name = responsible.Name,
+            Designation = responsible.Designation,
+            Pan = IndianIds.Clean(responsible.Pan),
+            Address = address,
+            Email = company.Email,
+            Phone = company.Phone ?? ""
+        });
+    }
+
+    /// <summary>The token of the latest statement filed before the quarter, which the next one quotes.</summary>
+    internal static string? PreviousToken(IEnumerable<SupplierTdsReturn>? filed, int taxYear, TdsQuarter quarter) =>
+        filed?.Where(r => r.TaxYear * 10 + r.Quarter < taxYear * 10 + (int)quarter)
+            .OrderByDescending(r => r.TaxYear * 10 + r.Quarter)
+            .FirstOrDefault()?.Token;
 
     /// <summary>The person the statements name: the one set in Edit Company, or for a sole proprietor or HUF the owner whose PAN the business uses.</summary>
     public static TdsResponsibleDetails? Responsible(CompanyData data)

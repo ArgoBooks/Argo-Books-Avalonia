@@ -60,10 +60,20 @@ public sealed class InvoiceIndia
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Address? ShipTo { get; set; }
 
+    /// <summary>The TCS the invoice collects on goods such as scrap, one row for each kind, or null when it collects none.</summary>
+    [JsonPropertyName("tcs")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<InvoiceTcs>? Tcs { get; set; }
+
+    /// <summary>The TCS the total includes.</summary>
+    [JsonIgnore]
+    public decimal TcsTotal => Tcs?.Sum(t => t.Tcs) ?? 0m;
+
     /// <summary>A copy the caller owns.</summary>
     public InvoiceIndia Copy()
     {
         var copy = (InvoiceIndia)MemberwiseClone();
+        copy.Tcs = Tcs?.Select(t => t with { }).ToList();
         copy.ShipTo = ShipTo == null ? null : new Address
         {
             Street = ShipTo.Street, City = ShipTo.City, State = ShipTo.State, ZipCode = ShipTo.ZipCode, Country = ShipTo.Country

@@ -82,4 +82,81 @@ public class SupplierTdsModalViewModelTests : ModalViewModelTestBase
         Undo();
         Assert.Equal("Ready", window.Returns[2].Status);
     }
+
+    private static (SupplierTdsModalViewModel Window, CompanyData Data) OpenTcs(bool paid = true)
+    {
+        var (data, _) = SalesTcsBookTests.Sample(paid);
+        var window = new SupplierTdsModalViewModel(() => data, () => SupplierTdsBookTests.Today, () => true);
+        window.Open();
+        window.Tab = 4;
+        return (window, data);
+    }
+
+    [Fact(DisplayName = "T3: the TCS tab shows the scrap sale, Form 143 ready, the invoice's totals and the certificate")]
+    public void TcsTab_ShowsTheScrapSale()
+    {
+        var (window, _) = OpenTcs();
+
+        Assert.True(window.ShowsTcsTab);
+        var sale = Assert.Single(window.TcsSales);
+        Assert.Equal(("20-12-2026", "Shivneri Scrap Traders", "AAKFS2210G", "Scrap", "50,400.00", "1,008.00", "06-01-2027"),
+            (sale.Date, sale.Customer, sale.Pan, sale.Goods, sale.Sale, sale.Tcs, sale.PaidToGovernment));
+        Assert.Equal("Ready", window.TcsReturnStatus);
+        Assert.EndsWith("due 31-01-2027.", window.TcsFormLine);
+        Assert.True(window.CanCreateTcsFile);
+        Assert.Empty(window.TcsProblems);
+        Assert.Equal(["Taxable value", "CGST 2.5%", "SGST 2.5%", "TCS 2% (scrap)", "Total"], window.TcsInvoiceTotals.Select(l => l.Name));
+        Assert.Equal(["48,000.00", "1,200.00", "1,200.00", "1,008.00", "51,408.00"], window.TcsInvoiceTotals.Select(l => l.Amount));
+        Assert.Equal(("Paid", "0510308", "00414"), (window.TcsMonths[^1].Status, window.TcsMonths[^1].Bsr, window.TcsMonths[^1].Challan));
+        var certificate = Assert.Single(window.TcsCertificates);
+        Assert.Equal(("Shivneri Scrap Traders", "1,008.00", "15-02-2027", "Not ready"), (certificate.Supplier, certificate.Tds, certificate.GiveBy, certificate.Status));
+    }
+
+    [Fact]
+    public void TcsTab_IsHiddenWithoutTcsSales()
+    {
+        var (window, _) = Open();
+
+        Assert.False(window.ShowsTcsTab);
+    }
+
+    [Fact]
+    public void RecordTcsPayment_ThenMarkForm143Filed_WithOneUndoEach()
+    {
+        var (window, data) = OpenTcs(paid: false);
+
+        Assert.Equal("Overdue", window.TcsMonths[^1].Status);
+        Assert.Equal("1,008.00", window.TcsPaymentTax);
+        Assert.Equal("Needs fixing", window.TcsReturnStatus);
+        Assert.Equal(["TCS for December 2026 isn't recorded as paid."], window.TcsProblems);
+        window.TcsPaymentDate = new DateTimeOffset(new DateTime(2027, 1, 6));
+        window.TcsBsrCode = "0510308";
+        window.TcsChallanNumber = "00414";
+        window.TcsPaymentTax = "1,008.50";
+        window.RecordTcsPaymentCommand.Execute(null);
+        Assert.Equal("Enter the TCS paid in whole rupees.", window.TcsPaymentError);
+
+        window.TcsPaymentTax = "1,008";
+        window.RecordTcsPaymentCommand.Execute(null);
+        Assert.Null(window.TcsPaymentError);
+        var deposit = Assert.Single(data.SupplierTds!.TcsDeposits);
+        Assert.Equal((new DateTime(2026, 12, 1), 1_008m, "00414"), (deposit.Month, deposit.Tax, deposit.ChallanNumber));
+        Assert.Empty(data.SupplierTds.Deposits);
+        Assert.Equal(("Paid", "Ready"), (window.TcsMonths[^1].Status, window.TcsReturnStatus));
+
+        window.StartTcsFiledCommand.Execute(null);
+        Assert.True(window.IsMarkingTcsFiled);
+        window.Token = "482915630988315";
+        window.SaveTcsFiledCommand.Execute(null);
+        Assert.False(window.IsMarkingTcsFiled);
+        Assert.Equal(("Filed", "Filed 15-01-2027 · token 482915630988315"), (window.TcsReturnStatus, window.TcsReturnDetail));
+        Assert.Equal("Ready", window.TcsCertificates.Single().Status);
+        Assert.Empty(data.SupplierTds.Returns);
+
+        Undo();
+        Assert.Equal("Ready", window.TcsReturnStatus);
+        Undo();
+        Assert.Empty(data.SupplierTds?.TcsDeposits ?? []);
+        Assert.Equal("Overdue", window.TcsMonths[^1].Status);
+    }
 }

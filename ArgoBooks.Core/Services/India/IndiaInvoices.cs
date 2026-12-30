@@ -208,6 +208,7 @@ public static class IndiaInvoices
         var currency = string.IsNullOrEmpty(invoice.OriginalCurrency) ? "INR" : invoice.OriginalCurrency;
         var gstin = CustomerGstin(customer);
         var transport = invoice.India;
+        var tcs = SalesTcs.Marks(data, customer, invoice.LineItems.Select((l, i) => (l, products[i])).ToList(), currency, kind);
 
         return new IndiaInvoiceDetails
         {
@@ -221,7 +222,7 @@ public static class IndiaInvoices
             PlaceOfSupply = place,
             ReverseCharge = transport?.ReverseCharge
                             ?? (invoice.LineItems.Count > 0 && invoice.LineItems.All(l => l.TaxCodeId == CodeId(ReverseChargeCodeId))),
-            Lines = invoice.LineItems.Select((l, i) => new IndiaLineDetails(Hsn(l, products[i]), GstUnit(l, products[i]), GstRate(l, products[i]))).ToList(),
+            Lines = invoice.LineItems.Select((l, i) => new IndiaLineDetails(Hsn(l, products[i]), GstUnit(l, products[i]), GstRate(l, products[i]), Tcs: tcs[i])).ToList(),
             UpiId = data.Settings.Company.India?.UpiId is { Length: > 0 } upi ? upi.Trim() : null,
             EwayBillNumber = Blank(transport?.EwayBillNumber),
             VehicleNumber = Blank(transport?.VehicleNumber),

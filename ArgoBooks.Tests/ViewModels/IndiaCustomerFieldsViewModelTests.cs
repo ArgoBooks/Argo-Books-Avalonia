@@ -101,6 +101,28 @@ public class IndiaCustomerFieldsViewModelTests
         Assert.Equal("GA", found);
         Assert.True(vm.HasChanges);
     }
+
+    [Fact(DisplayName = "For a company that collects TCS, a customer without a GSTIN gets a checked PAN box")]
+    public void CollectsTcs_AsksForThePanOfACustomerWithoutGstin()
+    {
+        var vm = new IndiaCustomerFieldsViewModel();
+        Assert.False(vm.ShowPan);
+
+        vm.CollectsTcs = true;
+        Assert.True(vm.ShowPan);
+        vm.Pan = "AAKFS2210X1";
+        Assert.Equal(IndianIds.PanMessage, vm.PanError);
+        Assert.False(vm.Validate());
+
+        vm.Pan = "aakfs2210g";
+        Assert.True(vm.Validate());
+        Assert.True(vm.HasChanges);
+        Assert.Equal("AAKFS2210G", vm.ToSave().India.Pan);
+
+        vm.SelectedStatus = vm.Statuses.First(s => s.Value == GstStatus.Registered);
+        Assert.False(vm.ShowPan);
+        Assert.Null(vm.ToSave().India.Pan);
+    }
 }
 
 /// <summary>The customer window saving the GST rows for an Indian company.</summary>

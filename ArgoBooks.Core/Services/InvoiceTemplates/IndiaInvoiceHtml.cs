@@ -23,7 +23,7 @@ public static class IndiaInvoiceHtml
     private const string Muted = "#6B7280";
 
     // Union territories without a legislature charge UTGST in place of SGST.
-    private static readonly HashSet<string> UtgstCodes = ["04", "26", "31", "35", "38"];
+    internal static readonly HashSet<string> UtgstCodes = ["04", "26", "31", "35", "38"];
 
     /// <summary>The title an Indian document prints in its header.</summary>
     public static string Title(IndiaDocumentKind kind) => kind switch
@@ -147,6 +147,7 @@ public static class IndiaInvoiceHtml
         private readonly string _heading;
         private readonly IReadOnlyList<TaxColumn> _columns;
         private readonly List<Row> _rows;
+        private readonly List<(InvoiceTcs Tcs, string Key)> _tcs;
         // The Professional template prints a coloured banner; the others print the header on the paper in their own colours.
         private readonly bool _banner;
         // The Ribbon template pads its own content beside the ribbon, so its blocks add no side padding of their own.
@@ -183,7 +184,37 @@ public static class IndiaInvoiceHtml
                 var taxable = Services.India.IndiaInvoices.Taxable(item, details.GstRate, inclusive);
                 return new Row(item, details, taxable, _columns.Select(c => TaxOn(taxable, details.GstRate, c)).ToArray());
             }).ToList();
+            _tcs = TcsRows();
         }
+
+        // The editor also keeps a hidden row for each kind of TCS goods its lines carry, so typing can show one without printing the paper again.
+        private List<(InvoiceTcs Tcs, string Key)> TcsRows()
+        {
+            if (!LiveTotals)
+                return [];
+            var rows = (_invoice.India?.Tcs ?? []).Where(t => t.Tcs > 0).Select(t => (t, TcsKey(t.Goods))).ToList();
+            if (!_editable)
+                return rows;
+            foreach (var mark in _india.Lines.Select(l => l.Tcs).OfType<TcsLineMark>().DistinctBy(m => m.Goods))
+            {
+                if (rows.All(r => r.Item1.Goods != mark.Goods))
+                    rows.Add((new InvoiceTcs { Goods = mark.Goods, Rate = mark.Rate, NoPan = mark.NoPan }, TcsKey(mark.Goods)));
+            }
+            return rows;
+        }
+
+        private static string TcsKey(Models.India.TcsGoods goods) => "tcs-" + goods;
+
+        private static string TcsName(Models.India.TcsGoods goods) => goods switch
+        {
+            Models.India.TcsGoods.ForestProduce => "forest produce",
+            Models.India.TcsGoods.Minerals => "coal, lignite or iron ore",
+            Models.India.TcsGoods.MotorVehicle => "motor vehicle",
+            Models.India.TcsGoods.Timber => "timber",
+            _ => "scrap"
+        };
+
+        private decimal TcsTotal => _tcs.Sum(t => t.Tcs.Tcs);
 
         private static decimal TaxOn(decimal taxable, decimal rate, TaxColumn column) =>
             Math.Round(taxable * rate * column.Share / 100, 2, MidpointRounding.AwayFromZero);
@@ -207,11 +238,12 @@ public static class IndiaInvoiceHtml
 
         // A saved total within a rupee of the figures is what the customer owes, so its rounding is the one printed.
         private decimal RoundOff =>
-            _invoice.Total > 0 && Math.Abs(_invoice.Total - Billed) < 1m ? _invoice.Total - Billed
+            _invoice.Total > 0 && Math.Abs(_invoice.Total - TcsTotal - Billed) < 1m ? _invoice.Total - TcsTotal - Billed
             : _template.RoundToWholeRupees && MoneyFormat.IsRupees(_currency) ? Math.Round(Billed, 0, MidpointRounding.AwayFromZero) - Billed
             : 0m;
 
-        private decimal Total => Billed + RoundOff;
+        // TCS is collected on top of the goods and their GST, in whole rupees, so it sits outside the round-off.
+        private decimal Total => Billed + RoundOff + TcsTotal;
 
         private decimal Balance => Math.Max(0m, Total - _invoice.AmountPaid - _invoice.AmountCredited);
 
@@ -443,7 +475,7 @@ public static class IndiaInvoiceHtml
                     s.Append(Cell(details.AmountOnly ? "" : _editable && LiveTotals ? Field("gstUnit", details.GstUnit ?? "", i) : E(details.GstUnit ?? ""), "left"));
                     s.Append(Cell(details.AmountOnly ? dash : Field("rate", Num(item.UnitPrice), i), "right"));
                     var amount = _editable
-                        ? $"<span data-out=\"lineAmount\" data-line-index=\"{i}\" data-line-discount=\"{Raw(item.Discount)}\" data-gst-rate=\"{Raw(details.GstRate)}\">{Num(taxable)}</span>"
+                        ? $"<span data-out=\"lineAmount\" data-line-index=\"{i}\" data-line-discount=\"{Raw(item.Discount)}\" data-gst-rate=\"{Raw(details.GstRate)}\"{TcsData(details.Tcs)}>{Num(taxable)}</span>"
                         : Num(taxable);
                     s.Append(Cell(amount, "right"));
                     if (taxed)
@@ -469,6 +501,10 @@ public static class IndiaInvoiceHtml
         }
 
         private static string Raw(decimal value) => value.ToString("0.####", CultureInfo.InvariantCulture);
+
+        private string TcsData(TcsLineMark? mark) =>
+            mark == null || !LiveTotals ? ""
+            : $" data-tcs=\"{TcsKey(mark.Goods)}\" data-tcs-rate=\"{Raw(mark.Rate)}\" data-tcs-gst=\"{(mark.AddsGst ? 1 : 0)}\"{(mark.UnitAbove is { } above ? $" data-tcs-above=\"{Raw(above)}\"" : "")}";
 
         private static string Quantity(decimal value) =>
             value.ToString(value == decimal.Truncate(value) ? "0" : "0.00#", CultureInfo.InvariantCulture);
@@ -505,6 +541,8 @@ public static class IndiaInvoiceHtml
                     foreach (var (label, amount, key) in TaxRows())
                         Row(s, label, Num(amount), key);
                 }
+                foreach (var (tcs, key) in _tcs)
+                    Row(s, $"TCS {Percent(tcs.Rate)} ({TcsName(tcs.Goods)})", Num(tcs.Tcs), key, hidden: tcs.Tcs == 0);
                 // The editor keeps the round-off row, hidden while it is nothing, so typing can show it without printing the paper again.
                 if (RoundOff != 0 || (_editable && LiveTotals))
                     Row(s, "Round off", (RoundOff > 0 ? "+" : "") + Num(RoundOff), "roundOff", hidden: RoundOff == 0);
@@ -570,7 +608,7 @@ public static class IndiaInvoiceHtml
                      function fmt(a){return a.toLocaleString(cfg.locale,{minimumFractionDigits:cfg.dec,maximumFractionDigits:cfg.dec});}
                      function set(key,text){document.querySelectorAll('[data-india-out="'+key+'"]').forEach(function(o){o.textContent=text;});}
                      function run(){
-                       var taxable=0,byRate={};
+                       var taxable=0,byRate={},tcs={};
                        document.querySelectorAll('[data-out="lineAmount"][data-gst-rate]').forEach(function(out){
                          var i=out.dataset.lineIndex;
                          var q=num(document.querySelector('[data-field="quantity"][data-line-index="'+i+'"]'));
@@ -580,6 +618,12 @@ public static class IndiaInvoiceHtml
                          var net=cfg.incl&&rate>0?r2(gross*100/(100+rate)):gross;
                          out.textContent=fmt(net);
                          taxable+=net;byRate[rate]=(byRate[rate]||0)+net;
+                         var tk=out.dataset.tcs;
+                         if(tk){
+                           var b=cfg.incl||out.dataset.tcsGst!=='1'?gross:r2(gross+r2(gross*rate/100));
+                           var above=parseFloat(out.dataset.tcsAbove)||0;
+                           if(b>0&&(!above||(q>0&&b/q>above))){if(!tcs[tk]){tcs[tk]={base:0,rate:parseFloat(out.dataset.tcsRate)||0};}tcs[tk].base+=b;}
+                         }
                        });
                        var tax=0;
                        if(cfg.taxed){Object.keys(byRate).forEach(function(rate){cfg.cols.forEach(function(share,ci){var a=r2(byRate[rate]*parseFloat(rate)*share/100);tax+=a;set('tax-'+ci+'-'+rate,fmt(a));});});}
@@ -589,7 +633,12 @@ public static class IndiaInvoiceHtml
                        var row=document.querySelector('[data-india-row="roundOff"]');
                        if(row){row.style.display=round===0?'none':'';}
                        set('roundOff',(round>0?'+':'')+fmt(round));
-                       set('total',(cfg.sym||'')+fmt(r2(billed+round)));
+                       var collected=0;
+                       document.querySelectorAll('[data-india-row^="tcs-"]').forEach(function(tr){
+                         var k=tr.dataset.indiaRow,t=tcs[k],a=t?Math.round(t.base*t.rate/100):0;
+                         collected+=a;tr.style.display=a===0?'none':'';set(k,fmt(a));
+                       });
+                       set('total',(cfg.sym||'')+fmt(r2(billed+round+collected)));
                      }
                      document.addEventListener('input',function(){setTimeout(run,0);});
                      setTimeout(run,0);
