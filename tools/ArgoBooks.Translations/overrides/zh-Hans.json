@@ -5695,5 +5695,7 @@
   "Turnover": "营业额",
   "Turnover (5N)": "营业额（5N）",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "如果申报后账簿有变化，该行会同时显示两个数字。GSTR-9 报告已申报的内容；之后的变化请在下一年度的申报表中报告。",
-  "Input tax credit": "进项税抵扣"
+  "Input tax credit": "进项税抵扣",
+  "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
 }

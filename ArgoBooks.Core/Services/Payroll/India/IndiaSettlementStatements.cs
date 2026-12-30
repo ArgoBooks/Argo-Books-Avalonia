@@ -128,6 +128,9 @@ public static class IndiaSettlementStatements
         decimal bonus = Amount(india, IndiaSalaryComponent.SettlementBonusId);
         string year = settlement.BonusYear ?? IndiaTaxYear.Label(settlement.LastWorkingDay);
         string percent = settlement.BonusPercent.ToString("0.##", CultureInfo.InvariantCulture) + "%";
+        decimal previous = Amount(india, IndiaSalaryComponent.SettlementPreviousBonusId);
+        if (previous != 0m && settlement.PreviousBonusYear is { } previousYear)
+            rows.Add(new IndiaStatementRow(t => string.Format(t.Translate("Bonus for {0} ({1})"), previousYear, percent), previous));
         Func<ITranslationProvider, string>? label = settlement.BonusStatus switch
         {
             _ when bonus != 0m => t => string.Format(t.Translate("Bonus for {0} so far ({1})"), year, percent),

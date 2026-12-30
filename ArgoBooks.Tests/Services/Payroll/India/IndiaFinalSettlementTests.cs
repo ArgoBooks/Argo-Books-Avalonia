@@ -355,6 +355,101 @@ public class IndiaFinalSettlementTests : IDisposable
     }
 
     [Fact]
+    public void ASecondSettlementIsRefusedWhileTheFirstStands()
+    {
+        (CompanyData data, IndiaFinalSettlement settlement, _) = Setup();
+        Employee rahul = data.Employees.Single(e => e.Name == "Rahul Patil");
+        PayRun first = settlement.Draft(data, rahul, Request())!.Run!;
+        settlement.Approve(data, first, rahul);
+
+        IndiaSettlementDraft again = settlement.Draft(data, rahul, Request())!;
+
+        Assert.Null(again.Run);
+        Assert.Same(first, again.SettledBy);
+    }
+
+    [Fact]
+    public void ASettlementDoneAgainAfterAVoidStillPaysTheLeave()
+    {
+        IndiaPayrollRateService rates = Rates();
+        var service = new IndiaPayrollService(new IndiaPayrollEngine(), rates);
+        CompanyData data = Shop(service, new DateTime(2027, 1, 1));
+        var settlement = new IndiaFinalSettlement(rates);
+        Employee amit = Amit(data);
+        PayRun first = settlement.Draft(data, amit, Request())!.Run!;
+        settlement.Approve(data, first, amit);
+        Assert.NotNull(service.Void(data, first));
+
+        IndiaSettlementDraft again = settlement.Draft(data, amit, Request())!;
+
+        Assert.Null(again.SettledBy);
+        Assert.Equal(2_862m, again.LeavePay);
+        Assert.Equal(6m, again.Settlement.LeaveDays);
+        Assert.Equal(20_407m, again.Line!.NetPay);
+    }
+
+    [Fact]
+    public void BonusCountsTheMonthsPaidBeforeArgoBooks()
+    {
+        IndiaPayrollRateService rates = Rates();
+        var service = new IndiaPayrollService(new IndiaPayrollEngine(), rates);
+        CompanyData data = IndiaSampleStaff.Company();
+        data.Settings.Company.IndiaPayroll!.MinimumWage = 13_450m;
+        foreach (Employee employee in data.Employees)
+        {
+            var year = new IndiaTaxYearDetails { TaxYear = "2026-27" };
+            for (var month = new DateTime(2026, 4, 1); month < new DateTime(2026, 12, 1); month = month.AddMonths(1))
+            {
+                if (employee.StartDate <= month)
+                    year.PaidBeforeArgo.Add(new IndiaEarlierMonth { Month = month, Gross = employee.India!.SalaryOn(month)!.MonthlyGross });
+            }
+
+            employee.India!.TaxYears.Add(year);
+        }
+
+        PayRun december = service.CreateDraft(data, YearEnd, new DateTime(2026, 12, 1), YearEnd)!;
+        IndiaSampleStaff.EnterDecember(december);
+        service.Recalculate(data, december);
+        december.Status = PayRunStatus.Approved;
+        data.PayRuns.Add(december);
+        var table = rates.GetForDate(YearEnd)!;
+
+        var owed = data.Employees.ToDictionary(e => e.Name, e => IndiaLeaving.Bonus(data, e, table, YearEnd, IndiaLeaving.OneTwelfthPercent).Owed);
+
+        Assert.Equal(10_088m, owed["Sneha Joshi"]);
+        Assert.Equal(9_300m, owed["Amit Shinde"]);
+        Assert.Equal(10_088m, owed["Vikas More"]);
+        Assert.Equal(8_625m, owed["Meena Gaikwad"]);
+    }
+
+    [Fact]
+    public void LeavingBeforeLastYearsBonusIsPaidPaysItInTheSettlement()
+    {
+        IndiaPayrollRateTable next = IndiaTaxTestData.Edition();
+        next.EditionId = "IN-2027-28";
+        next.EffectiveFrom = new DateTime(2027, 4, 1);
+        next.EffectiveTo = new DateTime(2028, 3, 31);
+        var rates = new IndiaPayrollRateService(new UsCachePlatformService(_cache), IndiaRateTestData.Embedded(IndiaTaxTestData.Edition(), next), _ => []);
+        var service = new IndiaPayrollService(new IndiaPayrollEngine(), rates);
+        CompanyData data = Shop(service, new DateTime(2027, 5, 1));
+        var settlement = new IndiaFinalSettlement(rates);
+        Employee amit = Amit(data);
+        var lastDay = new DateTime(2027, 5, 14);
+
+        IndiaSettlementDraft draft = settlement.Draft(data, amit, Request(lastDay: lastDay))!;
+
+        // Twelve months of 12,400 in 2026-27 are 1,48,800, a twelfth of which is 12,400; April and half of May 2027 give this year's bonus.
+        PayRunLine line = draft.Line!;
+        Assert.Equal(12_400m, line.India!.Earnings.Where(e => e.ComponentId == IndiaSalaryComponent.SettlementPreviousBonusId).Sum(e => e.Amount));
+        Assert.Equal("2026-27", draft.Settlement.PreviousBonusYear);
+        Assert.Contains("Bonus for 2026-27 (8.33%)", Labels(IndiaSettlementStatements.For(data, draft.Run!, line)));
+
+        settlement.Approve(data, draft.Run!, amit);
+
+        Assert.Equal(0m, IndiaLeaving.Bonus(data, amit, rates.GetForDate(new DateTime(2027, 3, 31))!, new DateTime(2027, 3, 31), IndiaLeaving.OneTwelfthPercent).Owed);
+    }
+
+    [Fact]
     public void ServiceCountsTheLastDay()
     {
         Assert.Equal(new IndiaServiceLength(3, 10, 6), IndiaLeaving.ServiceBetween(new DateTime(2023, 3, 10), LastDay));

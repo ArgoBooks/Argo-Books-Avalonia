@@ -6273,5 +6273,7 @@
   "Turnover": "ٹرن اوور",
   "Turnover (5N)": "ٹرن اوور (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "جہاں ریٹرن فائل ہونے کے بعد آپ کی کتابیں بدلی ہیں، وہاں لائن دونوں اعداد دکھاتی ہے۔ GSTR-9 وہی رپورٹ کرتا ہے جو فائل ہوا تھا؛ بعد کی تبدیلیاں اگلے سال کے ریٹرن میں رپورٹ کریں۔",
-  "Input tax credit": "ان پٹ ٹیکس کریڈٹ"
+  "Input tax credit": "ان پٹ ٹیکس کریڈٹ",
+  "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
 }

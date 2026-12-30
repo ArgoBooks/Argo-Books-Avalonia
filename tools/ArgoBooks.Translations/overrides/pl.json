@@ -5700,5 +5700,7 @@
   "Turnover": "Obrót",
   "Turnover (5N)": "Obrót (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Gdy Twoje księgi zmieniły się po złożeniu deklaracji, wiersz pokazuje obie wartości. GSTR-9 wykazuje to, co złożono; późniejsze zmiany zgłoś w deklaracjach z następnego roku.",
-  "Input tax credit": "Odliczenie podatku naliczonego"
+  "Input tax credit": "Odliczenie podatku naliczonego",
+  "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
 }

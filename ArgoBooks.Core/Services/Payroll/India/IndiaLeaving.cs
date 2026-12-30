@@ -175,6 +175,18 @@ public static class IndiaLeaving
         if (pending is { WageMonth: var month } && month >= yearStart && month <= lastMonth)
             byMonth[month] = byMonth.GetValueOrDefault(month) + pending.CodeWages;
 
+        // A month paid before the books began has only its gross kept, so its Code wages are the salary's, cut in proportion when less was paid.
+        foreach (IndiaEarlierMonth before in employee.India?.TaxYear(year)?.PaidBeforeArgo ?? [])
+        {
+            DateTime beforeMonth = new(before.Month.Year, before.Month.Month, 1);
+            if (beforeMonth < yearStart || beforeMonth > lastMonth || byMonth.ContainsKey(beforeMonth))
+                continue;
+            DateTime monthEnd = beforeMonth.AddMonths(1).AddDays(-1);
+            decimal monthly = MonthlyCodeWages(employee, setup, rates, monthEnd);
+            decimal monthlyGross = MonthlyGross(employee, monthEnd);
+            byMonth[beforeMonth] = monthlyGross > 0m ? Math.Min(monthly, IndiaWages.Rupees(monthly * before.Gross / monthlyGross)) : Math.Min(monthly, before.Gross);
+        }
+
         decimal cap = Math.Max(rules.BonusCalculationCeiling, setup.MinimumWage ?? 0m);
         decimal wages = 0m;
         bool anyWithin = false;
@@ -217,6 +229,9 @@ public static class IndiaLeaving
             .Sum(l => (l.India?.BonusYear == year ? l.Bonus : 0m)
                       + (l.India?.Settlement is { } s && IndiaTaxYear.Label(s.LastWorkingDay) == year
                           ? l.India.Earnings.Where(e => e.ComponentId == IndiaSalaryComponent.SettlementBonusId).Sum(e => e.Amount)
+                          : 0m)
+                      + (l.India is { Settlement.PreviousBonusYear: { } previous } india && previous == year
+                          ? india.Earnings.Where(e => e.ComponentId == IndiaSalaryComponent.SettlementPreviousBonusId).Sum(e => e.Amount)
                           : 0m));
 
     // Days employed in the accounting year up to the day, less the days without pay recorded, so staff paid before the books began still count.

@@ -5689,5 +5689,7 @@
   "Turnover": "Fatturat",
   "Turnover (5N)": "Fatturat (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Fejn il-kotba tiegħek inbidlu wara li ġie sottomess ritorn, il-linja turi ż-żewġ ċifri. Il-GSTR-9 jirrapporta dak li ġie sottomess; irrapporta bidliet aktar tard fir-ritorni tas-sena ta' wara.",
-  "Input tax credit": "Kreditu tat-taxxa tal-input"
+  "Input tax credit": "Kreditu tat-taxxa tal-input",
+  "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
 }

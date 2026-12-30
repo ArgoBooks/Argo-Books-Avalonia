@@ -5698,5 +5698,7 @@
   "Turnover": "Láimhdeachas",
   "Turnover (5N)": "Láimhdeachas (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Nuair a d'athraigh do leabhair tar éis tuairisceán a chomhdú, taispeánann an líne an dá fhigiúr. Tuairiscíonn GSTR-9 an méid a comhdaíodh; tuairiscigh athruithe níos déanaí i dtuairisceáin na bliana ina dhiaidh sin.",
-  "Input tax credit": "Creidmheas cánach ionchuir"
+  "Input tax credit": "Creidmheas cánach ionchuir",
+  "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
 }

@@ -148,6 +148,20 @@ public class IndiaLeavingWindowsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void ASettledEmployeeCantBeSettledAgainUntilTheFirstIsVoided()
+    {
+        Employee rahul = Company.Employees.Single(e => e.Name == "Rahul Patil");
+        OpenSettlement(rahul).ApproveCommand.Execute(null);
+        string runId = Company.PayRuns[^1].Id;
+
+        IndiaFinalSettlementModalViewModel again = OpenSettlement(rahul);
+
+        Assert.Equal($"Rahul's final settlement is already paid in pay run {runId}. Void that pay run first to settle again.", again.Error);
+        Assert.False(again.ApproveCommand.CanExecute(null));
+        Assert.Empty(again.Earnings);
+    }
+
+    [Fact]
     public void TheNextPayRunIsStillJanuaryAfterASettlementForPartOfIt()
     {
         OpenSettlement(Amit).ApproveCommand.Execute(null);

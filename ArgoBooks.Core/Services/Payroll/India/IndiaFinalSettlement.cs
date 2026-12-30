@@ -32,6 +32,8 @@ public sealed class IndiaSettlementRequest
 
 /// <summary>A one-person pay run for a final settlement, with each amount it is made of.</summary>
 /// <param name="UnpaidMonth">A month before the last one the employee hasn't been paid for, which a pay run must cover first; the run is then null.</param>
+/// <param name="SettledBy">The recorded pay run that already settled this employment, which has to be voided before settling again; the run is then null.</param>
+/// <param name="PreviousBonus">The bonus for the accounting year before, when it was still owed and this settlement pays it.</param>
 public sealed record IndiaSettlementDraft(
     PayRun? Run,
     IndiaSettlement Settlement,
@@ -41,7 +43,9 @@ public sealed record IndiaSettlementDraft(
     decimal NoticePay,
     decimal NoticeRecovered,
     decimal Advances,
-    DateTime? UnpaidMonth = null)
+    DateTime? UnpaidMonth = null,
+    PayRun? SettledBy = null,
+    IndiaBonusQuote? PreviousBonus = null)
 {
     public PayRunLine? Line => Run?.Lines.FirstOrDefault();
 
@@ -146,6 +150,9 @@ public class IndiaFinalSettlement(IndiaPayrollRateService? rates = null, IIndiaP
         settlement.GratuityNeedsYears = gratuity.MinimumYears;
         var empty = new IndiaBonusQuote(IndiaBonusStatus.Off, IndiaTaxYear.Label(lastDay), 0m, 0m, 0m, 0);
 
+        if (Settled(data, employee) is { } settledBy)
+            return new IndiaSettlementDraft(null, settlement, gratuity, empty, 0m, 0m, 0m, 0m, SettledBy: settledBy);
+
         // A month between the last one paid and the month of leaving would be lost once the employee is archived, so it is paid by a pay run first.
         if (paidThrough is { } through && through < monthStart.AddDays(-1)
             && IndiaLeaving.EmployedOn(employee, through.AddDays(1)) && employee.StartDate?.Date <= monthStart.AddDays(-1))
@@ -173,6 +180,11 @@ public class IndiaFinalSettlement(IndiaPayrollRateService? rates = null, IIndiaP
         india.Settlement = settlement;
 
         decimal leaveDays = Math.Max(0m, employee.India?.UnusedLeaveDays ?? 0m);
+
+        // Approving clears the leave balance and a void leaves it cleared, so a settlement done again takes the voided one's leave days.
+        if (leaveDays == 0m && VoidedSettlement(data, employee) is { LeaveDays: > 0m } voided)
+            leaveDays = voided.LeaveDays;
+
         decimal codeWages = IndiaLeaving.MonthlyCodeWages(employee, setup, table, lastDay);
         decimal gross = IndiaLeaving.MonthlyGross(employee, lastDay);
         decimal leavePay = table.Leaving.LeaveDaysPerMonth > 0m ? IndiaWages.Rupees(codeWages / table.Leaving.LeaveDaysPerMonth * leaveDays) : 0m;
@@ -209,6 +221,7 @@ public class IndiaFinalSettlement(IndiaPayrollRateService? rates = null, IIndiaP
         india.Recoveries = recoveries.Count > 0 ? recoveries : null;
 
         IndiaBonusQuote bonus;
+        IndiaBonusQuote? previous;
         DateTime? endDate = employee.EndDate;
         employee.EndDate = lastDay;
         try
@@ -218,10 +231,26 @@ public class IndiaFinalSettlement(IndiaPayrollRateService? rates = null, IIndiaP
             bonus = IndiaLeaving.Bonus(data, employee, table, lastDay, setup.BonusPercent, settlement.Misconduct, india);
             settlement.BonusStatus = bonus.Status;
             settlement.BonusYear = bonus.Year;
+
+            // Last year's bonus is due within months of the year's end, so someone leaving before it is paid has it settled here with the rest.
+            DateTime previousEnd = IndiaTaxYear.Start(lastDay).AddDays(-1);
+            previous = employee.StartDate?.Date <= previousEnd && Rates.GetForDate(previousEnd) is { } previousTable
+                ? IndiaLeaving.Bonus(data, employee, previousTable, previousEnd, setup.BonusPercent, settlement.Misconduct)
+                : null;
+            if (previous is { Owed: > 0m })
+            {
+                india.OneOffs.Add(OneOff(IndiaSalaryComponent.SettlementPreviousBonusId, previous.Owed, 0m));
+                settlement.PreviousBonusYear = previous.Year;
+            }
+
             if (bonus.Owed > 0m)
             {
                 india.OneOffs.Add(OneOff(IndiaSalaryComponent.SettlementBonusId, bonus.Owed, 0m));
                 settlement.BonusWages = bonus.Wages;
+            }
+
+            if (bonus.Owed > 0m || previous is { Owed: > 0m })
+            {
                 settlement.BonusPercent = setup.BonusPercent;
                 _payroll.Recalculate(data, run);
             }
@@ -231,8 +260,25 @@ public class IndiaFinalSettlement(IndiaPayrollRateService? rates = null, IIndiaP
             employee.EndDate = endDate;
         }
 
-        return new IndiaSettlementDraft(run, settlement, gratuity, bonus, leavePay, noticePay, noticeRecovered, advances);
+        return new IndiaSettlementDraft(run, settlement, gratuity, bonus, leavePay, noticePay, noticeRecovered, advances, PreviousBonus: previous);
     }
+
+    /// <summary>The recorded pay run that settled the employee's current employment, or null when none stands.</summary>
+    public static PayRun? Settled(CompanyData data, Employee employee) =>
+        data.PayRuns.LastOrDefault(r => IndiaPayrollService.Stands(r)
+                                        && r.Lines.Any(l => l.EmployeeId == employee.Id && ForThisEmployment(l, employee) is { GratuityOnly: false }));
+
+    // The latest settlement of the current employment that was voided, which a settlement done again picks the leave up from.
+    private static IndiaSettlement? VoidedSettlement(CompanyData data, Employee employee) =>
+        data.PayRuns
+            .Where(r => r.Status == PayRunStatus.Void && string.IsNullOrEmpty(r.VoidsPayRunId))
+            .SelectMany(r => r.Lines.Where(l => l.EmployeeId == employee.Id))
+            .Select(l => ForThisEmployment(l, employee))
+            .LastOrDefault(s => s is { GratuityOnly: false });
+
+    // A settlement from before a rehire belongs to the earlier employment.
+    private static IndiaSettlement? ForThisEmployment(PayRunLine line, Employee employee) =>
+        line.India?.Settlement is { } settlement && (employee.StartDate is not { } joined || settlement.LastWorkingDay.Date >= joined.Date) ? settlement : null;
 
     /// <summary>A one-person pay run that pays only the gratuity a settlement left for later, or null when no edition covers the day.</summary>
     public PayRun? GratuityLater(CompanyData data, Employee employee, PayRunLine settled, DateTime today)

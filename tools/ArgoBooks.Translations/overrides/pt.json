@@ -5697,5 +5697,7 @@
   "Turnover": "Faturamento",
   "Turnover (5N)": "Faturamento (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Quando seus livros mudaram depois de uma declaração entregue, a linha mostra os dois valores. O GSTR-9 informa o que foi declarado; informe mudanças posteriores nas declarações do ano seguinte.",
-  "Input tax credit": "Crédito de imposto sobre compras"
+  "Input tax credit": "Crédito de imposto sobre compras",
+  "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
 }

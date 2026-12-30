@@ -5700,5 +5700,7 @@
   "Turnover": "Árbevétel",
   "Turnover (5N)": "Árbevétel (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Ahol a könyvei a bevallás benyújtása után változtak, a sor mindkét összeget mutatja. A GSTR-9 a benyújtott adatokat tartalmazza; a későbbi változásokat a következő év bevallásaiban jelentse.",
-  "Input tax credit": "Előzetes adó levonása"
+  "Input tax credit": "Előzetes adó levonása",
+  "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
 }

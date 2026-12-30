@@ -5695,5 +5695,7 @@
   "Turnover": "Omsætning",
   "Turnover (5N)": "Omsætning (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Hvor dit regnskab er ændret, efter en angivelse blev indberettet, viser linjen begge tal. GSTR-9 oplyser det, der blev indberettet; oplys senere ændringer i det følgende års angivelser.",
-  "Input tax credit": "Kredit for indgående skat"
+  "Input tax credit": "Kredit for indgående skat",
+  "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
 }

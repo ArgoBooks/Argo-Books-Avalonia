@@ -5697,5 +5697,7 @@
   "Turnover": "Promet",
   "Turnover (5N)": "Promet (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Če se je vaše knjigovodstvo po oddaji obračuna spremenilo, vrstica prikazuje oba zneska. GSTR-9 poroča o tem, kar je bilo oddano; poznejše spremembe prijavite v obračunih naslednjega leta.",
-  "Input tax credit": "Odbitek vstopnega davka"
+  "Input tax credit": "Odbitek vstopnega davka",
+  "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
 }

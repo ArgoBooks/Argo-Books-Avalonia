@@ -5701,5 +5701,7 @@
   "Turnover": "Liikevaihto",
   "Turnover (5N)": "Liikevaihto (5N)",
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Jos kirjanpitosi on muuttunut ilmoituksen antamisen jälkeen, rivi näyttää molemmat luvut. GSTR-9 kertoo sen, mitä ilmoitettiin; ilmoita myöhemmät muutokset seuraavan vuoden ilmoituksissa.",
-  "Input tax credit": "Ostojen verohyvitys"
+  "Input tax credit": "Ostojen verohyvitys",
+  "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.": "{0}'s final settlement is already paid in pay run {1}. Void that pay run first to settle again.",
+  "Bonus for {0} ({1})": "Bonus for {0} ({1})"
 }
