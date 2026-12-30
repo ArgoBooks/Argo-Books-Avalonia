@@ -37,11 +37,20 @@ public sealed record IndiaStateReturn(
 
     /// <summary>The period to act on: the earliest started one not yet filed, or the latest when all are filed.</summary>
     public IndiaStateReturnPeriod? Current => Periods.FirstOrDefault(p => p.Filed == null) ?? Periods.LastOrDefault();
+
+    /// <summary>Whether months paid before Argo Books count in it: always for Professional Tax, and for the business's own welfare fund.</summary>
+    public bool TakesPaidBeforeArgo { get; init; }
+
+    /// <summary>For a welfare fund, the employer's share for each rupee taken from an employee, since a month paid before Argo Books holds only what was taken.</summary>
+    public decimal EmployerPerRupee { get; init; }
 }
 
 /// <summary>The returns each state's Professional Tax and Labour Welfare Fund asks for, worked out from the state rule files and the pay runs.</summary>
 public static class IndiaStateReturns
 {
+    /// <summary>One employee's levy for one month, from a pay run or, with no run, paid before Argo Books.</summary>
+    private sealed record IndiaStateLevy(string EmployeeId, string Name, DateTime Month, decimal Gross, decimal Employee, decimal Employer, PayRun? Run, string AgencyId);
+
     /// <summary>The returns for the tax year in every state with staff or pay run lines, each with the periods that have started by today, earliest first.</summary>
     public static IReadOnlyList<IndiaStateReturn> For(CompanyData data, IndiaPayrollRateTable table, int taxYear, DateTime today)
     {
@@ -78,7 +87,7 @@ public static class IndiaStateReturns
                     : null;
                 foreach (IndiaLevyDue due in Returns(dues))
                 {
-                    returns.Add(Return(data, IndiaPayrollReturnKind.ProfessionalTax, state, "", pt, due, levies, start, end, today, own));
+                    returns.Add(Return(data, IndiaPayrollReturnKind.ProfessionalTax, state, "", pt, due, levies, start, end, today, own, true));
                 }
             }
 
@@ -92,6 +101,7 @@ public static class IndiaStateReturns
             List<string> used = funds.Where(f => taken.Any(s => Is(s.Code, lwfCode) && FundOf(s.AgencyId) == f.ToLowerInvariant())).ToList();
             if (used.Count == 0 && !lwfTaken)
                 used = [levies.WelfareFunds.GetValueOrDefault(state) ?? funds.FirstOrDefault() ?? ""];
+            string ownFund = levies.WelfareFunds.GetValueOrDefault(state) ?? funds.FirstOrDefault() ?? "";
             foreach (string fund in used.Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 if (table.LabourWelfareFundFor(state, end, fund) is not { Levied: true } lwf)
@@ -99,7 +109,8 @@ public static class IndiaStateReturns
                 int? count = staff.TryGetValue(state, out int c) ? c : null;
                 foreach (IndiaLevyDue due in Returns(lwf.Dues.Where(d => d.AppliesTo(staff: count))))
                 {
-                    returns.Add(Return(data, IndiaPayrollReturnKind.LabourWelfareFund, state, lwf.Fund, lwf, due, levies, start, end, today, null));
+                    returns.Add(Return(data, IndiaPayrollReturnKind.LabourWelfareFund, state, lwf.Fund, lwf, due, levies, start, end, today, null,
+                        string.Equals(lwf.Fund, ownFund, StringComparison.OrdinalIgnoreCase)));
                 }
             }
         }
@@ -127,7 +138,7 @@ public static class IndiaStateReturns
     {
         ITranslationProvider t = translations ?? DefaultTranslationProvider.Instance;
         bool pt = ret.Kind == IndiaPayrollReturnKind.ProfessionalTax;
-        List<(PayRun Run, PayRunLine Line, IndiaStatutoryLine Levy)> lines = Lines(data, ret, period.Start, period.End);
+        List<IndiaStateLevy> lines = Lines(data, ret, period.Start, period.End);
 
         var fields = new List<IndiaWorksheetField>
         {
@@ -136,47 +147,48 @@ public static class IndiaStateReturns
             new(t.Translate("Return period"), Period(period, t)),
             new(t.Translate("Due"), IndiaSalaryStatements.Date(period.Due)),
             new(t.Translate("Paid to"), ret.AgencyName),
-            new(t.Translate("Employees"), lines.Select(l => l.Line.EmployeeId).Distinct().Count().ToString(CultureInfo.InvariantCulture)),
+            new(t.Translate("Employees"), lines.Select(l => l.EmployeeId).Distinct().Count().ToString(CultureInfo.InvariantCulture)),
         };
 
         var sections = new List<IndiaWorksheetSection>();
         if (pt)
         {
             var byRate = lines
-                .GroupBy(l => l.Levy.Employee)
+                .GroupBy(l => l.Employee)
                 .OrderBy(g => g.Key)
                 .Select(g => new IndiaWorksheetRow("", string.Format(t.Translate("{0} a month"), Rupees(g.Key)),
-                    [g.Count().ToString(CultureInfo.InvariantCulture), Money(g.Sum(l => l.Levy.Employee))]))
+                    [g.Count().ToString(CultureInfo.InvariantCulture), Money(g.Sum(l => l.Employee))]))
                 .ToList();
             byRate.Add(new IndiaWorksheetRow("", t.Translate("Total"), [lines.Count.ToString(CultureInfo.InvariantCulture), Money(period.Employee)], Bold: true));
             sections.Add(new IndiaWorksheetSection(t.Translate("TAX BY MONTHLY AMOUNT"), [t.Translate("Deductions"), t.Translate("Tax")], byRate));
         }
 
         var byEmployee = lines
-            .GroupBy(l => l.Line.EmployeeId)
-            .Select(g => (Name: data.Employees.FirstOrDefault(e => e.Id == g.Key)?.Name ?? g.First().Line.EmployeeName, Rows: g.ToList()))
+            .GroupBy(l => l.EmployeeId)
+            .Select(g => (Name: data.Employees.FirstOrDefault(e => e.Id == g.Key)?.Name ?? g.First().Name, Rows: g.ToList()))
             .OrderBy(e => e.Name, StringComparer.CurrentCulture)
             .Select(e => pt
-                ? new IndiaWorksheetRow("", e.Name, [e.Rows.Count.ToString(CultureInfo.InvariantCulture), Money(e.Rows.Sum(r => r.Line.GrossPay)), Money(e.Rows.Sum(r => r.Levy.Employee))])
-                : new IndiaWorksheetRow("", e.Name, [Money(e.Rows.Sum(r => r.Line.GrossPay)), Money(e.Rows.Sum(r => r.Levy.Employee)), Money(e.Rows.Sum(r => r.Levy.Employer))]))
+                ? new IndiaWorksheetRow("", e.Name, [e.Rows.Count.ToString(CultureInfo.InvariantCulture), Money(e.Rows.Sum(r => r.Gross)), Money(e.Rows.Sum(r => r.Employee))])
+                : new IndiaWorksheetRow("", e.Name, [Money(e.Rows.Sum(r => r.Gross)), Money(e.Rows.Sum(r => r.Employee)), Money(e.Rows.Sum(r => r.Employer))]))
             .ToList();
         byEmployee.Add(pt
-            ? new IndiaWorksheetRow("", t.Translate("Total"), [lines.Count.ToString(CultureInfo.InvariantCulture), Money(lines.Sum(l => l.Line.GrossPay)), Money(period.Employee)], Bold: true)
-            : new IndiaWorksheetRow("", t.Translate("Total"), [Money(lines.Sum(l => l.Line.GrossPay)), Money(period.Employee), Money(period.Employer)], Bold: true));
+            ? new IndiaWorksheetRow("", t.Translate("Total"), [lines.Count.ToString(CultureInfo.InvariantCulture), Money(lines.Sum(l => l.Gross)), Money(period.Employee)], Bold: true)
+            : new IndiaWorksheetRow("", t.Translate("Total"), [Money(lines.Sum(l => l.Gross)), Money(period.Employee), Money(period.Employer)], Bold: true));
         sections.Add(new IndiaWorksheetSection(t.Translate("BY EMPLOYEE"),
             pt ? [t.Translate("Months"), t.Translate("Gross pay"), t.Translate("Tax")] : [t.Translate("Gross pay"), t.Translate("Employee"), t.Translate("Employer")],
             byEmployee, ret.FiguresChecked ? null : t.Translate("Nobody has confirmed these amounts on an official page yet. Check them with the state before you file.")));
 
         var payments = lines
-            .GroupBy(l => (Month: new DateTime(l.Run.PeriodEnd.Year, l.Run.PeriodEnd.Month, 1), l.Run))
-            .GroupBy(g => g.Key.Month)
+            .GroupBy(l => l.Month)
             .OrderBy(g => g.Key)
             .Select(month =>
             {
-                List<DateTime?> paid = month.Select(r => PaidOn(data, r.Key.Run, r.First().Levy.AgencyId)).ToList();
-                string paidOn = paid.All(p => p != null) ? IndiaSalaryStatements.Date(paid.Max()!.Value) : t.Translate("Not paid yet");
+                List<DateTime?> paid = month.Where(l => l.Run != null).GroupBy(l => l.Run!).Select(r => PaidOn(data, r.Key, r.First().AgencyId)).ToList();
+                string paidOn = paid.Count == 0 ? t.Translate("Paid before Argo Books")
+                    : paid.All(p => p != null) ? IndiaSalaryStatements.Date(paid.Max()!.Value)
+                    : t.Translate("Not paid yet");
                 return new IndiaWorksheetRow("", month.Key.ToString("MMMM yyyy", CultureInfo.InvariantCulture),
-                    [paidOn, Money(month.Sum(r => r.Sum(l => l.Levy.Employee + l.Levy.Employer)))]);
+                    [paidOn, Money(month.Sum(l => l.Employee + l.Employer))]);
             })
             .ToList();
         if (payments.Count > 0)
@@ -226,12 +238,16 @@ public static class IndiaStateReturns
     }
 
     private static IndiaStateReturn Return(CompanyData data, IndiaPayrollReturnKind kind, string state, string fund, IndiaStateRates rates, IndiaLevyDue due,
-        IndiaStateLevySetup levies, DateTime start, DateTime end, DateTime today, IndiaBusinessOwnTax? own)
+        IndiaStateLevySetup levies, DateTime start, DateTime end, DateTime today, IndiaBusinessOwnTax? own, bool takesPaidBeforeArgo)
     {
         string code = kind == IndiaPayrollReturnKind.ProfessionalTax ? IndiaStatutoryCodes.ProfessionalTax(state) : IndiaStatutoryCodes.LabourWelfareFund(state);
         string prefix = string.IsNullOrWhiteSpace(fund) ? state.ToUpperInvariant() : $"{state.ToUpperInvariant()}/{fund.ToLowerInvariant()}";
         var ret = new IndiaStateReturn(kind, state.ToUpperInvariant(), fund, rates.Name, rates.AgencyNameOrDefault(), due.Form!, due.Checked, rates.Checked,
-            rates.EmployerRegistration?.Name, levies.Registrations.GetValueOrDefault(code), [], own);
+            rates.EmployerRegistration?.Name, levies.Registrations.GetValueOrDefault(code), [], own)
+        {
+            TakesPaidBeforeArgo = takesPaidBeforeArgo,
+            EmployerPerRupee = rates is IndiaLabourWelfareFundRates lwf ? EmployerPerRupee(lwf) : 0m,
+        };
 
         var periods = new List<IndiaStateReturnPeriod>();
         var seen = new HashSet<DateTime>();
@@ -243,9 +259,9 @@ public static class IndiaStateReturns
                 continue;
 
             string key = $"{prefix}|{due.Form}|{periodEnd:yyyy-MM}";
-            List<(PayRun Run, PayRunLine Line, IndiaStatutoryLine Levy)> lines = Lines(data, ret, periodStart, periodEnd);
+            List<IndiaStateLevy> lines = Lines(data, ret, periodStart, periodEnd);
             IndiaFiledPayrollReturn? filed = data.IndiaPayrollFilings?.Returns.FirstOrDefault(r => r.Kind == kind && r.Key == key);
-            periods.Add(new IndiaStateReturnPeriod(key, periodStart, periodEnd, due.DueDate(periodEnd), lines.Sum(l => l.Levy.Employee), lines.Sum(l => l.Levy.Employer), filed));
+            periods.Add(new IndiaStateReturnPeriod(key, periodStart, periodEnd, due.DueDate(periodEnd), lines.Sum(l => l.Employee), lines.Sum(l => l.Employer), filed));
         }
 
         return ret with { Periods = periods };
@@ -257,15 +273,45 @@ public static class IndiaStateReturns
             .GroupBy(d => d.Form!, StringComparer.OrdinalIgnoreCase)
             .Select(g => g.First());
 
-    /// <summary>The return's statutory lines from the pay runs that stand for wage months in the period, so a voided run and its reversal count as neither deductions nor months.</summary>
-    private static List<(PayRun Run, PayRunLine Line, IndiaStatutoryLine Levy)> Lines(CompanyData data, IndiaStateReturn ret, DateTime from, DateTime to) =>
-        data.PayRuns
+    /// <summary>The return's levies for wage months in the period, from the pay runs that stand, so a voided pair counts as nothing, and from months paid before Argo Books.</summary>
+    private static List<IndiaStateLevy> Lines(CompanyData data, IndiaStateReturn ret, DateTime from, DateTime to) =>
+    [
+        .. data.PayRuns
             .Where(r => IndiaPayrollService.Stands(r) && r.PeriodEnd.Date >= from.Date && r.PeriodEnd.Date <= to.Date)
             .SelectMany(r => r.Lines.SelectMany(l => (l.India?.Statutory ?? [])
                 .Where(s => Is(s.Code, ret.Code) && (ret.Kind == IndiaPayrollReturnKind.ProfessionalTax || FundOf(s.AgencyId) == ret.Fund.ToLowerInvariant()))
-                .Select(s => (Run: r, Line: l, Levy: s))))
-            .Where(p => p.Levy.Employee + p.Levy.Employer != 0m)
-            .ToList();
+                .Select(s => new IndiaStateLevy(l.EmployeeId, l.EmployeeName, new DateTime(r.PeriodEnd.Year, r.PeriodEnd.Month, 1), l.GrossPay, s.Employee, s.Employer, r, s.AgencyId))))
+            .Where(l => l.Employee + l.Employer != 0m),
+        .. PaidBeforeArgo(data, ret, from, to),
+    ];
+
+    private static IEnumerable<IndiaStateLevy> PaidBeforeArgo(CompanyData data, IndiaStateReturn ret, DateTime from, DateTime to)
+    {
+        if (!ret.TakesPaidBeforeArgo)
+            yield break;
+
+        bool pt = ret.Kind == IndiaPayrollReturnKind.ProfessionalTax;
+        foreach (Employee employee in data.Employees.Where(e => e.India != null && Is(RegionCodes.Known("India", e.Province) ?? e.Province.Trim(), ret.State)))
+        {
+            foreach (IndiaEarlierMonth earlier in employee.India!.TaxYears.SelectMany(y => y.PaidBeforeArgo))
+            {
+                var month = new DateTime(earlier.Month.Year, earlier.Month.Month, 1);
+                decimal taken = pt ? earlier.ProfessionalTax : earlier.LabourWelfareFund;
+                if (taken != 0m && month >= new DateTime(from.Year, from.Month, 1) && month <= to.Date)
+                {
+                    yield return new IndiaStateLevy(employee.Id, employee.Name, month, earlier.Gross, taken,
+                        pt ? 0m : Math.Round(taken * ret.EmployerPerRupee, MidpointRounding.AwayFromZero), null, ret.Code);
+                }
+            }
+        }
+    }
+
+    // The flat amounts, the multiple or the two rates give the employer's share in step with the employee's.
+    private static decimal EmployerPerRupee(IndiaLabourWelfareFundRates lwf) =>
+        lwf.EmployerMultiple is { } multiple ? multiple
+        : lwf.Employee > 0m ? lwf.Employer / lwf.Employee
+        : lwf.EmployeeRate is > 0m and var employeeRate && lwf.EmployerRate is { } employerRate ? employerRate / employeeRate
+        : 0m;
 
     private static DateTime? PaidOn(CompanyData data, PayRun run, string agencyId) =>
         run.IndiaRemittanceExpenseIds?.GetValueOrDefault(agencyId) is { Length: > 0 } id && data.Expenses.FirstOrDefault(e => e.Id == id) is { } expense

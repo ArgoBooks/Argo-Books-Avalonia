@@ -144,18 +144,43 @@ public static class IndiaRemittances
         return Sorted(result);
     }
 
-    /// <summary>The business's own Professional Tax for each state it has staff in, for the tax year holding the day, with the payment that paid it.</summary>
+    /// <summary>The business's own Professional Tax for each state it has staff in, for the tax year holding the day and last year's, with the payment that paid it.</summary>
     public static List<IndiaAgencyOwed> OwnProfessionalTax(CompanyData data, DateTime day, Func<DateTime, IndiaPayrollRateTable?> tables)
     {
         var result = new List<IndiaAgencyOwed>();
-        DateTime year = IndiaFinancialYear.StartOf(day);
-        if (tables(year) is not { } table)
-        {
-            return result;
-        }
-
         IndiaStateLevySetup levies = data.Settings.Company.IndiaPayroll?.StateLevies ?? new IndiaStateLevySetup();
         Dictionary<string, int> staff = IndiaWorkStates.Staff(data);
+        foreach (DateTime year in OwnTaxYears(data, day, day))
+        {
+            if (tables(year) is { } table)
+            {
+                result.AddRange(OwnProfessionalTax(data, year, table, levies, staff));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>The tax years whose own Professional Tax shows: last year's for a company that ran India payroll in it, so an unpaid one stays until paid, then this year's on.</summary>
+    public static IEnumerable<DateTime> OwnTaxYears(CompanyData data, DateTime day, DateTime until)
+    {
+        DateTime year = IndiaFinancialYear.StartOf(day);
+        DateTime last = year.AddYears(-1);
+        if (data.PayRuns.Any(r => IndiaPayrollService.Stands(r) && r.Lines.Any(l => l.India != null) && IndiaFinancialYear.StartOf(r.PeriodEnd) == last))
+        {
+            yield return last;
+        }
+
+        for (; year <= until; year = year.AddYears(1))
+        {
+            yield return year;
+        }
+    }
+
+    private static List<IndiaAgencyOwed> OwnProfessionalTax(CompanyData data, DateTime year, IndiaPayrollRateTable table, IndiaStateLevySetup levies,
+        Dictionary<string, int> staff)
+    {
+        var result = new List<IndiaAgencyOwed>();
         foreach (string state in IndiaWorkStates.Of(data).Where(s => !levies.ProfessionalTaxOff.Contains(s, StringComparer.OrdinalIgnoreCase)))
         {
             if (table.ProfessionalTaxFor(state, year) is not { Levied: true, BusinessOwnTax: { } business })
@@ -271,7 +296,14 @@ public static class IndiaRemittances
         IndiaSalaryTdsChallan? replaced = null;
         if (owed.AgencyId == IndiaStatutoryCodes.IncomeTax)
         {
-            replaced = IndiaSalaryTdsReturns.Challan(data, owed.PeriodStart);
+            // A challan typed in before any of the month's tax was recorded as paid is this payment's, so the payment's challan takes its place.
+            bool monthPaid = data.PayRuns.Any(r => MonthOf(r.PayDate) == MonthOf(owed.PeriodStart) && PaidBy(data, r, IndiaStatutoryCodes.IncomeTax) != null);
+            replaced = monthPaid ? null : IndiaSalaryTdsReturns.EnteredChallan(data, owed.PeriodStart);
+            if (replaced != null)
+            {
+                IndiaSalaryTdsReturns.RemoveChallan(data, replaced);
+            }
+
             challan = IndiaSalaryTdsReturns.RecordChallan(data, new IndiaSalaryTdsChallan
             {
                 Month = owed.PeriodStart,
@@ -279,6 +311,8 @@ public static class IndiaRemittances
                 BsrCode = details.BsrCode,
                 ChallanNumber = details.ChallanSerial,
                 Interest = replaced?.Interest ?? 0m,
+                ExpenseId = expense.Id,
+                Amount = owed.Amount,
             });
         }
         else
@@ -317,7 +351,7 @@ public static class IndiaRemittances
 
         if (recorded.Challan is { } challan)
         {
-            IndiaSalaryTdsReturns.RemoveChallan(data, challan.Month);
+            IndiaSalaryTdsReturns.RemoveChallan(data, challan);
             if (recorded.ReplacedChallan is { } replaced)
             {
                 IndiaSalaryTdsReturns.RecordChallan(data, replaced);
@@ -352,6 +386,11 @@ public static class IndiaRemittances
 
         if (recorded.Challan is { } challan)
         {
+            if (recorded.ReplacedChallan is { } replaced)
+            {
+                IndiaSalaryTdsReturns.RemoveChallan(data, replaced);
+            }
+
             IndiaSalaryTdsReturns.RecordChallan(data, challan);
         }
 
@@ -384,6 +423,8 @@ public static class IndiaRemittances
     }
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private static DateTime MonthOf(DateTime date) => new(date.Year, date.Month, 1);
 
     /// <summary>The expense recording that the run's share to the body was paid, while it is still in the books.</summary>
     private static Expense? PaidBy(CompanyData data, PayRun run, string agencyId) =>
@@ -449,7 +490,9 @@ public static class IndiaRemittances
             Runs = shares.Select(s => s.Run).Distinct().ToList(),
             PaidBy = paidBy,
             Payment = paidBy == null ? null : data.IndiaPayrollFilings?.Payments.FirstOrDefault(p => p.ExpenseId == paidBy.Id),
-            Challan = first.Due.AgencyId == IndiaStatutoryCodes.IncomeTax ? IndiaSalaryTdsReturns.Challan(data, first.Due.PeriodStart) : null,
+            Challan = first.Due.AgencyId != IndiaStatutoryCodes.IncomeTax ? null
+                : paidBy == null ? IndiaSalaryTdsReturns.EnteredChallan(data, first.Due.PeriodStart)
+                : IndiaSalaryTdsReturns.PaidWith(data, first.Due.PeriodStart, paidBy.Id),
         };
     }
 

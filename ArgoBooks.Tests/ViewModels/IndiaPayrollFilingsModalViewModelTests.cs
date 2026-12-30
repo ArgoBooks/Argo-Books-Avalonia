@@ -54,6 +54,20 @@ public class IndiaPayrollFilingsModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void AQuarterFiledOutsideArgoBooks_CanBeMarkedFiled_ThoughItsChallansAreMissing()
+    {
+        var (window, data) = Open(challans: false);
+
+        IndiaSalaryTdsQuarterRow december = window.SalaryTdsQuarters[2];
+        Assert.Equal(("Needs fixing", false, true), (december.Status, december.CanCreateFile, december.CanMarkFiled));
+
+        december.MarkFiledCommand.Execute(null);
+        window.Token = "482915631204477";
+        window.SaveFiledCommand.Execute(null);
+        Assert.NotNull(IndiaSalaryTdsReturns.Filed(data, 2026, TdsQuarter.Q3));
+    }
+
+    [Fact]
     public void SaveChallan_ChecksTheBsrCode_ThenKeepsIt()
     {
         var (window, data) = Open(challans: false);

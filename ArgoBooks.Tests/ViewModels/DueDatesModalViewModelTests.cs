@@ -151,6 +151,29 @@ public class DueDatesModalViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void IndiaPayrollRows_WithoutThePayrollPlan_OpenNeitherThePaymentsNorTheFilingsWindow()
+    {
+        Company.Settings.Company.Country = "India";
+        var shell = new AppShellViewModel();
+        IndiaRemittanceModalViewModel payments = shell.IndiaRemittanceModalViewModel;
+        IndiaPayrollFilingsModalViewModel filings = shell.IndiaPayrollFilingsModalViewModel;
+        var window = Window(new DueDatesService(new S23DueDates.Provider("payroll",
+            S23DueDates.Item("payroll:epfo:2026-12", new DateTime(2027, 1, 15), DueDateKind.Payroll, new("PF (EPFO)"), new("December pay"), 26_608m)
+                with { Opens = IndiaPayrollDueDates.Opens },
+            S23DueDates.Item(IndiaPayrollDueDates.Form138Prefix + "2026-Q3", new DateTime(2027, 1, 31), DueDateKind.Payroll, new("Form 138"), new("Oct–Dec"),
+                task: DueDateTask.File) with { Opens = IndiaPayrollDueDates.FilingsOpens })));
+
+        foreach (string id in new[] { "payroll:epfo:2026-12", IndiaPayrollDueDates.Form138Prefix + "2026-Q3" })
+        {
+            window.Open();
+            window.DueDates.Single(r => r.Row.Id == id).OpenCommand.Execute(null);
+        }
+
+        Assert.False(payments.IsPayDuesOpen);
+        Assert.False(filings.IsPayrollFilingsOpen);
+    }
+
+    [Fact]
     public void TheReminderBox_ReadsAndSavesTheCompanysSetting()
     {
         Company.Settings.Notifications.DueDateReminders = false;

@@ -58,7 +58,7 @@ public sealed record IndiaStatutoryPayment
     public string ExpenseId { get; set; } = string.Empty;
 }
 
-/// <summary>The challan 281N that paid a month's TDS on salaries, which Form 138 names by its BSR code, date and serial number.</summary>
+/// <summary>A challan 281N that paid TDS on salaries for a month, which Form 138 names by its BSR code, date and serial number; a month paid twice has two.</summary>
 public sealed record IndiaSalaryTdsChallan
 {
     /// <summary>The first day of the month whose salary TDS it pays.</summary>
@@ -84,6 +84,16 @@ public sealed record IndiaSalaryTdsChallan
     [JsonPropertyName("interest")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public decimal Interest { get; set; }
+
+    /// <summary>The expense that recorded paying it, whose pay runs' tax it carries; null for one entered on its own, which carries the tax no other challan does.</summary>
+    [JsonPropertyName("expenseId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ExpenseId { get; set; }
+
+    /// <summary>The tax it paid, in whole rupees, for one recorded with its payment.</summary>
+    [JsonPropertyName("amount")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal Amount { get; set; }
 }
 
 /// <summary>The payroll returns Argo Books keeps a filed mark for.</summary>

@@ -135,9 +135,10 @@ public partial class IndiaPayrollFilingsModalViewModel
         }
 
         return new IndiaFilingSide(text, !ret.IsFiled, ret.IsFiled, !ret.IsFiled && Today > ret.Due,
-            () => DownloadMonthAsync(form, month), () => StartMonthFiled(form, month))
+            () => DownloadMonthAsync(form, month), () => StartMonthFiled(form, month), () => UnmarkMonthFiled(form, month))
         {
             DownloadLabel = ecr ? "Download ECR".Translate() : "Download file".Translate(),
+            CanMarkNotFiled = ret.Filed != null,
         };
     }
 
@@ -180,6 +181,12 @@ public partial class IndiaPayrollFilingsModalViewModel
         CancelMonthFiled();
     }
 
+    private void UnmarkMonthFiled(IndiaPayrollReturnKind form, DateTime month) =>
+        Change(form == IndiaPayrollReturnKind.Ecr
+                ? "Undo filing of {0}'s ECR".TranslateFormat(MonthText(month))
+                : "Undo filing of {0}'s ESI contributions".TranslateFormat(MonthText(month)),
+            data => IndiaMonthlyReturns.UnmarkFiled(data, form, month));
+
     [RelayCommand]
     private void CancelMonthFiled()
     {
@@ -190,7 +197,8 @@ public partial class IndiaPayrollFilingsModalViewModel
 }
 
 /// <summary>One body's half of a month on the Monthly tab: where its return stands, and its buttons.</summary>
-public sealed partial class IndiaFilingSide(string text, bool ready, bool filed, bool late, Func<Task> download, Action markFiled) : ObservableObject
+public sealed partial class IndiaFilingSide(string text, bool ready, bool filed, bool late, Func<Task> download, Action markFiled, Action? unmarkFiled = null)
+    : ObservableObject
 {
     public string Text { get; } = text;
 
@@ -204,11 +212,17 @@ public sealed partial class IndiaFilingSide(string text, bool ready, bool filed,
 
     public bool IsEmpty => !IsReady && !IsFiled;
 
+    /// <summary>True when the return carries a filed mark to take away, not when it only counts as filed because the payment was recorded.</summary>
+    public bool CanMarkNotFiled { get; init; }
+
     [RelayCommand]
     private Task Download() => download();
 
     [RelayCommand]
     private void MarkFiled() => markFiled();
+
+    [RelayCommand]
+    private void UnmarkFiled() => unmarkFiled?.Invoke();
 }
 
 /// <summary>A wage month on the Monthly tab, with its PF and ESI returns.</summary>

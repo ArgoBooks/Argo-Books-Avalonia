@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.DueDates;
@@ -123,6 +124,24 @@ public class IndiaBusinessProfessionalTaxDueDatesTests : IDisposable
         var item = Assert.Single(Items(today, new DateTime(2027, 3, 31)));
         Assert.Equal(new DateTime(2026, 4, 27), item.DoneOn);
         Assert.DoesNotContain(DueDatesService.Shared.Between(_shop, today, new DateTime(2027, 3, 31)), r => r.Id == item.Id);
+    }
+
+    [Fact]
+    public void LastYearsUnpaidTax_StaysAfterTheYearEnds_ForACompanyThatRanPayrollThen()
+    {
+        var today = new DateTime(2027, 4, 10);
+        Assert.Empty(Items(today, new DateTime(2027, 6, 30)));
+
+        _shop.PayRuns.Add(new PayRun
+        {
+            Id = "PR-2026-12", Status = PayRunStatus.Approved, PeriodStart = new DateTime(2026, 12, 1), PeriodEnd = new DateTime(2026, 12, 31),
+            PayDate = new DateTime(2026, 12, 31), Lines = [new PayRunLine { EmployeeId = "EMP-002", India = new IndiaPayLine() }],
+        });
+
+        var item = Assert.Single(Items(today, new DateTime(2027, 6, 30)));
+        Assert.Equal(("payroll:pt-own:MH:2026-27", new DateTime(2027, 3, 31), 2_500m), (item.Id, item.Date, item.Amount));
+        Assert.Null(item.DoneOn);
+        Assert.Contains(DueDatesService.Shared.Between(_shop, today, new DateTime(2027, 6, 30)), r => r.Id == item.Id);
     }
 
     [Fact]

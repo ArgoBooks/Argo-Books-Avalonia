@@ -78,14 +78,15 @@ public partial class IndiaPayrollFilingsModalViewModel
                 },
                 StatusDetail = quarter.Filed is { } filed ? "Token {0}".TranslateFormat(filed.Reference) : string.Empty,
                 CanCreateFile = quarter.State == IndiaSalaryTdsReturnState.Ready,
-                CanMarkFiled = quarter.State == IndiaSalaryTdsReturnState.Ready,
+                // A quarter filed outside Argo Books, such as one before the business started with it, can be marked filed without its challans.
+                CanMarkFiled = quarter.State is IndiaSalaryTdsReturnState.Ready or IndiaSalaryTdsReturnState.NotReady,
                 IsFiled = quarter.State == IndiaSalaryTdsReturnState.Filed,
             });
 
             foreach (IndiaSalaryTdsProblem problem in quarter.Problems)
             {
                 FilingProblems.Add("{0}: {1}".TranslateFormat(name, ProblemText(problem)));
-                if (problem is { Issue: IndiaSalaryTdsIssue.NotPaid or IndiaSalaryTdsIssue.NoBsrCode or IndiaSalaryTdsIssue.NoChallanNumber, Month: { } month })
+                if (problem is { Issue: IndiaSalaryTdsIssue.NotPaid or IndiaSalaryTdsIssue.NoChallan or IndiaSalaryTdsIssue.NoBsrCode or IndiaSalaryTdsIssue.NoChallanNumber, Month: { } month })
                     challanMonths.Add(month);
             }
         }
@@ -103,6 +104,7 @@ public partial class IndiaPayrollFilingsModalViewModel
         IndiaSalaryTdsIssue.NoResponsiblePerson => "Add the person responsible for TDS on the Returns tab of the TDS window.".Translate(),
         IndiaSalaryTdsIssue.EmployeeWithoutPan => "{0} has no PAN: tax is taken at 20% or more, and the return marks it.".TranslateFormat(problem.Employee ?? string.Empty),
         IndiaSalaryTdsIssue.NotPaid => "Salary TDS for {0} isn't recorded as paid.".TranslateFormat(MonthText(problem.Month!.Value)),
+        IndiaSalaryTdsIssue.NoChallan => "Salary TDS for {0} was paid before Argo Books. Enter its challan under Challan details.".TranslateFormat(MonthText(problem.Month!.Value)),
         IndiaSalaryTdsIssue.NoBsrCode => "The challan for {0} has no BSR code.".TranslateFormat(MonthText(problem.Month!.Value)),
         IndiaSalaryTdsIssue.NoChallanNumber => "The challan for {0} has no challan number.".TranslateFormat(MonthText(problem.Month!.Value)),
         _ => problem.FileProblem switch
@@ -227,7 +229,7 @@ public partial class IndiaPayrollFilingsModalViewModel
         if (value == null || _company() is not { } data)
             return;
 
-        IndiaSalaryTdsChallan? kept = IndiaSalaryTdsReturns.Challan(data, value.Month);
+        IndiaSalaryTdsChallan? kept = IndiaSalaryTdsReturns.ChallanToFix(data, value.Month);
         DateTime? paid = kept?.PaidOn ?? IndiaSalaryTdsReturns.RemittedOn(data, value.Month);
         ChallanPaidOn = paid is { } day ? new DateTimeOffset(day) : null;
         ChallanBsrCode = kept?.BsrCode ?? string.Empty;
@@ -270,14 +272,20 @@ public partial class IndiaPayrollFilingsModalViewModel
         if (ChallanError != null || ChallanMonth is not { } month || ChallanPaidOn is not { } paidOn)
             return;
 
-        Change("Record challan for {0}".TranslateFormat(month.Label), data => IndiaSalaryTdsReturns.RecordChallan(data, new IndiaSalaryTdsChallan
+        Change("Record challan for {0}".TranslateFormat(month.Label), data =>
         {
-            Month = month.Month,
-            PaidOn = paidOn.Date,
-            BsrCode = bsr,
-            ChallanNumber = serial,
-            Interest = interest!.Value,
-        }));
+            IndiaSalaryTdsChallan? kept = IndiaSalaryTdsReturns.ChallanToFix(data, month.Month);
+            IndiaSalaryTdsReturns.RecordChallan(data, new IndiaSalaryTdsChallan
+            {
+                Month = month.Month,
+                PaidOn = paidOn.Date,
+                BsrCode = bsr,
+                ChallanNumber = serial,
+                Interest = interest!.Value,
+                ExpenseId = kept?.ExpenseId,
+                Amount = kept?.Amount ?? 0m,
+            });
+        });
     }
 
     #endregion

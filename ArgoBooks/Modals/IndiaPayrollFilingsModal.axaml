@@ -96,6 +96,8 @@
                               Foreground="{DynamicResource SuccessBrush}" />
                     <TextBlock Text="{Binding Text}" FontSize="14" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as not filed'}" Margin="6,0,0,0"
+                            IsVisible="{Binding CanMarkNotFiled}" Command="{Binding UnmarkFiledCommand}" />
                 </StackPanel>
                 <TextBlock Text="{Binding Text}" FontSize="14" VerticalAlignment="Center" IsVisible="{Binding IsEmpty}"
                            Foreground="{DynamicResource TextTertiaryBrush}" />
