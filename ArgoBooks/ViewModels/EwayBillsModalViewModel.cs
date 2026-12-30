@@ -49,7 +49,7 @@ public sealed partial class EwayBillRowViewModel : ObservableObject
 
     public string Invoice => Record.InvoiceNumber;
 
-    public string DateText => Record.IssueDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+    public string DateText => DateFormatService.Format(Record.IssueDate);
 
     public string Customer { get; }
 

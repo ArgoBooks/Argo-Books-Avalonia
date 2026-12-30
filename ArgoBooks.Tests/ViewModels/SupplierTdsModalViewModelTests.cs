@@ -8,6 +8,8 @@ namespace ArgoBooks.Tests.ViewModels;
 /// <summary>The TDS window on the design's sample shop, as screen T2 shows it on 15 January 2027.</summary>
 public class SupplierTdsModalViewModelTests : ModalViewModelTestBase
 {
+    public SupplierTdsModalViewModelTests() => Company.Settings.Localization.DateFormat = "DD/MM/YYYY";
+
     private static (SupplierTdsModalViewModel Window, CompanyData Data) Open(bool paid = true)
     {
         var data = new SupplierTdsBookTests().Sample(paid);
@@ -24,11 +26,11 @@ public class SupplierTdsModalViewModelTests : ModalViewModelTestBase
         Assert.Equal(("2026-27", "Oct–Dec"), (window.TaxYears[window.TaxYearIndex], window.Quarters[window.QuarterIndex]));
         Assert.Equal("TAN PNED12345F", window.TanText);
         Assert.Equal(["450.00", "0.00", "630.00"], window.Bills.Select(b => b.Tds));
-        Assert.Equal(["06-11-2026", "Under the limit", "06-01-2027"], window.Bills.Select(b => b.PaidToGovernment));
+        Assert.Equal(["06/11/2026", "Under the limit", "06/01/2027"], window.Bills.Select(b => b.PaidToGovernment));
         Assert.Equal(("1,08,000.00", "1,080.00"), (window.BillsTotal, window.TdsTotal));
         Assert.Equal(["Paid", "Nothing taken", "Paid"], window.Months.Select(m => m.Status));
         Assert.Equal(["Nothing taken: no return needed", "Nothing taken: no return needed", "Ready", "Open"], window.Returns.Select(r => r.Status));
-        Assert.Equal(("15-02-2027", "Not ready"), (window.Certificates.Single().GiveBy, window.Certificates.Single().Status));
+        Assert.Equal(("15/02/2027", "Not ready"), (window.Certificates.Single().GiveBy, window.Certificates.Single().Status));
     }
 
     [Fact]
@@ -76,7 +78,7 @@ public class SupplierTdsModalViewModelTests : ModalViewModelTestBase
         window.Token = "123456789012345";
         window.SaveFiledCommand.Execute(null);
         Assert.False(window.IsMarkingFiled);
-        Assert.Equal(("Filed", "Filed 15-01-2027 · token 123456789012345"), (window.Returns[2].Status, window.Returns[2].Detail));
+        Assert.Equal(("Filed", "Filed 15/01/2027 · token 123456789012345"), (window.Returns[2].Status, window.Returns[2].Detail));
         Assert.Single(data.SupplierTds!.Returns);
 
         Undo();
@@ -99,17 +101,17 @@ public class SupplierTdsModalViewModelTests : ModalViewModelTestBase
 
         Assert.True(window.ShowsTcsTab);
         var sale = Assert.Single(window.TcsSales);
-        Assert.Equal(("20-12-2026", "Shivneri Scrap Traders", "AAKFS2210G", "Scrap", "50,400.00", "1,008.00", "06-01-2027"),
+        Assert.Equal(("20/12/2026", "Shivneri Scrap Traders", "AAKFS2210G", "Scrap", "50,400.00", "1,008.00", "06/01/2027"),
             (sale.Date, sale.Customer, sale.Pan, sale.Goods, sale.Sale, sale.Tcs, sale.PaidToGovernment));
         Assert.Equal("Ready", window.TcsReturnStatus);
-        Assert.EndsWith("due 31-01-2027.", window.TcsFormLine);
+        Assert.EndsWith("due 31/01/2027.", window.TcsFormLine);
         Assert.True(window.CanCreateTcsFile);
         Assert.Empty(window.TcsProblems);
         Assert.Equal(["Taxable value", "CGST 2.5%", "SGST 2.5%", "TCS 2% (scrap)", "Total"], window.TcsInvoiceTotals.Select(l => l.Name));
         Assert.Equal(["48,000.00", "1,200.00", "1,200.00", "1,008.00", "51,408.00"], window.TcsInvoiceTotals.Select(l => l.Amount));
         Assert.Equal(("Paid", "0510308", "00414"), (window.TcsMonths[^1].Status, window.TcsMonths[^1].Bsr, window.TcsMonths[^1].Challan));
         var certificate = Assert.Single(window.TcsCertificates);
-        Assert.Equal(("Shivneri Scrap Traders", "1,008.00", "15-02-2027", "Not ready"), (certificate.Supplier, certificate.Tds, certificate.GiveBy, certificate.Status));
+        Assert.Equal(("Shivneri Scrap Traders", "1,008.00", "15/02/2027", "Not ready"), (certificate.Supplier, certificate.Tds, certificate.GiveBy, certificate.Status));
     }
 
     [Fact]
@@ -149,7 +151,7 @@ public class SupplierTdsModalViewModelTests : ModalViewModelTestBase
         window.Token = "482915630988315";
         window.SaveTcsFiledCommand.Execute(null);
         Assert.False(window.IsMarkingTcsFiled);
-        Assert.Equal(("Filed", "Filed 15-01-2027 · token 482915630988315"), (window.TcsReturnStatus, window.TcsReturnDetail));
+        Assert.Equal(("Filed", "Filed 15/01/2027 · token 482915630988315"), (window.TcsReturnStatus, window.TcsReturnDetail));
         Assert.Equal("Ready", window.TcsCertificates.Single().Status);
         Assert.Empty(data.SupplierTds.Returns);
 

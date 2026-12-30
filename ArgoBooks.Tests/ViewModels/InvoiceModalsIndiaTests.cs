@@ -21,6 +21,7 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
         Books = IndiaSampleBooks.Books();
         Books.Customers.Add(new Customer { Id = "CUS-WALKIN", Name = "Anil Kulkarni" });
         App.SetCompanyManagerForTesting(CompanyManager.CreateForTesting(Books));
+        Books.Settings.Localization.DateFormat = "DD/MM/YYYY";
     }
 
     private static InvoiceModalsViewModel Editor(string customerId)
@@ -162,7 +163,7 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
 
         vm.DistanceKm = "840";
 
-        Assert.Equal("31-12-2026", vm.EwayValidUntil);
+        Assert.Equal("31/12/2026", vm.EwayValidUntil);
     }
 
     [Fact]

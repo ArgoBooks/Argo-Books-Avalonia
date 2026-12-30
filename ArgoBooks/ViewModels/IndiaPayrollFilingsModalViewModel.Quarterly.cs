@@ -56,7 +56,7 @@ public partial class IndiaPayrollFilingsModalViewModel
             SalaryTdsQuarters.Add(new IndiaSalaryTdsQuarterRow(() => CreateFileAsync(q), () => StartFiled(q), () => UnmarkFiled(q))
             {
                 Quarter = name,
-                Due = DocumentDate(quarter.Due),
+                Due = ShortDate(quarter.Due),
                 Paid = empty ? string.Empty : Amount(quarter.SalaryPaid),
                 Taken = empty ? string.Empty : Amount(quarter.TdsTaken),
                 Deposited = empty ? string.Empty : Amount(quarter.TdsPaid),
@@ -67,7 +67,7 @@ public partial class IndiaPayrollFilingsModalViewModel
                     IndiaSalaryTdsReturnState.WaitingForFormat => "Waiting for the format".Translate(),
                     IndiaSalaryTdsReturnState.NotReady => "Needs fixing".Translate(),
                     IndiaSalaryTdsReturnState.Ready => "Ready".Translate(),
-                    _ => "Filed {0}".TranslateFormat(DocumentDate(quarter.Filed!.FiledOn)),
+                    _ => "Filed {0}".TranslateFormat(ShortDate(quarter.Filed!.FiledOn)),
                 },
                 Tone = late ? IndiaTone.Danger : quarter.State switch
                 {
