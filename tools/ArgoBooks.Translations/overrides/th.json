@@ -6271,5 +6271,6 @@
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "หากบัญชีของคุณเปลี่ยนหลังยื่นแบบแล้ว บรรทัดนั้นจะแสดงตัวเลขทั้งสอง GSTR-9 รายงานตามที่ยื่นไว้ ให้รายงานการเปลี่ยนแปลงภายหลังในแบบยื่นของปีถัดไป",
   "Input tax credit": "เครดิตภาษีซื้อ",
   "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
-  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions",
+  "Salary TDS for {0} was paid before Argo Books. Enter its challan under Challan details.": "Salary TDS for {0} was paid before Argo Books. Enter its challan under Challan details."
 }

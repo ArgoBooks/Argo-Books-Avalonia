@@ -5691,5 +5691,6 @@
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Fejn il-kotba tiegħek inbidlu wara li ġie sottomess ritorn, il-linja turi ż-żewġ ċifri. Il-GSTR-9 jirrapporta dak li ġie sottomess; irrapporta bidliet aktar tard fir-ritorni tas-sena ta' wara.",
   "Input tax credit": "Kreditu tat-taxxa tal-input",
   "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
-  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions",
+  "Salary TDS for {0} was paid before Argo Books. Enter its challan under Challan details.": "Salary TDS for {0} was paid before Argo Books. Enter its challan under Challan details."
 }

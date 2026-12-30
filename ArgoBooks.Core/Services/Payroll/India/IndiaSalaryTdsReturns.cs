@@ -42,6 +42,9 @@ public enum IndiaSalaryTdsIssue
 
     /// <summary>A month's TDS isn't recorded as paid.</summary>
     NotPaid,
+
+    /// <summary>A month paid before Argo Books has no challan entered for its TDS.</summary>
+    NoChallan,
     NoBsrCode,
     NoChallanNumber,
 
@@ -99,6 +102,7 @@ public static class IndiaSalaryTdsReturns
         DateTime start = Start(taxYear, quarter);
         DateTime due = Due(start);
         List<PayRunLine> lines = LinesIn(data, start, start.AddMonths(3).AddDays(-1)).Select(p => p.Line).ToList();
+        decimal beforeArgo = PaidBeforeArgo(data, start).Sum(m => m.Month.Gross);
         List<Taken> taken = TakenIn(data, taxYear, quarter);
         decimal tds = taken.Sum(t => t.Tax);
         decimal paid = Months(data, taken).Sum(m => m.PaidBy(today));
@@ -116,7 +120,7 @@ public static class IndiaSalaryTdsReturns
             : problems.Any(p => p.Blocks) ? IndiaSalaryTdsReturnState.NotReady
             : IndiaSalaryTdsReturnState.Ready;
         bool late = filed == null && tds > 0m && today.Date > due;
-        return new IndiaSalaryTdsQuarter(taxYear, quarter, start, due, lines.Sum(l => l.GrossPay), tds, paid, state, filed, problems, late);
+        return new IndiaSalaryTdsQuarter(taxYear, quarter, start, due, lines.Sum(l => l.GrossPay) + beforeArgo, tds, paid, state, filed, problems, late);
     }
 
     public static IndiaFiledPayrollReturn? Filed(CompanyData data, int taxYear, TdsQuarter quarter) =>
@@ -241,7 +245,7 @@ public static class IndiaSalaryTdsReturns
         {
             if (month.Unpaid > 0m || month.Challans.Any(c => c.Rows.Count > 0 && c.PaidOn == null))
             {
-                problems.Add(new IndiaSalaryTdsProblem(IndiaSalaryTdsIssue.NotPaid, Month: month.Month));
+                problems.Add(new IndiaSalaryTdsProblem(month.BeforeArgo ? IndiaSalaryTdsIssue.NoChallan : IndiaSalaryTdsIssue.NotPaid, Month: month.Month));
                 continue;
             }
 
@@ -304,13 +308,13 @@ public static class IndiaSalaryTdsReturns
     }
 
     /// <summary>One employee's salary and the tax taken from it in one month, as a deductee row reports it, with the expense that paid the tax over.</summary>
-    private sealed record Taken(string EmployeeId, string Name, string? Pan, DateTime Month, DateTime PaidOn, decimal Amount, decimal Tax, string? PaidBy);
+    private sealed record Taken(string EmployeeId, string Name, string? Pan, DateTime Month, DateTime PaidOn, decimal Amount, decimal Tax, string? PaidBy, bool BeforeArgo = false);
 
     /// <summary>One challan of a month: the tax it carries and the deductee rows that make it up.</summary>
     private sealed record TakenChallan(IndiaSalaryTdsChallan? Challan, DateTime? PaidOn, decimal Tax, IReadOnlyList<Taken> Rows);
 
     /// <summary>A month's taxed salaries shared out over its challans, with what no challan covers.</summary>
-    private sealed record TakenMonth(DateTime Month, IReadOnlyList<TakenChallan> Challans, decimal Tax, decimal Unpaid)
+    private sealed record TakenMonth(DateTime Month, IReadOnlyList<TakenChallan> Challans, decimal Tax, decimal Unpaid, bool BeforeArgo)
     {
         /// <summary>The tax on challans paid by the day.</summary>
         public decimal PaidBy(DateTime day) => Challans.Where(c => c.PaidOn is { } on && on.Date <= day.Date).Sum(c => c.Rows.Sum(r => r.Tax));
@@ -338,6 +342,8 @@ public static class IndiaSalaryTdsReturns
             .Where(p => p.Tds.Count > 0)
             .GroupBy(p => (p.Line.EmployeeId, Month: MonthOf(p.Run.PayDate)))
             .SelectMany(g => ByPayment(data, g.Key.EmployeeId, g.Key.Month, g.ToList()))
+            .Concat(PaidBeforeArgo(data, start).Select(m => new Taken(m.Employee.Id, m.Employee.Name, Pan(m.Employee), MonthOf(m.Month.Month),
+                MonthOf(m.Month.Month).AddMonths(1).AddDays(-1), m.Month.Gross, m.Month.Tds, null, BeforeArgo: true)))
             .Where(t => t.Tax > 0m)
             .OrderBy(t => t.Month)
             .ThenBy(t => t.Name, StringComparer.CurrentCulture)
@@ -348,7 +354,7 @@ public static class IndiaSalaryTdsReturns
     private static IEnumerable<Taken> ByPayment(CompanyData data, string employeeId, DateTime month, List<(PayRun Run, PayRunLine Line, List<IndiaStatutoryLine> Tds)> lines)
     {
         Employee? employee = data.Employees.FirstOrDefault(e => e.Id == employeeId);
-        string? pan = employee?.India?.Pan is { } p && IndianIds.IsPan(p) ? IndianIds.Clean(p) : null;
+        string? pan = Pan(employee);
         string name = employee?.Name ?? lines[0].Line.EmployeeName;
 
         Taken Row(List<(PayRun Run, PayRunLine Line, List<IndiaStatutoryLine> Tds)> rows, Expense? paidBy) => new(employeeId, name, pan, month,
@@ -363,6 +369,14 @@ public static class IndiaSalaryTdsReturns
             ? [Row(lines, payments.FirstOrDefault(r => r.Row.Tax > 0m).PaidBy)]
             : payments.Select(r => r.Row);
     }
+
+    private static string? Pan(Employee? employee) => employee?.India?.Pan is { } pan && IndianIds.IsPan(pan) ? IndianIds.Clean(pan) : null;
+
+    /// <summary>The months of the quarter starting on the day that each employee was paid before Argo Books, as entered in the employee window.</summary>
+    private static IEnumerable<(Employee Employee, IndiaEarlierMonth Month)> PaidBeforeArgo(CompanyData data, DateTime quarterStart) =>
+        data.Employees.SelectMany(e => (e.India?.TaxYear(IndiaTaxYear.Label(quarterStart))?.PaidBeforeArgo ?? [])
+            .Where(m => MonthOf(m.Month) >= quarterStart && MonthOf(m.Month) < quarterStart.AddMonths(3))
+            .Select(m => (Employee: e, Month: m)));
 
     private static Expense? TdsPaidBy(CompanyData data, PayRun run) =>
         run.IndiaRemittanceExpenseIds?.GetValueOrDefault(IndiaStatutoryCodes.IncomeTax) is { Length: > 0 } id ? data.Expenses.FirstOrDefault(e => e.Id == id) : null;
@@ -423,7 +437,7 @@ public static class IndiaSalaryTdsReturns
             challans.Add(new TakenChallan(challan, paidOn, room ?? carried.Sum(r => r.Tax), carried));
         }
 
-        return new TakenMonth(month, challans, total, (part?.Tax ?? 0m) + queue.Sum(r => r.Tax));
+        return new TakenMonth(month, challans, total, (part?.Tax ?? 0m) + queue.Sum(r => r.Tax), rows.Any(r => r.BeforeArgo));
     }
 
     /// <summary>The day the month's salary TDS was recorded as paid with the pay runs' payments: the latest among its runs, or null while any run's TDS is unpaid.</summary>

@@ -5702,5 +5702,6 @@
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Если ваши книги изменились после подачи декларации, в строке показаны обе суммы. GSTR-9 отражает поданное; более поздние изменения укажите в декларациях следующего года.",
   "Input tax credit": "Кредит по входному налогу",
   "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
-  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions",
+  "Salary TDS for {0} was paid before Argo Books. Enter its challan under Challan details.": "Salary TDS for {0} was paid before Argo Books. Enter its challan under Challan details."
 }

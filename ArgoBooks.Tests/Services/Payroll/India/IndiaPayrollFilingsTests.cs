@@ -147,6 +147,41 @@ public class IndiaPayrollFilingsTests : IDisposable
     }
 
     [Fact]
+    public void MonthsPaidBeforeArgoBooks_GoInTheirQuartersReturn_OnceTheirChallansAreEntered()
+    {
+        CompanyData data = Shop();
+        data.PayRuns.RemoveAll(r => r.PayDate < new DateTime(2026, 7, 1));
+        Employee priya = data.Employees.Single(e => e.Id == "EMP-002");
+        priya.India!.TaxYears.Add(new IndiaTaxYearDetails
+        {
+            TaxYear = "2026-27",
+            PaidBeforeArgo = [.. new[] { 4, 5, 6 }.Select(m => new IndiaEarlierMonth { Month = new DateTime(2026, m, 1), Gross = 1_25_000m, Tds = 8_125m })],
+        });
+
+        IndiaSalaryTdsQuarter april = IndiaSalaryTdsReturns.Quarter(data, 2026, TdsQuarter.Q1, Today);
+        Assert.Equal((IndiaSalaryTdsReturnState.NotReady, 3_75_000m, 24_375m, 0m), (april.State, april.SalaryPaid, april.TdsTaken, april.TdsPaid));
+        Assert.Equal([new DateTime(2026, 4, 1), new DateTime(2026, 5, 1), new DateTime(2026, 6, 1)],
+            april.Problems.Where(p => p.Issue == IndiaSalaryTdsIssue.NoChallan).Select(p => p.Month!.Value));
+
+        foreach ((int month, string serial) in new[] { (4, "00101"), (5, "00142"), (6, "00187") })
+        {
+            IndiaSalaryTdsReturns.RecordChallan(data, new IndiaSalaryTdsChallan
+            {
+                Month = new DateTime(2026, month, 1), PaidOn = new DateTime(2026, month + 1, 7), BsrCode = "0510308", ChallanNumber = serial,
+            });
+        }
+
+        (TdsStatement? statement, IReadOnlyList<IndiaSalaryTdsProblem> problems) = IndiaSalaryTdsReturns.Build(data, 2026, TdsQuarter.Q1);
+        Assert.DoesNotContain(problems, p => p.Blocks);
+        Assert.Equal(["00101", "00142", "00187"], statement!.Challans.Select(c => c.SerialNumber));
+        TdsDeductee first = Assert.Single(statement.Challans[0].Deductees);
+        Assert.Equal(("BQKPK7723L", 1_25_000m, 8_125m, new DateOnly(2026, 4, 30), new DateOnly(2026, 4, 30)),
+            (first.Pan, first.Amount, first.Tax, first.PaidOn, first.DeductedOn!.Value));
+        Assert.Empty(TdsStatementWriter.Check(statement, DateOnly.FromDateTime(Today)));
+        Assert.Equal(24_375m, IndiaSalaryTdsReturns.Quarter(data, 2026, TdsQuarter.Q1, Today).TdsPaid);
+    }
+
+    [Fact]
     public void JanuaryToMarchWaitsForProteansFormat()
     {
         IndiaSalaryTdsQuarter quarter = IndiaSalaryTdsReturns.Quarter(Shop(), 2026, TdsQuarter.Q4, Today);

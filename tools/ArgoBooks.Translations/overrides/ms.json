@@ -5700,5 +5700,6 @@
   "Where your books changed after a return was filed, the line shows both figures. GSTR-9 reports what was filed; report later changes in the next year's returns.": "Jika buku anda berubah selepas penyata difailkan, baris itu menunjukkan kedua-dua angka. GSTR-9 melaporkan apa yang difailkan; laporkan perubahan kemudian dalam penyata tahun berikutnya.",
   "Input tax credit": "Kredit cukai input",
   "Undo filing of {0}'s ECR": "Undo filing of {0}'s ECR",
-  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions"
+  "Undo filing of {0}'s ESI contributions": "Undo filing of {0}'s ESI contributions",
+  "Salary TDS for {0} was paid before Argo Books. Enter its challan under Challan details.": "Salary TDS for {0} was paid before Argo Books. Enter its challan under Challan details."
 }
