@@ -417,7 +417,7 @@ public partial class Gstr9ModalViewModel : ViewModelBase
         if (!ret.Row("8H1").IsEmpty)
             lines.Add(Line("8H1", "Import credit claimed next year".Translate(), ret.Row("8H1")));
 
-        return new Gstr9Card { Number = "Part III".Translate(), Title = "Credit".Translate(), H2 = "IGST", H3 = "CGST", H4 = "SGST", Lines = lines };
+        return new Gstr9Card { Number = "Part III".Translate(), Title = "Input tax credit".Translate(), H2 = "IGST", H3 = "CGST", H4 = "SGST", Lines = lines };
     }
 
     private static Gstr9PaymentCard PaymentCard(Gstr9Return ret)
