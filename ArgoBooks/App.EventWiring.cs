@@ -1422,22 +1422,11 @@ public partial class App
 
         // Portal logo file picker
         settings.BrowsePortalLogoRequested += async (_, _) =>
-        {
-            if (Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
-                return;
-
-            var files = await desktop.MainWindow!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Select Portal Logo".Translate(),
-                AllowMultiple = false,
-                FileTypeFilter = [Utilities.FilePickerTypes.ImageFileType]
-            });
-
-            if (files.Count > 0)
-            {
-                await settings.UploadPortalLogoFromFileAsync(files[0].Path.LocalPath);
-            }
-        };
+            await PickPictureAsync(
+                "Select Portal Logo".Translate(),
+                "Logo Not Supported".Translate(),
+                (path, bitmap) => _ = settings.UploadPortalLogoFromFileAsync(path),
+                "PortalLogo");
 
         // Portal authentication: prompt for password/biometric before allowing portal changes
         settings.PortalAuthenticationRequested += async () =>
