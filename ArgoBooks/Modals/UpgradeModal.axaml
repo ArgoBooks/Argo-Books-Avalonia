@@ -143,8 +143,11 @@
                                         <!-- Price -->
                                         <StackPanel Classes="price-block">
                                             <StackPanel Orientation="Horizontal" Spacing="3">
-                                                <TextBlock Classes="price-currency" Text="{Binding FreeCurrencyDisplay}" />
+                                                <TextBlock Classes="price-currency" Text="{Binding FreeCurrencyDisplay}"
+                                                           IsVisible="{Binding FreeCurrencyDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                                 <TextBlock Classes="price-amount" Text="0" />
+                                                <TextBlock Classes="price-currency" Text="{Binding FreeCurrencyAfterDisplay}"
+                                                           IsVisible="{Binding FreeCurrencyAfterDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                             </StackPanel>
                                             <!-- Invisible copy of the Premium card's struck-out line, so
                                                  both price blocks are the same height. -->
@@ -232,9 +235,12 @@
                                                     <TranslateTransform X="0" />
                                                 </StackPanel.RenderTransform>
                                                 <StackPanel Orientation="Horizontal" Spacing="3">
-                                                    <TextBlock Classes="price-currency price-premium" Text="{Binding PaidCurrencyDisplay}" />
+                                                    <TextBlock Classes="price-currency price-premium" Text="{Binding PaidCurrencyDisplay}"
+                                                               IsVisible="{Binding PaidCurrencyDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                                     <TextBlock Classes="price-amount price-premium"
                                                                Text="{Binding PremiumAmountDisplay}" />
+                                                    <TextBlock Classes="price-currency price-premium" Text="{Binding PaidCurrencyAfterDisplay}"
+                                                               IsVisible="{Binding PaidCurrencyAfterDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                                     <TextBlock Classes="price-period price-premium"
                                                                Text="{Binding PremiumBillingPeriod}" />
                                                 </StackPanel>
@@ -260,6 +266,11 @@
                                                 Command="{Binding SelectPremiumCommand}"
                                                 Content="{loc:Loc 'Buy now'}"
                                                 IsVisible="{Binding ShowSelectPremium}" />
+                                        <Border Classes="plan-cta-static" IsVisible="{Binding ShowPremiumNotSold}">
+                                            <TextBlock Text="{loc:Loc 'Premium isn\'t available to buy in your region.'}"
+                                                       TextWrapping="Wrap"
+                                                       TextAlignment="Center" />
+                                        </Border>
                                         <Button Classes="secondary-button plan-cta"
                                                 Command="{Binding CancelSubscriptionCommand}"
                                                 Content="{loc:Loc 'Manage Subscription'}"
@@ -332,11 +343,14 @@
                                                     <TranslateTransform X="0" />
                                                 </StackPanel.RenderTransform>
                                                 <StackPanel Orientation="Horizontal" Spacing="3">
-                                                    <TextBlock Classes="price-currency price-premium" Text="{Binding PaidCurrencyDisplay}" />
+                                                    <TextBlock Classes="price-currency price-premium" Text="{Binding PayrollCurrencyDisplay}"
+                                                               IsVisible="{Binding PayrollCurrencyDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                                     <TextBlock Classes="price-amount price-premium"
                                                                Text="{Binding PayrollAmountDisplay}" />
+                                                    <TextBlock Classes="price-currency price-premium" Text="{Binding PayrollCurrencyAfterDisplay}"
+                                                               IsVisible="{Binding PayrollCurrencyAfterDisplay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                                     <TextBlock Classes="price-period price-premium"
-                                                               Text="{Binding PremiumBillingPeriod}" />
+                                                               Text="{Binding PayrollBillingPeriod}" />
                                                 </StackPanel>
                                                 <TextBlock Classes="price-strike"
                                                            Text="{Binding PayrollStrikeText}"
@@ -358,6 +372,11 @@
                                                 Command="{Binding SelectPayrollCommand}"
                                                 Content="{Binding PayrollCtaText}"
                                                 IsVisible="{Binding ShowSelectPayroll}" />
+                                        <Border Classes="plan-cta-static" IsVisible="{Binding ShowPayrollNotSold}">
+                                            <TextBlock Text="{loc:Loc 'Premium isn\'t available to buy in your region.'}"
+                                                       TextWrapping="Wrap"
+                                                       TextAlignment="Center" />
+                                        </Border>
                                         <Button Classes="secondary-button plan-cta"
                                                 Command="{Binding CancelSubscriptionCommand}"
                                                 Content="{loc:Loc 'Manage Subscription'}"
