@@ -201,6 +201,25 @@ public partial class App
         return true;
     }
 
+    /// <summary>Keeps the open company receiving phone items after the app renamed its file.</summary>
+    internal static async Task FollowRenamedCompanyFileAsync()
+    {
+        var companyData = CompanyManager?.CompanyData;
+        if (companyData == null || CompanyManager == null || SyncService is not { } syncService)
+            return;
+        try
+        {
+            if (!await DesktopPhoneSyncFor(syncService).FollowRenameAsync(companyData))
+                return;
+            ReceiverElsewhere.Remove(companyData);
+            await CompanyManager.SaveSettingsNowOrLaterAsync();
+        }
+        catch (Exception ex)
+        {
+            LogMobileSyncError(ex);
+        }
+    }
+
     /// <summary>What a pairing from the open company sends so this file receives phone items when no other file does.</summary>
     internal static async Task<PhoneReceiver?> PhonePairingReceiverAsync(CompanyData companyData, CancellationToken ct)
     {

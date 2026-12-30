@@ -383,6 +383,15 @@ public sealed class DesktopPhoneSync(
         return previous;
     }
 
+    /// <summary>Keeps a file that received phone items receiving them after the app itself renamed it, since the server knows the file by its path; false when the file didn't receive.</summary>
+    public async Task<bool> FollowRenameAsync(CompanyData data, CancellationToken ct = default)
+    {
+        if (!data.Settings.MobileSync.IsConfigured || !data.Settings.MobileSync.ReceiveOnThisCopy)
+            return false;
+        await ClaimAsync(data, ct);
+        return true;
+    }
+
     /// <summary>What a pairing made from this file sends so the file receives when no other file does, or null when the file's identity isn't saved yet.</summary>
     public async Task<PhoneReceiver?> PairingReceiverAsync(CompanyData data, CancellationToken ct = default) =>
         data.Settings.MobileSync.IsConfigured && host.ReceiverPlace(data) is { } place ? await SettledReceiverAsync(data, place, ct) : null;
