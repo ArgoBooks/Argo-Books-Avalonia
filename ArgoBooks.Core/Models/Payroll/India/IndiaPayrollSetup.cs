@@ -52,9 +52,9 @@ public class IndiaPayrollSetup
     [JsonPropertyName("bonus")]
     public bool Bonus { get; set; } = true;
 
-    /// <summary>The statutory bonus as a percentage of the year's bonus wages, from 8.33 to 20.</summary>
+    /// <summary>The statutory bonus as a percentage of the year's bonus wages, from the Code's 8⅓%, a twelfth, to 20.</summary>
     [JsonPropertyName("bonusPercent")]
-    public decimal BonusPercent { get; set; } = 8.33m;
+    public decimal BonusPercent { get; set; } = 100m / 12m;
 
     /// <summary>The component with the id, or null when the setup no longer has it.</summary>
     public IndiaSalaryComponent? Component(string id) =>

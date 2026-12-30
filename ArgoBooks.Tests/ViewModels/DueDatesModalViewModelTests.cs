@@ -30,7 +30,7 @@ public class DueDatesModalViewModelTests : ModalViewModelTestBase
             ("Fri 15 Jan", "PF (EPFO): upload ECR and pay", "December pay", "26,608.00", "Due today", IndiaTone.Warning),
             ("Fri 15 Jan", "ESI (ESIC): upload contributions and pay", "December pay", "2,260.00", "Due today", IndiaTone.Warning),
             ("Fri 15 Jan", "Labour Welfare Fund, Maharashtra", "July–December", "500.00", "Paid 12 Jan", IndiaTone.Good),
-            ("Mon 18 Jan", "Final pay for Amit Shinde", "Left 15 Jan", "20,403.00", "Due", IndiaTone.Warning),
+            ("Mon 18 Jan", "Final pay for Amit Shinde", "Left 15 Jan", "20,407.00", "Due", IndiaTone.Warning),
             ("Wed 20 Jan", "GSTR-3B and GST payment", "December", "1,27,742.00", "Due", IndiaTone.Warning),
             ("Sun 31 Jan", "Form 138 (was 24Q): TDS on salaries", "Oct–Dec", "", "Ready", IndiaTone.Info),
             ("Sun 31 Jan", "Form 140 (was 26Q): TDS on supplier payments", "Oct–Dec", "", "Ready", IndiaTone.Info),
@@ -141,7 +141,7 @@ public class DueDatesModalViewModelTests : ModalViewModelTestBase
         DueDatesModalViewModel.RegisterOpener("test-final-settlement", row => opened = row);
         var window = Window(new DueDatesService(new S23DueDates.Provider("payroll",
             S23DueDates.Item("payroll:final-pay:amit-shinde", new DateTime(2027, 1, 18), DueDateKind.Payroll, new("Final pay for {0}", "Amit Shinde"),
-                new("Left {0}", new DateTime(2027, 1, 15)), 20_403m) with { Opens = "test-final-settlement" })));
+                new("Left {0}", new DateTime(2027, 1, 15)), 20_407m) with { Opens = "test-final-settlement" })));
         window.Open();
 
         window.DueDates[0].OpenCommand.Execute(null);
@@ -175,7 +175,7 @@ public class DueDatesModalViewModelTests : ModalViewModelTestBase
         [
             new DueDateNotice("PF (EPFO): upload ECR and pay", "Due today · December pay · ₹26,608.00"),
             new DueDateNotice("ESI (ESIC): upload contributions and pay", "Due today · December pay · ₹2,260.00"),
-            new DueDateNotice("Final pay for Amit Shinde", "Due Mon 18 Jan · Left 15 Jan · ₹20,403.00"),
+            new DueDateNotice("Final pay for Amit Shinde", "Due Mon 18 Jan · Left 15 Jan · ₹20,407.00"),
         ], notices);
     }
 

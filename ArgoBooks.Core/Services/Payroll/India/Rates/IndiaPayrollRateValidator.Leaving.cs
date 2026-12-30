@@ -12,7 +12,7 @@ public static partial class IndiaPayrollRateValidator
         if (leaving.BonusCalculationCeiling > leaving.BonusWageCeiling)
             problems.Add("leaving.bonusCalculationCeiling must not be more than bonusWageCeiling.");
         if (leaving.BonusMinimumPercent is <= 0m or > 100m || leaving.BonusMaximumPercent < leaving.BonusMinimumPercent || leaving.BonusMaximumPercent > 100m)
-            problems.Add("leaving.bonusMinimumPercent and bonusMaximumPercent must be percentages with the minimum no more than the maximum, such as 8.33 and 20.");
+            problems.Add("leaving.bonusMinimumPercent and bonusMaximumPercent must be percentages with the minimum no more than the maximum, such as 8.333333 and 20.");
         if (leaving.BonusMinimumDays < 0 || leaving.BonusPayWithinMonths is < 1 or > 24 || leaving.BonusRequiredAtStaff < 1)
             problems.Add("leaving.bonusMinimumDays, bonusPayWithinMonths and bonusRequiredAtStaff must be counts, with the months from 1 to 24.");
 

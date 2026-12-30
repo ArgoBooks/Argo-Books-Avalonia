@@ -54,7 +54,7 @@ public class IndiaPayrollFilingsMonthlyTests : ModalViewModelTestBase, IDisposab
         Assert.Equal("Preview December's ECR", window.EcrPreviewTitle);
         Assert.Equal(6, window.EcrPreview.Count);
         Assert.Contains("100987654321#~#Vikas More#~#21290#~#17032#~#17032#~#17032#~#2044#~#1419#~#625#~#1#~#0", window.EcrPreview);
-        Assert.Equal(["3415678901,Sneha Joshi,31,15500,,", "3412233445,Amit Shinde,31,12400,,", "3412345678,Vikas More,30,17032,,", "3419988776,Meena Gaikwad,31,11500,,"],
+        Assert.Equal(["3415678901,Sneha Joshi,31,15500,0,", "3412233445,Amit Shinde,31,12400,0,", "3412345678,Vikas More,30,17032,0,", "3419988776,Meena Gaikwad,31,11500,0,"],
             window.EsiPreview);
         Assert.Contains("choose wage month 12/2026", window.PfHowToFile);
         Assert.True(window.EsiLayoutUnchecked);

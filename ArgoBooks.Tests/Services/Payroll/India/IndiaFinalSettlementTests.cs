@@ -96,14 +96,14 @@ public class IndiaFinalSettlementTests : IDisposable
         Assert.Equal(8_710m, draft.PayForDays);
         Assert.Equal(2_862m, draft.LeavePay);
         Assert.Equal(1_17_600m, draft.Bonus.Wages);
-        Assert.Equal(9_796m, draft.Bonus.Owed);
+        Assert.Equal(9_800m, draft.Bonus.Owed);
         Assert.Equal(IndiaGratuityStatus.TooSoon, draft.Gratuity.Status);
-        Assert.Equal(21_368m, line.GrossPay);
+        Assert.Equal(21_372m, line.GrossPay);
         Assert.Equal(720m, Employee(line, IndiaStatutoryCodes.ProvidentFund));
         Assert.Equal(45m, Employee(line, IndiaStatutoryCodes.Esi));
         Assert.Equal(200m, Employee(line, "pt:MH"));
         Assert.Equal(0m, Employee(line, IndiaStatutoryCodes.Tds));
-        Assert.Equal(20_403m, line.NetPay);
+        Assert.Equal(20_407m, line.NetPay);
         Assert.Null(Amit(data).EndDate);
 
         IndiaSettlementStatement statement = IndiaSettlementStatements.For(data, run, line);
@@ -115,7 +115,7 @@ public class IndiaFinalSettlementTests : IDisposable
             "Gratuity: not due. He has 3 years 10 months; it needs 5.",
         ], Labels(statement));
         Assert.Equal([720m, 45m, 200m, 0m], statement.Deductions.Select(d => d.Amount));
-        Assert.Contains("NET PAY | ₹20,403.00", IndiaSettlementPdfRenderer.Lines(statement));
+        Assert.Contains("NET PAY | ₹20,407.00", IndiaSettlementPdfRenderer.Lines(statement));
         Assert.NotEmpty(IndiaSettlementPdfRenderer.Render(statement));
     }
 
@@ -138,8 +138,8 @@ public class IndiaFinalSettlementTests : IDisposable
         IndiaSettlementDraft draft = settlement.Draft(data, Amit(data), Request(noticeShort: 10m, advances: 1_000m))!;
 
         Assert.Equal(6_000m, draft.NoticeRecovered);
-        Assert.Equal(21_368m, draft.Line!.GrossPay);
-        Assert.Equal(20_403m - 6_000m - 1_000m, draft.Line.NetPay);
+        Assert.Equal(21_372m, draft.Line!.GrossPay);
+        Assert.Equal(20_407m - 6_000m - 1_000m, draft.Line.NetPay);
         Assert.Equal(7_000m, draft.Line.India!.TotalRecovered);
     }
 
@@ -159,7 +159,7 @@ public class IndiaFinalSettlementTests : IDisposable
         Assert.Equal(LastDay, amit.EndDate);
         Assert.Equal(0m, amit.India!.UnusedLeaveDays);
         Assert.Equal(expenses + 1, data.Expenses.Count);
-        Assert.Equal(9_796m, IndiaLeaving.PaidFor(data, amit.Id, "2026-27"));
+        Assert.Equal(9_800m, IndiaLeaving.PaidFor(data, amit.Id, "2026-27"));
 
         approval.Undo();
 
@@ -202,16 +202,27 @@ public class IndiaFinalSettlementTests : IDisposable
     {
         (CompanyData data, _, var table) = Setup();
 
-        var quotes = data.Employees.ToDictionary(e => e.Name, e => IndiaLeaving.Bonus(data, e, table, YearEnd, 8.33m));
+        var quotes = data.Employees.ToDictionary(e => e.Name, e => IndiaLeaving.Bonus(data, e, table, YearEnd, new IndiaPayrollSetup().BonusPercent));
 
         Assert.Equal(IndiaBonusStatus.WagesOver, quotes["Rahul Patil"].Status);
         Assert.Equal(IndiaBonusStatus.WagesOver, quotes["Priya Kulkarni"].Status);
-        Assert.Equal((1_21_050m, 10_083m), (quotes["Sneha Joshi"].Wages, quotes["Sneha Joshi"].Owed));
-        Assert.Equal((1_11_600m, 9_296m), (quotes["Amit Shinde"].Wages, quotes["Amit Shinde"].Owed));
-        Assert.Equal((1_21_050m, 10_083m), (quotes["Vikas More"].Wages, quotes["Vikas More"].Owed));
-        Assert.Equal((1_03_500m, 8_622m), (quotes["Meena Gaikwad"].Wages, quotes["Meena Gaikwad"].Owed));
-        Assert.Equal(38_084m, quotes.Values.Sum(q => q.Owed));
+        Assert.Equal((1_21_050m, 10_088m), (quotes["Sneha Joshi"].Wages, quotes["Sneha Joshi"].Owed));
+        Assert.Equal((1_11_600m, 9_300m), (quotes["Amit Shinde"].Wages, quotes["Amit Shinde"].Owed));
+        Assert.Equal((1_21_050m, 10_088m), (quotes["Vikas More"].Wages, quotes["Vikas More"].Owed));
+        Assert.Equal((1_03_500m, 8_625m), (quotes["Meena Gaikwad"].Wages, quotes["Meena Gaikwad"].Owed));
+        Assert.Equal(38_101m, quotes.Values.Sum(q => q.Owed));
         Assert.Equal(new DateTime(2027, 11, 30), IndiaLeaving.BonusPayBy(YearEnd, table.Leaving));
+    }
+
+    [Theory]
+    [InlineData("8.33")]
+    [InlineData("8.333333")]
+    public void TheMinimumBonusIsATwelfthOfWages(string percent)
+    {
+        // A twelfth of 1,21,050 is 10,087.50, where 8.33% would give 10,083.
+        Assert.Equal(10_088m, IndiaLeaving.BonusOn(1_21_050m, decimal.Parse(percent, System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Equal(IndiaLeaving.OneTwelfthPercent, new IndiaPayrollSetup().BonusPercent);
+        Assert.Equal(12_105m, IndiaLeaving.BonusOn(1_21_050m, 10m));
     }
 
     [Fact]
@@ -229,12 +240,12 @@ public class IndiaFinalSettlementTests : IDisposable
         data.PayRuns.Add(january);
         service.ApproveAndRecord(data, january);
 
-        Assert.Equal(4_000m, IndiaLeaving.Bonus(data, sneha, table, YearEnd, 8.33m).Paid);
-        Assert.Equal(6_083m, IndiaLeaving.Bonus(data, sneha, table, YearEnd, 8.33m).Owed);
+        Assert.Equal(4_000m, IndiaLeaving.Bonus(data, sneha, table, YearEnd, IndiaLeaving.OneTwelfthPercent).Paid);
+        Assert.Equal(6_088m, IndiaLeaving.Bonus(data, sneha, table, YearEnd, IndiaLeaving.OneTwelfthPercent).Owed);
 
         Assert.NotNull(service.Void(data, january));
 
-        Assert.Equal(10_083m, IndiaLeaving.Bonus(data, sneha, table, YearEnd, 8.33m).Owed);
+        Assert.Equal(10_088m, IndiaLeaving.Bonus(data, sneha, table, YearEnd, IndiaLeaving.OneTwelfthPercent).Owed);
     }
 
     [Fact]
@@ -267,7 +278,7 @@ public class IndiaFinalSettlementTests : IDisposable
         Assert.Equal(17_885m, IndiaLeaving.Gratuity(data, sneha, table, YearEnd).Amount);
 
         // Meena's 9 months count as a year when she dies in service.
-        Assert.Equal(6_635m, IndiaLeaving.Gratuity(data, meena, table, YearEnd, IndiaLeavingReason.DeathOrDisability).Amount);
+        Assert.Equal(6_635m, IndiaLeaving.Gratuity(data, meena, table, YearEnd, IndiaLeavingReason.Death).Amount);
         Assert.Equal(IndiaGratuityStatus.Forfeited, IndiaLeaving.Gratuity(data, data.Employees[0], table, YearEnd, IndiaLeavingReason.Dismissed, misconduct: true).Status);
     }
 
@@ -287,7 +298,7 @@ public class IndiaFinalSettlementTests : IDisposable
     }
 
     [Fact]
-    public void GratuityPaidByChoiceIsFreeOfTaxOnlyUpToHalfAMonthForEachYear()
+    public void GratuityIsFreeOfTaxOnTheOldLawsWagesOrHalfAMonthForEachYear()
     {
         (CompanyData data, _, var table) = Setup();
         Employee rahul = data.Employees.Single(e => e.Name == "Rahul Patil");
@@ -301,7 +312,9 @@ public class IndiaFinalSettlementTests : IDisposable
                 IndiaSampleStaff.Salary(new DateTime(2026, 6, 1), ("basic", 9_000m))));
         }
 
-        Assert.Equal(1_80_000m, IndiaLeaving.GratuityTaxFree(data, rahul, table, YearEnd, 1_80_000m));
+        // Ten staff bring in the gratuity law, so the tax-free part is 15 days of basic pay for each year counted: 26,000 × 15 ÷ 26 × 8, not his 39,000 Code wages.
+        Assert.Equal(1_20_000m, IndiaLeaving.GratuityTaxFree(data, rahul, table, YearEnd, 1_80_000m));
+        Assert.Equal(50_000m, IndiaLeaving.GratuityTaxFree(data, rahul, table, YearEnd, 50_000m));
     }
 
     [Fact]

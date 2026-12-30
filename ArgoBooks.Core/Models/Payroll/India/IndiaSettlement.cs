@@ -8,7 +8,10 @@ public enum IndiaLeavingReason
     Retrenched,
     Retired,
     ContractEnded,
-    DeathOrDisability,
+    Death,
+
+    /// <summary>Permanently disabled and no longer able to work.</summary>
+    Disablement,
 }
 
 public enum IndiaGratuityStatus

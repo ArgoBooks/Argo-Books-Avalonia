@@ -128,7 +128,8 @@ public static class IndiaSettlementPdfRenderer
         IndiaLeavingReason.Retrenched => "Retrenched",
         IndiaLeavingReason.Retired => "Retired",
         IndiaLeavingReason.ContractEnded => "Contract ended",
-        IndiaLeavingReason.DeathOrDisability => "Death or disability",
+        IndiaLeavingReason.Death => "Death",
+        IndiaLeavingReason.Disablement => "Permanent disablement",
         _ => "Resigned",
     };
 

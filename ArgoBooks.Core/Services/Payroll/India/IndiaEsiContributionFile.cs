@@ -1,6 +1,7 @@
 using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Validation;
 using NPOI.HSSF.UserModel;
 using NPOI.SS.UserModel;
@@ -8,9 +9,9 @@ using NPOI.SS.UserModel;
 namespace ArgoBooks.Core.Services.Payroll.India;
 
 /// <summary>One insured person's row of ESIC's monthly contribution upload.</summary>
-/// <param name="ReasonCode">ESIC's reason code, such as 2 for "Left Service", or null when the person worked the month and stays.</param>
-/// <param name="LastWorkingDay">The last day worked, for someone who left during the month.</param>
-public sealed record IndiaEsiMember(string EmployeeId, string IpNumber, string Name, int DaysPaid, decimal Wages, int? ReasonCode, DateTime? LastWorkingDay);
+/// <param name="ReasonCode">ESIC's reason for zero working days, such as 2 for "Left Service", and 0 for anyone paid for a day or more.</param>
+/// <param name="LastWorkingDay">The last day worked, given only on a row with no days paid for someone who has left.</param>
+public sealed record IndiaEsiMember(string EmployeeId, string IpNumber, string Name, int DaysPaid, decimal Wages, int ReasonCode, DateTime? LastWorkingDay);
 
 /// <summary>What stops a month's ESI file from being made.</summary>
 public enum IndiaEsiIssue
@@ -27,11 +28,21 @@ public static class IndiaEsiContributionFile
     /// <summary>False until the template's columns and reason codes are read on an official ESIC page; the window asks the owner to compare the file with the portal's template.</summary>
     public static bool IsLayoutChecked => false;
 
+    /// <summary>ESIC's reason code "Without Reason", which every row paid for a day or more carries.</summary>
+    public const int WithoutReason = 0;
+
     /// <summary>ESIC's reason code for someone who worked no days because of leave.</summary>
     public const int OnLeave = 1;
 
-    /// <summary>ESIC's reason code for someone who left the job, after which they drop out of the next month's file.</summary>
+    /// <summary>ESIC's reason code "Left Service", after which the person drops out of the next month's file.</summary>
     public const int LeftService = 2;
+
+    public const int Retired = 3;
+
+    /// <summary>ESIC's reason code "Expired", for an employee who died.</summary>
+    public const int Expired = 5;
+
+    public const int Retrenchment = 10;
 
     public static readonly IReadOnlyList<string> Headings =
     [
@@ -43,11 +54,53 @@ public static class IndiaEsiContributionFile
         "Last Working Day",
     ];
 
-    /// <summary>The month's insured people from every recorded pay run for it, one row each.</summary>
+    /// <summary>The month's insured people from every recorded pay run for it, one row each, and anyone who left last month after being paid for part of it.</summary>
     public static List<IndiaEsiMember> Members(CompanyData data, DateTime wageMonth)
     {
         DateTime monthEnd = wageMonth.AddMonths(1).AddDays(-1);
         var members = new List<IndiaEsiMember>();
+        foreach ((string id, Employee? person, string name, int days, decimal wages) in Insured(data, wageMonth))
+        {
+            // Someone who left before the month began is reported by the month they left or the one after, not by a later line that pays no days, such as a gratuity.
+            if (days == 0 && person?.EndDate is { } gone && gone.Date < wageMonth)
+                continue;
+            DateTime? left = days == 0 && person?.EndDate is { } end && end.Date <= monthEnd ? end.Date : null;
+            int reason = days > 0 ? WithoutReason : left != null ? ReasonFor(data, id) : OnLeave;
+            members.Add(new IndiaEsiMember(id, IndianIds.Clean(person?.India?.EsiNumber), name, days, wages, reason, left));
+        }
+
+        // ESIC takes a last working day only on a row with no days paid, so someone paid for part of the month they left goes in the next month's file.
+        DateTime previous = wageMonth.AddMonths(-1);
+        foreach ((string id, Employee? person, string name, int days, _) in Insured(data, previous))
+        {
+            if (days > 0 && members.All(m => m.EmployeeId != id) && person?.EndDate is { } end && end.Date >= previous && end.Date < wageMonth)
+                members.Add(new IndiaEsiMember(id, IndianIds.Clean(person.India?.EsiNumber), name, 0, 0m, ReasonFor(data, id), end.Date));
+        }
+
+        return members;
+    }
+
+    /// <summary>ESIC's reason code for leaving the way the employee did.</summary>
+    public static int ReasonFor(IndiaLeavingReason reason) => reason switch
+    {
+        IndiaLeavingReason.Retired => Retired,
+        IndiaLeavingReason.Retrenched => Retrenchment,
+        IndiaLeavingReason.Death => Expired,
+        _ => LeftService,
+    };
+
+    // The reason the employee's final settlement gives, or "Left Service" when they left without one.
+    private static int ReasonFor(CompanyData data, string employeeId) =>
+        data.PayRuns
+            .Where(r => r.Status == PayRunStatus.Approved && r.VoidsPayRunId is not { Length: > 0 })
+            .SelectMany(r => r.Lines)
+            .LastOrDefault(l => l.EmployeeId == employeeId && l.India?.Settlement is { GratuityOnly: false })?.India!.Settlement is { } settlement
+            ? ReasonFor(settlement.Reason)
+            : LeftService;
+
+    // Each insured person with lines for the month: their days paid and their ESI wages, both in whole numbers as the template takes them.
+    private static IEnumerable<(string Id, Employee? Person, string Name, int Days, decimal Wages)> Insured(CompanyData data, DateTime wageMonth)
+    {
         foreach (IGrouping<string, PayRunLine> employee in IndiaMonthlyReturns.LinesFor(data, wageMonth).GroupBy(l => l.EmployeeId))
         {
             var esi = employee.SelectMany(l => l.India!.Statutory).Where(s => s.Code == IndiaStatutoryCodes.Esi).ToList();
@@ -58,20 +111,13 @@ public static class IndiaEsiContributionFile
 
             Employee? person = data.Employees.FirstOrDefault(e => e.Id == employee.Key);
             PayRunLine last = employee.Last();
-            int days = (int)Math.Round(employee.Sum(l => l.India!.DaysPaid), MidpointRounding.AwayFromZero);
-            DateTime? left = person?.EndDate is { } end && end.Date >= wageMonth && end.Date <= monthEnd ? end.Date : null;
-            int? reason = left != null ? LeftService : days == 0 ? OnLeave : null;
-            members.Add(new IndiaEsiMember(
+            yield return (
                 employee.Key,
-                IndianIds.Clean(person?.India?.EsiNumber),
+                person,
                 Name(string.IsNullOrWhiteSpace(last.EmployeeName) ? person?.Name ?? string.Empty : last.EmployeeName),
-                days,
-                Math.Round(esi.Sum(s => s.Wages), 0, MidpointRounding.AwayFromZero),
-                reason,
-                left));
+                (int)Math.Round(employee.Sum(l => l.India!.DaysPaid), MidpointRounding.AwayFromZero),
+                Math.Round(esi.Sum(s => s.Wages), 0, MidpointRounding.AwayFromZero));
         }
-
-        return members;
     }
 
     public static List<IndiaEsiProblem> Problems(CompanyData data, DateTime wageMonth) =>
@@ -116,7 +162,7 @@ public static class IndiaEsiContributionFile
         member.Name,
         member.DaysPaid.ToString(CultureInfo.InvariantCulture),
         member.Wages.ToString("0", CultureInfo.InvariantCulture),
-        member.ReasonCode?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+        member.ReasonCode.ToString(CultureInfo.InvariantCulture),
         member.LastWorkingDay?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? string.Empty,
     ];
 
