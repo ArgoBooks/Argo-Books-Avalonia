@@ -3,6 +3,8 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.Sg;
+using ArgoBooks.Core.Models.Payroll.Za;
 using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
@@ -216,6 +218,130 @@ public class PayrollAndReturnBooksTests
 
         Assert.Equal(814d, Assert.Single(service.GetExpenseDistribution(), p => p.Label == "Payroll").Value);
         Assert.Empty(service.GetExpensesByCountryOfDestination());
+    }
+
+    private static PayrollStatutoryLine Statutory(string name, string agencyId, string agencyName, decimal employee, decimal employer = 0m) =>
+        new() { Code = name.ToLowerInvariant(), Name = name, AgencyId = agencyId, AgencyName = agencyName, Employee = employee, Employer = employer };
+
+    private static decimal Owing(CompanyData data, DateTime date) => PayrollBooks.OwingAsOf(data, date).Sum(o => o.Amount);
+
+    /// <summary>One approved Singapore run owing $976.50: CPF Board the employee's $600 of CPF, the employer's $360 and $10 of SDL, and MUIS $6.50 of MBMF.</summary>
+    private static CompanyData SingaporeRun()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "Singapore";
+        var wages = Expense("EXP-W", PayDate, 2393.5m);
+        data.Expenses.Add(wages);
+        data.PayRuns.Add(new PayRun
+        {
+            Id = "PR-0001", PayDate = PayDate, Status = PayRunStatus.Approved,
+            Lines =
+            [
+                new PayRunLine
+                {
+                    EmployeeName = "Wei", GrossPay = 3000m, NetPay = 2393.5m, ExpenseId = wages.Id,
+                    Sg = new SgPayLine
+                    {
+                        Statutory =
+                        [
+                            Statutory("CPF", "cpf", "CPF Board", 600m, 360m),
+                            Statutory("SDL", "cpf", "CPF Board", 0m, 10m),
+                            Statutory("MBMF", "muis", "MUIS", 6.5m),
+                        ]
+                    }
+                }
+            ]
+        });
+        return data;
+    }
+
+    /// <summary>One approved South African run owing R1,450: SARS R1,000 of PAYE and UIF from the employee and R50 of the employer's UIF and SDL, and the pension fund R200 from each side.</summary>
+    private static CompanyData SouthAfricaRun()
+    {
+        var data = new CompanyData();
+        data.Settings.Company.Country = "South Africa";
+        var wages = Expense("EXP-W", PayDate, 8800m);
+        data.Expenses.Add(wages);
+        data.PayRuns.Add(new PayRun
+        {
+            Id = "PR-0001", PayDate = PayDate, Status = PayRunStatus.Approved,
+            Lines =
+            [
+                new PayRunLine
+                {
+                    EmployeeName = "Thandi", GrossPay = 10000m, NetPay = 8800m, ExpenseId = wages.Id,
+                    Za = new ZaPayLine
+                    {
+                        Statutory =
+                        [
+                            Statutory("PAYE", "sars", "SARS", 900m),
+                            Statutory("UIF", "sars", "SARS", 100m, 30m),
+                            Statutory("SDL", "sars", "SARS", 0m, 20m),
+                            Statutory("Pension", "fund:pension", "Staff Pension Fund", 200m, 200m),
+                        ]
+                    }
+                }
+            ]
+        });
+        return data;
+    }
+
+    [Fact]
+    public void Singapore_OwesEachBodyUntilItsPaymentIsRecorded_AndAgainOnceThePaymentIsDeleted()
+    {
+        var data = SingaporeRun();
+        var paidOn = new DateTime(2024, 7, 14);
+
+        Assert.Equal(976.5m, Owing(data, paidOn));
+        Assert.Equal(976.5m, Amount(Report(data, AccountingReportType.BalanceSheet), "Payroll Remittances Owing"));
+
+        var cpf = Expense("EXP-CPF", paidOn, 970m);
+        data.Expenses.Add(cpf);
+        data.PayRuns[0].SgRemittanceExpenseIds = new() { ["cpf"] = cpf.Id };
+
+        Assert.Equal(976.5m, Owing(data, paidOn.AddDays(-1)));
+        Assert.Equal(6.5m, Owing(data, paidOn));
+        // The payment to CPF Board isn't a second payroll cost: gross pay and the employer's $370 are.
+        Assert.Equal(3370m, Amount(Report(data, AccountingReportType.IncomeStatement), "Total Overheads"));
+
+        data.Expenses.Remove(cpf);
+        Assert.Equal(976.5m, Owing(data, paidOn));
+    }
+
+    [Fact]
+    public void SouthAfrica_OwesEachBodyUntilItsPaymentIsRecorded_AndAgainOnceThePaymentIsDeleted()
+    {
+        var data = SouthAfricaRun();
+        var paidOn = new DateTime(2024, 7, 7);
+
+        Assert.Equal(1450m, Owing(data, paidOn));
+        Assert.Equal(1450m, Amount(Report(data, AccountingReportType.BalanceSheet), "Payroll Remittances Owing"));
+
+        var sars = Expense("EXP-SARS", paidOn, 1050m);
+        data.Expenses.Add(sars);
+        data.PayRuns[0].ZaRemittanceExpenseIds = new() { ["sars"] = sars.Id };
+
+        Assert.Equal(1450m, Owing(data, paidOn.AddDays(-1)));
+        Assert.Equal(400m, Owing(data, paidOn));
+        Assert.Equal(10250m, Amount(Report(data, AccountingReportType.IncomeStatement), "Total Overheads"));
+
+        data.Expenses.Remove(sars);
+        Assert.Equal(1450m, Owing(data, paidOn));
+    }
+
+    [Fact]
+    public void ExpenseIds_HoldTheSouthAfricanAndSingaporePayments()
+    {
+        var data = SingaporeRun();
+        data.PayRuns[0].SgRemittanceExpenseIds = new() { ["cpf"] = "EXP-CPF", ["muis"] = "EXP-MUIS" };
+        var southAfrica = SouthAfricaRun().PayRuns[0];
+        southAfrica.Id = "PR-0002";
+        southAfrica.ZaRemittanceExpenseIds = new() { ["sars"] = "EXP-SARS", ["fund:pension"] = "EXP-FUND" };
+        data.PayRuns.Add(southAfrica);
+
+        var ids = PayrollBooks.ExpenseIds(data);
+
+        Assert.Superset(new HashSet<string> { "EXP-W", "EXP-CPF", "EXP-MUIS", "EXP-SARS", "EXP-FUND" }, ids);
     }
 
     #endregion

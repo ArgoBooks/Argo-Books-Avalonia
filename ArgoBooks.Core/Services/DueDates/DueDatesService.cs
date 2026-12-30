@@ -21,7 +21,7 @@ public sealed class DueDatesService
     /// <summary>The list the app shows. Each part of the books with due dates adds its provider here.</summary>
     public static DueDatesService Shared { get; } =
         new(new GstDueDates(), new AdvanceTaxDueDates(), new SupplierTdsDueDates(), new SalesTcsDueDates(), new IndiaBusinessProfessionalTaxDueDates(),
-            new IndiaPayrollDueDates());
+            new IndiaPayrollDueDates(), new ZaPayrollDueDates(), new SgPayrollDueDates());
 
     public IReadOnlyList<IDueDateProvider> Providers => _providers;
 
