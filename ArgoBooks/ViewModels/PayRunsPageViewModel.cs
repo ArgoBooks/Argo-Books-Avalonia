@@ -604,18 +604,6 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         App.PayRunModalsViewModel?.OpenRunModal();
     }
 
-    /// <summary>Offers the plan in place of a South African run's payslips or void, which need Premium with payroll, and says whether it did.</summary>
-    private bool OfferedPlanFor(PayRun run)
-    {
-        if (HasPayroll || !run.RateEditionId.StartsWith("ZA-", StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        UpgradeRequested?.Invoke(this, EventArgs.Empty);
-        return true;
-    }
-
     /// <summary>
     /// Opens the run's stubs in the viewer, one employee at a time, picked by name.
     ///
@@ -631,7 +619,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         CompanyData? data = App.CompanyManager?.CompanyData;
         PayRun? run = _all.FirstOrDefault(r => r.Id == item?.Id);
 
-        if (data == null || run == null || run.Lines.Count == 0 || OfferedPlanFor(run))
+        if (data == null || run == null || run.Lines.Count == 0)
         {
             return;
         }
@@ -699,7 +687,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         CompanyData? data = App.CompanyManager?.CompanyData;
         PayRun? run = _all.FirstOrDefault(r => r.Id == item?.Id);
 
-        if (data == null || run == null || run.Lines.Count == 0 || OfferedPlanFor(run))
+        if (data == null || run == null || run.Lines.Count == 0)
         {
             return;
         }
@@ -787,7 +775,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         CompanyData? data = App.CompanyManager?.CompanyData;
         PayRun? run = _all.FirstOrDefault(r => r.Id == item?.Id);
 
-        if (data == null || run == null || run.Status != PayRunStatus.Approved || OfferedPlanFor(run))
+        if (data == null || run == null || run.Status != PayRunStatus.Approved)
         {
             return;
         }
