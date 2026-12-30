@@ -26,6 +26,7 @@ public class IndiaEmployeeWindowsTests : ModalViewModelTestBase
         Company.Settings.Company.ProvinceState = "MH";
         Company.Settings.Company.City = "Pune";
         Company.Settings.Localization.Currency = "INR";
+        Company.Settings.Localization.DateFormat = "DD/MM/YYYY";
         Company.Settings.Company.IndiaPayroll = new IndiaPayrollSetup();
         Company.Employees.AddRange(staff.Employees);
         foreach (Employee e in Company.Employees)
@@ -76,7 +77,7 @@ public class IndiaEmployeeWindowsTests : ModalViewModelTestBase
         Assert.Equal(new IndiaFigureRow("Cost to company (CTC)", "1,28,250.00", "15,39,000.00"), window.CostToCompany);
         Assert.False(window.HasEmployerEsi);
         Assert.Equal("Code wages ₹1,00,000 a month. Left-out items are 20% of pay, under half.", window.CodeWagesNote);
-        Assert.Equal("Earlier salaries: 15-07-2024 ₹1,10,000 a month", window.EarlierSalaries);
+        Assert.Equal("Earlier salaries: 15/07/2024 ₹1,10,000 a month", window.EarlierSalaries);
         Assert.Equal("Used for the HRA rule: Pune is one of the eight cities where 50% of salary counts.", window.CityHelp);
         Assert.Equal("Maharashtra's Professional Tax is different for women.", window.GenderHelp);
     }

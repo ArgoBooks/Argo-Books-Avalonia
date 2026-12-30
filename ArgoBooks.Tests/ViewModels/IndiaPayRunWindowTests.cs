@@ -25,6 +25,7 @@ public class IndiaPayRunWindowTests : ModalViewModelTestBase
         Company.Settings.Company.Country = "India";
         Company.Settings.Company.ProvinceState = "MH";
         Company.Settings.Localization.Currency = "INR";
+        Company.Settings.Localization.DateFormat = "DD/MM/YYYY";
         Company.Settings.Company.IndiaPayroll = new IndiaPayrollSetup();
         Company.Employees.AddRange(staff.Employees);
         Company.Employees.Single(e => e.Name == "Priya Kulkarni").India!.Pan = "BQKPK7723L";
@@ -238,7 +239,7 @@ public class IndiaPayRunWindowTests : ModalViewModelTestBase
             Assert.Equal("PF and ESI by 15 Jan", page.DueNextFor);
 
             PayRunDisplayItem row = page.PayRuns.First();
-            Assert.Equal("31-12-2026", row.PayDate);
+            Assert.Equal("31/12/2026", row.PayDate);
             Assert.Equal("1–31 Dec 2026", row.Period);
             Assert.Equal("2,50,505.00", row.Gross);
             Assert.Equal("2,28,258.00", row.Net);

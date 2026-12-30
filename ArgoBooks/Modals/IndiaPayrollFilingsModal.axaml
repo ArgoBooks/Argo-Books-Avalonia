@@ -91,14 +91,14 @@
                         <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as filed'}" Command="{Binding MarkFiledCommand}" />
                     </StackPanel>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsFiled}">
-                    <PathIcon Data="{x:Static icons:Icons.Check}" Width="14" Height="14" VerticalAlignment="Center"
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" IsVisible="{Binding IsFiled}">
+                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Check}" Width="14" Height="14" VerticalAlignment="Center"
                               Foreground="{DynamicResource SuccessBrush}" />
-                    <TextBlock Text="{Binding Text}" FontSize="14" VerticalAlignment="Center"
+                    <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap"
                                Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as not filed'}" Margin="6,0,0,0"
-                            IsVisible="{Binding CanMarkNotFiled}" Command="{Binding UnmarkFiledCommand}" />
-                </StackPanel>
+                    <Button Grid.Column="2" Classes="secondary-button medium" Content="{loc:Loc 'Mark as not filed'}" Margin="6,0,0,0"
+                            VerticalAlignment="Center" IsVisible="{Binding CanMarkNotFiled}" Command="{Binding UnmarkFiledCommand}" />
+                </Grid>
                 <TextBlock Text="{Binding Text}" FontSize="14" VerticalAlignment="Center" IsVisible="{Binding IsEmpty}"
                            Foreground="{DynamicResource TextTertiaryBrush}" />
             </Panel>

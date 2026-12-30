@@ -10,6 +10,8 @@ namespace ArgoBooks.Tests.ViewModels;
 /// <summary>The Payroll filings window on the sample shop's pay runs to December 2026, as screen P9 shows it in January 2027.</summary>
 public class IndiaPayrollFilingsModalViewModelTests : ModalViewModelTestBase
 {
+    public IndiaPayrollFilingsModalViewModelTests() => Company.Settings.Localization.DateFormat = "DD/MM/YYYY";
+
     private readonly IndiaPayrollFilingsTests _sample = new();
 
     private (IndiaPayrollFilingsModalViewModel Window, CompanyData Data) Open(bool challans = true, bool premium = true)
@@ -46,7 +48,7 @@ public class IndiaPayrollFilingsModalViewModelTests : ModalViewModelTestBase
         window.Token = "482915631204477";
         window.SaveFiledCommand.Execute(null);
         Assert.False(window.IsMarkingFiled);
-        Assert.Equal(("Filed 12-01-2027", "Token 482915631204477"), (window.SalaryTdsQuarters[2].Status, window.SalaryTdsQuarters[2].StatusDetail));
+        Assert.Equal(("Filed 12/01/2027", "Token 482915631204477"), (window.SalaryTdsQuarters[2].Status, window.SalaryTdsQuarters[2].StatusDetail));
 
         Undo();
         Assert.Null(IndiaSalaryTdsReturns.Filed(data, 2026, TdsQuarter.Q3));
@@ -96,8 +98,8 @@ public class IndiaPayrollFilingsModalViewModelTests : ModalViewModelTestBase
             ["Salary and tax statements (Form 130 Part C)", "Professional Tax return, Maharashtra (Form III)", "Labour Welfare Fund return, Maharashtra (Form A-1)"],
             window.YearlyFilings.Select(f => f.Title));
         // The earliest period not yet filed comes first, so January to June shows until it is marked.
-        Assert.Equal(("January–June 2026 · due 30-07-2026 · ₹500", "Overdue"), (window.YearlyFilings[2].Detail, window.YearlyFilings[2].Status));
-        Assert.Equal("July–December 2026 · due 30-01-2027", window.YearlyFilings[2].Note.Split('\n')[0]);
+        Assert.Equal(("January–June 2026 · due 30/07/2026 · ₹500", "Overdue"), (window.YearlyFilings[2].Detail, window.YearlyFilings[2].Status));
+        Assert.Equal("July–December 2026 · due 30/01/2027", window.YearlyFilings[2].Note.Split('\n')[0]);
 
         window.YearlyFilings[2].ViewWorksheetCommand.Execute(null);
         Assert.True(window.ShowsWorksheet);
@@ -106,8 +108,8 @@ public class IndiaPayrollFilingsModalViewModelTests : ModalViewModelTestBase
 
         window.YearlyFilings[2].MarkFiledCommand.Execute(null);
         window.SaveReturnFiledCommand.Execute(null);
-        Assert.Equal(("July–December 2026 · due 30-01-2027 · ₹500", "Ready"), (window.YearlyFilings[2].Detail, window.YearlyFilings[2].Status));
-        Assert.Equal("January–June 2026 · filed 12-01-2027", window.YearlyFilings[2].Note.Split('\n')[0]);
+        Assert.Equal(("July–December 2026 · due 30/01/2027 · ₹500", "Ready"), (window.YearlyFilings[2].Detail, window.YearlyFilings[2].Status));
+        Assert.Equal("January–June 2026 · filed 12/01/2027", window.YearlyFilings[2].Note.Split('\n')[0]);
         Assert.Single(data.IndiaPayrollFilings!.Returns);
     }
 

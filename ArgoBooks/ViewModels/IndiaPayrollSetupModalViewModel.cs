@@ -193,6 +193,9 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
 
     private static CompanyData? Data => App.CompanyManager?.CompanyData;
 
+    private static string StaysCovered(int staff) =>
+        "Once registered, you stay covered even if you later have fewer than {0} employees.".TranslateFormat(staff);
+
     private IndiaPayrollRateTable? Rates =>
         _rates.IsLoaded ? _rates.GetForDate(Today) ?? _rates.GetAll().OrderByDescending(t => t.EffectiveFrom).FirstOrDefault() : null;
 
@@ -216,6 +219,10 @@ public partial class IndiaPayrollSetupModalViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _esiCodeError = string.Empty;
+
+    public string PfStaysCovered { get; } = StaysCovered(ProvidentFundStaff);
+
+    public string EsiStaysCovered { get; } = StaysCovered(EsiStaff);
 
     public ObservableCollection<IndiaRegistrationRow> Registrations { get; } = [];
 

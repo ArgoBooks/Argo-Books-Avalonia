@@ -33,6 +33,7 @@ public class ExpenseTdsTests : ModalViewModelTestBase
         company.BusinessType = CompanyInfo.SoleProprietorship;
         company.India = new CompanyIndia { Pan = "AKXPD4821M", Tan = "PNED12345F", TurnoverLastYear = 2_40_00_000m };
         Company.Settings.Localization.Currency = "INR";
+        Company.Settings.Localization.DateFormat = "DD/MM/YYYY";
         Company.Suppliers.Add(new Supplier
         {
             Id = Ganesh,
@@ -87,7 +88,7 @@ public class ExpenseTdsTests : ModalViewModelTestBase
         Assert.Equal("380.00", card.TdsOnThisBill);
         Assert.True(card.HasEarlierBills);
         Assert.Equal("250.00", card.TdsOnEarlierBills);
-        Assert.Equal("bill of 25-11-2026 (₹25,000), now over the yearly limit", card.TdsEarlierBillNote);
+        Assert.Equal("bill of 25/11/2026 (₹25,000), now over the yearly limit", card.TdsEarlierBillNote);
         Assert.Equal("630.00", card.TdsToTake);
         Assert.Equal("37,370.00", card.TdsPaySupplier);
         Assert.Equal($"Pay the ₹630 to the government by {new DateTime(2027, 1, 7):d MMMM yyyy}.", card.TdsDepositNote);
