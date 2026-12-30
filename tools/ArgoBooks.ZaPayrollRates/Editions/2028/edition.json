@@ -1,0 +1,17 @@
+{
+  "editionId": "ZA-2028",
+  "revision": 0,
+  "effectiveFrom": "2027-03-01",
+  "effectiveTo": "2028-02-29",
+  "carriedForward": true,
+  "sources": [
+    {
+      "covers": "No 2028 tables are published before the February 2027 Budget, so the 2027 figures carry forward",
+      "url": "https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/"
+    },
+    {
+      "covers": "Tables that arrive after 1 March: an over-deduction is refunded and an under-deduction spread over the rest of the year (section 3)",
+      "url": "https://www.sars.gov.za/paye-gen-01-g01-guide-for-employers-in-respect-of-tax-deduction-tables-external-guide"
+    }
+  ]
+}

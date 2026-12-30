@@ -1,0 +1,193 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.ZaPayrollFilingsModal"
+             x:DataType="vm:ZaPayrollFilingsModalViewModel">
+
+    <Design.DataContext>
+        <vm:ZaPayrollFilingsModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.column-head">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.done">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.late">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="TextBlock.changed">
+            <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+        </Style>
+        <Style Selector="Border.row-line">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="0,8" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="960" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Payroll filings'}" CloseCommand="{Binding CloseCommand}">
+                            <TextBlock Text="{loc:Loc 'EMP201s, UIF declarations, EMP501 reconciliations and the COIDA Return of Earnings.'}"
+                                       FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </controls:ModalHeader>
+
+                        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="24,0,24,0">
+                            <StackPanel Grid.Column="0" Spacing="6" MinWidth="160">
+                                <TextBlock Text="{loc:Loc 'Tax year'}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox ItemsSource="{Binding TaxYears}" SelectedItem="{Binding TaxYear, Mode=TwoWay}"
+                                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+                            </StackPanel>
+                            <TabControl Grid.Column="1" Classes="page-tabs" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                        Margin="0" Padding="0" SelectedIndex="{Binding Tab}">
+                                <TabItem Header="{loc:Loc 'Monthly'}" />
+                                <TabItem Header="{loc:Loc 'Reconciliation'}" />
+                                <TabItem Header="COIDA" />
+                            </TabControl>
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,16,24,20" Spacing="12">
+
+                                <StackPanel Spacing="0" IsVisible="{Binding IsMonthlyTab}">
+                                    <Grid ColumnDefinitions="150,*,*,140" ColumnSpacing="12" Margin="0,0,0,6">
+                                        <TextBlock Grid.Column="0" Classes="column-head" Text="{loc:Loc 'Month'}" />
+                                        <TextBlock Grid.Column="1" Classes="column-head" Text="EMP201" />
+                                        <TextBlock Grid.Column="2" Classes="column-head" Text="{loc:Loc 'UIF declaration'}" />
+                                        <TextBlock Grid.Column="3" Classes="column-head" Text="{loc:Loc 'Paid to SARS'}" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Months}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:ZaFilingMonthRow">
+                                                <Border Classes="row-line">
+                                                    <Grid ColumnDefinitions="150,*,*,140" ColumnSpacing="12">
+                                                        <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Month}" FontWeight="Medium" />
+                                                        <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Check}" Width="14" Height="14"
+                                                                      VerticalAlignment="Center" Foreground="{DynamicResource SuccessBrush}"
+                                                                      IsVisible="{Binding Emp201Submitted}" />
+                                                            <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Emp201Text}"
+                                                                       Classes.done="{Binding Emp201Submitted}" Classes.late="{Binding Emp201Late}"
+                                                                       Classes.changed="{Binding Emp201Changed}" />
+                                                            <Button Grid.Column="2" Classes="secondary-button medium" Content="{loc:Loc 'Open'}"
+                                                                    VerticalAlignment="Center" Command="{Binding OpenEmp201Command}" />
+                                                        </Grid>
+                                                        <Grid Grid.Column="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Check}" Width="14" Height="14"
+                                                                      VerticalAlignment="Center" Foreground="{DynamicResource SuccessBrush}"
+                                                                      IsVisible="{Binding UifSent}" />
+                                                            <TextBlock Grid.Column="1" Classes="cell" Text="{Binding UifText}"
+                                                                       Classes.done="{Binding UifSent}" Classes.late="{Binding UifLate}" />
+                                                            <Button Grid.Column="2" Classes="secondary-button medium" Content="{Binding UifAction}"
+                                                                    VerticalAlignment="Center" Command="{Binding OpenUifCommand}" />
+                                                        </Grid>
+                                                        <TextBlock Grid.Column="3" Classes="cell" Text="{Binding PaidText}"
+                                                                   Classes.done="{Binding !IsPaid}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{loc:Loc 'No pay runs in this tax year yet.'}" FontSize="14" Margin="0,8,0,0"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding HasNoMonths}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="0" IsVisible="{Binding IsReconciliationTab}">
+                                    <ItemsControl ItemsSource="{Binding Reconciliations}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:ZaReconciliationRow">
+                                                <Border Classes="row-line">
+                                                    <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
+                                                        <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Title}" FontWeight="Medium" />
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                                            <PathIcon Data="{x:Static icons:Icons.Check}" Width="14" Height="14" VerticalAlignment="Center"
+                                                                      Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding IsSubmitted}" />
+                                                            <TextBlock Classes="cell" Text="{Binding Status}" Classes.done="{Binding IsSubmitted}" />
+                                                        </StackPanel>
+                                                        <Button Grid.Column="2" Classes="secondary-button medium" Content="{loc:Loc 'Open'}"
+                                                                VerticalAlignment="Center" Command="{Binding OpenCommand}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="{loc:Loc 'Leavers this tax year: none yet.'}" FontSize="14" Margin="0,12,0,0"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding HasNoLeavers}" />
+                                    <StackPanel Spacing="0" Margin="0,12,0,0" IsVisible="{Binding !HasNoLeavers}">
+                                        <TextBlock Text="{loc:Loc 'Leavers this tax year'}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,4"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <ItemsControl ItemsSource="{Binding Leavers}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:ZaLeaverRow">
+                                                    <Border Classes="row-line">
+                                                        <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
+                                                            <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Name}" />
+                                                            <TextBlock Grid.Column="1" Classes="cell done" Text="{Binding Detail}" />
+                                                            <Button Grid.Column="2" Classes="secondary-button medium" Content="{loc:Loc 'Print certificate'}"
+                                                                    VerticalAlignment="Center" Command="{Binding PrintCommand}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Spacing="10" IsVisible="{Binding IsCoidaTab}">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Grid.Column="0" Classes="cell" Text="{Binding CoidaTitle}" FontWeight="Medium" />
+                                        <TextBlock Grid.Column="1" Classes="cell done" Text="{Binding CoidaDue}" />
+                                    </Grid>
+                                    <TextBlock Classes="cell late" Text="{Binding CoidaError}" IsVisible="{Binding HasCoidaError}" />
+                                    <Grid ColumnDefinitions="150,120,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Classes="cell" Text="{loc:Loc 'Employees'}" />
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Classes="cell" Text="{Binding CoidaEmployeesCount}" />
+                                        <TextBlock Grid.Row="0" Grid.Column="2" Classes="cell" Text="{Binding CoidaEmployeesEarnings}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Classes="cell" Text="{loc:Loc 'Directors'}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="cell" Text="{Binding CoidaDirectorsCount}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="2" Classes="cell" Text="{Binding CoidaDirectorsEarnings}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                                        <TextBlock Grid.Column="0" Classes="cell done" Text="{loc:Loc 'File it on CompEasy with these figures.'}" />
+                                        <Button Grid.Column="1" Classes="secondary-button medium" Content="{loc:Loc 'Print the figures'}"
+                                                Command="{Binding PrintCoidaCommand}" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding StatusMessage}" FontSize="13" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding HasStatusMessage}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="3">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

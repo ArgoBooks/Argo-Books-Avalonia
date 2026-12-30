@@ -1,0 +1,149 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.ZaEmp501Modal"
+             x:DataType="vm:ZaEmp501ModalViewModel">
+
+    <Design.DataContext>
+        <vm:ZaEmp501ModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.column-head">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.amount">
+            <Setter Property="TextAlignment" Value="Right" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="900" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,16,24,20" Spacing="12">
+                                <TextBlock Text="{Binding ErrorMessage}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding HasErrorMessage}" />
+
+                                <StackPanel Spacing="0">
+                                    <Grid ColumnDefinitions="100,*,*,*,*,*" ColumnSpacing="12" Margin="0,0,0,6">
+                                        <TextBlock Grid.Column="0" Classes="column-head" Text="{loc:Loc 'Month'}" />
+                                        <TextBlock Grid.Column="1" Classes="column-head" Text="PAYE" TextAlignment="Right" />
+                                        <TextBlock Grid.Column="2" Classes="column-head" Text="SDL" TextAlignment="Right" />
+                                        <TextBlock Grid.Column="3" Classes="column-head" Text="UIF" TextAlignment="Right" />
+                                        <TextBlock Grid.Column="4" Classes="column-head" Text="ETI" TextAlignment="Right" />
+                                        <TextBlock Grid.Column="5" Classes="column-head" Text="{loc:Loc 'Paid to SARS'}" TextAlignment="Right" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Months}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:ZaEmp501MonthRow">
+                                                <Grid ColumnDefinitions="100,*,*,*,*,*" ColumnSpacing="12" Margin="0,3">
+                                                    <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Month}" />
+                                                    <TextBlock Grid.Column="1" Classes="cell amount" Text="{Binding Paye}" />
+                                                    <TextBlock Grid.Column="2" Classes="cell amount" Text="{Binding Sdl}" />
+                                                    <TextBlock Grid.Column="3" Classes="cell amount" Text="{Binding Uif}" />
+                                                    <TextBlock Grid.Column="4" Classes="cell amount" Text="{Binding Eti}" />
+                                                    <TextBlock Grid.Column="5" Classes="cell amount" Text="{Binding Paid}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,4,0,0" Padding="0,6,0,0">
+                                        <Grid ColumnDefinitions="100,*,*,*,*,*" ColumnSpacing="12">
+                                            <TextBlock Grid.Column="0" Classes="cell" FontWeight="SemiBold" Text="{Binding Total.Month}" />
+                                            <TextBlock Grid.Column="1" Classes="cell amount" FontWeight="SemiBold" Text="{Binding Total.Paye}" />
+                                            <TextBlock Grid.Column="2" Classes="cell amount" FontWeight="SemiBold" Text="{Binding Total.Sdl}" />
+                                            <TextBlock Grid.Column="3" Classes="cell amount" FontWeight="SemiBold" Text="{Binding Total.Uif}" />
+                                            <TextBlock Grid.Column="4" Classes="cell amount" FontWeight="SemiBold" Text="{Binding Total.Eti}" />
+                                            <TextBlock Grid.Column="5" Classes="cell amount" FontWeight="SemiBold" Text="{Binding Total.Paid}" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Classes="cell" Text="{Binding CertificateTotals}" />
+                                    <TextBlock Classes="cell" Text="{loc:Loc 'Everything matches.'}" Foreground="{DynamicResource SuccessBrush}"
+                                               IsVisible="{Binding Matches}" />
+                                </StackPanel>
+                                <ItemsControl ItemsSource="{Binding Differences}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock Text="{Binding}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="{loc:Loc 'Certificates'}" FontSize="13" FontWeight="SemiBold" Margin="0,8,0,0"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ItemsControl ItemsSource="{Binding Certificates}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="vm:ZaEmp501CertificateRow">
+                                            <Grid ColumnDefinitions="190,70,260,*" ColumnSpacing="12" Margin="0,3">
+                                                <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Kind}" />
+                                                <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Number}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="13" />
+                                                <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Note}" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <ItemsControl ItemsSource="{Binding Missing}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock Text="{Binding}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource WarningTextBrush}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="{loc:Loc '1. Import this file into e@syFile Employer, check it there, then submit.'}" FontSize="14" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding !IsSubmitted}" />
+                                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsSubmitted}">
+                                    <PathIcon Data="{x:Static icons:Icons.Check}" Width="14" Height="14" VerticalAlignment="Center"
+                                              Foreground="{DynamicResource SuccessBrush}" />
+                                    <TextBlock Text="{Binding SubmittedText}" FontSize="14" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding StatusMessage}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource SuccessBrush}"
+                                           IsVisible="{Binding HasStatusMessage}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <CheckBox Grid.Column="0" Content="{loc:Loc 'Test file'}" IsChecked="{Binding Test, Mode=TwoWay}" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="2" Classes="modal-actions">
+                                    <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Save e@syFile file'}" Command="{Binding SaveFileCommand}" />
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Print certificates'}" Command="{Binding PrintCommand}"
+                                            IsVisible="{Binding CanPrint}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Mark as submitted'}" Command="{Binding MarkSubmittedCommand}"
+                                            IsVisible="{Binding !IsSubmitted}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

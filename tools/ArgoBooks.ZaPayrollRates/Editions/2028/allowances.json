@@ -1,0 +1,21 @@
+{
+  "travelInclusion": 0.8,
+  "travelInclusionMostlyBusiness": 0.2,
+  "kilometreRate": 4.95,
+  "subsistenceMealsAndIncidentals": 595,
+  "subsistenceIncidentals": 184,
+  "sources": [
+    {
+      "covers": "80% of a travel allowance taxed through payroll, 20% when at least 80% of use is for business; R4.95 a kilometre from 1 March 2026; subsistence of R595 for meals and incidentals and R184 for incidentals a day",
+      "url": "https://www.sars.gov.za/paye-gen-01-g03-guide-for-employers-in-respect-of-allowances-external-guide"
+    },
+    {
+      "covers": "The same figures for the 2027 tax year",
+      "url": "https://www.sars.gov.za/wp-content/uploads/Docs/Budget/Budget2026/Budget-tax-guide-2026-web-version.pdf"
+    },
+    {
+      "covers": "Subsistence by tax year (2027: R595 and R184)",
+      "url": "https://www.sars.gov.za/tax-rates/employers/subsistence-allowances-and-advances/"
+    }
+  ]
+}

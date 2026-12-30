@@ -1,0 +1,796 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.ZaEmployeeModal"
+             x:DataType="vm:ZaEmployeeModalViewModel">
+
+    <Design.DataContext>
+        <vm:ZaEmployeeModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.field-error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="TextBlock.warning">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+        </Style>
+        <Style Selector="TextBlock.body">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.unit">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBox.amount">
+            <Setter Property="TextAlignment" Value="Right" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="680" Height="720"
+                        MaxHeight="{Binding $parent[controls:ModalOverlay].AvailableHeight}">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" CloseCommand="{Binding RequestCloseCommand}" />
+
+                        <TabControl Grid.Row="1" Classes="page-tabs" Margin="24,0,24,0" Padding="0"
+                                    SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
+                            <TabItem Header="{loc:Loc Details}" />
+                            <TabItem Header="{loc:Loc Pay}" />
+                            <TabItem Header="{loc:Loc Tax}" />
+                            <TabItem Header="{loc:Loc 'Funds and medical aid'}" />
+                            <TabItem Header="{loc:Loc 'UIF and ETI'}" />
+                            <TabItem Header="{loc:Loc 'Before Argo'}" />
+                        </TabControl>
+
+                        <ScrollViewer x:Name="TabScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="18">
+
+                                <StackPanel Spacing="16" IsVisible="{Binding IsDetailsTab}">
+                                    <Grid ColumnDefinitions="*,16,*,16,90">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label"><Run Text="{loc:Loc 'First names'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" /></TextBlock>
+                                            <TextBox Text="{Binding FirstNames, Mode=TwoWay}" Classes="form-input" />
+                                            <TextBlock Classes="field-error" Text="{Binding FirstNamesError}" IsVisible="{Binding FirstNamesError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label"><Run Text="{loc:Loc Surname}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" /></TextBlock>
+                                            <TextBox Text="{Binding Surname, Mode=TwoWay}" Classes="form-input" />
+                                            <TextBlock Classes="field-error" Text="{Binding SurnameError}" IsVisible="{Binding SurnameError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Initials}" />
+                                            <TextBox Text="{Binding Initials, Mode=TwoWay}" Classes="form-input" MaxLength="10" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Identity}" />
+                                            <ComboBox ItemsSource="{Binding Identities}" SelectedIndex="{Binding IdentityIndex, Mode=TwoWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding HasIdNumber}">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'ID number'}" />
+                                            <TextBox Text="{Binding IdNumber, Mode=TwoWay}" Classes="form-input" MaxLength="16" />
+                                            <TextBlock Classes="field-error" Text="{Binding IdNumberError}" IsVisible="{Binding IdNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <TextBlock Classes="field-help" Text="{Binding IdNumberHelp}" IsVisible="{Binding IdNumberHelp, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding IsPassport}">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Passport number'}" />
+                                            <TextBox Text="{Binding PassportNumber, Mode=TwoWay}" Classes="form-input" MaxLength="20" />
+                                            <TextBlock Classes="field-error" Text="{Binding PassportNumberError}" IsVisible="{Binding PassportNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding IsAsylumSeeker}">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Permit number'}" />
+                                            <TextBox Text="{Binding PermitNumber, Mode=TwoWay}" Classes="form-input" MaxLength="20" />
+                                            <TextBlock Classes="field-error" Text="{Binding PermitNumberError}" IsVisible="{Binding PermitNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6" IsVisible="{Binding IsPassport}">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Issued by'}" />
+                                            <controls:SearchableDropdown ItemsSource="{Binding Countries}"
+                                                                         SelectedItem="{Binding PassportCountry, Mode=TwoWay}"
+                                                                         DisplayMemberPath="Name"
+                                                                         SearchMemberPath="Code"
+                                                                         Placeholder="{loc:Loc 'Choose a country'}"
+                                                                         ShowAddNew="False" />
+                                            <TextBlock Classes="field-error" Text="{Binding PassportCountryError}" IsVisible="{Binding PassportCountryError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Date of birth'}" />
+                                            <DatePicker SelectedDate="{Binding DateOfBirth, Mode=TwoWay}"
+                                                        Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                            <TextBlock Classes="field-error" Text="{Binding DateOfBirthError}" IsVisible="{Binding DateOfBirthError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Income tax number'}" />
+                                        <TextBox Text="{Binding TaxNumber, Mode=TwoWay}" Classes="form-input" MaxLength="12" Width="240" HorizontalAlignment="Left" />
+                                        <TextBlock Classes="field-error" Text="{Binding TaxNumberError}" IsVisible="{Binding TaxNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Classes="field-help" Text="{Binding TaxNumberHelp}" />
+                                    </StackPanel>
+
+                                    <Grid ColumnDefinitions="*,16,120,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Job title'}" />
+                                            <TextBox Text="{Binding JobTitle, Mode=TwoWay}" Classes="form-input" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Employee number'}" />
+                                            <TextBox Text="{Binding EmployeeNumber, Mode=TwoWay}" Classes="form-input" MaxLength="25" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Spacing="6">
+                                            <TextBlock Classes="field-label"><Run Text="{loc:Loc 'Date joined'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" /></TextBlock>
+                                            <DatePicker SelectedDate="{Binding DateJoined, Mode=TwoWay}"
+                                                        Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                            <TextBlock Classes="field-error" Text="{Binding DateJoinedError}" IsVisible="{Binding DateJoinedError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <CheckBox IsChecked="{Binding IsDirector, Mode=TwoWay}" Content="{loc:Loc 'Director or close corporation member'}" />
+
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Email}" />
+                                            <TextBox Text="{Binding Email, Mode=TwoWay}" Classes="form-input" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Cell}" />
+                                            <TextBox Text="{Binding Cell, Mode=TwoWay}" Classes="form-input" MaxLength="15" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Classes="section" Text="{loc:Loc 'Home address'}" Margin="0,6,0,0" />
+                                    <Grid ColumnDefinitions="70,12,*,12,80,12,2*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Unit}" />
+                                            <TextBox Text="{Binding Unit, Mode=TwoWay}" Classes="form-input" MaxLength="8" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Complex}" />
+                                            <TextBox Text="{Binding Complex, Mode=TwoWay}" Classes="form-input" MaxLength="26" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Street no.'}" />
+                                            <TextBox Text="{Binding StreetNumber, Mode=TwoWay}" Classes="form-input" MaxLength="8" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="6" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Street}" />
+                                            <TextBox Text="{Binding Street, Mode=TwoWay}" Classes="form-input" MaxLength="26" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,12,*,12,110">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Suburb}" />
+                                            <TextBox Text="{Binding Suburb, Mode=TwoWay}" Classes="form-input" MaxLength="34" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc City}" />
+                                            <TextBox Text="{Binding City, Mode=TwoWay}" Classes="form-input" MaxLength="23" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Postal code'}" />
+                                            <TextBox Text="{Binding PostalCode, Mode=TwoWay}" Classes="form-input" MaxLength="10" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Postal address'}" />
+                                        <ComboBox ItemsSource="{Binding PostalKinds}" SelectedIndex="{Binding PostalKindIndex, Mode=TwoWay}"
+                                                  Classes="form-combobox" Width="280" HorizontalAlignment="Left" />
+                                    </StackPanel>
+                                    <Grid ColumnDefinitions="*,12,*,12,*,12,110" IsVisible="{Binding IsPoBox}">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Kind}" />
+                                            <ComboBox ItemsSource="{Binding BoxKinds}" SelectedIndex="{Binding BoxKindIndex, Mode=TwoWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Number}" />
+                                            <TextBox Text="{Binding BoxNumber, Mode=TwoWay}" Classes="form-input" MaxLength="10" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Post office'}" />
+                                            <TextBox Text="{Binding PostOffice, Mode=TwoWay}" Classes="form-input" MaxLength="22" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="6" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Postal code'}" />
+                                            <TextBox Text="{Binding PostalPostalCode, Mode=TwoWay}" Classes="form-input" MaxLength="10" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <StackPanel Spacing="12" IsVisible="{Binding IsPostalStreet}">
+                                        <Grid ColumnDefinitions="70,12,*,12,80,12,2*">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc Unit}" />
+                                                <TextBox Text="{Binding PostalUnit, Mode=TwoWay}" Classes="form-input" MaxLength="8" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc Complex}" />
+                                                <TextBox Text="{Binding PostalComplex, Mode=TwoWay}" Classes="form-input" MaxLength="26" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Street no.'}" />
+                                                <TextBox Text="{Binding PostalStreetNumber, Mode=TwoWay}" Classes="form-input" MaxLength="8" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="6" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc Street}" />
+                                                <TextBox Text="{Binding PostalStreet, Mode=TwoWay}" Classes="form-input" MaxLength="26" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,12,*,12,110">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc Suburb}" />
+                                                <TextBox Text="{Binding PostalSuburb, Mode=TwoWay}" Classes="form-input" MaxLength="34" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc City}" />
+                                                <TextBox Text="{Binding PostalCity, Mode=TwoWay}" Classes="form-input" MaxLength="23" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Postal code'}" />
+                                                <TextBox Text="{Binding PostalPostalCode, Mode=TwoWay}" Classes="form-input" MaxLength="10" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <TextBlock Classes="section" Text="{loc:Loc 'Bank account'}" Margin="0,6,0,0" />
+                                    <Grid ColumnDefinitions="*,12,*,12,120">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Type}" />
+                                            <ComboBox ItemsSource="{Binding BankTypes}" SelectedIndex="{Binding BankTypeIndex, Mode=TwoWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding IsPaidIntoBank}">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Account number'}" />
+                                            <TextBox Text="{Binding BankAccount, Mode=TwoWay}" Classes="form-input" MaxLength="16" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Spacing="6" IsVisible="{Binding IsPaidIntoBank}">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Branch code'}" />
+                                            <TextBox Text="{Binding BranchCode, Mode=TwoWay}" Classes="form-input" MaxLength="6" />
+                                            <TextBlock Classes="field-error" Text="{Binding BranchCodeError}" IsVisible="{Binding BranchCodeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,12,*,12,*" IsVisible="{Binding IsPaidIntoBank}">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Bank}" />
+                                            <TextBox Text="{Binding BankName, Mode=TwoWay}" Classes="form-input" MaxLength="50" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'Account holder'}" />
+                                            <TextBox Text="{Binding AccountHolder, Mode=TwoWay}" Classes="form-input" MaxLength="49" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Holder}" />
+                                            <ComboBox ItemsSource="{Binding Holders}" SelectedIndex="{Binding HolderIndex, Mode=TwoWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+
+                                <StackPanel Spacing="16" IsVisible="{Binding IsPayTab}">
+                                    <Grid ColumnDefinitions="160,16,130,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Paid}" />
+                                            <ComboBox ItemsSource="{Binding Frequencies}" SelectedIndex="{Binding FrequencyIndex, Mode=TwoWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Pay}" />
+                                            <ComboBox ItemsSource="{Binding PayTypes}" SelectedIndex="{Binding PayTypeIndex, Mode=TwoWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Spacing="6">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc Amount}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBox Text="{Binding PayAmount, Mode=TwoWay}" Classes="form-input amount" Width="130" />
+                                                <TextBlock Classes="unit" Text="{Binding PayUnit}" />
+                                                <TextBlock Classes="unit" Text="{Binding PayYearly}" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </StackPanel>
+                                            <TextBlock Classes="field-error" Text="{Binding PayError}" IsVisible="{Binding PayError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Ordinary hours'}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBox Text="{Binding HoursPerWeek, Mode=TwoWay}" Classes="form-input amount" Width="70" />
+                                            <TextBlock Classes="unit" Text="{loc:Loc 'a week over'}" />
+                                            <TextBox Text="{Binding DaysPerWeek, Mode=TwoWay}" Classes="form-input amount" Width="60" />
+                                            <TextBlock Classes="unit" Text="{loc:Loc days}" />
+                                            <CheckBox IsChecked="{Binding WorksSundays, Mode=TwoWay}" Content="{loc:Loc 'Normally works Sundays'}" Margin="20,0,0,0" />
+                                        </StackPanel>
+                                        <TextBlock Classes="field-error" Text="{Binding HoursError}" IsVisible="{Binding HoursError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Minimum wage'}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <ComboBox ItemsSource="{Binding MinimumChoices}" SelectedIndex="{Binding MinimumIndex, Mode=TwoWay}"
+                                                      Classes="form-combobox" Width="360" />
+                                            <TextBox Text="{Binding OwnMinimum, Mode=TwoWay}" Classes="form-input amount" Width="100" IsVisible="{Binding IsOwnMinimum}" />
+                                            <TextBlock Classes="unit" Text="{loc:Loc 'an hour'}" IsVisible="{Binding IsOwnMinimum}" />
+                                        </StackPanel>
+                                        <CheckBox IsChecked="{Binding IsLearner, Mode=TwoWay}" Content="{loc:Loc 'On a registered learnership, so their pay is left out of SDL'}" />
+                                        <TextBlock Classes="field-error" Text="{Binding MinimumError}" IsVisible="{Binding MinimumError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Classes="warning" Text="{Binding MinimumWarning}" IsVisible="{Binding MinimumWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="8">
+                                        <StackPanel Orientation="Horizontal" Spacing="16">
+                                            <TextBlock Classes="body" Text="{Binding EarlierPay}" VerticalAlignment="Center"
+                                                       IsVisible="{Binding EarlierPay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <Button Classes="secondary-button" Content="{loc:Loc 'Add a raise'}" Command="{Binding AddRaiseCommand}" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="6" IsVisible="{Binding HasEarlierPay}" Width="220" HorizontalAlignment="Left">
+                                            <TextBlock Classes="field-label" Text="{loc:Loc 'This pay from'}" />
+                                            <DatePicker SelectedDate="{Binding PayFrom, Mode=TwoWay}"
+                                                        Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <TextBlock Classes="field-error" Text="{Binding PayFromError}" IsVisible="{Binding PayFromError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Classes="section" Text="{loc:Loc Allowances}" />
+                                        <ItemsControl ItemsSource="{Binding Allowances}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="10" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ZaAllowanceRow">
+                                                    <StackPanel Spacing="6">
+                                                        <Grid ColumnDefinitions="200,12,*,12,120,8,Auto,8,Auto">
+                                                            <ComboBox Grid.Column="0" ItemsSource="{Binding Kinds}" SelectedIndex="{Binding KindIndex, Mode=TwoWay}"
+                                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                            <TextBox Grid.Column="2" Text="{Binding Name, Mode=TwoWay}" Classes="form-input" MaxLength="40" />
+                                                            <TextBox Grid.Column="4" Text="{Binding Monthly, Mode=TwoWay}" Classes="form-input amount" />
+                                                            <TextBlock Grid.Column="6" Classes="unit" Text="{loc:Loc 'a month'}" />
+                                                            <Button Grid.Column="8" Classes="icon-button" ToolTip.Tip="{loc:Loc Remove}" Command="{Binding RemoveCommand}">
+                                                                <PathIcon Data="{x:Static icons:Icons.Close}" Width="12" Height="12" />
+                                                            </Button>
+                                                        </Grid>
+                                                        <CheckBox IsChecked="{Binding MostlyBusiness, Mode=TwoWay}" IsVisible="{Binding IsTravel}"
+                                                                  Content="{loc:Loc 'At least 80% of the travel is for work (20% is taxed instead of 80%)'}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Button Classes="secondary-button" HorizontalAlignment="Left" Command="{Binding AddAllowanceCommand}">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <PathIcon Data="{x:Static icons:Icons.Add}" Width="14" Height="14" />
+                                                <TextBlock Text="{loc:Loc 'Add allowance'}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <TextBlock Classes="field-error" Text="{Binding AllowancesError}" IsVisible="{Binding AllowancesError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="10">
+                                        <StackPanel Orientation="Horizontal" Spacing="16">
+                                            <TextBlock Classes="section" Text="{loc:Loc 'Company car'}" VerticalAlignment="Center" />
+                                            <CheckBox IsChecked="{Binding HasCompanyCar, Mode=TwoWay}" Content="{loc:Loc 'Has a company car'}" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="10" IsVisible="{Binding HasCompanyCar}">
+                                            <StackPanel Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Determined value'}" />
+                                                <TextBox Text="{Binding CarValue, Mode=TwoWay}" Classes="form-input amount" Width="160" HorizontalAlignment="Left" />
+                                                <TextBlock Classes="field-help" Text="{loc:Loc 'The car\'s cost price including VAT, without finance charges.'}" />
+                                            </StackPanel>
+                                            <CheckBox IsChecked="{Binding CarMaintenancePlan, Mode=TwoWay}" Content="{loc:Loc 'Has a maintenance plan'}" />
+                                            <CheckBox IsChecked="{Binding CarMostlyBusiness, Mode=TwoWay}" Content="{loc:Loc 'At least 80% of the driving is for work'}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Classes="unit" Text="{loc:Loc 'Employee pays towards it'}" />
+                                                <TextBox Text="{Binding CarEmployeePays, Mode=TwoWay}" Classes="form-input amount" Width="120" />
+                                                <TextBlock Classes="unit" Text="{loc:Loc 'a month'}" />
+                                            </StackPanel>
+                                            <TextBlock Classes="field-error" Text="{Binding CarError}" IsVisible="{Binding CarError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Classes="section" Text="{loc:Loc 'Staff loans'}" />
+                                        <ItemsControl ItemsSource="{Binding Loans}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="10" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ZaLoanRow">
+                                                    <StackPanel Spacing="8">
+                                                        <Grid ColumnDefinitions="140,*,Auto" IsVisible="{Binding IsSummary}">
+                                                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                                <TextBlock Text="{Binding Summary}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <TextBlock Text="{Binding Owing}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            </StackPanel>
+                                                            <Button Grid.Column="2" Classes="secondary-button" Content="{loc:Loc Edit}" Command="{Binding EditCommand}" VerticalAlignment="Top" />
+                                                        </Grid>
+                                                        <Border IsVisible="{Binding IsEditing}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                                CornerRadius="8" Padding="12">
+                                                            <StackPanel Spacing="10">
+                                                                <Grid ColumnDefinitions="*,12,160">
+                                                                    <StackPanel Grid.Column="0" Spacing="6">
+                                                                        <TextBlock Classes="field-label" Text="{loc:Loc Name}" />
+                                                                        <TextBox Text="{Binding Name, Mode=TwoWay}" Classes="form-input" MaxLength="40" />
+                                                                    </StackPanel>
+                                                                    <StackPanel Grid.Column="2" Spacing="6">
+                                                                        <TextBlock Classes="field-label" Text="{loc:Loc Lent}" />
+                                                                        <DatePicker SelectedDate="{Binding LentOn, Mode=TwoWay}"
+                                                                                    Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                                                    </StackPanel>
+                                                                </Grid>
+                                                                <Grid ColumnDefinitions="*,12,*,12,*">
+                                                                    <StackPanel Grid.Column="0" Spacing="6">
+                                                                        <TextBlock Classes="field-label" Text="{loc:Loc Amount}" />
+                                                                        <TextBox Text="{Binding Amount, Mode=TwoWay}" Classes="form-input amount" />
+                                                                    </StackPanel>
+                                                                    <StackPanel Grid.Column="2" Spacing="6">
+                                                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Interest %'}" />
+                                                                        <TextBox Text="{Binding Interest, Mode=TwoWay}" Classes="form-input amount" />
+                                                                    </StackPanel>
+                                                                    <StackPanel Grid.Column="4" Spacing="6">
+                                                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Repaid a pay'}" />
+                                                                        <TextBox Text="{Binding Repayment, Mode=TwoWay}" Classes="form-input amount" />
+                                                                    </StackPanel>
+                                                                </Grid>
+                                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                    <Button Classes="secondary-button" Content="{loc:Loc Done}" Command="{Binding EditCommand}" />
+                                                                    <Button Classes="secondary-button" Content="{loc:Loc Remove}" Command="{Binding RemoveCommand}" />
+                                                                </StackPanel>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Button Classes="secondary-button" HorizontalAlignment="Left" Command="{Binding AddLoanCommand}">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <PathIcon Data="{x:Static icons:Icons.Add}" Width="14" Height="14" />
+                                                <TextBlock Text="{loc:Loc 'Add loan'}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <TextBlock Classes="field-help" Text="{Binding LoanHelp}" IsVisible="{Binding LoanHelp, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Classes="field-error" Text="{Binding LoansError}" IsVisible="{Binding LoansError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="section" Text="{loc:Loc 'Annual leave'}" />
+                                        <TextBlock Classes="body" Text="{Binding LeaveNote}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Spacing="16" IsVisible="{Binding IsTaxTab}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="field-label" Text="{loc:Loc 'Tax worked out by'}" />
+                                        <ComboBox ItemsSource="{Binding TaxMethods}" SelectedIndex="{Binding TaxMethodIndex, Mode=TwoWay}"
+                                                  Classes="form-combobox" Width="360" HorizontalAlignment="Left" />
+                                        <TextBlock Classes="field-help" Text="{Binding CasualQuestion}" IsVisible="{Binding IsCasual}" />
+                                        <TextBlock Classes="warning" Text="{Binding NonResidentNote}" IsVisible="{Binding IsNonResidentDirector}" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="10" IsVisible="{Binding IsDirective}">
+                                        <Grid ColumnDefinitions="*,12,140,12,140">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Directive number'}" />
+                                                <TextBox Text="{Binding DirectiveNumber, Mode=TwoWay}" Classes="form-input" MaxLength="20" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding IsDirectivePercent}">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc Percentage}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBox Text="{Binding DirectivePercent, Mode=TwoWay}" Classes="form-input amount" Width="100" />
+                                                    <TextBlock Classes="unit" Text="%" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding IsDirectiveAmount}">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc Amount}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBox Text="{Binding DirectiveAmount, Mode=TwoWay}" Classes="form-input amount" Width="90" />
+                                                    <TextBlock Classes="unit" Text="{loc:Loc 'a pay'}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'For the tax year'}" />
+                                                <ComboBox ItemsSource="{Binding DirectiveYears}" SelectedIndex="{Binding DirectiveYearIndex, Mode=TwoWay}"
+                                                          Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Classes="field-error" Text="{Binding DirectiveError}" IsVisible="{Binding DirectiveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="6">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Classes="unit" Text="{Binding ExtraTaxLabel}" />
+                                            <TextBox Text="{Binding ExtraTax, Mode=TwoWay}" Classes="form-input amount" Width="110" PlaceholderText="0.00" />
+                                            <TextBlock Classes="unit" Text="{loc:Loc 'a pay'}" />
+                                        </StackPanel>
+                                        <TextBlock Classes="field-error" Text="{Binding ExtraTaxError}" IsVisible="{Binding ExtraTaxError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{Binding TaxCardTitle}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <ItemsControl ItemsSource="{Binding TaxCardLines}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Spacing="4" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:ZaTaxLine">
+                                                        <Grid ColumnDefinitions="*,140">
+                                                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13"
+                                                                       Classes.total="{Binding IsTotal}"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding Amount}" FontSize="13" HorizontalAlignment="Right"
+                                                                       Classes.total="{Binding IsTotal}"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                                <ItemsControl.Styles>
+                                                    <Style Selector="TextBlock.total">
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                                    </Style>
+                                                </ItemsControl.Styles>
+                                            </ItemsControl>
+                                            <TextBlock Text="{Binding TaxCardNote}" FontSize="13" TextWrapping="Wrap"
+                                                       IsVisible="{Binding TaxCardNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <StackPanel Spacing="16" IsVisible="{Binding IsFundsTab}">
+                                    <StackPanel Spacing="10">
+                                        <Grid ColumnDefinitions="*,12,150,12,90,12,90,8,Auto">
+                                            <TextBlock Grid.Column="0" Classes="section" Text="{loc:Loc 'Retirement funds'}" />
+                                            <TextBlock Grid.Column="4" Classes="field-label" Text="{loc:Loc Employee}" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                                            <TextBlock Grid.Column="6" Classes="field-label" Text="{loc:Loc Employer}" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding RetirementFunds}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="12" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ZaFundRow">
+                                                    <StackPanel Spacing="4">
+                                                        <Grid ColumnDefinitions="*,12,150,12,90,12,90,8,Auto">
+                                                            <ComboBox Grid.Column="0" ItemsSource="{Binding Funds}" SelectedIndex="{Binding FundIndex, Mode=TwoWay}"
+                                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                            <ComboBox Grid.Column="2" ItemsSource="{Binding Bases}" SelectedIndex="{Binding BasisIndex, Mode=TwoWay}"
+                                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                            <TextBox Grid.Column="4" Text="{Binding Employee, Mode=TwoWay}" Classes="form-input amount" />
+                                                            <TextBox Grid.Column="6" Text="{Binding Employer, Mode=TwoWay}" Classes="form-input amount" />
+                                                            <Button Grid.Column="8" Classes="icon-button" ToolTip.Tip="{loc:Loc Remove}" Command="{Binding RemoveCommand}">
+                                                                <PathIcon Data="{x:Static icons:Icons.Close}" Width="12" Height="12" />
+                                                            </Button>
+                                                        </Grid>
+                                                        <TextBlock Classes="field-help" Text="{Binding ThisPay}" IsVisible="{Binding ThisPay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Button Classes="secondary-button" HorizontalAlignment="Left" Command="{Binding AddRetirementFundCommand}" IsVisible="{Binding HasRetirementChoices}">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <PathIcon Data="{x:Static icons:Icons.Add}" Width="14" Height="14" />
+                                                <TextBlock Text="{loc:Loc 'Add fund'}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <TextBlock Classes="field-help" Text="{loc:Loc 'Add the fund in payroll setup first.'}" IsVisible="{Binding NoRetirementChoices}" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Classes="section" Text="{loc:Loc 'Medical aid'}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <ComboBox ItemsSource="{Binding MedicalChoices}" SelectedIndex="{Binding MedicalIndex, Mode=TwoWay}"
+                                                      Classes="form-combobox" Width="260" />
+                                            <TextBlock Classes="unit" Text="{loc:Loc 'People covered'}" IsVisible="{Binding HasMedicalAid}" />
+                                            <TextBox Text="{Binding MedicalPeople, Mode=TwoWay}" Classes="form-input amount" Width="60" IsVisible="{Binding HasMedicalAid}" />
+                                            <TextBlock Classes="unit" IsVisible="{Binding MedicalPeopleNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                <Run Text="(" /><Run Text="{Binding MedicalPeopleNote}" /><Run Text=")" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasMedicalAid}">
+                                            <TextBlock Classes="unit" Text="{loc:Loc Contribution}" />
+                                            <TextBox Text="{Binding MedicalContribution, Mode=TwoWay}" Classes="form-input amount" Width="120" />
+                                            <TextBlock Classes="unit" Text="{loc:Loc 'a month'}" />
+                                            <TextBlock Classes="unit" Text="{loc:Loc 'The company pays'}" Margin="16,0,0,0" />
+                                            <TextBox Text="{Binding MedicalEmployer, Mode=TwoWay}" Classes="form-input amount" Width="120" />
+                                            <TextBlock Classes="unit" Text="{loc:Loc 'a month'}" />
+                                        </StackPanel>
+                                        <TextBlock Classes="field-help" Text="{loc:Loc 'Add the medical scheme in payroll setup first.'}"
+                                                   IsVisible="{Binding NoMedicalChoices}" />
+                                    </StackPanel>
+
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16" IsVisible="{Binding HasFundsCard}">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="body" Text="{Binding MedicalNote}" IsVisible="{Binding MedicalNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            <TextBlock Classes="body" Text="{Binding RetirementNote}" IsVisible="{Binding RetirementNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Classes="section" Text="{loc:Loc 'Union or council'}" />
+                                        <ItemsControl ItemsSource="{Binding Unions}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="12" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ZaFundRow">
+                                                    <StackPanel Spacing="4">
+                                                        <Grid ColumnDefinitions="*,12,150,12,90,12,90,8,Auto">
+                                                            <ComboBox Grid.Column="0" ItemsSource="{Binding Funds}" SelectedIndex="{Binding FundIndex, Mode=TwoWay}"
+                                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                            <ComboBox Grid.Column="2" ItemsSource="{Binding Bases}" SelectedIndex="{Binding BasisIndex, Mode=TwoWay}"
+                                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                                            <TextBox Grid.Column="4" Text="{Binding Employee, Mode=TwoWay}" Classes="form-input amount" />
+                                                            <TextBox Grid.Column="6" Text="{Binding Employer, Mode=TwoWay}" Classes="form-input amount" />
+                                                            <Button Grid.Column="8" Classes="icon-button" ToolTip.Tip="{loc:Loc Remove}" Command="{Binding RemoveCommand}">
+                                                                <PathIcon Data="{x:Static icons:Icons.Close}" Width="12" Height="12" />
+                                                            </Button>
+                                                        </Grid>
+                                                        <TextBlock Classes="field-help" Text="{Binding ThisPay}" IsVisible="{Binding ThisPay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Button Classes="secondary-button" HorizontalAlignment="Left" Command="{Binding AddUnionCommand}" IsVisible="{Binding HasUnionChoices}">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <PathIcon Data="{x:Static icons:Icons.Add}" Width="14" Height="14" />
+                                                <TextBlock Text="{loc:Loc Add}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <TextBlock Classes="field-help" Text="{loc:Loc 'Add the union or council in payroll setup first.'}" IsVisible="{Binding NoUnionChoices}" />
+                                    </StackPanel>
+                                    <TextBlock Classes="field-error" Text="{Binding FundsError}" IsVisible="{Binding FundsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="16" IsVisible="{Binding IsUifEtiTab}">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Classes="section" Text="{loc:Loc UIF}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="16">
+                                            <CheckBox IsChecked="{Binding PaysUif, Mode=TwoWay}" Content="{loc:Loc 'Pays UIF'}" />
+                                            <TextBlock Classes="unit" Text="{Binding UifNote}" TextWrapping="Wrap" IsVisible="{Binding PaysUif}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsNotPayingUif}">
+                                            <TextBlock Classes="unit" Text="{loc:Loc Reason}" />
+                                            <ComboBox ItemsSource="{Binding UifReasons}" SelectedIndex="{Binding UifReasonIndex, Mode=TwoWay}"
+                                                      Classes="form-combobox" Width="380" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Classes="section" Text="{loc:Loc 'Employment Tax Incentive'}" />
+                                        <Grid ColumnDefinitions="200,16,*">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Employed from'}" />
+                                                <DatePicker SelectedDate="{Binding EtiEmployedFrom, Mode=TwoWay}"
+                                                            Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6">
+                                                <TextBlock Classes="field-label" Text="{loc:Loc 'Months claimed before Argo Books'}" />
+                                                <TextBox Text="{Binding EtiMonthsBefore, Mode=TwoWay}" Classes="form-input amount" Width="80" HorizontalAlignment="Left" PlaceholderText="0" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Classes="field-error" Text="{Binding EtiError}" IsVisible="{Binding EtiError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="24">
+                                            <CheckBox IsChecked="{Binding EtiConnected, Mode=TwoWay}" Content="{loc:Loc 'Related to the owner'}" />
+                                            <CheckBox IsChecked="{Binding EtiDomestic, Mode=TwoWay}" Content="{loc:Loc 'Domestic worker'}" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="body" Text="{Binding EtiNone}" IsVisible="{Binding HasEtiNone}" />
+                                            <TextBlock Classes="body" IsVisible="{Binding HasEtiDetail}">
+                                                <Run Text="{Binding EtiMonthsUsed}" /><Run Text=" " /><Run Text="{Binding EtiTurns30}" />
+                                            </TextBlock>
+                                            <ItemsControl ItemsSource="{Binding EtiMonths}" IsVisible="{Binding HasEtiDetail}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Spacing="4" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <TextBlock Classes="body" Text="{Binding}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <StackPanel Spacing="22" IsVisible="{Binding IsBeforeArgoTab}">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Classes="section" Text="{loc:Loc 'Paid before Argo Books this tax year'}" />
+                                        <TextBlock Classes="body" Text="{Binding BeforeArgoNote}" />
+                                        <ItemsControl ItemsSource="{Binding BeforeArgoRows}" IsVisible="{Binding ShowsBeforeArgoForm}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="8" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ZaBeforeArgoRow">
+                                                    <Grid ColumnDefinitions="*,150">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBox Grid.Column="1" Text="{Binding Amount, Mode=TwoWay}" Classes="form-input amount" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="field-error" Text="{Binding BeforeArgoError}" IsVisible="{Binding BeforeArgoError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Classes="section" Text="{loc:Loc 'Annual leave'}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Classes="unit" Text="{loc:Loc 'Unused leave on'}" />
+                                            <DatePicker SelectedDate="{Binding LeaveFrom, Mode=TwoWay}" Classes="form-datepicker" MinWidth="0" Width="200" />
+                                            <TextBox Text="{Binding LeaveDays, Mode=TwoWay}" Classes="form-input amount" Width="80" PlaceholderText="0.00" />
+                                            <TextBlock Classes="unit" Text="{loc:Loc days}" />
+                                        </StackPanel>
+                                        <TextBlock Classes="field-error" Text="{Binding LeaveError}" IsVisible="{Binding LeaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="3">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding RequestCloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc Save}" Command="{Binding SaveCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

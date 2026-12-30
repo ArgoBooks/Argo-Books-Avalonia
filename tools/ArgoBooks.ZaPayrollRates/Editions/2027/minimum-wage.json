@@ -1,0 +1,36 @@
+{
+  "national": [
+    {
+      "from": "2025-03-01",
+      "value": 28.79
+    },
+    {
+      "from": "2026-03-01",
+      "value": 30.23
+    }
+  ],
+  "publicWorks": [
+    {
+      "from": "2025-03-01",
+      "value": 15.83
+    },
+    {
+      "from": "2026-03-01",
+      "value": 16.62
+    }
+  ],
+  "sources": [
+    {
+      "covers": "R28.79 an hour and R15.83 on an expanded public works programme from 1 March 2025",
+      "url": "https://www.gov.za/news/media-statements/minister-nomakhosazana-meth-adjusts-national-minimum-wage-r2879-hour-05-feb"
+    },
+    {
+      "covers": "R30.23 an hour and R16.62 on an expanded public works programme from 1 March 2026",
+      "url": "https://www.gov.za/sites/default/files/gcis_document/202602/54075rg11941gon7083.pdf"
+    },
+    {
+      "covers": "The 2026 national minimum wage statement",
+      "url": "https://www.gov.za/news/media-statements/minister-nomakhosazana-meth-increases-statutory-national-minimum-wage-r3023"
+    }
+  ]
+}

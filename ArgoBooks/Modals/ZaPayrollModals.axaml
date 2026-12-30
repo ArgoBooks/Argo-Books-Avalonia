@@ -1,9 +1,21 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:modals="using:ArgoBooks.Modals"
              x:Class="ArgoBooks.Modals.ZaPayrollModals"
              x:DataType="vm:ZaPayrollHubViewModel">
 
     <!-- No background, so the panel lets clicks through to the page while none of its windows is open. -->
-    <Panel />
+    <Panel>
+        <modals:ZaEmployeeModal DataContext="{Binding EmployeeModal}" />
+        <modals:ZaPayrollSetupModal DataContext="{Binding SetupModal}" />
+        <modals:ZaPayRunModal DataContext="{Binding PayRunModal}" />
+        <modals:ZaRemittanceModal DataContext="{Binding RemittanceModal}" />
+        <modals:ZaFinalPayModal DataContext="{Binding FinalPayModal}" />
+        <!-- The filings window opens the EMP201, UIF and EMP501 windows, so they come after it to sit on top. -->
+        <modals:ZaPayrollFilingsModal DataContext="{Binding FilingsModal}" />
+        <modals:ZaEmp201Modal DataContext="{Binding Emp201Modal}" />
+        <modals:ZaUifDeclarationModal DataContext="{Binding UifDeclarationModal}" />
+        <modals:ZaEmp501Modal DataContext="{Binding Emp501Modal}" />
+    </Panel>
 </UserControl>

@@ -1,0 +1,36 @@
+{
+  "monthlyDay": 7,
+  "interimOpens": "2026-09-21",
+  "interimCloses": "2026-10-31",
+  "annualOpens": "2027-04-01",
+  "annualCloses": "2027-05-31",
+  "leaverDays": 14,
+  "yearEndCertificateDays": 60,
+  "coidaCloses": "2027-05-31",
+  "sources": [
+    {
+      "covers": "EMP201, payment and UIF by the 7th of the next month",
+      "url": "https://www.sars.gov.za/paye-gen-01-g21-guide-for-employers-iro-employees-tax-for-2027-external-guide/"
+    },
+    {
+      "covers": "Interim EMP501 from 21 September to 31 October 2026",
+      "url": "https://www.sars.gov.za/latest-news/employer-interim-declarations-emp501-21-september-to-october-2026/"
+    },
+    {
+      "covers": "Annual EMP501 window, expected 1 April to 31 May 2027 as in 2026",
+      "url": "https://www.sars.gov.za/latest-news/employer-annual-reconciliation-emp501-1-april-31-may-2026/"
+    },
+    {
+      "covers": "Certificates within 14 days of leaving and 60 days after the tax year",
+      "url": "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/PAYE-AE-06-G08-Guide-for-Completion-and-Submission-of-Employees-Tax-Certificates-2027-External-Guide.pdf"
+    },
+    {
+      "covers": "UIF declaration by the 7th of each month",
+      "url": "https://ufiling.labour.gov.za/uif/how-to-declare-and-pay"
+    },
+    {
+      "covers": "Return of Earnings opens each 1 April; the 2027 close isn't announced, so 31 May 2027 is used",
+      "url": "https://www.labour.gov.za/DocumentCenter/Publications/Compensation%20for%20Occupational%20Injuries%20and%20Diseases/COIDA_SERVICE_BOOK_VERSION_23.pdf"
+    }
+  ]
+}

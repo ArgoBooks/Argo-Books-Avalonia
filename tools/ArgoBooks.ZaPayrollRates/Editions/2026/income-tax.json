@@ -1,0 +1,83 @@
+{
+  "brackets": [
+    {
+      "from": 0,
+      "base": 0,
+      "rate": 0.18
+    },
+    {
+      "from": 237100,
+      "base": 42678,
+      "rate": 0.26
+    },
+    {
+      "from": 370500,
+      "base": 77362,
+      "rate": 0.31
+    },
+    {
+      "from": 512800,
+      "base": 121475,
+      "rate": 0.36
+    },
+    {
+      "from": 673000,
+      "base": 179147,
+      "rate": 0.39
+    },
+    {
+      "from": 857900,
+      "base": 251258,
+      "rate": 0.41
+    },
+    {
+      "from": 1817000,
+      "base": 644489,
+      "rate": 0.45
+    }
+  ],
+  "rebates": {
+    "primary": 17235,
+    "secondary": 9444,
+    "tertiary": 3145
+  },
+  "thresholds": {
+    "under65": 95750,
+    "from65": 148217,
+    "from75": 165689
+  },
+  "medicalCredit": {
+    "main": 364,
+    "firstDependant": 364,
+    "additional": 246
+  },
+  "additionalMedicalRate": 0.333,
+  "retirementRate": 0.275,
+  "retirementCap": 350000,
+  "casualRate": 0.25,
+  "casualDailyLimit": 383,
+  "casualHoursPerDay": 5,
+  "nonResidentDirectorRate": 0.25,
+  "sources": [
+    {
+      "covers": "2026 brackets (no change from 2024), rebates of R17,235 / R9,444 / R3,145 and thresholds of R95,750 / R148,217 / R165,689",
+      "url": "https://www.sars.gov.za/tax-rates/income-tax/rates-of-tax-for-individuals/"
+    },
+    {
+      "covers": "2026 medical credits of R364 / R364 / R246 and the R350,000 retirement fund limit before 2027",
+      "url": "https://www.sars.gov.za/about/sars-tax-and-customs-system/budget/budget-2026-frequently-asked-questions/"
+    },
+    {
+      "covers": "Retirement deduction of 27.5%; 25% for non-standard employment and the 5 hours a day under R383 rule for the 2026 tax year",
+      "url": "https://www.sars.gov.za/wp-content/uploads/Ops/Guides/PAYE-GEN-01-G20-Guide-for-Employers-iro-Employees-Tax-for-2026-External-Guide.pdf"
+    },
+    {
+      "covers": "33.3% of medical scheme fees above three times the credit for employees 65 and older",
+      "url": "https://www.sars.gov.za/legal-pub-guide-it07-guide-on-the-determination-of-medical-tax-credits/"
+    },
+    {
+      "covers": "Non-resident non-executive directors' fees are remuneration subject to PAYE; 25% is used until a directive arrives",
+      "url": "https://www.sars.gov.za/wp-content/uploads/Legal/Rulings/BGR/LAPD-IntR-R-BGR-2017-03-BGR40-Remuneration-paid-to-non-executive-directors.pdf"
+    }
+  ]
+}
