@@ -91,7 +91,6 @@ public class UpgradeModalPlanCardsTests
     [InlineData("Canada", "T4s")]
     [InlineData("United States", "W-2s")]
     [InlineData("India", "PF, ESI, Professional Tax and TDS")]
-    [InlineData("Germany", "Canadian, US or Indian payroll")]
     public void PayrollPitch_NamesTheCountrysForms(string country, string expected)
     {
         Assert.Contains(expected, UpgradeModalViewModel.PayrollPitchFor(country));

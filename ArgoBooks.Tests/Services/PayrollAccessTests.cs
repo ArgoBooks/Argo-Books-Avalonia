@@ -2,10 +2,12 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Tests.Services.Payroll;
 using Xunit;
 
 namespace ArgoBooks.Tests.Services;
 
+[Collection(PayrollReleaseSwitchesCollection.Name)]
 public class PayrollAccessTests
 {
     [Theory]
@@ -80,5 +82,54 @@ public class PayrollAccessTests
         Assert.False(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayrollCanada, false, "Canada"));
         Assert.False(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayrollCanada, true, "United States"));
         Assert.False(PayrollAccess.CoversCanadaOnly(PlanTier.Premium, false, "United States"));
+    }
+
+    [Fact]
+    public void SouthAfricaAndSingapore_AreCoveredOnlyOnceTheirSwitchIsOn()
+    {
+        using (new PayrollReleaseScope(southAfrica: false, singapore: false))
+        {
+            Assert.False(PayrollAccess.CoversCountry("South Africa"));
+            Assert.False(PayrollAccess.CoversCountry("Singapore"));
+        }
+
+        using (new PayrollReleaseScope(southAfrica: true, singapore: false))
+        {
+            Assert.True(PayrollAccess.CoversCountry("South Africa"));
+            Assert.False(PayrollAccess.CoversCountry("Singapore"));
+        }
+
+        using (new PayrollReleaseScope(southAfrica: false, singapore: true))
+        {
+            Assert.False(PayrollAccess.CoversCountry("South Africa"));
+            Assert.True(PayrollAccess.CoversCountry("Singapore"));
+        }
+    }
+
+    [Fact]
+    public void CanadianPayrollInAnyOtherCoveredCountry_CoversCanadaOnly()
+    {
+        Assert.True(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayrollCanada, false, "India"));
+        Assert.False(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayrollCanada, false, "Canada"));
+        Assert.False(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayroll, false, "India"));
+        Assert.False(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayroll, false, "United States"));
+        Assert.False(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayrollCanada, false, "Germany"));
+    }
+
+    [Theory]
+    [InlineData("South Africa")]
+    [InlineData("Singapore")]
+    public void CanadianPayrollInANewCountry_CoversCanadaOnlyOnceThatCountryIsReleased(string country)
+    {
+        using (new PayrollReleaseScope(southAfrica: false, singapore: false))
+        {
+            Assert.False(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayrollCanada, false, country));
+        }
+
+        using (new PayrollReleaseScope(southAfrica: true, singapore: true))
+        {
+            Assert.True(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayrollCanada, false, country));
+            Assert.False(PayrollAccess.CoversCanadaOnly(PlanTier.PremiumPayrollCanada, true, country));
+        }
     }
 }
