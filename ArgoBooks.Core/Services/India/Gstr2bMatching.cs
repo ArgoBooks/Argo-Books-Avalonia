@@ -46,6 +46,9 @@ public sealed record Gstr2bItem(Gstr2bMatchKind Kind, Gstr2bDocument? Document, 
     /// <summary>True for a purchase waited for in an earlier GSTR-2B.</summary>
     public bool Carried { get; init; }
 
+    /// <summary>The later GSTR-2B that amends the document, which settles it in this one.</summary>
+    public Gstr2bStatement? AmendedIn { get; init; }
+
     /// <summary>The credit claimed on it: the lower of the two figures where they differ, nothing where no credit can be taken.</summary>
     public GstHeads Claim { get; init; }
 
@@ -323,11 +326,22 @@ public static class Gstr2bMatching
         var pairedAnywhere = pairings.Values.SelectMany(p => p.Values).Select(p => p.Purchase.Expense.Id).ToHashSet();
         var items = new List<Gstr2bItem>();
 
+        var amendedIn = new Dictionary<Gstr2bDocument, Gstr2bStatement>(ReferenceEqualityComparer.Instance);
+        foreach (var later in statements.Where(s => s.PeriodStart > statement.PeriodEnd).OrderByDescending(s => s.PeriodStart))
+        {
+            foreach (var amendment in later.Documents)
+            {
+                if (EarlierVersion(later, amendment, statements) is { } found && found.Statement == statement)
+                    amendedIn[found.Document] = later;
+            }
+        }
+
         foreach (var document in statement.Documents.OrderBy(d => d.Date).ThenBy(d => d.SupplierName, StringComparer.OrdinalIgnoreCase))
         {
             var key = KeyOf(document);
             bool Chose(Gstr2bChoiceKind kind) => statement.Choices.Any(c => c.Key == key && c.Kind == kind);
             var rejected = Chose(Gstr2bChoiceKind.RejectInIms);
+            var amended = amendedIn.GetValueOrDefault(document);
 
             if (pairs.TryGetValue(document, out var pairing))
             {
@@ -338,10 +352,11 @@ public static class Gstr2bMatching
                     : LessEarlierVersion(document.IsCreditNote ? Taken(document) : Lower(document, pairing.Purchase), statement, document, pairings);
                 items.Add(new Gstr2bItem(kind, document, pairing.Purchase)
                 {
-                    Settled = kind == Gstr2bMatchKind.Matched || keepMine,
+                    Settled = kind == Gstr2bMatchKind.Matched || keepMine || amended != null,
                     Choice = keepMine ? Gstr2bChoiceKind.KeepMine : null,
                     NumberDiffers = pairing.NumberDiffers,
                     Linked = pairing.Linked,
+                    AmendedIn = amended,
                     Claim = claim,
                     ClaimCess = cess,
                 });
@@ -355,8 +370,9 @@ public static class Gstr2bMatching
                     : (default(GstHeads), 0m);
                 items.Add(new Gstr2bItem(kind, document, null)
                 {
-                    Settled = kind == Gstr2bMatchKind.Matched || rejected,
+                    Settled = kind == Gstr2bMatchKind.Matched || rejected || amended != null,
                     Choice = rejected ? Gstr2bChoiceKind.RejectInIms : null,
+                    AmendedIn = amended,
                     Claim = claim,
                     ClaimCess = cess,
                 });

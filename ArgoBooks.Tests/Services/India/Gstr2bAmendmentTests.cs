@@ -65,6 +65,24 @@ public class Gstr2bAmendmentTests
     }
 
     [Fact]
+    public void AnInvoiceALaterGstr2bAmends_IsSettledInItsOwnMonth()
+    {
+        var data = Books();
+        Gstr2bSample.Purchase(data, Hardware, "SSH/1461", new DateTime(2026, 11, 20), 14_000m, 18m);
+        var november = Import(data, "112026", Invoice("SSH/1461", new DateTime(2026, 11, 20), 14_000m));
+        var december = Import(data, "122026", Amended("SSH/1461", "SSH/1461", new DateTime(2026, 11, 20), 15_000m));
+        var amendment = Assert.Single(Gstr2bSample.Match(data, december).Items);
+        Gstr2bMatching.UseFigures(data, GstReturnListTests.Reg(data), amendment.Purchase!, amendment.Document!);
+
+        var original = Gstr2bSample.Match(data, november);
+        var amended = Gstr2bSample.Match(data, december);
+
+        var item = Assert.Single(original.Items);
+        Assert.Equal((Gstr2bMatchKind.PartlyMatched, true, 0, 0), (item.Kind, item.Settled, original.ToCheck, amended.ToCheck));
+        Assert.Equal(2_700m, original.ClaimTotal + amended.ClaimTotal);
+    }
+
+    [Fact]
     public void AnAmendmentThatRenumbersTheInvoice_PairsWithThePurchaseUnderItsOriginalNumber()
     {
         var data = Books();
