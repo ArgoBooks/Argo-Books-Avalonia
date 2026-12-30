@@ -394,51 +394,44 @@ public partial class TranslationGenerator
     /// <summary>Collects translatable strings from the text of a C# file, whose path decides which of the guessing patterns apply.</summary>
     public void CollectFromCsSource(string filePath, string content, Dictionary<string, string> strings)
     {
-        // Strip line comments (incl. /// doc comments) so example snippets in
-        // documentation aren't picked up as real translatable strings.
+        // Line comments, doc comments included, are stripped so example snippets in documentation aren't taken for translatable strings.
         content = LineCommentRegex().Replace(content, "");
 
-        // Find "text".Translate() patterns
         var translateMatches = StringTranslateRegex().Matches(content);
         foreach (Match match in translateMatches)
         {
             AddString(strings, match.Groups[1].Value);
         }
 
-        // Find "text".TranslateFormat(...) patterns
         var translateFormatMatches = StringTranslateFormatRegex().Matches(content);
         foreach (Match match in translateFormatMatches)
         {
             AddString(strings, match.Groups[1].Value);
         }
 
-        // Find .Translate("text") patterns (e.g., LanguageService.Instance.Translate("Other"))
         var translateWithArgMatches = TranslateWithArgRegex().Matches(content);
         foreach (Match match in translateWithArgMatches)
         {
             AddString(strings, match.Groups[1].Value);
         }
 
-        // Find Tr("text") patterns (local helper method in ReportRenderer, etc.)
         var localTrMatches = LocalTrCallRegex().Matches(content);
         foreach (Match match in localTrMatches)
         {
             AddString(strings, match.Groups[1].Value);
         }
 
-        // Find CreateItem("Label", ...) patterns for sidebar/menu items
         var createItemMatches = CreateItemCallRegex().Matches(content);
         foreach (Match match in createItemMatches)
         {
             AddString(strings, match.Groups[1].Value);
         }
 
-        // Find QuickActionItem("Title", "Description", ...) patterns
         var quickActionMatches = QuickActionItemRegex().Matches(content);
         foreach (Match match in quickActionMatches)
         {
-            AddString(strings, match.Groups[1].Value); // Title
-            AddString(strings, match.Groups[2].Value); // Description
+            AddString(strings, match.Groups[1].Value);
+            AddString(strings, match.Groups[2].Value);
         }
 
         // Find the labels and help of US state and local certificate fields, which the employee form translates when it draws them
@@ -467,8 +460,7 @@ public partial class TranslationGenerator
             AddString(strings, text);
         }
 
-        // The patterns below guess at display text rather than seeing it asked for, so each find goes through AddDisplayString's one filter.
-        // Object-initializer assignments like `Title = "Foo"` are not found: wrap user-facing literals with .Translate() instead.
+        // The patterns below guess at display text rather than seeing it asked for, so each find goes through AddDisplayString's one filter, and an initializer such as `Title = "Foo"` is not found.
         foreach (Match match in ConstStringRegex().Matches(content))
         {
             AddDisplayString(strings, match.Groups[1].Value, allowSentences: true);
@@ -487,7 +479,6 @@ public partial class TranslationGenerator
             AddDisplayString(strings, match.Groups[1].Value);
         }
 
-        // Finds string array items for combo box options, restricted to view model, service, enum and configuration files.
         if (filePath.Contains("Enum") || filePath.Contains("Service") || filePath.Contains("ViewModel") || filePath.Contains("Configuration"))
         {
             var arrayStartMatches = ArrayItemStartRegex().Matches(content);

@@ -26,7 +26,7 @@ public class ExpenseTdsTests : ModalViewModelTestBase
 
     public ExpenseTdsTests()
     {
-        UseNoExchangeRates(); // puts the shared rate service back after the test
+        UseNoExchangeRates(); // This puts the shared rate service back after the test.
         RatesInstance.SetValue(null, new ExchangeRateService(new NoDiskPlatform(), new HttpClient(new RupeeHandler())));
         var company = Company.Settings.Company;
         company.Country = "India";
