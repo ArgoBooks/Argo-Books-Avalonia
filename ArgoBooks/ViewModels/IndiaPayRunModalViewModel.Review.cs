@@ -210,7 +210,7 @@ public partial class IndiaPayRunModalViewModel
                                                        && r.Lines.Any(l => paying.Contains(l.EmployeeId))))
         {
             WorthKnowing.Add("{0} already paid {1} to {2}, which overlaps this period. Continue only if this run is meant to be on top of it.".TranslateFormat(
-                run.Id, run.PeriodStart.ToString("d MMM", CultureInfo.InvariantCulture), run.PeriodEnd.ToString("d MMM yyyy", CultureInfo.InvariantCulture)));
+                run.Id, IndiaPayText.Date(run.PeriodStart), IndiaPayText.Date(run.PeriodEnd)));
         }
     }
 
@@ -356,12 +356,12 @@ public partial class IndiaPayRunModalViewModel
         return string.Join(", ", Grouped(labels));
     }
 
-    /// <summary>The bodies due on the earliest day, such as "PF and ESI by 15 Jan", in the short names the Pay Runs cards use.</summary>
+    /// <summary>The bodies due on the earliest day and the day itself, such as PF and ESI by the 15th, in the short names the Pay Runs cards use.</summary>
     public static string DueNextNote(IReadOnlyList<IndiaRunDue> dues, DateTime due)
     {
         List<IndiaRunDue> owed = [.. dues.Where(d => d.Due == due).OrderBy(d => KindOrder(d.Code))];
         List<string> names = [.. owed.Select(d => DueLabel(d, owed.Count(o => KindOrder(o.Code) == KindOrder(d.Code)) > 1, shortNames: true)).Distinct()];
-        return "{0} by {1}".TranslateFormat(IndiaPayText.List(names), due.ToString("d MMM", CultureInfo.InvariantCulture));
+        return "{0} by {1}".TranslateFormat(IndiaPayText.List(names), IndiaPayText.Date(due));
     }
 
     /// <summary>The short names of the bodies owed, such as "PF, ESI, PT", in the order the review lists them.</summary>
@@ -382,7 +382,7 @@ public partial class IndiaPayRunModalViewModel
             }
 
             yield return labels[i].Due is { } due
-                ? "{0} by {1}".TranslateFormat(IndiaPayText.List(names), due.ToString("d MMM", CultureInfo.InvariantCulture))
+                ? "{0} by {1}".TranslateFormat(IndiaPayText.List(names), IndiaPayText.Date(due))
                 : IndiaPayText.List(names);
             i = j;
         }

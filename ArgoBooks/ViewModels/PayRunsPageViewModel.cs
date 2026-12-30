@@ -896,7 +896,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         RemittanceDueLabel = "Due next".Translate();
         RemittanceDueQuebec = null;
         var firstOfMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
-        DueNextFor = "{0} by {1}".TranslateFormat("PF and ESI".Translate(), firstOfMonth.AddDays(14).ToString("d MMM", CultureInfo.InvariantCulture));
+        DueNextFor = "{0} by {1}".TranslateFormat("PF and ESI".Translate(), IndiaPayText.Date(firstOfMonth.AddDays(14)));
 
         PayRuns.Clear();
         for (int back = 1; back <= 3; back++)
@@ -926,7 +926,7 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
     internal static string IndiaPeriod(DateTime start, DateTime end) =>
         start.Year == end.Year && start.Month == end.Month
             ? $"{start.Day}–{end.Day} {end.ToString("MMM yyyy", CultureInfo.InvariantCulture)}"
-            : $"{start.ToString("d MMM yyyy", CultureInfo.InvariantCulture)} – {end.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}";
+            : $"{IndiaPayText.Date(start)} – {IndiaPayText.Date(end)}";
 
     private static PayRunDisplayItem SampleRun(
         DateTime payDate, DateTime periodStart, DateTime periodEnd, decimal gross, decimal net) => new()

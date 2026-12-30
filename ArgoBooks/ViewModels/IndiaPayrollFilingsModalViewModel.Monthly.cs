@@ -116,7 +116,7 @@ public partial class IndiaPayrollFilingsModalViewModel
         if (ret == null)
             return new IndiaFilingSide("Nothing to file".Translate(), ready: false, filed: false, late: false, () => Task.CompletedTask, () => { });
 
-        string due = ret.Due.ToString("d MMM", CultureInfo.InvariantCulture);
+        string due = ShortDate(ret.Due);
         string text;
         if (ret.IsFiled)
         {

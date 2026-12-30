@@ -218,7 +218,7 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
                     : row.PaidOn is { } paid ? ShortDate(paid)
                     : "Not paid yet".Translate(),
                 PaidNote = row.TakenLater > 0 && row.LaterBillDate is { } later
-                    ? "{0} taken on {1}".TranslateFormat(Rupees(row.TakenLater), later.ToString("dd-MM", System.Globalization.CultureInfo.InvariantCulture))
+                    ? "{0} taken on {1}".TranslateFormat(Rupees(row.TakenLater), ShortDate(later))
                     : string.Empty,
             });
         }

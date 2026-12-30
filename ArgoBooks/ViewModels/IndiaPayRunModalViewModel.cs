@@ -353,7 +353,7 @@ public partial class IndiaPayRunModalViewModel : ViewModelBase, ICompanyWindow
                 Id = e.Id,
                 Name = e.Name,
                 Detail = e.EndDate is { } leaving
-                    ? "{0} · Leaving {1}".TranslateFormat(RegionCodes.NameOf("India", e.Province), leaving.ToString("d MMM yyyy", CultureInfo.InvariantCulture))
+                    ? "{0} · Leaving {1}".TranslateFormat(RegionCodes.NameOf("India", e.Province), IndiaPayText.Date(leaving))
                     : RegionCodes.NameOf("India", e.Province),
                 IsSelected = true,
             });

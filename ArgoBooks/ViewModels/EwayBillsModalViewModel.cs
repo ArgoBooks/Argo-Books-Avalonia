@@ -85,7 +85,7 @@ public sealed partial class EwayBillRowViewModel : ObservableObject
     {
         { Status: EwayBillStatus.NeedsOne } => "Needs one".Translate(),
         { Status: EwayBillStatus.Expired } => "Expired".Translate(),
-        { Status: EwayBillStatus.Valid, ValidUntil: { } until } => "Valid till {0}".TranslateFormat(until.ToString("dd-MM", CultureInfo.InvariantCulture)),
+        { Status: EwayBillStatus.Valid, ValidUntil: { } until } => "Valid till {0}".TranslateFormat(DateFormatService.Format(until)),
         _ => "Made".Translate()
     };
 

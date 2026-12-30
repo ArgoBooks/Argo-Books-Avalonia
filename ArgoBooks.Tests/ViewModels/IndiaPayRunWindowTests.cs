@@ -149,7 +149,7 @@ public class IndiaPayRunWindowTests : ModalViewModelTestBase
         Assert.Equal("₹2,28,258.00", window.TotalNet);
         Assert.Equal("Paid to your employees on 31 December 2026", window.NetNote);
         Assert.Equal("₹38,293.00", window.Owed);
-        Assert.Equal("PF and ESI by 15 Jan, TDS by 7 Jan, LWF by 14 Jan, Professional Tax by 15 Mar", window.OwedNote);
+        Assert.Equal("PF and ESI by 15/01/2027, TDS by 07/01/2027, LWF by 14/01/2027, Professional Tax by 15/03/2027", window.OwedNote);
         Assert.Equal("22,247.00", window.TakenFromPay);
         Assert.Equal("16,046.00", window.EmployerShare);
         Assert.Equal("₹2,66,551.00", window.TotalCost);
@@ -265,7 +265,7 @@ public class IndiaPayRunWindowTests : ModalViewModelTestBase
             Assert.Equal("₹29,668", page.YearToDateRemittance);
             Assert.Equal("PF, ESI, PT", page.OwedToGovernmentFor);
             Assert.Equal("₹28,868", page.RemittanceDue);
-            Assert.Equal("PF and ESI by 15 Jan", page.DueNextFor);
+            Assert.Equal("PF and ESI by 15/01/2027", page.DueNextFor);
 
             PayRunDisplayItem row = page.PayRuns.First();
             Assert.Equal("31/12/2026", row.PayDate);

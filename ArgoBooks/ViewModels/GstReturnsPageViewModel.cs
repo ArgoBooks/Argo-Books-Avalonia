@@ -417,7 +417,7 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
 
         if (toFile.FirstOrDefault() is { } next)
         {
-            NextFilingDue = $"{next.Return.Rule.Name} · {next.Return.Due.ToString("d MMM", CultureInfo.CurrentCulture)}";
+            NextFilingDue = $"{next.Return.Rule.Name} · {DateFormatService.Format(next.Return.Due)}";
             var days = (next.Return.Due - today).Days;
             NextFilingDueDetail = days switch
             {
