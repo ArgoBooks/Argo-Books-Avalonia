@@ -77,9 +77,10 @@ public static class ReverseChargePurchases
     public static string PartName(RecordedTaxPart part, GstState? state) =>
         part.Name != "SGST/UTGST" ? part.Name : state != null && UtgstStates.Contains(state.Code) ? "UTGST" : "SGST";
 
-    /// <summary>Whether the purchase needs a self-invoice: reverse charge from a supplier in India with no GST registration of its own.</summary>
+    /// <summary>Whether the purchase needs a self-invoice: reverse charge from a supplier in India with no GST registration of its own, or one already made for it.</summary>
     public static bool NeedsSelfInvoice(CompanyData data, Expense expense) =>
-        MakesDocuments(data, expense, out var supplier) && !IsRegistered(supplier);
+        // A self-invoice once issued stays the GST document for the supply, so the supplier registering later doesn't undo it.
+        MakesDocuments(data, expense, out var supplier) && (expense.Gst?.SelfInvoice != null || !IsRegistered(supplier));
 
     /// <summary>Whether the purchase needs a payment voucher: reverse charge, once it is paid.</summary>
     public static bool NeedsPaymentVoucher(CompanyData data, Expense expense) =>
