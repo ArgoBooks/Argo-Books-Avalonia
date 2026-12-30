@@ -7956,5 +7956,6 @@
   "Saving again replaces the file you sent (same name).": "फिर से सहेजने पर भेजी गई फ़ाइल बदल जाती है (वही नाम)।",
   "You had {0} employees in {1}, so AIS is required.": "{1} में आपके {0} कर्मचारी थे, इसलिए AIS ज़रूरी है।",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "{1} में आपके {0} कर्मचारी थे, इसलिए AIS ज़रूरी है। {2} तक myTax Portal पर पंजीकरण करें।",
-  "Choose their sex.": "लिंग चुनें।"
+  "Choose their sex.": "लिंग चुनें।",
+  "Send usage data": "उपयोग डेटा भेजें"
 }

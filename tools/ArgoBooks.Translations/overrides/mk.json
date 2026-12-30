@@ -7948,5 +7948,6 @@
   "Saving again replaces the file you sent (same name).": "Повторното зачувување ја заменува датотеката што ја испративте (истото име).",
   "You had {0} employees in {1}, so AIS is required.": "Во {1} имавте {0} вработени, па AIS е задолжителен.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Во {1} имавте {0} вработени, па AIS е задолжителен. Регистрирајте се на myTax Portal до {2}.",
-  "Choose their sex.": "Изберете пол."
+  "Choose their sex.": "Изберете пол.",
+  "Send usage data": "Испраќај податоци за употреба"
 }

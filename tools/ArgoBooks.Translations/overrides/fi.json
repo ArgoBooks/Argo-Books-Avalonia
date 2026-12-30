@@ -7951,5 +7951,6 @@
   "Saving again replaces the file you sent (same name).": "Uudelleen tallentaminen korvaa lähettämäsi tiedoston (sama nimi).",
   "You had {0} employees in {1}, so AIS is required.": "Sinulla oli vuonna {1} {0} työntekijää, joten AIS on pakollinen.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Sinulla oli vuonna {1} {0} työntekijää, joten AIS on pakollinen. Rekisteröidy myTax Portal -palvelussa viimeistään {2}.",
-  "Choose their sex.": "Valitse sukupuoli."
+  "Choose their sex.": "Valitse sukupuoli.",
+  "Send usage data": "Lähetä käyttötiedot"
 }

@@ -7948,5 +7948,6 @@
   "Saving again replaces the file you sent (same name).": "もう一度保存すると、送信済みのファイルが置き換えられます（同じ名前）。",
   "You had {0} employees in {1}, so AIS is required.": "{1}年の従業員数は{0}人のため、AISへの参加が必要です。",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "{1}年の従業員数は{0}人のため、AISへの参加が必要です。{2}までにmyTax Portalで登録してください。",
-  "Choose their sex.": "性別を選択してください。"
+  "Choose their sex.": "性別を選択してください。",
+  "Send usage data": "使用データを送信"
 }

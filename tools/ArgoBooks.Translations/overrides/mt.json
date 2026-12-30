@@ -7942,5 +7942,6 @@
   "Saving again replaces the file you sent (same name).": "Jekk terġa' tissejvja, il-fajl li bgħatt jiġi sostitwit (l-istess isem).",
   "You had {0} employees in {1}, so AIS is required.": "Kellek {0} impjegati fis-sena {1}, għalhekk l-AIS huwa obbligatorju.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Kellek {0} impjegati fis-sena {1}, għalhekk l-AIS huwa obbligatorju. Irreġistra fuq il-myTax Portal sa {2}.",
-  "Choose their sex.": "Agħżel is-sess."
+  "Choose their sex.": "Agħżel is-sess.",
+  "Send usage data": "Ibgħat data dwar l-użu"
 }

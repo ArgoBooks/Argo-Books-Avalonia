@@ -7950,5 +7950,6 @@
   "Saving again replaces the file you sent (same name).": "Az újbóli mentés lecseréli az elküldött fájlt (azonos név).",
   "You had {0} employees in {1}, so AIS is required.": "{1} folyamán {0} alkalmazottja volt, ezért az AIS kötelező.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "{1} folyamán {0} alkalmazottja volt, ezért az AIS kötelező. Regisztráljon a myTax Portal oldalon, határidő: {2}.",
-  "Choose their sex.": "Válassza ki a nemet."
+  "Choose their sex.": "Válassza ki a nemet.",
+  "Send usage data": "Használati adatok küldése"
 }

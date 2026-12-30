@@ -7947,5 +7947,6 @@
   "Saving again replaces the file you sent (same name).": "Opnieuw opslaan vervangt het verzonden bestand (zelfde naam).",
   "You had {0} employees in {1}, so AIS is required.": "Je had in {1} {0} werknemers, dus AIS is verplicht.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Je had in {1} {0} werknemers, dus AIS is verplicht. Registreer je uiterlijk {2} op myTax Portal.",
-  "Choose their sex.": "Kies het geslacht."
+  "Choose their sex.": "Kies het geslacht.",
+  "Send usage data": "Gebruiksgegevens verzenden"
 }

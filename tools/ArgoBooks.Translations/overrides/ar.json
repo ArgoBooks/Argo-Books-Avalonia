@@ -7948,5 +7948,6 @@
   "Saving again replaces the file you sent (same name).": "الحفظ مرة أخرى يستبدل الملف الذي أرسلته (الاسم نفسه).",
   "You had {0} employees in {1}, so AIS is required.": "كان لديك {0} موظفين في {1}، لذا فإن AIS مطلوب.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "كان لديك {0} موظفين في {1}، لذا فإن AIS مطلوب. سجّل في myTax Portal بحلول {2}.",
-  "Choose their sex.": "اختر الجنس."
+  "Choose their sex.": "اختر الجنس.",
+  "Send usage data": "إرسال بيانات الاستخدام"
 }

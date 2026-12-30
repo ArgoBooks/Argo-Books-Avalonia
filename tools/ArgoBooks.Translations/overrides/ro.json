@@ -7949,5 +7949,6 @@
   "Saving again replaces the file you sent (same name).": "Salvarea din nou înlocuiește fișierul trimis (același nume).",
   "You had {0} employees in {1}, so AIS is required.": "Ai avut {0} angajați în {1}, deci AIS este obligatoriu.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Ai avut {0} angajați în {1}, deci AIS este obligatoriu. Înregistrează-te pe myTax Portal până la {2}.",
-  "Choose their sex.": "Alege sexul."
+  "Choose their sex.": "Alege sexul.",
+  "Send usage data": "Trimite date de utilizare"
 }

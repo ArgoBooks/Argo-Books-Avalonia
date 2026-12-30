@@ -7945,5 +7945,6 @@
   "Saving again replaces the file you sent (same name).": "שמירה חוזרת מחליפה את הקובץ ששלחת (אותו שם).",
   "You had {0} employees in {1}, so AIS is required.": "היו לך {0} עובדים בשנת {1}, ולכן AIS הוא חובה.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "היו לך {0} עובדים בשנת {1}, ולכן AIS הוא חובה. הירשם ב-myTax Portal עד {2}.",
-  "Choose their sex.": "בחר מין."
+  "Choose their sex.": "בחר מין.",
+  "Send usage data": "שליחת נתוני שימוש"
 }

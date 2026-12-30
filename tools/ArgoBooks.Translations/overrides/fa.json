@@ -7946,5 +7946,6 @@
   "Saving again replaces the file you sent (same name).": "ذخیره دوباره، فایل ارسال‌شده را جایگزین می‌کند (همان نام).",
   "You had {0} employees in {1}, so AIS is required.": "در سال {1} {0} کارمند داشتید، پس AIS الزامی است.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "در سال {1} {0} کارمند داشتید، پس AIS الزامی است. تا {2} در myTax Portal ثبت‌نام کنید.",
-  "Choose their sex.": "جنسیت را انتخاب کنید."
+  "Choose their sex.": "جنسیت را انتخاب کنید.",
+  "Send usage data": "ارسال داده های استفاده"
 }

@@ -7947,5 +7947,6 @@
   "Saving again replaces the file you sent (same name).": "Saglabājot vēlreiz, nosūtītais fails tiek aizstāts (tas pats nosaukums).",
   "You had {0} employees in {1}, so AIS is required.": "{1}. gadā jums bija {0} darbinieki, tāpēc AIS ir obligāts.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "{1}. gadā jums bija {0} darbinieki, tāpēc AIS ir obligāts. Reģistrējieties myTax Portal līdz {2}.",
-  "Choose their sex.": "Izvēlieties dzimumu."
+  "Choose their sex.": "Izvēlieties dzimumu.",
+  "Send usage data": "Sūtīt lietošanas datus"
 }

@@ -7947,5 +7947,6 @@
   "Saving again replaces the file you sent (same name).": "Opětovné uložení nahradí odeslaný soubor (stejný název).",
   "You had {0} employees in {1}, so AIS is required.": "V roce {1} jste měli {0} zaměstnanců, takže AIS je povinný.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "V roce {1} jste měli {0} zaměstnanců, takže AIS je povinný. Zaregistrujte se na myTax Portal do {2}.",
-  "Choose their sex.": "Vyberte pohlaví."
+  "Choose their sex.": "Vyberte pohlaví.",
+  "Send usage data": "Odesílat údaje o využití"
 }

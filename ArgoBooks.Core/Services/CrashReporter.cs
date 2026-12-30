@@ -22,12 +22,49 @@ public static class CrashReporter
     private static IErrorLogger? _breadcrumbSource;
     private static int _handlersInstalled;
     private static int _capturing; // re-entrancy guard
+    private static volatile bool _enabled = true;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
+
+    /// <summary>Whether crashes are written down and sent, which follows the usage data setting.</summary>
+    public static bool Enabled
+    {
+        get => _enabled;
+        set => _enabled = value;
+    }
+
+    /// <summary>Deletes the crash reports waiting to be sent. Never throws.</summary>
+    public static void DeletePending()
+    {
+        try
+        {
+            string? dir = GetCrashDirectory();
+            if (dir == null || !Directory.Exists(dir))
+            {
+                return;
+            }
+
+            foreach (string file in Directory.GetFiles(dir, "crash_*.json"))
+            {
+                try
+                {
+                    File.Delete(file);
+                }
+                catch
+                {
+                    // A file that cannot be deleted now is never sent while the setting is off, and the next launch tries again.
+                }
+            }
+        }
+        catch
+        {
+            // Same as above: the next launch tries again.
+        }
+    }
 
     /// <summary>
     /// Installs global unhandled-exception handlers. Safe to call very early (e.g.
@@ -69,6 +106,11 @@ public static class CrashReporter
     /// </summary>
     public static void Capture(Exception exception, string handler)
     {
+        if (!_enabled)
+        {
+            return;
+        }
+
         // Block concurrent captures (multiple handlers can fire for one dying process).
         if (Interlocked.Exchange(ref _capturing, 1) == 1)
         {
@@ -107,7 +149,7 @@ public static class CrashReporter
     {
         try
         {
-            if (!LicenseAuthHelper.IsConfigured)
+            if (!_enabled || !LicenseAuthHelper.IsConfigured)
             {
                 return;
             }

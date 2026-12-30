@@ -7946,5 +7946,6 @@
   "Saving again replaces the file you sent (same name).": "Η εκ νέου αποθήκευση αντικαθιστά το αρχείο που στείλατε (ίδιο όνομα).",
   "You had {0} employees in {1}, so AIS is required.": "Είχατε {0} υπαλλήλους το {1}, επομένως το AIS είναι υποχρεωτικό.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Είχατε {0} υπαλλήλους το {1}, επομένως το AIS είναι υποχρεωτικό. Εγγραφείτε στο myTax Portal έως {2}.",
-  "Choose their sex.": "Επιλέξτε φύλο."
+  "Choose their sex.": "Επιλέξτε φύλο.",
+  "Send usage data": "Αποστολή δεδομένων χρήσης"
 }

@@ -7950,5 +7950,6 @@
   "Saving again replaces the file you sent (same name).": "Повторное сохранение заменяет отправленный файл (то же имя).",
   "You had {0} employees in {1}, so AIS is required.": "В {1} году у вас было сотрудников: {0}, поэтому AIS обязателен.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "В {1} году у вас было сотрудников: {0}, поэтому AIS обязателен. Зарегистрируйтесь на myTax Portal до {2}.",
-  "Choose their sex.": "Выберите пол."
+  "Choose their sex.": "Выберите пол.",
+  "Send usage data": "Отправлять данные об использовании"
 }

@@ -7946,5 +7946,6 @@
   "Saving again replaces the file you sent (same name).": "Lagres det på nytt, erstattes filen du sendte (samme navn).",
   "You had {0} employees in {1}, so AIS is required.": "Du hadde {0} ansatte i {1}, så AIS er påkrevd.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Du hadde {0} ansatte i {1}, så AIS er påkrevd. Registrer deg på myTax Portal innen {2}.",
-  "Choose their sex.": "Velg kjønn."
+  "Choose their sex.": "Velg kjønn.",
+  "Send usage data": "Send bruksdata"
 }

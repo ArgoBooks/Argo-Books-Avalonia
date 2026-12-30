@@ -180,6 +180,17 @@
                                                            Foreground="{DynamicResource TextTertiaryBrush}"
                                                            TextWrapping="Wrap" />
                                             </StackPanel>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{loc:Loc 'Send usage data'}"
+                                                           FontSize="13"
+                                                           FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           VerticalAlignment="Center" />
+                                                <ToggleSwitch Grid.Column="1"
+                                                              IsChecked="{Binding SendUsageData}"
+                                                              VerticalAlignment="Center" />
+                                            </Grid>
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <Button Classes="secondary-button"
                                                         Content="{loc:Loc 'View Data'}"

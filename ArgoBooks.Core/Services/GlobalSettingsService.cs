@@ -27,6 +27,9 @@ public class GlobalSettingsService : IGlobalSettingsService
     /// <summary>The backup settings as this copy last read or wrote them.</summary>
     private string _backupsOnDisk = string.Empty;
 
+    /// <summary>The usage data choice as this copy last read or wrote it.</summary>
+    private bool _sendUsageDataOnDisk = true;
+
     /// <summary>
     /// Initializes a new instance of the GlobalSettingsService.
     /// </summary>
@@ -106,6 +109,8 @@ public class GlobalSettingsService : IGlobalSettingsService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _couldNotRead = true;
+            // Unread settings cannot say whether the user turned usage data off, so this run sends none.
+            GlobalSettings.SendUsageData = false;
             throw;
         }
         RememberWhatIsOnDisk();
@@ -224,9 +229,10 @@ public class GlobalSettingsService : IGlobalSettingsService
         _removedSinceRead.Clear();
         _recentClearedSinceRead = false;
         _backupsOnDisk = BackupsOf(GlobalSettings);
+        _sendUsageDataOnDisk = GlobalSettings.SendUsageData;
     }
 
-    /// <summary>Takes in what another open copy saved since this one read the file, so this copy's older licence, recent list and backup settings do not overwrite it.</summary>
+    /// <summary>Takes in what another open copy saved since this one read the file, so this copy's older licence, recent list, backup settings and usage data choice do not overwrite it.</summary>
     private void KeepChangesFromAnotherCopy(string settingsPath)
     {
         GlobalSettings? onDisk;
@@ -259,6 +265,9 @@ public class GlobalSettingsService : IGlobalSettingsService
             backups.BeforeImports = onDisk.Backups.BeforeImports;
             backups.Folder = onDisk.Backups.Folder;
         }
+
+        if (GlobalSettings.SendUsageData == _sendUsageDataOnDisk)
+            GlobalSettings.SendUsageData = onDisk.SendUsageData;
 
         if (onDisk.RecentCompanies != null)
             MergeRecentCompanies(onDisk.RecentCompanies);

@@ -7945,5 +7945,6 @@
   "Saving again replaces the file you sent (same name).": "การบันทึกอีกครั้งจะแทนที่ไฟล์ที่ส่งไปแล้ว (ชื่อเดิม)",
   "You had {0} employees in {1}, so AIS is required.": "ในปี {1} คุณมีพนักงาน {0} คน จึงต้องใช้ AIS.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "ในปี {1} คุณมีพนักงาน {0} คน จึงต้องใช้ AIS ลงทะเบียนบน myTax Portal ภายใน {2}.",
-  "Choose their sex.": "เลือกเพศ."
+  "Choose their sex.": "เลือกเพศ.",
+  "Send usage data": "ส่งข้อมูลการใช้งาน"
 }

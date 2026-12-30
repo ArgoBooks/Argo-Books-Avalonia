@@ -7949,5 +7949,6 @@
   "Saving again replaces the file you sent (same name).": "Menyimpan lagi akan mengganti berkas yang Anda kirim (nama sama).",
   "You had {0} employees in {1}, so AIS is required.": "Anda punya {0} karyawan pada {1}, jadi AIS wajib.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "Anda punya {0} karyawan pada {1}, jadi AIS wajib. Daftar di myTax Portal paling lambat {2}.",
-  "Choose their sex.": "Pilih jenis kelamin."
+  "Choose their sex.": "Pilih jenis kelamin.",
+  "Send usage data": "Kirim data penggunaan"
 }

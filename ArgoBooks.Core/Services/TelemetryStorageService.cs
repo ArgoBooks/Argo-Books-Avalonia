@@ -143,6 +143,10 @@ public class TelemetryStorageService : ITelemetryStorageService
 
             if (File.Exists(statePath))
                 File.Delete(statePath);
+
+            var backupsPath = GetBackupsDirectory();
+            if (Directory.Exists(backupsPath))
+                Directory.Delete(backupsPath, recursive: true);
         }
         finally
         {
@@ -444,10 +448,16 @@ public class TelemetryStorageService : ITelemetryStorageService
     {
         var timestamp = DateTime.UtcNow.ToString("yyyyMMdd_HHmmss");
         return _platformService.CombinePaths(
+            GetBackupsDirectory(),
+            $"telemetry_backup_{timestamp}.json");
+    }
+
+    private string GetBackupsDirectory()
+    {
+        return _platformService.CombinePaths(
             _platformService.GetAppDataPath(),
             TelemetryDirectory,
-            "backups",
-            $"telemetry_backup_{timestamp}.json");
+            "backups");
     }
 
     #region Internal Types

@@ -7950,5 +7950,6 @@
   "Saving again replaces the file you sent (same name).": "Паўторнае захаванне замяняе адпраўлены файл (тая ж назва).",
   "You had {0} employees in {1}, so AIS is required.": "У {1} годзе ў вас было {0} супрацоўнікаў, таму AIS абавязковая.",
   "You had {0} employees in {1}, so AIS is required. Register on myTax Portal by {2}.": "У {1} годзе ў вас было {0} супрацоўнікаў, таму AIS абавязковая. Зарэгіструйцеся на myTax Portal да {2}.",
-  "Choose their sex.": "Выберыце пол."
+  "Choose their sex.": "Выберыце пол.",
+  "Send usage data": "Адпраўляць дадзеныя аб выкарыстанні"
 }
