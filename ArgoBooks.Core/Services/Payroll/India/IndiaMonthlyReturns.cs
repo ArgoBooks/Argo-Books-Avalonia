@@ -22,9 +22,6 @@ public sealed record IndiaMonthlyReturn(IndiaPayrollReturnKind Form, DateTime Mo
     public string? Reference => Filed?.Reference is { Length: > 0 } filed ? filed : Payment?.Reference;
 }
 
-/// <summary>A filing <see cref="IndiaMonthlyReturns.MarkFiled"/> made, with the one it replaced, so it can be undone.</summary>
-public sealed record IndiaFilingMarked(IndiaFiledPayrollReturn Filing, IndiaFiledPayrollReturn? Replaced);
-
 /// <summary>The monthly PF return (the ECR) and ESI contribution upload for each wage month, and marking them as filed.</summary>
 public static class IndiaMonthlyReturns
 {
@@ -83,47 +80,20 @@ public static class IndiaMonthlyReturns
     public static string Key(DateTime month) => month.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Marks the month's return as filed on the day, with the number the portal gave, in place of an earlier mark.</summary>
-    public static IndiaFilingMarked MarkFiled(CompanyData data, IndiaPayrollReturnKind form, DateTime month, DateTime filedOn, string? reference)
+    public static IndiaFiledPayrollReturn MarkFiled(CompanyData data, IndiaPayrollReturnKind form, DateTime month, DateTime filedOn, string? reference)
     {
         IndiaPayrollFilingRecords records = IndiaSalaryTdsReturns.Records(data);
         string key = Key(month);
-        IndiaFiledPayrollReturn? replaced = records.Returns.FirstOrDefault(f => f.Kind == form && f.Key == key);
-        if (replaced != null)
-        {
-            records.Returns.Remove(replaced);
-        }
-
+        records.Returns.RemoveAll(f => f.Kind == form && f.Key == key);
         var filing = new IndiaFiledPayrollReturn { Kind = form, Key = key, FiledOn = filedOn.Date, Reference = reference?.Trim() ?? string.Empty };
         records.Returns.Add(filing);
-        return new IndiaFilingMarked(filing, replaced);
+        return filing;
     }
 
-    /// <summary>Takes back what <see cref="MarkFiled"/> did.</summary>
-    public static void Undo(CompanyData data, IndiaFilingMarked marked)
+    /// <summary>Takes away the mark that the month's return was filed.</summary>
+    public static void UnmarkFiled(CompanyData data, IndiaPayrollReturnKind form, DateTime month)
     {
-        if (data.IndiaPayrollFilings is not { } records)
-        {
-            return;
-        }
-
-        records.Returns.RemoveAll(f => ReferenceEquals(f, marked.Filing));
-        if (marked.Replaced != null)
-        {
-            records.Returns.Add(marked.Replaced);
-        }
-
+        data.IndiaPayrollFilings?.Returns.RemoveAll(f => f.Kind == form && f.Key == Key(month));
         IndiaSalaryTdsReturns.Tidy(data);
-    }
-
-    /// <summary>Puts back what <see cref="Undo"/> took back.</summary>
-    public static void Redo(CompanyData data, IndiaFilingMarked marked)
-    {
-        IndiaPayrollFilingRecords records = IndiaSalaryTdsReturns.Records(data);
-        if (marked.Replaced != null)
-        {
-            records.Returns.RemoveAll(f => ReferenceEquals(f, marked.Replaced));
-        }
-
-        records.Returns.Add(marked.Filing);
     }
 }

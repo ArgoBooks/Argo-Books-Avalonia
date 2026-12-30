@@ -73,6 +73,36 @@
         </Style>
     </UserControl.Styles>
 
+    <UserControl.DataTemplates>
+        <DataTemplate x:DataType="vm:IndiaFilingSide">
+            <Panel>
+                <StackPanel Spacing="8" IsVisible="{Binding IsReady}">
+                    <TextBlock Text="{Binding Text}" FontSize="14" FontWeight="Medium"
+                               Foreground="{DynamicResource TextPrimaryBrush}" IsVisible="{Binding !IsLate}" />
+                    <TextBlock Text="{Binding Text}" FontSize="14" FontWeight="Medium"
+                               Foreground="{DynamicResource ErrorBrush}" IsVisible="{Binding IsLate}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="secondary-button medium" Command="{Binding DownloadCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <PathIcon Data="{x:Static icons:Icons.Download}" />
+                                <TextBlock Text="{Binding DownloadLabel}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as filed'}" Command="{Binding MarkFiledCommand}" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsFiled}">
+                    <PathIcon Data="{x:Static icons:Icons.Check}" Width="14" Height="14" VerticalAlignment="Center"
+                              Foreground="{DynamicResource SuccessBrush}" />
+                    <TextBlock Text="{Binding Text}" FontSize="14" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                </StackPanel>
+                <TextBlock Text="{Binding Text}" FontSize="14" VerticalAlignment="Center" IsVisible="{Binding IsEmpty}"
+                           Foreground="{DynamicResource TextTertiaryBrush}" />
+            </Panel>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
     <Panel>
         <controls:ModalOverlay IsOpen="{Binding IsPayrollFilingsOpen}" ClosingCommand="{Binding ClosePayrollFilingsCommand}">
             <controls:ModalOverlay.ModalContent>
@@ -110,7 +140,10 @@
 
                                 <!-- Monthly: the PF and ESI files for each month's pay -->
                                 <StackPanel Spacing="16" IsVisible="{Binding IsFilingsMonthlyTab}">
-                                    <StackPanel>
+                                    <TextBlock Margin="24,0" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               IsVisible="{Binding HasNoFilingMonths}"
+                                               Text="{loc:Loc 'No pay run in this tax year owes PF or ESI yet.'}" />
+                                    <StackPanel IsVisible="{Binding !HasNoFilingMonths}">
                                         <Border Background="{DynamicResource SurfaceAltBrush}"
                                                 BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1"
                                                 Padding="24,0,0,0">
@@ -125,59 +158,19 @@
                                         </Border>
                                         <ItemsControl ItemsSource="{Binding FilingMonths}">
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:IndiaFilingMonth">
+                                                <DataTemplate x:DataType="vm:IndiaFilingMonthRow">
                                                     <Border Padding="24,0,0,0" MinHeight="52"
                                                             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                                                         <StackPanel Orientation="Horizontal">
                                                             <table:ArgoTableCell Text="{Binding Month}" ColumnWidth="160" />
                                                             <table:ArgoTableCell ColumnWidth="357">
                                                                 <table:ArgoTableCell.CellContent>
-                                                                    <Panel Margin="0,10">
-                                                                        <StackPanel Spacing="8" IsVisible="{Binding IsReady}">
-                                                                            <TextBlock Text="{Binding PfText}" FontSize="14" FontWeight="Medium"
-                                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                                                <Button Classes="secondary-button medium">
-                                                                                    <StackPanel Orientation="Horizontal">
-                                                                                        <PathIcon Data="{x:Static icons:Icons.Download}" />
-                                                                                        <TextBlock Text="{loc:Loc 'Download ECR'}" />
-                                                                                    </StackPanel>
-                                                                                </Button>
-                                                                                <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as filed'}" />
-                                                                            </StackPanel>
-                                                                        </StackPanel>
-                                                                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsFiled}">
-                                                                            <PathIcon Data="{x:Static icons:Icons.Check}" Width="14" Height="14" VerticalAlignment="Center"
-                                                                                      Foreground="{DynamicResource SuccessBrush}" />
-                                                                            <TextBlock Text="{Binding PfText}" FontSize="14" VerticalAlignment="Center"
-                                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                                        </StackPanel>
-                                                                    </Panel>
+                                                                    <ContentControl Content="{Binding Pf}" Margin="0,10" />
                                                                 </table:ArgoTableCell.CellContent>
                                                             </table:ArgoTableCell>
                                                             <table:ArgoTableCell ColumnWidth="357" ShowSeparator="False">
                                                                 <table:ArgoTableCell.CellContent>
-                                                                    <Panel Margin="0,10">
-                                                                        <StackPanel Spacing="8" IsVisible="{Binding IsReady}">
-                                                                            <TextBlock Text="{Binding EsiText}" FontSize="14" FontWeight="Medium"
-                                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                                                <Button Classes="secondary-button medium">
-                                                                                    <StackPanel Orientation="Horizontal">
-                                                                                        <PathIcon Data="{x:Static icons:Icons.Download}" />
-                                                                                        <TextBlock Text="{loc:Loc 'Download file'}" />
-                                                                                    </StackPanel>
-                                                                                </Button>
-                                                                                <Button Classes="secondary-button medium" Content="{loc:Loc 'Mark as filed'}" />
-                                                                            </StackPanel>
-                                                                        </StackPanel>
-                                                                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsFiled}">
-                                                                            <PathIcon Data="{x:Static icons:Icons.Check}" Width="14" Height="14" VerticalAlignment="Center"
-                                                                                      Foreground="{DynamicResource SuccessBrush}" />
-                                                                            <TextBlock Text="{Binding EsiText}" FontSize="14" VerticalAlignment="Center"
-                                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                                        </StackPanel>
-                                                                    </Panel>
+                                                                    <ContentControl Content="{Binding Esi}" Margin="0,10" />
                                                                 </table:ArgoTableCell.CellContent>
                                                             </table:ArgoTableCell>
                                                         </StackPanel>
@@ -187,7 +180,32 @@
                                         </ItemsControl>
                                     </StackPanel>
 
-                                    <StackPanel Margin="24,0" Spacing="6">
+                                    <Border Classes="form-card" IsVisible="{Binding IsMarkingMonthFiled}">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{Binding MarkingMonthTitle}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <Grid ColumnDefinitions="220,12,*,12,Auto,8,Auto">
+                                                <StackPanel Grid.Column="0" Spacing="4">
+                                                    <TextBlock Text="{loc:Loc 'Filed on'}" Classes="field-label" />
+                                                    <DatePicker SelectedDate="{Binding MonthFiledOn, Mode=TwoWay}" Classes="form-datepicker" HorizontalAlignment="Stretch" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Spacing="4">
+                                                    <TextBlock Text="{Binding MonthReferenceLabel}" Classes="field-label" />
+                                                    <TextBox Text="{Binding MonthReference, Mode=TwoWay}" Classes="form-input" MaxLength="20" />
+                                                </StackPanel>
+                                                <Button Grid.Column="4" Classes="secondary-button" VerticalAlignment="Bottom" Content="{loc:Loc Cancel}"
+                                                        Command="{Binding CancelMonthFiledCommand}" />
+                                                <Button Grid.Column="6" Classes="primary-button" VerticalAlignment="Bottom" Content="{loc:Loc Save}"
+                                                        Command="{Binding SaveMonthFiledCommand}" />
+                                            </Grid>
+                                            <TextBlock Text="{Binding MonthFilingError}" Classes="error" IsVisible="{Binding HasMonthFilingError}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <TextBlock Margin="24,0" Text="{Binding StatusMessage}" FontSize="13" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding HasStatusMessage}" />
+
+                                    <StackPanel Margin="24,0" Spacing="6" IsVisible="{Binding HasPreviews}">
                                         <Button Classes="preview-toggle" Command="{Binding ToggleEcrPreviewCommand}">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <Panel Width="12" Height="12">
@@ -196,7 +214,7 @@
                                                     <PathIcon Data="{x:Static icons:Icons.ChevronDownSmall}" Width="12" Height="12"
                                                               Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding IsEcrPreviewOpen}" />
                                                 </Panel>
-                                                <TextBlock Text="{loc:Loc 'Preview December','s ECR'}" FontSize="14" FontWeight="Medium"
+                                                <TextBlock Text="{Binding EcrPreviewTitle}" FontSize="14" FontWeight="Medium"
                                                            Foreground="{DynamicResource TextPrimaryBrush}" />
                                             </StackPanel>
                                         </Button>
@@ -223,7 +241,7 @@
                                                     <PathIcon Data="{x:Static icons:Icons.ChevronDownSmall}" Width="12" Height="12"
                                                               Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding IsEsiPreviewOpen}" />
                                                 </Panel>
-                                                <TextBlock Text="{loc:Loc 'Preview December','s ESI file'}" FontSize="14" FontWeight="Medium"
+                                                <TextBlock Text="{Binding EsiPreviewTitle}" FontSize="14" FontWeight="Medium"
                                                            Foreground="{DynamicResource TextPrimaryBrush}" />
                                             </StackPanel>
                                         </Button>
@@ -241,6 +259,8 @@
                                             <Run Text="{loc:Loc 'How to file ESI:'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                                             <Run Text="{loc:Loc 'On the ESIC employer portal, open Monthly Contributions › Upload Monthly Contribution, upload the file, then pay the challan.'}" />
                                         </TextBlock>
+                                        <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource WarningTextBrush}" IsVisible="{Binding EsiLayoutUnchecked}"
+                                                   Text="{loc:Loc 'Argo Books hasn','t checked ESIC','s upload template on an official page yet. Compare the file with the template on the portal before you upload it.'}" />
                                     </StackPanel>
 
                                 </StackPanel>

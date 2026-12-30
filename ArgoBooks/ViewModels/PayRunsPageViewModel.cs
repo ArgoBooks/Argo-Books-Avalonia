@@ -165,6 +165,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
             india.PayRunChanged += OnPayRunChanged;
         }
 
+        if (App.IndiaRemittanceModalViewModel is { } indiaPayments)
+        {
+            indiaPayments.Recorded += OnPayRunChanged;
+        }
+
         App.PlanStatusChanged += OnPlanStatusChanged;
     }
 
@@ -185,6 +190,11 @@ public partial class PayRunsPageViewModel : SortablePageViewModelBase
         if (App.IndiaPayRunModalViewModel is { } india)
         {
             india.PayRunChanged -= OnPayRunChanged;
+        }
+
+        if (App.IndiaRemittanceModalViewModel is { } indiaPayments)
+        {
+            indiaPayments.Recorded -= OnPayRunChanged;
         }
 
         App.PlanStatusChanged -= OnPlanStatusChanged;

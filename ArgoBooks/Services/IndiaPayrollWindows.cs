@@ -34,9 +34,7 @@ public static class IndiaPayrollWindows
     }
 
     /// <summary>The window that records paying PF, ESI, TDS, Professional Tax and the welfare fund.</summary>
-    public static void OpenRecordPayments()
-    {
-    }
+    public static void OpenRecordPayments() => App.IndiaRemittanceModalViewModel?.Open();
 
     /// <summary>The payroll filings window: the monthly, quarterly and yearly returns and statements.</summary>
     public static void OpenFilings() => App.IndiaPayrollFilingsModalViewModel?.Open();

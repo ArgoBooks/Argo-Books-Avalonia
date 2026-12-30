@@ -32,11 +32,17 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         screens.Add("P8-record-payments", "Record what you paid after December's pay run", async context =>
         {
             await SamplePayroll.ShowPayRunsAsync(context);
-            context.AddModals(new IndiaRemittanceModal { DataContext = context.Sample });
-            context.Sample.IsPayDuesOpen = true;
+            var data = App.CompanyManager!.CompanyData!;
+            context.OnDone(() => data.IndiaPayrollFilings = null);
+            RecordDecemberPayments(data);
+
+            var window = new IndiaRemittanceModalViewModel(() => data, () => IndiaSampleViewModel.Today, () => true, null);
+            context.AddModals(new IndiaRemittanceModal { DataContext = window });
+            window.Open();
         });
 
         AddFilings(screens, "P9-filings-monthly", "Payroll filings, the monthly PF and ESI files", 0);
+        AddFilings(screens, "P9-filings-monthly-files", "Payroll filings, December's ECR and ESI file previews", 0, scrollToEnd: true);
         AddFilings(screens, "P9-filings-quarterly", "Payroll filings, Form 138 each quarter", 1);
         AddFilings(screens, "P9-filings-yearly", "Payroll filings, the yearly returns", 2);
         AddFilings(screens, "P9-filings-statements", "Payroll filings, the salary and tax statements (Form 130 Part C)", 2, worksheet: 0);
@@ -144,9 +150,34 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
         return ganesh.Id;
     }
 
-    /// <summary>The Payroll filings window on the sample's pay runs, with April to September's Form 138 and January to June's welfare fund return filed, and October to December's challans recorded.</summary>
+    /// <summary>
+    /// P8's December: Professional Tax still owed for the year, as Maharashtra takes it with the return by 15 March, and December's TDS and
+    /// welfare fund recorded through the window with section 3's challan and receipt.
+    /// </summary>
+    private static void RecordDecemberPayments(Core.Data.CompanyData data)
+    {
+        var december = data.PayRuns.Single(r => r.PeriodEnd.Month == 12);
+        foreach (var run in data.PayRuns)
+        {
+            run.IndiaRemittanceExpenseIds?.Remove(IndiaStatutoryCodes.ProfessionalTax("MH"));
+        }
+        december.IndiaRemittanceExpenseIds?.Remove(IndiaStatutoryCodes.IncomeTax);
+        december.IndiaRemittanceExpenseIds?.Remove(IndiaStatutoryCodes.LabourWelfareFund("MH"));
+
+        var owed = IndiaRemittances.ForRuns(data, IndiaPayrollRateService.Shared.GetForDate, IndiaSampleViewModel.Today);
+        IndiaRemittances.Record(data, owed.Single(o => o.AgencyId == IndiaStatutoryCodes.IncomeTax && !o.IsPaid),
+            new IndiaPaymentDetails(new DateTime(2027, 1, 6), null, "0510308", "00412"));
+        IndiaRemittances.Record(data, owed.Single(o => o.AgencyId == IndiaStatutoryCodes.LabourWelfareFund("MH") && !o.IsPaid),
+            new IndiaPaymentDetails(new DateTime(2027, 1, 12), "MLWB2601120457"));
+    }
+
+    /// <summary>
+    /// The Payroll filings window on the sample's pay runs, with October's and November's PF and ESI uploads marked as filed, April to September's
+    /// Form 138 and January to June's welfare fund return filed, and October to December's challans recorded.
+    /// </summary>
     /// <param name="worksheet">The Yearly tab's card whose worksheet to open, or null for the tab itself.</param>
-    private static void AddFilings(ScreenList screens, string name, string description, int tab, int? worksheet = null) =>
+    /// <param name="scrollToEnd">Whether to scroll down to the file previews under the Monthly tab's table, both opened.</param>
+    private static void AddFilings(ScreenList screens, string name, string description, int tab, int? worksheet = null, bool scrollToEnd = false) =>
         screens.Add(name, description, async context =>
         {
             await SamplePayroll.ShowPayRunsAsync(context);
@@ -158,6 +189,12 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
                 data.IndiaPayrollFilings = null;
                 data.Settings.Company.PostalCode = postalCode;
             });
+            // The ESI file preview needs an IP number for everybody the sample covers, not only the people the employee window shows.
+            foreach (var (person, ip) in new[] { ("Amit Shinde", "3412233445"), ("Meena Gaikwad", "3419988776") })
+            {
+                if (data.Employees.FirstOrDefault(e => e.Name == person)?.India is { EsiNumber: "" } india)
+                    india.EsiNumber = ip;
+            }
             IndiaSalaryTdsReturns.MarkFiled(data, 2026, TdsQuarter.Q1, new DateTime(2026, 7, 28), "482915630741206");
             IndiaSalaryTdsReturns.MarkFiled(data, 2026, TdsQuarter.Q2, new DateTime(2026, 10, 27), "482915630988314");
             foreach (var (month, serial) in new[] { (10, "00296"), (11, "00351"), (12, "00412") })
@@ -165,12 +202,23 @@ internal sealed class PayrollFilingsAndTaxGroup : IScreenGroup
                 IndiaSalaryTdsReturns.RecordChallan(data, new IndiaSalaryTdsChallan { Month = new DateTime(2026, month, 1), BsrCode = "0510308", ChallanNumber = serial });
             }
             IndiaStateReturns.MarkFiled(data, IndiaPayrollReturnKind.LabourWelfareFund, "MH|Form A-1|2026-06", new DateTime(2026, 7, 28), "");
+            IndiaMonthlyReturns.MarkFiled(data, IndiaPayrollReturnKind.Ecr, new DateTime(2026, 10, 1), new DateTime(2026, 11, 13), null);
+            IndiaMonthlyReturns.MarkFiled(data, IndiaPayrollReturnKind.EsiContributions, new DateTime(2026, 10, 1), new DateTime(2026, 11, 13), null);
+            IndiaMonthlyReturns.MarkFiled(data, IndiaPayrollReturnKind.Ecr, new DateTime(2026, 11, 1), new DateTime(2026, 12, 12), "2051312000123");
+            IndiaMonthlyReturns.MarkFiled(data, IndiaPayrollReturnKind.EsiContributions, new DateTime(2026, 11, 1), new DateTime(2026, 12, 12), "2614532");
 
             var window = new IndiaPayrollFilingsModalViewModel(() => data, () => IndiaSampleViewModel.Today, () => true, null);
             context.AddModals(new IndiaPayrollFilingsModal { DataContext = window });
             window.Open(tab);
+            window.IsEcrPreviewOpen = true;
             if (worksheet is { } index)
                 window.YearlyFilings[index].ViewWorksheetCommand.Execute(null);
+            if (scrollToEnd)
+            {
+                window.IsEsiPreviewOpen = true;
+                await context.WaitAsync(600);
+                context.ScrollTo(window.EcrPreviewTitle);
+            }
         });
 
     private static void AddBonusGratuity(ScreenList screens, string name, string description, int tab) =>
