@@ -51,8 +51,8 @@
         <Style Selector="TextBlock.tag">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Margin" Value="0,2,12,0" />
             <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
         </Style>
         <Style Selector="TextBlock.total">
@@ -130,26 +130,26 @@
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate DataType="vm:Gstr9Line">
                                                                 <Border Classes="form-line" Classes.total="{Binding IsTotal}">
-                                                                    <Grid ColumnDefinitions="40,*,124,100,108,108" RowDefinitions="Auto,Auto">
+                                                                    <Grid ColumnDefinitions="40,*,Auto,124,100,108,108" RowDefinitions="Auto,Auto">
                                                                         <TextBlock Grid.Column="0" Text="{Binding Number}" FontSize="14"
                                                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                                                         <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="14" TextWrapping="Wrap" Margin="0,0,12,0"
                                                                                    Classes.total="{Binding IsTotal}"
                                                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                                        <TextBlock Grid.Column="1" Classes="tag" Text="{loc:Loc Filed}" IsVisible="{Binding HasBooks}" />
-                                                                        <TextBlock Grid.Column="2" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A1}" />
-                                                                        <TextBlock Grid.Column="3" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A2}" />
-                                                                        <TextBlock Grid.Column="4" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A3}" />
-                                                                        <TextBlock Grid.Column="5" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A4}" />
-                                                                        <TextBlock Grid.Column="2" Grid.ColumnSpan="4" Text="{Binding Detail}" FontSize="13"
+                                                                        <TextBlock Grid.Column="2" Classes="tag" Text="{loc:Loc Filed}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Column="3" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A1}" />
+                                                                        <TextBlock Grid.Column="4" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A2}" />
+                                                                        <TextBlock Grid.Column="5" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A3}" />
+                                                                        <TextBlock Grid.Column="6" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A4}" />
+                                                                        <TextBlock Grid.Column="3" Grid.ColumnSpan="4" Text="{Binding Detail}" FontSize="13"
                                                                                    HorizontalAlignment="Right" FontStyle="Italic"
                                                                                    Foreground="{DynamicResource TextTertiaryBrush}"
                                                                                    IsVisible="{Binding HasDetail}" />
-                                                                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="tag" Text="{loc:Loc Books}" IsVisible="{Binding HasBooks}" />
-                                                                        <TextBlock Grid.Row="1" Grid.Column="2" Classes="books" Text="{Binding B1}" IsVisible="{Binding HasBooks}" />
-                                                                        <TextBlock Grid.Row="1" Grid.Column="3" Classes="books" Text="{Binding B2}" IsVisible="{Binding HasBooks}" />
-                                                                        <TextBlock Grid.Row="1" Grid.Column="4" Classes="books" Text="{Binding B3}" IsVisible="{Binding HasBooks}" />
-                                                                        <TextBlock Grid.Row="1" Grid.Column="5" Classes="books" Text="{Binding B4}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="2" Classes="tag" Text="{loc:Loc Books}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="3" Classes="books" Text="{Binding B1}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="4" Classes="books" Text="{Binding B2}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="5" Classes="books" Text="{Binding B3}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="6" Classes="books" Text="{Binding B4}" IsVisible="{Binding HasBooks}" />
                                                                     </Grid>
                                                                 </Border>
                                                             </DataTemplate>
@@ -177,17 +177,17 @@
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate DataType="vm:Gstr9Line">
                                                                 <Border Classes="form-line">
-                                                                    <Grid ColumnDefinitions="40,*,140,140,140" RowDefinitions="Auto,Auto">
+                                                                    <Grid ColumnDefinitions="40,*,Auto,140,140,140" RowDefinitions="Auto,Auto">
                                                                         <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="14"
                                                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                                        <TextBlock Grid.Column="1" Classes="tag" Text="{loc:Loc Filed}" IsVisible="{Binding HasBooks}" />
-                                                                        <TextBlock Grid.Column="2" Classes="number" Text="{Binding A1}" />
-                                                                        <TextBlock Grid.Column="3" Classes="number" Text="{Binding A2}" />
-                                                                        <TextBlock Grid.Column="4" Classes="number" Text="{Binding A3}" />
-                                                                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="tag" Text="{loc:Loc Books}" IsVisible="{Binding HasBooks}" />
-                                                                        <TextBlock Grid.Row="1" Grid.Column="2" Classes="books" Text="{Binding B1}" IsVisible="{Binding HasBooks}" />
-                                                                        <TextBlock Grid.Row="1" Grid.Column="3" Classes="books" Text="{Binding B2}" IsVisible="{Binding HasBooks}" />
-                                                                        <TextBlock Grid.Row="1" Grid.Column="4" Classes="books" Text="{Binding B3}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Column="2" Classes="tag" Text="{loc:Loc Filed}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Column="3" Classes="number" Text="{Binding A1}" />
+                                                                        <TextBlock Grid.Column="4" Classes="number" Text="{Binding A2}" />
+                                                                        <TextBlock Grid.Column="5" Classes="number" Text="{Binding A3}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="2" Classes="tag" Text="{loc:Loc Books}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="3" Classes="books" Text="{Binding B1}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="4" Classes="books" Text="{Binding B2}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="5" Classes="books" Text="{Binding B3}" IsVisible="{Binding HasBooks}" />
                                                                     </Grid>
                                                                 </Border>
                                                             </DataTemplate>
