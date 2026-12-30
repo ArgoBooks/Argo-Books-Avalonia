@@ -196,8 +196,9 @@ public partial class InvoiceModalsViewModel
         var date = (ModalIssueDate ?? DateTimeOffset.Now).Date;
         // The limit is in rupees, so an invoice in another currency counts at the rate the app already has.
         var rate = MoneyFormat.IsRupees(SelectedCurrencyCode) ? 1m : InvoiceParticulars.CachedRate(SelectedCurrencyCode, "INR", date);
-        if (rate is not { } toRupees)
+        if (rate is not { } inRupees)
             return null;
+        var toRupees = inRupees * IndiaInvoices.AfterDiscount(Subtotal, DiscountAmount, DiscountIsPercent);
         var lines = LineItems.Select(l => (Line: new LineItem
         {
             Quantity = (l.Quantity ?? 0) * toRupees, UnitPrice = l.UnitPrice ?? 0, Discount = l.Discount * toRupees,

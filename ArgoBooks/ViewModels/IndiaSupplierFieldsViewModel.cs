@@ -274,7 +274,7 @@ public partial class IndiaSupplierFieldsViewModel : ObservableObject
             Gstin = IndiaFieldText.HasGstin(status) && !string.IsNullOrWhiteSpace(Gstin) ? IndianIds.Clean(Gstin) : null,
             ReverseCharge = ReverseCharge ? SelectedReverseCharge?.Value ?? ReverseChargeKinds[0].Value : null,
             Pan = string.IsNullOrWhiteSpace(Pan) ? null : IndianIds.Clean(Pan),
-            DeductTds = ShowTdsChoice && DeductTds,
+            DeductTds = DeductTds,
             TdsPayment = keepTds ? SelectedPayment?.Value : null,
             LowerRate = keepTds && HasLowerRate ? Certificate() : null
         };

@@ -83,7 +83,7 @@ public static class EwayBills
         {
             if (Sale.Of(data, invoice, home, rate) is not { } sale)
                 continue;
-            var lines = sale.Lines.Select(l => (Line: Scaled(l.Line, sale.ToRupees), l.Product));
+            var lines = sale.Lines.Select(l => (Line: Scaled(l.Line, sale.ToRupees * sale.AfterDiscount), l.Product));
             var check = IndiaInvoices.EwayBill(lines, invoice.PricesIncludeTax, sale.ChargesGst, home, sale.Destination, rule);
             var hasNumber = !string.IsNullOrWhiteSpace(invoice.India?.EwayBillNumber);
             if (check.HasGoods && (check.Needed || hasNumber))
@@ -95,7 +95,7 @@ public static class EwayBills
         invoice.Status is not (InvoiceStatus.Draft or InvoiceStatus.Cancelled)
         && invoice.India?.Kind is null or IndiaDocumentKind.TaxInvoice or IndiaDocumentKind.BillOfSupply or IndiaDocumentKind.Invoice;
 
-    // The limit is in rupees, so a line in another currency counts at the rate given, which scales its quantity and discount alike.
+    // The limit is in rupees, so a line in another currency counts at the rate given, which scales its quantity and discount alike, as the whole invoice's discount does.
     private static LineItem Scaled(LineItem line, decimal toRupees)
     {
         if (toRupees == 1m)
@@ -123,6 +123,9 @@ internal sealed record Sale(
 
     /// <summary>Whether the document charges GST: a tax invoice, except an export under LUT or one whose buyer pays the GST under reverse charge.</summary>
     public bool ChargesGst => Kind == IndiaDocumentKind.TaxInvoice && !IsExport && Invoice.India?.ReverseCharge != true;
+
+    /// <summary>What is left of each line's value once the whole invoice's discount comes off it.</summary>
+    public decimal AfterDiscount => IndiaInvoices.AfterDiscount(InvoiceMath.Subtotal(Invoice.LineItems), Invoice.DiscountAmount, Invoice.DiscountIsPercent);
 
     /// <summary>The sale, or null when it is in another currency with no rate to rupees.</summary>
     public static Sale? Of(CompanyData data, Invoice invoice, GstState home, Func<string, string, DateTime, decimal?> rate)

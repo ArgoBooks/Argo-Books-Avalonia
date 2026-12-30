@@ -163,7 +163,8 @@ public class TaxCodeChooser(CompanyData data, TaxCodeCatalog catalog, SalesTaxRu
         if (homeFile != null && India.ReverseChargePurchases.SupplyFor(data, supplier) is { } reverseCharge)
         {
             SupplyPlace taxedAt = reverseCharge == Models.India.ReverseChargeSupply.ShopRent ? home : place;
-            if (InRegionOrCountry(homeFile, taxedAt, c => c.ForPurchases && c.Treatment == TaxTreatment.ReverseCharge && c.Within != null)
+            if (InRegionOrCountry(homeFile, taxedAt, c => c.ForPurchases && c.Treatment == TaxTreatment.ReverseCharge && c.Within != null
+                    && India.ReverseChargePurchases.CodeFits(reverseCharge, c.Id))
                     .Select(c => catalog.Resolve(CodeId(homeFile, c), ctx.Date)).FirstOrDefault(c => c != null) is { } reverseChargeCode)
             {
                 return Chosen(reverseChargeCode, taxedAt);

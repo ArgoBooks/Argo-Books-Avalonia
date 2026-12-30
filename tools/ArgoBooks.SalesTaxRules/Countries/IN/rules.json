@@ -2,7 +2,7 @@
   "formatVersion": 3,
   "country": "IN",
   "name": "India",
-  "revision": 6,
+  "revision": 7,
   "currency": "INR",
   "checkedOn": "2026-12-29",
   "reviewBy": "2027-12-21",
@@ -269,7 +269,16 @@
       "parts": [{"partId": "in-cgst-9"}, {"partId": "in-sgst-9"}],
       "forSales": false
     },
-    { "id": "reverse-charge-igst", "name": "IGST {rate} (reverse charge)", "treatment": "ReverseCharge", "within": "otherRegion", "parts": [{"partId": "in-igst-18"}], "forSales": false }
+    { "id": "reverse-charge-igst", "name": "IGST {rate} (reverse charge)", "treatment": "ReverseCharge", "within": "otherRegion", "parts": [{"partId": "in-igst-18"}], "forSales": false },
+    {
+      "id": "reverse-charge-gta-cgst-sgst",
+      "name": "CGST {rate:in-cgst-2.5} + SGST {rate:in-sgst-2.5} (goods transport, reverse charge)",
+      "treatment": "ReverseCharge",
+      "within": "homeRegion",
+      "parts": [{"partId": "in-cgst-2.5"}, {"partId": "in-sgst-2.5"}],
+      "forSales": false
+    },
+    { "id": "reverse-charge-gta-igst", "name": "IGST {rate} (goods transport, reverse charge)", "treatment": "ReverseCharge", "within": "otherRegion", "parts": [{"partId": "in-igst-5"}], "forSales": false }
   ],
   "placeOfSupply": {
     "goods": "customer",
@@ -423,6 +432,12 @@
       "edition": "17 September 2025",
       "url": "https://taxinformation.cbic.gov.in/view-pdf/1010453/ENG/Notifications",
       "file": "IN/notification-15-2025-CTR-services.pdf"
+    },
+    {
+      "title": "Notification No. 15/2025-Integrated Tax (Rate): services rates from 22 September 2025, goods transport under reverse charge kept at 5%",
+      "edition": "17 September 2025",
+      "url": "https://taxinformation.cbic.gov.in/view-pdf/1010456/ENG/Notifications",
+      "file": "IN/notification-15-2025-ITR-services.pdf"
     },
     {
       "title": "Notification No. 6/2026-Central Tax (Rate): services conditions from 1 November 2026",

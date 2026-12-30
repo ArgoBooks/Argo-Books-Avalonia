@@ -462,7 +462,9 @@ public partial class InvoiceHtmlRenderer(
             sb.AppendLine($"Amount Paid: -{currencySymbol}{Money(invoice.AmountPaid, decimals, invoice.OriginalCurrency)}");
         if (invoice.AmountCredited > 0)
             sb.AppendLine($"Credit: -{currencySymbol}{Money(invoice.AmountCredited, decimals, invoice.OriginalCurrency)}");
-        if (invoice.AmountPaid > 0 || invoice.AmountCredited > 0)
+        if (invoice.AmountWrittenOff > 0)
+            sb.AppendLine($"Written off: -{currencySymbol}{Money(invoice.AmountWrittenOff, decimals, invoice.OriginalCurrency)}");
+        if (invoice.AmountPaid > 0 || invoice.AmountCredited > 0 || invoice.AmountWrittenOff > 0)
             sb.AppendLine($"Balance Due: {currencySymbol}{Money(invoice.Balance, decimals, invoice.OriginalCurrency)}");
 
         sb.AppendLine();
@@ -809,6 +811,8 @@ public partial class InvoiceHtmlRenderer(
             ["AmountPaid"] = invoice.AmountPaid > 0 ? $"{currencySymbol}{Money(invoice.AmountPaid, decimals, invoice.OriginalCurrency)}" : null,
             // What credit notes for returned goods took off what is owed.
             ["AmountCredited"] = invoice.AmountCredited > 0 ? $"{currencySymbol}{Money(invoice.AmountCredited, decimals, invoice.OriginalCurrency)}" : null,
+            // What was written off as bad debt, which the balance and the amount to pay already leave out.
+            ["AmountWrittenOff"] = invoice.AmountWrittenOff > 0 ? $"{currencySymbol}{Money(invoice.AmountWrittenOff, decimals, invoice.OriginalCurrency)}" : null,
             ["Balance"] = $"{currencySymbol}{Money(NonNegative(invoice.Balance), decimals, invoice.OriginalCurrency)}{CurrencyCodeSuffix(invoice)}",
 
             // Every fee touching this invoice: already charged, plus the estimate on what is still owed.

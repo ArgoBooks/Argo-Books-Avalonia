@@ -193,6 +193,12 @@ public static class InvoiceHtmlTemplates
                                     <td style="padding: 8px 0; font-size: 14px; color: {{AccentColor}}; text-align: right;">-{{AmountCredited}}</td>
                                 </tr>
                                 {{/AmountCredited}}
+                                {{#AmountWrittenOff}}
+                                <tr>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{AccentColor}};">Written off</td>
+                                    <td style="padding: 8px 0; font-size: 14px; color: {{AccentColor}}; text-align: right;">-{{AmountWrittenOff}}</td>
+                                </tr>
+                                {{/AmountWrittenOff}}
                                 {{#ShowProcessingFee}}
                                 <tr>
                                     <td style="padding: 8px 0; font-size: 14px; color: {{TextColor}};">{{ProcessingFeeLabel}}</td>
@@ -449,6 +455,12 @@ public static class InvoiceHtmlTemplates
                                                 <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}}; text-align: right;">-{{AmountCredited}}</td>
                                             </tr>
                                             {{/AmountCredited}}
+                                            {{#AmountWrittenOff}}
+                                            <tr>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}};">Written off</td>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}}; text-align: right;">-{{AmountWrittenOff}}</td>
+                                            </tr>
+                                            {{/AmountWrittenOff}}
                                             {{#ShowProcessingFee}}
                                             <tr>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{ProcessingFeeLabel}}</td>
@@ -683,6 +695,12 @@ public static class InvoiceHtmlTemplates
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{AccentColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};">-{{AmountCredited}}</td>
                                             </tr>
                                             {{/AmountCredited}}
+                                            {{#AmountWrittenOff}}
+                                            <tr>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{AccentColor}}; border-bottom: 1px solid {{SecondaryColor}};">Written off</td>
+                                                <td style="padding: 10px 15px; font-size: 13px; color: {{AccentColor}}; text-align: right; border-bottom: 1px solid {{SecondaryColor}};">-{{AmountWrittenOff}}</td>
+                                            </tr>
+                                            {{/AmountWrittenOff}}
                                             {{#ShowProcessingFee}}
                                             <tr>
                                                 <td style="padding: 10px 15px; font-size: 13px; color: {{TextColor}}; border-bottom: 1px solid {{SecondaryColor}};">{{ProcessingFeeLabel}}</td>
@@ -926,6 +944,12 @@ public static class InvoiceHtmlTemplates
                                                 <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}}; text-align: right;">-{{AmountCredited}}</td>
                                             </tr>
                                             {{/AmountCredited}}
+                                            {{#AmountWrittenOff}}
+                                            <tr>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}};">Written off</td>
+                                                <td style="padding: 6px 0; font-size: 13px; color: {{AccentColor}}; text-align: right;">-{{AmountWrittenOff}}</td>
+                                            </tr>
+                                            {{/AmountWrittenOff}}
                                             {{#ShowProcessingFee}}
                                             <tr>
                                                 <td style="padding: 8px 0; font-size: 13px; color: {{TextColor}};">{{ProcessingFeeLabel}}</td>
@@ -1201,6 +1225,12 @@ public static class InvoiceHtmlTemplates
                         <span>-{{AmountCredited}}</span>
                     </div>
                     {{/AmountCredited}}
+                    {{#AmountWrittenOff}}
+                    <div style="display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; color: {{AccentColor}};">
+                        <span>Written off</span>
+                        <span>-{{AmountWrittenOff}}</span>
+                    </div>
+                    {{/AmountWrittenOff}}
                     {{#ShowProcessingFee}}
                     <div style="display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px; color: {{TextColor}};">
                         <span>{{ProcessingFeeLabel}}</span>

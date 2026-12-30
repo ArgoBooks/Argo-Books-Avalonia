@@ -20,6 +20,47 @@ public class InvoiceHtmlRendererTests
 {
     private readonly InvoiceHtmlRenderer _renderer = new();
 
+    private static Invoice PartlyWrittenOff() => new()
+    {
+        Id = "INV-1", InvoiceNumber = "INV-1", CustomerId = "CUS-1",
+        IssueDate = new DateTime(2026, 6, 1), DueDate = new DateTime(2026, 7, 1),
+        LineItems = [new LineItem { Description = "Work", Quantity = 1, UnitPrice = 100m }],
+        Subtotal = 100m, Total = 100m, AmountPaid = 30m, AmountWrittenOff = 50m, Balance = 20m
+    };
+
+    [Theory]
+    [MemberData(nameof(InvoiceTaxWordingRenderTests.Templates), MemberType = typeof(InvoiceTaxWordingRenderTests))]
+    public void AWriteOff_HasItsOwnRow_SoTheRowsAddUpToWhatIsStillOwed(InvoiceTemplateType type)
+    {
+        var template = type switch
+        {
+            InvoiceTemplateType.Modern => InvoiceTemplateFactory.CreateModernTemplate(),
+            InvoiceTemplateType.Classic => InvoiceTemplateFactory.CreateClassicTemplate(),
+            InvoiceTemplateType.Elegant => InvoiceTemplateFactory.CreateElegantTemplate(),
+            InvoiceTemplateType.Ribbon => InvoiceTemplateFactory.CreateRibbonTemplate(),
+            _ => InvoiceTemplateFactory.CreateProfessionalTemplate()
+        };
+
+        var html = _renderer.RenderInvoice(PartlyWrittenOff(), template, new CompanyData());
+
+        Assert.Matches(@">Written off</(td|span)>\s*<(td|span)[^>]*>-\$50\.00<", html);
+        Assert.Contains("$20.00", html);
+    }
+
+    [Fact]
+    public void RenderPlainText_AWriteOff_HasItsOwnLine_AndTheBalanceDue()
+    {
+        var text = _renderer.RenderPlainText(PartlyWrittenOff(), InvoiceTemplateFactory.CreateProfessionalTemplate(), new CompanyData());
+
+        Assert.Contains("Written off: -$50.00", text);
+        Assert.Contains("Balance Due: $20.00", text);
+
+        var writtenOffOnly = PartlyWrittenOff();
+        writtenOffOnly.AmountPaid = 0;
+        writtenOffOnly.Balance = 50m;
+        Assert.Contains("Balance Due: $50.00", _renderer.RenderPlainText(writtenOffOnly, InvoiceTemplateFactory.CreateProfessionalTemplate(), new CompanyData()));
+    }
+
     #region RenderPlainText Tests
 
     [Fact]

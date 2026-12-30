@@ -128,6 +128,12 @@ public static class IndiaInvoices
         return number != null && decimal.TryParse(number, NumberStyles.Number, CultureInfo.InvariantCulture, out var rate) ? rate : null;
     }
 
+    /// <summary>True for a code of an exempt supply as CGST Act s.2(47) defines it: exempt or nil-rated, or outside GST like alcoholic liquor.</summary>
+    public static bool IsExemptSupply(string? codeId) =>
+        RateInCode(codeId) == 0m
+        || codeId != null && codeId.StartsWith(Country + ":", StringComparison.Ordinal)
+        && (codeId.EndsWith("-exempt", StringComparison.Ordinal) || codeId == Country + ":alcohol");
+
     /// <summary>A line's GST rate: its code's, else the one kept on the line, else its product's.</summary>
     public static decimal GstRate(LineItem line, Product? product) =>
         RateInCode(line.TaxCodeId) ?? line.GstRate ?? product?.India?.GstRate ?? 0m;
@@ -151,12 +157,33 @@ public static class IndiaInvoices
     public static decimal Taxable(LineItem line, decimal rate, bool pricesIncludeTax) =>
         pricesIncludeTax && rate > 0 ? Math.Round(line.Subtotal * 100m / (100m + rate), 2, MidpointRounding.AwayFromZero) : line.Subtotal;
 
+    /// <summary>One tax's share of the GST inside a price that includes it: CGST and SGST each take half, IGST takes all.</summary>
+    public static decimal TaxInside(decimal gross, decimal rate, decimal share) =>
+        Math.Round(gross * rate * share / (100m + rate), 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>Each line's amount before GST, for an invoice whose taxes take <paramref name="shares"/> of the rate.</summary>
+    public static decimal[] Taxables(IReadOnlyList<(LineItem Line, decimal Rate)> lines, bool pricesIncludeTax, IReadOnlyList<decimal> shares)
+    {
+        var taxables = lines.Select(l => Taxable(l.Line, l.Rate, pricesIncludeTax)).ToArray();
+        if (!pricesIncludeTax)
+            return taxables;
+        // The books take the tax out of each rate's whole amount, so the paisa the lines lose to rounding goes on the rate's largest line.
+        foreach (var rate in Enumerable.Range(0, lines.Count).GroupBy(i => lines[i].Rate).Where(g => g.Key != 0))
+        {
+            var gross = rate.Sum(i => lines[i].Line.Subtotal);
+            var leftover = gross - shares.Sum(s => TaxInside(gross, rate.Key, s)) - rate.Sum(i => taxables[i]);
+            taxables[rate.MaxBy(i => taxables[i])] += leftover;
+        }
+        return taxables;
+    }
+
     /// <summary>Whether the goods on an invoice need an e-way bill: goods with tax over the limit, which inside one state is that state's own where it set one.</summary>
     public static EwayBillCheck EwayBill(IEnumerable<(LineItem Line, Product? Product)> lines, bool pricesIncludeTax, bool chargesGst,
         GstState home, GstState destination, EwayBillRule rule)
     {
         var goods = lines.Where(l => IsGoods(l.Line, l.Product)).ToList();
-        var value = goods.Sum(l =>
+        // The value leaves out exempt goods sold with taxable ones (CGST Rules, rule 138(1), Explanation 2).
+        var value = goods.Where(l => !IsExemptSupply(l.Line.TaxCodeId)).Sum(l =>
         {
             // The consignment value counts only the GST the document charges (CGST Rules, rule 138(1), Explanation 2).
             var rate = chargesGst ? GstRate(l.Line, l.Product) : 0m;
@@ -234,6 +261,10 @@ public static class IndiaInvoices
             RupeeRate = export && !MoneyFormat.IsRupees(currency) ? rate(currency, "INR", invoice.IssueDate) : null
         };
     }
+
+    /// <summary>What is left of each line once the whole invoice's discount comes off, as a share of the line: 1 with no discount.</summary>
+    public static decimal AfterDiscount(decimal subtotal, decimal discountAmount, bool discountIsPercent) =>
+        subtotal > 0 ? (subtotal - InvoiceMath.Discount(subtotal, discountAmount, discountIsPercent)) / subtotal : 1m;
 
     /// <summary>True for a discount, fee, shipping or deposit on the whole invoice, which the line-by-line Indian layout cannot add up, so the standard layout prints it.</summary>
     public static bool HasWholeInvoiceCharges(Invoice invoice) =>

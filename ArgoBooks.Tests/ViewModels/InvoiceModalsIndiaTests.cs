@@ -132,6 +132,17 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void AWholeInvoiceDiscount_ComesOffTheGoodsTheEwayBillCounts()
+    {
+        var vm = CafeMocha();
+
+        vm.DiscountIsPercent = true;
+        vm.DiscountAmount = 50;
+
+        Assert.Equal("No e-way bill needed: goods are ₹19,706, under ₹1,00,000.", vm.TransportNote);
+    }
+
+    [Fact]
     public void RaviMenon_IsAnotherStateWithIgst_AndNeedsAnEwayBill()
     {
         var vm = RaviMenon();

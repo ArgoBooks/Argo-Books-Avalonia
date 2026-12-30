@@ -69,18 +69,21 @@ public class IndiaSupplierFieldsViewModelTests
         Assert.Equal("2% (firm or company). 1% for individuals.", vm.RateText);
     }
 
-    [Fact(DisplayName = "A sole proprietor with ₹80 lakh of turnover last year doesn't deduct TDS, so nothing is saved as deducted")]
-    public void BelowTurnoverLine_NoTds()
+    [Fact(DisplayName = "A sole proprietor with ₹80 lakh of turnover last year doesn't deduct TDS: the section stays hidden and a supplier's saved choice is kept for a year it does")]
+    public void BelowTurnoverLine_KeepsTheSavedChoice()
     {
-        var vm = Opened(turnover: 80_00_000m);
-
-        vm.Pan = "AWZPS7711K";
-        vm.DeductTds = true;
+        var india = new SupplierIndia { Pan = "AWZPS7711K", DeductTds = true, TdsPayment = TdsPayment.ContractWork };
+        var vm = Opened(new Supplier { Name = "Shree Ganesh Interiors", India = india }, turnover: 80_00_000m);
 
         Assert.False(vm.ShowTdsChoice);
         Assert.False(vm.ShowTdsDetails);
         Assert.False(vm.ShowNoPanWarning);
-        Assert.False(vm.ToSave()!.DeductTds);
+        Assert.False(vm.HasChanges);
+        Assert.Equal(india, vm.ToSave());
+
+        var added = Opened(turnover: 80_00_000m);
+        added.Pan = "AWZPS7711K";
+        Assert.False(added.ToSave()!.DeductTds);
     }
 
     [Fact(DisplayName = "Suresh Bhosale: an unregistered landlord whose shop rent carries GST under reverse charge, with no TDS")]

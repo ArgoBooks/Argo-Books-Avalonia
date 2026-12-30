@@ -91,7 +91,7 @@ public static partial class EwayBillFile
         var items = Goods(sale).Select(l =>
         {
             var rate = chargesGst ? IndiaInvoices.GstRate(l.Line, l.Product) : 0m;
-            var taxable = Round(IndiaInvoices.Taxable(l.Line, rate, inclusive) * sale.ToRupees);
+            var taxable = Round(IndiaInvoices.Taxable(l.Line, rate, inclusive) * sale.ToRupees * sale.AfterDiscount);
             var igstRate = sameState ? 0m : rate;
             var halfRate = sameState ? rate / 2 : 0m;
             return new Item(l.Line, l.Product, l.Number, taxable, halfRate, igstRate,

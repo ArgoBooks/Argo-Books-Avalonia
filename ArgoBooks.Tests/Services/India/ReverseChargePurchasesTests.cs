@@ -117,6 +117,19 @@ public class ReverseChargePurchasesTests
         Assert.Equal(expected, Choose(data, advocate, LegalDate).CodeId);
     }
 
+    [Theory(DisplayName = "N 11/2017-CT(R) S.No. 9(iii) as amended by N 15/2025-CT(R): a goods transport agency's freight of ₹20,000 under reverse charge takes 5%, ₹500 CGST + ₹500 SGST or ₹1,000 IGST")]
+    [InlineData("MH", "IN:reverse-charge-gta-cgst-sgst", new[] { 500, 500 })]
+    [InlineData("KA", "IN:reverse-charge-gta-igst", new[] { 1_000 })]
+    public void GoodsTransport_TakesFivePercent(string state, string expected, int[] parts)
+    {
+        var data = Shop();
+        var transporter = AddSupplier(data, "Shivneri Roadways", state, ReverseChargeSupply.GoodsTransport);
+
+        Assert.Equal(expected, Choose(data, transporter, LegalDate).CodeId);
+        var freight = Purchase(data, transporter, LegalDate, 20_000m, "Freight, Pune to Nashik");
+        Assert.Equal(parts.Select(p => (decimal)p), ReverseChargePurchases.GstParts(freight).Select(p => p.Amount));
+    }
+
     [Fact(DisplayName = "N 07/2025-CT(R): since 16 January 2025 a composition dealer pays no GST on rent from an unregistered landlord")]
     public void ShopRent_ToACompositionDealer_IsNotReverseCharge()
     {
@@ -216,6 +229,26 @@ public class ReverseChargePurchasesTests
         Assert.Equal(new DateTime(2026, 12, 2), rent.Gst!.SelfInvoice!.Date);
         Assert.Equal("SI/26-27/0010", before!.SelfInvoice!.Number);
         Assert.Equal(RentDate, before.SelfInvoice.Date);
+    }
+
+    [Fact(DisplayName = "CGST Act s.31(3)(f): a self-invoice once made stays when the supplier registers later, keeping its number and the tax point")]
+    public void SelfInvoice_StaysWhenTheSupplierRegistersLater()
+    {
+        var data = Shop();
+        var advocate = AddSupplier(data, "Adv. Kiran Pawar", "MH", ReverseChargeSupply.LegalServices);
+        var fees = Purchase(data, advocate, RentDate, 15_000m, "Legal fees, December 2026", paid: false);
+        Assert.Equal("SI/26-27/0010", fees.Gst?.SelfInvoice?.Number);
+
+        advocate.India = advocate.India! with { GstStatus = GstStatus.Registered, Gstin = "27ALQPB3306H1Z2" };
+        fees.Description = "Legal fees for December 2026";
+        ReverseChargePurchases.Issue(data, fees);
+        fees.PaidDate = new DateTime(2027, 1, 10);
+        ReverseChargePurchases.Issue(data, fees);
+
+        Assert.Equal("SI/26-27/0010", fees.Gst?.SelfInvoice?.Number);
+        Assert.Equal(RentDate, ReverseChargePurchases.TaxPoint(data, fees));
+        Assert.Equal("PV/26-27/0010", fees.Gst?.PaymentVoucher?.Number);
+        Assert.Equal("SI/26-27/0011", DocumentNumbering.For(data)!.Peek(IndiaDocumentKind.SelfInvoice, RentDate));
     }
 
     [Fact(DisplayName = "A purchase no longer under reverse charge drops its documents, and their numbers stay used")]

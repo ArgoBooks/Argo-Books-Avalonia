@@ -110,6 +110,20 @@ public class IndiaInvoiceHtmlTests
         Assert.DoesNotContain("Scan to pay", Render(data, invoice));
     }
 
+    [Fact(DisplayName = "The HSN table adds up to the tax rows: a stool and a lamp at ₹100.05 make CGST of ₹18.01, so 9401 takes ₹9.01 and 9405 ₹9.00")]
+    public void HsnTable_AddsUpToTheTaxRows()
+    {
+        var data = Books();
+        var invoice = Invoice("INV/26-27/0460", Cafe, 236.12m, Line(data, Stool, 1, 100.05m), Line(data, Lamp, 1, 100.05m));
+
+        var html = Render(data, invoice);
+
+        Assert.Matches(">CGST 9%</td><td[^>]*>18.01<", html);
+        Assert.Matches(">9401</td><td[^>]*>100.05</td><td[^>]*>9%</td><td[^>]*>9.01</td><td[^>]*>9%</td><td[^>]*>9.01</td><td[^>]*>18.02<", html);
+        Assert.Matches(">9405</td><td[^>]*>100.05</td><td[^>]*>9%</td><td[^>]*>9.00</td><td[^>]*>9%</td><td[^>]*>9.00</td><td[^>]*>18.00<", html);
+        Assert.Matches(">Total</td><td[^>]*>200.10</td><td[^>]*></td><td[^>]*>18.01</td><td[^>]*></td><td[^>]*>18.01</td><td[^>]*>36.02<", html);
+    }
+
     [Fact(DisplayName = "An invoice with a credit note against it prints the credit, so its rows add up to the balance due")]
     public void Credited_RowsAddUpToTheBalance()
     {
@@ -128,6 +142,28 @@ public class IndiaInvoiceHtmlTests
         var creditedOnly = Render(data, invoice);
         Assert.Matches(">Credit</td><td[^>]*>-4,720.00<", creditedOnly);
         Assert.Matches(">Balance due</td><td[^>]*>₹37,760.00<", creditedOnly);
+    }
+
+    [Fact(DisplayName = "An invoice partly written off as bad debt prints the write-off, and its balance and QR ask only for the rest")]
+    public void WrittenOff_StaysOutOfTheBalanceAndQr()
+    {
+        var data = Books();
+        var invoice = CafeMocha(data);
+        invoice.AmountPaid = 20_000m;
+        invoice.AmountWrittenOff = 12_480m;
+        invoice.Balance = 10_000m;
+
+        var html = Render(data, invoice);
+
+        Assert.Matches(">Written off</td><td[^>]*>-12,480.00<", html);
+        Assert.Matches(">Balance due</td><td[^>]*>₹10,000.00<", html);
+        Assert.Matches("Scan to pay<br><span[^>]*>₹10,000.00</span>", html);
+
+        invoice.AmountPaid = 0;
+        invoice.Balance = 30_000m;
+        var writtenOffOnly = Render(data, invoice);
+        Assert.Matches(">Written off</td><td[^>]*>-12,480.00<", writtenOffOnly);
+        Assert.Matches(">Balance due</td><td[^>]*>₹30,000.00<", writtenOffOnly);
     }
 
     [Fact(DisplayName = "S8: the template's QR setting turns it off")]
