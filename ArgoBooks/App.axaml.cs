@@ -4718,7 +4718,8 @@ public partial class App : Application
             data.Assets,
             data.OwnerMoney,
             data.TaxCodes,
-            data.PendingConversions
+            data.PendingConversions,
+            data.Settings.DocumentSeries
         };
         return System.Text.Json.JsonSerializer.Serialize(snapshot);
     }
@@ -4925,6 +4926,9 @@ public partial class App : Application
         RestoreList(data.Employees, "Employees");
         RestoreList(data.Assets, "Assets");
         RestoreList(data.OwnerMoney, "OwnerMoney");
+        // Numbering an imported invoice moves its series on, so the series goes back with the invoices or the next one skips their numbers.
+        if (root.TryGetProperty("DocumentSeries", out var series))
+            data.Settings.DocumentSeries = System.Text.Json.JsonSerializer.Deserialize<Core.Models.Invoices.DocumentSeriesSettings?>(series.GetRawText(), options);
         // Codes are made and deleted without undo steps, so only the codes the import itself made or took away change.
         if (root.TryGetProperty("TaxCodes", out _))
         {

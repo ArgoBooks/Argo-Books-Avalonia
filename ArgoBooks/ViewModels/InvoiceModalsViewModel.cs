@@ -2719,6 +2719,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                     if (schedule != null)
                         companyData.RecurringInvoices.RemoveRecord(schedule);
                     companyData.Invoices.RemoveRecord(created);
+                    // A draft was never issued, so its number goes back to its series for the next invoice.
+                    if (created.Series != null)
+                        new DocumentNumbering(companyData).Release(created.Series);
                     queued = UsdConversion.Snapshot(companyData, [queueKey]);
                     UsdConversion.Set(companyData, queueKey, null);
                     companyData.MarkAsModified();
@@ -2727,6 +2730,16 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 },
                 () =>
                 {
+                    var numbering = new DocumentNumbering(companyData);
+                    if (created.Series != null && (numbering.IsTaken(created.Id) || numbering.IsTaken(created.InvoiceNumber)))
+                    {
+                        App.AddNotification(
+                            "Cannot redo".Translate(),
+                            "Number {0} has since gone to another invoice.".TranslateFormat(created.InvoiceNumber),
+                            NotificationType.Warning);
+                        return false;
+                    }
+
                     companyData.Invoices.RestoreRecord(created);
                     if (schedule != null)
                         companyData.RecurringInvoices.RestoreRecord(schedule);
