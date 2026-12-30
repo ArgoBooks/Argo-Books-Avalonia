@@ -286,8 +286,11 @@ public static class UsRemittances
                 .OfType<Expense>()
                 .Sum(e => e.Total);
 
+            // When the reduction comes only from wages paid before the first run, no run carried them, so the payment is linked to the year's runs.
+            var linkedRuns = reducedRuns.Count > 0 ? reducedRuns : counted.Where(r => r.PayDate.Year == year).ToList();
+
             // A later payment links only runs without one, so an earlier payment's link is never overwritten.
-            var unpaidRuns = reducedRuns.Where(r => !IsPaid(data, r, FutaCreditReductionId)).ToList();
+            var unpaidRuns = linkedRuns.Where(r => !IsPaid(data, r, FutaCreditReductionId)).ToList();
             if (reduction - paid <= 0m || unpaidRuns.Count == 0)
                 continue;
 
