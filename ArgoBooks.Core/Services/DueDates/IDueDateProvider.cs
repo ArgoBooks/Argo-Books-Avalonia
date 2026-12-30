@@ -19,4 +19,8 @@ public interface IDueDateProvider
 }
 
 /// <summary>What the list is asked for: the company's books, the day it is, and the last day to show.</summary>
-public sealed record DueDateQuery(CompanyData Data, DateTime Today, DateTime Until);
+public sealed record DueDateQuery(CompanyData Data, DateTime Today, DateTime Until)
+{
+    /// <summary>The only kind of date the list shows, or null for every kind; a provider with none of that kind can return nothing.</summary>
+    public DueDateKind? Kind { get; init; }
+}

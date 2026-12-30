@@ -44,7 +44,7 @@ public sealed class DueDatesService
     {
         today = today.Date;
         until = until.Date;
-        var query = new DueDateQuery(data, today, until);
+        var query = new DueDateQuery(data, today, until) { Kind = kind };
 
         var groups = new Dictionary<(string Key, DateTime Date), List<DueDateItem>>();
         var order = new List<(string Key, DateTime Date)>();
