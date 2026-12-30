@@ -1,6 +1,7 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Models.Payroll.India.Rates;
 using ArgoBooks.Core.Services.Payroll.India;
 using ArgoBooks.Core.Services.Payroll.India.Rates;
 using ArgoBooks.Tests.Services.Payroll.Us.Rates;
@@ -97,14 +98,32 @@ public class IndiaRemittancesTests : IDisposable
         Assert.StartsWith("Payroll remittance - ", recorded.Expense.Description);
         Assert.Contains(recorded.Expense, _shop.Expenses);
         Assert.Equal(recorded.Expense.Id, IndiaSampleYear.DecemberRun(_shop).IndiaRemittanceExpenseIds!["income-tax"]);
-        IndiaStatutoryPayment payment = _shop.IndiaPayrollRecords!.Payments.Single(p => p.ExpenseId == recorded.Expense.Id);
-        Assert.Equal(("income-tax", "0510308", "00412", 8_125m), (payment.AgencyId, payment.BsrCode, payment.ChallanSerial, payment.Amount));
-        Assert.Equal(new DateTime(2026, 12, 1), payment.PeriodStart);
+        Assert.Null(recorded.Payment);
+        IndiaSalaryTdsChallan challan = IndiaSalaryTdsReturns.Challan(_shop, new DateTime(2026, 12, 1))!;
+        Assert.Equal(("0510308", "00412", new DateTime(2027, 1, 6)), (challan.BsrCode, challan.ChallanNumber, challan.PaidOn));
+        Assert.Equal(new DateTime(2027, 1, 6), IndiaSalaryTdsReturns.RemittedOn(_shop, new DateTime(2026, 12, 1)));
 
         IndiaAgencyOwed paid = Owed().Single(o => o.AgencyId == "income-tax" && o.Runs.Contains(IndiaSampleYear.DecemberRun(_shop)));
         Assert.True(paid.IsPaid);
-        Assert.Same(payment, paid.Payment);
+        Assert.Equal("0510308", paid.Challan!.BsrCode);
         Assert.DoesNotContain(Owed(), o => o.AgencyId == "income-tax" && !o.IsPaid);
+    }
+
+    [Fact]
+    public void UndoingATdsPayment_PutsBackTheChallanTypedInBefore()
+    {
+        IndiaSampleYear.PayBeforeDecember(_shop, _rates);
+        var december = new DateTime(2026, 12, 1);
+        IndiaSalaryTdsReturns.RecordChallan(_shop, new IndiaSalaryTdsChallan { Month = december, BsrCode = "0510308", ChallanNumber = "00400", Interest = 15m });
+
+        IndiaRemittanceRecorded recorded = IndiaRemittances.Record(_shop, Unpaid("income-tax"), new IndiaPaymentDetails(new DateTime(2027, 1, 6), null, "0510308", "00412"));
+        Assert.Equal(("00412", 15m), (IndiaSalaryTdsReturns.Challan(_shop, december)!.ChallanNumber, IndiaSalaryTdsReturns.Challan(_shop, december)!.Interest));
+
+        IndiaRemittances.Undo(_shop, recorded);
+        Assert.Equal("00400", IndiaSalaryTdsReturns.Challan(_shop, december)!.ChallanNumber);
+
+        IndiaRemittances.Redo(_shop, recorded);
+        Assert.Equal("00412", IndiaSalaryTdsReturns.Challan(_shop, december)!.ChallanNumber);
     }
 
     [Fact]
@@ -112,19 +131,18 @@ public class IndiaRemittancesTests : IDisposable
     {
         IndiaAgencyOwed pf = Owed().First(o => o.AgencyId == "epfo");
         IndiaRemittanceRecorded recorded = IndiaRemittances.Record(_shop, pf, new IndiaPaymentDetails(new DateTime(2026, 5, 12), "2051312000123"));
-        Assert.True(recorded.MadeRecords);
 
         IndiaRemittances.Undo(_shop, recorded);
 
         Assert.DoesNotContain(recorded.Expense, _shop.Expenses);
-        Assert.Null(_shop.IndiaPayrollRecords);
+        Assert.Null(_shop.IndiaPayrollFilings);
         Assert.All(_shop.PayRuns, r => Assert.Null(r.IndiaRemittanceExpenseIds));
         Assert.Equal(9, Owed().Count(o => o.AgencyId == "epfo" && !o.IsPaid));
 
         IndiaRemittances.Redo(_shop, recorded);
 
         Assert.Contains(recorded.Expense, _shop.Expenses);
-        Assert.Equal("2051312000123", Assert.Single(_shop.IndiaPayrollRecords!.Payments).Reference);
+        Assert.Equal("2051312000123", Assert.Single(_shop.IndiaPayrollFilings!.Payments).Reference);
         Assert.Equal(8, Owed().Count(o => o.AgencyId == "epfo" && !o.IsPaid));
     }
 
@@ -143,15 +161,30 @@ public class IndiaRemittancesTests : IDisposable
     [Fact]
     public void APaidRunThatIsVoided_LeavesACredit_ThatComesOffTheNextPayment()
     {
+        IndiaAgencyOwed october = Owed().Single(o => o.AgencyId == "esic" && o.PeriodStart == new DateTime(2026, 10, 1));
+        IndiaAgencyOwed november = Owed().Single(o => o.AgencyId == "esic" && o.PeriodStart == new DateTime(2026, 11, 1));
+        IndiaRemittances.Record(_shop, october, new IndiaPaymentDetails(new DateTime(2026, 11, 10), null));
+        var service = new IndiaPayrollService(new IndiaPayrollEngine(), _rates);
+
+        service.Void(_shop, october.Runs.Single());
+
+        // October's credit cancels November exactly, so both go with December's payment.
+        IndiaAgencyOwed next = Owed().Single(o => o.AgencyId == "esic" && !o.IsPaid && o.Runs.Contains(november.Runs.Single()));
+        Assert.Equal(2_260m, next.Amount);
+        Assert.Equal(3, next.Runs.Count);
+        Assert.Equal(new DateTime(2027, 1, 15), next.Due);
+    }
+
+    [Fact]
+    public void ACreditLargerThanThePayment_CarriesOnToTheOneAfter()
+    {
         IndiaAgencyOwed november = Owed().Single(o => o.AgencyId == "esic" && o.PeriodStart == new DateTime(2026, 11, 1));
         IndiaRemittances.Record(_shop, november, new IndiaPaymentDetails(new DateTime(2026, 12, 10), null));
-        PayRun novemberRun = november.Runs.Single();
 
-        new IndiaPayrollService(new IndiaPayrollEngine(), _rates).Void(_shop, novemberRun);
+        new IndiaPayrollService(new IndiaPayrollEngine(), _rates).Void(_shop, november.Runs.Single());
 
-        IndiaAgencyOwed next = Owed().Single(o => o.AgencyId == "esic" && !o.IsPaid && o.Runs.Contains(IndiaSampleYear.DecemberRun(_shop)));
-        Assert.Equal(2_260m - november.Amount, next.Amount);
-        Assert.Equal(2, next.Runs.Count);
+        // November's ESI was ₹2,282 and December's is ₹2,260, so December owes nothing and ₹22 is left for January.
+        Assert.DoesNotContain(Owed(), o => o.AgencyId == "esic" && !o.IsPaid && o.Runs.Contains(IndiaSampleYear.DecemberRun(_shop)));
     }
 
     [Fact]

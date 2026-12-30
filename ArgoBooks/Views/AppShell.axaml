@@ -342,6 +342,7 @@
         <modals:PayrollModals DataContext="{Binding PayrollModalsViewModel}" />
         <modals:UsEmployeeModal DataContext="{Binding UsEmployeeModalViewModel}" />
         <modals:IndiaPayRunModal DataContext="{Binding IndiaPayRunModalViewModel}" />
+        <modals:IndiaPayrollFilingsModal DataContext="{Binding IndiaPayrollFilingsModalViewModel}" />
         <modals:IndiaEmployeeModal DataContext="{Binding IndiaEmployeeModalViewModel}" />
         <modals:IndiaPayrollSetupModal DataContext="{Binding IndiaPayrollSetupModalViewModel}" />
         <modals:SalaryComponentsModal DataContext="{Binding IndiaSalaryComponentsModalViewModel}" />
@@ -355,6 +356,7 @@
         <modals:IndiaTaxSummaryModal DataContext="{Binding IndiaTaxSummaryModalViewModel}" />
         <modals:TdsModal DataContext="{Binding SupplierTdsModalViewModel}" />
         <modals:DueDatesModal DataContext="{Binding DueDatesModalViewModel}" />
+        <modals:CompositionReturnModal DataContext="{Binding CompositionReturnModalViewModel}" />
         <modals:GstFileModal DataContext="{Binding GstFileModalViewModel}" />
         <modals:NilReturnSmsModal DataContext="{Binding NilReturnSmsModalViewModel}" />
         <modals:ImportGstr2bModal DataContext="{Binding ImportGstr2bModalViewModel}" />

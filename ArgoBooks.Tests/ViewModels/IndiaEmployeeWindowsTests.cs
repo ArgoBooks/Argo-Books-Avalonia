@@ -82,6 +82,18 @@ public class IndiaEmployeeWindowsTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public void KarnatakasCentralArmedPoliceReasonHasItsOwnLabel()
+    {
+        var window = Window();
+        window.OpenEdit(Staff("Rahul Patil"));
+        window.WorkStateIndex = window.WorkStates.ToList().FindIndex(s => s.Value == "KA");
+
+        Assert.Equal(window.PtReasons.Count, window.PtReasons.Select(r => r.Label).Distinct().Count());
+        Assert.Equal("Member of a central armed police force",
+            window.PtReasons.Single(r => r.Value == IndiaPtExemptReason.CentralArmedPolice).Label);
+    }
+
+    [Fact]
     public void PriyasTaxCardMatchesTheDesign()
     {
         PayPriyaAprilToDecember();

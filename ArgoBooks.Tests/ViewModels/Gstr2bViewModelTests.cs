@@ -311,4 +311,27 @@ public class Gstr2bViewModelTests : ModalViewModelTestBase
         Assert.Equal("Import December's GSTR-2B from the GST portal to match it with your purchases.", matching.EmptyMessage);
         Assert.Empty(matching.MatchRows);
     }
+
+    [Fact]
+    public async Task S19_AnInvoiceDecembersGstr2bAmends_IsSettledInNovember_AndKeepsTheAmendedFigures()
+    {
+        var data = Use(Gstr2bSample.Books());
+        var reg = Sample.Reg(data);
+        Gstr2bSample.Purchase(data, 2, "SSH/1399", new DateTime(2026, 11, 20), 14_000m, 18m);
+        var november = new Gstr2bStatement { Gstin = Gstr2bSample.Gstin, ReturnPeriod = "112026", FileName = "november.json" };
+        november.Documents.Add(Gstr2bSample.Document(2, "SSH/1399", new DateTime(2026, 11, 20), 14_000m, 18m));
+        data.Gstr2bStatements = Gstr2bMatching.WithImported(data, reg, november, Sample.Today);
+        var december = Gstr2bSample.Statement();
+        december.Documents.Add(Gstr2bSample.Document(2, "SSH/1399", new DateTime(2026, 11, 20), 15_000m, 18m) with { Section = "b2ba", OriginalNumber = "SSH/1399" });
+        data.Gstr2bStatements = Gstr2bMatching.WithImported(data, reg, december, Sample.Today);
+        var matching = Matching(data);
+        await matching.UseFiguresAsync(Row(matching, 1, "SSH/1399").Item);
+
+        matching.MonthIndex = 1;
+        var row = Row(matching, 1, "SSH/1399");
+
+        Assert.Equal("0", matching.ToCheckCount);
+        Assert.Empty(row.Figures[0].Actions);
+        Assert.Equal(("Amended in December's GSTR-2B", 0), (row.Figures[1].InBooks, row.Figures[1].Actions.Count));
+    }
 }

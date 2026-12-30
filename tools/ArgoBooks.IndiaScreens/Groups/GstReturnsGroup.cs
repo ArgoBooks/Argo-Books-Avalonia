@@ -152,27 +152,19 @@ internal sealed class GstReturnsGroup : IScreenGroup
         screens.Add("S21-cmp08", "CMP-08, the quarterly payment", context =>
         {
             UseCompositionShop(context);
-            ShowReturnsPage(context, SampleGstReturns.CompositionShop());
-            context.AddModals(new CompositionReturnModal { DataContext = context.Sample });
-            context.Sample.IsCompositionOpen = true;
+            OpenComposition(context, "cmp-08", new DateTime(2026, 10, 1));
         });
 
         screens.Add("S21-gstr4", "GSTR-4, the annual return", context =>
         {
             UseCompositionShop(context);
-            ShowReturnsPage(context, SampleGstReturns.CompositionShop());
-            context.AddModals(new CompositionReturnModal { DataContext = context.Sample });
-            context.Sample.CompositionTab = 1;
-            context.Sample.IsCompositionOpen = true;
+            OpenComposition(context, "gstr-4", new DateTime(2026, 4, 1));
         });
 
         screens.Add("S21-gstr4-end", "GSTR-4, the quarters, sales by rate and TDS", async context =>
         {
             UseCompositionShop(context);
-            ShowReturnsPage(context, SampleGstReturns.CompositionShop());
-            var modal = context.AddModals(new CompositionReturnModal { DataContext = context.Sample });
-            context.Sample.CompositionTab = 1;
-            context.Sample.IsCompositionOpen = true;
+            var modal = OpenComposition(context, "gstr-4", new DateTime(2026, 4, 1));
             await context.WaitAsync(800);
             context.ScrollToEnd(modal);
         });
@@ -252,6 +244,17 @@ internal sealed class GstReturnsGroup : IScreenGroup
     {
         var modal = context.AddModals(new Gstr3bModal { DataContext = context.Sample });
         context.Sample.IsGstr3bOpen = true;
+        return modal;
+    }
+
+    /// <summary>Shows Sai Kirana Stores' GST Returns page with the CMP-08 and GSTR-4 window open on a return.</summary>
+    private static CompositionReturnModal OpenComposition(ScreenContext context, string returnId, DateTime periodStart)
+    {
+        var data = SampleGstReturns.CompositionShop();
+        ShowReturnsPage(context, data);
+        var window = SampleGstReturns.CompositionWindow(data);
+        var modal = context.AddModals(new CompositionReturnModal { DataContext = window });
+        window.Open(SampleGstReturns.Entry(data, returnId, periodStart));
         return modal;
     }
 

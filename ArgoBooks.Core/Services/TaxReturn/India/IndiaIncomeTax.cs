@@ -44,11 +44,11 @@ public sealed record IndiaTaxSection(IndiaTaxSectionKind Kind, string Title, IRe
 /// <summary>The year's income tax: on the total income after rounding, the slab tax after any rebate, the surcharge and the cess, and their total after rounding.</summary>
 public sealed record IndiaTaxComputation(decimal Income, decimal Tax, decimal Surcharge, decimal Cess, decimal CessPercent, decimal Total);
 
-/// <summary>An advance tax date, with how much of the year's tax is due by then counting earlier instalments, how much was paid by then, and the day it was all paid.</summary>
+/// <summary>An advance tax date, with how much of the year's tax is due by then counting earlier instalments, how much was paid by then, how much of it is still unpaid, and the day it was all paid, late or not.</summary>
 public sealed record IndiaAdvanceInstalment(DateTime Due, decimal Percent, decimal PayByThen, decimal Paid, decimal StillToPay, DateTime? PaidOn);
 
 /// <summary>Why the summary is on the form it is on.</summary>
-public enum IndiaFormReason { Presumptive, PresumptiveOverIncomeLimit, OptedOut, OverTurnoverLimit }
+public enum IndiaFormReason { Presumptive, PresumptiveOverIncomeLimit, OptedOut, OverTurnoverLimit, NotOpenToHuf }
 
 /// <summary>An Indian sole proprietor's or HUF's income tax for one tax year, on ITR-4 or ITR-3, with the tax and the advance tax it leads to.</summary>
 public sealed class IndiaTaxReturn
@@ -249,7 +249,7 @@ public static class IndiaIncomeTax
 
             // A running year's full-year figures scale up the months already over, or the days so far in the year's first month.
             var months = (_through.Year - _start.Year) * 12 + _through.Month - _start.Month;
-            var factor = 12m / Math.Max(months, 1);
+            var factor = months > 0 ? 12m / months : ((_end - _start).Days + 1m) / ((_through - _start).Days + 1m);
             var baseEnd = months > 0 ? _start.AddMonths(months).AddDays(-1) : _through;
             Turnover full;
             TaxSummary? booksBase = null;
@@ -267,7 +267,9 @@ public static class IndiaIncomeTax
             var cashShare = full.Total > 0m ? full.Cash / full.Total * 100m : 0m;
             var lowCash = cashShare <= p.CashSharePercent;
             var limit = profession ? (lowCash ? p.ProfessionLimitLowCash : p.ProfessionLimit) : (lowCash ? p.BusinessLimitLowCash : p.BusinessLimit);
-            var canUse = full.Total <= limit;
+            // The professions' scheme of section 58(2) is for an individual or a firm, so an HUF in a profession keeps books.
+            var hufProfession = profession && BusinessTypes.Is(data.Settings.Company.BusinessType, CompanyInfo.HinduUndividedFamily);
+            var canUse = full.Total <= limit && !hufProfession;
             var presumptive = canUse && (inputs.IndiaPresumptive ?? true);
 
             decimal Presumed(Turnover t) => profession
@@ -309,9 +311,11 @@ public static class IndiaIncomeTax
             else
             {
                 form = TaxForm.Itr3;
-                reason = canUse ? IndiaFormReason.OptedOut : IndiaFormReason.OverTurnoverLimit;
+                reason = canUse ? IndiaFormReason.OptedOut : hufProfession ? IndiaFormReason.NotOpenToHuf : IndiaFormReason.OverTurnoverLimit;
                 formNote = canUse
                     ? new DueText("ITR-3, from your books: with the presumptive scheme off, the return needs your trading account and profit and loss.")
+                    : hufProfession
+                        ? new DueText("ITR-3, from your books: the presumptive scheme for professions is open to individuals and firms, not to an HUF.")
                     : profession
                         ? new DueText("ITR-3, from your books: your receipts are over {0}, so the presumptive scheme isn't open to you this year.", Limit(limit))
                         : new DueText("ITR-3, from your books: your turnover is over {0}, so the presumptive scheme isn't open to you this year.", Limit(limit));
@@ -623,12 +627,12 @@ public static class IndiaIncomeTax
                 var due = rules.Within(schedule[i].Due);
                 var last = i == schedule.Count - 1;
                 var payBy = Math.Round(owed * schedule[i].Percent / 100m, 0, MidpointRounding.AwayFromZero);
-                var counted = payments.Where(x => last || x.Date.Date <= due).ToList();
-                var paid = counted.Sum(x => x.Amount);
+                var paidByThen = payments.Where(x => last || x.Date.Date <= due).Sum(x => x.Amount);
 
+                // A later payment still clears an instalment that was short on its date; only the interest for the delay remains.
                 DateTime? paidOn = null;
                 var running = 0m;
-                foreach (var payment in counted)
+                foreach (var payment in payments)
                 {
                     running += payment.Amount;
                     if (running >= payBy)
@@ -637,7 +641,7 @@ public static class IndiaIncomeTax
                         break;
                     }
                 }
-                result.Add(new IndiaAdvanceInstalment(due, schedule[i].Percent, payBy, paid, Math.Max(0m, payBy - paid), paidOn));
+                result.Add(new IndiaAdvanceInstalment(due, schedule[i].Percent, payBy, paidByThen, Math.Max(0m, payBy - payments.Sum(x => x.Amount)), paidOn));
             }
             return result;
         }

@@ -131,6 +131,19 @@ public class EwayBillsTests
         Assert.Equal(new[] { "INV/26-27/0452" }, InDecember(data).Select(e => e.Invoice.InvoiceNumber));
     }
 
+    [Fact(DisplayName = "CGST Rules 138(1) Explanation 2: a composition dealer's ₹45,000 bill of supply to Goa needs no e-way bill, since it charges no GST to count")]
+    public void InMonth_BillOfSupplyCountsNoGst()
+    {
+        var data = Books("composition");
+        var bill = Sent(Invoice("BOS/26-27/0001", Goa, 45_000m, Line(data, Stool, 10, 4_500m, "IN:composition")), "30", new DateTime(2026, 12, 24));
+        bill.India!.Kind = IndiaDocumentKind.BillOfSupply;
+        data.Invoices.Add(bill);
+
+        Assert.Empty(InDecember(data));
+        bill.India.EwayBillNumber = "1412 2233 4455";
+        Assert.Equal(45_000m, Assert.Single(InDecember(data)).GoodsValue);
+    }
+
     [Fact(DisplayName = "An invoice under the limit that already has an e-way bill number is still listed")]
     public void InMonth_ListsAnyInvoiceWithANumber()
     {

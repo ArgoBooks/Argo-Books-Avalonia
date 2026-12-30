@@ -8,12 +8,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ArgoBooks.ViewModels;
 
-/// <summary>The customer window's GST rows for an Indian company: the customer's GST status and GSTIN.</summary>
+/// <summary>The customer window's GST rows for an Indian company: the customer's GST status and GSTIN, and their PAN when TCS is collected from them.</summary>
 public partial class IndiaCustomerFieldsViewModel : ObservableObject
 {
     private GstStatus _loadedStatus = GstStatus.Unregistered;
     private string _loadedGstin = "";
     private string? _loadedTaxNumber;
+    private string _loadedPan = "";
     private GstinLine _line = GstinLine.Empty;
     private bool _loading;
 
@@ -25,7 +26,7 @@ public partial class IndiaCustomerFieldsViewModel : ObservableObject
     public IReadOnlyList<IndiaChoice<GstStatus>> Statuses { get; } = IndiaFieldText.CustomerStatuses();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Status), nameof(ShowGstin), nameof(StateNote), nameof(HasChanges))]
+    [NotifyPropertyChangedFor(nameof(Status), nameof(ShowGstin), nameof(ShowPan), nameof(StateNote), nameof(HasChanges))]
     private IndiaChoice<GstStatus>? _selectedStatus;
 
     public GstStatus Status => SelectedStatus?.Value ?? GstStatus.Unregistered;
@@ -42,6 +43,24 @@ public partial class IndiaCustomerFieldsViewModel : ObservableObject
 
     [ObservableProperty]
     private string? _gstinError;
+
+    /// <summary>True when the company collects TCS on its sales, which a buyer's PAN sets the rate of.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowPan))]
+    private bool _collectsTcs;
+
+    /// <summary>A GSTIN carries the PAN, so the box shows only for a customer without one.</summary>
+    public bool ShowPan => CollectsTcs && !ShowGstin;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChanges))]
+    private string _pan = "";
+
+    [ObservableProperty]
+    private string? _panError;
+
+    partial void OnPanChanged(string value) =>
+        PanError = IndianIds.Clean(value).Length >= 10 && !IndianIds.IsPan(value) ? IndianIds.PanMessage.Translate() : null;
 
     /// <summary>The state on the customer's address, as the window holds it: an ISO code such as "MH" or a state's name.</summary>
     [ObservableProperty]
@@ -63,7 +82,8 @@ public partial class IndiaCustomerFieldsViewModel : ObservableObject
 
     /// <summary>Whether the status or the GSTIN differs from what was loaded.</summary>
     public bool HasChanges =>
-        Status != _loadedStatus || (ShowGstin && IndianIds.Clean(Gstin) != IndianIds.Clean(_loadedGstin));
+        Status != _loadedStatus || (ShowGstin && IndianIds.Clean(Gstin) != IndianIds.Clean(_loadedGstin))
+        || (ShowPan && IndianIds.Clean(Pan) != IndianIds.Clean(_loadedPan));
 
     partial void OnGstinChanged(string value)
     {
@@ -87,6 +107,8 @@ public partial class IndiaCustomerFieldsViewModel : ObservableObject
             _loadedStatus = status;
             _loadedGstin = Gstin;
             _loadedTaxNumber = customer?.TaxNumber;
+            Pan = _loadedPan = customer?.India?.Pan ?? "";
+            PanError = null;
         }
         finally
         {
@@ -103,7 +125,8 @@ public partial class IndiaCustomerFieldsViewModel : ObservableObject
         if (!ShowGstin)
         {
             GstinError = null;
-            return true;
+            PanError = ShowPan && IndianIds.Clean(Pan).Length > 0 && !IndianIds.IsPan(Pan) ? IndianIds.PanMessage.Translate() : null;
+            return PanError == null;
         }
 
         if (string.IsNullOrWhiteSpace(Gstin))
@@ -124,8 +147,12 @@ public partial class IndiaCustomerFieldsViewModel : ObservableObject
             taxNumber = IndianIds.Clean(Gstin) is { Length: > 0 } gstin ? gstin : null;
         else
             taxNumber = Status == GstStatus.Overseas && _loadedStatus == GstStatus.Overseas ? _loadedTaxNumber : null;
-        return (new CustomerIndia { GstStatus = Status }, taxNumber);
+        // A customer kept out of TCS keeps the PAN saved before, and one with a GSTIN needs none of their own.
+        var pan = ShowPan ? IndianIds.IsPan(Pan) ? IndianIds.Clean(Pan) : null : ShowGstin ? null : Blank(_loadedPan);
+        return (new CustomerIndia { GstStatus = Status, Pan = pan }, taxNumber);
     }
+
+    private static string? Blank(string text) => string.IsNullOrWhiteSpace(text) ? null : text;
 
     // A customer saved before the company used India's fields has only a tax number and an address to go by.
     private static GstStatus StatusBefore(Customer customer, string taxNumber)

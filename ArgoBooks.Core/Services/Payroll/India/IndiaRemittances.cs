@@ -51,6 +51,9 @@ public sealed record IndiaAgencyOwed
     /// <summary>The receipt details recorded with the payment, when it was recorded in Argo Books.</summary>
     public IndiaStatutoryPayment? Payment { get; init; }
 
+    /// <summary>For salary TDS, the challan recorded for the month, which Form 138 quotes.</summary>
+    public IndiaSalaryTdsChallan? Challan { get; init; }
+
     public bool IsPaid => PaidBy != null;
 
     /// <summary>The state's code for Professional Tax and the Labour Welfare Fund, else null.</summary>
@@ -71,7 +74,10 @@ public sealed record IndiaAgencyOwed
 public sealed record IndiaPaymentDetails(DateTime PaidOn, string? Reference, string? BsrCode = null, string? ChallanSerial = null);
 
 /// <summary>One payment <see cref="IndiaRemittances.Record"/> made, with what it changed, so it can be undone.</summary>
-public sealed record IndiaRemittanceRecorded(Expense Expense, IndiaStatutoryPayment Payment, string AgencyId, IReadOnlyList<PayRun> Runs, bool MadeRecords);
+/// <param name="Payment">The receipt kept for a payment to EPFO, ESIC or a state; null for salary TDS, whose challan is kept instead.</param>
+/// <param name="ReplacedChallan">The month's challan recorded before, which the new one took the place of.</param>
+public sealed record IndiaRemittanceRecorded(
+    Expense Expense, IndiaStatutoryPayment? Payment, IndiaSalaryTdsChallan? Challan, IndiaSalaryTdsChallan? ReplacedChallan, string AgencyId, IReadOnlyList<PayRun> Runs);
 
 /// <summary>What an Indian company owes EPFO, ESIC, the Income Tax Department and the states for its pay runs, and recording that it paid them.</summary>
 public static class IndiaRemittances
@@ -185,7 +191,7 @@ public static class IndiaRemittances
     {
         string id = OwnProfessionalTax(state);
         DateTime year = IndiaFinancialYear.StartOf(day);
-        return data.IndiaPayrollRecords?.Payments.FirstOrDefault(p =>
+        return data.IndiaPayrollFilings?.Payments.FirstOrDefault(p =>
             string.Equals(p.AgencyId, id, StringComparison.OrdinalIgnoreCase) && p.PeriodStart.Date == year
             && data.Expenses.Any(e => e.Id == p.ExpenseId));
     }
@@ -236,7 +242,7 @@ public static class IndiaRemittances
     private static bool Employed(Employee employee, DateTime start, DateTime end) =>
         (employee.StartDate is not { } joined || joined.Date <= end) && (employee.EndDate is not { } left || left.Date >= start);
 
-    /// <summary>Records paying <paramref name="owed"/>: an expense on the day it was paid, the receipt details, and each run's share marked as paid.</summary>
+    /// <summary>Records paying <paramref name="owed"/>: an expense on the day it was paid, the receipt or challan details, and each run's share marked as paid.</summary>
     public static IndiaRemittanceRecorded Record(CompanyData data, IndiaAgencyOwed owed, IndiaPaymentDetails details)
     {
         string currency = string.IsNullOrWhiteSpace(data.Settings.Localization.Currency) ? "INR" : data.Settings.Localization.Currency;
@@ -255,27 +261,43 @@ public static class IndiaRemittances
         UsdConversion.Apply(data, expense, UsdConversion.CachedRate(currency, details.PaidOn.Date));
         data.Expenses.Add(expense);
 
-        var payment = new IndiaStatutoryPayment
+        IndiaStatutoryPayment? payment = null;
+        IndiaSalaryTdsChallan? challan = null;
+        IndiaSalaryTdsChallan? replaced = null;
+        if (owed.AgencyId == IndiaStatutoryCodes.IncomeTax)
         {
-            Id = Guid.NewGuid().ToString("N")[..12],
-            AgencyId = owed.AgencyId,
-            PeriodStart = owed.PeriodStart,
-            PeriodEnd = owed.PeriodEnd,
-            PaidOn = details.PaidOn.Date,
-            Amount = owed.Amount,
-            Reference = Blank(details.Reference),
-            BsrCode = Blank(details.BsrCode),
-            ChallanSerial = Blank(details.ChallanSerial),
-            ExpenseId = expense.Id,
-        };
-        bool madeRecords = data.IndiaPayrollRecords == null;
-        (data.IndiaPayrollRecords ??= new IndiaPayrollRecords()).Payments.Add(payment);
+            replaced = IndiaSalaryTdsReturns.Challan(data, owed.PeriodStart);
+            challan = IndiaSalaryTdsReturns.RecordChallan(data, new IndiaSalaryTdsChallan
+            {
+                Month = owed.PeriodStart,
+                PaidOn = details.PaidOn.Date,
+                BsrCode = details.BsrCode,
+                ChallanNumber = details.ChallanSerial,
+                Interest = replaced?.Interest ?? 0m,
+            });
+        }
+        else
+        {
+            payment = new IndiaStatutoryPayment
+            {
+                Id = Guid.NewGuid().ToString("N")[..12],
+                AgencyId = owed.AgencyId,
+                PeriodStart = owed.PeriodStart,
+                PeriodEnd = owed.PeriodEnd,
+                PaidOn = details.PaidOn.Date,
+                Amount = owed.Amount,
+                Reference = Blank(details.Reference),
+                ExpenseId = expense.Id,
+            };
+            IndiaSalaryTdsReturns.Records(data).Payments.Add(payment);
+        }
+
         foreach (PayRun run in owed.Runs)
         {
             (run.IndiaRemittanceExpenseIds ??= [])[owed.AgencyId] = expense.Id;
         }
 
-        return new IndiaRemittanceRecorded(expense, payment, owed.AgencyId, owed.Runs, madeRecords);
+        return new IndiaRemittanceRecorded(expense, payment, challan, replaced, owed.AgencyId, owed.Runs);
     }
 
     /// <summary>Takes back what <see cref="Record"/> recorded.</summary>
@@ -283,14 +305,21 @@ public static class IndiaRemittances
     {
         data.Expenses.RemoveRecord(recorded.Expense);
         UsdConversion.Set(data, UsdConversion.KeyOf(recorded.Expense), null);
-        if (data.IndiaPayrollRecords is { } records)
+        if (recorded.Payment is { } payment)
         {
-            records.Payments.RemoveAll(p => p.Id == recorded.Payment.Id);
-            if (recorded.MadeRecords && records.IsEmpty)
+            data.IndiaPayrollFilings?.Payments.RemoveAll(p => p.Id == payment.Id);
+        }
+
+        if (recorded.Challan is { } challan)
+        {
+            IndiaSalaryTdsReturns.RemoveChallan(data, challan.Month);
+            if (recorded.ReplacedChallan is { } replaced)
             {
-                data.IndiaPayrollRecords = null;
+                IndiaSalaryTdsReturns.RecordChallan(data, replaced);
             }
         }
+
+        IndiaSalaryTdsReturns.Tidy(data);
 
         foreach (PayRun run in recorded.Runs)
         {
@@ -311,7 +340,16 @@ public static class IndiaRemittances
     {
         data.Expenses.RestoreRecord(recorded.Expense);
         UsdConversion.Requeue(data, recorded.Expense);
-        (data.IndiaPayrollRecords ??= new IndiaPayrollRecords()).Payments.Add(recorded.Payment);
+        if (recorded.Payment is { } payment)
+        {
+            IndiaSalaryTdsReturns.Records(data).Payments.Add(payment);
+        }
+
+        if (recorded.Challan is { } challan)
+        {
+            IndiaSalaryTdsReturns.RecordChallan(data, challan);
+        }
+
         foreach (PayRun run in recorded.Runs)
         {
             (run.IndiaRemittanceExpenseIds ??= [])[recorded.AgencyId] = recorded.Expense.Id;
@@ -405,7 +443,8 @@ public static class IndiaRemittances
             ByCode = byCode,
             Runs = shares.Select(s => s.Run).Distinct().ToList(),
             PaidBy = paidBy,
-            Payment = paidBy == null ? null : data.IndiaPayrollRecords?.Payments.FirstOrDefault(p => p.ExpenseId == paidBy.Id),
+            Payment = paidBy == null ? null : data.IndiaPayrollFilings?.Payments.FirstOrDefault(p => p.ExpenseId == paidBy.Id),
+            Challan = first.Due.AgencyId == IndiaStatutoryCodes.IncomeTax ? IndiaSalaryTdsReturns.Challan(data, first.Due.PeriodStart) : null,
         };
     }
 

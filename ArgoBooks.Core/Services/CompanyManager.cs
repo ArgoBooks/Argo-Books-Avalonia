@@ -2009,6 +2009,10 @@ public class CompanyManager : IDisposable
                 rule.CounterpartyId = trimmed;
         foreach (var amount in CompanyData.ContractorSlipAmounts)
             if (amount.SupplierId == oldId) amount.SupplierId = trimmed;
+        foreach (var deposit in CompanyData.SupplierTds?.Deposits ?? [])
+            if (deposit.Form141Supplier == oldId) deposit.Form141Supplier = trimmed;
+        foreach (var certificate in CompanyData.SupplierTds?.Certificates ?? [])
+            if (certificate.SupplierId == oldId) certificate.SupplierId = trimmed;
 
         TryMoveEntityAvatarOnRename(supplier, trimmed, SupplierAvatarSubdirectory);
 
@@ -2169,7 +2173,7 @@ public class CompanyManager : IDisposable
                 run.IndiaRemittanceExpenseIds![agency] = trimmed;
         }
 
-        foreach (var payment in CompanyData.IndiaPayrollRecords?.Payments ?? [])
+        foreach (var payment in CompanyData.IndiaPayrollFilings?.Payments ?? [])
             if (payment.ExpenseId == oldId) payment.ExpenseId = trimmed;
 
         foreach (var asset in CompanyData.Assets)

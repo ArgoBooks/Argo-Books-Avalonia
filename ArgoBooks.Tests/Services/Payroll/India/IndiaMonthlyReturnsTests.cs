@@ -117,32 +117,32 @@ public class IndiaMonthlyReturnsTests : IDisposable
 
         Assert.Equal(9, months.Count);
         Assert.Equal(IndiaSampleYear.December, months[0]);
-        IndiaMonthlyReturn ecr = IndiaMonthlyReturns.For(_shop, IndiaPayrollForms.Ecr, IndiaSampleYear.December)!;
+        IndiaMonthlyReturn ecr = IndiaMonthlyReturns.For(_shop, IndiaPayrollReturnKind.Ecr, IndiaSampleYear.December)!;
         Assert.Equal((26_608m, 6, new DateTime(2027, 1, 15)), (ecr.Amount, ecr.Members, ecr.Due));
         Assert.False(ecr.IsFiled);
-        Assert.Equal(4, IndiaMonthlyReturns.For(_shop, IndiaPayrollForms.EsiContributions, IndiaSampleYear.December)!.Members);
+        Assert.Equal(4, IndiaMonthlyReturns.For(_shop, IndiaPayrollReturnKind.EsiContributions, IndiaSampleYear.December)!.Members);
     }
 
     [Fact]
     public void MarkingAMonthFiled_KeepsTheTrrn_AndUndoPutsBackTheEarlierMark()
     {
         var november = new DateTime(2026, 11, 1);
-        IndiaFilingMarked first = IndiaMonthlyReturns.MarkFiled(_shop, IndiaPayrollForms.Ecr, november, new DateTime(2026, 12, 11), null);
-        IndiaFilingMarked second = IndiaMonthlyReturns.MarkFiled(_shop, IndiaPayrollForms.Ecr, november, new DateTime(2026, 12, 12), " 2051312000123 ");
+        IndiaFilingMarked first = IndiaMonthlyReturns.MarkFiled(_shop, IndiaPayrollReturnKind.Ecr, november, new DateTime(2026, 12, 11), null);
+        IndiaFilingMarked second = IndiaMonthlyReturns.MarkFiled(_shop, IndiaPayrollReturnKind.Ecr, november, new DateTime(2026, 12, 12), " 2051312000123 ");
 
-        IndiaMonthlyReturn filed = IndiaMonthlyReturns.For(_shop, IndiaPayrollForms.Ecr, november)!;
+        IndiaMonthlyReturn filed = IndiaMonthlyReturns.For(_shop, IndiaPayrollReturnKind.Ecr, november)!;
         Assert.Equal((true, new DateTime(2026, 12, 12), "2051312000123"), (filed.IsFiled, filed.FiledOn, filed.Reference));
-        Assert.Single(_shop.IndiaPayrollRecords!.Filings);
+        Assert.Single(_shop.IndiaPayrollFilings!.Returns);
 
         IndiaMonthlyReturns.Undo(_shop, second);
-        Assert.Equal(new DateTime(2026, 12, 11), IndiaMonthlyReturns.For(_shop, IndiaPayrollForms.Ecr, november)!.FiledOn);
+        Assert.Equal(new DateTime(2026, 12, 11), IndiaMonthlyReturns.For(_shop, IndiaPayrollReturnKind.Ecr, november)!.FiledOn);
 
         IndiaMonthlyReturns.Undo(_shop, first);
-        Assert.Null(_shop.IndiaPayrollRecords);
+        Assert.Null(_shop.IndiaPayrollFilings);
 
         IndiaMonthlyReturns.Redo(_shop, first);
         IndiaMonthlyReturns.Redo(_shop, second);
-        Assert.Equal("2051312000123", Assert.Single(_shop.IndiaPayrollRecords!.Filings).Reference);
+        Assert.Equal("2051312000123", Assert.Single(_shop.IndiaPayrollFilings!.Returns).Reference);
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public class IndiaMonthlyReturnsTests : IDisposable
 
         IndiaRemittances.Record(_shop, owed, new IndiaPaymentDetails(new DateTime(2026, 12, 12), "2614532"));
 
-        IndiaMonthlyReturn esi = IndiaMonthlyReturns.For(_shop, IndiaPayrollForms.EsiContributions, november)!;
+        IndiaMonthlyReturn esi = IndiaMonthlyReturns.For(_shop, IndiaPayrollReturnKind.EsiContributions, november)!;
         Assert.Equal((true, new DateTime(2026, 12, 12), "2614532"), (esi.IsFiled, esi.FiledOn, esi.Reference));
     }
 }

@@ -1,6 +1,12 @@
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.BankMatching;
+using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.India;
+using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -56,5 +62,61 @@ public class BankMatchingPageConfirmTests : ModalViewModelTestBase
         Undo();
         vm.AcceptSuggestionCommand.Execute(rowB);
         Assert.Equal("B", expense.BankMatchedLineId);
+    }
+
+    // An Indian shop's unpaid rent from an unregistered landlord, paid under reverse charge, and the bank line that pays it.
+    private (BankMatchingPageViewModel Vm, Expense Rent, BankLineRow Row) RentPaidFromTheBank()
+    {
+        var date = new DateTime(2026, 12, 1);
+        Company.Settings.Company.Country = "India";
+        Company.Settings.Company.ProvinceState = "MH";
+        Company.Settings.Localization.Currency = "INR";
+        Company.Settings.Company.SalesTaxRegistrations.Add(new TaxRegistration
+        {
+            Id = "REG-1", Country = "IN", AgencyId = DocumentNumbering.GstAgencyId, IsHome = true,
+            Number = "27AKXPD4821M1Z6", FilingMethodId = "regular", YearStartMonth = 4, Frequency = SalesTaxFrequency.Monthly
+        });
+        DocumentNumbering.For(Company)!.SetNextNumber(IndiaDocumentKind.PaymentVoucher, date, 10);
+        Company.Suppliers.Add(new Supplier
+        {
+            Id = "SUP-1", Name = "Suresh Bhosale", Address = new Address { City = "Pune", State = "MH", Country = "India" },
+            India = new SupplierIndia { GstStatus = GstStatus.Unregistered, ReverseCharge = ReverseChargeSupply.ShopRent }
+        });
+        RecordedTaxPart Part(string name) => new()
+        {
+            AgencyId = DocumentNumbering.GstAgencyId, Name = name, Percent = 9m, Taxable = 45_000m, Amount = 4_050m, ReverseCharge = true
+        };
+        var rent = new Expense
+        {
+            Id = "PUR-1", Date = date, DueDate = date.AddDays(5), SupplierId = "SUP-1", Description = "zzzz",
+            Amount = 45_000m, Total = 45_000m, TaxParts = [Part("CGST"), Part("SGST/UTGST")]
+        };
+        Company.Expenses.Add(rent);
+        ReverseChargePurchases.Issue(Company, rent);
+        var line = new BankStatementLine { Id = "L1", Date = new DateTime(2026, 12, 5), Description = "qqqq", Amount = -45_000m };
+        Company.BankImportSessions.Add(new BankImportSession { Id = "S", Lines = [line] });
+
+        var vm = new BankMatchingPageViewModel();
+        return (vm, rent, vm.Lines.Single(r => r.Line.Id == "L1"));
+    }
+
+    // A payment voucher keeps its number through undo and redo, since the voucher may already have been printed.
+    [Fact]
+    public void UndoAndRedoOfABankPayment_KeepThePaymentVouchersNumber()
+    {
+        var (vm, rent, row) = RentPaidFromTheBank();
+        if (row.Line.MatchStatus != BankLineMatchStatus.Matched)
+            vm.AcceptSuggestionCommand.Execute(row);
+        Assert.Equal("PV/26-27/0010", rent.Gst?.PaymentVoucher?.Number);
+
+        vm.UnlinkMatchCommand.Execute(row);
+        Assert.Null(rent.Gst?.PaymentVoucher);
+        Undo();
+        Assert.Equal("PV/26-27/0010", rent.Gst?.PaymentVoucher?.Number);
+        Redo();
+        Undo();
+
+        Assert.Equal("PV/26-27/0010", rent.Gst?.PaymentVoucher?.Number);
+        Assert.Equal("PV/26-27/0011", DocumentNumbering.For(Company)!.Peek(IndiaDocumentKind.PaymentVoucher, rent.PaidDate!.Value));
     }
 }

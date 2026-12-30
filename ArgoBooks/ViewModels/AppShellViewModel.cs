@@ -50,6 +50,7 @@ public partial class AppShellViewModel : ViewModelBase
     private IndiaPayrollSetupModalViewModel? _indiaPayrollSetupModalViewModel;
     private IndiaSalaryComponentsModalViewModel? _indiaSalaryComponentsModalViewModel;
     private IndiaPayRunModalViewModel? _indiaPayRunModalViewModel;
+    private IndiaPayrollFilingsModalViewModel? _indiaPayrollFilingsModalViewModel;
     private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
     private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
     private UsYearEndModalViewModel? _usYearEndModalViewModel;
@@ -65,6 +66,7 @@ public partial class AppShellViewModel : ViewModelBase
     private GstFileModalViewModel? _gstFileModalViewModel;
     private NilReturnSmsModalViewModel? _nilReturnSmsModalViewModel;
     private ImportGstr2bModalViewModel? _importGstr2bModalViewModel;
+    private CompositionReturnModalViewModel? _compositionReturnModalViewModel;
     private ShareOnWhatsAppViewModel? _shareOnWhatsAppViewModel;
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
     private StockAdjustmentsModalsViewModel? _stockAdjustmentsModalsViewModel;
@@ -652,6 +654,19 @@ public partial class AppShellViewModel : ViewModelBase
         }
     }
 
+    public IndiaPayrollFilingsModalViewModel IndiaPayrollFilingsModalViewModel
+    {
+        get
+        {
+            if (_indiaPayrollFilingsModalViewModel == null)
+            {
+                _indiaPayrollFilingsModalViewModel = new IndiaPayrollFilingsModalViewModel();
+                OnPropertyChanged();
+            }
+            return _indiaPayrollFilingsModalViewModel;
+        }
+    }
+
     /// <summary>
     /// Gets the pay run modal view model.
     /// </summary>
@@ -810,6 +825,19 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _importGstr2bModalViewModel;
+        }
+    }
+
+    public CompositionReturnModalViewModel CompositionReturnModalViewModel
+    {
+        get
+        {
+            if (_compositionReturnModalViewModel == null)
+            {
+                _compositionReturnModalViewModel = new CompositionReturnModalViewModel();
+                OnPropertyChanged();
+            }
+            return _compositionReturnModalViewModel;
         }
     }
 

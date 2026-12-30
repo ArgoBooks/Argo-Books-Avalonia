@@ -509,18 +509,14 @@ public sealed class GstNoteIssue
 
     public GstNoteBooks Books { get; }
 
-    /// <summary>Takes the note's books out, and the note too when issuing added it, giving its number back.</summary>
+    /// <summary>Takes the note's books out, and the note too when issuing added it. Its number stays used, since an issued note may already be with the customer.</summary>
     public void Undo()
     {
         Books.TakeOut(_data);
         Note.Status = _statusBefore;
         Note.Lines = _linesBefore;
         if (_wasNew)
-        {
             _data.GstNotes?.Remove(Note);
-            if (Note.Series != null)
-                new DocumentNumbering(_data).Release(Note.Series);
-        }
         Books.Recalculate(_data, _invoice);
     }
 

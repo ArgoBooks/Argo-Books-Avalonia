@@ -44,7 +44,8 @@ public static class IndiaSalaryTds
     /// <summary>The year's tax and this month's share of it, under the employee's regime or the one given.</summary>
     public static IndiaTaxWorking Work(IndiaPayInput input, IndiaWageBreakdown wages, IReadOnlyList<IndiaStatutoryLine> otherStatutory, IndiaTaxRegime? regime = null)
     {
-        var thisMonth = new Month(Pay.Of(wages.Earnings), EmployeeAmount(otherStatutory, IsProvidentFund), EmployeeAmount(otherStatutory, IsProfessionalTax));
+        var thisMonth = new Month(Pay.Of(wages.Earnings), EmployeeAmount(otherStatutory, IsProvidentFund), EmployeeAmount(otherStatutory, IsProfessionalTax),
+            AsRecorded(input.Employee, wages, otherStatutory));
         List<DateTime> ahead = MonthsAhead(input.Employee, input.PayDate, AddMonth(input.PayDate));
         return Work(input, thisMonth, ahead, regime ?? input.Employee.India?.TaxRegime ?? IndiaTaxRegime.New);
     }
@@ -114,7 +115,20 @@ public static class IndiaSalaryTds
     }
 
     /// <summary>This month's taxable pay and the PF and Professional Tax taken from it.</summary>
-    private sealed record Month(Pay Pay, decimal ProvidentFund, decimal ProfessionalTax);
+    /// <param name="Line">The month as a recorded line, which the months to come count as an earlier month.</param>
+    private sealed record Month(Pay Pay, decimal ProvidentFund, decimal ProfessionalTax, PayRunLine Line);
+
+    // Each month to come sees the months before it as recorded, since a state's Professional Tax can take what earlier months left owing.
+    private static PayRunLine AsRecorded(Employee employee, IndiaWageBreakdown wages, IEnumerable<IndiaStatutoryLine> statutory)
+    {
+        PayRunLine line = IndiaPayrollService.NewLine(employee);
+        line.GrossPay = wages.Gross;
+        line.India ??= new IndiaPayLine();
+        line.India.WageMonth = wages.WageMonth;
+        line.India.Earnings = [.. wages.Earnings];
+        line.India.Statutory = [.. statutory];
+        return line;
+    }
 
     /// <param name="basis">The month being worked out, or for an estimate the date it is made on; each month to come is worked out like it.</param>
     private static IndiaTaxWorking Work(IndiaPayInput basis, Month? thisMonth, List<DateTime> ahead, IndiaTaxRegime regime)
@@ -141,6 +155,7 @@ public static class IndiaSalaryTds
         decimal comingGross = 0m;
         decimal aheadPf = 0m;
         decimal aheadPt = 0m;
+        List<PayRunLine> seen = thisMonth == null ? [.. earlier] : [.. earlier, thisMonth.Line];
         foreach (DateTime date in ahead)
         {
             PayRunLine line = IndiaPayrollService.NewLine(employee);
@@ -148,13 +163,14 @@ public static class IndiaSalaryTds
             if (line.BasePay == 0m && india.Salaries.Count == 0)
                 line.BasePay = current.Regular;
 
-            IndiaPayInput month = basis with { Line = line, PayDate = date, PeriodStart = FirstOf(date), PeriodEnd = LastOf(date) };
+            IndiaPayInput month = basis with { Line = line, PayDate = date, PeriodStart = FirstOf(date), PeriodEnd = LastOf(date), EarlierThisTaxYear = [.. seen] };
             IndiaWageBreakdown wages = IndiaWages.For(month);
             var statutory = IndiaSocialSecurity.Calculate(month, wages).Concat(IndiaStateLevies.Calculate(month, wages.Gross, IndiaStateLevies.ContextFor(month, wages))).ToList();
             coming += Pay.Of(wages.Earnings);
             comingGross += wages.Gross;
             aheadPf += EmployeeAmount(statutory, IsProvidentFund);
             aheadPt += EmployeeAmount(statutory, IsProfessionalTax);
+            seen.Add(AsRecorded(employee, wages, statutory));
         }
 
         Pay regularYear = paid + (current with { OneOff = 0m }) + coming;

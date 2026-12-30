@@ -14,7 +14,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace ArgoBooks.ViewModels;
 
-/// <summary>The TDS window: the TDS an Indian company took from suppliers' bills, the deposits that paid it, each quarter's Form 140 and each supplier's Form 131.</summary>
+/// <summary>The TDS window: the TDS an Indian company took from suppliers' bills, the deposits that paid it, each quarter's Form 140 and each supplier's Form 131, and the TCS tab.</summary>
 public partial class SupplierTdsModalViewModel : ViewModelBase
 {
     private readonly Func<CompanyData?> _company;
@@ -62,12 +62,9 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
 
     public bool IsTcsTab => Tab == 4;
 
-    /// <summary>What the TCS tab shows, which TCS on sales gives; the tab is hidden while it is null.</summary>
+    /// <summary>True when the company collects TCS on its sales, or did, which shows the TCS tab.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsTcsTab))]
-    private object? _tcsContent;
-
-    public bool ShowsTcsTab => TcsContent != null;
+    private bool _showsTcsTab;
 
     [ObservableProperty]
     private string _tanText = string.Empty;
@@ -107,9 +104,9 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
     {
         var id = row.Items.FirstOrDefault(i => i.Opens == SupplierTdsDueDates.Opens)?.Id ?? row.Id;
         var parts = id.Split(':');
-        var tab = parts.Length > 1 ? parts[1] switch { "form140" => 2, "form131" => 3, _ => 1 } : 1;
+        var tab = parts[0] == "tcs" ? 4 : parts.Length > 1 ? parts[1] switch { "form140" => 2, "form131" => 3, _ => 1 } : 1;
         int? year = null;
-        if (tab is 2 or 3 && parts.Length > 2 && int.TryParse(parts[2].Split('-')[0], out var statementYear))
+        if ((tab is 2 or 3 || parts.Length > 1 && parts[1] is "form143" or "form133") && parts.Length > 2 && int.TryParse(parts[2].Split('-')[0], out var statementYear))
             year = statementYear;
         else if (parts.Length > 2 && DateTime.TryParseExact(parts[2], "yyyy-MM", null, System.Globalization.DateTimeStyles.None, out var month))
             year = SupplierTdsBook.QuarterOf(month).TaxYear;
@@ -132,8 +129,10 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
         Tab = tab;
         StatusMessage = string.Empty;
         CancelFiled();
+        CancelTcsFiled();
         CancelResponsible();
         ClearPaymentForm();
+        ClearTcsPaymentForm();
         Refresh();
         IsOpen = true;
     }
@@ -142,12 +141,14 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
     private void FillYears(CompanyData data)
     {
         var current = SupplierTdsBook.QuarterOf(Today).TaxYear;
-        var first = SupplierTdsBook.Bills(data).Select(b => SupplierTdsBook.QuarterOf(b.Date).TaxYear)
-            .Concat((data.SupplierTds?.Deposits ?? []).Select(d => SupplierTdsBook.QuarterOf(d.Month).TaxYear))
+        var dated = SupplierTdsBook.Bills(data).Select(b => b.Date).Concat(SalesTcsBook.Sales(data).Select(i => i.IssueDate))
+            .Select(d => SupplierTdsBook.QuarterOf(d).TaxYear).ToList();
+        var first = dated
+            .Concat((data.SupplierTds?.Deposits ?? []).Concat(data.SupplierTds?.TcsDeposits ?? []).Select(d => SupplierTdsBook.QuarterOf(d.Month).TaxYear))
             .DefaultIfEmpty(current).Min();
         _years.Clear();
         TaxYears.Clear();
-        for (var year = Math.Max(current, SupplierTdsBook.Bills(data).Select(b => SupplierTdsBook.QuarterOf(b.Date).TaxYear).DefaultIfEmpty(current).Max()); year >= first; year--)
+        for (var year = Math.Max(current, dated.DefaultIfEmpty(current).Max()); year >= first; year--)
         {
             _years.Add(year);
             TaxYears.Add(IndiaFinancialYear.NameOf(new DateTime(year, 4, 1)));
@@ -178,6 +179,7 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
         FillReturns(data, year);
         FillCertificates(data, year);
         FillResponsible(data);
+        FillTcs(data, year, (TdsQuarter)(QuarterIndex + 1));
     }
 
     #endregion
@@ -487,6 +489,7 @@ public partial class SupplierTdsModalViewModel : ViewModelBase
         TdsFilingIssue.NoCompanyPan => "Add the company's PAN in Edit Company.".Translate(),
         TdsFilingIssue.NoResponsiblePerson => "Add the person responsible for TDS below.".Translate(),
         TdsFilingIssue.SupplierWithoutPan => "{0} has no PAN: TDS is 20%, and the return needs it marked.".TranslateFormat(problem.Supplier ?? string.Empty),
+        TdsFilingIssue.SupplierPanMissing => "Add {0}'s PAN: their TDS was taken at the usual rate, so the return needs it.".TranslateFormat(problem.Supplier ?? string.Empty),
         TdsFilingIssue.NotPaid => "TDS for {0} isn't recorded as paid.".TranslateFormat(MonthText(problem.Month!.Value)),
         TdsFilingIssue.NoBsrCode => "The challan for {0} has no BSR code.".TranslateFormat(MonthText(problem.Month!.Value)),
         TdsFilingIssue.NoChallanNumber => "The challan for {0} has no challan number.".TranslateFormat(MonthText(problem.Month!.Value)),

@@ -1,0 +1,265 @@
+using System.Text;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Models.India;
+using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Models.Payroll.India.Rates;
+using ArgoBooks.Core.Models.SalesTax;
+using ArgoBooks.Core.Services.India;
+using ArgoBooks.Core.Services.Payroll.India;
+using ArgoBooks.Core.Services.Payroll.India.Rates;
+using ArgoBooks.Core.Services.Tds;
+using ArgoBooks.Tests.Services.Payroll.Us.Rates;
+using Xunit;
+
+namespace ArgoBooks.Tests.Services.Payroll.India;
+
+/// <summary>The sample shop's Form 138, yearly salary statements and Maharashtra's Professional Tax and welfare fund returns, from its pay runs to December 2026.</summary>
+public class IndiaPayrollFilingsTests : IDisposable
+{
+    internal static readonly DateTime Today = new(2027, 1, 12);
+
+    private readonly string _cache = Path.Combine(Path.GetTempPath(), "argo-india-filings-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_cache))
+        {
+            Directory.Delete(_cache, recursive: true);
+        }
+
+        GC.SuppressFinalize(this);
+    }
+
+    internal IndiaPayrollRateService Rates() => new(new UsCachePlatformService(_cache));
+
+    private IndiaPayrollRateTable Table() => Rates().GetForDate(new DateTime(2026, 4, 1))!;
+
+    /// <summary>The sample shop with its pay runs from April to December recorded and the company details Form 138 needs.</summary>
+    internal CompanyData Shop(bool challans = true)
+    {
+        CompanyData data = IndiaSampleStaff.Company();
+        data.Employees.Single(e => e.Id == "EMP-002").India!.Pan = "BQKPK7723L";
+        var company = data.Settings.Company;
+        company.Name = "Deshmukh Home Furnishings";
+        company.Address = "Shop 4, Prabhat Road, Erandwane";
+        company.City = "Pune";
+        company.ProvinceState = "MH";
+        company.PostalCode = "411004";
+        company.Email = "deshmukhhome@gmail.com";
+        company.Phone = "+91 98220 41876";
+        company.BusinessType = CompanyInfo.SoleProprietorship;
+        company.India = new CompanyIndia { Pan = "AKXPD4821M", Tan = "PNED12345F" };
+        company.SalesTaxRegistrations.Add(new TaxRegistration
+        {
+            Id = "in", Country = "IN", AgencyId = IndiaCompany.GstAgencyId, Number = "27AKXPD4821M1ZM", YearStartMonth = 4, IsHome = true,
+            India = new GstRegistrationDetails { LegalName = "Anil Deshmukh" },
+        });
+
+        var service = new IndiaPayrollService(new IndiaPayrollEngine(), Rates());
+        for (var month = new DateTime(2026, 4, 1); month < new DateTime(2026, 12, 1); month = month.AddMonths(1))
+        {
+            DateTime end = month.AddMonths(1).AddDays(-1);
+            PayRun run = service.CreateDraft(data, end, month, end)!;
+            run.Status = PayRunStatus.Approved;
+            data.PayRuns.Add(run);
+        }
+
+        PayRun december = service.CreateDraft(data, IndiaSampleStaff.PayDate, IndiaSampleStaff.PeriodStart, IndiaSampleStaff.PayDate)!;
+        IndiaSampleStaff.EnterDecember(december);
+        service.Recalculate(data, december);
+        december.Status = PayRunStatus.Approved;
+        data.PayRuns.Add(december);
+
+        if (challans)
+        {
+            IndiaSalaryTdsReturns.RecordChallan(data, new IndiaSalaryTdsChallan { Month = new DateTime(2026, 10, 1), PaidOn = new DateTime(2026, 11, 6), BsrCode = "0510308", ChallanNumber = "00296" });
+            IndiaSalaryTdsReturns.RecordChallan(data, new IndiaSalaryTdsChallan { Month = new DateTime(2026, 11, 1), PaidOn = new DateTime(2026, 12, 7), BsrCode = "0510308", ChallanNumber = "00351" });
+            IndiaSalaryTdsReturns.RecordChallan(data, new IndiaSalaryTdsChallan { Month = new DateTime(2026, 12, 1), PaidOn = new DateTime(2027, 1, 6), BsrCode = "0510308", ChallanNumber = "00412" });
+        }
+
+        return data;
+    }
+
+    [Fact]
+    public void OctoberToDecemberReportsPriyasTaxOnEachMonthsChallan()
+    {
+        CompanyData data = Shop();
+        IndiaSalaryTdsReturns.MarkFiled(data, 2026, TdsQuarter.Q2, new DateTime(2026, 10, 27), "482915630988314");
+
+        IndiaSalaryTdsQuarter quarter = IndiaSalaryTdsReturns.Quarter(data, 2026, TdsQuarter.Q3, Today);
+        (TdsStatement? statement, IReadOnlyList<IndiaSalaryTdsProblem> problems) = IndiaSalaryTdsReturns.Build(data, 2026, TdsQuarter.Q3);
+
+        Assert.Equal(IndiaSalaryTdsReturnState.Ready, quarter.State);
+        Assert.Equal(new DateTime(2027, 1, 31), quarter.Due);
+        Assert.Equal(7_51_505m, quarter.SalaryPaid);
+        Assert.Equal(24_375m, quarter.TdsTaken);
+        Assert.Equal(24_375m, quarter.TdsPaid);
+        Assert.Empty(problems);
+        Assert.NotNull(statement);
+        Assert.Equal(TdsForm.Form138, statement.Form);
+        Assert.Equal("482915630988314", statement.PreviousToken);
+        Assert.Equal(["00296", "00351", "00412"], statement.Challans.Select(c => c.SerialNumber));
+        Assert.All(statement.Challans, c => Assert.Equal(8_125m, c.Tax));
+        TdsDeductee priya = Assert.Single(statement.Challans[0].Deductees);
+        Assert.Equal(("BQKPK7723L", "1002", 1_25_000m, 8_125m, new DateOnly(2026, 10, 31)), (priya.Pan, priya.SectionCode, priya.Amount, priya.Tax, priya.PaidOn));
+        Assert.Empty(TdsStatementWriter.Check(statement, DateOnly.FromDateTime(Today)));
+        Assert.Equal("PNED12345F_138_Q3_2026-27.txt", TdsStatementWriter.FileName(statement));
+        Assert.Contains("^1002^", Encoding.ASCII.GetString(TdsStatementWriter.Write(statement, DateOnly.FromDateTime(Today))));
+    }
+
+    [Fact]
+    public void JanuaryToMarchWaitsForProteansFormat()
+    {
+        IndiaSalaryTdsQuarter quarter = IndiaSalaryTdsReturns.Quarter(Shop(), 2026, TdsQuarter.Q4, Today);
+
+        Assert.Equal(IndiaSalaryTdsReturnState.WaitingForFormat, quarter.State);
+        Assert.Equal(new DateTime(2027, 5, 31), quarter.Due);
+    }
+
+    [Fact]
+    public void AMonthWithoutItsChallanStopsTheFile()
+    {
+        CompanyData data = Shop(challans: false);
+
+        IndiaSalaryTdsQuarter quarter = IndiaSalaryTdsReturns.Quarter(data, 2026, TdsQuarter.Q3, Today);
+
+        Assert.Equal(IndiaSalaryTdsReturnState.NotReady, quarter.State);
+        Assert.Equal(0m, quarter.TdsPaid);
+        Assert.Equal(
+            [new DateTime(2026, 10, 1), new DateTime(2026, 11, 1), new DateTime(2026, 12, 1)],
+            quarter.Problems.Where(p => p.Issue == IndiaSalaryTdsIssue.NotPaid).Select(p => p.Month!.Value));
+    }
+
+    [Fact]
+    public void APaymentWithoutItsBsrCodeIsAskedFor()
+    {
+        CompanyData data = Shop();
+        IndiaSalaryTdsReturns.RecordChallan(data, new IndiaSalaryTdsChallan { Month = new DateTime(2026, 11, 1), PaidOn = new DateTime(2026, 12, 7), ChallanNumber = "00351" });
+
+        IndiaSalaryTdsQuarter quarter = IndiaSalaryTdsReturns.Quarter(data, 2026, TdsQuarter.Q3, Today);
+
+        Assert.Equal(IndiaSalaryTdsReturnState.NotReady, quarter.State);
+        IndiaSalaryTdsProblem problem = Assert.Single(quarter.Problems);
+        Assert.Equal((IndiaSalaryTdsIssue.NoBsrCode, new DateTime(2026, 11, 1)), (problem.Issue, problem.Month));
+    }
+
+    [Fact]
+    public void AnEmployeeWithoutAPanIsReportedWithoutOneAndRemarkC()
+    {
+        CompanyData data = Shop();
+        data.Employees.Single(e => e.Id == "EMP-002").India!.Pan = "";
+
+        (TdsStatement? statement, IReadOnlyList<IndiaSalaryTdsProblem> problems) = IndiaSalaryTdsReturns.Build(data, 2026, TdsQuarter.Q3);
+
+        Assert.Equal(IndiaSalaryTdsIssue.EmployeeWithoutPan, Assert.Single(problems).Issue);
+        TdsDeductee deductee = statement!.Challans[0].Deductees[0];
+        Assert.Equal(("PANNOTAVBL", 'C'), (deductee.Pan, deductee.Remark));
+    }
+
+    [Fact]
+    public void AFiledQuarterKeepsItsTokenUntilUnmarked()
+    {
+        CompanyData data = Shop();
+
+        IndiaSalaryTdsReturns.MarkFiled(data, 2026, TdsQuarter.Q1, new DateTime(2026, 7, 28), "4829 1563 0741 206");
+        IndiaSalaryTdsQuarter filed = IndiaSalaryTdsReturns.Quarter(data, 2026, TdsQuarter.Q1, Today);
+        IndiaSalaryTdsReturns.UnmarkFiled(data, 2026, TdsQuarter.Q1);
+
+        Assert.Equal(IndiaSalaryTdsReturnState.Filed, filed.State);
+        Assert.Equal("482915630741206", filed.Filed!.Reference);
+        Assert.Null(IndiaSalaryTdsReturns.Filed(data, 2026, TdsQuarter.Q1));
+        // April to June has no challans recorded, so once unmarked it asks for them.
+        Assert.Equal(IndiaSalaryTdsReturnState.NotReady, IndiaSalaryTdsReturns.Quarter(data, 2026, TdsQuarter.Q1, Today).State);
+    }
+
+    [Fact]
+    public void AnOpenQuarterIsNotChecked()
+    {
+        IndiaSalaryTdsQuarter quarter = IndiaSalaryTdsReturns.Quarter(Shop(challans: false), 2026, TdsQuarter.Q3, new DateTime(2026, 12, 20));
+
+        Assert.Equal(IndiaSalaryTdsReturnState.Open, quarter.State);
+        Assert.Empty(quarter.Problems);
+    }
+
+    [Fact]
+    public void PriyasStatementWorksTheYearThroughTheNewRegime()
+    {
+        CompanyData data = Shop();
+        Employee priya = data.Employees.Single(e => e.Id == "EMP-002");
+
+        IndiaSalaryStatement statement = IndiaSalaryStatements.Statement(data, priya, Table(), 2026, IndiaSalaryStatements.MarchPaid(data, 2026));
+        IndiaWorksheet worksheet = IndiaSalaryStatements.Worksheet(data, statement);
+        IReadOnlyList<string> lines = IndiaWorksheetPdfRenderer.Lines(worksheet);
+
+        Assert.False(statement.Final);
+        Assert.Equal(15_00_000m, statement.Salary);
+        Assert.Equal(75_000m, statement.Working.StandardDeduction);
+        Assert.Equal(14_25_000m, statement.SalaryIncome);
+        Assert.Equal(14_25_000m, statement.Working.TaxableIncome);
+        Assert.Equal(93_750m, statement.Working.Tax);
+        Assert.Equal(3_750m, statement.Working.Cess);
+        Assert.Equal(97_500m, statement.Working.TaxForYear);
+        Assert.Equal([24_375m, 24_375m, 24_375m, 0m], statement.TdsByQuarter);
+        Assert.Contains("A | Opting out of taxation under section 202(1)? | No", lines);
+        Assert.Contains("1(a) | Salary under section 16 | 15,00,000", lines);
+        Assert.Contains("17 | Tax payable | 97,500", lines);
+        Assert.Contains("21 | Net tax payable | 97,500", lines);
+        Assert.Contains("Employee's PAN | BQKPK7723L", lines);
+        Assert.Equal(new DateTime(2027, 6, 15), IndiaSalaryStatements.Due(2026));
+        Assert.True(IndiaWorksheetPdfRenderer.Render([worksheet]).Length > 1000);
+    }
+
+    [Fact]
+    public void TheWelfareFundReturnCoversEachHalfYear()
+    {
+        CompanyData data = Shop();
+        IndiaStateReturns.MarkFiled(data, IndiaPayrollReturnKind.LabourWelfareFund, "MH|Form A-1|2026-06", new DateTime(2026, 7, 28), "");
+
+        IndiaStateReturn lwf = IndiaStateReturns.For(data, Table(), 2026, Today).Single(r => r.Kind == IndiaPayrollReturnKind.LabourWelfareFund);
+
+        Assert.Equal(("MH", "Form A-1"), (lwf.State, lwf.Form));
+        Assert.Equal(
+            [(new DateTime(2026, 1, 1), new DateTime(2026, 6, 30), new DateTime(2026, 7, 30)), (new DateTime(2026, 7, 1), new DateTime(2026, 12, 31), new DateTime(2027, 1, 30))],
+            lwf.Periods.Select(p => (p.Start, p.End, p.Due)));
+        Assert.Equal([500m, 500m], lwf.Periods.Select(p => p.Total));
+        Assert.NotNull(lwf.Periods[0].Filed);
+        Assert.Equal(lwf.Periods[1], lwf.Current);
+        Assert.Equal("Labour Welfare Fund return, Maharashtra (Form A-1)", IndiaStateReturns.Title(lwf));
+        Assert.Equal("July–December 2026", IndiaStateReturns.Period(lwf.Periods[1]));
+    }
+
+    [Fact]
+    public void TheProfessionalTaxReturnIsYearlyForASmallEmployer()
+    {
+        CompanyData data = Shop();
+
+        IndiaStateReturn pt = IndiaStateReturns.For(data, Table(), 2026, Today).Single(r => r.Kind == IndiaPayrollReturnKind.ProfessionalTax);
+        IndiaStateReturnPeriod year = Assert.Single(pt.Periods);
+        IReadOnlyList<string> lines = IndiaWorksheetPdfRenderer.Lines(IndiaStateReturns.Worksheet(data, pt, year));
+
+        Assert.Equal("Form III", pt.Form);
+        Assert.Equal((new DateTime(2026, 3, 1), new DateTime(2027, 2, 28), new DateTime(2027, 3, 15)), (year.Start, year.End, year.Due));
+        decimal taken = data.PayRuns.SelectMany(r => r.Lines).SelectMany(l => l.India!.Statutory).Where(s => s.Code == "pt:MH").Sum(s => s.Employee);
+        Assert.Equal(taken, year.Employee);
+        Assert.Equal(new IndiaBusinessOwnTax("PTEC", 2_500m, new DateTime(2027, 3, 31), true), pt.BusinessTax);
+        Assert.Contains("March 2026–February 2027 · due 15-03-2027", lines);
+        Assert.Contains("PTEC | 31-03-2027 | 2,500", lines);
+    }
+
+    [Fact]
+    public void FilingRecordsDisappearOnceEmpty()
+    {
+        CompanyData data = Shop();
+        IndiaSalaryTdsReturns.UnmarkFiled(data, 2026, TdsQuarter.Q1);
+        Assert.NotNull(data.IndiaPayrollFilings);
+
+        foreach (DateTime month in data.IndiaPayrollFilings!.SalaryTdsChallans.Select(c => c.Month).ToList())
+        {
+            IndiaSalaryTdsReturns.RemoveChallan(data, month);
+        }
+
+        Assert.Null(data.IndiaPayrollFilings);
+    }
+}

@@ -29,7 +29,8 @@ public enum IndiaCopyLabel
 /// <summary>The HSN or SAC code, GST unit and GST rate of one line.</summary>
 /// <param name="AmountOnly">A line that changes only the price, such as a credit for a cut in a service, with no quantity or rate.</param>
 /// <param name="QuantityLeft">How many a credit note can still credit, printed by the note editor as "2 of 20".</param>
-public sealed record IndiaLineDetails(string Hsn, string? GstUnit, decimal GstRate, bool AmountOnly = false, decimal? QuantityLeft = null);
+/// <param name="Tcs">The TCS goods on a sale's line, which the editor's paper adds up as the owner types.</param>
+public sealed record IndiaLineDetails(string Hsn, string? GstUnit, decimal GstRate, bool AmountOnly = false, decimal? QuantityLeft = null, TcsLineMark? Tcs = null);
 
 /// <summary>What an Indian GST document prints besides the invoice itself, with each line's HSN code and rate in the invoice's line order.</summary>
 public sealed record IndiaInvoiceDetails

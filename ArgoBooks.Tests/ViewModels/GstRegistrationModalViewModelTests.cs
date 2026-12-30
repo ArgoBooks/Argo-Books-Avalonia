@@ -282,4 +282,17 @@ public class IndiaCompanyFieldsViewModelTests
         Assert.Equal("AKXPD4821M", vm.Pan);
         Assert.Null(new IndiaCompanyFieldsViewModel().ToSave());
     }
+
+    [Fact(DisplayName = "Saving Edit Company keeps the person responsible for TDS set in the TDS window")]
+    public void KeepsTdsResponsible()
+    {
+        var person = new TdsResponsibleDetails { Name = "Anil Deshmukh", Designation = "Proprietor", Pan = "AKXPD4821M" };
+        var vm = new IndiaCompanyFieldsViewModel();
+        vm.Load(Deshmukh with { TdsResponsible = person });
+
+        Assert.False(vm.HasChanges);
+        vm.UpiId = "deshmukh@hdfcbank";
+
+        Assert.Equal(person, vm.ToSave()!.TdsResponsible);
+    }
 }

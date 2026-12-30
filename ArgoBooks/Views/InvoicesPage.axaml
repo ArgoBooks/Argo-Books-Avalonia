@@ -123,7 +123,7 @@
                                                Foreground="{DynamicResource WarningBrush}" />
                                 </Border>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="{Binding $parent[table:ArgoTable].HeaderSpacing}">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <PathIcon Data="{x:Static icons:Icons.Clock}"
                                               Width="14" Height="14"

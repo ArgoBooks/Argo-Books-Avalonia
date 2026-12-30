@@ -56,6 +56,7 @@ public static class QuoteConversionService
             UpdatedAt = DateTime.UtcNow
         };
         InvoiceMath.RecomputeCodedTax(invoice, new TaxCodeCatalog(companyData, rules), quote.IssueDate);
+        India.SalesTcs.Apply(companyData, invoice, rules);
         invoice.Balance = invoice.Total;
         invoice.History.Add(new InvoiceHistoryEntry
         {

@@ -39,9 +39,18 @@ public enum TdsPayment
 public enum TcsGoods
 {
     Scrap,
+
+    /// <summary>Forest produce other than timber and tendu leaves, obtained under a forest lease.</summary>
     ForestProduce,
+
+    /// <summary>Coal, lignite or iron ore.</summary>
     Minerals,
-    MotorVehicle
+
+    /// <summary>A motor vehicle sold for more than ten lakh rupees.</summary>
+    MotorVehicle,
+
+    /// <summary>Timber obtained other than under a forest lease, as a timber trader buys it.</summary>
+    Timber
 }
 
 /// <summary>An Indian company's tax numbers and the facts Indian tax rules depend on, from Edit Company's India section.</summary>
@@ -157,6 +166,11 @@ public sealed record CustomerIndia
 {
     [JsonPropertyName("gstStatus")]
     public GstStatus GstStatus { get; set; } = GstStatus.Unregistered;
+
+    /// <summary>The PAN of a customer without a GSTIN, which TCS on their purchases is reported under.</summary>
+    [JsonPropertyName("pan")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Pan { get; set; }
 }
 
 /// <summary>A certificate that lets the business deduct TDS from a supplier at a lower rate, up to an amount, within its dates.</summary>

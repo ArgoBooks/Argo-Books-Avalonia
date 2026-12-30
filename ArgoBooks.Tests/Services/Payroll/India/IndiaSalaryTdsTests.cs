@@ -213,6 +213,34 @@ public class IndiaSalaryTdsTests
         Assert.Equal(0, input.Line.India.IncomeTax.MonthsAfter);
     }
 
+    [Theory]
+    [InlineData("BR", 4)]
+    [InlineData("BR", 9)]
+    [InlineData("ML", 4)]
+    [InlineData("ML", 12)]
+    public void TheOldRegimeCountsTheYearsProfessionalTaxOnceWhereEachMonthDependsOnTheLast(string state, int month)
+    {
+        Employee priya = IndiaTaxTestData.Priya(IndiaTaxRegime.Old);
+        priya.Province = state;
+        var engine = new IndiaPayrollEngine();
+        var earlier = new List<PayRunLine>();
+        for (var start = new DateTime(2026, 4, 1); ; start = start.AddMonths(1))
+        {
+            IndiaPayInput input = IndiaTaxTestData.Input(priya, start.AddMonths(1).AddDays(-1), [.. earlier]);
+            IndiaPayResult result = engine.Calculate(input);
+            if (start.Month == month)
+            {
+                Assert.Equal(2_500m, input.Line.India!.IncomeTax!.ProfessionalTax);
+                return;
+            }
+
+            input.Line.GrossPay = result.GrossPay;
+            input.Line.India!.WageMonth = start;
+            input.Line.India.Statutory = [.. result.Statutory];
+            earlier.Add(input.Line);
+        }
+    }
+
     [Fact]
     public void FromJanuaryDeclarationsWithoutProofAreLeftOut()
     {

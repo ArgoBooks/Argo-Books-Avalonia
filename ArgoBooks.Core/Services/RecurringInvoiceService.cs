@@ -184,6 +184,7 @@ public static class RecurringInvoiceService
         }
 
         InvoiceMath.RecomputeCodedTax(invoice, new TaxCodeCatalog(data, rules), schedule.Template!.IssueDate);
+        India.SalesTcs.Apply(data, invoice, rules);
 
         // Totals stay in sync; with no matching payments this keeps Balance == Total and leaves
         // the lifecycle status (Draft) untouched.

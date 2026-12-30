@@ -23,7 +23,7 @@ public static class IndiaInvoiceHtml
     private const string Muted = "#6B7280";
 
     // Union territories without a legislature charge UTGST in place of SGST.
-    private static readonly HashSet<string> UtgstCodes = ["04", "26", "31", "35", "38"];
+    internal static readonly HashSet<string> UtgstCodes = ["04", "26", "31", "35", "38"];
 
     /// <summary>The title an Indian document prints in its header.</summary>
     public static string Title(IndiaDocumentKind kind) => kind switch
@@ -147,6 +147,8 @@ public static class IndiaInvoiceHtml
         private readonly string _heading;
         private readonly IReadOnlyList<TaxColumn> _columns;
         private readonly List<Row> _rows;
+        private readonly bool _inclusive;
+        private readonly List<(InvoiceTcs Tcs, string Key)> _tcs;
         // The Professional template prints a coloured banner; the others print the header on the paper in their own colours.
         private readonly bool _banner;
         // The Ribbon template pads its own content beside the ribbon, so its blocks add no side padding of their own.
@@ -176,17 +178,69 @@ public static class IndiaInvoiceHtml
                     ? [new TaxColumn("CGST", 0.5m), new TaxColumn(UtgstCodes.Contains(india.State.Code) ? "UTGST" : "SGST", 0.5m)]
                     : [new TaxColumn("IGST", 1m)];
             // Prices that include the tax are split so the taxable value and the GST add back up to what was charged.
-            var inclusive = invoice.PricesIncludeTax && ChargesGst && !india.ReverseCharge;
-            _rows = invoice.LineItems.Select((item, i) =>
+            _inclusive = invoice.PricesIncludeTax && ChargesGst && !india.ReverseCharge;
+            var rows = invoice.LineItems.Select((item, i) =>
             {
                 var details = i < india.Lines.Count ? india.Lines[i] : new IndiaLineDetails("", null, 0);
-                var taxable = Services.India.IndiaInvoices.Taxable(item, details.GstRate, inclusive);
+                var taxable = Services.India.IndiaInvoices.Taxable(item, details.GstRate, _inclusive);
                 return new Row(item, details, taxable, _columns.Select(c => TaxOn(taxable, details.GstRate, c)).ToArray());
             }).ToList();
+            _rows = _inclusive ? AddingUpToTheRates(rows) : rows;
+            _tcs = TcsRows();
         }
+
+        // The editor also keeps a hidden row for each kind of TCS goods its lines carry, so typing can show one without printing the paper again.
+        private List<(InvoiceTcs Tcs, string Key)> TcsRows()
+        {
+            if (!LiveTotals)
+                return [];
+            var rows = (_invoice.India?.Tcs ?? []).Where(t => t.Tcs > 0).Select(t => (t, TcsKey(t.Goods))).ToList();
+            if (!_editable)
+                return rows;
+            foreach (var mark in _india.Lines.Select(l => l.Tcs).OfType<TcsLineMark>().DistinctBy(m => m.Goods))
+            {
+                if (rows.All(r => r.Item1.Goods != mark.Goods))
+                    rows.Add((new InvoiceTcs { Goods = mark.Goods, Rate = mark.Rate, NoPan = mark.NoPan }, TcsKey(mark.Goods)));
+            }
+            return rows;
+        }
+
+        private static string TcsKey(Models.India.TcsGoods goods) => "tcs-" + goods;
+
+        private static string TcsName(Models.India.TcsGoods goods) => goods switch
+        {
+            Models.India.TcsGoods.ForestProduce => "forest produce",
+            Models.India.TcsGoods.Minerals => "coal, lignite or iron ore",
+            Models.India.TcsGoods.MotorVehicle => "motor vehicle",
+            Models.India.TcsGoods.Timber => "timber",
+            _ => "scrap"
+        };
+
+        private decimal TcsTotal => _tcs.Sum(t => t.Tcs.Tcs);
 
         private static decimal TaxOn(decimal taxable, decimal rate, TaxColumn column) =>
             Math.Round(taxable * rate * column.Share / 100, 2, MidpointRounding.AwayFromZero);
+
+        // Tax inside prices is taken out of the rate's whole amount and rounded once, as the books record it, so the taxable value is what is left.
+        private decimal TaxOf(IEnumerable<Row> rows, decimal rate, TaxColumn column) =>
+            _inclusive
+                ? Math.Round(rows.Sum(r => r.Item.Subtotal) * rate * column.Share / (100 + rate), 2, MidpointRounding.AwayFromZero)
+                : TaxOn(rows.Sum(r => r.Taxable), rate, column);
+
+        // Each line's taxable value is rounded on its own, so the paisa left over against its rate's taxable value goes on the largest line.
+        private List<Row> AddingUpToTheRates(List<Row> rows)
+        {
+            foreach (var group in rows.GroupBy(r => r.Details.GstRate).Where(g => g.Key != 0))
+            {
+                var taxable = group.Sum(r => r.Item.Subtotal) - _columns.Sum(c => TaxOf(group, group.Key, c));
+                var leftover = taxable - group.Sum(r => r.Taxable);
+                if (leftover == 0)
+                    continue;
+                var largest = group.MaxBy(r => r.Taxable)!;
+                rows[rows.IndexOf(largest)] = largest with { Taxable = largest.Taxable + leftover };
+            }
+            return rows;
+        }
 
         private bool IsExport => _india.PlaceOfSupply.Code == GstStates.OtherCountryCode;
 
@@ -207,11 +261,12 @@ public static class IndiaInvoiceHtml
 
         // A saved total within a rupee of the figures is what the customer owes, so its rounding is the one printed.
         private decimal RoundOff =>
-            _invoice.Total > 0 && Math.Abs(_invoice.Total - Billed) < 1m ? _invoice.Total - Billed
+            _invoice.Total > 0 && Math.Abs(_invoice.Total - TcsTotal - Billed) < 1m ? _invoice.Total - TcsTotal - Billed
             : _template.RoundToWholeRupees && MoneyFormat.IsRupees(_currency) ? Math.Round(Billed, 0, MidpointRounding.AwayFromZero) - Billed
             : 0m;
 
-        private decimal Total => Billed + RoundOff;
+        // TCS is collected on top of the goods and their GST, in whole rupees, so it sits outside the round-off.
+        private decimal Total => Billed + RoundOff + TcsTotal;
 
         private decimal Balance => Math.Max(0m, Total - _invoice.AmountPaid - _invoice.AmountCredited);
 
@@ -443,14 +498,14 @@ public static class IndiaInvoiceHtml
                     s.Append(Cell(details.AmountOnly ? "" : _editable && LiveTotals ? Field("gstUnit", details.GstUnit ?? "", i) : E(details.GstUnit ?? ""), "left"));
                     s.Append(Cell(details.AmountOnly ? dash : Field("rate", Num(item.UnitPrice), i), "right"));
                     var amount = _editable
-                        ? $"<span data-out=\"lineAmount\" data-line-index=\"{i}\" data-line-discount=\"{Raw(item.Discount)}\" data-gst-rate=\"{Raw(details.GstRate)}\">{Num(taxable)}</span>"
+                        ? $"<span data-out=\"lineAmount\" data-line-index=\"{i}\" data-line-discount=\"{Raw(item.Discount)}\" data-gst-rate=\"{Raw(details.GstRate)}\"{TcsData(details.Tcs)}>{Num(taxable)}</span>"
                         : Num(taxable);
                     s.Append(Cell(amount, "right"));
                     if (taxed)
                     {
                         s.Append(Cell(Percent(details.GstRate), "right"));
                         if (!_editable)
-                            s.Append(Cell(Num(taxable + (_india.ReverseCharge ? 0 : tax.Sum())), "right", " font-weight: 600;"));
+                            s.Append(Cell(Num(_inclusive ? item.Subtotal : taxable + (_india.ReverseCharge ? 0 : tax.Sum())), "right", " font-weight: 600;"));
                     }
                 }
                 s.Append("</tr>");
@@ -469,6 +524,10 @@ public static class IndiaInvoiceHtml
         }
 
         private static string Raw(decimal value) => value.ToString("0.####", CultureInfo.InvariantCulture);
+
+        private string TcsData(TcsLineMark? mark) =>
+            mark == null || !LiveTotals ? ""
+            : $" data-tcs=\"{TcsKey(mark.Goods)}\" data-tcs-rate=\"{Raw(mark.Rate)}\" data-tcs-gst=\"{(mark.AddsGst ? 1 : 0)}\"{(mark.UnitAbove is { } above ? $" data-tcs-above=\"{Raw(above)}\"" : "")}";
 
         private static string Quantity(decimal value) =>
             value.ToString(value == decimal.Truncate(value) ? "0" : "0.00#", CultureInfo.InvariantCulture);
@@ -505,13 +564,18 @@ public static class IndiaInvoiceHtml
                     foreach (var (label, amount, key) in TaxRows())
                         Row(s, label, Num(amount), key);
                 }
+                foreach (var (tcs, key) in _tcs)
+                    Row(s, $"TCS {Percent(tcs.Rate)} ({TcsName(tcs.Goods)})", Num(tcs.Tcs), key, hidden: tcs.Tcs == 0);
                 // The editor keeps the round-off row, hidden while it is nothing, so typing can show it without printing the paper again.
                 if (RoundOff != 0 || (_editable && LiveTotals))
                     Row(s, "Round off", (RoundOff > 0 ? "+" : "") + Num(RoundOff), "roundOff", hidden: RoundOff == 0);
                 TotalRow(s, IsExport ? $"Total ({_currency})" : "Total", Money(Total), "total");
-                if (_invoice.AmountPaid > 0 && AsksForMoney)
+                if ((_invoice.AmountPaid > 0 || _invoice.AmountCredited > 0) && AsksForMoney)
                 {
-                    Row(s, "Amount paid", "-" + Num(_invoice.AmountPaid));
+                    if (_invoice.AmountPaid > 0)
+                        Row(s, "Amount paid", "-" + Num(_invoice.AmountPaid));
+                    if (_invoice.AmountCredited > 0)
+                        Row(s, "Credit", "-" + Num(_invoice.AmountCredited));
                     TotalRow(s, "Balance due", Money(Balance));
                 }
             }
@@ -551,7 +615,7 @@ public static class IndiaInvoiceHtml
         /// <summary>Each tax row: CGST and SGST, or IGST, for each rate, each worked out once on the rate's whole taxable value.</summary>
         private IEnumerable<(string Label, decimal Amount, string Key)> TaxRows() =>
             _columns.SelectMany((c, ci) => _rows.GroupBy(r => r.Details.GstRate).Where(g => g.Key != 0).OrderBy(g => g.Key)
-                .Select(g => ($"{c.Name} {Percent(g.Key * c.Share)}", TaxOn(g.Sum(r => r.Taxable), g.Key, c), $"tax-{ci}-{Raw(g.Key)}")));
+                .Select(g => ($"{c.Name} {Percent(g.Key * c.Share)}", TaxOf(g, g.Key, c), $"tax-{ci}-{Raw(g.Key)}")));
 
         // Works the taxable value, GST rows, round-off and total out again as quantities and rates are typed, the way the rows above were printed.
         private string LiveTotalsScript()
@@ -570,7 +634,7 @@ public static class IndiaInvoiceHtml
                      function fmt(a){return a.toLocaleString(cfg.locale,{minimumFractionDigits:cfg.dec,maximumFractionDigits:cfg.dec});}
                      function set(key,text){document.querySelectorAll('[data-india-out="'+key+'"]').forEach(function(o){o.textContent=text;});}
                      function run(){
-                       var taxable=0,byRate={};
+                       var taxable=0,byRate={},grossByRate={},largest={},tcs={};
                        document.querySelectorAll('[data-out="lineAmount"][data-gst-rate]').forEach(function(out){
                          var i=out.dataset.lineIndex;
                          var q=num(document.querySelector('[data-field="quantity"][data-line-index="'+i+'"]'));
@@ -579,17 +643,36 @@ public static class IndiaInvoiceHtml
                          var gross=r2(Math.max(0,q*p-(parseFloat(out.dataset.lineDiscount)||0)));
                          var net=cfg.incl&&rate>0?r2(gross*100/(100+rate)):gross;
                          out.textContent=fmt(net);
-                         taxable+=net;byRate[rate]=(byRate[rate]||0)+net;
+                         byRate[rate]=(byRate[rate]||0)+net;grossByRate[rate]=(grossByRate[rate]||0)+gross;
+                         if(!largest[rate]||net>largest[rate].net){largest[rate]={out:out,net:net};}
+                         var tk=out.dataset.tcs;
+                         if(tk){
+                           var b=cfg.incl||out.dataset.tcsGst!=='1'?gross:r2(gross+r2(gross*rate/100));
+                           var above=parseFloat(out.dataset.tcsAbove)||0;
+                           if(b>0&&(!above||(q>0&&b/q>above))){if(!tcs[tk]){tcs[tk]={base:0,rate:parseFloat(out.dataset.tcsRate)||0};}tcs[tk].base+=b;}
+                         }
                        });
                        var tax=0;
-                       if(cfg.taxed){Object.keys(byRate).forEach(function(rate){cfg.cols.forEach(function(share,ci){var a=r2(byRate[rate]*parseFloat(rate)*share/100);tax+=a;set('tax-'+ci+'-'+rate,fmt(a));});});}
+                       Object.keys(byRate).forEach(function(rate){
+                         var r=parseFloat(rate),t=0;
+                         if(cfg.taxed){cfg.cols.forEach(function(share,ci){var a=cfg.incl?r2(grossByRate[rate]*r*share/(100+r)):r2(byRate[rate]*r*share/100);t+=a;set('tax-'+ci+'-'+rate,fmt(a));});}
+                         var net=cfg.incl&&r>0?r2(grossByRate[rate]-t):r2(byRate[rate]);
+                         var left=r2(net-byRate[rate]);
+                         if(left!==0){largest[rate].out.textContent=fmt(r2(largest[rate].net+left));}
+                         taxable+=net;tax+=t;
+                       });
                        var billed=r2(taxable+tax);
                        var round=cfg.round?r2(Math.round(billed)-billed):0;
                        set('taxable',fmt(r2(taxable)));
                        var row=document.querySelector('[data-india-row="roundOff"]');
                        if(row){row.style.display=round===0?'none':'';}
                        set('roundOff',(round>0?'+':'')+fmt(round));
-                       set('total',(cfg.sym||'')+fmt(r2(billed+round)));
+                       var collected=0;
+                       document.querySelectorAll('[data-india-row^="tcs-"]').forEach(function(tr){
+                         var k=tr.dataset.indiaRow,t=tcs[k],a=t?Math.round(t.base*t.rate/100):0;
+                         collected+=a;tr.style.display=a===0?'none':'';set(k,fmt(a));
+                       });
+                       set('total',(cfg.sym||'')+fmt(r2(billed+round+collected)));
                      }
                      document.addEventListener('input',function(){setTimeout(run,0);});
                      setTimeout(run,0);
@@ -613,7 +696,7 @@ public static class IndiaInvoiceHtml
                 .Select(g =>
                 {
                     var taxable = g.Sum(r => r.Taxable);
-                    return (g.Key.Hsn, g.Key.GstRate, Taxable: taxable, Tax: _columns.Select(c => TaxOn(taxable, g.Key.GstRate, c)).ToArray());
+                    return (g.Key.Hsn, g.Key.GstRate, Taxable: taxable, Tax: _columns.Select(c => TaxOf(g, g.Key.GstRate, c)).ToArray());
                 })
                 .ToList();
             var taxed = ChargesGst;

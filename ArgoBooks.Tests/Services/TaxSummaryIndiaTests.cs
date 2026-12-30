@@ -285,6 +285,54 @@ public class TaxSummaryIndiaTests : IDisposable
     }
 
     [Fact]
+    public async Task AnInstalmentPaidLate_IsDoneOnceLaterPaymentsCoverIt_InTheSummaryAndInDueDates()
+    {
+        var data = Deshmukh();
+        Inputs(data).IndiaPresumptive = false;
+        Inputs(data).IndiaDepreciation = 3_00_000m;
+        Inputs(data).AdvanceTaxPayments.Add(new AdvanceTaxPayment { Date = new DateTime(2026, 9, 10), Amount = 1_82_520m, BsrCode = "0510308", ChallanNumber = "00421" });
+        await UseRatesAsync(data, Year);
+
+        var june = IndiaIncomeTax.Build(data, Year, Today).Instalments[0];
+        var items = new AdvanceTaxDueDates().DueDates(new DueDateQuery(data, Today, new DateTime(2027, 3, 31))).ToList();
+
+        Assert.Equal((60_840m, 0m, 0m, (DateTime?)new DateTime(2026, 9, 10)), (june.PayByThen, june.Paid, june.StillToPay, june.PaidOn));
+        Assert.Equal([new DateTime(2026, 9, 10), new DateTime(2026, 9, 10), null, null], items.Select(i => i.DoneOn));
+        Assert.Equal([null, null, 1_21_680m, 2_23_080m], items.Select(i => i.Amount));
+    }
+
+    [Fact]
+    public async Task InTheYearsFirstMonth_TheEstimateScalesTheDaysSoFarToTheWholeYear()
+    {
+        var data = Company();
+        Sell(data, new DateTime(2026, 4, 5), 5_00_000m, PaymentMethod.BankTransfer);
+        await UseRatesAsync(data, Year);
+        foreach (var day in Enumerable.Range(1, 10).Select(d => new DateTime(2026, 4, d)))
+            await ExchangeRateService.Instance!.GetExchangeRateAsync("USD", "INR", day);
+
+        var summary = IndiaIncomeTax.Build(data, Year, new DateTime(2026, 4, 10));
+
+        // Ten days of the year's 365 at ₹5 lakh is ₹1,82,50,000 for the year, ₹1.9 crore to two figures.
+        Assert.Equal(1_90_00_000m, Line(summary, "INbizDigital").FullYear);
+    }
+
+    [Fact]
+    public async Task AnHufInAProfession_CantUseThePresumptiveSchemeForProfessions()
+    {
+        var data = Company(CompanyInfo.HinduUndividedFamily);
+        data.Settings.Company.India = new CompanyIndia { IsProfession = true };
+        for (var month = 4; month <= 12; month++)
+            Sell(data, new DateTime(2025, month, 20), 4_00_000m, PaymentMethod.BankTransfer);
+        await UseRatesAsync(data, 2026);
+
+        var summary = IndiaIncomeTax.Build(data, 2026, new DateTime(2026, 12, 29));
+
+        Assert.False(summary.CanUsePresumptive);
+        Assert.Equal(TaxForm.Itr3, summary.Form);
+        Assert.Equal(IndiaFormReason.NotOpenToHuf, summary.Reason);
+    }
+
+    [Fact]
     public async Task BooksWithMuchCashPaidOut_NeedATaxAuditAndAreDueInOctober()
     {
         var data = Deshmukh();

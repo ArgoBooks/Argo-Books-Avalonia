@@ -146,7 +146,8 @@ public sealed class GstReturnBooks
         "iff" => Sales(query, businessesOnly: true),
         "gstr-3b" => Summary(query),
         "pmt-06" => MonthlyPayment(query),
-        "cmp-08" => Composition(query),
+        "cmp-08" => CompositionReturns.Cmp08Figures(query),
+        "gstr-4" => CompositionReturns.Gstr4Figures(query),
         "gstr-2b" => Gstr2bMatching.Figures(query),
         _ when query.Return.Rule.Kind == ReturnRule.KindStatement => new GstReturnFigures(),
         _ => Annual(query)
@@ -335,39 +336,55 @@ public sealed class GstReturnBooks
     {
         var form = SalesTaxFormBooks.For(query.Data, query.Registration, query.Period, query.Rules);
         var parts = form.Returns.Parts;
-        GstSettlement settled = GstSettlement.Settle(Heads(parts, p => p.Collected - p.Refunded), Heads(parts, p => p.ClaimedBack));
-        decimal cash = settled.Cash.Total + Heads(parts, p => p.ReverseCharge).Total;
+        GstHeads owed = Heads(parts, p => p.Collected - p.Refunded);
+        GstHeads reverse = Heads(parts, p => p.ReverseCharge);
+        GstSettlement settled = GstSettlement.Settle(owed, Heads(parts, p => p.ClaimedBack));
+        decimal cash = Round(settled.Cash.Total + reverse.Total);
+        List<GstReturnLine> lines =
+        [
+            .. HeadLines("sales", "on sales", owed),
+            .. HeadLines("reverse", "on reverse charge", reverse),
+            new GstReturnLine("paid.credit", "Paid with credit", settled.CreditUsed.Total),
+            new GstReturnLine("paid.cash", "Paid in cash", cash),
+        ];
+
+        // A month whose credit covers its tax needs no payment; otherwise a business on the portal's fixed sum pays a share of what its last GSTR-3B paid in cash.
+        if (cash != 0 && query.Registration.India?.PaysSelfAssessed != true && FixedSum(query) is { } fixedSum)
+        {
+            cash = fixedSum;
+            lines = [new GstReturnLine("paid.cash", "Paid in cash", cash)];
+        }
+
         return new GstReturnFigures
         {
-            Lines = [new GstReturnLine("paid.credit", "Paid with credit", settled.CreditUsed.Total), new GstReturnLine("paid.cash", "Paid in cash", cash)],
-            Amount = Round(cash),
+            Lines = lines,
+            Amount = cash,
             AmountKind = GstAmountKind.ToPay,
-            IsNil = Round(cash) == 0,
+            IsNil = cash == 0,
             Problems = ProblemsOf(form.Pending)
         };
     }
 
-    private static GstReturnFigures Composition(GstReturnQuery query)
+    /// <summary>The portal's fixed sum for a month of a quarter: 35% of the cash the quarter before's GSTR-3B paid, or all of it when that return was for one month; null until that return is marked filed, as the portal offers the sum only then.</summary>
+    private static decimal? FixedSum(GstReturnQuery query)
     {
-        var form = SalesTaxFormBooks.For(query.Data, query.Registration, query.Period, query.Rules);
-        decimal levy = form.Returns.Scheme?.Remittance ?? 0m;
-        decimal reverse = form.Returns.Parts.Sum(p => p.ReverseCharge);
-        decimal turnover = form.Amounts.Where(a => a.Own && a.Kind != FormRecordKind.Purchase)
-            .Sum(a => a.Kind == FormRecordKind.Sale ? a.BeforeTax : -a.BeforeTax);
-        return new GstReturnFigures
+        DateTime quarterStart = SalesTaxPeriods.Containing(query.Period.Start, Enums.SalesTaxFrequency.Quarterly, 4).Start;
+        GstFiledReturn? last = GstFilings.Of(query.Data, query.Registration)
+            .Where(f => f.ReturnId == "gstr-3b" && f.PeriodEnd.Date == quarterStart.AddDays(-1))
+            .MinBy(f => f.PeriodStart);
+        if (last == null)
         {
-            Lines =
-            [
-                new GstReturnLine("sales.taxable", "Sales before tax", Round(turnover)),
-                new GstReturnLine("sales.levy", "Composition tax on sales", levy),
-                new GstReturnLine("reverse.total", "Tax on reverse charge", reverse),
-                new GstReturnLine("paid.cash", "Paid in cash", Round(levy + reverse)),
-            ],
-            Amount = Round(levy + reverse),
-            AmountKind = GstAmountKind.ToPay,
-            IsNil = !HasOutwardRecords(form) && reverse == 0,
-            Problems = ProblemsOf(form.Pending)
-        };
+            return null;
+        }
+
+        bool quarterly = last.PeriodStart.Date < new DateTime(last.PeriodEnd.Year, last.PeriodEnd.Month, 1);
+        if ((quarterly ? query.Return.Rule.FixedSumPercent : query.Return.Rule.FixedSumPercentAfterMonthly) is not { } percent)
+        {
+            return null;
+        }
+
+        decimal paid = last.Lines.FirstOrDefault(l => l.Key == "paid.cash")?.Amount ?? last.Amount ?? 0m;
+        return Math.Round(paid * percent / 100m, 0, MidpointRounding.AwayFromZero);
     }
 
     private static GstReturnFigures Annual(GstReturnQuery query) => new()

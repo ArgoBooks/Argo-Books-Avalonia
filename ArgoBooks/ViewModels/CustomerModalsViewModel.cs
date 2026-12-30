@@ -244,7 +244,11 @@ public partial class CustomerModalsViewModel : ViewModelBase
             ModalStateProvince = Regions.India.FirstOrDefault(r => r.IsoCode == state.IsoCode)?.Code ?? state.Name;
     }
 
-    private void RefreshIsIndia() => IsIndia = IndiaCompany.Is(App.CompanyManager?.CompanyData);
+    private void RefreshIsIndia()
+    {
+        IsIndia = IndiaCompany.Is(App.CompanyManager?.CompanyData);
+        India.CollectsTcs = IsIndia && SalesTcs.Collects(App.CompanyManager?.CompanyData);
+    }
 
     private static CustomerIndia? Copy(CustomerIndia? india) => india == null ? null : india with { };
 

@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Payroll.India;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Core.Services.Payroll.India.Rates;
 using ArgoBooks.Tests.Services.Payroll.India;
@@ -106,8 +107,9 @@ public class IndiaBusinessProfessionalTaxDueDatesTests : IDisposable
         var today = new DateTime(2026, 5, 10);
         Assert.Null(Assert.Single(Items(today, new DateTime(2027, 3, 31))).DoneOn);
 
-        _shop.IndiaPayrollRecords = new IndiaPayrollRecords();
-        _shop.IndiaPayrollRecords.Payments.Add(new IndiaStatutoryPayment
+        _shop.Expenses.Add(new Expense { Id = "EXP-1", Date = new DateTime(2026, 4, 27), Total = 2_500m });
+        _shop.IndiaPayrollFilings = new IndiaPayrollFilingRecords();
+        _shop.IndiaPayrollFilings.Payments.Add(new IndiaStatutoryPayment
         {
             Id = "own-pt",
             AgencyId = "pt-own:KA",
@@ -120,7 +122,7 @@ public class IndiaBusinessProfessionalTaxDueDatesTests : IDisposable
 
         var item = Assert.Single(Items(today, new DateTime(2027, 3, 31)));
         Assert.Equal(new DateTime(2026, 4, 27), item.DoneOn);
-        Assert.Empty(DueDatesService.Shared.Between(_shop, today, new DateTime(2027, 3, 31)).Where(r => r.Id == item.Id));
+        Assert.DoesNotContain(DueDatesService.Shared.Between(_shop, today, new DateTime(2027, 3, 31)), r => r.Id == item.Id);
     }
 
     [Fact]

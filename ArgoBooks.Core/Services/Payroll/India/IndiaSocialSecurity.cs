@@ -25,8 +25,9 @@ public static class IndiaSocialSecurity
         if (input.Setup.ProvidentFund && employee.PfMember)
         {
             RequireProvidentFund(input.Rates);
-            IndiaPfMonth pf = IndiaProvidentFund.For(employee, wages.CodeWages.Wages, wages.BasicPay, input.PeriodStart, input.PeriodEnd,
-                input.Rates.ProvidentFund);
+            // The ceiling and pension age go by the days actually worked, so a September joiner after the 17th has only the new ceiling.
+            (DateTime from, DateTime to) = IndiaWages.Employed(input);
+            IndiaPfMonth pf = IndiaProvidentFund.For(employee, wages.CodeWages.Wages, wages.BasicPay, from, to, input.Rates.ProvidentFund);
             lines.Add(Line(IndiaStatutoryCodes.ProvidentFund, PfName, pf.Employee + pf.Voluntary, pf.EmployerPf, pf.PfWages));
             lines.Add(Line(IndiaStatutoryCodes.Pension, PensionName, 0m, pf.Pension, pf.PensionWages));
             lines.Add(Line(IndiaStatutoryCodes.Edli, EdliName, 0m, pf.Edli, pf.EdliWages));
@@ -36,7 +37,10 @@ public static class IndiaSocialSecurity
         if (input.Setup.Esi)
         {
             RequireEsi(input.Rates);
-            if (IndiaEsi.IsCovered(employee, wages.MonthlyCodeWages.Wages, wages.WageMonth, input.EarlierThisTaxYear, input.Rates.Esi))
+            DateTime periodStart = input.Rates.Esi.PeriodStart(wages.WageMonth);
+            DateTime entered = input.Employee.StartDate?.Date is { } joined && joined > periodStart ? joined : periodStart;
+            decimal atPeriodStart = IndiaWages.MonthlyCodeWagesOn(input, entered).Wages;
+            if (IndiaEsi.IsCovered(employee, wages.MonthlyCodeWages.Wages, wages.WageMonth, input.EarlierThisTaxYear, input.Rates.Esi, atPeriodStart))
             {
                 (decimal own, decimal employer) = IndiaEsi.Contributions(wages.CodeWages.Wages, wages.DaysPaid, input.Rates.Esi);
                 lines.Add(Line(IndiaStatutoryCodes.Esi, EsiName, own, employer, wages.CodeWages.Wages));

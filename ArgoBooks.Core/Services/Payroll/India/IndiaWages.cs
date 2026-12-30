@@ -79,8 +79,7 @@ public static class IndiaWages
             ? DateTime.DaysInMonth(end.Year, end.Month)
             : (end - start).Days + 1;
 
-        DateTime from = input.Employee.StartDate?.Date is { } joined && joined > start ? joined : start;
-        DateTime to = input.Employee.EndDate?.Date is { } left && left < end ? left : end;
+        (DateTime from, DateTime to) = Employed(input);
         int employed = Math.Max(0, (to - from).Days + 1);
 
         IndiaPayLine india = input.Line.India ?? new IndiaPayLine();
@@ -117,6 +116,20 @@ public static class IndiaWages
 
         IndiaCodeWages codeWages = IndiaCodeWages.Of(earnings.Select(e => (e.CodeWages, e.Amount)), rules.ExcludedShareLimit);
         return new IndiaWageBreakdown(new DateTime(end.Year, end.Month, 1), daysInMonth, employed, employed - unpaid, earnings, codeWages, monthly);
+    }
+
+    /// <summary>Code wages on the full monthly salary in force on the day.</summary>
+    public static IndiaCodeWages MonthlyCodeWagesOn(IndiaPayInput input, DateTime day) =>
+        IndiaCodeWages.Of(SalaryOn(input, day).Select(a => (Component(input.Setup, a.ComponentId).CodeWages, a.Amount)),
+            input.Rates.Wages.ExcludedShareLimit);
+
+    /// <summary>The days of the period the employee is on the payroll, from joining to leaving.</summary>
+    public static (DateTime From, DateTime To) Employed(IndiaPayInput input)
+    {
+        DateTime start = input.PeriodStart.Date, end = input.PeriodEnd.Date;
+        DateTime from = input.Employee.StartDate?.Date is { } joined && joined > start ? joined : start;
+        DateTime to = input.Employee.EndDate?.Date is { } left && left < end ? left : end;
+        return (from, to);
     }
 
     // A salary change inside the period pays each day at the salary in force that day.

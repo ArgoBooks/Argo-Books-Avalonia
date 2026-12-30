@@ -205,7 +205,8 @@ public partial class InvoiceModalsViewModel
         }, Product: l.LineProductId is { } id ? data.GetProduct(id) : null));
         // The limit follows where the goods travel, which is the ship-to state even when the buyer's state is the place of supply.
         var destination = GstStates.ForRegion(ShipToAddress?.State) ?? CurrentPlace;
-        return IndiaInvoices.EwayBill(lines, HasLineTaxCodes && PricesIncludeTax, true, _indiaHome, destination, rule);
+        var chargesGst = CurrentIndiaKind == IndiaDocumentKind.TaxInvoice && SupplyKind != IndiaSupplyKind.Export && !(ShowsReverseCharge && CustomerPaysGst);
+        return IndiaInvoices.EwayBill(lines, HasLineTaxCodes && PricesIncludeTax, chargesGst, _indiaHome, destination, rule);
     }
 
     public bool ShowsTransport => EwayCheck()?.HasGoods == true;
@@ -426,8 +427,24 @@ public partial class InvoiceModalsViewModel
             PortCode = export ? Blank(PortCode) : null,
             ShippingBillNumber = export ? Blank(ShippingBillNumber) : null,
             ShippingBillDate = export ? ShippingBillDate?.Date : null,
-            ShipTo = ShipToAddress
+            ShipTo = ShipToAddress,
+            Tcs = IndiaTcs() is { Count: > 0 } tcs ? tcs : null
         };
+    }
+
+    /// <summary>The TCS each kind of goods on the lines collects, worked out again as the owner types.</summary>
+    private List<InvoiceTcs> IndiaTcs()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (!IsIndia || data == null || !SalesTcs.Collects(data))
+            return [];
+        var lines = LineItems.Select(l => (Line: new LineItem
+        {
+            ProductId = l.LineProductId, Quantity = l.Quantity ?? 0, UnitPrice = l.UnitPrice ?? 0, Discount = l.Discount,
+            TaxCodeId = l.TaxCodeId, HsnCode = l.HsnCode, GstRate = l.GstRate
+        }, Product: l.LineProductId is { } id ? data.GetProduct(id) : null)).ToList();
+        var marks = SalesTcs.Marks(data, IndiaCustomer, lines, SelectedCurrencyCode, CurrentIndiaKind);
+        return SalesTcs.Rows(lines.Select(l => l.Line).ToList(), marks, HasLineTaxCodes && PricesIncludeTax);
     }
 
     private static string? Blank(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
