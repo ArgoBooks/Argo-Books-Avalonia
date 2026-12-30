@@ -57,6 +57,17 @@ public static class FiledPeriodLock
     private static bool Locks(Locker locker, Payment payment, IReadOnlyList<RecordedTaxPart> saleParts) =>
         (payment.IsRefund || locker.CashBasis) && locker.Covers(payment.Date) && locker.Locks(saleParts);
 
+    /// <summary>Whether the filing locks the loss: one whose taken-back claim it counted, on the day the return counts it.</summary>
+    private static bool Locks(Locker locker, LostDamaged loss, Func<string?, Expense?> purchaseOf) =>
+        loss.ReversedTax is { Count: > 0 } parts && locker.Locks(parts) && purchaseOf(loss.InventoryItemId) is { } purchase
+        && SalesTaxReturns.LossCountsOn(loss, purchase, locker.CashBasis ? e => e.CashDate : e => e.Date) is { } day && locker.Covers(day);
+
+    private static Func<string?, Expense?> PurchaseOf(CompanyData data)
+    {
+        var byId = data.Expenses.GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
+        return id => id == null ? null : byId.GetValueOrDefault(id);
+    }
+
     private static Func<string, IEnumerable<Payment>> PaymentsOn(CompanyData data)
     {
         var byInvoice = data.Payments.Where(p => !string.IsNullOrEmpty(p.InvoiceId)).ToLookup(p => p.InvoiceId);
@@ -83,6 +94,19 @@ public static class FiledPeriodLock
         var parts = SalesTaxReturns.SaleOf(data, payment, ProfitCalculator.BuildInvoiceLookup(data.Invoices)).Parts;
         return Latest(Lockers(data, rules).Where(l => Locks(l, payment, parts)));
     }
+
+    /// <summary>The locked filing that counted the claim the loss takes back with the latest period end, or null.</summary>
+    public static SalesTaxFiling? LossLockingFiling(CompanyData data, LostDamaged loss, SalesTaxRulesService? rules = null)
+    {
+        if (loss.ReversedTax is not { Count: > 0 })
+            return null;
+        var purchaseOf = PurchaseOf(data);
+        return Latest(Lockers(data, rules).Where(l => Locks(l, loss, purchaseOf)));
+    }
+
+    /// <summary>The locked filing that counted the claim any loss of the purchase takes back with the latest period end, or null.</summary>
+    public static SalesTaxFiling? PurchaseLossesLockingFiling(CompanyData data, string purchaseId) =>
+        Latest(data.LostDamagedFor(purchaseId, isExpense: true).Select(l => LossLockingFiling(data, l)));
 
     /// <summary>The last day of the run of locked filings that starts with <paramref name="filing"/> and carries on from one to the next with no gap.</summary>
     public static DateTime LockedRunEnd(CompanyData data, SalesTaxFiling filing)
@@ -160,6 +184,7 @@ public static class FiledPeriodLock
         var lines = locked.ToDictionary(l => l.Filing.Id, _ => new List<string>());
         var paymentsOn = PaymentsOn(data);
         var saleParts = SalePartsLookup(data);
+        var purchaseOf = PurchaseOf(data);
 
         foreach (var locker in locked)
         {
@@ -170,6 +195,8 @@ public static class FiledPeriodLock
                 into.Add(Line("E", e.Id, e.Date, e.OriginalCurrency, e.Total, e.TaxAmount, locker.CashBasis ? e.PaidDate : null, PartsText(e.TaxParts)));
             foreach (var p in data.Payments.Where(p => Locks(locker, p, saleParts(p))))
                 into.Add(Line("P", p.Id, p.Date, p.OriginalCurrency, p.Amount, p.RefundTaxAmount, p.ProcessingFee, p.IsRefund, p.IsCreditNote, p.IsBadDebt, p.InvoiceId));
+            foreach (var l in data.LostDamaged.Where(l => Locks(locker, l, purchaseOf)))
+                into.Add(Line("L", l.Id, l.DateDiscovered, purchaseOf(l.InventoryItemId)!.OriginalCurrency, l.InventoryItemId, l.LineIndex, PartsText(l.ReversedTax!)));
             if (!locker.CashBasis)
                 continue;
             // On cash basis a payment counts a share of its invoice's tax, so the invoices those payments pay are part of the return too.

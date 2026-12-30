@@ -564,6 +564,7 @@ public ExpensesPageViewModel()
                 LockedTooltip = FiledPeriodText.Tooltip(companyData, purchase.Date),
                 DeleteLockedTooltip = FiledPeriodText.DeleteTooltip(companyData, purchase.Id, purchase.Date),
                 UndoReturnLockedTooltip = FiledPeriodText.UndoReturnTooltip(companyData, purchase.Id),
+                UndoLostLockedTooltip = statusDisplay == "Lost / Damaged" ? FiledPeriodText.UndoLostTooltip(companyData, purchase.Id) : null,
                 Total = purchase.Total,
                 TotalUSD = purchase.EffectiveTotalUSD,
                 AmountUSD = purchase.Amount > 0 && purchase.Total > 0 ? purchase.EffectiveTotalUSD * purchase.BeforeTax(purchase.Amount) / purchase.Total : 0,
@@ -1016,6 +1017,13 @@ public partial class ExpenseDisplayItem : ObservableObject, ISelectableRow
     public bool IsUndoReturnLocked => UndoReturnLockedTooltip != null;
 
     public string UndoReturnTip => UndoReturnLockedTooltip ?? "Undo Return".Translate();
+
+    /// <summary>Why a filed return keeps the purchase's losses from being undone, or null when none of them took back tax a filed return counted.</summary>
+    public string? UndoLostLockedTooltip { get; init; }
+
+    public bool IsUndoLostLocked => UndoLostLockedTooltip != null;
+
+    public string UndoLostTip => UndoLostLockedTooltip ?? "Undo Lost / Damaged".Translate();
 
     [ObservableProperty]
     private bool _isHighlighted;

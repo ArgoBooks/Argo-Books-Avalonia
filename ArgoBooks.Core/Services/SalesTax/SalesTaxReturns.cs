@@ -752,8 +752,8 @@ public static class SalesTaxReturns
     {
         foreach (LostDamaged loss in data.LostDamaged.Where(l => l.ReversedTax is { Count: > 0 }))
         {
-            if (data.Expenses.FirstOrDefault(e => e.Id == loss.InventoryItemId) is not { } purchase || countedOn(purchase) is not { } paid
-                || !InPeriod(paid > loss.DateDiscovered.Date ? paid : loss.DateDiscovered, period))
+            if (data.Expenses.FirstOrDefault(e => e.Id == loss.InventoryItemId) is not { } purchase || LossCountsOn(loss, purchase, countedOn) is not { } day
+                || !InPeriod(day, period))
             {
                 continue;
             }
@@ -767,6 +767,10 @@ public static class SalesTaxReturns
             }
         }
     }
+
+    /// <summary>The day a loss's taken-back claim counts on: the later of the day it was found and the day its purchase counts, or null while the purchase doesn't count yet.</summary>
+    internal static DateTime? LossCountsOn(LostDamaged loss, Expense purchase, Func<Expense, DateTime?> countedOn) =>
+        countedOn(purchase) is { } paid ? (paid > loss.DateDiscovered.Date ? paid : loss.DateDiscovered) : null;
 
     private static bool InPeriod(DateTime date, SalesTaxPeriods.Period period) => date.Date >= period.Start && date.Date <= period.End;
 

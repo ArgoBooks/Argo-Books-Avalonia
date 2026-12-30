@@ -176,7 +176,9 @@
                                                                   Width="14" Height="14" />
                                                     </Button>
                                                     <Button Classes="icon-button-small danger"
-                                                            ToolTip.Tip="{loc:Loc 'Undo'}"
+                                                            ToolTip.Tip="{Binding UndoTip}"
+                                                            ToolTip.ShowOnDisabled="True"
+                                                            IsEnabled="{Binding !IsLocked}"
                                                             Command="{Binding $parent[ItemsControl].((vm:LostDamagedPageViewModel)DataContext).UndoItemCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Returns}"
