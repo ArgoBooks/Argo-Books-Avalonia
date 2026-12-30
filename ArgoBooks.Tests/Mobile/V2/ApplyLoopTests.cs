@@ -52,6 +52,27 @@ public class ApplyLoopTests
     }
 
     [Fact]
+    public async Task TheStoredIdentity_IsSealedOffTheCallersThread()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "argo-identities-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var sync = new DesktopPhoneSync(_server, _host, () => _invoices, () => _snapshots, identities: new PhoneIdentityStore(path));
+
+            var run = sync.RunAsync(_data, new PhoneSyncOptions());
+            var writtenBeforeReturning = File.Exists(path);
+            await run;
+
+            Assert.False(writtenBeforeReturning);
+            Assert.True(File.Exists(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task ARenameTheAppMade_KeepsTheFileReceiving()
     {
         Assert.Equal(PhoneSyncStop.None, (await RunAsync()).Stopped);
