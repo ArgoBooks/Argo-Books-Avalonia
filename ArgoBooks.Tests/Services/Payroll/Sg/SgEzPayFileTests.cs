@@ -3,6 +3,7 @@ using ArgoBooks.Core.Models.Payroll;
 using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Services.Payroll.Sg;
 using Xunit;
+using SgLeaving = ArgoBooks.Core.Models.Payroll.Sg.SgLeaving;
 
 namespace ArgoBooks.Tests.Services.Payroll.Sg;
 
