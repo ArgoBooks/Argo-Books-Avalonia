@@ -18,4 +18,21 @@ public class InitialsHelperTests
     {
         Assert.Equal(expected, InitialsHelper.From(name));
     }
+
+    [Theory]
+    [InlineData("Kampong Glam Bakehouse Pte. Ltd.", "KB")]
+    [InlineData("Karoo Bakery (Pty) Ltd", "KB")]
+    [InlineData("Acme Widgets, Inc.", "AW")]
+    [InlineData("Northwind Traders LLC", "NT")]
+    [InlineData("Müller Bau GmbH", "MB")]
+    [InlineData("Société Générale S.A.", "SG")]
+    [InlineData("Tata Consultancy Services Private Limited", "TS")]
+    [InlineData("Pennine Foods PLC", "PF")]
+    [InlineData("Acme Ltd", "AC")]
+    [InlineData("Ltd Edition Records", "LR")]
+    [InlineData("Pty Ltd", "PT")]
+    public void From_CompanyName_LeavesOutTheLegalFormAtTheEnd(string name, string expected)
+    {
+        Assert.Equal(expected, InitialsHelper.From(name));
+    }
 }
