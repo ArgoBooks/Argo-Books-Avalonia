@@ -217,7 +217,7 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
         });
     }
 
-    /// <param name="data">The books, which the sample screens give directly.</param>
+    /// <param name="data">The books, which tests give directly.</param>
     /// <param name="today">The day the statuses are worked out for.</param>
     public GstReturnsPageViewModel(Func<CompanyData?> data, Func<DateTime> today, SalesTaxRulesService rules, GstReturnBooks books)
     {
@@ -240,6 +240,9 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
     private void OnChanged(object? sender, EventArgs e) => Reload();
 
     protected override void OnSortOrPageChanged() => Reload();
+
+    /// <summary>The page's name in the sidebar, which the sidebar translates when it shows it.</summary>
+    public const string SidebarLabel = "GST Returns";
 
     /// <summary>True for a company whose Sales Tax page is the GST Returns page: one with a GST registration in India.</summary>
     public static bool AppliesTo(CompanyData? data) =>
@@ -414,7 +417,7 @@ public partial class GstReturnsPageViewModel : SortablePageViewModelBase
 
         if (toFile.FirstOrDefault() is { } next)
         {
-            NextFilingDue = $"{next.Return.Rule.Name} · {next.Return.Due.ToString("d MMM", CultureInfo.CurrentCulture)}";
+            NextFilingDue = $"{next.Return.Rule.Name} · {DateFormatService.Format(next.Return.Due)}";
             var days = (next.Return.Due - today).Days;
             NextFilingDueDetail = days switch
             {

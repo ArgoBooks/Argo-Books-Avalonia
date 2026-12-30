@@ -97,7 +97,7 @@ internal static class IndiaSampleRun
         })],
     };
 
-    /// <summary>Stands in for the engine pieces still to come, answering with the sample figures.</summary>
+    /// <summary>Stands in for the engine, answering with the sample figures.</summary>
     public sealed class Calculator : IIndiaPayrollCalculator
     {
         public List<IndiaPayInput> Inputs { get; } = [];

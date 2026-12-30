@@ -3,7 +3,9 @@ using System.Text.Json;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Payroll.Za;
@@ -130,6 +132,67 @@ public class SnapshotBuilderV2PrivacyTests
         return data;
     }
 
+    private const string EmployeePan = "QZXPK9137L";
+    private const string Uan = "100987654321";
+    private const string EsiNumber = "3100123456000017";
+    private const string BankAccount = "50100987654321";
+    private const string Ifsc = "HDFC0PLANT1";
+    private const string FatherOrSpouse = "Plantedfather Kumar";
+    private const string EmployeeMobile = "90000 87878";
+    private const string IndiaEmployeeEmail = "planted.india@example.in";
+    private const string SupplierGstin = "27QZXPS7711K1ZP";
+    private const string SupplierPan = "QZXPS7711K";
+    private const string LowerRateCertificate = "LDC-PLANTED-7788";
+    private const string IndiaCustomerPan = "QZXPC5566M";
+    private const string CompanyPan = "QZXPD4821M";
+    private const string CompanyTan = "PNEQ98765Z";
+    private const string ResponsiblePan = "QZXPR1234T";
+
+    private static CompanyData PlantedIndiaCompany()
+    {
+        var data = new CompanyData();
+        data.Settings.Localization.Currency = "INR";
+        var company = data.Settings.Company;
+        company.Name = "Privacy India";
+        company.Country = "India";
+        company.ProvinceState = "MH";
+        company.India = new CompanyIndia
+        {
+            Pan = CompanyPan, Tan = CompanyTan,
+            TdsResponsible = new TdsResponsibleDetails { Name = "Plantedresponsible Rao", Designation = "Owner", Pan = ResponsiblePan }
+        };
+        data.Settings.MobileSync.SyncKeyBase64 = SnapshotV2TestSupport.SyncKey;
+
+        data.Employees.Add(new Employee
+        {
+            Id = "EMP-1", Name = "Priya Planted", Province = "MH",
+            India = new IndiaEmployee
+            {
+                Pan = EmployeePan, Uan = Uan, EsiNumber = EsiNumber, BankAccount = BankAccount, Ifsc = Ifsc,
+                FatherOrSpouseName = FatherOrSpouse, Mobile = EmployeeMobile, Email = IndiaEmployeeEmail, DateOfBirth = new DateTime(1987, 3, 19),
+                Salaries = [new IndiaSalary { From = new DateTime(2026, 4, 1), Components = [new IndiaComponentAmount { ComponentId = "basic", Amount = 87654.31m }, new IndiaComponentAmount { ComponentId = "hra", Amount = 23456.79m }] }],
+                TaxYears = [new IndiaTaxYearDetails { TaxYear = "2026-27", Declarations = new IndiaTaxDeclarations { RentPerMonth = new IndiaTaxDeclaration { Amount = 31313.13m } }, EarlierEmployers = new IndiaEarlierEmployers { Salary = 414141.41m, Tds = 5151.51m } }]
+            }
+        });
+        data.Suppliers.Add(new Supplier
+        {
+            Id = "SUP-1", Name = "Ganesh Interiors",
+            India = new SupplierIndia
+            {
+                GstStatus = GstStatus.Registered, Gstin = SupplierGstin, Pan = SupplierPan, DeductTds = true, TdsPayment = TdsPayment.ContractWork,
+                LowerRate = new LowerTdsCertificate { Number = LowerRateCertificate, Rate = 0.25m, UpTo = 616161.61m }
+            }
+        });
+        data.Customers.Add(new Customer { Id = "CUS-1", Name = "Cafe Mocha", India = new CustomerIndia { GstStatus = GstStatus.Unregistered, Pan = IndiaCustomerPan } });
+        data.Expenses.Add(new Expense
+        {
+            Id = "PUR-1", Date = DateTime.Today, SupplierId = "SUP-1", OriginalCurrency = "INR", Amount = 38000m, Total = 38000m,
+            TotalUSD = 447m, Description = "Carpentry",
+            Tds = new SupplierTdsDeduction { Payment = TdsPayment.ContractWork, SectionCode = "94C", Base = 38000m, Rows = [new SupplierTdsRow { Base = 38000m, Rate = 0.25m, Tds = 95m, Certificate = LowerRateCertificate }] }
+        });
+        return data;
+    }
+
     private static PayrollStatutoryLine PlantedStatutoryLine() => new()
     {
         Code = StatutoryCode, Name = StatutoryName, AgencyId = StatutoryAgencyId, AgencyName = StatutoryAgencyName,
@@ -198,6 +261,46 @@ public class SnapshotBuilderV2PrivacyTests
         Assert.Contains("\"Wei Planted\"", json);
         Assert.Contains("\"PR-PLANTED\"", json);
         Assert.DoesNotContain(value, json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [InlineData(EmployeePan)]
+    [InlineData(Uan)]
+    [InlineData(EsiNumber)]
+    [InlineData(BankAccount)]
+    [InlineData(Ifsc)]
+    [InlineData(FatherOrSpouse)]
+    [InlineData(EmployeeMobile)]
+    [InlineData(IndiaEmployeeEmail)]
+    [InlineData("1987-03-19")]
+    [InlineData("87654.31")]
+    [InlineData("23456.79")]
+    [InlineData("31313.13")]
+    [InlineData("414141.41")]
+    [InlineData("5151.51")]
+    [InlineData(SupplierGstin)]
+    [InlineData(SupplierPan)]
+    [InlineData(LowerRateCertificate)]
+    [InlineData("616161.61")]
+    [InlineData(IndiaCustomerPan)]
+    [InlineData(CompanyPan)]
+    [InlineData(CompanyTan)]
+    [InlineData(ResponsiblePan)]
+    [InlineData("Plantedresponsible")]
+    public void IndiaSnapshot_NeverCarriesAPrivateValue(string value)
+    {
+        var json = Json(PlantedIndiaCompany());
+
+        Assert.DoesNotContain(value, json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void IndiaSnapshot_StillCarriesWhatThePhoneShows()
+    {
+        var json = Json(PlantedIndiaCompany());
+
+        Assert.Contains("\"Priya Planted\"", json);
+        Assert.Contains("\"Ganesh Interiors\"", json);
+        Assert.Contains("\"Cafe Mocha\"", json);
     }
 
     [Fact]

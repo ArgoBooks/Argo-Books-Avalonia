@@ -3,6 +3,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Invoices;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.Tests.Services.India;
@@ -21,6 +22,7 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
         Books = IndiaSampleBooks.Books();
         Books.Customers.Add(new Customer { Id = "CUS-WALKIN", Name = "Anil Kulkarni" });
         App.SetCompanyManagerForTesting(CompanyManager.CreateForTesting(Books));
+        Books.Settings.Localization.DateFormat = "DD/MM/YYYY";
     }
 
     private static InvoiceModalsViewModel Editor(string customerId)
@@ -162,7 +164,7 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
 
         vm.DistanceKm = "840";
 
-        Assert.Equal("31-12-2026", vm.EwayValidUntil);
+        Assert.Equal("31/12/2026", vm.EwayValidUntil);
     }
 
     [Fact]
@@ -410,6 +412,42 @@ public class InvoiceModalsIndiaTests : ModalViewModelTestBase
         next.SelectTaxCodeForLine(0, "IN:exempt");
         next.IndiaKind = next.IndiaKinds.Single(k => k.Kind == IndiaDocumentKind.BillOfSupply);
         Assert.Equal("BOS/26-27/0001", next.InvoiceNumberDisplay);
+    }
+
+    [Fact]
+    public async Task UndoingANewDraft_GivesItsNumberBack_AndRedoTakesItAgain()
+    {
+        var vm = Editor(IndiaSampleBooks.Cafe);
+        Add(vm, IndiaSampleBooks.Curtain, 1);
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+
+        Undo();
+
+        Assert.Empty(Books.Invoices);
+        Assert.Equal("INV/26-27/0001", Editor(IndiaSampleBooks.Cafe).InvoiceNumberDisplay);
+        Redo();
+        Assert.Equal("INV/26-27/0001", Assert.Single(Books.Invoices).InvoiceNumber);
+        Assert.Equal("INV/26-27/0002", Editor(IndiaSampleBooks.Cafe).InvoiceNumberDisplay);
+    }
+
+    [Fact]
+    public async Task RedoingADraft_WhoseNumberAnotherInvoiceTookSince_IsRefused()
+    {
+        var vm = Editor(IndiaSampleBooks.Cafe);
+        Add(vm, IndiaSampleBooks.Curtain, 1);
+        await vm.SaveAsDraftCommand.ExecuteAsync(null);
+        Undo();
+        // A sent invoice records no undo step of its own, so the redo is still there after it takes the number.
+        var claimed = new DocumentNumbering(Books).Claim(IndiaDocumentKind.TaxInvoice, IndiaSampleBooks.InvoiceDate);
+        Books.Invoices.Add(new Invoice
+        {
+            Id = claimed.Number, InvoiceNumber = claimed.Number, Series = claimed.Series, CustomerId = IndiaSampleBooks.Cafe,
+            IssueDate = IndiaSampleBooks.InvoiceDate, Status = InvoiceStatus.Sent
+        });
+
+        Redo();
+
+        Assert.Equal(InvoiceStatus.Sent, Assert.Single(Books.Invoices).Status);
     }
 
     [Fact]

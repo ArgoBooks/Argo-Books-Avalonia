@@ -214,7 +214,7 @@ public partial class IndiaPayrollFilingsModalViewModel : ViewModelBase
 
     private static string Rupees(decimal amount) => IndiaTaxSummaryModalViewModel.Rupees(amount);
 
-    private static string DocumentDate(DateTime date) => IndiaTaxSummaryModalViewModel.DocumentDate(date);
+    private static string ShortDate(DateTime date) => IndiaTaxSummaryModalViewModel.ShortDate(date);
 
     /// <summary>A month with its year: December 2026.</summary>
     private static string MonthText(DateTime month) => $"{IndiaTaxSummaryModalViewModel.Show(DueText.Month(month))} {month.Year}";

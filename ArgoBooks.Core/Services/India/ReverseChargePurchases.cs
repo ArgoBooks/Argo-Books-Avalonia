@@ -148,6 +148,27 @@ public static class ReverseChargePurchases
         return now with { Number = kept.Number, Series = kept.Series };
     }
 
+    /// <summary>The self-invoice and payment voucher <paramref name="after"/> has that <paramref name="before"/> didn't, which the step that issued them gives back when it is undone.</summary>
+    public static IReadOnlyList<GstDocument> Issued(ExpenseGst? before, ExpenseGst? after) =>
+        new[] { after?.SelfInvoice, after?.PaymentVoucher }.OfType<GstDocument>()
+            .Where(d => d.Number != before?.SelfInvoice?.Number && d.Number != before?.PaymentVoucher?.Number)
+            .ToList();
+
+    /// <summary>Gives back numbers no document kept, each when it is the last its series gave out, so the next document takes it instead of leaving a gap.</summary>
+    public static void Release(CompanyData data, IEnumerable<GstDocument> documents)
+    {
+        var numbering = new DocumentNumbering(data);
+        foreach (var document in documents)
+            numbering.Release(document.Series);
+    }
+
+    /// <summary>The first number another document has taken since it was given back, or null when none has.</summary>
+    public static string? TakenSince(CompanyData data, IEnumerable<GstDocument> documents)
+    {
+        var numbering = new DocumentNumbering(data);
+        return documents.Select(d => d.Number).FirstOrDefault(numbering.IsTaken);
+    }
+
     /// <summary>The number the expense's self-invoice or payment voucher has, or would take if made now, or null when the company has no series.</summary>
     public static string? NumberFor(CompanyData data, Expense expense, IndiaDocumentKind kind, DateTime date)
     {

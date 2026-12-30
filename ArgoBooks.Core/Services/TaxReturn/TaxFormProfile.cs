@@ -1,6 +1,7 @@
 using System.Globalization;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Services.TaxReturn.India;
 
 namespace ArgoBooks.Core.Services.TaxReturn;
 
@@ -428,8 +429,8 @@ public sealed record TaxFormProfile
         ChoiceForm = TaxForm.Itr3,
         TaxYear = new YearStart(4, 1),
         Income = ["INsales", "INopening", "INpurchases", "INcarriage", "INdirectPower", "INdirectOther", "INclosing", "INgross"],
-        IncomeTitle = "Trading account",
-        ExpensesTitle = "Profit and loss",
+        IncomeTitle = IndiaTaxSection.TradingTitle,
+        ExpensesTitle = IndiaTaxSection.ProfitAndLossTitle,
         Stock = ("INopening", "INpurchases", "INclosing", null),
         WagesLine = "INsalaries",
         EmployerContributionsLine = "INpf",

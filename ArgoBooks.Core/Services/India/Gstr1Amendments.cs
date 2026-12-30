@@ -217,7 +217,7 @@ public static class Gstr1Amendments
     public const string AmendedId = "gstr-1-amended";
 
     /// <summary>GSTN's GSTR-1A FAQ: the recipient's GSTIN can't be amended in GSTR-1A, only in a later GSTR-1.</summary>
-    public static readonly DueText GstinReason = new("GSTR-1A can't change a customer's GSTIN, so this goes in your next GSTR-1.");
+    public static readonly DueText GstinReason = new DueText("GSTR-1A can't change a customer's GSTIN, so this goes in your next GSTR-1.");
 
     /// <summary>The GSTR-1A and amendment copies recorded for a filed GSTR-1 or IFF, oldest first; an IFF's month is never a GSTR-1's period, so their copies stay apart.</summary>
     public static IReadOnlyList<GstFiledReturn> CopiesOf(CompanyData data, GstFiledReturn filed)

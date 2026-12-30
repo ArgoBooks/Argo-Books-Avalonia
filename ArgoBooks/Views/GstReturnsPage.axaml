@@ -186,13 +186,13 @@
                                                         <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="Medium"
                                                                    Foreground="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
                                                     </Border>
-                                                    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding NoteIsWarningShown}"
-                                                                ToolTip.Tip="{Binding NoteTip}">
-                                                        <PathIcon Data="{x:Static icons:Icons.WarningCircle}" Width="12" Height="12"
-                                                                  Foreground="{DynamicResource WarningBrush}" />
-                                                        <TextBlock Text="{Binding Note}" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="170"
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" IsVisible="{Binding NoteIsWarningShown}"
+                                                          ToolTip.Tip="{Binding NoteTip}">
+                                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.WarningCircle}" Width="12" Height="12"
+                                                                  VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource WarningBrush}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Note}" FontSize="12" TextWrapping="Wrap"
                                                                    Foreground="{DynamicResource WarningBrush}" />
-                                                    </StackPanel>
+                                                    </Grid>
                                                     <TextBlock Classes="cell-detail" Text="{Binding Note}" IsVisible="{Binding NoteIsPlain}"
                                                                TextWrapping="Wrap" MaxWidth="180" ToolTip.Tip="{Binding NoteTip}" />
                                                 </StackPanel>

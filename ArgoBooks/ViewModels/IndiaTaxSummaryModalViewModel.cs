@@ -36,8 +36,8 @@ public partial class IndiaTaxSummaryModalViewModel : ViewModelBase
     {
     }
 
-    /// <param name="company">The books to show, which the screens tool gives; null shows the open company's and fetches the exchange rates they need.</param>
-    /// <param name="today">The day the figures are for, which the screens tool sets; null is today.</param>
+    /// <param name="company">The books to show, which tests give; null shows the open company's and fetches the exchange rates they need.</param>
+    /// <param name="today">The day the figures are for, which tests set; null is today.</param>
     public IndiaTaxSummaryModalViewModel(Func<CompanyData?>? company, Func<DateTime>? today)
     {
         _ownBooks = company != null;
@@ -644,7 +644,7 @@ public partial class IndiaTaxSummaryModalViewModel : ViewModelBase
         foreach (var instalment in summary.Instalments)
         {
             AdvanceTaxRows.Add(new IndiaAdvanceTaxRowViewModel(
-                DocumentDate(instalment.Due),
+                ShortDate(instalment.Due),
                 "{0} ({1})".TranslateFormat(Amount(instalment.PayByThen), IndiaIncomeTax.Percent(instalment.Percent)),
                 Amount(instalment.Paid),
                 Amount(instalment.StillToPay)));
@@ -654,7 +654,7 @@ public partial class IndiaTaxSummaryModalViewModel : ViewModelBase
         foreach (var payment in inputs.AdvanceTaxPayments.OrderBy(p => p.Date))
         {
             Payments.Add(new IndiaAdvanceTaxPaymentViewModel(
-                "{0}: {1}, BSR code {2}, challan no. {3}".TranslateFormat(DocumentDate(payment.Date), Rupees(payment.Amount), payment.BsrCode, payment.ChallanNumber),
+                "{0}: {1}, BSR code {2}, challan no. {3}".TranslateFormat(ShortDate(payment.Date), Rupees(payment.Amount), payment.BsrCode, payment.ChallanNumber),
                 () => RemovePayment(payment)));
         }
 
@@ -756,8 +756,8 @@ public partial class IndiaTaxSummaryModalViewModel : ViewModelBase
 
     public static string LongDate(DateTime date) => date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
 
-    /// <summary>A date as Indian returns print it: 15-03-2027.</summary>
-    public static string DocumentDate(DateTime date) => date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+    /// <summary>A date in the company's chosen date format.</summary>
+    public static string ShortDate(DateTime date) => DateFormatService.Format(date);
 
     /// <summary>A typed rupee amount, which may have lakh or thousand grouping and a rupee sign, or null when it isn't a number.</summary>
     public static decimal? ParseAmount(string? text)

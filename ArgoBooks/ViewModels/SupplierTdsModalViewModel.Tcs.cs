@@ -79,20 +79,20 @@ public partial class SupplierTdsModalViewModel
         {
             TcsSales.Add(new SalesTcsRow
             {
-                Date = DocumentDate(row.Date),
+                Date = ShortDate(row.Date),
                 Customer = row.Customer,
                 Pan = row.Pan ?? "No PAN".Translate(),
                 Goods = GoodsName(row.Tcs.Goods),
                 Sale = Amount(row.Tcs.Base),
                 Tcs = Amount(row.Tcs.Tcs),
-                PaidToGovernment = row.PaidOn is { } paid ? DocumentDate(paid) : "Not paid yet".Translate(),
+                PaidToGovernment = row.PaidOn is { } paid ? ShortDate(paid) : "Not paid yet".Translate(),
             });
         }
         HasTcsSales = rows.Count > 0;
 
         var start = SupplierTdsBook.Start(year, quarter);
         var form = SalesTcsBook.Return(data, year, quarter, Today);
-        TcsFormLine = "Form 143 (was 27EQ) for {0}: due {1}.".TranslateFormat(QuarterName(start), DocumentDate(form.Due));
+        TcsFormLine = "Form 143 (was 27EQ) for {0}: due {1}.".TranslateFormat(QuarterName(start), ShortDate(form.Due));
         var late = form.IsLate && form.State is TdsReturnState.Ready or TdsReturnState.NotReady;
         TcsReturnStatus = late ? "Overdue".Translate()
             : form.State is TdsReturnState.Ready or TdsReturnState.NotReady && form.Due == Today ? "Due today".Translate()
@@ -111,7 +111,7 @@ public partial class SupplierTdsModalViewModel
             TdsReturnState.Filed => IndiaTone.Good,
             _ => IndiaTone.Neutral,
         };
-        TcsReturnDetail = form.Filed is { } filed ? "Filed {0} · token {1}".TranslateFormat(DocumentDate(filed.FiledOn), filed.Token) : string.Empty;
+        TcsReturnDetail = form.Filed is { } filed ? "Filed {0} · token {1}".TranslateFormat(ShortDate(filed.FiledOn), filed.Token) : string.Empty;
         CanCreateTcsFile = CanMarkTcsFiled = form.State == TdsReturnState.Ready;
         IsTcsFiled = form.State == TdsReturnState.Filed;
         TcsProblems.Clear();
@@ -338,8 +338,8 @@ public partial class SupplierTdsModalViewModel
             {
                 Month = MonthText(month.Month),
                 Tds = Amount(month.Tds),
-                Due = month.Due is { } due ? DocumentDate(due) : string.Empty,
-                PaidOn = month.PaidOn is { } paid ? DocumentDate(paid) : string.Empty,
+                Due = month.Due is { } due ? ShortDate(due) : string.Empty,
+                PaidOn = month.PaidOn is { } paid ? ShortDate(paid) : string.Empty,
                 Bsr = string.Join(", ", month.Deposits.Select(d => d.BsrCode).Where(b => !string.IsNullOrEmpty(b)).Distinct()),
                 Challan = string.Join(", ", month.Deposits.Select(d => d.ChallanNumber).Where(c => !string.IsNullOrEmpty(c))),
                 Status = month.State switch
@@ -375,7 +375,7 @@ public partial class SupplierTdsModalViewModel
         TcsPayments.Clear();
         foreach (var deposit in (data.SupplierTds?.TcsDeposits ?? []).Where(d => d.Month >= start && d.Month < start.AddYears(1)).OrderByDescending(d => d.Month).ThenBy(d => d.PaidOn))
         {
-            var text = "{0}: {1} paid {2}".TranslateFormat(MonthText(deposit.Month), Rupees(deposit.Tax), DocumentDate(deposit.PaidOn));
+            var text = "{0}: {1} paid {2}".TranslateFormat(MonthText(deposit.Month), Rupees(deposit.Tax), ShortDate(deposit.PaidOn));
             if (deposit.Interest > 0)
                 text += " · " + "interest {0}".TranslateFormat(Rupees(deposit.Interest));
             if (!string.IsNullOrEmpty(deposit.BsrCode))
@@ -462,10 +462,10 @@ public partial class SupplierTdsModalViewModel
                 Quarter = QuarterName(SupplierTdsBook.Start(row.TaxYear, row.Quarter)),
                 Supplier = row.Customer,
                 Tds = Amount(row.Tcs),
-                GiveBy = DocumentDate(row.Due),
+                GiveBy = ShortDate(row.Due),
                 Status = row.State switch
                 {
-                    TdsCertificateState.Sent => "Sent {0}".TranslateFormat(DocumentDate(row.SentOn!.Value)),
+                    TdsCertificateState.Sent => "Sent {0}".TranslateFormat(ShortDate(row.SentOn!.Value)),
                     TdsCertificateState.Ready => Today > row.Due ? "Overdue".Translate() : "Ready".Translate(),
                     _ => "Not ready".Translate(),
                 },

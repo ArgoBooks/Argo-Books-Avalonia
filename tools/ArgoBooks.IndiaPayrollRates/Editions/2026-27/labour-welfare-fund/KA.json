@@ -3,7 +3,7 @@
     "state": "KA",
     "name": "Labour Welfare Fund",
     "agencyName": "Karnataka Labour Welfare Board",
-    "covers": "Factories, plantations, workshops, motor omnibus services, and other businesses, societies and trusts with more than 50 persons",
+    "covers": "Factories, plantations, workshops and motor omnibus services, and other businesses, societies and trusts with more than 50 persons",
     "shape": "YearlyFlat",
     "employee": 50,
     "employer": 100,

@@ -24,6 +24,7 @@ public class IndiaRemittanceModalViewModelTests : ModalViewModelTestBase, IDispo
         _rates = new IndiaPayrollRateService(new UsCachePlatformService(_cache));
         _shop = IndiaSampleYear.Shop(_rates);
         IndiaSampleYear.PayBeforeDecember(_shop, _rates);
+        Company.Settings.Localization.DateFormat = "DD/MM/YYYY";
     }
 
     public new void Dispose()
@@ -86,7 +87,7 @@ public class IndiaRemittanceModalViewModelTests : ModalViewModelTestBase, IDispo
         Assert.Equal(1, recorded);
         IndiaPaymentCard paid = window.PayDueCards[2];
         Assert.True(paid.IsRecorded);
-        Assert.Equal("Paid 02-01-2027 · BSR 0510308 · Challan 00412", paid.StatusText);
+        Assert.Equal("Paid 02/01/2027 · BSR 0510308 · Challan 00412", paid.StatusText);
         Assert.Equal("00412", IndiaSalaryTdsReturns.Challan(_shop, new DateTime(2026, 12, 1))!.ChallanNumber);
 
         Undo();
@@ -112,7 +113,7 @@ public class IndiaRemittanceModalViewModelTests : ModalViewModelTestBase, IDispo
         pf.Reference = "2051312000456";
         pf.RecordCommand.Execute(null);
 
-        Assert.Equal("Paid 02-01-2027 · TRRN 2051312000456", window.PayDueCards[0].StatusText);
+        Assert.Equal("Paid 02/01/2027 · TRRN 2051312000456", window.PayDueCards[0].StatusText);
         Assert.Equal("2051312000456", Assert.Single(_shop.IndiaPayrollFilings!.Payments, p => p.AgencyId == "epfo" && p.PeriodEnd == new DateTime(2026, 12, 31)).Reference);
         Assert.True(IndiaMonthlyReturns.For(_shop, IndiaPayrollReturnKind.Ecr, new DateTime(2026, 12, 1))!.IsFiled);
     }

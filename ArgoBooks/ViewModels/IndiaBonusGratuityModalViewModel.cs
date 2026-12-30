@@ -44,6 +44,29 @@ public sealed partial class IndiaBonusPayRow : ObservableObject
     partial void OnIsSelectedChanged(bool value) => Changed?.Invoke();
 }
 
+/// <summary>An employee's line on the Gratuity tab: what they would get if they left on the day shown.</summary>
+public sealed class IndiaGratuityRow
+{
+    public required string Employee { get; init; }
+
+    public required string Joined { get; init; }
+
+    public required string Service { get; init; }
+
+    public string CountsAs { get; init; } = "";
+
+    public bool HasCountsAs => CountsAs.Length > 0;
+
+    public string CodeWages { get; init; } = "";
+
+    public string Gratuity { get; init; } = "";
+
+    /// <summary>Why nothing is due yet, such as "Not yet: needs 5 years", in place of the two amounts.</summary>
+    public string NotYet { get; init; } = "";
+
+    public bool IsDue => NotYet.Length == 0;
+}
+
 /// <summary>A gratuity a final settlement left for later, with the button that pays it.</summary>
 public sealed class IndiaGratuityOwedRow
 {
@@ -191,22 +214,17 @@ public partial class IndiaBonusGratuityModalViewModel : ViewModelBase
         if (Data is not { } data || (data.Settings.Company.IndiaPayroll ?? new IndiaPayrollSetup()).BonusPercent == _percent || HasBonusError)
             return;
 
-        IndiaPayrollSetup setup = data.Settings.Company.IndiaPayroll ??= new IndiaPayrollSetup();
-        decimal before = setup.BonusPercent, after = _percent;
-        setup.BonusPercent = after;
-        App.CompanyManager?.MarkAsChanged();
-        App.UndoRedoManager.RecordAction(new DelegateAction(
-            "Change bonus percentage",
-            () =>
-            {
-                setup.BonusPercent = before;
-                App.CompanyManager?.MarkAsChanged();
-            },
-            () =>
-            {
-                setup.BonusPercent = after;
-                App.CompanyManager?.MarkAsChanged();
-            }));
+        decimal before = (data.Settings.Company.IndiaPayroll ?? new IndiaPayrollSetup()).BonusPercent, after = _percent;
+
+        // Undoing a Payroll setup save swaps in a copy of the setup, so each step finds the setup the company holds then.
+        void Set(decimal percent)
+        {
+            (data.Settings.Company.IndiaPayroll ??= new IndiaPayrollSetup()).BonusPercent = percent;
+            App.CompanyManager?.MarkAsChanged();
+        }
+
+        Set(after);
+        App.UndoRedoManager.RecordAction(new DelegateAction("Change bonus percentage", () => Set(before), () => Set(after)));
     }
 
     partial void OnBonusPercentChanged(string value)

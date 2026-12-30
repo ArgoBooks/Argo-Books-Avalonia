@@ -2,10 +2,14 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Mileage;
+using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Rentals;
+using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
@@ -283,5 +287,80 @@ public class TransactionIdRenameTests
         OpenCompany(data).ChangeExpenseId(expense, "T-2");
 
         Assert.Equal("T-1", data.LostDamaged[0].InventoryItemId);
+    }
+
+    /// <summary>A late CMP-08's interest, a salary TDS challan and a GSTR-2B choice each name the expense, and a rename that misses one files the interest twice, loses the challan or drops the match.</summary>
+    [Fact]
+    public void RenamingAnExpense_CarriesItsIndiaLinks()
+    {
+        var data = new CompanyData();
+        var expense = new Expense { Id = "PUR-1", Amount = 50m };
+        data.Expenses.Add(expense);
+        data.GstFiledReturns = [new GstFiledReturn { Id = "GFR-1", ReturnId = "cmp-08", InterestExpenseId = "PUR-1" }];
+        data.IndiaPayrollFilings = new IndiaPayrollFilingRecords
+        {
+            SalaryTdsChallans = [new IndiaSalaryTdsChallan { Month = new DateTime(2026, 11, 1), ExpenseId = "PUR-1", Amount = 4_200m }]
+        };
+        data.Gstr2bStatements =
+        [
+            new Gstr2bStatement
+            {
+                Id = "G2B-1",
+                Choices =
+                [
+                    new Gstr2bChoice { Key = "Invoice:27AAACR5055K1Z7:INV12", Kind = Gstr2bChoiceKind.Link, ExpenseId = "PUR-1" },
+                    new Gstr2bChoice { Key = "exp:PUR-1", Kind = Gstr2bChoiceKind.Wait },
+                    new Gstr2bChoice { Key = "exp:PUR-10", Kind = Gstr2bChoiceKind.Wait }
+                ]
+            }
+        ];
+
+        OpenCompany(data).ChangeExpenseId(expense, "BILL-77");
+
+        Assert.Equal("BILL-77", data.GstFiledReturns[0].InterestExpenseId);
+        Assert.Equal("BILL-77", data.IndiaPayrollFilings.SalaryTdsChallans[0].ExpenseId);
+        var choices = data.Gstr2bStatements[0].Choices;
+        Assert.Equal("BILL-77", choices[0].ExpenseId);
+        Assert.Equal("Invoice:27AAACR5055K1Z7:INV12", choices[0].Key);
+        Assert.Equal("exp:BILL-77", choices[1].Key);
+        Assert.Equal("exp:PUR-10", choices[2].Key);
+    }
+
+    /// <summary>A debit note records the sale it added, and a filed GSTR-1 names a sale without an invoice by its id, so both follow a rename.</summary>
+    [Fact]
+    public void RenamingASale_CarriesItsIndiaLinks()
+    {
+        var data = new CompanyData();
+        var revenue = new Revenue { Id = "REV-1", Amount = 100m };
+        data.Revenues.Add(revenue);
+        data.GstNotes = [new GstNote { Id = "GSN-1", Kind = IndiaDocumentKind.DebitNote, InvoiceId = "INV-1", CustomerId = "CUS-1", RevenueId = "REV-1" }];
+        data.GstFiledReturns =
+        [
+            new GstFiledReturn
+            {
+                Id = "GFR-1", ReturnId = "gstr-1",
+                Lines = [new GstFiledLine { Key = "doc:REV-1", Label = "REV-1", Document = true }, new GstFiledLine { Key = "doc:REV-10", Label = "REV-10", Document = true }]
+            }
+        ];
+
+        OpenCompany(data).ChangeRevenueId(revenue, "2026-0042");
+
+        Assert.Equal("2026-0042", data.GstNotes[0].RevenueId);
+        Assert.Equal(["doc:2026-0042", "doc:REV-10"], data.GstFiledReturns[0].Lines.Select(l => l.Key));
+    }
+
+    /// <summary>An invoice and a sale can share an id, and the filed GSTR-1 line then belongs to the invoice.</summary>
+    [Fact]
+    public void RenamingASale_LeavesTheFiledIndiaLineOfAnInvoiceWithTheSameIdAlone()
+    {
+        var data = new CompanyData();
+        var revenue = new Revenue { Id = "T-1", Amount = 100m };
+        data.Revenues.Add(revenue);
+        data.Invoices.Add(new Invoice { Id = "T-1" });
+        data.GstFiledReturns = [new GstFiledReturn { Id = "GFR-1", ReturnId = "gstr-1", Lines = [new GstFiledLine { Key = "doc:T-1", Document = true }] }];
+
+        OpenCompany(data).ChangeRevenueId(revenue, "T-2");
+
+        Assert.Equal("doc:T-1", data.GstFiledReturns[0].Lines[0].Key);
     }
 }
