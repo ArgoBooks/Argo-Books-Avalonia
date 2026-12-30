@@ -42,4 +42,32 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
 
         RecalculateWidths();
     }
+
+    private bool _whatsAppButton;
+    private bool _noteButtons;
+
+    /// <summary>Makes room for the Share on WhatsApp button, which only an Indian company's invoices have.</summary>
+    public void ShowWhatsApp(bool show)
+    {
+        _whatsAppButton = show;
+        FitActions();
+    }
+
+    /// <summary>Makes room in the actions column for the Credit note and Debit note buttons, which only a GST-registered company in India has.</summary>
+    public void ShowNoteButtons(bool show)
+    {
+        _noteButtons = show;
+        FitActions();
+    }
+
+    private void FitActions()
+    {
+        var width = ActionsWidth(7 + (_whatsAppButton ? 1 : 0) + (_noteButtons ? 2 : 0));
+        var actions = Columns["Actions"];
+        if (actions.FixedWidth == width)
+            return;
+        actions.FixedWidth = width;
+        actions.MinWidth = width;
+        RecalculateWidths();
+    }
 }

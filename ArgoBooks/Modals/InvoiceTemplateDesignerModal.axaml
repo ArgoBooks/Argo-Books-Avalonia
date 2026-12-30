@@ -562,6 +562,38 @@
                                                           Content="{loc:Loc 'Show tax breakdown'}" />
                                                 <CheckBox IsChecked="{Binding ShowPaymentInstructions}"
                                                           Content="{loc:Loc 'Show payment instructions'}" />
+
+                                                <StackPanel Spacing="8" IsVisible="{Binding IsIndia}">
+                                                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,6" />
+                                                    <StackPanel Spacing="6">
+                                                        <TextBlock Text="{loc:Loc 'Copy label'}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <ComboBox ItemsSource="{Binding CopyLabelOptions}"
+                                                                  SelectedItem="{Binding SelectedCopyLabel}"
+                                                                  Classes="form-combobox"
+                                                                  HorizontalAlignment="Stretch" />
+                                                    </StackPanel>
+                                                    <CheckBox IsChecked="{Binding RoundToWholeRupees}"
+                                                              Content="{loc:Loc 'Round the total to whole rupees'}" />
+                                                    <CheckBox IsChecked="{Binding ShowUpiQr}"
+                                                              Content="{loc:Loc 'Show UPI QR code'}" />
+                                                    <StackPanel Spacing="6">
+                                                        <TextBlock Text="{loc:Loc 'Signature image'}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <Button Classes="secondary-button"
+                                                                    Command="{Binding SelectSignatureCommand}"
+                                                                    Content="{loc:Loc 'Upload signature'}"
+                                                                    Padding="12,6" />
+                                                            <Button Classes="secondary-button danger"
+                                                                    Command="{Binding RemoveSignatureCommand}"
+                                                                    IsVisible="{Binding HasSignature}"
+                                                                    Content="{loc:Loc 'Remove'}"
+                                                                    Padding="12,6" />
+                                                        </StackPanel>
+                                                        <TextBlock Text="{loc:Loc 'Printed above Authorised Signatory.'}"
+                                                                   FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    </StackPanel>
+                                                </StackPanel>
                                             </StackPanel>
                                         </StackPanel>
                                     </ScrollViewer>

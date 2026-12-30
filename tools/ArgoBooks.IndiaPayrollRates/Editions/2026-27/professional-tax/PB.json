@@ -1,0 +1,261 @@
+[
+  {
+    "state": "PB",
+    "name": "State Development Tax",
+    "agencyName": "Punjab State Development Tax",
+    "shape": "MonthlyFlatWithExemption",
+    "monthlyAmount": 200,
+    "catchUpMonth": 2,
+    "incomeTaxPayersOnly": {
+      "newRegimeNilSlab": 400000,
+      "newRegimeStandardDeduction": 75000,
+      "oldRegimeNilSlabs": [
+        { "fromAge": 0, "nilSlab": 250000 },
+        { "fromAge": 60, "nilSlab": 300000 },
+        { "fromAge": 80, "nilSlab": 500000 }
+      ],
+      "oldRegimeStandardDeduction": 50000,
+      "checked": false,
+      "sources": [
+        {
+          "title": "Punjab Finance Department letter No. 6/79/2020-TPC/115, 24 July 2020: taxable income after all income-tax deductions except professional tax, compared with the maximum amount not chargeable to income tax",
+          "url": "https://psdt.punjab.gov.in/docs/Clarification_received_from_Finance_Deptt_Dated_24-07-2020.pdf"
+        },
+        {
+          "title": "Punjab State Tax Commissioner letter No. PSDT/2024/6630-59, 13 December 2024: threshold limits by regime and age up to 2024-25",
+          "url": "https://psdt.punjab.gov.in/docs/Letter_Clarification13-12-2024_all_districts.pdf"
+        },
+        {
+          "title": "Income Tax Department: tax rates, 2025-26 (new regime nil to Rs 4,00,000; old regime Rs 2,50,000, Rs 3,00,000 at 60, Rs 5,00,000 at 80)",
+          "url": "https://wm.incometaxindia.gov.in/w/%E2%80%8Btax-rates-2"
+        }
+      ]
+    },
+    "exemptionReasons": [ "PaysTheTaxThemselves", "CasualWorker" ],
+    "checked": true,
+    "sources": [
+      {
+        "title": "Punjab Government Gazette (Extraordinary), 19 April 2018: Punjab State Development Tax Act, 2018 (Punjab Act 11 of 2018), sections 2(j), 2(m), 4, 5 and the Schedule (Rs 200 a month)",
+        "url": "https://psdt.punjab.gov.in/docs/Punjab_State_Development_Tax_2018.pdf"
+      },
+      {
+        "title": "Punjab State Development Tax department: Frequently Asked Questions (Q4 senior citizens, Q6 deduction and the February or March catch-up, Q14 rate)",
+        "url": "https://psdt.punjab.gov.in/docs/FrequentlyAskedQuestionApproved.pdf"
+      }
+    ],
+    "note": "Only income tax payees pay: taxable income for the year, without the PSDT deduction, over the nil slab for the regime and age (Act s.4(3)); the rebate is ignored, as the 2024 letter's thresholds show. Seniors are not exempt outright, only through the old regime's higher slab (FAQ Q4). PaysTheTaxThemselves is Form PSDT-5 (s.5 proviso, rule 3(9)). CasualWorker covers casual wage earners (s.2(j) proviso) and, by the research's reading of s.2(m) 'regular basis means a period exceeding 180 days', engagements of 180 days or less; there is deliberately no minimumDaysEmployed, because a permanent employee who joins late in the year is still on a regular basis. Late-liable employees catch up in February (FAQ Q6). The 2025-26 nil slabs come from the 1961 Act as amended by the Finance Act, 2025; applying them to PSDT is the research's inference (Punjab.md P18), so the income test ships unchecked.",
+    "dues": [
+      {
+        "task": "Pay",
+        "periodEndMonths": [],
+        "monthsAfter": 1,
+        "day": 31,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Punjab Government Gazette (Extraordinary), 2 March 2021: PSDT (Amendment) Rules, 2021 (G.S.R.16), rule 14(3): the tax due for the month is deposited by the last day of the following month",
+            "url": "https://psdt.punjab.gov.in/docs/Amendment_in_PSDT_Rules_2018.pdf"
+          }
+        ]
+      },
+      {
+        "task": "File",
+        "form": "PSDT-6",
+        "periodEndMonths": [ 3 ],
+        "monthsAfter": 5,
+        "day": 31,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Punjab Government Gazette (Extraordinary), 7 February 2022: PSDT (First Amendment) Rules, 2022 (G.S.R.10), rule 10(1): employer's annual return in Form PSDT-6 by 31 August",
+            "url": "https://psdt.punjab.gov.in/docs/PSDT_FirstAmendmentRules_2022.pdf"
+          },
+          {
+            "title": "Punjab Government Gazette (Extraordinary), 20 September 2018: PSDT Rules, 2018, rule 10 and Form PSDT-6",
+            "url": "https://psdt.punjab.gov.in/docs/PSDT_Rules_2018.pdf"
+          }
+        ]
+      }
+    ],
+    "businessOwnTax": {
+      "name": "PSDT on the business's own income",
+      "yearlyAmount": 2400,
+      "due": {
+        "task": "Pay",
+        "periodEndMonths": [ 3 ],
+        "monthsAfter": 1,
+        "day": 30,
+        "checked": false,
+        "sources": [
+          {
+            "title": "PSDT Rules, 2018, rule 14(3) as amended 2021: each month's tax by the last day of the next month, so March's falls on 30 April",
+            "url": "https://psdt.punjab.gov.in/docs/Amendment_in_PSDT_Rules_2018.pdf"
+          }
+        ]
+      },
+      "checked": true,
+      "sources": [
+        {
+          "title": "Punjab State Development Tax department: Frequently Asked Questions, Q9 (a company remits Rs 2,400 a year on its registration as a person)",
+          "url": "https://psdt.punjab.gov.in/docs/FrequentlyAskedQuestionApproved.pdf"
+        },
+        {
+          "title": "Punjab State Development Tax Act, 2018, sections 6(2) and 10(3): enrolment (Forms PSDT-2 and PSDT-4) and payment by enrolled persons",
+          "url": "https://psdt.punjab.gov.in/docs/Punjab_State_Development_Tax_2018.pdf"
+        }
+      ]
+    }
+  },
+  {
+    "state": "PB",
+    "effectiveFrom": "2026-04-01",
+    "name": "State Development Tax",
+    "agencyName": "Punjab State Development Tax",
+    "shape": "MonthlyFlatWithExemption",
+    "monthlyAmount": 200,
+    "catchUpMonth": 2,
+    "incomeTaxPayersOnly": {
+      "newRegimeNilSlab": 400000,
+      "newRegimeStandardDeduction": 75000,
+      "oldRegimeNilSlabs": [
+        { "fromAge": 0, "nilSlab": 250000 },
+        { "fromAge": 60, "nilSlab": 300000 },
+        { "fromAge": 80, "nilSlab": 500000 }
+      ],
+      "oldRegimeStandardDeduction": 50000,
+      "checked": false,
+      "sources": [
+        {
+          "title": "Punjab Finance Department letter No. 6/79/2020-TPC/115, 24 July 2020: taxable income after all income-tax deductions except professional tax, compared with the maximum amount not chargeable to income tax",
+          "url": "https://psdt.punjab.gov.in/docs/Clarification_received_from_Finance_Deptt_Dated_24-07-2020.pdf"
+        },
+        {
+          "title": "Punjab State Tax Commissioner letter No. PSDT/2024/6630-59, 13 December 2024: threshold limits by regime and age up to 2024-25",
+          "url": "https://psdt.punjab.gov.in/docs/Letter_Clarification13-12-2024_all_districts.pdf"
+        },
+        {
+          "title": "Income-tax Act, 2025, section 202(1): new regime nil up to Rs 4,00,000 at every age",
+          "url": "https://wm.incometaxindia.gov.in/w/section-202-76"
+        },
+        {
+          "title": "Income Tax Department: tax rates, tax year 2026-27 (old regime Rs 2,50,000, Rs 3,00,000 at 60, Rs 5,00,000 at 80)",
+          "url": "https://wm.incometaxindia.gov.in/w/%E2%80%8Btax-rates-2"
+        }
+      ]
+    },
+    "exemptionReasons": [ "PaysTheTaxThemselves", "CasualWorker" ],
+    "lumpSum": {
+      "amount": 2200,
+      "month": 4,
+      "dues": [
+        {
+          "task": "Pay",
+          "periodEndMonths": [ 4 ],
+          "monthsAfter": 0,
+          "day": 30,
+          "checked": true,
+          "sources": [
+            {
+              "title": "Punjab Government Gazette, 7 November 2025: PSDT (First Amendment) Rules, 2025 (G.S.R.174), rule 14(4): the lump sum is paid by 30 April by challan PSDT-8",
+              "url": "https://psdt.punjab.gov.in/docs/Form17Document.pdf"
+            }
+          ]
+        },
+        {
+          "task": "File",
+          "form": "PSDT-17",
+          "periodEndMonths": [ 3 ],
+          "monthsAfter": 0,
+          "day": 31,
+          "checked": true,
+          "sources": [
+            {
+              "title": "Punjab Government Gazette, 7 November 2025: PSDT (First Amendment) Rules, 2025, rules 22 and 23: opt in (PSDT-17) or out (PSDT-18) by 31 March before the year",
+              "url": "https://psdt.punjab.gov.in/docs/Form17Document.pdf"
+            }
+          ]
+        }
+      ],
+      "checked": false,
+      "sources": [
+        {
+          "title": "Punjab Government Gazette (Extraordinary), 9 August 2025: Punjab State Development Tax (Amendment) Act, 2025 (Punjab Act 10 of 2025), Schedule entry 3 (Rs 2,200 on annual basis) and section 10(4)",
+          "url": "https://psdt.punjab.gov.in/docs/Form17Document.pdf"
+        }
+      ]
+    },
+    "checked": true,
+    "sources": [
+      {
+        "title": "Punjab Government Gazette (Extraordinary), 19 April 2018: Punjab State Development Tax Act, 2018 (Punjab Act 11 of 2018), sections 2(j), 2(m), 4, 5 and the Schedule (Rs 200 a month)",
+        "url": "https://psdt.punjab.gov.in/docs/Punjab_State_Development_Tax_2018.pdf"
+      },
+      {
+        "title": "Punjab State Development Tax department: Frequently Asked Questions (Q4 senior citizens, Q6 deduction and the February or March catch-up, Q14 rate)",
+        "url": "https://psdt.punjab.gov.in/docs/FrequentlyAskedQuestionApproved.pdf"
+      }
+    ],
+    "note": "Same as the version before, read against the Income-tax Act, 2025, which replaced the 1961 Act the PSDT Act still cites; plus the lump sum, which an employer can first choose for 2026-27 (PSDT-17 by 31 March 2026). The lump sum ships unchecked: the Act and Rules are published, but no commencement notification for Act 10 of 2025 was found (Punjab.md P11). Someone first liable after April under the lump sum falls back to Rs 200 a month with the February catch-up.",
+    "dues": [
+      {
+        "task": "Pay",
+        "periodEndMonths": [],
+        "monthsAfter": 1,
+        "day": 31,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Punjab Government Gazette (Extraordinary), 2 March 2021: PSDT (Amendment) Rules, 2021 (G.S.R.16), rule 14(3): the tax due for the month is deposited by the last day of the following month",
+            "url": "https://psdt.punjab.gov.in/docs/Amendment_in_PSDT_Rules_2018.pdf"
+          }
+        ]
+      },
+      {
+        "task": "File",
+        "form": "PSDT-6",
+        "periodEndMonths": [ 3 ],
+        "monthsAfter": 5,
+        "day": 31,
+        "checked": true,
+        "sources": [
+          {
+            "title": "Punjab Government Gazette (Extraordinary), 7 February 2022: PSDT (First Amendment) Rules, 2022 (G.S.R.10), rule 10(1): employer's annual return in Form PSDT-6 by 31 August",
+            "url": "https://psdt.punjab.gov.in/docs/PSDT_FirstAmendmentRules_2022.pdf"
+          },
+          {
+            "title": "Punjab Government Gazette (Extraordinary), 20 September 2018: PSDT Rules, 2018, rule 10 and Form PSDT-6",
+            "url": "https://psdt.punjab.gov.in/docs/PSDT_Rules_2018.pdf"
+          }
+        ]
+      }
+    ],
+    "businessOwnTax": {
+      "name": "PSDT on the business's own income",
+      "yearlyAmount": 2400,
+      "due": {
+        "task": "Pay",
+        "periodEndMonths": [ 3 ],
+        "monthsAfter": 1,
+        "day": 30,
+        "checked": false,
+        "sources": [
+          {
+            "title": "PSDT Rules, 2018, rule 14(3) as amended 2021: each month's tax by the last day of the next month, so March's falls on 30 April",
+            "url": "https://psdt.punjab.gov.in/docs/Amendment_in_PSDT_Rules_2018.pdf"
+          }
+        ]
+      },
+      "checked": true,
+      "sources": [
+        {
+          "title": "Punjab State Development Tax department: Frequently Asked Questions, Q9 (a company remits Rs 2,400 a year on its registration as a person)",
+          "url": "https://psdt.punjab.gov.in/docs/FrequentlyAskedQuestionApproved.pdf"
+        },
+        {
+          "title": "Punjab State Development Tax (Amendment) Act, 2025, section 6(2) proviso: an employer already registered declares its own liability on the same registration",
+          "url": "https://psdt.punjab.gov.in/docs/Form17Document.pdf"
+        }
+      ]
+    }
+  }
+]

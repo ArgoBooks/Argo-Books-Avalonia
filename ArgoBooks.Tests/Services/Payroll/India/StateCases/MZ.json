@@ -1,0 +1,210 @@
+{
+  "state": "MZ",
+  "cases": [
+    {
+      "name": "Dues counted from the pay date",
+      "source": "PTCE Taxation Act 1995 s.18(3) and CADC Regulation 1995 s.17(3): within 30 and 45 days of the deduction",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-04", "task": "Pay", "payDate": "2026-05-05", "due": "2026-06-04" },
+        { "levy": "pt", "wageMonth": "2026-06", "task": "Pay", "localBody": "chakma", "payDate": "2026-07-03", "due": "2026-08-17" },
+        { "levy": "pt", "wageMonth": "2026-06", "task": "Pay", "localBody": "lai", "payDate": "2026-07-01", "due": "2026-07-31" }
+      ]
+    },
+    {
+      "name": "Lump sum paid within 30 days of the June pay date",
+      "source": "PTCE Taxation Act 1995 s.18(3)",
+      "company": { "lumpSum": true },
+      "dues": [
+        { "levy": "ptLumpSum", "wageMonth": "2026-06", "task": "Pay", "payDate": "2026-07-02", "due": "2026-08-01" }
+      ]
+    },
+    {
+      "name": "A, Aizawl, 4,800 a month: under the lowest band",
+      "source": "Research Mizoram.md section 4, worked example A: nil up to 5,000 a month; no welfare fund",
+      "employees": [
+        { "name": "A Lalremruati", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 4800, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "B, Aizawl, 9,500 a month: 120 every month",
+      "source": "Research Mizoram.md section 4, worked example B: band over 8,000 up to 10,000 is 120 a month, 1,440 for the year",
+      "employees": [
+        { "name": "B Zothanpuia", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 9500, "pt": 120, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:MZ" }
+          ] }
+      ]
+    },
+    {
+      "name": "C, Lunglei, 15,000 then 16,500 from October: 180 then 195",
+      "source": "Research Mizoram.md section 4, worked example C: 15,000 is the top of the 180 band, 16,500 is in the 195 band; 2,250 for the year",
+      "employees": [
+        { "name": "C Mapuii", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 15000, "pt": 180, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2027-03", "gross": 16500, "pt": 195, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "D, Aizawl, 60,000 a month: top band, 208 every month",
+      "source": "Research Mizoram.md section 4, worked example D: over 20,000 is 208 a month, 2,496 for the year",
+      "employees": [
+        { "name": "D Vanlalruata", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 60000, "pt": 208, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:MZ" }
+          ] }
+      ]
+    },
+    {
+      "name": "E, Aizawl, 35,000 a month, armed forces member: exempt",
+      "source": "Research Mizoram.md section 4, worked example E: Act s.5 proviso, the Act does not apply to members of the Armed Forces",
+      "employees": [
+        { "name": "E Lalrinmawia", "joined": "2024-04-01", "ptExemptReason": "ArmedForces",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 35000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "F, Champhai, joins 1 November at 22,000: 208 from November",
+      "source": "Research Mizoram.md section 4, worked example F: 208 a month for November to March, 1,040 for the year",
+      "employees": [
+        { "name": "F Rosangpuii", "joined": "2026-11-01",
+          "months": [
+            { "month": "2026-11", "through": "2027-03", "gross": 22000, "pt": 208, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Lump sum chosen: each band's yearly sum taken from June's pay",
+      "source": "Research Mizoram.md sections 1.1, 1.4 and 4: Schedule entry 1 per-annum sums (1,440 for the 120 band, 2,500 for the top band) taken in one instalment by 30 June under Rule 5(1); D under the lump-sum option pays 2,500 in June and nothing else",
+      "company": { "lumpSum": true },
+      "employees": [
+        { "name": "A Lalremruati", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 4800, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "B Zothanpuia", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 9500, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 9500, "pt": 1440, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:MZ" },
+            { "month": "2026-07", "through": "2027-03", "gross": 9500, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "D Vanlalruata", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 60000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 60000, "pt": 2500, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:MZ" },
+            { "month": "2026-07", "through": "2027-03", "gross": 60000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ],
+      "dues": [
+        { "levy": "ptLumpSum", "wageMonth": "2026-06", "task": "Pay", "due": "2026-07-30" },
+        { "levy": "ptLumpSum", "wageMonth": "2026-06", "task": "File", "form": "Form IV", "due": "2026-07-30" }
+      ]
+    },
+    {
+      "name": "G, Lawngtlai, Lai council area, 30,000 a month: 2,500 to the council in June",
+      "source": "Research Mizoram.md sections 1.5 and 4, worked example G: no state tax in the council area; LADC Regulation 2000 band 2,50,000 and above is 2,500 a year, taken in one instalment by 30 June",
+      "employees": [
+        { "name": "G Lalthanzuala", "joined": "2024-04-01", "localBody": "lai",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 30000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 30000, "pt": 2500, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:MZ/lai" },
+            { "month": "2026-07", "through": "2027-03", "gross": 30000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Lai council area: 2,40,000 a year is 2,000, 12,000 a year is nil",
+      "source": "Research Mizoram.md section 1.5, LADC salary bands: 2,00,000 but not over 2,50,000 is 2,000; below 15,000 is nil; taken in June",
+      "company": { "localBody": "lai" },
+      "employees": [
+        { "name": "Lai 20,000 a month", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 20000, "pt": 2000, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:MZ/lai" },
+            { "month": "2026-07", "through": "2027-03", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Lai 1,000 a month", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 1000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Lump sum chosen in the Lai council area: the council's own 2,000 a year from June's pay, nothing else",
+      "source": "Research Mizoram.md section 1.5: the council bands the year's pay, 2,00,000 but not over 2,50,000 is 2,000, so its lump sum is that figure and not 12 times a monthly band",
+      "company": { "lumpSum": true, "localBody": "lai" },
+      "employees": [
+        { "name": "Lai 20,000 a month, lump sum", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 20000, "pt": 0 },
+            { "month": "2026-06", "gross": 20000, "pt": 2000, "ptAgency": "pt:MZ/lai" },
+            { "month": "2026-07", "through": "2027-03", "gross": 20000, "pt": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Chakma council area, 2,40,000 a year: 2,000 to the council in June",
+      "source": "Research Mizoram.md section 1.5, CADC Schedule A: over 2,00,000 and not more than 2,50,000 is 2,000; one instalment by 30 June",
+      "employees": [
+        { "name": "Kamalanagar 20,000 a month", "joined": "2024-04-01", "localBody": "chakma",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 20000, "pt": 2000, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:MZ/chakma" },
+            { "month": "2026-07", "through": "2027-03", "gross": 20000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Mara council area, 30,000 a month: no state tax",
+      "source": "Research Mizoram.md section 1.5: Act s.1(2) leaves the Mara council area out of the state Act; the council's own rates were not found",
+      "employees": [
+        { "name": "Siaha 30,000 a month", "joined": "2024-04-01", "localBody": "mara",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 30000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Band edges: each upper edge stays in its band",
+      "source": "Research Mizoram.md section 4, boundary tests: bands read 'exceeds X but does not exceed Y'",
+      "employees": [
+        { "name": "5,000", "joined": "2024-04-01", "months": [ { "month": "2026-04", "through": "2027-03", "gross": 5000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "5,001", "joined": "2024-04-01", "months": [ { "month": "2026-04", "through": "2027-03", "gross": 5001, "pt": 75, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "8,000", "joined": "2024-04-01", "months": [ { "month": "2026-04", "through": "2027-03", "gross": 8000, "pt": 75, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "8,001", "joined": "2024-04-01", "months": [ { "month": "2026-04", "through": "2027-03", "gross": 8001, "pt": 120, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "10,000", "joined": "2024-04-01", "months": [ { "month": "2026-04", "through": "2027-03", "gross": 10000, "pt": 120, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "10,001", "joined": "2024-04-01", "months": [ { "month": "2026-04", "through": "2027-03", "gross": 10001, "pt": 150, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "12,000", "joined": "2024-04-01", "months": [ { "month": "2026-04", "through": "2027-03", "gross": 12000, "pt": 150, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "12,001", "joined": "2024-04-01", "months": [ { "month": "2026-04", "through": "2027-03", "gross": 12001, "pt": 180, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "15,000", "joined": "2024-04-01", "months": [ { "month": "2026-04", "through": "2027-03", "gross": 15000, "pt": 180, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "15,001", "joined": "2024-04-01", "months": [ { "month": "2026-04", "through": "2027-03", "gross": 15001, "pt": 195, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "20,000", "joined": "2024-04-01", "months": [ { "month": "2026-04", "through": "2027-03", "gross": 20000, "pt": 195, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "20,001", "joined": "2024-04-01", "months": [ { "month": "2026-04", "through": "2027-03", "gross": 20001, "pt": 208, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "Due dates: monthly payment, Form IV and the councils",
+      "source": "Research Mizoram.md sections 1.5 and 1.7: state tax paid within 30 days of deduction (April's by 30 May, March's by 30 April), Form IV within 30 days after 30 June; Lai pays within 30 days and files Form IV by 30 July; Chakma pays within 45 days of the June deduction",
+      "employees": [
+        { "name": "B Zothanpuia", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 9500, "pt": 120, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ],
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-04", "task": "Pay", "due": "2026-05-30" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "Pay", "due": "2027-04-30" },
+        { "levy": "pt", "wageMonth": "2026-06", "task": "File", "form": "Form IV", "due": "2026-07-30" },
+        { "levy": "pt", "wageMonth": "2026-06", "task": "Pay", "localBody": "lai", "due": "2026-07-30" },
+        { "levy": "pt", "wageMonth": "2026-06", "task": "File", "form": "Form IV", "localBody": "lai", "due": "2026-07-30" },
+        { "levy": "pt", "wageMonth": "2026-06", "task": "Pay", "localBody": "chakma", "due": "2026-08-14" }
+      ]
+    }
+  ]
+}

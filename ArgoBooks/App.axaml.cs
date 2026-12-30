@@ -113,6 +113,8 @@ public partial class App : Application
     /// </summary>
     public static RefundModalsViewModel? RefundModalsViewModel => _appShellViewModel?.RefundModalsViewModel;
 
+    public static GstNoteModalViewModel? GstNoteModalViewModel => _appShellViewModel?.GstNoteModalViewModel;
+
     /// <summary>
     /// The Company-details editor. Exposed so the portal email sync can tell
     /// whether the owner email is being hand-edited and avoid clobbering an
@@ -244,6 +246,14 @@ public partial class App : Application
     public static SalesTaxModalsViewModel? SalesTaxModalsViewModel => _appShellViewModel?.SalesTaxModalsViewModel;
     public static PayrollModalsViewModel? PayrollModalsViewModel => _appShellViewModel?.PayrollModalsViewModel;
     public static UsEmployeeModalViewModel? UsEmployeeModalViewModel => _appShellViewModel?.UsEmployeeModalViewModel;
+    public static IndiaEmployeeModalViewModel? IndiaEmployeeModalViewModel => _appShellViewModel?.IndiaEmployeeModalViewModel;
+    public static IndiaPayrollSetupModalViewModel? IndiaPayrollSetupModalViewModel => _appShellViewModel?.IndiaPayrollSetupModalViewModel;
+    public static IndiaSalaryComponentsModalViewModel? IndiaSalaryComponentsModalViewModel => _appShellViewModel?.IndiaSalaryComponentsModalViewModel;
+    public static IndiaPayRunModalViewModel? IndiaPayRunModalViewModel => _appShellViewModel?.IndiaPayRunModalViewModel;
+    public static IndiaPayrollFilingsModalViewModel? IndiaPayrollFilingsModalViewModel => _appShellViewModel?.IndiaPayrollFilingsModalViewModel;
+    public static IndiaRemittanceModalViewModel? IndiaRemittanceModalViewModel => _appShellViewModel?.IndiaRemittanceModalViewModel;
+    public static IndiaFinalSettlementModalViewModel? IndiaFinalSettlementModalViewModel => _appShellViewModel?.IndiaFinalSettlementModalViewModel;
+    public static IndiaBonusGratuityModalViewModel? IndiaBonusGratuityModalViewModel => _appShellViewModel?.IndiaBonusGratuityModalViewModel;
     public static UsPayrollSetupModalViewModel? UsPayrollSetupModalViewModel => _appShellViewModel?.UsPayrollSetupModalViewModel;
     public static UsRemittanceModalViewModel? UsRemittanceModalViewModel => _appShellViewModel?.UsRemittanceModalViewModel;
     public static UsYearEndModalViewModel? UsYearEndModalViewModel => _appShellViewModel?.UsYearEndModalViewModel;
@@ -253,6 +263,21 @@ public partial class App : Application
     public static YearEndModalViewModel? YearEndModalViewModel => _appShellViewModel?.YearEndModalViewModel;
     public static ContractorSlipsModalViewModel? ContractorSlipsModalViewModel => _appShellViewModel?.ContractorSlipsModalViewModel;
     public static TaxSummaryModalViewModel? TaxSummaryModalViewModel => _appShellViewModel?.TaxSummaryModalViewModel;
+    public static IndiaTaxSummaryModalViewModel? IndiaTaxSummaryModalViewModel => _appShellViewModel?.IndiaTaxSummaryModalViewModel;
+    public static SupplierTdsModalViewModel? SupplierTdsModalViewModel => _appShellViewModel?.SupplierTdsModalViewModel;
+    public static DueDatesModalViewModel? DueDatesModalViewModel => _appShellViewModel?.DueDatesModalViewModel;
+    public static DocumentNumbersModalViewModel? DocumentNumbersModalViewModel => _appShellViewModel?.DocumentNumbersModalViewModel;
+    public static EwayBillsModalViewModel? EwayBillsModalViewModel => _appShellViewModel?.EwayBillsModalViewModel;
+    public static GstFileModalViewModel? GstFileModalViewModel => _appShellViewModel?.GstFileModalViewModel;
+    public static NilReturnSmsModalViewModel? NilReturnSmsModalViewModel => _appShellViewModel?.NilReturnSmsModalViewModel;
+    public static ImportGstr2bModalViewModel? ImportGstr2bModalViewModel => _appShellViewModel?.ImportGstr2bModalViewModel;
+    public static CompositionReturnModalViewModel? CompositionReturnModalViewModel => _appShellViewModel?.CompositionReturnModalViewModel;
+    public static Gstr1ModalViewModel? Gstr1ModalViewModel => _appShellViewModel?.Gstr1ModalViewModel;
+    public static Gstr1ChangesModalViewModel? Gstr1ChangesModalViewModel => _appShellViewModel?.Gstr1ChangesModalViewModel;
+
+    public static Gstr3bModalViewModel? Gstr3bModalViewModel => _appShellViewModel?.Gstr3bModalViewModel;
+    public static Gstr9ModalViewModel? Gstr9ModalViewModel => _appShellViewModel?.Gstr9ModalViewModel;
+    public static ShareOnWhatsAppViewModel? ShareOnWhatsAppViewModel => _appShellViewModel?.ShareOnWhatsAppViewModel;
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
 
     /// <summary>
@@ -892,6 +917,8 @@ public partial class App : Application
                     NotificationType.Warning);
             }
         }
+
+        DueDateReminders.Send(companyData, today);
     }
 
     /// <summary>
@@ -982,6 +1009,9 @@ public partial class App : Application
         _appShellViewModel?.SidebarViewModel.Plan ?? PlanTier.Free,
         IsPremiumTrialActive,
         PayrollAccess.CountryFor(CompanyManager?.CompanyData));
+
+    /// <summary>Whether the plan, or a running trial, includes Premium's features.</summary>
+    public static bool HasPremiumFeatures => _appShellViewModel?.SidebarViewModel.HasTrialFeatures == true || IsPremiumTrialActive;
 
     /// <summary>Whether the plan is Canadian payroll and the open company is outside Canada.</summary>
     public static bool PayrollCoversCanadaOnly => PayrollAccess.CoversCanadaOnly(
@@ -1265,6 +1295,7 @@ public partial class App : Application
     private static LoansPageViewModel? _loansPageViewModel;
     private static MileagePageViewModel? _mileagePageViewModel;
     private static SalesTaxPageViewModel? _salesTaxPageViewModel;
+    private static GstReturnsPageViewModel? _gstReturnsPageViewModel;
     private static RentalInventoryPageViewModel? _rentalInventoryPageViewModel;
     private static RentalRecordsPageViewModel? _rentalRecordsPageViewModel;
     private static ReturnsPageViewModel? _returnsPageViewModel;
@@ -1283,7 +1314,7 @@ public partial class App : Application
             _revenuePageViewModel, _expensesPageViewModel, _invoicesPageViewModel, _quotesPageViewModel,
             _bankMatchingPageViewModel, _productsPageViewModel, _stockLevelsPageViewModel, _locationsPageViewModel,
             _stockAdjustmentsPageViewModel, _purchaseOrdersPageViewModel, _categoriesPageViewModel,
-            _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _rentalInventoryPageViewModel,
+            _customersPageViewModel, _suppliersPageViewModel, _assetsPageViewModel, _salesTaxPageViewModel, _gstReturnsPageViewModel, _rentalInventoryPageViewModel,
             _rentalRecordsPageViewModel, _returnsPageViewModel, _lostDamagedPageViewModel, _receiptsPageViewModel,
             _employeesPageViewModel, _payRunsPageViewModel, _ownerMoneyPageViewModel, _loansPageViewModel,
             _mileagePageViewModel
@@ -1311,6 +1342,7 @@ public partial class App : Application
         _suppliersPageViewModel = null;
         _assetsPageViewModel = null;
         _salesTaxPageViewModel = null;
+        _gstReturnsPageViewModel = null;
         _rentalInventoryPageViewModel = null;
         _rentalRecordsPageViewModel = null;
         _returnsPageViewModel = null;
@@ -3320,7 +3352,10 @@ public partial class App : Application
             CompanyManager.CompanyData.Settings.Company.SalesTaxRegistrations,
             CompanyManager.CompanyData.SalesTaxFilings.SelectMany(f => f.RegistrationIds),
             FinancialYear.Stored(CompanyManager.CompanyData.Settings.Company),
-            CompanyManager.CompanyData.Settings.Company.CorporationFromBefore);
+            CompanyManager.CompanyData.Settings.Company.CorporationFromBefore,
+            CompanyManager.CompanyData.Settings.Company.India,
+            Core.Services.India.IndiaCompany.BooksTurnover(CompanyManager.CompanyData,
+                Core.Services.India.DocumentNumbering.FinancialYearOf(DateTime.Today) - 1));
     }
 
     /// <summary>
@@ -4684,7 +4719,8 @@ public partial class App : Application
             data.Assets,
             data.OwnerMoney,
             data.TaxCodes,
-            data.PendingConversions
+            data.PendingConversions,
+            data.Settings.DocumentSeries
         };
         return System.Text.Json.JsonSerializer.Serialize(snapshot);
     }
@@ -4891,6 +4927,9 @@ public partial class App : Application
         RestoreList(data.Employees, "Employees");
         RestoreList(data.Assets, "Assets");
         RestoreList(data.OwnerMoney, "OwnerMoney");
+        // Numbering an imported invoice moves its series on, so the series goes back with the invoices or the next one skips their numbers.
+        if (root.TryGetProperty("DocumentSeries", out var series))
+            data.Settings.DocumentSeries = System.Text.Json.JsonSerializer.Deserialize<Core.Models.Invoices.DocumentSeriesSettings?>(series.GetRawText(), options);
         // Codes are made and deleted without undo steps, so only the codes the import itself made or took away change.
         if (root.TryGetProperty("TaxCodes", out _))
         {
@@ -5996,7 +6035,9 @@ public partial class App : Application
             _employeesPageViewModel.HasPayroll = HasPayrollFeatures;
             _employeesPageViewModel.PlanCoversCanadaOnly = PayrollCoversCanadaOnly;
             _employeesPageViewModel.Load();
-            return new EmployeesPage { DataContext = _employeesPageViewModel };
+            return _employeesPageViewModel.IsIndia
+                ? new IndiaEmployeesPage { DataContext = _employeesPageViewModel }
+                : new EmployeesPage { DataContext = _employeesPageViewModel };
         });
 
         navigationService.RegisterPage("PayRuns", _ =>
@@ -6009,7 +6050,9 @@ public partial class App : Application
             _payRunsPageViewModel.HasPayroll = HasPayrollFeatures;
             _payRunsPageViewModel.PlanCoversCanadaOnly = PayrollCoversCanadaOnly;
             _payRunsPageViewModel.Load();
-            return new PayRunsPage { DataContext = _payRunsPageViewModel };
+            return _payRunsPageViewModel.IsIndia
+                ? new IndiaPayRunsPage { DataContext = _payRunsPageViewModel }
+                : new PayRunsPage { DataContext = _payRunsPageViewModel };
         });
 
         // Contacts Section
@@ -6036,7 +6079,9 @@ public partial class App : Application
             return new SuppliersPage { DataContext = _suppliersPageViewModel };
         });
         navigationService.RegisterPage("Assets", _ => new AssetsPage { DataContext = _assetsPageViewModel ??= new AssetsPageViewModel() });
-        navigationService.RegisterPage("SalesTax", _ => new SalesTaxPage { DataContext = _salesTaxPageViewModel ??= new SalesTaxPageViewModel() });
+        navigationService.RegisterPage("SalesTax", _ => GstReturnsPageViewModel.AppliesTo(CompanyManager?.CompanyData)
+            ? new GstReturnsPage { DataContext = _gstReturnsPageViewModel ??= new GstReturnsPageViewModel() }
+            : new SalesTaxPage { DataContext = _salesTaxPageViewModel ??= new SalesTaxPageViewModel() });
 
         // Rentals Section
         navigationService.RegisterPage("RentalInventory", _ => new RentalInventoryPage { DataContext = _rentalInventoryPageViewModel ??= new RentalInventoryPageViewModel() });

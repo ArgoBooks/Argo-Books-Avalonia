@@ -252,6 +252,9 @@
         <!-- Settings Modal -->
         <modals:SettingsModal DataContext="{Binding SettingsModalViewModel}" />
 
+        <!-- Declared before the upgrade window, which its download button opens on top of it. -->
+        <modals:EwayBillsModal DataContext="{Binding EwayBillsModalViewModel}" />
+
         <!-- Declared after Settings so it draws on top, which lets a Premium prompt inside Settings open it without throwing away where the user was. -->
         <modals:UpgradeModal DataContext="{Binding UpgradeModalViewModel}" />
 
@@ -312,6 +315,7 @@
         <modals:InvoiceModals DataContext="{Binding InvoiceModalsViewModel}" />
         <modals:QuotesModals DataContext="{Binding QuotesModalsViewModel}" />
         <modals:RefundModals DataContext="{Binding RefundModalsViewModel}" />
+        <modals:GstNoteModal DataContext="{Binding GstNoteModalViewModel}" />
         <modals:InvoiceTemplateDesignerModal DataContext="{Binding InvoiceTemplateDesignerViewModel}" />
         <modals:TransactionModals DataContext="{Binding ExpenseModalsViewModel}" />
         <modals:TransactionModals DataContext="{Binding RevenueModalsViewModel}" />
@@ -337,6 +341,14 @@
         <modals:SalesTaxModals DataContext="{Binding SalesTaxModalsViewModel}" />
         <modals:PayrollModals DataContext="{Binding PayrollModalsViewModel}" />
         <modals:UsEmployeeModal DataContext="{Binding UsEmployeeModalViewModel}" />
+        <modals:IndiaPayRunModal DataContext="{Binding IndiaPayRunModalViewModel}" />
+        <modals:IndiaPayrollFilingsModal DataContext="{Binding IndiaPayrollFilingsModalViewModel}" />
+        <modals:IndiaRemittanceModal DataContext="{Binding IndiaRemittanceModalViewModel}" />
+        <modals:IndiaFinalSettlementModal DataContext="{Binding IndiaFinalSettlementModalViewModel}" />
+        <modals:IndiaBonusGratuityModal DataContext="{Binding IndiaBonusGratuityModalViewModel}" />
+        <modals:IndiaEmployeeModal DataContext="{Binding IndiaEmployeeModalViewModel}" />
+        <modals:IndiaPayrollSetupModal DataContext="{Binding IndiaPayrollSetupModalViewModel}" />
+        <modals:SalaryComponentsModal DataContext="{Binding IndiaSalaryComponentsModalViewModel}" />
         <modals:UsPayrollSetupModal DataContext="{Binding UsPayrollSetupModalViewModel}" />
         <modals:UsRemittanceModal DataContext="{Binding UsRemittanceModalViewModel}" />
         <modals:UsYearEndModal DataContext="{Binding UsYearEndModalViewModel}" />
@@ -344,9 +356,26 @@
         <modals:YearEndModal DataContext="{Binding YearEndModalViewModel}" />
         <modals:ContractorSlipsModal DataContext="{Binding ContractorSlipsModalViewModel}" />
         <modals:TaxSummaryModal DataContext="{Binding TaxSummaryModalViewModel}" />
+        <modals:IndiaTaxSummaryModal DataContext="{Binding IndiaTaxSummaryModalViewModel}" />
+        <modals:TdsModal DataContext="{Binding SupplierTdsModalViewModel}" />
+        <modals:DueDatesModal DataContext="{Binding DueDatesModalViewModel}" />
+        <modals:CompositionReturnModal DataContext="{Binding CompositionReturnModalViewModel}" />
+        <modals:Gstr1Modal DataContext="{Binding Gstr1ModalViewModel}" />
+        <modals:Gstr1ChangesModal DataContext="{Binding Gstr1ChangesModalViewModel}" />
+        <modals:Gstr3bModal DataContext="{Binding Gstr3bModalViewModel}" />
+        <modals:Gstr9Modal DataContext="{Binding Gstr9ModalViewModel}" />
+        <modals:GstFileModal DataContext="{Binding GstFileModalViewModel}" />
+        <modals:NilReturnSmsModal DataContext="{Binding NilReturnSmsModalViewModel}" />
+        <modals:ImportGstr2bModal DataContext="{Binding ImportGstr2bModalViewModel}" />
 
         <!-- The invoice modal opens this one, so it is declared after it and draws on top. -->
         <modals:EditCompanyModal DataContext="{Binding EditCompanyModalViewModel}" />
+
+        <!-- Edit Company opens this one, so it is declared after it and draws on top. -->
+        <modals:DocumentNumbersModal DataContext="{Binding DocumentNumbersModalViewModel}" />
+
+        <!-- The invoice's sent card opens this one, so it is declared after the invoice modal and draws on top. -->
+        <modals:ShareOnWhatsAppModal DataContext="{Binding ShareOnWhatsAppViewModel}" />
 
         <!-- Unsaved Changes Dialog -->
         <modals:UnsavedChangesDialog DataContext="{Binding UnsavedChangesDialogViewModel}" />

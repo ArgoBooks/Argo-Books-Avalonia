@@ -96,7 +96,7 @@ public static class InvoiceMath
         invoice.TaxAmount = tax;
         invoice.TaxIsFixed = false;
         invoice.TaxRate = CodedTaxRate(taxableBase, tax, invoice.PricesIncludeTax);
-        invoice.Total = Total(taxableBase, invoice.PricesIncludeTax ? 0m : tax, invoice.SecurityDeposit);
+        invoice.Total = Total(taxableBase, invoice.PricesIncludeTax ? 0m : tax, invoice.SecurityDeposit) + (invoice.India?.TcsTotal ?? 0m);
     }
 
     /// <summary>The one rate a coded document stores for the places that read a single figure: its tax over its amount before tax, as a percent to three places.</summary>

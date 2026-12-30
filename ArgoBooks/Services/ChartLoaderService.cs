@@ -484,12 +484,14 @@ public class ChartLoaderService
     /// <returns>Configured Y-axis array.</returns>
     public Axis[] CreateCurrencyYAxes(string currencySymbol = "$")
     {
+        // Rupees are grouped in lakhs and crores, the way India writes them.
+        var lakhs = MoneyFormat.IsRupees(CurrencyService.CurrentCurrencyCode) ? MoneyFormat.NumbersFor("INR") : null;
         var axis = new Axis
         {
             TextSize = AxisTextSize,
             LabelsPaint = new SolidColorPaint(_textColor),
             SeparatorsPaint = new SolidColorPaint(_gridColor) { StrokeThickness = 1 },
-            Labeler = value => $"{currencySymbol}{value:N2}"
+            Labeler = value => lakhs == null ? $"{currencySymbol}{value:N2}" : currencySymbol + value.ToString("N2", lakhs)
         };
 
         return [axis];

@@ -7,6 +7,8 @@ using ArgoBooks.Controls;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.India;
+using ArgoBooks.Core.Services.India;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -103,6 +105,7 @@ public partial class ProductModalsViewModel : ViewModelBase
 
     partial void OnModalItemTypeChanged(string value)
     {
+        India.IsService = value == "Service";
         OnPropertyChanged(nameof(IsProductSelected));
         OnPropertyChanged(nameof(ShowTrackInventoryOption));
         OnPropertyChanged(nameof(EditModalTitle));
@@ -165,6 +168,25 @@ public partial class ProductModalsViewModel : ViewModelBase
 
     /// <summary>Units a tracked product can be stocked in.</summary>
     public IReadOnlyList<string> UnitOptions => StockUnits.All;
+
+    partial void OnModalUnitOfMeasureChanged(string value) => India.FollowStockUnit(value);
+
+    /// <summary>The GST rows an Indian company's products carry.</summary>
+    public IndiaProductFieldsViewModel India { get; } = new();
+
+    /// <summary>Whether the company is in India, so the form shows the GST rows.</summary>
+    [ObservableProperty]
+    private bool _isIndia;
+
+    // Reads the company's country, turnover and TCS setting afresh each time the form opens.
+    private void LoadIndia(Product? product)
+    {
+        var companyData = App.CompanyManager?.CompanyData;
+        IsIndia = IndiaCompany.Is(companyData);
+        India.Load(product, companyData);
+        India.IsService = ModalItemType == "Service";
+        India.FollowStockUnit(ModalUnitOfMeasure);
+    }
 
     [ObservableProperty]
     private string _modalReorderPoint = string.Empty;
@@ -236,7 +258,7 @@ public partial class ProductModalsViewModel : ViewModelBase
     private sealed record EditState(
         string Id, string Name, string Description, string ItemType, string? CategoryId, string? SupplierId,
         bool TrackInventory, string UnitOfMeasure, string ReorderPoint, string OverstockThreshold,
-        string UnitPrice, string CostPrice, string Sku, string? TaxKind);
+        string UnitPrice, string CostPrice, string Sku, string? TaxKind, bool IndiaChanged);
 
     // The form as the edit modal opened, for change detection.
     private EditState? _original;
@@ -244,7 +266,7 @@ public partial class ProductModalsViewModel : ViewModelBase
     private EditState Capture() => new(
         ModalId.Trim(), ModalProductName, ModalDescription, ModalItemType, ModalCategory?.Id, ModalSupplier?.Id,
         ModalTrackInventory, ModalUnitOfMeasure, ModalReorderPoint, ModalOverstockThreshold,
-        ModalUnitPrice, ModalCostPrice, ModalSku, ModalTaxKind?.Id);
+        ModalUnitPrice, ModalCostPrice, ModalSku, ModalTaxKind?.Id, IsIndia && India.HasChanges);
 
     /// <summary>
     /// Returns true if any data has been entered in the Add modal.
@@ -259,7 +281,8 @@ public partial class ProductModalsViewModel : ViewModelBase
         !string.IsNullOrWhiteSpace(ModalUnitPrice) ||
         !string.IsNullOrWhiteSpace(ModalCostPrice) ||
         !string.IsNullOrWhiteSpace(ModalSku) ||
-        ModalTaxKind != null;
+        ModalTaxKind != null ||
+        (IsIndia && India.HasChanges);
 
     /// <summary>
     /// Returns true if any changes have been made in the Edit modal.
@@ -333,6 +356,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         _editingProduct = null;
         ClearModalFields();
         UpdateDropdownOptions();
+        LoadIndia(null);
         AddModalTitle = "Add Product/Service".Translate();
         IsAddModalOpen = true;
     }
@@ -460,6 +484,7 @@ public partial class ProductModalsViewModel : ViewModelBase
             TrackInventory = ModalTrackInventory,
             UnitOfMeasure = ModalUnitOfMeasure,
             TaxKind = ModalTaxKind?.Id,
+            India = IsIndia ? India.ToSave() : null,
             ReorderPoint = reorderPoint,
             OverstockThreshold = overstockThreshold,
             Status = EntityStatus.Active,
@@ -538,6 +563,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         ModalTaxKind = ProductKindOptions.FirstOrDefault(o => o.Id == product.TaxKind);
         ModalReorderPoint = product.ReorderPoint > 0 ? product.ReorderPoint.ToString() : string.Empty;
         ModalOverstockThreshold = product.OverstockThreshold > 0 ? product.OverstockThreshold.ToString() : string.Empty;
+        LoadIndia(product);
 
         _original = Capture();
 
@@ -595,6 +621,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         var oldTaxKind = _editingProduct.TaxKind;
         var oldReorderPoint = _editingProduct.ReorderPoint;
         var oldOverstockThreshold = _editingProduct.OverstockThreshold;
+        var oldIndia = _editingProduct.India;
 
         var newId = ModalId.Trim();
         var newName = ModalProductName.Trim();
@@ -612,6 +639,8 @@ public partial class ProductModalsViewModel : ViewModelBase
         var newUnitOfMeasure = ModalUnitOfMeasure;
         // A kind the list doesn't know stays as saved, since the box shows nothing for it.
         var newTaxKind = ModalTaxKind?.Id ?? (ProductKindOptions.Any(o => o.Id == oldTaxKind) ? null : oldTaxKind);
+        // GST rows nobody touched keep what was saved, so opening an older product and saving adds no defaults to it.
+        var newIndia = IsIndia && India.HasChanges ? India.ToSave() : oldIndia;
 
         // Check if anything actually changed
         var hasIdChange = oldId != newId;
@@ -628,7 +657,8 @@ public partial class ProductModalsViewModel : ViewModelBase
                          oldUnitOfMeasure != newUnitOfMeasure ||
                          oldTaxKind != newTaxKind ||
                          oldReorderPoint != newReorderPoint ||
-                         oldOverstockThreshold != newOverstockThreshold;
+                         oldOverstockThreshold != newOverstockThreshold ||
+                         oldIndia != newIndia;
 
         // If nothing changed, just close the modal without recording an action
         if (!hasChanges)
@@ -651,6 +681,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         if (oldTaxKind != newTaxKind) changes["Tax Type"] = new FieldChange { OldValue = TaxKindOption.NameOf(ProductKindOptions, oldTaxKind), NewValue = TaxKindOption.NameOf(ProductKindOptions, newTaxKind) };
         if (oldReorderPoint != newReorderPoint) changes["Reorder Point"] = new FieldChange { OldValue = oldReorderPoint.ToString(), NewValue = newReorderPoint.ToString() };
         if (oldOverstockThreshold != newOverstockThreshold) changes["Overstock Threshold"] = new FieldChange { OldValue = oldOverstockThreshold.ToString(), NewValue = newOverstockThreshold.ToString() };
+        TrackIndiaChanges(changes, oldIndia, newIndia);
         if (changes.Count > 0) App.EventLogService?.SetPendingChanges(changes);
 
         // Apply the Id rename FIRST so a failure doesn't leave the product with new field values but the old Id. Validation already prevents conflicts; this ordering is defense-in-depth.
@@ -679,6 +710,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         productToEdit.TrackInventory = newTrackInventory;
         productToEdit.UnitOfMeasure = newUnitOfMeasure;
         productToEdit.TaxKind = newTaxKind;
+        productToEdit.India = newIndia;
         productToEdit.ReorderPoint = newReorderPoint;
         productToEdit.OverstockThreshold = newOverstockThreshold;
         productToEdit.UpdatedAt = DateTime.UtcNow;
@@ -727,6 +759,7 @@ public partial class ProductModalsViewModel : ViewModelBase
                 productToEdit.TrackInventory = oldTrackInventory;
                 productToEdit.UnitOfMeasure = oldUnitOfMeasure;
                 productToEdit.TaxKind = oldTaxKind;
+                productToEdit.India = oldIndia is null ? null : oldIndia with { };
                 productToEdit.ReorderPoint = oldReorderPoint;
                 productToEdit.OverstockThreshold = oldOverstockThreshold;
                 foreach (var (item, oldUnit) in stockUnits) item.UnitOfMeasure = oldUnit;
@@ -753,6 +786,7 @@ public partial class ProductModalsViewModel : ViewModelBase
                 productToEdit.TrackInventory = newTrackInventory;
                 productToEdit.UnitOfMeasure = newUnitOfMeasure;
                 productToEdit.TaxKind = newTaxKind;
+                productToEdit.India = newIndia is null ? null : newIndia with { };
                 productToEdit.ReorderPoint = newReorderPoint;
                 productToEdit.OverstockThreshold = newOverstockThreshold;
                 foreach (var (item, _) in stockUnits) item.UnitOfMeasure = newUnitOfMeasure;
@@ -763,6 +797,24 @@ public partial class ProductModalsViewModel : ViewModelBase
 
         ProductSaved?.Invoke(this, EventArgs.Empty);
         CloseEditModal();
+    }
+
+    /// <summary>Adds each changed GST detail to the history's list of changed fields.</summary>
+    private static void TrackIndiaChanges(Dictionary<string, FieldChange> changes, ProductIndia? oldIndia, ProductIndia? newIndia)
+    {
+        void Track(string field, string? oldValue, string? newValue)
+        {
+            if (!string.Equals(oldValue ?? "", newValue ?? "", StringComparison.Ordinal))
+                changes[field] = new FieldChange { OldValue = oldValue ?? "", NewValue = newValue ?? "" };
+        }
+
+        static string? Rate(ProductIndia? india) =>
+            india == null ? null : india.IsExempt ? "Exempt" : india.GstRate is { } rate ? IndiaFieldText.Percent(rate) : null;
+
+        Track("GST rate", Rate(oldIndia), Rate(newIndia));
+        Track("HSN code", oldIndia?.HsnCode, newIndia?.HsnCode);
+        Track("GST unit", oldIndia?.GstUnit, newIndia?.GstUnit);
+        Track("TCS", oldIndia?.Tcs?.ToString(), newIndia?.Tcs?.ToString());
     }
 
     #endregion
@@ -989,6 +1041,7 @@ public partial class ProductModalsViewModel : ViewModelBase
         IsForInventory = false;
         ModalUnitOfMeasure = StockUnits.Each;
         ModalTaxKind = null;
+        India.Clear();
         ModalReorderPoint = string.Empty;
         ModalOverstockThreshold = string.Empty;
         ModalUnitPrice = string.Empty;

@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Payroll.Us;
 
 namespace ArgoBooks.Core.Models.Payroll;
@@ -139,6 +140,11 @@ public class Employee : BaseEntity
     [JsonPropertyName("us")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public UsEmployee? Us { get; set; }
+
+    /// <summary>The India-only details. Null for a Canadian or US employee; an Indian employee's work state is in <see cref="Province"/>.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IndiaEmployee? India { get; set; }
 
     /// <summary>Pay already made this year before the business started using Argo Books.</summary>
     [JsonPropertyName("earlierThisYear")]

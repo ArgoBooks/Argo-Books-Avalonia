@@ -927,7 +927,10 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         line.MatchedRecordId,
         line.MatchedDate,
         line.MatchConfidence,
-        _candidatesByLineId.TryGetValue(line.Id, out var c) ? new List<BankMatchCandidate>(c) : null);
+        _candidatesByLineId.TryGetValue(line.Id, out var c) ? new List<BankMatchCandidate>(c) : null,
+        line.MatchedRecordType == BookRecordType.Expense
+            ? App.CompanyManager?.CompanyData?.Expenses.FirstOrDefault(e => e.Id == line.MatchedRecordId)?.Gst
+            : null);
 
     /// <summary>
     /// Restores a line to a captured match state. Reuses the matcher's confirm/unlink so the book
@@ -957,6 +960,9 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
             }
 
             line.MatchedDate = s.MatchedDate; // keep the original timestamp, not "now"
+            // Paying a reverse-charge bill again would number a new payment voucher, so it gets back the one it had.
+            if (type == BookRecordType.Expense && data.Expenses.FirstOrDefault(e => e.Id == id) is { } bill)
+                Core.Services.India.ReverseChargePurchases.PutBack(data, bill, s.Gst);
         }
 
         line.MatchStatus = s.Status;
@@ -998,7 +1004,8 @@ public partial class BankMatchingPageViewModel : SortablePageViewModelBase
         string? MatchedId,
         DateTime? MatchedDate,
         double Confidence,
-        List<BankMatchCandidate>? Candidates);
+        List<BankMatchCandidate>? Candidates,
+        Core.Models.India.ExpenseGst? Gst);
 }
 
 /// <summary>Display wrapper for a bank statement line in the table.</summary>

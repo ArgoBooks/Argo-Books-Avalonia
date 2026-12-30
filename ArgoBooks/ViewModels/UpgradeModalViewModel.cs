@@ -296,14 +296,16 @@ public partial class UpgradeModalViewModel : ViewModelBase
     public static string PlanPitchFor(string? country) =>
         "Want unlimited invoicing, bigger monthly limits, and forecasts you can act on? Go Premium.".Translate();
 
-    /// <summary>The payroll card pitch names the year-end forms of the company's country, and only Canada and the United States have them.</summary>
+    /// <summary>The payroll card pitch names what payroll does in the company's country, and only Canada, the United States and India have payroll.</summary>
     public static string PayrollPitchFor(string? country)
     {
         if (Core.Services.Payroll.CraFormat.IsUnitedStates(country))
             return "Run payroll yourself, right in your books, with W-2s ready at year end. One price, no per-employee fees.".Translate();
+        if (Core.Services.Payroll.CraFormat.IsIndia(country))
+            return "Run payroll yourself, right in your books, with PF, ESI, Professional Tax and TDS worked out every month. One price, no per-employee fees.".Translate();
         return Core.Services.Payroll.CraFormat.IsCanada(country)
             ? "Run payroll yourself, right in your books, with T4s ready at year end. One price, no per-employee fees.".Translate()
-            : "Run Canadian or US payroll yourself, right in your books. One price, no per-employee fees.".Translate();
+            : "Run Canadian, US or Indian payroll yourself, right in your books. One price, no per-employee fees.".Translate();
     }
 
     partial void OnCompanyCountryChanged(string? value)

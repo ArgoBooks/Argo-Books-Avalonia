@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:controls="using:ArgoBooks.Controls"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+             x:Class="ArgoBooks.Modals.GstFileModal"
+             x:DataType="vm:GstFileModalViewModel">
+
+    <Design.DataContext>
+        <vm:GstFileModalViewModel />
+    </Design.DataContext>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="480" MaxHeight="720">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{Binding Title}"
+                                              Subtitle="{Binding Subtitle}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="20">
+                                <!-- What the return pays, as the Sales Tax page's File window shows it -->
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16"
+                                        IsVisible="{Binding PaysTax}">
+                                    <StackPanel Spacing="8">
+                                        <ItemsControl ItemsSource="{Binding Lines}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="8" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:SalesTaxFileLine">
+                                                    <Grid ColumnDefinitions="*,Auto">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="13" TextWrapping="Wrap" Margin="0,0,12,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Amount}" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,4" />
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="{loc:Loc 'Amount paid in cash'}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding NetText}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <Grid ColumnDefinitions="*,12,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="{Binding DateLabel}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <DatePicker SelectedDate="{Binding FiledOn}" Classes="form-datepicker"
+                                                    MinWidth="0" HorizontalAlignment="Stretch" />
+                                        <TextBlock Text="{Binding DateError}" FontSize="12" TextWrapping="Wrap"
+                                                   IsVisible="{Binding DateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                   Foreground="{DynamicResource ErrorBrush}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding PaysTax}">
+                                        <TextBlock Text="{loc:Loc 'Paid by'}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <ComboBox ItemsSource="{Binding PaidFromOptions}" SelectedItem="{Binding PaidFrom}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Converter={StaticResource TranslateConverter}}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding !PaysTax}">
+                                        <TextBlock Text="{loc:Loc ARN}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBox Text="{Binding Arn, Mode=TwoWay}" Classes="form-input" MaxLength="15" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding PaysTax}">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Challan number (CPIN)'}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBox Text="{Binding Challan, Mode=TwoWay}" Classes="form-input" MaxLength="14" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding HasArn}">
+                                        <TextBlock Text="{loc:Loc ARN}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <TextBox Text="{Binding Arn, Mode=TwoWay}" Classes="form-input" MaxLength="15" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Text="{Binding Note}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

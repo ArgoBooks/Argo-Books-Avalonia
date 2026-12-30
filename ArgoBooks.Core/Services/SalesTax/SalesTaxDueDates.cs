@@ -22,7 +22,7 @@ public static class SalesTaxDueDates
         return Moved(agency, rule, Unmoved(rule, periodEnd.Date, businessType, filingMethodId, extraMonths, region));
     }
 
-    private static DateTime OffTheWeekend(DateTime date, string? weekend) => (weekend, date.DayOfWeek) switch
+    internal static DateTime OffTheWeekend(DateTime date, string? weekend) => (weekend, date.DayOfWeek) switch
     {
         (TaxAgencyRule.WeekendBefore, DayOfWeek.Saturday) => date.AddDays(-1),
         (TaxAgencyRule.WeekendBefore, DayOfWeek.Sunday) => date.AddDays(-2),
@@ -31,7 +31,7 @@ public static class SalesTaxDueDates
         _ => date,
     };
 
-    private static DateTime Unmoved(DueRule rule, DateTime end, string? businessType, string? filingMethodId, int extraMonths, string? region)
+    internal static DateTime Unmoved(DueRule rule, DateTime end, string? businessType, string? filingMethodId, int extraMonths, string? region)
     {
         if (rule.Rule == DueRule.DaysAfterEnd)
         {

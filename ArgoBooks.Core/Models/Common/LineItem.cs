@@ -94,6 +94,21 @@ public class LineItem
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? TaxCodeId { get; set; }
 
+    /// <summary>The HSN or SAC code an Indian invoice prints on the line, copied from the product and changeable on the line.</summary>
+    [JsonPropertyName("hsnCode")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? HsnCode { get; set; }
+
+    /// <summary>The GST unit quantity code an Indian invoice prints, such as NOS.</summary>
+    [JsonPropertyName("gstUnit")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? GstUnit { get; set; }
+
+    /// <summary>The product's GST rate in percent, kept on the line because an export or reverse-charge code charges none on the invoice.</summary>
+    [JsonPropertyName("gstRate")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? GstRate { get; set; }
+
     /// <summary>
     /// Discount amount applied to this line item.
     /// </summary>

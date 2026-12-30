@@ -2,7 +2,9 @@ using System.Collections.ObjectModel;
 using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Data;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Services.Payroll;
+using ArgoBooks.Core.Services.Payroll.India.Rates;
 using ArgoBooks.Core.Services.Payroll.Us.Rates;
 using ArgoBooks.Services;
 using ArgoBooks.Helpers;
@@ -25,6 +27,9 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     public EmployeesTableColumnWidths ColumnWidths => App.EmployeesColumnWidths;
 
+    /// <summary>The India table's columns: job, work state, monthly pay and tax regime in place of pay type, rate and frequency.</summary>
+    public IndiaEmployeesTableColumnWidths IndiaColumnWidths { get; } = new();
+
     public ObservableCollection<EmployeeDisplayItem> Employees { get; } = [];
 
     #region Statistics
@@ -37,6 +42,10 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     [ObservableProperty]
     private int _archivedCount;
+
+    /// <summary>What active India employees are paid in a month on their salaries in force today.</summary>
+    [ObservableProperty]
+    private string _monthlyPayroll = string.Empty;
 
     #endregion
 
@@ -119,6 +128,16 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         {
             us.EmployeeSaved += OnEmployeeSaved;
         }
+
+        if (App.IndiaEmployeeModalViewModel is { } india)
+        {
+            india.EmployeeSaved += OnEmployeeSaved;
+        }
+
+        if (App.IndiaFinalSettlementModalViewModel is { } settlement)
+        {
+            settlement.SettlementChanged += OnEmployeeSaved;
+        }
     }
 
     public override void Cleanup()
@@ -135,6 +154,16 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         if (App.UsEmployeeModalViewModel is { } us)
         {
             us.EmployeeSaved -= OnEmployeeSaved;
+        }
+
+        if (App.IndiaEmployeeModalViewModel is { } india)
+        {
+            india.EmployeeSaved -= OnEmployeeSaved;
+        }
+
+        if (App.IndiaFinalSettlementModalViewModel is { } settlement)
+        {
+            settlement.SettlementChanged -= OnEmployeeSaved;
         }
     }
 
@@ -207,9 +236,18 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
     #region Country text
 
-    /// <summary>A US company has no Record of Employment, which is a Canadian form.</summary>
+    /// <summary>Which country's payroll the page shows. Only a Canadian company has the Record of Employment, which is a Canadian form.</summary>
     [ObservableProperty]
-    private bool _isUnitedStates;
+    [NotifyPropertyChangedFor(nameof(IsUnitedStates))]
+    [NotifyPropertyChangedFor(nameof(IsIndia))]
+    [NotifyPropertyChangedFor(nameof(IsCanada))]
+    private PayrollRegion _region;
+
+    public bool IsUnitedStates => Region == PayrollRegion.UnitedStates;
+
+    public bool IsIndia => Region == PayrollRegion.India;
+
+    public bool IsCanada => Region == PayrollRegion.Canada;
 
     [ObservableProperty]
     private string _provinceLabel = "Province".Translate();
@@ -223,11 +261,19 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
     private static string UsEmptyMessage =>
         "Add the people you pay in any US state, then run payroll to work out their federal, state and local taxes.".Translate();
 
+    private static string IndiaEmptyMessage =>
+        "Add the people you pay in any Indian state, then run payroll to work out their PF, ESI, Professional Tax and income tax.".Translate();
+
     private void RefreshCountryText()
     {
-        IsUnitedStates = PayrollCountry.IsUnitedStates();
-        ProvinceLabel = IsUnitedStates ? "State".Translate() : "Province".Translate();
-        EmptyMessage = IsUnitedStates ? UsEmptyMessage : CanadianEmptyMessage;
+        Region = PayrollCountry.For();
+        ProvinceLabel = IsCanada ? "Province".Translate() : "State".Translate();
+        EmptyMessage = Region switch
+        {
+            PayrollRegion.UnitedStates => UsEmptyMessage,
+            PayrollRegion.India => IndiaEmptyMessage,
+            _ => CanadianEmptyMessage,
+        };
     }
 
     protected override void OnLanguageChanged(object? sender, LanguageChangedEventArgs e)
@@ -250,13 +296,18 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
             return;
         }
 
-        if (PayrollCountry.IsUnitedStates())
+        switch (PayrollCountry.For())
         {
-            App.UsEmployeeModalViewModel?.OpenAdd();
-            return;
+            case PayrollRegion.UnitedStates:
+                App.UsEmployeeModalViewModel?.OpenAdd();
+                return;
+            case PayrollRegion.India:
+                IndiaPayrollWindows.OpenAddEmployee();
+                return;
+            default:
+                App.PayrollModalsViewModel?.OpenAddEmployeeModal();
+                return;
         }
-
-        App.PayrollModalsViewModel?.OpenAddEmployeeModal();
     }
 
     [RelayCommand]
@@ -279,13 +330,18 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
             return;
         }
 
-        if (PayrollCountry.IsUnitedStates())
+        switch (PayrollCountry.For())
         {
-            App.UsEmployeeModalViewModel?.OpenEdit(employee);
-            return;
+            case PayrollRegion.UnitedStates:
+                App.UsEmployeeModalViewModel?.OpenEdit(employee);
+                return;
+            case PayrollRegion.India:
+                IndiaPayrollWindows.OpenEditEmployee(employee);
+                return;
+            default:
+                App.PayrollModalsViewModel?.OpenEditEmployeeModal(employee);
+                return;
         }
-
-        App.PayrollModalsViewModel?.OpenEditEmployeeModal(employee);
     }
 
     /// <summary>
@@ -305,7 +361,7 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
             return;
         }
 
-        if (item == null || App.CompanyManager?.CompanyData is not { } data || PayrollCountry.IsUnitedStates(data))
+        if (item == null || App.CompanyManager?.CompanyData is not { } data || PayrollCountry.For(data) != PayrollRegion.Canada)
         {
             return;
         }
@@ -318,6 +374,22 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         catch (Exception ex)
         {
             App.ErrorLogger?.LogError(ex, Core.Models.Telemetry.ErrorCategory.Validation, "Payroll.Roe");
+        }
+    }
+
+    /// <summary>Opens the final settlement for an India employee who is leaving.</summary>
+    [RelayCommand]
+    private void FinalSettlement(EmployeeDisplayItem? item)
+    {
+        if (!HasPayroll)
+        {
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        if (item != null && _all.FirstOrDefault(e => e.Id == item.Id) is { } employee)
+        {
+            IndiaPayrollWindows.OpenFinalSettlement(employee);
         }
     }
 
@@ -381,6 +453,10 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
         {
             UsPayrollRateUpdateService.CheckForUpdateOnce();
         }
+        else if (IsIndia)
+        {
+            IndiaPayrollRateUpdateService.CheckForUpdateOnce();
+        }
 
         List<Employee>? employees = App.CompanyManager?.CompanyData?.Employees;
         if (employees != null)
@@ -406,10 +482,12 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
             .Sum(e => e.PayRate);
 
         AnnualPayroll = CurrencyService.Format(annual);
+        MonthlyPayroll = Core.Services.MoneyFormat.Format(active.Sum(e => EmployeeDisplayItem.IndiaMonthlyPay(e, DateTime.Today)), "INR", "₹", 0);
     }
 
-    private string RegionName(string code) =>
-        (Regions.NameFor(IsUnitedStates ? "United States" : "Canada", code) ?? code).Translate();
+    private string RegionName(string code) => IsIndia
+        ? Core.Data.RegionCodes.NameOf("India", code).Translate()
+        : (Regions.NameFor(Region switch { PayrollRegion.UnitedStates => "United States", PayrollRegion.India => "India", _ => "Canada" }, code) ?? code).Translate();
 
     private void Filter()
     {
@@ -466,7 +544,9 @@ public partial class EmployeesPageViewModel : SortablePageViewModelBase
 
         foreach (Employee e in Paginate(ordered, "employee", "employees"))
         {
-            Employees.Add(EmployeeDisplayItem.From(e, RegionName(e.Province)));
+            Employees.Add(IsIndia
+                ? EmployeeDisplayItem.ForIndia(e, RegionName(e.Province), DateTime.Today)
+                : EmployeeDisplayItem.From(e, RegionName(e.Province)));
         }
     }
 }
@@ -505,6 +585,15 @@ public partial class EmployeeDisplayItem : ObservableObject
     [ObservableProperty]
     private bool _isArchived;
 
+    [ObservableProperty]
+    private string _job = string.Empty;
+
+    [ObservableProperty]
+    private string _monthlyPay = string.Empty;
+
+    [ObservableProperty]
+    private string _taxRegime = string.Empty;
+
     /// <summary>
     /// The action the button will actually perform, not both possibilities at once. A tooltip
     /// that says "archive or restore" makes the reader work out which one applies.
@@ -528,4 +617,23 @@ public partial class EmployeeDisplayItem : ObservableObject
         ArchiveTooltip = e.IsArchived ? "Restore" : "Archive",
         ArchiveIcon = e.IsArchived ? Icons.Unarchive : Icons.Archive,
     };
+
+    /// <summary>A row for an India company: job, monthly pay on the salary in force, tax regime, and the leaving date once one is set.</summary>
+    public static EmployeeDisplayItem ForIndia(Employee e, string region, DateTime today)
+    {
+        EmployeeDisplayItem item = From(e, region);
+        item.Job = e.India?.JobTitle ?? string.Empty;
+        item.MonthlyPay = Core.Models.Common.CurrencyInfo.FormatAmount(IndiaMonthlyPay(e, today), "INR");
+        item.TaxRegime = e.India?.TaxRegime == IndiaTaxRegime.Old ? "Old".Translate() : "New".Translate();
+        item.Status = e.IsArchived
+            ? "Archived".Translate()
+            : e.EndDate is { } end && end.Date >= today.Date
+                ? "Leaving {0}".TranslateFormat(DateFormatService.Format(end))
+                : "Active".Translate();
+        return item;
+    }
+
+    /// <summary>The monthly gross of the salary in force on the day, or of the first salary for someone who hasn't started yet.</summary>
+    public static decimal IndiaMonthlyPay(Employee e, DateTime day) =>
+        e.India is { } india ? (india.SalaryOn(day) ?? india.Salaries.OrderBy(s => s.From).FirstOrDefault())?.MonthlyGross ?? 0m : 0m;
 }

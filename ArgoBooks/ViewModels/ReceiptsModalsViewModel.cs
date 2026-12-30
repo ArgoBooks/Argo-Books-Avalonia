@@ -1662,7 +1662,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
                     Discount = discount,
                     ShippingCost = shipping,
                     Total = total,
-                    PaymentMethod = Enum.TryParse<PaymentMethod>(paymentMethod.Replace(" ", ""), out var rpm) ? rpm : PaymentMethod.Cash,
+                    PaymentMethod = Enum.TryParse<PaymentMethod>(paymentMethod.Replace(" ", ""), ignoreCase: true, out var rpm) ? rpm : PaymentMethod.Cash,
                     PaymentStatus = RevenuePaymentStatus.Paid,
                     Notes = notes,
                     ReceiptId = receiptId,
@@ -1696,7 +1696,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
                     Discount = discount,
                     ShippingCost = shipping,
                     Total = total,
-                    PaymentMethod = Enum.TryParse<PaymentMethod>(paymentMethod.Replace(" ", ""), out var epm) ? epm : PaymentMethod.Cash,
+                    PaymentMethod = Enum.TryParse<PaymentMethod>(paymentMethod.Replace(" ", ""), ignoreCase: true, out var epm) ? epm : PaymentMethod.Cash,
                     Notes = notes,
                     ReceiptId = receiptId,
                     CreatedAt = DateTime.UtcNow,
@@ -3467,6 +3467,7 @@ public partial class ReceiptsModalsViewModel : ViewModelBase
         LineItems.Clear();
         SelectedSupplier = null;
         SelectedPaymentMethod = "Cash";
+        PaymentMethodExtensions.ListWith(PaymentMethodOptions, SelectedPaymentMethod, Core.Services.India.IndiaCompany.Is(App.CompanyManager?.CompanyData));
         Notes = string.Empty;
         IsRevenue = false;
         HasValidationMessage = false;

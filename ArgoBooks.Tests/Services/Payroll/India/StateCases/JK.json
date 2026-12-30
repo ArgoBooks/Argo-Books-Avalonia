@@ -1,0 +1,21 @@
+{
+  "state": "JK",
+  "cases": [
+    {
+      "name": "Srinagar office's year: the 2005 Act's Rs 250 is not collected",
+      "source": "Jammu and Kashmir research; J&K Professions, Trades, Callings and Employment Tax Act, 2005 s.3; CAG Finance Accounts 2005-06 to 2024-25 (no head 0028)",
+      "company": {"staff": 25},
+      "employees": [
+        {"name": "Shop helper earning under Rs 1,00,000 a year", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 8000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Accountant earning over Rs 1,00,000 a year", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 45000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Director", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 250000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] }
+      ]
+    }
+  ]
+}

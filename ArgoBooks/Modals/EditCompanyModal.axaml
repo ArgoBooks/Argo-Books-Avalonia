@@ -164,10 +164,15 @@
                                 <ComboBox ItemsSource="{Binding FinancialYearOptions}"
                                           SelectedItem="{Binding SelectedFinancialYearOption}"
                                           DisplayMemberBinding="{Binding Label}"
+                                          IsEnabled="{Binding !IsFinancialYearFixed}"
                                           Classes="form-combobox"
                                           HorizontalAlignment="Stretch" />
                                 <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"
+                                           IsVisible="{Binding !IsFinancialYearFixed}"
                                            Text="{loc:Loc 'Reports use it for This Year and Last Year.'}" />
+                                <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextTertiaryBrush}"
+                                           IsVisible="{Binding IsFinancialYearFixed}"
+                                           Text="{loc:Loc 'India\'s financial year runs from April to March.'}" />
                             </StackPanel>
 
                             <!-- City -->
@@ -301,6 +306,10 @@
                             </StackPanel>
                         </Grid>
 
+                        <Panel IsVisible="{Binding IsIndia}">
+                            <controls:IndiaCompanyFields DataContext="{Binding India}" />
+                        </Panel>
+
                         <!-- Sales tax registrations -->
                         <StackPanel Spacing="10">
                             <Grid ColumnDefinitions="*,Auto">
@@ -404,6 +413,29 @@
                                 </StackPanel>
                             </Border>
                         </StackPanel>
+
+                        <!-- Document numbers: an Indian company numbers its GST documents from series of its own -->
+                        <Grid ColumnDefinitions="Auto,Auto,*" IsVisible="{Binding ShowsDocumentNumbers}">
+                            <TextBlock Grid.Column="0"
+                                       Text="{loc:Loc 'Document numbers'}"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding DocumentNumbersSummary}"
+                                       FontSize="13"
+                                       Margin="12,0"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <Button Grid.Column="2"
+                                    Classes="text-button"
+                                    HorizontalAlignment="Left"
+                                    Command="{Binding OpenDocumentNumbersCommand}">
+                                <TextBlock Text="{loc:Loc Change}" Foreground="{DynamicResource PrimaryBrush}" />
+                            </Button>
+                        </Grid>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -431,6 +463,7 @@
 
     <!-- Opened from the Sales Tax section, so it draws on top of this modal. -->
     <modals:TaxRegistrationModal DataContext="{Binding RegistrationModal}" />
+    <modals:GstRegistrationModal DataContext="{Binding GstRegistrationModal}" />
 
     <!-- Currency Loading Modal (progress bar + cancel) -->
     <modals:CurrencyLoadingModal />

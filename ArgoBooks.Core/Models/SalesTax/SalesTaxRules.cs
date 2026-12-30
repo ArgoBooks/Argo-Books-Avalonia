@@ -7,7 +7,7 @@ namespace ArgoBooks.Core.Models.SalesTax;
 public class SalesTaxRules
 {
     /// <summary>The newest file layout this app reads; a downloaded or cached file with a higher number is refused.</summary>
-    public const int CurrentFormatVersion = 2;
+    public const int CurrentFormatVersion = 3;
 
     [JsonPropertyName("formatVersion")]
     public int FormatVersion { get; set; }
@@ -70,6 +70,11 @@ public class SalesTaxRules
 
     [JsonPropertyName("thresholds")]
     public List<ThresholdRule> Thresholds { get; set; } = [];
+
+    /// <summary>When moving goods needs an e-way bill, or null in a country without them.</summary>
+    [JsonPropertyName("ewayBill")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EwayBillRule? EwayBill { get; set; }
 
     [JsonPropertyName("sources")]
     public List<RulesSource> Sources { get; set; } = [];

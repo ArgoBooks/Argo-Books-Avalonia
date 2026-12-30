@@ -133,6 +133,7 @@ public sealed class InvoiceSendService(
         if (response.Success)
         {
             MarkPublished(invoice);
+            KeepPortalUrl(invoice, response);
 
             // The portal answers with the payment methods it offers now, so the app's own record follows any change made on the website.
             if (response.PaymentMethods != null)
@@ -206,6 +207,8 @@ public sealed class InvoiceSendService(
 
         // A resend can be an invoice's first publish, and only an invoice marked published has its payments pushed to the portal.
         var markedPublished = response.Success && MarkPublished(invoice);
+        if (response.Success)
+            KeepPortalUrl(invoice, response);
 
         return new ResendResult(failure, markedPublished);
     }
@@ -218,6 +221,12 @@ public sealed class InvoiceSendService(
             Details = $"Invoice re-sent to {email}",
             Timestamp = DateTime.UtcNow
         });
+
+    private static void KeepPortalUrl(Invoice invoice, PortalPublishResponse response)
+    {
+        if (!string.IsNullOrWhiteSpace(response.InvoiceUrl))
+            invoice.PortalUrl = response.InvoiceUrl;
+    }
 
     /// <summary>Notes an invoice's first publish in its history, and says whether this was it.</summary>
     private static bool MarkPublished(Invoice invoice)
@@ -310,8 +319,8 @@ public sealed class InvoiceSendService(
         var feeAmount = InvoiceMath.CustomFee(invoice.Subtotal, invoice.CustomFeeAmount, invoice.CustomFeeIsPercent);
         var discountAmount = InvoiceMath.Discount(invoice.Subtotal, invoice.DiscountAmount, invoice.DiscountIsPercent);
 
-        // The deposit is held for the customer, not earned, so it stays out of the revenue (docs/Calculations.md §4). A deposit kept when the rental comes back is added then.
-        var total = invoice.Total - invoice.SecurityDeposit;
+        // The deposit is held for the customer and TCS for the government, so neither is revenue (docs/Calculations.md §4); a deposit kept when the rental comes back is added then.
+        var total = invoice.Total - invoice.SecurityDeposit - India.SalesTcs.On(invoice);
 
         var revenue = new Revenue
         {

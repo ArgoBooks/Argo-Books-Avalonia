@@ -68,6 +68,28 @@ public class CompanyData
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<UsFiledForm>? UsFiledForms { get; set; }
 
+    /// <summary>The Indian GST returns the business has marked as filed. Null until the first one is.</summary>
+    [JsonPropertyName("gstFiledReturns")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Models.SalesTax.GstFiledReturn>? GstFiledReturns { get; set; }
+
+    /// <summary>The GSTR-2B statements the business has imported, with the choices made matching them. Null until the first import.</summary>
+    [JsonPropertyName("gstr2bStatements")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Models.India.Gstr2bStatement>? Gstr2bStatements { get; set; }
+    /// <summary>The Indian company's supplier TDS deposits, filed Form 140 statements and certificates sent. Null until the first is recorded.</summary>
+    [JsonPropertyName("supplierTds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.India.SupplierTdsRecords? SupplierTds { get; set; }
+    /// <summary>The Indian company's salary TDS challans and the payroll returns it marked as filed: Form 138 and the state Professional Tax and welfare fund returns. Null until the first is recorded.</summary>
+    [JsonPropertyName("indiaPayrollFilings")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Models.Payroll.India.IndiaPayrollFilingRecords? IndiaPayrollFilings { get; set; }
+    /// <summary>The GST credit and debit notes the business has made. Null until the first one is.</summary>
+    [JsonPropertyName("gstNotes")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<Models.Invoices.GstNote>? GstNotes { get; set; }
+
     /// <summary>
     /// All categories (revenue, expense, rental).
     /// </summary>

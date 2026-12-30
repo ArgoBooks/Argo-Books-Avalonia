@@ -9,6 +9,7 @@ using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Portal;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.InvoiceTemplates;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -105,6 +106,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                     1 => "Drafts",
                     2 => "Sent",
                     3 => "Recurring",
+                    4 => "CreditNotes",
                     _ => "All"
                 };
                 SelectTabInternal(tab);
@@ -143,6 +145,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         IsDraftsTab = tab == "Drafts";
         IsSentTab = tab == "Sent";
         IsRecurringTab = tab == "Recurring";
+        IsCreditNotesTab = tab == "CreditNotes";
 
         // Update empty state messages based on tab
         EmptyStateTitle = tab switch
@@ -434,6 +437,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             App.InvoiceModalsViewModel.FiltersApplied += OnFiltersApplied;
             App.InvoiceModalsViewModel.FiltersCleared += OnFiltersCleared;
         }
+        if (App.GstNoteModalViewModel != null)
+            App.GstNoteModalViewModel.NoteSaved += OnNoteSaved;
 
         // Subscribe to currency changes to refresh currency display
         CurrencyService.CurrencyChanged += OnCurrencyChanged;
@@ -530,6 +535,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
             App.InvoiceModalsViewModel.FiltersApplied -= OnFiltersApplied;
             App.InvoiceModalsViewModel.FiltersCleared -= OnFiltersCleared;
         }
+        if (App.GstNoteModalViewModel != null)
+            App.GstNoteModalViewModel.NoteSaved -= OnNoteSaved;
         CurrencyService.CurrencyChanged -= OnCurrencyChanged;
         PaymentProviderService.ProvidersChanged -= OnProvidersChanged;
         if (App.CompanyManager != null)
@@ -599,6 +606,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         CheckPortalConfiguration();
 
         var companyData = App.CompanyManager?.CompanyData;
+        UsesDocumentSeries = companyData != null && DocumentNumbering.UsesSeries(companyData);
+        ShowsEwayBills = companyData != null && EwayBills.SellsGoods(companyData);
         if (companyData?.Invoices == null)
             return;
 
@@ -607,6 +616,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         FilterInvoices();
         LoadPendingRecurring();
         UpdateSentInvoicesCount();
+        LoadNotes();
     }
 
     /// <summary>
@@ -794,6 +804,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         var pagedRows = Paginate(rows, "invoice");
 
         var refundsByPayment = payments.Where(p => p.IsRefund).ToLookup(p => p.RefundedFromPaymentId);
+        var sharesOnWhatsApp = ShareOnWhatsAppViewModel.Offers(companyData);
+        ColumnWidths.ShowWhatsApp(sharesOnWhatsApp);
         var pagedInvoices = pagedRows.Select(row =>
         {
             var invoice = row.Invoice;
@@ -832,12 +844,20 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                 CanRefund = companyData != null
                     && ComputeCanRefund(invoice, paymentsByInvoice[invoice.Id], refundsByPayment),
                 CanWriteOff = BadDebts.CanWriteOff(invoice),
-                LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice)
+                LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice) ?? CancelledNumberTooltip(invoice),
+                CancelsInsteadOfDeleting = DocumentNumbering.CancelsInsteadOfDeleting(invoice),
+                SharesOnWhatsApp = sharesOnWhatsApp,
+                CanHaveNotes = companyData != null && GstNotes.CanCorrect(companyData, invoice)
             };
         }).ToList();
 
         Invoices.ReplaceAll(pagedInvoices);
     }
+
+    private static string? CancelledNumberTooltip(Invoice invoice) =>
+        DocumentNumbering.CancelsInsteadOfDeleting(invoice) && invoice.Status == InvoiceStatus.Cancelled
+            ? "A cancelled invoice keeps its number, so it stays in your records.".Translate()
+            : null;
 
     /// <summary>An invoice with the values the table filters and sorts on, before its row is built.</summary>
     private readonly record struct InvoiceRow(
@@ -1182,6 +1202,19 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         App.InvoiceTemplateDesignerViewModel?.OpenTemplateList();
     }
 
+    /// <summary>True for a company whose invoices are numbered from series, which an Indian business's are.</summary>
+    [ObservableProperty]
+    private bool _usesDocumentSeries;
+
+    [RelayCommand]
+    private void OpenDocumentNumbers() => App.DocumentNumbersModalViewModel?.Open();
+
+    [ObservableProperty]
+    private bool _showsEwayBills;
+
+    [RelayCommand]
+    private void OpenEwayBills() => App.EwayBillsModalViewModel?.Open();
+
     #region Payment Portal
 
     [ObservableProperty]
@@ -1346,6 +1379,13 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
     /// <summary>Held so a cancelled modal's subscription can be detached on the next open.</summary>
     private EventHandler? _paymentSavedHandler;
 
+    [RelayCommand]
+    private void ShareOnWhatsApp(InvoiceDisplayItem? item)
+    {
+        if (item != null)
+            App.ShareOnWhatsAppViewModel?.Open(item.Id);
+    }
+
     /// <summary>
     /// Records a payment against this invoice, with the invoice already chosen.
     /// </summary>
@@ -1461,7 +1501,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         LoadInvoices();
 
         // Same success screen the original send shows, rather than a toast.
-        App.InvoiceModalsViewModel?.ShowSentSuccess(customer?.Name ?? item.CustomerName, customerEmail);
+        App.InvoiceModalsViewModel?.ShowSentSuccess(customer?.Name ?? item.CustomerName, customerEmail, invoice.Id);
     }
 
 
@@ -1478,7 +1518,18 @@ public partial class InvoiceDisplayItem : ObservableObject
 
     public bool IsLocked => LockedTooltip != null;
 
-    public string DeleteTip => LockedTooltip ?? "Delete".Translate();
+    /// <summary>True for an invoice whose number has to stay accounted for, which the delete button cancels instead.</summary>
+    public bool CancelsInsteadOfDeleting { get; init; }
+
+    /// <summary>A sent tax invoice, which a credit or debit note can correct.</summary>
+    public bool CanHaveNotes { get; init; }
+
+    public string DeleteTip => LockedTooltip ?? (CancelsInsteadOfDeleting ? "Cancel invoice".Translate() : "Delete".Translate());
+
+    /// <summary>True when the company shares invoices on WhatsApp.</summary>
+    public bool SharesOnWhatsApp { get; init; }
+
+    public bool CanShareOnWhatsApp => SharesOnWhatsApp && CanSend;
 
     [ObservableProperty]
     private string _id = string.Empty;

@@ -4,6 +4,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.SalesTax;
@@ -280,12 +281,27 @@ public class InRulesTests
     [Fact(DisplayName = "Notification 13/2017-CT(R), CGST Act s.9(3): notified services bought in India are taxed on the buyer, CGST + SGST or IGST")]
     public void DomesticReverseCharge()
     {
-        TaxCodeRule within = Rules.Codes.Single(c => c.Treatment == TaxTreatment.ReverseCharge && c.Within == TaxCodeRule.HomeRegion);
-        TaxCodeRule between = Rules.Codes.Single(c => c.Treatment == TaxTreatment.ReverseCharge && c.Within == TaxCodeRule.OtherRegion);
+        TaxCodeRule within = Code("reverse-charge-cgst-sgst");
+        TaxCodeRule between = Code("reverse-charge-igst");
 
+        Assert.Equal((TaxTreatment.ReverseCharge, TaxCodeRule.HomeRegion), (within.Treatment, within.Within));
+        Assert.Equal((TaxTreatment.ReverseCharge, TaxCodeRule.OtherRegion), (between.Treatment, between.Within));
         Assert.False(within.ForSales);
         Assert.Equal(new[] { 90.00m, 90.00m }, PartTaxes(within.Id, 1000.00m, SaleDate));
         Assert.Equal(new[] { 180.00m }, PartTaxes(between.Id, 1000.00m, SaleDate));
+    }
+
+    [Fact(DisplayName = "N 11/2017-CT(R) S.No. 9(iii)(a), as left by N 15/2025-CT(R) and N 15/2025-IT(R): a goods transport agency's freight under reverse charge is 2.5% CGST + 2.5% SGST or 5% IGST")]
+    public void GoodsTransportReverseCharge()
+    {
+        TaxCodeRule within = Code("reverse-charge-gta-cgst-sgst");
+        TaxCodeRule between = Code("reverse-charge-gta-igst");
+
+        Assert.Equal((TaxTreatment.ReverseCharge, TaxCodeRule.HomeRegion), (within.Treatment, within.Within));
+        Assert.Equal((TaxTreatment.ReverseCharge, TaxCodeRule.OtherRegion), (between.Treatment, between.Within));
+        Assert.False(within.ForSales || between.ForSales);
+        Assert.Equal(new[] { 25.00m, 25.00m }, PartTaxes(within.Id, 1000.00m, SaleDate));
+        Assert.Equal(new[] { 50.00m }, PartTaxes(between.Id, 1000.00m, SaleDate));
     }
 
     [Fact(DisplayName = "CGST Rules r.46(p): a sale whose tax the buyer pays under reverse charge says so on the invoice")]
@@ -556,8 +572,61 @@ public class InRulesTests
     public void ValidatorPasses()
     {
         Assert.Empty(SalesTaxRulesValidator.Validate(Rules));
-        Assert.Equal(new DateTime(2026, 12, 25), Rules.CheckedOn);
+        Assert.Equal(new DateTime(2026, 12, 29), Rules.CheckedOn);
         Assert.Equal(new DateTime(2027, 12, 21), Rules.ReviewBy);
+    }
+
+    [Theory(DisplayName = "A product's own GST rate picks its sale code: CGST + SGST inside the State, IGST to another State, the bill of supply codes when exempt or nil-rated")]
+    [InlineData(18.0, false, "Maharashtra", "IN:cgst-sgst-18")]
+    [InlineData(18.0, false, "Goa", "IN:igst-18")]
+    [InlineData(5.0, false, "Maharashtra", "IN:cgst-sgst-5")]
+    [InlineData(5.0, false, "Gujarat", "IN:igst-5")]
+    [InlineData(1.5, false, "Maharashtra", "IN:cgst-sgst-1.5")]
+    [InlineData(0.0, false, "Maharashtra", "IN:nil-rated")]
+    [InlineData(18.0, true, "Goa", "IN:exempt")]
+    public void ProductRate_PicksSaleCode(double rate, bool exempt, string state, string expected)
+    {
+        CompanyData data = Company("Maharashtra", Registration("regular"));
+        string customer = AddCustomer(data, "India", state, "27AAJFC8821P1ZT");
+        data.Products.Add(new Product { Id = "prd-1", Name = "Cotton curtain", India = new ProductIndia { HsnCode = "6303", GstRate = (decimal)rate, IsExempt = exempt } });
+
+        TaxChoice choice = Chooser(data).ForSale(new SaleContext(SaleDate, customer, "prd-1", false));
+
+        Assert.Equal(expected, choice.CodeId);
+        Assert.Equal("in-gst", choice.OwedToAgencyId);
+    }
+
+    [Fact(DisplayName = "CGST Act s.10(4): a composition dealer's sale stays on the bill of supply code whatever the product's rate")]
+    public void ProductRate_Composition()
+    {
+        CompanyData data = Company("Maharashtra", Registration("composition"));
+        string customer = AddCustomer(data, "India", "Maharashtra");
+        data.Products.Add(new Product { Id = "prd-1", Name = "Office chair", India = new ProductIndia { HsnCode = "9401", GstRate = 18m } });
+
+        Assert.Equal("IN:composition", Chooser(data).ForSale(new SaleContext(SaleDate, customer, "prd-1", false)).CodeId);
+    }
+
+    [Fact(DisplayName = "IGST Act s.12(3)(b): a hotel room keeps its own rule over the GST rate, so a guest from another State still pays CGST + SGST")]
+    public void ProductRate_KindComesFirst()
+    {
+        CompanyData data = Company("Goa", Registration("regular"));
+        string guest = AddCustomer(data, "India", "Karnataka");
+        data.Products.Add(new Product { Id = "prd-1", Name = "Hotel room", ItemType = "Service", TaxKind = "accommodation", India = new ProductIndia { HsnCode = "9963", GstRate = 5m } });
+
+        Assert.Equal("IN:hotel-cgst-sgst", Chooser(data).ForSale(new SaleContext(SaleDate, guest, "prd-1", true)).CodeId);
+    }
+
+    [Fact(DisplayName = "IGST Act s.16: a product sold abroad is a zero-rated export whatever its GST rate")]
+    public void ProductRate_Export()
+    {
+        CompanyData data = Company("Maharashtra", Registration("regular"));
+        string customer = AddCustomer(data, "United States", "Texas");
+        data.Products.Add(new Product { Id = "prd-1", Name = "Teak dining table", India = new ProductIndia { HsnCode = "9403", GstRate = 18m, IsExempt = true } });
+        SalesTaxRulesService rules = SalesTaxTestRules.Every();
+
+        TaxChoice choice = new TaxCodeChooser(data, new TaxCodeCatalog(data, rules), rules).ForSale(new SaleContext(SaleDate, customer, "prd-1", false));
+
+        Assert.Equal("IN:export", choice.CodeId);
     }
 
     private static SalesTaxPeriods.Period Quarter(int year, int firstMonth)

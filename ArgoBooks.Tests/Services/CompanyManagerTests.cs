@@ -4,6 +4,8 @@ using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Core.Models.India;
+using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
@@ -1707,6 +1709,39 @@ public class CompanyManagerTests : IDisposable
 
             Assert.Equal("CUS-2", data.Quotes[0].CustomerId);
             Assert.Equal("PRD-2", data.Quotes[0].LineItems[0].ProductId);
+        }
+        finally
+        {
+            await _manager.CloseCompanyAsync();
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    /// <summary>A GST note names its customer and the products on its lines, and a TCS certificate the customer it was sent to, so the India records follow both renames.</summary>
+    [Fact]
+    public async Task ChangeCustomerAndProductId_CarryIndiaNotesAndTcsCertificates()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"argo-cm-{Guid.NewGuid():N}.argo");
+        try
+        {
+            await _manager.CreateCompanyAsync(path, "Acme");
+            var data = _manager.CompanyData!;
+            var customer = new Customer { Id = "CUS-1", Name = "Sharma Traders" };
+            var product = new Product { Id = "PRD-1", Name = "Teak chair" };
+            data.Customers.Add(customer);
+            data.Products.Add(product);
+            data.GstNotes = [new GstNote { Id = "GSN-1", InvoiceId = "INV-1", CustomerId = "CUS-1", Lines = [new GstNoteLine { ProductId = "PRD-1" }, new GstNoteLine { ProductId = "PRD-10" }] }];
+            data.SupplierTds = new SupplierTdsRecords
+            {
+                TcsCertificates = [new SalesTcsCertificate { TaxYear = 2026, Quarter = 3, CustomerId = "CUS-1", SentOn = new DateTime(2027, 1, 30) }]
+            };
+
+            _manager.ChangeCustomerId(customer, "CUS-2");
+            _manager.ChangeProductId(product, "PRD-2");
+
+            Assert.Equal("CUS-2", data.GstNotes[0].CustomerId);
+            Assert.Equal("CUS-2", data.SupplierTds.TcsCertificates[0].CustomerId);
+            Assert.Equal(["PRD-2", "PRD-10"], data.GstNotes[0].Lines.Select(l => l.ProductId));
         }
         finally
         {

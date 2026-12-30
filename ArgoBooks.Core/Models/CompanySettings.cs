@@ -171,6 +171,16 @@ public class CompanySettings
     [JsonPropertyName("mileageUnit")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DistanceUnit? MileageUnit { get; set; }
+
+    /// <summary>An Indian business's document number series. Null until the business numbers its first document or changes a pattern.</summary>
+    [JsonPropertyName("documentSeries")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DocumentSeriesSettings? DocumentSeries { get; set; }
+
+    /// <summary>The owner's own wording for sharing an invoice on WhatsApp, with the email's placeholders. Null uses Argo Books' wording.</summary>
+    [JsonPropertyName("whatsAppMessage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WhatsAppMessage { get; set; }
 }
 
 /// <summary>
@@ -269,10 +279,20 @@ public class CompanyInfo
     [JsonPropertyName("postalCode")]
     public string? PostalCode { get; set; }
 
+    /// <summary>An Indian company's PAN, TAN, turnover last year, UPI ID and the facts Indian tax rules depend on. Null outside India until set.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public India.CompanyIndia? India { get; set; }
+
     /// <summary>The employer's US payroll accounts. Null until they are set up.</summary>
     [JsonPropertyName("usPayroll")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public UsPayrollSetup? UsPayroll { get; set; }
+
+    /// <summary>The employer's Indian payroll setup. Null until it is set up, when a pay run uses the default setup.</summary>
+    [JsonPropertyName("indiaPayroll")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Payroll.India.IndiaPayrollSetup? IndiaPayroll { get; set; }
 
     /// <summary>
     /// How often the business files sales tax. Null until it is chosen on the Sales Tax page, and only then
@@ -387,6 +407,10 @@ public class NotificationSettings
     public bool UnsavedChangesReminder { get; set; } = true;
     [JsonPropertyName("unsavedChangesReminderMinutes")]
     public int UnsavedChangesReminderMinutes { get; set; } = 5;
+
+    /// <summary>Whether the Due dates window's returns and payments come as notifications from 3 days before each date.</summary>
+    [JsonPropertyName("dueDateReminders")]
+    public bool DueDateReminders { get; set; } = true;
 
     /// <summary>
     /// The date when startup notifications were last checked/sent.

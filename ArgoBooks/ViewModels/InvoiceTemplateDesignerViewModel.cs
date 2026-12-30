@@ -1028,13 +1028,15 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
     {
         _previewDebounceTimer?.Stop();
         var template = BuildTemplateFromForm();
-        var companySettings = App.CompanyManager?.CompanyData?.Settings ?? new();
-        PreviewHtml = _emailService.RenderTemplatePreview(template, companySettings, LockAspectRatio);
+        var companyData = App.CompanyManager?.CompanyData;
+        var companySettings = companyData?.Settings ?? new();
+        PreviewHtml = (companyData != null ? _emailService.RenderIndiaTemplatePreview(template, companyData) : null)
+                      ?? _emailService.RenderTemplatePreview(template, companySettings, LockAspectRatio);
     }
 
     private InvoiceTemplate BuildTemplateFromForm()
     {
-        return new InvoiceTemplate
+        var template = new InvoiceTemplate
         {
             Id = _editingTemplateId,
             Name = TemplateName,
@@ -1064,6 +1066,8 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
             ShowPaymentInstructions = ShowPaymentInstructions,
             ShowDueDateProminent = ShowDueDateProminent
         };
+        CopyIndiaOptionsTo(template);
+        return template;
     }
 
     private void UpdateTemplateFromForm(InvoiceTemplate template)
@@ -1094,6 +1098,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         template.ShowItemDescriptions = ShowItemDescriptions;
         template.ShowPaymentInstructions = ShowPaymentInstructions;
         template.ShowDueDateProminent = ShowDueDateProminent;
+        CopyIndiaOptionsTo(template);
         template.UpdatedAt = DateTime.UtcNow;
     }
 
@@ -1125,6 +1130,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         target.ShowItemDescriptions = snapshot.ShowItemDescriptions;
         target.ShowPaymentInstructions = snapshot.ShowPaymentInstructions;
         target.ShowDueDateProminent = snapshot.ShowDueDateProminent;
+        RestoreIndiaOptions(target, snapshot);
         target.ThumbnailBase64 = snapshot.ThumbnailBase64;
         target.UpdatedAt = snapshot.UpdatedAt;
     }
@@ -1160,6 +1166,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         ShowPaymentInstructions = template.ShowPaymentInstructions;
         ShowDueDateProminent = template.ShowDueDateProminent;
         HasLogo = !string.IsNullOrEmpty(template.LogoBase64);
+        LoadIndiaOptions(template);
     }
 
     private void ResetForm()
@@ -1197,6 +1204,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         ShowPaymentInstructions = true;
         ShowDueDateProminent = true;
         HasLogo = false;
+        LoadIndiaOptions(defaults);
         ValidationMessage = string.Empty;
         HasValidationMessage = false;
     }

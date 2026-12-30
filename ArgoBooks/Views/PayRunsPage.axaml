@@ -98,10 +98,13 @@
                                 <TextBlock Text="{Binding PayrollUpgradeTitle}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="{loc:Loc 'Work out CPP, EI and tax, produce pay stubs, and record the wages in your books.'}"
-                                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !IsUnitedStates}"
+                                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IsCanada}"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <TextBlock Text="{loc:Loc 'Work out federal, state and local taxes, produce pay stubs, and record the wages in your books.'}"
                                            FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IsUnitedStates}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'Work out PF, ESI, Professional Tax and income tax, produce payslips, and record the wages in your books.'}"
+                                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IsIndia}"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
                             <Button Grid.Column="1" Classes="primary-button" VerticalAlignment="Center"
@@ -285,10 +288,13 @@
                                   Width="16" Height="16"
                                   Foreground="{DynamicResource SuccessBrush}" />
                         <TextBlock Text="{loc:Loc 'CPP, EI and income tax worked out for you'}"
-                                   FontSize="14" IsVisible="{Binding !IsUnitedStates}"
+                                   FontSize="14" IsVisible="{Binding IsCanada}"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                         <TextBlock Text="{loc:Loc 'Federal, state and local taxes worked out for you'}"
                                    FontSize="14" IsVisible="{Binding IsUnitedStates}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Text="{loc:Loc 'PF, ESI, Professional Tax and TDS worked out for you'}"
+                                   FontSize="14" IsVisible="{Binding IsIndia}"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="10">
@@ -312,10 +318,13 @@
                                   Width="16" Height="16"
                                   Foreground="{DynamicResource SuccessBrush}" />
                         <TextBlock Text="{loc:Loc 'T4 slips and the year end file for CRA'}"
-                                   FontSize="14" IsVisible="{Binding !IsUnitedStates}"
+                                   FontSize="14" IsVisible="{Binding IsCanada}"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                         <TextBlock Text="{loc:Loc 'W-2s and the quarterly and annual payroll returns'}"
                                    FontSize="14" IsVisible="{Binding IsUnitedStates}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Text="{loc:Loc 'The PF, ESI and TDS files and the yearly statements'}"
+                                   FontSize="14" IsVisible="{Binding IsIndia}"
                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                     </StackPanel>
                 </StackPanel>

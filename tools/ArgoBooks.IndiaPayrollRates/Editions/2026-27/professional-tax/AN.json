@@ -1,0 +1,16 @@
+{
+  "state": "AN",
+  "levied": false,
+  "checked": false,
+  "sources": [
+    {
+      "title": "India Code, Andaman and Nicobar Islands Gram Panchayats (Levy of Taxes and Fees) Rules, 2002 (A&N Gazette Extraordinary No. 91, 24 April 2002), rules 21 to 23: a Gram Panchayat may tax persons holding an appointment, assessed on the person by notice and return, with no employer deduction",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/f7d081f1-311f-465f-9f88-082b49416280/content"
+    },
+    {
+      "title": "India Code, Andaman and Nicobar Islands (Municipal) Regulation, 1994, s.80(1)(b): Port Blair may tax persons practising a profession or carrying on a trade or calling, up to Rs 250 a year; employment is not covered",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/c187d1ec-1b04-4263-bd0b-09c9dcd5ac95/content"
+    }
+  ],
+  "note": "No employer deducts Professional Tax in the Andaman and Nicobar Islands. The Port Blair municipal tax leaves out salaried employment. Gram Panchayats may tax residents who hold jobs, but they assess and collect it from the person, not through payroll, and no Panchayat was found charging it. Unchecked because whether any Panchayat levies it could not be confirmed."
+}

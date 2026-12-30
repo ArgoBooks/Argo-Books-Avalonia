@@ -72,6 +72,9 @@ public interface ITransactionModalsViewModel
     IAsyncRelayCommand AttachReceiptCommand { get; }
     IRelayCommand<TransactionAttachment?> RemoveAttachmentCommand { get; }
 
+    /// <summary>The TDS card of an Indian company's expense, or null on a sale.</summary>
+    SupplierTdsCardViewModel? TdsCard { get; }
+
     bool ModalPaid { get; set; }
     bool ModalIsAsset { get; set; }
     bool ModalBillPaid { get; set; }
@@ -90,6 +93,9 @@ public interface ITransactionModalsViewModel
     string? AssetClassHint { get; }
     IReadOnlyList<Services.AssetTypeOption> AssetTypeOptions { get; }
     string ModalNotes { get; set; }
+
+    /// <summary>The supplier's invoice number and reverse-charge card of an Indian company's expense, or null.</summary>
+    IndiaExpenseViewModel? IndiaExpense { get; }
 
     string SubtotalFormatted { get; }
     string TaxAmountFormatted { get; }

@@ -109,6 +109,10 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
     [ObservableProperty]
     private bool _showTaxablePayments;
 
+    /// <summary>Indian companies take TDS from some suppliers' bills and keep its deposits and returns in the TDS window.</summary>
+    [ObservableProperty]
+    private bool _showTds;
+
     #endregion
 
     #region Suppliers Collection
@@ -216,6 +220,7 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
         var country = companyData?.Settings.Company.Country;
         ShowContractorSlips = CraFormat.IsCanada(country) || CraFormat.IsUnitedStates(country);
         ShowTaxablePayments = CraFormat.IsAustralia(country);
+        ShowTds = CraFormat.IsIndia(country);
 
         if (companyData?.Suppliers == null)
             return;
@@ -424,6 +429,13 @@ public partial class SuppliersPageViewModel : SortablePageViewModelBase
     private void OpenContractorSlips()
     {
         App.ContractorSlipsModalViewModel?.Open();
+    }
+
+    /// <summary>Opens the TDS window.</summary>
+    [RelayCommand]
+    private void OpenTds()
+    {
+        App.SupplierTdsModalViewModel?.Open();
     }
 
     #endregion

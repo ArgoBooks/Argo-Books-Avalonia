@@ -1,0 +1,131 @@
+[
+  {
+    "state": "MP",
+    "name": "Labour Welfare Fund",
+    "agencyName": "Madhya Pradesh Labour Welfare Board",
+    "covers": "Factories, and other establishments with more than 9 persons; micro enterprises are outside",
+    "shape": "HalfYearlyFlat",
+    "employee": 10,
+    "employer": 30,
+    "employerMinimum": 1500,
+    "deductionMonths": [ 6, 12 ],
+    "minimumDaysEmployed": 30,
+    "minimumEmployees": 10,
+    "minimumEmployeesByKind": { "Factory": 0 },
+    "excludesMicroEnterprises": true,
+    "excludesManagers": true,
+    "excludesSupervisors": true,
+    "supervisorWageLimit": 10000,
+    "checked": true,
+    "sources": [
+      {
+        "title": "MP Shram Kalyan Nidhi (Sanshodhan) Adhiniyam, 2012 (Act 11 of 2013, gazette 2 February 2013): section 9(2), 10 from each employee and 30 from the employer every six months, employer at least 1,500; section 2(3) supervisors over 10,000 out",
+        "url": "https://prsindia.org/files/bills_acts/acts_states/madhya-pradesh/1983/1983MP36.pdf"
+      },
+      {
+        "title": "MP Labour Welfare Board portal, Pay Contribution rate table: January 2013 to December 2025, 10, 30 and a 1,500 minimum",
+        "url": "https://shramkalyanmandal.mp.gov.in/SKM/pay-contribution"
+      }
+    ],
+    "note": "Section 2(5) and notification F.14-3-94-XVI B: factories, and establishments with more than 9 persons in the last twelve months. Section 28 (Act 20 of 2014): micro enterprises under the MSMED Act are outside. Section 2(3): managers, administrative staff and supervisors over 10,000 a month are out. Section 9(2): only employees on the register on 30 June or 31 December with 30 working days that calendar year; the engine counts calendar days from joining. Section 9(4): taken only from June and December wages.",
+    "dues": [
+      {
+        "task": "PayAndFile",
+        "form": "Form A",
+        "periodEndMonths": [ 6, 12 ],
+        "monthsAfter": 1,
+        "day": 14,
+        "checked": true,
+        "sources": [
+          {
+            "title": "MP Shram Kalyan Nidhi Adhiniyam, 1982, section 9(3): paid before the 15th of July and the 15th of January; Rules, 1984, rule 3(5) and Form A: the statement goes with the payment",
+            "url": "https://prsindia.org/files/bills_acts/acts_states/madhya-pradesh/1983/1983MP36.pdf"
+          }
+        ]
+      }
+    ],
+    "employeeId": {
+      "name": "Samagra ID",
+      "pattern": "^[0-9]{9}$",
+      "example": "123456789",
+      "checked": true,
+      "sources": [
+        {
+          "title": "MP Labour Welfare Board portal, worker registration: Samagra ID must be exactly 9 digits",
+          "url": "https://shramkalyanmandal.mp.gov.in/SKM/"
+        },
+        {
+          "title": "MP Labour Welfare Board letter of 25 November 2026: Samagra ID required for every worker on the new portal",
+          "url": "https://shramkalyanmandal.mp.gov.in/SKM/PDFs/dptltrs/scan_25112026.pdf"
+        }
+      ]
+    }
+  },
+  {
+    "state": "MP",
+    "effectiveFrom": "2026-01-01",
+    "name": "Labour Welfare Fund",
+    "agencyName": "Madhya Pradesh Labour Welfare Board",
+    "covers": "Factories, and other establishments with more than 9 persons; micro enterprises are outside",
+    "shape": "HalfYearlyFlat",
+    "employee": 10,
+    "employer": 50,
+    "employerMinimum": 2500,
+    "deductionMonths": [ 6, 12 ],
+    "minimumDaysEmployed": 30,
+    "minimumEmployees": 10,
+    "minimumEmployeesByKind": { "Factory": 0 },
+    "excludesMicroEnterprises": true,
+    "excludesManagers": true,
+    "excludesSupervisors": true,
+    "supervisorWageLimit": 10000,
+    "checked": true,
+    "sources": [
+      {
+        "title": "MP Labour Welfare Board letter to employers, 13 October 2026 (No. 1003): from January 2026, 10 per worker, 50 per worker from the employer, employer minimum 2,500, each half-year",
+        "url": "https://shramkalyanmandal.mp.gov.in/SKM/PDFs/dptltrs/Niyojakon_ko_patra_MPLWB.pdf"
+      },
+      {
+        "title": "MP Labour Welfare Board: contribution rates under section 9(2) and 9(3), per half-year",
+        "url": "https://shramkalyanmandal.mp.gov.in/SKM/contribution-info"
+      },
+      {
+        "title": "MP Shram Kalyan Nidhi Adhiniyam, 1982, with amendments to Act 3 of 2026: sections 2(3), 2(5), 9 and 28, notification F.14-3-94-XVI B",
+        "url": "https://prsindia.org/files/bills_acts/acts_states/madhya-pradesh/1983/1983MP36.pdf"
+      }
+    ],
+    "note": "Raised by Labour Department notification F. LAB-8-0003-2025-Sec-1-XVI (LAB) of 28 January 2026 (not read; number from secondary sites), applied by the Board from the January to June 2026 half-year. Coverage, exclusions and timing as in the earlier version.",
+    "dues": [
+      {
+        "task": "PayAndFile",
+        "form": "Form A",
+        "periodEndMonths": [ 6, 12 ],
+        "monthsAfter": 1,
+        "day": 14,
+        "checked": true,
+        "sources": [
+          {
+            "title": "MP Shram Kalyan Nidhi Adhiniyam, 1982, section 9(3): paid before the 15th of July and the 15th of January; Rules, 1984, rule 3(5) and Form A: the statement goes with the payment",
+            "url": "https://prsindia.org/files/bills_acts/acts_states/madhya-pradesh/1983/1983MP36.pdf"
+          }
+        ]
+      }
+    ],
+    "employeeId": {
+      "name": "Samagra ID",
+      "pattern": "^[0-9]{9}$",
+      "example": "123456789",
+      "checked": true,
+      "sources": [
+        {
+          "title": "MP Labour Welfare Board portal, worker registration: Samagra ID must be exactly 9 digits",
+          "url": "https://shramkalyanmandal.mp.gov.in/SKM/"
+        },
+        {
+          "title": "MP Labour Welfare Board letter of 25 November 2026: Samagra ID required for every worker on the new portal",
+          "url": "https://shramkalyanmandal.mp.gov.in/SKM/PDFs/dptltrs/scan_25112026.pdf"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,105 @@
+[
+  {
+    "state": "WB",
+    "name": "Labour Welfare Fund",
+    "agencyName": "West Bengal Labour Welfare Fund",
+    "covers": "Factories, tramway and motor transport undertakings, and shops and commercial establishments with 10 or more persons",
+    "shape": "HalfYearlyFlat",
+    "employee": 3,
+    "employer": 30,
+    "deductionMonths": [ 6, 12 ],
+    "minimumEmployees": 10,
+    "minimumEmployeesByKind": { "Factory": 0, "Tramway": 0, "MotorTransport": 0 },
+    "excludesManagers": true,
+    "excludesSupervisors": true,
+    "supervisorWageLimit": 1600,
+    "checked": true,
+    "sources": [
+      {
+        "title": "Kolkata Gazette Extraordinary SAR-672, Notification Labr/576641/2024/(LC-LW/MW), 19 November 2024: employer Rs 30 and employee Rs 3 every six months ending 30 June and 31 December, from 1 January 2024 (Internet Archive copy of the Labour Welfare Board's wblwb.org)",
+        "url": "https://web.archive.org/web/20260720004207/https://www.wblwb.org/circulars/gazette_notification_no_labr_576641_2024_lc-lw_mw_19112024.pdf"
+      },
+      {
+        "title": "West Bengal Labour Welfare Fund Act, 1974: sections 2(3) managers and supervisors over Rs 1,600 left out, 2(5) establishments, 9(3) and 9(4) June and December deduction (Internet Archive copy of wblwb.org)",
+        "url": "https://web.archive.org/web/20160910095849/http://wblwb.org:80/acts_rules/wblw_fund_act_1974.pdf"
+      },
+      {
+        "title": "PRS Legislative Research: West Bengal Labour Welfare Fund Act, 1974, with the 2017 Amendment Act (rates set by notification)",
+        "url": "https://prsindia.org/files/bills_acts/acts_states/west-bengal/1974/ActNo.38of1974WB.pdf"
+      }
+    ],
+    "note": "Taken only from June and December wages, for those on the register on 30 June and 31 December. Tramway and motor transport undertakings are covered at any size, like factories. A commercial establishment leaves after three months in a row under ten persons. The supervisor limit stays Rs 1,600 until the 2023 Amendment Act is brought into force; no commencement notice was found (payroll sites agree). The Act still allows cheque, money order or cash; the Board's portal is reported suspended.",
+    "dues": [
+      {
+        "task": "PayAndFile",
+        "form": "Form D",
+        "periodEndMonths": [ 6, 12 ],
+        "monthsAfter": 1,
+        "day": 14,
+        "checked": true,
+        "sources": [
+          {
+            "title": "West Bengal Labour Welfare Fund Act, 1974, section 9(3): paid before the 15th day of July and the 15th day of January (Internet Archive copy of wblwb.org)",
+            "url": "https://web.archive.org/web/20160910095849/http://wblwb.org:80/acts_rules/wblw_fund_act_1974.pdf"
+          },
+          {
+            "title": "West Bengal Labour Welfare Fund Rules, 1976, rule 5: register of 30 June and 31 December, statement in Form D (Internet Archive copy of wblwb.org)",
+            "url": "https://web.archive.org/web/20150807063947/http://wblwb.org:80/acts_rules/wblw_fund_rules_1976.pdf"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "state": "WB",
+    "pending": true,
+    "name": "Labour Welfare Fund",
+    "agencyName": "West Bengal Labour Welfare Fund",
+    "covers": "Factories, tramway and motor transport undertakings, and shops and commercial establishments with 10 or more persons",
+    "shape": "HalfYearlyFlat",
+    "employee": 3,
+    "employer": 30,
+    "deductionMonths": [ 6, 12 ],
+    "minimumEmployees": 10,
+    "minimumEmployeesByKind": { "Factory": 0, "Tramway": 0, "MotorTransport": 0 },
+    "excludesManagers": true,
+    "excludesSupervisors": true,
+    "supervisorWageLimit": 10000,
+    "checked": true,
+    "sources": [
+      {
+        "title": "West Bengal Labour Welfare Fund (Amendment) Act, 2023 (West Ben. Act XI of 2023, Notification 2058-L, 13 December 2023): supervisor limit Rs 10,000, payment through the Board's portal, in force on a date the State appoints (Internet Archive copy of wblwb.org)",
+        "url": "https://web.archive.org/web/20241105070419/https://wblwb.org/circulars/amendment_no_wb_sc-247_26062024.pdf"
+      },
+      {
+        "title": "Kolkata Gazette Extraordinary SAR-672, Notification Labr/576641/2024/(LC-LW/MW), 19 November 2024: employer Rs 30 and employee Rs 3 (Internet Archive copy of wblwb.org)",
+        "url": "https://web.archive.org/web/20260720004207/https://www.wblwb.org/circulars/gazette_notification_no_labr_576641_2024_lc-lw_mw_19112024.pdf"
+      },
+      {
+        "title": "PRS Legislative Research: West Bengal Labour Welfare Fund Act, 1974, with the 2023 Amendment Act appended",
+        "url": "https://prsindia.org/files/bills_acts/acts_states/west-bengal/1974/ActNo.38of1974WB.pdf"
+      }
+    ],
+    "note": "Waits for the State's notice bringing the 2023 Amendment Act into force. It also removes the under-ten exit for commercial establishments and makes payment through the Board's portal compulsory; amounts and dates are unchanged.",
+    "dues": [
+      {
+        "task": "PayAndFile",
+        "form": "Form D",
+        "periodEndMonths": [ 6, 12 ],
+        "monthsAfter": 1,
+        "day": 14,
+        "checked": true,
+        "sources": [
+          {
+            "title": "West Bengal Labour Welfare Fund Act, 1974, section 9(3): paid before the 15th day of July and the 15th day of January (Internet Archive copy of wblwb.org)",
+            "url": "https://web.archive.org/web/20160910095849/http://wblwb.org:80/acts_rules/wblw_fund_act_1974.pdf"
+          },
+          {
+            "title": "West Bengal Labour Welfare Fund Rules, 1976, rule 5: register of 30 June and 31 December, statement in Form D (Internet Archive copy of wblwb.org)",
+            "url": "https://web.archive.org/web/20150807063947/http://wblwb.org:80/acts_rules/wblw_fund_rules_1976.pdf"
+          }
+        ]
+      }
+    ]
+  }
+]

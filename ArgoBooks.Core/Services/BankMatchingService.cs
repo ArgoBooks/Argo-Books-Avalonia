@@ -47,6 +47,18 @@ public class BankMatchingService
         // All in-scope book records, aligned to bank sign convention, that aren't already matched.
         var records = new RecordsByAmount(UnmatchedRecordRefs(data, options.Scope));
 
+        // A UTR names one payment, so its lines settle before amounts can hand their records to other lines; only Indian books are searched, as elsewhere a 12-digit number is usually a policy or account number.
+        var byUtr = India.IndiaCompany.Is(data) ? RecordsByUtr(data) : [];
+        foreach (var line in result.Lines)
+        {
+            if (line.MatchStatus is BankLineMatchStatus.Matched or BankLineMatchStatus.Ignored || byUtr.Count == 0)
+                continue;
+            if (MatchByUtr(line, byUtr, records, options) is not { } named || !ConfirmMatch(line, named, data))
+                continue;
+            records.Remove(named.RecordType, named.RecordId);
+            result.AutoMatchedCount++;
+        }
+
         foreach (var line in result.Lines)
         {
             if (line.MatchStatus is BankLineMatchStatus.Matched or BankLineMatchStatus.Ignored)
@@ -130,6 +142,19 @@ public class BankMatchingService
             return found.ConvertAll(i => _records[i]);
         }
 
+        /// <summary>The record with this type and id that no line has taken yet, or null.</summary>
+        public BookRecordRef? Find(BookRecordType type, string id)
+        {
+            if (!_byKey.TryGetValue((type, id), out var indices))
+                return null;
+            foreach (var i in indices)
+            {
+                if (!_removed[i])
+                    return _records[i];
+            }
+            return null;
+        }
+
         public void Remove(BookRecordType type, string id)
         {
             if (_byKey.TryGetValue((type, id), out var indices))
@@ -148,6 +173,64 @@ public class BankMatchingService
             }
             return low;
         }
+    }
+
+    /// <summary>The records each UTR stands for, best first: a payment's own record, then the sale it paid, which usually stands in for it.</summary>
+    private static Dictionary<string, List<(BookRecordType Type, string Id)>> RecordsByUtr(CompanyData data)
+    {
+        var byUtr = new Dictionary<string, List<(BookRecordType, string)>>(StringComparer.Ordinal);
+        void Add(string? reference, BookRecordType type, string? id)
+        {
+            if (string.IsNullOrEmpty(id) || India.UpiReferences.Clean(reference) is not { } utr)
+                return;
+            if (!byUtr.TryGetValue(utr, out var keys))
+                byUtr[utr] = keys = [];
+            keys.Add((type, id));
+        }
+
+        var salesByInvoice = data.Revenues.Where(r => !string.IsNullOrEmpty(r.InvoiceId) && !r.IsKeptDeposit).ToLookup(r => r.InvoiceId!);
+        foreach (var payment in data.Payments.Where(p => !p.IsCreditNote))
+        {
+            Add(payment.ReferenceNumber, BookRecordType.Payment, PaymentGroups.RecordIdOf(payment));
+            if (!string.IsNullOrEmpty(payment.RevenueId))
+                Add(payment.ReferenceNumber, BookRecordType.Revenue, payment.RevenueId);
+            foreach (var sale in salesByInvoice[payment.InvoiceId])
+                Add(payment.ReferenceNumber, BookRecordType.Revenue, sale.Id);
+        }
+        foreach (var revenue in data.Revenues)
+            Add(revenue.ReferenceNumber, BookRecordType.Revenue, revenue.Id);
+        foreach (var expense in data.Expenses)
+            Add(expense.ReferenceNumber, BookRecordType.Expense, expense.Id);
+        return byUtr;
+    }
+
+    /// <summary>The unmatched record a UTR in the line's description names, when its amount is the line's.</summary>
+    private static BankMatchCandidate? MatchByUtr(
+        BankStatementLine line, Dictionary<string, List<(BookRecordType Type, string Id)>> byUtr, RecordsByAmount records, BankMatchingOptions options)
+    {
+        foreach (var utr in India.UpiReferences.InText(line.Description))
+        {
+            if (!byUtr.TryGetValue(utr, out var keys))
+                continue;
+            foreach (var (type, id) in keys)
+            {
+                if (records.Find(type, id) is not { } record || Math.Abs(line.Amount - record.Amount) > Math.Max(0m, options.AmountTolerance))
+                    continue;
+                return new BankMatchCandidate
+                {
+                    LineId = line.Id,
+                    RecordType = record.Type,
+                    RecordId = record.Id,
+                    RecordDescription = record.Description,
+                    RecordDate = record.Date,
+                    RecordAmount = record.Amount,
+                    Confidence = 1.0,
+                    Reason = MatchReason.UpiReference,
+                    IsAutoMatch = true
+                };
+            }
+        }
+        return null;
     }
 
     /// <summary>
@@ -531,12 +614,14 @@ public class BankMatchingService
                 bill.PaidDate = paidOn.Date;
                 bill.PaidByBankLineId = lineId;
                 ReturnRefunds.FollowBill(data, bill);
+                India.ReverseChargePurchases.Issue(data, bill);
             }
             else if (!matched && bill.PaidByBankLineId != null && bill.PaidByBankLineId == bill.BankMatchedLineId)
             {
                 bill.PaidDate = null;
                 bill.PaidByBankLineId = null;
                 ReturnRefunds.FollowBill(data, bill);
+                India.ReverseChargePurchases.Issue(data, bill);
             }
         }
 
@@ -615,8 +700,8 @@ public class BankMatchingService
             var interestIds = LoanBook.InterestExpenseIds(data);
             refs.AddRange(data.Expenses.Where(e => !interestIds.Contains(e.Id ?? string.Empty)).Select(e => (new BookRecordRef
             {
-                // A bill's money leaves when it is paid, or around its due date while it is owed.
-                Type = BookRecordType.Expense, Id = e.Id, Description = e.Description, Date = e.CashDate ?? e.DueDate ?? e.Date, Amount = -e.Total
+                // A bill's money leaves when it is paid, or around its due date while it is owed. The supplier gets it less any TDS, which is paid to the government apart.
+                Type = BookRecordType.Expense, Id = e.Id, Description = e.Description, Date = e.CashDate ?? e.DueDate ?? e.Date, Amount = -India.SupplierTds.PaidToSupplier(e)
             }, matched[e.Id ?? string.Empty])));
         }
 

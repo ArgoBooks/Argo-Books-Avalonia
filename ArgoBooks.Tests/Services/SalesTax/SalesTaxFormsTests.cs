@@ -573,6 +573,34 @@ public class SalesTaxFormsTests
     }
 
     [Fact]
+    public void FormWithColumnsPrintsAsAPdf()
+    {
+        var print = new SalesTaxFormPrint("GSTR-3B · December 2026", "Amounts in ₹.", "Deshmukh Home Furnishings",
+        [
+            new SalesTaxFormPrintSection("3.1 Tax on sales and reverse-charge purchases",
+            [
+                new SalesTaxFormPrintLine("(d)", "Purchases where you pay the GST (reverse charge)", "", "", false,
+                    [new SalesTaxFormPrintSource("SI/26-27/0010 · Suresh Bhosale", "") { Columns = ["45,000.00", "", "4,050.00", "4,050.00", ""] }])
+                {
+                    Columns = ["60,000.00", "0.00", "5,400.00", "5,400.00", "0.00"]
+                }
+            ])
+            {
+                Headings = ["Taxable value", "IGST", "CGST", "SGST", "Cess"]
+            },
+            new SalesTaxFormPrintSection("6.1 Paying the tax",
+                [new SalesTaxFormPrintLine("", "Total", "", "", true, []) { Columns = ["2,26,850.00", "99,108.00", "1,27,742.00"] }])
+            {
+                Headings = ["Owed", "Paid with credit", "Paid in cash"]
+            }
+        ], "Pay in cash", "₹1,27,742.00", [], "Prepared from your books in Argo Books.");
+
+        byte[] pdf = SalesTaxFormPdfRenderer.Render(print);
+
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
+    }
+
+    [Fact]
     public void UkFlatRate_CountsOnlyClaimedPurchasesInBoxSeven()
     {
         UkVatReturn vat = UkVatReturn.Work(

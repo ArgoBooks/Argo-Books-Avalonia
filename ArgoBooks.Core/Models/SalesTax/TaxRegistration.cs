@@ -71,10 +71,18 @@ public class TaxRegistration
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? Options { get; set; }
 
+    /// <summary>A GST registration's legal and trade names, start date, monthly payment choice and export LUTs.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public India.GstRegistrationDetails? India { get; set; }
+
     /// <summary>The payments on account made for each tax year, in the registration's currency.</summary>
     [JsonPropertyName("advances")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SalesTaxAdvance>? Advances { get; set; }
+
+    /// <summary>A copy that shares its lists and details, for working a return out under other settings without changing the registration.</summary>
+    public TaxRegistration ShallowCopy() => (TaxRegistration)MemberwiseClone();
 }
 
 /// <summary>A payment on account for the tax year starting in <see cref="Year"/>.</summary>

@@ -1,0 +1,16 @@
+{
+  "state": "SK",
+  "levied": false,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Sikkim Labour Department, About Us: the 18 labour laws enforced in Sikkim, none of them a labour welfare fund Act",
+      "url": "https://labour.sikkim.gov.in/AboutUs.aspx?menuId=8"
+    },
+    {
+      "title": "Government of Sikkim, Labour Department: Acts and Rules list",
+      "url": "https://sikkim.gov.in/departments/labour-department"
+    }
+  ],
+  "note": "Sikkim has no labour welfare fund. The Sikkim Labour (Regulation of Employment and Conditions of Service) Act, 2021 (Gazette No. 159, 29 June 2021) covers registration and licensing only, with no contribution, and repealed the Labour Protection Act, 2005. The building workers' welfare cess is a levy on construction cost, not a payroll deduction."
+}

@@ -1,0 +1,21 @@
+{
+  "state": "UP",
+  "cases": [
+    {
+      "name": "Lucknow office's year: no Professional Tax and no welfare fund deduction",
+      "source": "Uttar Pradesh research; CAG Finance Accounts 2024-25 Vol II (no head 0028); U.P. Labour Welfare Fund Act, 1965 s.3(2)",
+      "company": {"staff": 25},
+      "employees": [
+        {"name": "Shop helper", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 12000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Accountant", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 45000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] },
+        {"name": "Director", "joined": "2024-04-01", "months": [
+            {"month": "2026-04", "through": "2027-03", "gross": 250000, "pt": 0, "lwf": 0, "lwfEmployer": 0}
+          ] }
+      ]
+    }
+  ]
+}

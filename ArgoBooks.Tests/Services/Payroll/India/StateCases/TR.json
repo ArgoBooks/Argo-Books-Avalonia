@@ -1,0 +1,102 @@
+{
+  "state": "TR",
+  "cases": [
+    {
+      "name": "The business's own tax by kind, and a late enrolment",
+      "source": "Gazette No. 443 of 2018 entries 8, 14 and 15 with the corrigendum; Act s.8(2)",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-09-30" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-08", "task": "Pay", "enrolled": "2026-08-31", "due": "2026-09-30" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-09", "task": "Pay", "enrolled": "2026-09-15", "due": "2026-10-15" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "amount": 2500, "unchecked": false },
+        { "staff": 3, "kind": "ShopOrEstablishment", "amount": 2500 },
+        { "staff": 3, "kind": "Firm", "turnover": 500000, "amount": 0 },
+        { "staff": 3, "kind": "Firm", "turnover": 500001, "amount": 2500 },
+        { "staff": 3, "kind": "Dealer", "amount": 0 },
+        { "staff": 0, "kind": "Other", "amount": 0 }
+      ]
+    },
+    {
+      "name": "Worked year April 2026 to March 2027: six employees, no welfare fund",
+      "source": "Research states/Tripura.md section 4; 2018 notification Schedule entry 1 with the 30 October 2018 corrigendum; Act s.4 proviso and rule 10 (Form V)",
+      "company": { "staff": 6 },
+      "employees": [
+        { "name": "Anjali, under the lowest band", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 7000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Biplab, upper edge of the 150 band", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 15000, "pt": 150, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:TR" },
+            { "month": "2026-05", "through": "2027-03", "gross": 15000, "pt": 150, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Chandana, top band", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 45000, "pt": 208, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Debashis, raised in October", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 14000, "pt": 150, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2027-03", "gross": 16500, "pt": 208, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Farida, joined 16 August", "joined": "2026-08-16",
+          "months": [
+            { "month": "2026-08", "gross": 10323, "pt": 150, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-09", "through": "2027-03", "gross": 20000, "pt": 208, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Gautam, gave a Form V and pays himself", "joined": "2024-04-01", "ptExemptReason": "PaysTheTaxThemselves",
+          "months": [ { "month": "2026-04", "through": "2027-03", "gross": 30000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "Band edges, and no February top-up",
+      "source": "2018 notification entry 1 (up to 7,500 nil; 7,501 to 15,000 at 150; 15,001 and above at 208, Rs 2,496 a year); research boundary rule for paise",
+      "employees": [
+        { "name": "At 7,500", "months": [ { "month": "2026-12", "gross": 7500, "pt": 0 } ] },
+        { "name": "At 7,500.50", "months": [ { "month": "2026-12", "gross": 7500.50, "pt": 150 } ] },
+        { "name": "At 7,501", "months": [ { "month": "2026-12", "gross": 7501, "pt": 150 } ] },
+        { "name": "At 15,000", "months": [ { "month": "2026-12", "gross": 15000, "pt": 150 } ] },
+        { "name": "At 15,000.50", "months": [ { "month": "2026-12", "gross": 15000.50, "pt": 208 } ] },
+        { "name": "At 15,001", "months": [ { "month": "2026-12", "gross": 15001, "pt": 208 } ] },
+        { "name": "At 2,00,000 in February", "months": [ { "month": "2027-02", "gross": 200000, "pt": 208 } ] },
+        { "name": "At 12,000 in February", "months": [ { "month": "2027-02", "gross": 12000, "pt": 150 } ] }
+      ]
+    },
+    {
+      "name": "Exemptions: armed forces, casual workers and Form V only; age and disability do not exempt",
+      "source": "Act s.27(1), s.2(f) and s.4 proviso; no s.27(2) notification found for age or disability",
+      "employees": [
+        { "name": "Armed forces member", "ptExemptReason": "ArmedForces", "months": [ { "month": "2026-12", "gross": 40000, "pt": 0 } ] },
+        { "name": "Casual wage earner", "ptExemptReason": "CasualWorker", "months": [ { "month": "2026-12", "gross": 16000, "pt": 0 } ] },
+        { "name": "Aged 70, nothing ticked", "dateOfBirth": "1956-05-10", "months": [ { "month": "2026-12", "gross": 40000, "pt": 208 } ] },
+        { "name": "Disability ticked", "ptExemptReason": "Disability", "months": [ { "month": "2026-12", "gross": 40000, "pt": 208 } ] },
+        { "name": "Senior citizen ticked", "ptExemptReason": "SeniorCitizen", "dateOfBirth": "1956-05-10", "months": [ { "month": "2026-12", "gross": 40000, "pt": 208 } ] },
+        { "name": "Parent of a child with a disability ticked", "ptExemptReason": "ParentOfChildWithDisability", "months": [ { "month": "2026-12", "gross": 12000, "pt": 150 } ] }
+      ]
+    },
+    {
+      "name": "No welfare fund in June or December, at any size",
+      "source": "No Labour Welfare Fund Act on the Tripura High Court's list of state Acts or the Labour Directorate's list",
+      "company": { "staff": 50, "factory": true },
+      "employees": [
+        { "name": "Worker", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-06", "gross": 20000, "pt": 208, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 20000, "pt": 208, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Due dates: monthly payment, the annual Form VII and the business's own PT",
+      "source": "PT (Amendment) Rules, 2021, rule 12(1): Form VII by 30 April; monthly payment by the last day of the following month (the pre-2021 date, unchecked); Act s.8(2): enrolled persons by 30 September",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-04", "task": "Pay", "due": "2026-05-31" },
+        { "levy": "pt", "wageMonth": "2026-05", "task": "Pay", "due": "2026-06-30" },
+        { "levy": "pt", "wageMonth": "2027-01", "task": "Pay", "due": "2027-02-28" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "Pay", "due": "2027-04-30" },
+        { "levy": "pt", "wageMonth": "2026-04", "task": "File", "form": "Form VII", "due": "2027-04-30" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "File", "form": "Form VII", "due": "2027-04-30" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "Pay", "due": "2026-09-30" }
+      ],
+      "businessOwnTax": [ { "staff": 6, "amount": 2500 } ]
+    }
+  ]
+}

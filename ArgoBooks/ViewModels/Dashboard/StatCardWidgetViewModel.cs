@@ -308,6 +308,12 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
             return (CurrencyService.Format(UsRemittanceModalViewModel.NextDueAmount(owed)), UsRemittanceModalViewModel.NextDueText(owed));
         }
 
+        if (PayrollCountry.IsIndia(data))
+        {
+            decimal owing = PayrollBooks.OwingAsOf(data, today).Sum(o => o.Amount);
+            return (CurrencyService.Format(owing), owing > 0 ? "Owed to government".Translate() : "Nothing owing");
+        }
+
         (decimal cra, decimal quebec, DateTime due) = PayrollService.NextRemittanceByAgency(
             data.PayRuns, today, data.Settings.Company.RemitterType, data.Expenses);
 

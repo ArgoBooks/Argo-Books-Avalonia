@@ -5,78 +5,102 @@ namespace ArgoBooks.Core.Services.TaxReturn;
 /// <summary>Guesses the form line an expense category belongs on from its name.</summary>
 public static class TaxLineGuess
 {
-    // Each rule is (all-of-any groups, T2125 line, Schedule C line, UK, Australian, New Zealand and Irish lines); the first rule that matches wins.
-    private sealed record Rule(string[][] Needs, string[] Without, string? T2125, string? ScheduleC, string? Uk, string? Au, string? Nz, string? Ie);
+    // Each rule is (all-of-any groups, T2125 line, Schedule C line, UK, Australian, New Zealand, Irish and Indian lines); the first rule that matches wins.
+    private sealed record Rule(string[][] Needs, string[] Without, string? T2125, string? ScheduleC, string? Uk, string? Au, string? Nz, string? Ie, string? In);
 
     /// <summary>Marks a rule that doesn't apply to a form, so the search goes on to the next rule.</summary>
     private const string Skip = "skip";
 
     private const string LeftOut = TaxLines.LeftOut;
 
-    private static Rule R(string? t2125, string? c, string? uk, string? au, string? nz, string? ie, params string[] any) =>
-        new([any], [], t2125, c, uk, au, nz, ie);
+    private static Rule R(string? t2125, string? c, string? uk, string? au, string? nz, string? ie, string? india, params string[] any) =>
+        new([any], [], t2125, c, uk, au, nz, ie, india);
+
+    /// <summary>A rule for India's ITR-3 lines alone.</summary>
+    private static Rule InOnly(string? india, params string[] any) => R(Skip, Skip, Skip, Skip, Skip, Skip, india, any);
 
     // The vehicle lines are tried after these rules and before the next table so that they win over its interest, rent and vehicle rules.
     private static readonly Rule[] FirstRules =
     [
-        new([["uncategorized"]], [], null, null, null, null, null, null),
+        new([["uncategorized"]], [], null, null, null, null, null, null, null),
         // Income tax and the sales tax a business collects and remits are deductible on no form.
-        new([["income tax", "estimated tax", "sales tax", "gst", "hst", "instalment", "installment"]], [], null, null, null, null, null, null),
-        R(Skip, Skip, null, null, null, null, "vat", "national insurance", "payg", "self assessment", "provisional tax", "preliminary tax", "prsi"),
-        new([["travel", "trip"], ["entertain"]], [], null, null, null, null, null, null),
-        new([["travel", "trip"], ["meal", "food"]], [], null, null, "U20", "AP", "N24", "I138"),
-        new([["equipment"]], ["rental", "lease", "repair"], null, null, null, null, null, null),
-        // Entertaining staff is a staff cost in Ireland rather than entertainment.
-        R(Skip, Skip, Skip, Skip, Skip, "I134", "staff entertain", "staff party", "christmas party"),
+        new([["income tax", "estimated tax", "sales tax", "gst", "hst", "instalment", "installment"]], [], null, null, null, null, null, null, null),
+        R(Skip, Skip, null, null, null, null, Skip, "vat", "national insurance", "payg", "self assessment", "provisional tax", "preliminary tax", "prsi"),
+        InOnly(null, "advance tax", "tds", "tcs"),
+        new([["travel", "trip"], ["entertain"]], [], null, null, null, null, null, null, null),
+        new([["travel", "trip"], ["meal", "food"]], [], null, null, "U20", "AP", "N24", "I138", "INtravel"),
+        new([["equipment"]], ["rental", "lease", "repair"], null, null, null, null, null, null, null),
+        // Entertaining staff is a staff cost in Ireland and India rather than entertainment.
+        R(Skip, Skip, Skip, Skip, Skip, "I134", "INwelfare", "staff entertain", "staff party", "christmas party"),
         // Schedule C, the UK and Australia allow no deduction for entertainment, the T2125 and New Zealand take half, and Form 11 adds it back.
-        new([["entertain"]], [], "8523", null, LeftOut, LeftOut, "N14", "I143E"),
+        new([["entertain"]], [], "8523", null, LeftOut, LeftOut, "N14", "I143E", "INentertainment"),
         // A meal away from travel is entertaining in the UK, Australia, New Zealand and Ireland.
-        R("8523", "C24b", LeftOut, LeftOut, "N14", "I143E", "meal")
+        R("8523", "C24b", LeftOut, LeftOut, "N14", "I143E", "INhospitality", "meal")
     ];
 
     private static readonly Rule[] Rules =
     [
-        R("9060", "C27b", "U20", "AP", "N19", "I138", "mileage paid back"),
-        R(Skip, Skip, Skip, Skip, "N9", Skip, "acc levy", "acc levies", "accident compensation"),
-        new([["interest"], ["card"]], [], Skip, Skip, "U26", "AQ", "N17", "I143"),
-        R("8710", "C16c", "U25", "AQ", "N17", "I143", "interest"),
-        R("8360", "C11", "U19", "AF", "N25", "I136", "subcontract"),
-        R("8860", "C11", "U19", "AF", "N25", "I136", "contractor", "contract service", "contract labo"),
-        new([["rental", "lease"], ["equipment", "vehicle", "machine"]], [], "8910", "C20a", "U30", "AJ", "N25", "I140"),
-        R("9281", "C9", "U20V", "AN", "N19", "I138V", "vehicle", "fuel", "mileage", "toll", "parking", "auto", "automobile", "automotive"),
-        R("8521", "C8", "U24", "AP", "N10", "I143", "advertis", "marketing", "promotion"),
-        R("8690", "C15", "U21", "AP", "N16", "I143", "insurance"),
-        R("8710", "C27b", "U26", "AP", "N25", "I143", "bank", "card fee", "merchant", "payment processing"),
-        R("9180", "C23", "U21", "AP", "N21", "I143", "property tax"),
-        R(Skip, Skip, "U21", "AP", "N21", "I143", "business rates"),
+        // ITR-3 names these staff costs and the power line apart, and they must come before the tax, professional, vehicle and repair rules below.
+        InOnly("INpf", "provident", "pf", "epf"),
+        InOnly("INotherFund", "esi", "esic"),
+        InOnly("INgratuity", "gratuity"),
+        InOnly("INbonus", "bonus"),
+        InOnly("INwelfare", "welfare"),
+        InOnly("INrates", "professional tax"),
+        InOnly("INother", "contract work", "other expense", "miscellaneous", "sundry"),
+        new([["power", "electric"]], ["tool"], Skip, Skip, Skip, Skip, Skip, Skip, "INpower"),
+        InOnly("INcarriage", "carriage"),
+        InOnly("INforeignTravel", "foreign travel", "overseas travel"),
+        InOnly("INhotel", "hotel", "lodging"),
+        InOnly("INconveyance", "conveyance"),
+        InOnly("INdonation", "donation"),
+        InOnly("INfestival", "festival", "diwali"),
+        InOnly("INgift", "gift"),
+        InOnly("INaudit", "audit"),
+        InOnly("INroyalty", "royalt"),
+        InOnly("INstores", "stores", "spare part"),
+        new([["repair", "maintenance"], ["machine", "equipment", "plant", "computer"]], [], Skip, Skip, Skip, Skip, Skip, Skip, "INrepairsMachinery"),
+        R("9060", "C27b", "U20", "AP", "N19", "I138", "INconveyance", "mileage paid back"),
+        R(Skip, Skip, Skip, Skip, "N9", Skip, Skip, "acc levy", "acc levies", "accident compensation"),
+        new([["interest"], ["card"]], [], Skip, Skip, "U26", "AQ", "N17", "I143", "INinterest"),
+        R("8710", "C16c", "U25", "AQ", "N17", "I143", "INinterest", "interest"),
+        R("8360", "C11", "U19", "AF", "N25", "I136", "INother", "subcontract"),
+        R("8860", "C11", "U19", "AF", "N25", "I136", "INother", "contractor", "contract service", "contract labo"),
+        new([["rental", "lease"], ["equipment", "vehicle", "machine"]], [], "8910", "C20a", "U30", "AJ", "N25", "I140", "INrent"),
+        R("9281", "C9", "U20V", "AN", "N19", "I138V", "INconveyance", "vehicle", "fuel", "mileage", "toll", "parking", "auto", "automobile", "automotive"),
+        R("8521", "C8", "U24", "AP", "N10", "I143", "INadvertising", "advertis", "marketing", "promotion"),
+        R("8690", "C15", "U21", "AP", "N16", "I143", "INinsurance", "insurance"),
+        R("8710", "C27b", "U26", "AP", "N25", "I143", "INother", "bank", "card fee", "merchant", "payment processing"),
+        R("9180", "C23", "U21", "AP", "N21", "I143", "INrates", "property tax"),
+        R(Skip, Skip, "U21", "AP", "N21", "I143", Skip, "business rates"),
         // Taxes other than those above are left for the owner to place, since most a UK, Australian, New Zealand or Irish business pays aren't deductible.
-        R(Skip, Skip, null, null, null, null, "tax"),
-        R("8760", "C23", "U30", "AP", "N25", "I143", "licen", "dues", "membership", "permit", "tax"),
-        new([["consult", "professional"]], ["legal", "accounting", "bookkeep"], Skip, Skip, Skip, Skip, "N25", Skip),
-        R("8860", "C17", "U28", "AP", "N18", "I137", "legal", "accounting", "professional", "consult", "bookkeep"),
-        R("8910", "C20b", "U21", "AK", "N21", "I140", "rent", "lease"),
-        R("8960", "C21", "U22", "AO", "N22", "I139", "repair", "maintenance"),
-        R("9200", "C24a", "U20", "AP", "N24", "I138", "travel"),
-        R(Skip, Skip, "U23", "AP", "N12", "I143", "phone", "telephone", "internet"),
-        new([["power", "electric"]], ["tool"], Skip, Skip, Skip, Skip, "N20", Skip),
-        R("9220", "C25", "U21", "AP", "N25", "I143", "phone", "telephone", "internet", "utilit", "electric", "hydro", "water", "heat"),
-        R(Skip, Skip, "U23", "AP", "N12", "I143", "postage"),
-        R("9275", "C27b", "U30", "AP", "N25", "I143", "shipping", "delivery", "freight", "postage", "courier"),
-        R("8810", "C27b", "U23", "AP", "N25", "I143", "software", "subscription", "hosting", "cloud"),
-        R("8810", "C18", "U23", "AP", "N25", "I143", "office"),
-        R("8320", "C36", "U17", "AL", "N3", "I131", "inventory", "purchases", "stock", "resale"),
-        R("8320", "C38", "U17", "AL", "N3", "I131", "raw material", "ingredient", "materials"),
-        R(Skip, Skip, "U23", "AP", "N25", "I143", "stationery"),
-        R("8811", "C22", "U30", "AP", "N25", "I143", "supplies", "stationery"),
-        R(Skip, Skip, "U19", "AG", "N23", "I133", "superannuation"),
-        R(Skip, Skip, Skip, Skip, "N23", Skip, "kiwisaver"),
-        R("9060", "C26", "U19", "AP", "N23", "I133", "wage", "salar", "payroll"),
-        R("9270", "C10", "U17", "AF", "N25", "I143", "commission"),
-        R("9270", "C27b", "U30", "AP", "N25", "I134", "training", "education", "course")
+        R(Skip, Skip, null, null, null, null, Skip, "tax"),
+        R("8760", "C23", "U30", "AP", "N25", "I143", "INrates", "licen", "dues", "membership", "permit", "tax"),
+        new([["consult", "professional"]], ["legal", "accounting", "bookkeep"], Skip, Skip, Skip, Skip, "N25", Skip, Skip),
+        R("8860", "C17", "U28", "AP", "N18", "I137", "INprofessional", "legal", "accounting", "professional", "consult", "bookkeep"),
+        R("8910", "C20b", "U21", "AK", "N21", "I140", "INrent", "rent", "lease"),
+        R("8960", "C21", "U22", "AO", "N22", "I139", "INrepairsBuilding", "repair", "maintenance"),
+        R("9200", "C24a", "U20", "AP", "N24", "I138", "INtravel", "travel"),
+        R(Skip, Skip, "U23", "AP", "N12", "I143", "INtelephone", "phone", "telephone", "internet"),
+        new([["power", "electric"]], ["tool"], Skip, Skip, Skip, Skip, "N20", Skip, Skip),
+        R("9220", "C25", "U21", "AP", "N25", "I143", "INother", "phone", "telephone", "internet", "utilit", "electric", "hydro", "water", "heat"),
+        R(Skip, Skip, "U23", "AP", "N12", "I143", "INother", "postage"),
+        R("9275", "C27b", "U30", "AP", "N25", "I143", "INfreight", "shipping", "delivery", "freight", "postage", "courier"),
+        R("8810", "C27b", "U23", "AP", "N25", "I143", "INother", "software", "subscription", "hosting", "cloud"),
+        R("8810", "C18", "U23", "AP", "N25", "I143", "INother", "office"),
+        R("8320", "C36", "U17", "AL", "N3", "I131", "INpurchases", "inventory", "purchases", "stock", "resale"),
+        R("8320", "C38", "U17", "AL", "N3", "I131", "INpurchases", "raw material", "ingredient", "materials"),
+        R(Skip, Skip, "U23", "AP", "N25", "I143", "INother", "stationery"),
+        R("8811", "C22", "U30", "AP", "N25", "I143", "INother", "supplies", "stationery"),
+        R(Skip, Skip, "U19", "AG", "N23", "I133", "INsuperannuation", "superannuation"),
+        R(Skip, Skip, Skip, Skip, "N23", Skip, Skip, "kiwisaver"),
+        R("9060", "C26", "U19", "AP", "N23", "I133", "INsalaries", "wage", "salar", "payroll"),
+        R("9270", "C10", "U17", "AF", "N25", "I143", "INcommission", "commission"),
+        R("9270", "C27b", "U30", "AP", "N25", "I134", "INother", "training", "education", "course")
     ];
 
     // These start unrelated longer words, such as "taxi" and "autodesk", so they match only as a whole word or its plural.
-    private static readonly HashSet<string> WholeWordsOnly = ["tax", "auto"];
+    private static readonly HashSet<string> WholeWordsOnly = ["tax", "auto", "pf", "esi"];
 
     private static readonly HashSet<string> VehicleWords = ["vehicle", "vehicles", "car", "cars", "truck", "trucks", "auto", "autos", "automobile"];
 
@@ -90,6 +114,7 @@ public static class TaxLineGuess
         TaxForm.BpiSchedule => new("AP", true, "AQV", "AJV"),
         TaxForm.IR3B => new("N24", true, "N19", "N19"),
         TaxForm.Form11 => new("I138", true, "I138V", "I138V"),
+        TaxForm.Itr3 or TaxForm.Itr4 => new("INconveyance", true, "INinterest", "INrent"),
         _ => new("C9P", true, "C16b", "C20aL")
     };
 
@@ -150,6 +175,7 @@ public static class TaxLineGuess
         TaxForm.BpiSchedule => rule.Au,
         TaxForm.IR3B => rule.Nz,
         TaxForm.Form11 => rule.Ie,
+        TaxForm.Itr3 or TaxForm.Itr4 => rule.In,
         _ => rule.ScheduleC
     };
 

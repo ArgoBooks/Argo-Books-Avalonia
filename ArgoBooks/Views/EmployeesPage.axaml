@@ -73,10 +73,13 @@
                                 <TextBlock Text="{Binding PayrollUpgradeTitle}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
                                 <TextBlock Text="{loc:Loc 'Work out CPP, EI and tax, produce pay stubs, and record the wages in your books.'}"
-                                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !IsUnitedStates}"
+                                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IsCanada}"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <TextBlock Text="{loc:Loc 'Work out federal, state and local taxes, produce pay stubs, and record the wages in your books.'}"
                                            FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IsUnitedStates}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{loc:Loc 'Work out PF, ESI, Professional Tax and income tax, produce payslips, and record the wages in your books.'}"
+                                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding IsIndia}"
                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                             </StackPanel>
                             <Button Grid.Column="1" Classes="primary-button" VerticalAlignment="Center"
@@ -178,7 +181,7 @@
                                                          being paid, so it belongs on the row rather than at year end. -->
                                                     <Button Classes="icon-button"
                                                             ToolTip.Tip="{loc:Loc 'Record of Employment'}"
-                                                            IsVisible="{Binding !$parent[ItemsControl].((vm:EmployeesPageViewModel)DataContext).IsUnitedStates}"
+                                                            IsVisible="{Binding $parent[ItemsControl].((vm:EmployeesPageViewModel)DataContext).IsCanada}"
                                                             Command="{Binding $parent[ItemsControl].((vm:EmployeesPageViewModel)DataContext).RecordOfEmploymentCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Reports}" Width="16" Height="16" />

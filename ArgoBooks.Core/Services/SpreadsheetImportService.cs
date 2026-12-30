@@ -1494,6 +1494,9 @@ public class SpreadsheetImportService
     /// </summary>
     private readonly List<(Revenue Revenue, bool IsNew, string? InvoiceBefore, bool AmountDerived)> _revenuesNamingAnInvoice = [];
 
+    /// <summary>Expenses the current import brought in or changed, given their TDS by <see cref="FinishImport"/>.</summary>
+    private readonly List<Expense> _expensesImported = [];
+
     /// <summary>Existing products the current import updated, with their thresholds before it, carried to their stock by <see cref="FinishImport"/>.</summary>
     private readonly Dictionary<string, (decimal ReorderPoint, decimal OverstockThreshold)> _productThresholdsBefore = [];
 
@@ -1572,8 +1575,21 @@ public class SpreadsheetImportService
         }
         _invoicesAwaitingRevenue.Clear();
 
+        SetImportedTds(data);
         CarryProductThresholdsToStock(data);
         _taxCodes = null;
+    }
+
+    /// <summary>Works out the TDS on each expense the import brought in from an Indian company's supplier, oldest first, as a bill's TDS depends on the supplier's earlier bills.</summary>
+    private void SetImportedTds(CompanyData data)
+    {
+        if (India.IndiaCompany.Is(data))
+        {
+            var inBooks = data.Expenses.ToHashSet(ReferenceEqualityComparer.Instance);
+            foreach (var expense in _expensesImported.Where(inBooks.Contains).OrderBy(e => e.Date).ThenBy(e => e.CreatedAt))
+                expense.Tds = India.SupplierTds.DeductionFor(data, expense);
+        }
+        _expensesImported.Clear();
     }
 
     /// <summary>Gives a sale made from an invoice the invoice's code and parts, scaled to the sale's own tax when it pays part of the invoice.</summary>
@@ -2106,7 +2122,7 @@ public class SpreadsheetImportService
                     SetImportedTax(data, expense, existing == null ? null : SavedTax.Of(existing), RowTaxOf(expense, given));
 
                     expense.ImportSource = existing == null ? options?.ImportSource : existing.ImportSource;
-                    data.Expenses.AddOrUpdate(existing, expense);
+                    _expensesImported.Add(data.Expenses.AddOrUpdate(existing, expense));
                     return existing != null ? ImportEntityResult.Updated : ImportEntityResult.Inserted;
                 }
                 return ImportEntityResult.Failed;
@@ -4009,11 +4025,13 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 continue;
 
             // Blank on both: mint a unique one so distinct rows aren't collapsed into a single record.
+            Models.Invoices.SeriesNumber? mintedSeries = null;
             if (string.IsNullOrWhiteSpace(invoiceId))
             {
                 var ids = new IdGenerator(data);
-                invoiceId = ids.NextInvoiceId(takenIds);
+                invoiceId = ids.NextInvoiceId(takenIds, issueDate == DateTime.MinValue ? null : issueDate);
                 invoiceNumber = ids.NextInvoiceNumber();
+                mintedSeries = ids.LastInvoiceSeries;
             }
 
             var existing = data.Invoices.FirstOrDefault(i => i.Id == invoiceId);
@@ -4028,6 +4046,8 @@ Respond with ONLY a JSON array, one entry per product in the same order:
             invoice.Id = invoiceId;
             if (Set("Invoice #"))
                 invoice.InvoiceNumber = invoiceNumber;
+            if (mintedSeries != null)
+                invoice.Series = mintedSeries;
             if (Set("Customer ID"))
                 invoice.CustomerId = customerId;
             if (Set("Issue Date") && (existing == null || issueDate != DateTime.MinValue))
@@ -4176,6 +4196,7 @@ Respond with ONLY a JSON array, one entry per product in the same order:
                 data.Expenses.Add(purchase);
             else if (options != null)
                 options.UpdatedCount++;
+            _expensesImported.Add(purchase);
         }
     }
 

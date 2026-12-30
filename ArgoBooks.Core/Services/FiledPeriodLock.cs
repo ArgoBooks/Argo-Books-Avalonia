@@ -34,7 +34,7 @@ public static class FiledPeriodLock
     }
 
     private static IEnumerable<Locker> Lockers(CompanyData data, SalesTaxRulesService? rules) =>
-        data.SalesTaxFilings.Where(f => !f.Unlocked).Select(f => LockerOf(data, f, rules));
+        data.SalesTaxFilings.Where(f => !f.Unlocked && !f.PaidAhead).Select(f => LockerOf(data, f, rules));
 
     /// <summary>Whether the filing locks the sale or purchase: by its own date, or on cash basis by the day a bill was paid or a payment on the sale's invoice was made.</summary>
     private static bool Locks(Locker locker, Transaction txn, Func<string, IEnumerable<Payment>> paymentsOn)
@@ -92,7 +92,7 @@ public static class FiledPeriodLock
         while (extended)
         {
             extended = false;
-            foreach (var next in data.SalesTaxFilings.Where(f => !f.Unlocked && f.PeriodStart.Date <= end.AddDays(1) && f.PeriodEnd.Date > end))
+            foreach (var next in data.SalesTaxFilings.Where(f => !f.Unlocked && !f.PaidAhead && f.PeriodStart.Date <= end.AddDays(1) && f.PeriodEnd.Date > end))
             {
                 end = next.PeriodEnd.Date;
                 extended = true;

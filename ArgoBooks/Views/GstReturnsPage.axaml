@@ -1,0 +1,429 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:local="using:ArgoBooks.Converters"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="1300" d:DesignHeight="800"
+             x:Class="ArgoBooks.Views.GstReturnsPage"
+             x:DataType="vm:GstReturnsPageViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell-detail">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*">
+        <!-- A composition dealer has no purchase matching, which would leave a bar with one tab. -->
+        <Border Grid.Row="0"
+                IsVisible="{Binding ShowsTabs}"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,Auto">
+                <TabControl Grid.Column="0" Classes="page-tabs" Margin="0"
+                            SelectedIndex="{Binding SelectedTab}">
+                    <TabItem Header="{loc:Loc Returns}" />
+                    <TabItem Header="{loc:Loc 'Purchase matching'}" />
+                </TabControl>
+
+                <!-- The month decides every figure on the matching tab, so it sits above the cards rather than in the table. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="0,8,24,8"
+                            VerticalAlignment="Center" IsVisible="{Binding IsMatchingTab}">
+                    <StackPanel Orientation="Horizontal" Spacing="10"
+                                DataContext="{Binding Matching}" x:DataType="vm:PurchaseMatchingViewModel">
+                        <TextBlock Text="{loc:Loc Month}" FontSize="14" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox Classes="form-combobox" Width="190"
+                                  ItemsSource="{Binding Months}"
+                                  SelectedIndex="{Binding MonthIndex, Mode=TwoWay}" />
+                    </StackPanel>
+                    <Button Classes="secondary-button" Command="{Binding ImportGstr2bCommand}" IsVisible="{Binding CanImportGstr2b}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <PathIcon Data="{x:Static icons:Icons.CloudUpload}" Width="16" Height="16" />
+                            <TextBlock Text="{loc:Loc 'Import GSTR-2B'}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Returns -->
+        <Grid Grid.Row="1" RowDefinitions="Auto,*" Margin="24" IsVisible="{Binding IsReturnsTab}">
+            <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,24">
+                <controls:StatCard Label="{loc:Loc 'Owed now'}"
+                                   Value="{Binding OwedNow}"
+                                   SecondaryText="{Binding OwedNowDetail}"
+                                   Icon="{x:Static icons:Icons.SalesTax}"
+                                   IconColor="Danger" />
+                <controls:StatCard Label="{loc:Loc 'Next filing due'}"
+                                   Value="{Binding NextFilingDue}"
+                                   SecondaryText="{Binding NextFilingDueDetail}"
+                                   Icon="{x:Static icons:Icons.Calendar}"
+                                   IconColor="Warning" />
+                <controls:StatCard Label="{loc:Loc 'Credit you can claim'}"
+                                   Value="{Binding ThirdCardValue}"
+                                   SecondaryText="{Binding ThirdCardDetail}"
+                                   Icon="{x:Static icons:Icons.Inbox}"
+                                   IconColor="Success"
+                                   IsVisible="{Binding !IsComposition}" />
+                <controls:StatCard Label="{loc:Loc 'Purchases to check'}"
+                                   Value="{Binding FourthCardValue}"
+                                   SecondaryText="{Binding FourthCardDetail}"
+                                   Icon="{x:Static icons:Icons.SwapType}"
+                                   IconColor="Primary"
+                                   IsVisible="{Binding ShowsCreditCards}" />
+                <!-- A composition dealer claims no credit, so its last two cards watch the turnover limit instead. -->
+                <controls:StatCard Label="{loc:Loc 'Sales this year'}"
+                                   Value="{Binding ThirdCardValue}"
+                                   SecondaryText="{Binding ThirdCardDetail}"
+                                   Icon="{x:Static icons:Icons.TrendUp}"
+                                   IconColor="Success"
+                                   IsVisible="{Binding IsComposition}" />
+                <controls:StatCard Label="{loc:Loc 'Composition rate'}"
+                                   Value="{Binding FourthCardValue}"
+                                   SecondaryText="{Binding FourthCardDetail}"
+                                   Icon="{x:Static icons:Icons.Percent}"
+                                   IconColor="Primary"
+                                   IsVisible="{Binding IsComposition}" />
+            </controls:StatCardsRow>
+
+            <table:ArgoTable Grid.Row="1"
+                             Title="{loc:Loc Returns}"
+                             ItemsSource="{Binding Rows}"
+                             ShowSearch="False"
+                             ShowFilterButton="False"
+                             ShowAddButton="False"
+                             ShowPagination="False"
+                             EmptyIcon="{x:Static icons:Icons.SalesTax}"
+                             EmptyTitle="{loc:Loc 'Nothing to file yet'}"
+                             EmptyMessage="{loc:Loc 'Each GST return shows here once its period ends.'}">
+                <table:ArgoTable.ExtraButtonsContent>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Text="GSTIN" FontSize="14" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   IsVisible="{Binding HasManyRegistrations}" />
+                        <ComboBox Classes="form-combobox" Width="190" Margin="0,0,6,0"
+                                  ItemsSource="{Binding RegistrationNames}"
+                                  SelectedIndex="{Binding RegistrationIndex, Mode=TwoWay}"
+                                  IsVisible="{Binding HasManyRegistrations}" />
+                        <TextBlock Text="{loc:Loc Year}" FontSize="14" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox Classes="form-combobox" Width="130" Margin="0,0,6,0"
+                                  ItemsSource="{Binding Years}"
+                                  SelectedIndex="{Binding YearIndex, Mode=TwoWay}" />
+                        <Button Classes="secondary-button" IsVisible="{Binding CanImportGstr2b}" Command="{Binding ImportGstr2bCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Data="{x:Static icons:Icons.CloudUpload}" Width="16" Height="16" />
+                                <TextBlock Text="{loc:Loc 'Import GSTR-2B'}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary-button" Command="{Binding OpenDueDatesCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Data="{x:Static icons:Icons.Calendar}" Width="16" Height="16" />
+                                <TextBlock Text="{loc:Loc 'Due dates'}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </table:ArgoTable.ExtraButtonsContent>
+
+                <table:ArgoTable.HeaderContent>
+                    <StackPanel Orientation="Horizontal">
+                        <table:ArgoTableHeader Header="{loc:Loc Return}" ColumnName="Return" ColumnWidth="240" IsSortable="False" IsResizable="False" />
+                        <table:ArgoTableHeader Header="{loc:Loc Period}" ColumnName="Period" ColumnWidth="120" IsSortable="False" IsResizable="False" />
+                        <table:ArgoTableHeader Header="{loc:Loc Due}" ColumnName="Due" ColumnWidth="130" IsSortable="False" IsResizable="False" />
+                        <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" ColumnWidth="200" IsSortable="False" IsResizable="False" />
+                        <table:ArgoTableHeader Header="{loc:Loc Amount}" ColumnName="Amount" ColumnWidth="210" IsSortable="False" IsResizable="False" />
+                        <table:ArgoTableHeader Header="{loc:Loc Filed}" ColumnName="Filed" ColumnWidth="130" IsSortable="False" IsResizable="False" />
+                        <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions" ColumnWidth="180" IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                    </StackPanel>
+                </table:ArgoTable.HeaderContent>
+
+                <table:ArgoTable.RowsContent>
+                    <ItemsControl Classes="table-rows" ItemsSource="{Binding Rows}">
+                        <ItemsControl.DataTemplates>
+                            <DataTemplate DataType="vm:GstReturnGroupItem">
+                                <Border Padding="24,10"
+                                        Background="{DynamicResource SurfaceAltBrush}"
+                                        BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="0,0,0,1">
+                                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                </Border>
+                            </DataTemplate>
+
+                            <DataTemplate DataType="vm:GstReturnRowItem">
+                                <Border Padding="24,0,0,0" MinHeight="56"
+                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                    <StackPanel Orientation="Horizontal" MinHeight="56">
+                                        <table:ArgoTableCell ColumnWidth="240">
+                                            <table:ArgoTableCell.CellContent>
+                                                <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Return}" FontSize="14" FontWeight="Medium"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Classes="cell-detail" Text="{Binding What}" />
+                                                </StackPanel>
+                                            </table:ArgoTableCell.CellContent>
+                                        </table:ArgoTableCell>
+                                        <table:ArgoTableCell Text="{Binding Period}" ColumnWidth="120" />
+                                        <table:ArgoTableCell Text="{Binding Due}" ColumnWidth="130" />
+                                        <table:ArgoTableCell ColumnWidth="200">
+                                            <table:ArgoTableCell.CellContent>
+                                                <StackPanel Spacing="4" VerticalAlignment="Center">
+                                                    <Border HorizontalAlignment="Left" Padding="8,4" CornerRadius="4"
+                                                            Background="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneBackground}}">
+                                                        <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="Medium"
+                                                                   Foreground="{Binding Tone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
+                                                    </Border>
+                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" IsVisible="{Binding NoteIsWarningShown}"
+                                                          ToolTip.Tip="{Binding NoteTip}">
+                                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.WarningCircle}" Width="12" Height="12"
+                                                                  VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource WarningBrush}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Note}" FontSize="12" TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource WarningBrush}" />
+                                                    </Grid>
+                                                    <TextBlock Classes="cell-detail" Text="{Binding Note}" IsVisible="{Binding NoteIsPlain}"
+                                                               TextWrapping="Wrap" MaxWidth="180" ToolTip.Tip="{Binding NoteTip}" />
+                                                </StackPanel>
+                                            </table:ArgoTableCell.CellContent>
+                                        </table:ArgoTableCell>
+                                        <table:ArgoTableCell Text="{Binding Amount}" NullValue="" ColumnWidth="210" />
+                                        <table:ArgoTableCell Text="{Binding Filed}" NullValue="" ColumnWidth="130" />
+                                        <table:ArgoTableCell ColumnWidth="180" ShowSeparator="False">
+                                            <table:ArgoTableCell.CellContent>
+                                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'See the return'}" IsVisible="{Binding CanSee}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:GstReturnsPageViewModel)DataContext).SeeReturnCommand}" CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.DocumentText}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Changes after filing'}" IsVisible="{Binding CanSeeChanges}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:GstReturnsPageViewModel)DataContext).SeeChangesCommand}" CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.History}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Match purchases'}" IsVisible="{Binding CanMatch}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:GstReturnsPageViewModel)DataContext).MatchPurchasesCommand}" CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.SwapType}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'File by SMS'}" IsVisible="{Binding CanFileBySms}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:GstReturnsPageViewModel)DataContext).FileBySmsCommand}" CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Phone}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Mark as filed'}" IsVisible="{Binding CanMarkFiled}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:GstReturnsPageViewModel)DataContext).MarkFiledCommand}" CommandParameter="{Binding}">
+                                                        <PathIcon Classes="success" Data="{x:Static icons:Icons.Check}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Undo filing'}" IsVisible="{Binding CanUndoFiling}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:GstReturnsPageViewModel)DataContext).UndoFilingCommand}" CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Undo}" Width="16" Height="16" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </table:ArgoTableCell.CellContent>
+                                        </table:ArgoTableCell>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.DataTemplates>
+                    </ItemsControl>
+                </table:ArgoTable.RowsContent>
+            </table:ArgoTable>
+        </Grid>
+
+        <!-- Purchase matching, drawn from the matching tab's own view model -->
+        <Panel Grid.Row="1" IsVisible="{Binding IsMatchingTab}">
+        <Grid RowDefinitions="Auto,Auto,*" Margin="24" DataContext="{Binding Matching}" x:DataType="vm:PurchaseMatchingViewModel">
+            <controls:StatCardsRow Grid.Row="0" Margin="0,0,0,20">
+                <controls:StatCard Label="{loc:Loc 'In GSTR-2B'}"
+                                   Value="{Binding InGstr2bCount}"
+                                   SecondaryText="{Binding InGstr2bDetail}"
+                                   Icon="{x:Static icons:Icons.DocumentStack}"
+                                   IconColor="Primary" />
+                <controls:StatCard Label="{loc:Loc Matched}"
+                                   Value="{Binding MatchedCount}"
+                                   SecondaryText="{Binding MatchedDetail}"
+                                   Icon="{x:Static icons:Icons.CircleCheck}"
+                                   IconColor="Success" />
+                <controls:StatCard Label="{loc:Loc 'To check'}"
+                                   Value="{Binding ToCheckCount}"
+                                   SecondaryText="{Binding ToCheckDetail}"
+                                   Icon="{x:Static icons:Icons.WarningCircle}"
+                                   IconColor="Warning" />
+                <controls:StatCard Label="{loc:Loc 'Credit you can claim'}"
+                                   Value="{Binding ClaimableNow}"
+                                   SecondaryText="{Binding ClaimableDetail}"
+                                   Icon="{x:Static icons:Icons.Inbox}"
+                                   IconColor="Success" />
+            </controls:StatCardsRow>
+
+            <Border Grid.Row="1" Margin="0,0,0,20"
+                    Background="{DynamicResource SurfaceAltBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16,12">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="16" Height="16"
+                              VerticalAlignment="Top" Margin="0,2,12,0"
+                              Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Grid.Column="1" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="{loc:Loc 'Before you file GSTR-3B: anything marked “Reject in IMS” here must be rejected on the portal in Invoice Management System (IMS). Records you leave alone there count as accepted. Then recompute GSTR-2B and import it again.'}" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="24,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:Loc 'To reject now:'}" FontSize="13" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Text="{Binding ToRejectCount}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Sized to its rows, so a tab with one document isn't a tall empty card. -->
+            <table:ArgoTable Grid.Row="2"
+                             VerticalAlignment="Top"
+                             ShowHeader="False"
+                             ItemsSource="{Binding MatchRows}"
+                             ShowSearch="False"
+                             ShowFilterButton="False"
+                             ShowAddButton="False"
+                             ShowPagination="False"
+                             EmptyIcon="{x:Static icons:Icons.CircleCheck}"
+                             EmptyTitle="{Binding EmptyTitle}"
+                             EmptyMessage="{Binding EmptyMessage}">
+                <table:ArgoTable.InfoBannerContent>
+                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                        <TabControl Classes="page-tabs" Margin="0" SelectedIndex="{Binding MatchTab}">
+                            <TabItem Header="{Binding MatchedTabText}" />
+                            <TabItem Header="{Binding PartlyMatchedTabText}" />
+                            <TabItem Header="{Binding MissingInBooksTabText}" />
+                            <TabItem Header="{Binding MissingInGstr2bTabText}" />
+                        </TabControl>
+                    </Border>
+                </table:ArgoTable.InfoBannerContent>
+
+                <table:ArgoTable.HeaderContent>
+                    <StackPanel Orientation="Horizontal">
+                        <table:ArgoTableHeader Header="{loc:Loc Supplier}" ColumnName="Supplier" ColumnWidth="220" IsSortable="False" IsResizable="False" />
+                        <table:ArgoTableHeader Header="{loc:Loc Document}" ColumnName="Document" ColumnWidth="150" IsSortable="False" IsResizable="False" />
+                        <table:ArgoTableHeader Header="{loc:Loc 'Taxable value'}" ColumnName="Taxable" ColumnWidth="175" IsSortable="False" IsResizable="False" />
+                        <table:ArgoTableHeader Header="IGST" ColumnName="Igst" ColumnWidth="100" IsSortable="False" IsResizable="False" />
+                        <table:ArgoTableHeader Header="CGST" ColumnName="Cgst" ColumnWidth="100" IsSortable="False" IsResizable="False" />
+                        <table:ArgoTableHeader Header="SGST" ColumnName="Sgst" ColumnWidth="100" IsSortable="False" IsResizable="False" />
+                        <table:ArgoTableHeader Header="{loc:Loc 'In your books'}" ColumnName="InBooks" ColumnWidth="175" IsSortable="False" IsResizable="False" />
+                        <table:ArgoTableHeader Header="{loc:Loc Actions}" ColumnName="Actions" ColumnWidth="195" IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                    </StackPanel>
+                </table:ArgoTable.HeaderContent>
+
+                <table:ArgoTable.RowsContent>
+                    <ItemsControl Classes="table-rows" ItemsSource="{Binding MatchRows}">
+                        <ItemsControl.DataTemplates>
+                            <DataTemplate DataType="vm:Gstr2bNoteItem">
+                                <Border Padding="32,14">
+                                    <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </Border>
+                            </DataTemplate>
+
+                            <DataTemplate DataType="vm:Gstr2bRowItem">
+                                <Border Padding="24,8,0,8" MinHeight="56"
+                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                    <StackPanel Orientation="Horizontal">
+                                        <table:ArgoTableCell ColumnWidth="220">
+                                            <table:ArgoTableCell.CellContent>
+                                                <StackPanel Spacing="2" VerticalAlignment="Top">
+                                                    <TextBlock Classes="cell" Text="{Binding Supplier}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Classes="cell-detail" Text="{Binding Gstin}" />
+                                                </StackPanel>
+                                            </table:ArgoTableCell.CellContent>
+                                        </table:ArgoTableCell>
+                                        <table:ArgoTableCell ColumnWidth="150">
+                                            <table:ArgoTableCell.CellContent>
+                                                <StackPanel Spacing="2" VerticalAlignment="Top">
+                                                    <TextBlock Classes="cell" Text="{Binding Document}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Classes="cell-detail" Text="{Binding Date}" />
+                                                    <Border HorizontalAlignment="Left" Margin="0,4,0,0" Padding="8,4" CornerRadius="4"
+                                                            Background="{Binding NoCreditTone, Converter={x:Static local:StatusConverters.IndiaToneBackground}}"
+                                                            IsVisible="{Binding HasNoCredit}" ToolTip.Tip="{Binding NoCredit}">
+                                                        <TextBlock Text="{Binding NoCredit}" FontSize="12" FontWeight="Medium" TextTrimming="CharacterEllipsis" MaxWidth="126"
+                                                                   Foreground="{Binding NoCreditTone, Converter={x:Static local:StatusConverters.IndiaToneForeground}}" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </table:ArgoTableCell.CellContent>
+                                        </table:ArgoTableCell>
+
+                                        <ItemsControl ItemsSource="{Binding Figures}" VerticalAlignment="Center">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="6" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="vm:Gstr2bFiguresItem">
+                                                    <StackPanel Orientation="Horizontal" MinHeight="22">
+                                                        <table:ArgoTableCell ColumnWidth="175">
+                                                            <table:ArgoTableCell.CellContent>
+                                                                <Grid ColumnDefinitions="64,*">
+                                                                    <TextBlock Grid.Column="0" Text="{Binding Source}" FontSize="12" VerticalAlignment="Center"
+                                                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                               IsVisible="{Binding HasSource}" />
+                                                                    <TextBlock Grid.Column="0" Grid.ColumnSpan="2" Classes="cell" Text="{Binding Taxable}"
+                                                                               IsVisible="{Binding !HasSource}" />
+                                                                    <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Taxable}"
+                                                                               IsVisible="{Binding HasSource}" />
+                                                                </Grid>
+                                                            </table:ArgoTableCell.CellContent>
+                                                        </table:ArgoTableCell>
+                                                        <table:ArgoTableCell Text="{Binding Igst}" NullValue="" ColumnWidth="100" />
+                                                        <table:ArgoTableCell Text="{Binding Cgst}" NullValue="" ColumnWidth="100" />
+                                                        <table:ArgoTableCell Text="{Binding Sgst}" NullValue="" ColumnWidth="100" />
+                                                        <table:ArgoTableCell ColumnWidth="175">
+                                                            <table:ArgoTableCell.CellContent>
+                                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                    <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="14" Height="14"
+                                                                              Foreground="{DynamicResource SuccessBrush}"
+                                                                              IsVisible="{Binding IsInBooks}" />
+                                                                    <TextBlock Text="{Binding InBooks}" FontSize="13" VerticalAlignment="Center"
+                                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                </StackPanel>
+                                                            </table:ArgoTableCell.CellContent>
+                                                        </table:ArgoTableCell>
+                                                        <table:ArgoTableCell ColumnWidth="195" ShowSeparator="False">
+                                                            <table:ArgoTableCell.CellContent>
+                                                                <ItemsControl ItemsSource="{Binding Actions}">
+                                                                    <ItemsControl.ItemsPanel>
+                                                                        <ItemsPanelTemplate>
+                                                                            <WrapPanel />
+                                                                        </ItemsPanelTemplate>
+                                                                    </ItemsControl.ItemsPanel>
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:Gstr2bActionItem">
+                                                                            <Button Classes="link-button" Content="{Binding Text}" Command="{Binding Command}" Margin="0,2,14,2" />
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </table:ArgoTableCell.CellContent>
+                                                        </table:ArgoTableCell>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.DataTemplates>
+                    </ItemsControl>
+                </table:ArgoTable.RowsContent>
+            </table:ArgoTable>
+        </Grid>
+        </Panel>
+    </Grid>
+</UserControl>

@@ -1,0 +1,85 @@
+[
+  {
+    "state": "HR",
+    "name": "Labour Welfare Fund",
+    "agencyName": "Haryana Labour Welfare Board",
+    "covers": "Factories, and shops, offices and other businesses with 10 or more employees in the past 12 months",
+    "shape": "MonthlyPercentageWithCap",
+    "employeeRate": 0.002,
+    "employeeCap": 34,
+    "employerMultiple": 2,
+    "catchUpWhenRaised": true,
+    "minimumEmployees": 10,
+    "minimumEmployeesByKind": { "Factory": 0 },
+    "registerDay": "LastWorkingDay",
+    "checked": false,
+    "sources": [
+      {
+        "title": "India Code: Punjab Labour Welfare Fund Act, 1965 as applied to Haryana, section 9A(1): 0.2% of salary, wages or any remuneration every month, the employer twice the employee, the limit indexed to CPI each 1 January; section 2(4) establishments",
+        "url": "https://indiacode.gov.in/handle/123456789/554449"
+      },
+      {
+        "title": "Haryana Labour Welfare Board letter HLWB/REV/2025/1306-1530, 7 March 2025: limit Rs 34 from 1 January 2025 (Rs 31 from 1 January 2023) (copy hosted by greytHR; hrylabour.gov.in unreachable)",
+        "url": "https://www.datocms-assets.com/40521/1741525074-haryana-lwf-contribution-limit-revision-notification-1.pdf"
+      }
+    ],
+    "note": "Calendar 2025 cap. The rate, the doubling and the yearly payment are confirmed in the Act on India Code; the Rs 34 cap was read only on a third-party copy of the Board's signed letter, so the version ships unchecked. Every employee on the register on the month's last working day pays, managers and supervisors included, contract workers included.",
+    "dues": [
+      {
+        "task": "Pay",
+        "periodEndMonths": [ 12 ],
+        "monthsAfter": 0,
+        "day": 30,
+        "checked": true,
+        "sources": [
+          {
+            "title": "India Code: Punjab Labour Welfare Fund Act, 1965 as applied to Haryana, section 9A(2): both shares paid before 31 December every year, online, to the Welfare Commissioner",
+            "url": "https://indiacode.gov.in/handle/123456789/554449"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "state": "HR",
+    "effectiveFrom": "2026-01-01",
+    "name": "Labour Welfare Fund",
+    "agencyName": "Haryana Labour Welfare Board",
+    "covers": "Factories, and shops, offices and other businesses with 10 or more employees in the past 12 months",
+    "shape": "MonthlyPercentageWithCap",
+    "employeeRate": 0.002,
+    "employeeCap": 35,
+    "employerMultiple": 2,
+    "catchUpWhenRaised": true,
+    "minimumEmployees": 10,
+    "minimumEmployeesByKind": { "Factory": 0 },
+    "registerDay": "LastWorkingDay",
+    "checked": false,
+    "sources": [
+      {
+        "title": "India Code: Punjab Labour Welfare Fund Act, 1965 as applied to Haryana, section 9A(1): 0.2% of salary, wages or any remuneration every month, the employer twice the employee, the limit indexed to CPI each 1 January; section 2(4) establishments",
+        "url": "https://indiacode.gov.in/handle/123456789/554449"
+      },
+      {
+        "title": "Haryana Labour Welfare Board notification HLWB/REV/2026/3436, 8 May 2026: limit Rs 35 with effect from 1 January 2026 (copy hosted by SGCMS; hrylabour.gov.in unreachable)",
+        "url": "https://www.sgcms.com/regulatory-updates/wp-content/uploads/2026/05/Haryana-LWF-Revised-Rates.pdf"
+      }
+    ],
+    "note": "Calendar 2026 cap, published 8 May 2026 and back-dated to 1 January, so January to April pay taken at Rs 34 is caught up from the next pay. The Rs 35 cap was read only on a third-party copy of the Board's signed notification, so the version ships unchecked. A 2027 cap is expected from 1 January 2027 but was not published by December 2026.",
+    "dues": [
+      {
+        "task": "Pay",
+        "periodEndMonths": [ 12 ],
+        "monthsAfter": 0,
+        "day": 30,
+        "checked": true,
+        "sources": [
+          {
+            "title": "India Code: Punjab Labour Welfare Fund Act, 1965 as applied to Haryana, section 9A(2): both shares paid before 31 December every year, online, to the Welfare Commissioner",
+            "url": "https://indiacode.gov.in/handle/123456789/554449"
+          }
+        ]
+      }
+    ]
+  }
+]

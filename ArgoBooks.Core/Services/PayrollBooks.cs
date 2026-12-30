@@ -2,6 +2,7 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Payroll;
+using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Payroll.Us;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.Payroll.Us;
@@ -78,6 +79,8 @@ public static class PayrollBooks
                         ids.Add(id);
                 }
             }
+            if (run.IndiaRemittanceExpenseIds != null)
+                ids.UnionWith(run.IndiaRemittanceExpenseIds.Values);
         }
         return ids;
     }
@@ -110,7 +113,7 @@ public static class PayrollBooks
     {
         foreach (var run in RecordedRuns(data).Where(r => r.PayDate.Date <= date.Date))
         {
-            var owing = UsOwing(data, run, date);
+            var owing = UsOwing(data, run, date) + IndiaOwing(data, run, date);
             foreach (var agency in new[] { Agency.Cra, Agency.Quebec })
             {
                 if (!IsRemitted(data, run, agency, date))
@@ -145,6 +148,18 @@ public static class PayrollBooks
         run.UsRemittanceExpenseIds?.GetValueOrDefault(agencyId) is { Length: > 0 } id
         && data.Expenses.FirstOrDefault(e => e.Id == id) is { } expense
         && expense.Date.Date <= date.Date;
+
+    /// <summary>What the run's Indian lines still owed at the end of <paramref name="date"/>: each body's amounts until <see cref="PayRun.IndiaRemittanceExpenseIds"/> records paying it.</summary>
+    private static decimal IndiaOwing(CompanyData data, PayRun run, DateTime date) =>
+        run.Lines
+            .Select(l => l.India)
+            .OfType<IndiaPayLine>()
+            .SelectMany(india => india.Statutory)
+            .GroupBy(s => s.AgencyId)
+            .Where(agency => !(run.IndiaRemittanceExpenseIds?.GetValueOrDefault(agency.Key) is { Length: > 0 } id
+                               && data.Expenses.FirstOrDefault(e => e.Id == id) is { } expense
+                               && expense.Date.Date <= date.Date))
+            .Sum(agency => agency.Sum(s => s.Employee + s.Employer));
 
     /// <summary>The runs paid by <paramref name="date"/> whose remittance to <paramref name="agency"/> has no expense yet.</summary>
     public static List<PayRun> Unremitted(CompanyData data, Agency agency, DateTime date) =>

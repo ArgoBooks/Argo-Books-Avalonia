@@ -124,6 +124,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     /// <summary>True on the revenue form, which adds a customer and a paid flag and shows money coming in.</summary>
     public bool IsRevenue => CategoryTypeFilter == CategoryType.Revenue;
 
+    /// <summary>The TDS card, which only the expense form has.</summary>
+    public virtual SupplierTdsCardViewModel? TdsCard => null;
+
     /// <summary>Whether the sale is paid. Only the revenue form offers it.</summary>
     [ObservableProperty]
     private bool _modalPaid = true;
@@ -499,12 +502,19 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         Attachments.Count > 0 ||
         ModalIsAsset ||
         LineItems.Any(li => li.SelectedProduct != null || li.SelectedCategory != null || !string.IsNullOrWhiteSpace(li.Description) || (li.UnitPrice ?? 0) > 0 ||
-                            !string.IsNullOrWhiteSpace(li.ItemText) || !string.IsNullOrWhiteSpace(li.CategoryText));
+                            !string.IsNullOrWhiteSpace(li.ItemText) || !string.IsNullOrWhiteSpace(li.CategoryText)) ||
+        HasOwnChanges;
 
     /// <summary>
     /// Returns true if any changes have been made in the Edit modal compared to original values.
     /// </summary>
-    public bool HasEditModalChanges => Capture() != _original;
+    public bool HasEditModalChanges => Capture() != _original || HasOwnChanges;
+
+    /// <summary>Whether fields only one kind of record has differ from how the form opened.</summary>
+    protected virtual bool HasOwnChanges => false;
+
+    /// <summary>The India fields of the expense form: the supplier's invoice number and the reverse-charge card. Null on the revenue form.</summary>
+    public virtual IndiaExpenseViewModel? IndiaExpense => null;
 
     /// <summary>
     /// Captures the current form state as original values for change detection.
@@ -1234,7 +1244,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         // GetDisplayName, not ToString: the dropdown holds display names, and only a value
         // that is in that list can be selected.
         var paymentMethod = transaction.PaymentMethod.GetDisplayName();
-        PaymentMethodExtensions.ListWith(PaymentMethodOptions, paymentMethod);
+        PaymentMethodExtensions.ListWith(PaymentMethodOptions, paymentMethod, Core.Services.India.IndiaCompany.Is(App.CompanyManager?.CompanyData));
         SelectedPaymentMethod = paymentMethod;
         ModalNotes = transaction.Notes;
 
@@ -2085,7 +2095,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         ModalDiscount = 0;
         ModalFee = 0;
         SelectedPaymentMethod = "Cash";
-        PaymentMethodExtensions.ListWith(PaymentMethodOptions, SelectedPaymentMethod);
+        PaymentMethodExtensions.ListWith(PaymentMethodOptions, SelectedPaymentMethod, Core.Services.India.IndiaCompany.Is(App.CompanyManager?.CompanyData));
         ModalNotes = string.Empty;
         PrepareAssetTypes();
         ModalIsAsset = false;
@@ -2589,6 +2599,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
 
     protected abstract void SetCounterpartyId(Transaction record, string? id);
 
+    /// <summary>Brings what other records worked out from <paramref name="record"/> up to date after it is deleted or moved from that counterparty and date, and returns how to put them back.</summary>
+    protected virtual Action? FollowMove(CompanyData data, Transaction record, string? fromCounterpartyId, DateTime fromDate) => null;
+
     /// <summary>Which records another one made and keeps in step, such as payroll wages or an invoice's sale, so bulk changes leave them alone.</summary>
     protected abstract Func<Transaction, bool> MadeElsewhere(CompanyData data);
 
@@ -2705,24 +2718,37 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
             return new BulkEditResult(0, unchanged, madeElsewhere, 0, 0, null, withReturn, locked);
 
         var before = changed.Select(CounterpartyIdOf).ToList();
+        var followed = new Action?[changed.Count];
 
-        void Apply(Func<int, string?> counterpartyOf)
+        void Move()
         {
             for (var i = 0; i < changed.Count; i++)
             {
-                SetCounterpartyId(changed[i], counterpartyOf(i));
+                SetCounterpartyId(changed[i], counterpartyId);
+                changed[i].UpdatedAt = DateTime.UtcNow;
+                SyncDocumentsToRecord(data, changed[i], DocumentType);
+                followed[i] = FollowMove(data, changed[i], before[i], changed[i].Date);
+            }
+        }
+
+        void MoveBack()
+        {
+            for (var i = changed.Count - 1; i >= 0; i--)
+            {
+                followed[i]?.Invoke();
+                SetCounterpartyId(changed[i], before[i]);
                 changed[i].UpdatedAt = DateTime.UtcNow;
                 SyncDocumentsToRecord(data, changed[i], DocumentType);
             }
         }
 
-        Apply(_ => counterpartyId);
+        Move();
         foreach (var record in changed)
             TrackImportCorrection(record, CounterpartyField);
         var action = new DelegateAction(
             $"Change the {CounterpartyName.ToLowerInvariant()} of {changed.Count} {BulkNoun(changed.Count)}",
-            () => { Apply(i => before[i]); RaiseTransactionSaved(); },
-            () => { Apply(_ => counterpartyId); RaiseTransactionSaved(); });
+            () => { MoveBack(); RaiseTransactionSaved(); },
+            () => { Move(); RaiseTransactionSaved(); });
 
         App.UndoRedoManager.RecordAction(action);
         App.CompanyManager?.MarkAsChanged();
@@ -2748,6 +2774,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         var stockChanges = new List<StockChange>[targets.Count];
         var returns = new List<TransactionReturns.Change>[targets.Count];
         var assets = new List<FixedAsset>[targets.Count];
+        var followed = new Action?[targets.Count];
         var reason = IsExpenseForm ? "Expense deleted" : "Revenue deleted";
 
         void Remove()
@@ -2763,6 +2790,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                 returns[i] = TransactionReturns.RemoveAll(data, targets[i].Id);
                 assets[i] = IsExpenseForm ? ExpenseAssetLink.RemoveFor(data, targets[i].Id) : [];
                 stockChanges[i] = AdjustInventoryForEdit(data, targets[i], targets[i].LineItems, [], IsExpenseForm, reason);
+                followed[i] = FollowMove(data, targets[i], CounterpartyIdOf(targets[i]), targets[i].Date);
             }
             data.MarkAsModified();
         }
@@ -2771,6 +2799,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         {
             for (var i = targets.Count - 1; i >= 0; i--)
             {
+                followed[i]?.Invoke();
                 BulkRestore(data, targets[i]);
                 foreach (var receipt in receipts[i])
                     data.Receipts.RestoreRecord(receipt);
@@ -2820,6 +2849,7 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
         List<PendingConversion> queued = [];
         List<TransactionReturns.Change> returns = [];
         List<FixedAsset> assets = [];
+        Action? followed = null;
 
         // The queued conversion leaves with the row and comes back with it as it was, keeping the
         // date whose rate it waits for.
@@ -2837,9 +2867,11 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
                 if (isExpense)
                     assets = ExpenseAssetLink.RemoveFor(companyData, transaction.Id);
                 stockChanges = AdjustInventoryForEdit(companyData, transaction, transaction.LineItems, [], isExpense, reason);
+                followed = FollowMove(companyData, transaction, CounterpartyIdOf(transaction), transaction.Date);
             },
             onRestore: () =>
             {
+                followed?.Invoke();
                 foreach (var receipt in receipts)
                     companyData.Receipts.RestoreRecord(receipt);
                 UsdConversion.Restore(companyData, [queueKey], queued);
@@ -3106,6 +3138,12 @@ public class ProductOption
     public string Unit { get; set; } = string.Empty;
     public string? SupplierId { get; set; }
     public string? CategoryId { get; set; }
+
+    /// <summary>An Indian product's HSN or SAC code, GST unit and GST rate, which an invoice line copies.</summary>
+    public string? Hsn { get; set; }
+    public string? GstUnit { get; set; }
+    public decimal? GstRate { get; set; }
+
     public override string ToString() => Name;
 }
 

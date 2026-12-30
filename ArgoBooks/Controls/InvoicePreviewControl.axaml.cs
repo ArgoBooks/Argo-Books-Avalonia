@@ -242,7 +242,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
         if (single) {
             el.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); el.blur(); } });
         }
-        if (el.dataset.field === 'quantity' || el.dataset.field === 'rate') attachNumericFilter(el);
+        if (el.dataset.field === 'quantity' || el.dataset.field === 'rate' || el.dataset.field === 'amount') attachNumericFilter(el);
     });
 
     // ---- shared entity dropdown: products (per line) and the customer on Bill To ----
@@ -542,7 +542,9 @@ window.__totalsConfig = __TOTALS_CONFIG__;
         var dec = (typeof cfg.decimals === 'number') ? cfg.decimals : 2;
 
         function num(el) { return el ? (parseFloat((el.textContent || '').replace(/[^0-9.\-]/g, '')) || 0) : 0; }
-        function money(a) { return sym + a.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+        // Rupees are grouped in lakhs and crores, which only the en-IN locale writes.
+        var locale = cfg.locale || 'en-US';
+        function money(a) { return sym + a.toLocaleString(locale, { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
         function due(a) { return money(a) + (code ? ' ' + code : ''); }
         function setOut(name, text) {
             document.querySelectorAll('[data-out=""' + name + '""]').forEach(function(o) { o.textContent = text; });
@@ -1464,7 +1466,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
     }
 
     // The paper on screen is scaled by the zoom transform and sits on a grey backdrop, and Chromium leaves background colours out of anything it prints, so a print-only stylesheet undoes all three before the PDF is taken.
-    private const string PrintStyleScript = """
+    internal const string PrintStyleScript = """
 (function(){
     var id = '__argoPrintStyle';
     if (document.getElementById(id)) return;
@@ -1523,7 +1525,7 @@ window.__totalsConfig = __TOTALS_CONFIG__;
                 var field = item.TryGetProperty("f", out var fe) ? fe.GetString() ?? string.Empty : string.Empty;
                 // "description" is intentionally excluded: it's a strict product picker, so its DOM text is
                 // only a search query and must never be committed to the model as a free-text description.
-                if (field is not ("quantity" or "rate" or "notes"
+                if (field is not ("quantity" or "rate" or "amount" or "notes"
                     or "taxValue" or "taxAmountValue" or "shippingValue" or "discountValue" or "feeValue"))
                     continue;
 

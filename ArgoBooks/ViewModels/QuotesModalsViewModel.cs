@@ -951,6 +951,7 @@ public partial class QuotesModalsViewModel : PaperDocumentEditorViewModelBase<Qu
                 symbol = CurrencyInfo.GetSymbol(code),
                 code,
                 decimals = CurrencyInfo.GetByCode(code).DecimalPlaces,
+                locale = MoneyFormat.IsRupees(code) ? "en-IN" : "en-US",
                 deposit = 0m,
                 portal = false,
                 passFee = false,

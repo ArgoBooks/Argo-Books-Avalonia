@@ -1,0 +1,284 @@
+{
+  "state": "KL",
+  "cases": [
+    {
+      "name": "The shops fund's members are 18 to under 55",
+      "source": "Kerala Shops and Commercial Establishments Workers Welfare Fund Act, 2006 membership age, from copies",
+      "company": { "welfareFund": "shops" },
+      "employees": [
+        {
+          "name": "Turns 55 on 15 June",
+          "joined": "2024-04-01",
+          "dateOfBirth": "1971-06-15",
+          "months": [
+            { "month": "2026-05", "gross": 20000, "lwf": 50, "lwfEmployer": 50 },
+            { "month": "2026-06", "gross": 20000, "lwf": 0, "lwfEmployer": 0 }
+          ]
+        },
+        {
+          "name": "Turns 18 on 20 December",
+          "joined": "2026-06-01",
+          "dateOfBirth": "2008-12-20",
+          "months": [
+            { "month": "2026-11", "gross": 12000, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 12000, "lwf": 50, "lwfEmployer": 50 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A plantation of nine is outside the 1975 fund",
+      "source": "Act s.2(f): plantations with 10 or more persons",
+      "company": { "welfareFund": "factories", "staff": 9, "establishmentKind": "Plantation" },
+      "employees": [
+        {
+          "name": "Estate worker",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-06", "gross": 15000, "lwf": 0, "lwfEmployer": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A plantation of ten is inside the 1975 fund",
+      "source": "Act s.2(f): plantations with 10 or more persons",
+      "company": { "welfareFund": "factories", "staff": 10, "establishmentKind": "Plantation" },
+      "employees": [
+        {
+          "name": "Estate worker",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-06", "gross": 15000, "lwf": 45, "lwfEmployer": 45 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A society of twenty is outside the 1975 fund",
+      "source": "Act s.2(f): societies and trusts with more than 20 persons",
+      "company": { "welfareFund": "factories", "staff": 20, "establishmentKind": "SocietyOrTrust" },
+      "employees": [
+        {
+          "name": "Society clerk",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-12", "gross": 15000, "lwf": 0, "lwfEmployer": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A grama panchayat is paid within 10 days of the deduction",
+      "source": "Panchayat Raj (Profession Tax) Rules rule 20(3); Panchayat Raj Act s.205F(2)",
+      "company": { "welfareFund": "factories", "localBody": "panchayat" },
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-08", "task": "Pay", "payDate": "2026-08-31", "due": "2026-09-10" },
+        { "levy": "pt", "wageMonth": "2027-02", "task": "Pay", "payDate": "2027-03-02", "due": "2027-03-12" },
+        { "levy": "pt", "wageMonth": "2026-08", "task": "File", "form": "List of employees and certificate", "due": "2026-08-31" }
+      ]
+    },
+    {
+      "name": "Shop and office staff in the shops fund: profession tax in August and February, 50 and 50 every month",
+      "source": "Kerala research, worked examples B (Bindu) and D (Deepa): G.O. 1149/2024 table, 2006 shops fund",
+      "company": { "welfareFund": "shops" },
+      "employees": [
+        { "name": "Bindu, salesperson in Kochi", "gender": "Female", "joined": "2024-04-01", "localBody": "kochi",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 11000, "pt": 0, "lwf": 50, "lwfEmployer": 50 },
+            { "month": "2026-08", "gross": 11000, "pt": 750, "lwf": 50, "lwfEmployer": 50, "ptAgency": "pt:KL/kochi", "lwfAgency": "lwf:KL/shops" },
+            { "month": "2026-09", "through": "2027-01", "gross": 11000, "pt": 0, "lwf": 50, "lwfEmployer": 50 },
+            { "month": "2027-02", "gross": 11000, "pt": 750, "lwf": 50, "lwfEmployer": 50, "ptAgency": "pt:KL/kochi" },
+            { "month": "2027-03", "gross": 11000, "pt": 0, "lwf": 50, "lwfEmployer": 50 }
+          ] },
+        { "name": "Deepa, senior accountant in Thiruvananthapuram", "gender": "Female", "joined": "2024-04-01", "localBody": "thiruvananthapuram",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 85000, "pt": 0, "lwf": 50, "lwfEmployer": 50 },
+            { "month": "2026-08", "gross": 85000, "pt": 1250, "lwf": 50, "lwfEmployer": 50, "ptAgency": "pt:KL/thiruvananthapuram" },
+            { "month": "2026-09", "through": "2027-01", "gross": 85000, "pt": 0, "lwf": 50, "lwfEmployer": 50 },
+            { "month": "2027-02", "gross": 85000, "pt": 1250, "lwf": 50, "lwfEmployer": 50 },
+            { "month": "2027-03", "gross": 85000, "pt": 0, "lwf": 50, "lwfEmployer": 50 }
+          ] }
+      ]
+    },
+    {
+      "name": "Factory staff in the 1975 fund: a part-timer under the lowest band, an operator, and a manager who joins in August",
+      "source": "Kerala research, worked examples A (Anil), C (Chandran) and E (Eldho): G.O. 1149/2024 table, 60 days in the half-year, 1975 fund in June and December",
+      "company": { "welfareFund": "factories", "factory": true },
+      "employees": [
+        { "name": "Anil, part-time helper in Thiruvananthapuram", "joined": "2024-04-01", "localBody": "thiruvananthapuram", "lwfExempt": true,
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 1900, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Chandran, machine operator in Kozhikode", "joined": "2024-04-01", "localBody": "kozhikode",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 18000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 18000, "pt": 0, "lwf": 45, "lwfEmployer": 45, "lwfAgency": "lwf:KL/factories" },
+            { "month": "2026-07", "gross": 18000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-08", "gross": 18000, "pt": 1000, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:KL/kozhikode" },
+            { "month": "2026-09", "through": "2026-11", "gross": 18000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 18000, "pt": 0, "lwf": 45, "lwfEmployer": 45 },
+            { "month": "2027-01", "gross": 18000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-02", "gross": 18000, "pt": 1000, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-03", "gross": 18000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "Eldho, factory manager in Thrissur, joins 15 August", "joined": "2026-08-15", "localBody": "thrissur", "lwfRole": "Manager",
+          "months": [
+            { "month": "2026-08", "through": "2027-01", "gross": 60000, "pt": 0, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2027-02", "gross": 60000, "pt": 1250, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:KL/thrissur" },
+            { "month": "2027-03", "gross": 60000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "A leaver before August pays the half-year's tax from her final pay",
+      "source": "Kerala research section 4, PT leaver: Bindu leaves on 31 July with 122 days and 44,000 in the half, 600 from her final pay before it is released (P31)",
+      "company": { "welfareFund": "shops" },
+      "employees": [
+        { "name": "Bindu, leaves on 31 July", "gender": "Female", "joined": "2024-04-01", "left": "2026-07-31", "localBody": "kochi",
+          "months": [
+            { "month": "2026-04", "through": "2026-06", "gross": 11000, "pt": 0 },
+            { "month": "2026-07", "gross": 11000, "pt": 600, "ptAgency": "pt:KL/kochi" }
+          ] }
+      ]
+    },
+    {
+      "name": "Half-year band edges, as monthly pay for a full half-year",
+      "source": "G.O. 1149/2024 table: nil under 12,000, then 320 from 12,000, 450 from 18,000, 600 from 30,000, 750 from 45,000, 1,000 from 1,00,000, 1,250 from 1,25,000",
+      "company": { "welfareFund": "factories" },
+      "employees": [
+        { "name": "1,999 a month (11,994 a half)", "months": [ { "month": "2026-08", "gross": 1999, "pt": 0 } ] },
+        { "name": "2,000 a month (12,000 a half)", "months": [ { "month": "2026-08", "gross": 2000, "pt": 320, "ptAgency": "pt:KL" } ] },
+        { "name": "2,999 a month (17,994 a half)", "months": [ { "month": "2026-08", "gross": 2999, "pt": 320 } ] },
+        { "name": "3,000 a month (18,000 a half)", "months": [ { "month": "2026-08", "gross": 3000, "pt": 450 } ] },
+        { "name": "4,999 a month (29,994 a half)", "months": [ { "month": "2026-08", "gross": 4999, "pt": 450 } ] },
+        { "name": "5,000 a month (30,000 a half)", "months": [ { "month": "2026-08", "gross": 5000, "pt": 600 } ] },
+        { "name": "7,499 a month (44,994 a half)", "months": [ { "month": "2026-08", "gross": 7499, "pt": 600 } ] },
+        { "name": "7,500 a month (45,000 a half)", "months": [ { "month": "2026-08", "gross": 7500, "pt": 750 } ] },
+        { "name": "16,666 a month (99,996 a half)", "months": [ { "month": "2026-08", "gross": 16666, "pt": 750 } ] },
+        { "name": "16,667 a month (1,00,002 a half)", "months": [ { "month": "2026-08", "gross": 16667, "pt": 1000 } ] },
+        { "name": "20,833 a month (1,24,998 a half)", "months": [ { "month": "2026-08", "gross": 20833, "pt": 1000 } ] },
+        { "name": "20,834 a month (1,25,004 a half)", "months": [ { "month": "2027-02", "gross": 20834, "pt": 1250 } ] }
+      ]
+    },
+    {
+      "name": "August joiners either side of 60 days in the half-year",
+      "source": "Kerala Panchayat Raj Act s.204(1) and Municipality Act s.245: liable only after 60 days in the half-year; income is pay for the months worked in it",
+      "company": { "welfareFund": "factories" },
+      "employees": [
+        { "name": "Joins 1 August, 61 days", "joined": "2026-08-01",
+          "months": [ { "month": "2026-08", "gross": 60000, "pt": 1000 }, { "month": "2026-09", "gross": 60000, "pt": 0 } ] },
+        { "name": "Joins 2 August, 60 days", "joined": "2026-08-02",
+          "months": [ { "month": "2026-08", "gross": 60000, "pt": 1000 }, { "month": "2026-09", "gross": 60000, "pt": 0 } ] },
+        { "name": "Joins 3 August, 59 days", "joined": "2026-08-03",
+          "months": [ { "month": "2026-08", "gross": 60000, "pt": 0 }, { "month": "2026-09", "gross": 60000, "pt": 0 } ] }
+      ]
+    },
+    {
+      "name": "A September bonus that keeps the half-year inside the 1,000 band",
+      "source": "Kerala research edge case: 1,08,000 of pay plus a 15,000 bonus is 1,23,000, still 1,000 (AG Audit I Circular 37 adds bonus)",
+      "company": { "welfareFund": "factories", "factory": true },
+      "employees": [
+        { "name": "Chandran with a bonus", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 18000, "pt": 0 },
+            { "month": "2026-08", "gross": 18000, "pt": 1000 },
+            { "month": "2026-09", "gross": 33000, "payByKind": { "Bonus": 15000 }, "pt": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "A September bonus that lifts the half-year into the 1,250 band: 250 more from September's pay",
+      "source": "Kerala research edge case: 1,08,000 of pay plus a 17,000 bonus is 1,25,000, the 1,250 band (AG Audit I Circular 37 adds bonus); August took 1,000",
+      "company": { "welfareFund": "factories", "factory": true },
+      "employees": [
+        { "name": "Chandran with a 17,000 bonus", "joined": "2024-04-01", "localBody": "kozhikode",
+          "months": [
+            { "month": "2026-04", "through": "2026-07", "gross": 18000, "pt": 0 },
+            { "month": "2026-08", "gross": 18000, "pt": 1000 },
+            { "month": "2026-09", "gross": 35000, "payByKind": { "Bonus": 17000 }, "pt": 250 }
+          ] }
+      ]
+    },
+    {
+      "name": "House rent, conveyance and travelling allowances are left out of the half-year's income",
+      "source": "Kerala Panchayat Raj Act s.204(3) Explanation; Kerala research edge case: 15,000 basic plus 6,000 house rent is 90,000 a half-year, 750 and not 1,250",
+      "company": { "welfareFund": "factories" },
+      "employees": [
+        { "name": "Clerk with house rent", "months": [ { "month": "2026-08", "gross": 21000, "payByKind": { "HouseRentAllowance": 6000 }, "pt": 750 } ] },
+        { "name": "Clerk with conveyance and travel", "months": [ { "month": "2026-08", "gross": 20000, "payByKind": { "Conveyance": 3000, "Travelling": 2000 }, "pt": 750 } ] }
+      ]
+    },
+    {
+      "name": "No exemption by age, sex or disability; a local body's own exemption is ticked as Other",
+      "source": "Kerala Panchayat Raj Act ss.204 to 205K and the 1996 Rules exempt nobody by age, sex, disability or armed service; Rule 3(3) lets a panchayat exempt a whole income class",
+      "company": { "welfareFund": "factories" },
+      "employees": [
+        { "name": "Woman at 18,000", "gender": "Female", "months": [ { "month": "2026-08", "gross": 18000, "pt": 1000 } ] },
+        { "name": "Aged 70", "dateOfBirth": "1956-05-10", "months": [ { "month": "2026-08", "gross": 18000, "pt": 1000 } ] },
+        { "name": "Disability ticked", "ptExemptReason": "Disability", "months": [ { "month": "2026-08", "gross": 18000, "pt": 1000 } ] },
+        { "name": "Exempted by the panchayat", "ptExemptReason": "Other", "months": [ { "month": "2026-08", "gross": 18000, "pt": 0 } ] }
+      ]
+    },
+    {
+      "name": "A local body still on the old Schedule: the employer types in its own table",
+      "source": "1996 Rules Schedule (old table, 600 for 60,000 to 74,999), which the Principal Accountant General (Audit II) still applied to February 2026 pay; Bindu's 66,000 a half-year pays 600 on it",
+      "company": {
+        "welfareFund": "shops",
+        "localBody": "custom",
+        "customBands": [
+          { "below": 12000, "amount": 0 },
+          { "below": 18000, "amount": 120 },
+          { "below": 30000, "amount": 180 },
+          { "below": 45000, "amount": 300 },
+          { "below": 60000, "amount": 450 },
+          { "below": 75000, "amount": 600 },
+          { "below": 100000, "amount": 750 },
+          { "below": 125000, "amount": 1000 },
+          { "amount": 1250 }
+        ]
+      },
+      "employees": [
+        { "name": "Bindu on the old table", "gender": "Female", "joined": "2024-04-01",
+          "months": [ { "month": "2026-08", "gross": 11000, "pt": 600, "ptAgency": "pt:KL" } ] }
+      ]
+    },
+    {
+      "name": "The 1975 fund needs 30 days' service by 30 June",
+      "source": "Kerala Labour Welfare Fund Act s.2 (30 days in the last 12 months) and Rules rule 11(1) (register on 30 June); Kerala research edge case",
+      "company": { "welfareFund": "factories", "factory": true },
+      "employees": [
+        { "name": "Joins 1 June, 30 days", "joined": "2026-06-01", "months": [ { "month": "2026-06", "gross": 15000, "pt": 0, "lwf": 45, "lwfEmployer": 45 } ] },
+        { "name": "Joins 2 June, 29 days", "joined": "2026-06-02", "months": [ { "month": "2026-06", "gross": 15000, "pt": 0, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "With no fund chosen the shops fund applies",
+      "source": "The shops fund is the file's first fund, as most businesses are shops, offices or other commercial establishments",
+      "employees": [
+        { "name": "Shop assistant", "joined": "2024-04-01",
+          "months": [ { "month": "2026-04", "gross": 11000, "pt": 0, "lwf": 50, "lwfEmployer": 50, "lwfAgency": "lwf:KL/shops" } ] }
+      ]
+    },
+    {
+      "name": "Due dates: profession tax and the 1975 fund",
+      "source": "Kerala Panchayat Raj Act s.205F(2) and Municipality Act s.254(2): before the end of August and February; Kerala Labour Welfare Fund Act s.15(2): before 15 July and 15 January, with Form A",
+      "company": { "welfareFund": "factories", "localBody": "kochi" },
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-08", "task": "PayAndFile", "form": "List of employees and certificate", "due": "2026-08-31" },
+        { "levy": "pt", "wageMonth": "2027-02", "task": "PayAndFile", "form": "List of employees and certificate", "due": "2027-02-28" },
+        { "levy": "lwf", "wageMonth": "2026-06", "task": "PayAndFile", "form": "Form A", "due": "2026-07-14" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form A", "due": "2027-01-14" }
+      ]
+    },
+    {
+      "name": "Due dates: the shops fund by the 5th of the next month",
+      "source": "Kerala Shops and Commercial Establishments Workers Welfare Fund Act, 2006, s.12(1)",
+      "company": { "welfareFund": "shops" },
+      "dues": [
+        { "levy": "lwf", "wageMonth": "2026-04", "task": "Pay", "due": "2026-05-05" },
+        { "levy": "lwf", "wageMonth": "2027-03", "task": "Pay", "due": "2027-04-05" }
+      ]
+    }
+  ]
+}

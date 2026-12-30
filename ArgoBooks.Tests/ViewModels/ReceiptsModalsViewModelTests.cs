@@ -86,6 +86,21 @@ public class ReceiptsModalsViewModelTests : ModalViewModelTestBase
     }
 
     [Fact]
+    public async Task CreateApprovedReceipts_PaidByUpi_SavesUpi()
+    {
+        Company.Settings.Localization.Currency = "INR";
+        Company.Settings.Company.Country = "India";
+        var vm = new ReceiptsModalsViewModel();
+        var item = ApprovedExpenseItem(1_450m);
+        item.ScanResult!.PaymentMethod = "UPI";
+        vm.BulkItems.Add(item);
+
+        await vm.CreateAllApprovedTransactionsCommand.ExecuteAsync(null);
+
+        Assert.Equal(Core.Enums.PaymentMethod.Upi, Company.Expenses.Single().PaymentMethod);
+    }
+
+    [Fact]
     public async Task CreateApprovedReceipts_UndoThenRedo_RestoresExpenseAndReceipt()
     {
         Company.Settings.Localization.Currency = "USD";

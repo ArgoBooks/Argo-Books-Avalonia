@@ -30,6 +30,11 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonPropertyName("invoiceNumber")]
     public string InvoiceNumber { get; set; } = string.Empty;
 
+    /// <summary>Where the number sits in an Indian business's document series, or null for an invoice not numbered from one.</summary>
+    [JsonPropertyName("series")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Invoices.SeriesNumber? Series { get; set; }
+
     /// <summary>
     /// Customer ID.
     /// </summary>
@@ -91,6 +96,11 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonPropertyName("supplyPlace")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SupplyPlace? SupplyPlace { get; set; }
+
+    /// <summary>An Indian company's document kind, place of supply, reverse charge and transport, or null for any other company.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Invoices.InvoiceIndia? India { get; set; }
 
     /// <summary>
     /// Security deposit amount.
@@ -263,6 +273,11 @@ public partial class Invoice : ObservableObject, IRecord
     /// </summary>
     [JsonPropertyName("history")]
     public List<InvoiceHistoryEntry> History { get; set; } = [];
+
+    /// <summary>Where the customer views and pays the invoice on the payment portal, kept from its last publish so a WhatsApp message can carry it.</summary>
+    [JsonPropertyName("portalUrl")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PortalUrl { get; set; }
 
     /// <summary>
     /// When the record was created.

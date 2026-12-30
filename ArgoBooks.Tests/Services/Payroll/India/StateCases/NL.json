@@ -1,0 +1,115 @@
+{
+  "state": "NL",
+  "cases": [
+    {
+      "name": "The business's own tax by kind",
+      "source": "Rate schedule (February 2024) entries 7, 15, 16 and 20",
+      "dues": [
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "PayAndFile", "form": "Form V-A", "periodStart": "2026-04-01", "periodEnd": "2027-03-31", "due": "2026-09-30" }
+      ],
+      "businessOwnTax": [
+        { "staff": 3, "kind": "Company", "amount": 2500, "unchecked": false },
+        { "staff": 3, "kind": "Firm", "turnover": 2500000, "amount": 1000 },
+        { "staff": 3, "kind": "Firm", "turnover": 2500001, "amount": 2000 },
+        { "staff": 0, "kind": "Dealer", "turnover": 99999, "amount": 0 },
+        { "staff": 0, "kind": "Dealer", "turnover": 100000, "amount": 350 },
+        { "staff": 0, "kind": "Dealer", "turnover": 300000, "amount": 350 },
+        { "staff": 0, "kind": "Dealer", "turnover": 300001, "amount": 750 },
+        { "staff": 0, "kind": "Dealer", "turnover": 10000000, "amount": 2000 },
+        { "staff": 0, "kind": "Dealer", "turnover": 10000001, "amount": 2500 },
+        { "staff": 10, "kind": "Factory", "amount": 1500 },
+        { "staff": 11, "kind": "Factory", "amount": 2500 },
+        { "staff": 3, "amount": 2500 }
+      ]
+    },
+    {
+      "name": "Worked year for five employees in Dimapur, no welfare fund",
+      "source": "Nagaland research section 4; Schedule entry 1 as reprinted in the public notice of 25 September 2025; Act s.3(2) (2012) for the armed forces",
+      "company": { "staff": 5 },
+      "employees": [
+        { "name": "A under the lowest band", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 3500, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "B exactly on the first edge", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "gross": 4000, "pt": 35, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:NL" },
+            { "month": "2026-05", "through": "2027-03", "gross": 4000, "pt": 35, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "C raised in October", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 11000, "pt": 180, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-10", "through": "2027-03", "gross": 13000, "pt": 208, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "D top band", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 45000, "pt": 208, "lwf": 0, "lwfEmployer": 0 }
+          ] },
+        { "name": "E serving army member", "joined": "2024-04-01", "ptExemptReason": "ArmedForces",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 60000, "pt": 0, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Band edges include the lower edge and February is no different",
+      "source": "Schedule entry 1: 'less than 4,000', '4,000 or more, but less than 5,000' up to '12,000 or more'",
+      "employees": [
+        { "name": "At 3,999.50", "months": [ { "month": "2026-12", "gross": 3999.50, "pt": 0 } ] },
+        { "name": "At 3,999", "months": [ { "month": "2026-12", "gross": 3999, "pt": 0 } ] },
+        { "name": "At 4,999", "months": [ { "month": "2026-12", "gross": 4999, "pt": 35 } ] },
+        { "name": "At 5,000", "months": [ { "month": "2026-12", "gross": 5000, "pt": 75 } ] },
+        { "name": "At 6,999", "months": [ { "month": "2026-12", "gross": 6999, "pt": 75 } ] },
+        { "name": "At 7,000", "months": [ { "month": "2026-12", "gross": 7000, "pt": 110 } ] },
+        { "name": "At 8,999", "months": [ { "month": "2026-12", "gross": 8999, "pt": 110 } ] },
+        { "name": "At 9,000", "months": [ { "month": "2026-12", "gross": 9000, "pt": 180 } ] },
+        { "name": "At 11,999", "months": [ { "month": "2026-12", "gross": 11999, "pt": 180 } ] },
+        { "name": "At 12,000", "months": [ { "month": "2026-12", "gross": 12000, "pt": 208 } ] },
+        { "name": "At 12,000 in February", "months": [ { "month": "2027-02", "gross": 12000, "pt": 208 } ] },
+        { "name": "At 4,000 in February", "months": [ { "month": "2027-02", "gross": 4000, "pt": 35 } ] }
+      ]
+    },
+    {
+      "name": "Only the armed forces, casual workers and those paying themselves are exempt",
+      "source": "Act s.2(h), s.3(2), s.5 second proviso and s.6(3) as substituted in 2012; no age, disability or women's exemption",
+      "employees": [
+        { "name": "Casual wage earner", "ptExemptReason": "CasualWorker", "months": [ { "month": "2026-12", "gross": 15000, "pt": 0 } ] },
+        { "name": "Gave Form III to the employer", "ptExemptReason": "PaysTheTaxThemselves", "months": [ { "month": "2026-12", "gross": 15000, "pt": 0 } ] },
+        { "name": "Disability ticked", "ptExemptReason": "Disability", "months": [ { "month": "2026-12", "gross": 15000, "pt": 208 } ] },
+        { "name": "Senior citizen ticked", "ptExemptReason": "SeniorCitizen", "months": [ { "month": "2026-12", "gross": 15000, "pt": 208 } ] },
+        { "name": "Aged 76", "dateOfBirth": "1950-06-01", "months": [ { "month": "2026-12", "gross": 15000, "pt": 208 } ] },
+        { "name": "Woman at 4,500", "gender": "Female", "months": [ { "month": "2026-12", "gross": 4500, "pt": 35 } ] }
+      ]
+    },
+    {
+      "name": "No welfare fund in June or December, even for a large business",
+      "source": "No Labour Welfare Fund Act in Nagaland (nagaland.gov.in act list; Labour Department act list)",
+      "company": { "staff": 50 },
+      "employees": [
+        { "name": "Worker", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-06", "gross": 20000, "pt": 208, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 20000, "pt": 208, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Due dates and the business's own tax by headcount",
+      "source": "Rules 2013 Form IA and Form V (monthly return with challan; the day is the unchecked end of the next month); Form II-A (own tax by 30 September); Schedule entry 20(1)",
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-04", "task": "PayAndFile", "form": "Form V", "due": "2026-05-31" },
+        { "levy": "pt", "wageMonth": "2026-09", "task": "PayAndFile", "form": "Form V", "due": "2026-10-31" },
+        { "levy": "pt", "wageMonth": "2027-01", "task": "PayAndFile", "form": "Form V", "due": "2027-02-28" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "PayAndFile", "form": "Form V", "due": "2027-04-30" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-06", "task": "PayAndFile", "form": "Form V-A", "due": "2026-09-30" }
+      ],
+      "businessOwnTax": [
+        { "staff": 0, "kind": "ShopOrEstablishment", "amount": 150 },
+        { "staff": 5, "kind": "ShopOrEstablishment", "amount": 200 },
+        { "staff": 6, "kind": "ShopOrEstablishment", "amount": 1500 },
+        { "staff": 10, "kind": "ShopOrEstablishment", "amount": 1500 },
+        { "staff": 11, "kind": "ShopOrEstablishment", "amount": 2500 }
+      ]
+    }
+  ]
+}

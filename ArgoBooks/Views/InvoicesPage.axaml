@@ -43,6 +43,7 @@
                         </StackPanel>
                     </TabItem.Header>
                 </TabItem>
+                <TabItem Header="{loc:Loc 'Credit notes'}" IsVisible="{Binding ShowsCreditNotesTab}" />
             </TabControl>
         </Border>
 
@@ -227,7 +228,7 @@
 
             <!-- Main Content Card using ArgoTable -->
             <table:ArgoTable Grid.Row="2"
-                                IsVisible="{Binding !IsRecurringTab}"
+                                IsVisible="{Binding ShowsInvoiceTable}"
                                 Title="{loc:Loc Invoices}"
                                 ItemsSource="{Binding Invoices}"
                                 IsLoading="{Binding IsTableLoading}"
@@ -335,20 +336,48 @@
                     </Border>
                 </table:ArgoTable.HeaderInfoContent>
 
-                <!-- Extra Buttons Content (Template Designer) -->
+                <!-- Extra Buttons Content (Template Designer, document numbers for a company numbering from series, and e-way bills for one selling goods in India) -->
                 <table:ArgoTable.ExtraButtonsContent>
-                    <Button Classes="secondary-button"
-                            Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
-                            Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
-                            Command="{Binding OpenTemplateDesignerCommand}"
-                            ToolTip.Tip="{loc:Loc 'Invoice Templates'}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <PathIcon Data="{x:Static icons:Icons.DocumentList}"
-                                      Width="16" Height="16" />
-                            <TextBlock Text="{loc:Loc Templates}"
-                                       IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
-                        </StackPanel>
-                    </Button>
+                    <StackPanel Orientation="Horizontal" Spacing="{Binding $parent[table:ArgoTable].HeaderSpacing}">
+                        <Button Classes="secondary-button"
+                                Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                                Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                                Command="{Binding OpenEwayBillsCommand}"
+                                IsVisible="{Binding ShowsEwayBills}"
+                                ToolTip.Tip="{loc:Loc 'E-way bills'}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Data="{x:Static icons:Icons.Suppliers}"
+                                          Width="16" Height="16" />
+                                <TextBlock Text="{loc:Loc 'E-way bills'}"
+                                           IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary-button"
+                                Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                                Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                                Command="{Binding OpenDocumentNumbersCommand}"
+                                IsVisible="{Binding UsesDocumentSeries}"
+                                ToolTip.Tip="{loc:Loc 'Document numbers'}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Data="{x:Static icons:Icons.Settings}"
+                                          Width="16" Height="16" />
+                                <TextBlock Text="{loc:Loc 'Document numbers'}"
+                                           IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="secondary-button"
+                                Classes.compact="{Binding $parent[table:ArgoTable].IsCompactMode}"
+                                Classes.medium="{Binding $parent[table:ArgoTable].IsMediumMode}"
+                                Command="{Binding OpenTemplateDesignerCommand}"
+                                ToolTip.Tip="{loc:Loc 'Invoice Templates'}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Data="{x:Static icons:Icons.DocumentList}"
+                                          Width="16" Height="16" />
+                                <TextBlock Text="{loc:Loc Templates}"
+                                           IsVisible="{Binding $parent[table:ArgoTable].ShowButtonText}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </table:ArgoTable.ExtraButtonsContent>
 
                 <!-- Table Header Content - Using ArgoTableHeader for reduced boilerplate -->
@@ -529,6 +558,15 @@
                                                                   Width="16" Height="16" />
                                                     </Button>
                                                     <Button Classes="icon-button"
+                                                            ToolTip.Tip="{loc:Loc 'Share on WhatsApp'}"
+                                                            AutomationProperties.Name="{loc:Loc 'Share on WhatsApp'}"
+                                                            IsVisible="{Binding CanShareOnWhatsApp}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).ShareOnWhatsAppCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Chat}"
+                                                                  Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button"
                                                             ToolTip.Tip="{loc:Loc 'View History'}"
                                                             AutomationProperties.Name="{loc:Loc 'View History'}"
                                                             Command="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).OpenHistoryModalCommand}"
@@ -543,6 +581,24 @@
                                                             Command="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).OpenRefundModalCommand}"
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Returns}"
+                                                                  Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button"
+                                                            ToolTip.Tip="{loc:Loc 'Credit note'}"
+                                                            AutomationProperties.Name="{loc:Loc 'Credit note'}"
+                                                            IsVisible="{Binding CanHaveNotes}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).NewCreditNoteCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.DocumentMinus}"
+                                                                  Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button"
+                                                            ToolTip.Tip="{loc:Loc 'Debit note'}"
+                                                            AutomationProperties.Name="{loc:Loc 'Debit note'}"
+                                                            IsVisible="{Binding CanHaveNotes}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).NewDebitNoteCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.DocumentPlus}"
                                                                   Width="16" Height="16" />
                                                     </Button>
                                                     <Button Classes="icon-button"
@@ -563,6 +619,94 @@
                                                             CommandParameter="{Binding}">
                                                         <PathIcon Data="{x:Static icons:Icons.Delete}"
                                                                   Width="16" Height="16" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </table:ArgoTableCell.CellContent>
+                                        </table:ArgoTableCell>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </table:ArgoTable.RowsContent>
+            </table:ArgoTable>
+
+            <!-- Credit notes tab: every credit and debit note, newest first -->
+            <table:ArgoTable Grid.Row="2"
+                             IsVisible="{Binding IsCreditNotesTab}"
+                             Title="{loc:Loc 'Credit notes'}"
+                             ItemsSource="{Binding Notes}"
+                             ShowSearch="False"
+                             ShowFilterButton="False"
+                             ShowAddButton="False"
+                             ShowEmptyAddButton="False"
+                             ShowPagination="False"
+                             EmptyIcon="{x:Static icons:Icons.DocumentMinus}"
+                             EmptyTitle="{loc:Loc 'No credit notes yet'}"
+                             EmptyMessage="{loc:Loc 'Make one from a sent invoice with the Credit note or Debit note button.'}"
+                             ColumnWidthsManager="{Binding NotesColumnWidths}">
+                <table:ArgoTable.HeaderContent>
+                    <StackPanel Orientation="Horizontal">
+                        <table:ArgoTableHeader Header="{loc:Loc 'Note'}" ColumnName="Note" IsSortable="False"
+                                               ColumnWidth="{Binding NotesColumnWidths.NoteColumnWidth}" ColumnWidths="{Binding NotesColumnWidths}" />
+                        <table:ArgoTableHeader Header="{loc:Loc 'Customer'}" ColumnName="Customer" IsSortable="False"
+                                               ColumnWidth="{Binding NotesColumnWidths.CustomerColumnWidth}" ColumnWidths="{Binding NotesColumnWidths}" />
+                        <table:ArgoTableHeader Header="{loc:Loc 'Invoice'}" ColumnName="Invoice" IsSortable="False"
+                                               ColumnWidth="{Binding NotesColumnWidths.InvoiceColumnWidth}" ColumnWidths="{Binding NotesColumnWidths}" />
+                        <table:ArgoTableHeader Header="{loc:Loc 'Date'}" ColumnName="Date" IsSortable="False"
+                                               ColumnWidth="{Binding NotesColumnWidths.DateColumnWidth}" ColumnWidths="{Binding NotesColumnWidths}" />
+                        <table:ArgoTableHeader Header="{loc:Loc 'Amount'}" ColumnName="Amount" IsSortable="False"
+                                               ColumnWidth="{Binding NotesColumnWidths.AmountColumnWidth}" ColumnWidths="{Binding NotesColumnWidths}" />
+                        <table:ArgoTableHeader Header="{loc:Loc 'Status'}" ColumnName="Status" IsSortable="False"
+                                               ColumnWidth="{Binding NotesColumnWidths.StatusColumnWidth}" ColumnWidths="{Binding NotesColumnWidths}" />
+                        <table:ArgoTableHeader Header="{loc:Loc 'Actions'}" ColumnName="Actions" IsSortable="False"
+                                               IsResizable="False" ShowSeparator="False"
+                                               ColumnWidth="{Binding NotesColumnWidths.ActionsColumnWidth}" />
+                    </StackPanel>
+                </table:ArgoTable.HeaderContent>
+                <table:ArgoTable.RowsContent>
+                    <ItemsControl Classes="table-rows" ItemsSource="{Binding Notes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:GstNoteDisplayItem">
+                                <Border Padding="24,0,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" MinHeight="56">
+                                    <StackPanel Orientation="Horizontal">
+                                        <table:ArgoTableCell Text="{Binding Number}" FontWeight="Medium"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).NotesColumnWidths.NoteColumnWidth}" />
+                                        <table:ArgoTableCell Text="{Binding CustomerName}"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).NotesColumnWidths.CustomerColumnWidth}" />
+                                        <table:ArgoTableCell Text="{Binding AgainstInvoice}"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).NotesColumnWidths.InvoiceColumnWidth}" />
+                                        <table:ArgoTableCell Text="{Binding DateFormatted}"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).NotesColumnWidths.DateColumnWidth}" />
+                                        <table:ArgoTableCell Text="{Binding AmountFormatted}"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).NotesColumnWidths.AmountColumnWidth}" />
+                                        <table:ArgoTableCell Text="{Binding StatusDisplay}"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).NotesColumnWidths.StatusColumnWidth}" />
+                                        <table:ArgoTableCell ShowSeparator="False"
+                                                             ColumnWidth="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).NotesColumnWidths.ActionsColumnWidth}">
+                                            <table:ArgoTableCell.CellContent>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="4">
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'View'}" AutomationProperties.Name="{loc:Loc 'View'}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).ViewNoteCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Eye}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Download'}" AutomationProperties.Name="{loc:Loc 'Download'}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).DownloadNoteCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Download}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button" ToolTip.Tip="{loc:Loc 'Share'}" AutomationProperties.Name="{loc:Loc 'Share'}"
+                                                            IsVisible="{Binding IsIssued}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).ShareNoteCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Send}" Width="16" Height="16" />
+                                                    </Button>
+                                                    <Button Classes="icon-button" ToolTip.Tip="{Binding DeleteTip}" AutomationProperties.Name="{loc:Loc 'Delete'}"
+                                                            IsVisible="{Binding !IsCancelled}"
+                                                            Command="{Binding $parent[ItemsControl].((vm:InvoicesPageViewModel)DataContext).DeleteNoteCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <PathIcon Data="{x:Static icons:Icons.Delete}" Width="16" Height="16" />
                                                     </Button>
                                                 </StackPanel>
                                             </table:ArgoTableCell.CellContent>

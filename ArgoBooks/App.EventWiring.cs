@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
@@ -306,6 +307,11 @@ public partial class App
 
         CompanyManager.CompanyClosed += async (_, _) =>
         {
+            // A window left open would show this company's records over the next one and save its work there.
+            _appShellViewModel.CloseCompanyWindows();
+            CompanyWindows.Close(ReceiptViewerModal);
+            CompanyWindows.Close(ShopifyImportPreview);
+
             ReceiptTempCleanup.ClearProtected();
 
             // Clear the portal API key so a new company starts fresh
@@ -504,6 +510,12 @@ public partial class App
                 "Logo Not Supported".Translate(),
                 (path, _) => _appShellViewModel.InvoiceTemplateDesignerViewModel.SetLogoFromFile(path),
                 "TemplateLogo");
+        _appShellViewModel.InvoiceTemplateDesignerViewModel.BrowseSignatureRequested += async (_, _) =>
+            await PickPictureAsync(
+                "Select Signature".Translate(),
+                "Image Not Supported".Translate(),
+                (path, _) => _appShellViewModel.InvoiceTemplateDesignerViewModel.SetSignatureFromFile(path),
+                "TemplateSignature");
 
         // Customer modals: let the user pick an avatar image.
         _appShellViewModel.CustomerModalsViewModel.BrowseAvatarRequested += async (_, _) =>
@@ -907,6 +919,7 @@ public partial class App
                     var oldLogoFileName = settings.Company.LogoFileName;
                     var oldOpeningBalance = settings.OpeningBalance;
                     var oldRegistrations = settings.Company.SalesTaxRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
+                    var oldIndia = settings.Company.India is { } savedIndia ? savedIndia with { } : null;
 
                     // Save old logo bytes for potential undo restore
                     byte[]? oldLogoBytes = null;
@@ -946,6 +959,8 @@ public partial class App
                     settings.Company.Address = args.Address;
                     settings.Company.ProvinceState = args.ProvinceState;
                     settings.OpeningBalance = args.OpeningBalance;
+                    var newIndia = args.India is { } typedIndia ? typedIndia with { } : null;
+                    settings.Company.India = newIndia is null ? null : newIndia with { };
                     var newRegistrations = args.SalesTaxRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
                     var registrationsChanged = JsonSerializer.Serialize(oldRegistrations) != JsonSerializer.Serialize(newRegistrations);
                     settings.Company.SalesTaxRegistrations = newRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
@@ -1029,6 +1044,7 @@ public partial class App
                         || oldProvinceState != newProvinceState
                         || oldOpeningBalance != newOpeningBalance
                         || registrationsChanged
+                        || oldIndia != newIndia
                         || oldLogoFileName != newLogoFileName
                         || !(oldLogoBytes ?? []).AsSpan().SequenceEqual(newLogoBytes ?? []);
 
@@ -1054,6 +1070,14 @@ public partial class App
                     Track("Address", oldAddress, newAddress);
                     if (oldOpeningBalance != newOpeningBalance)
                         Track("Opening bank balance", OpeningBalanceInput.Describe(oldOpeningBalance), OpeningBalanceInput.Describe(newOpeningBalance));
+                    Track("PAN", oldIndia?.Pan, newIndia?.Pan);
+                    Track("TAN", oldIndia?.Tan, newIndia?.Tan);
+                    if (oldIndia?.IsProfession != newIndia?.IsProfession)
+                        Track("Business is a profession", (oldIndia?.IsProfession == true).ToString(), (newIndia?.IsProfession == true).ToString());
+                    Track("Turnover last year", oldIndia?.TurnoverLastYear?.ToString(CultureInfo.InvariantCulture), newIndia?.TurnoverLastYear?.ToString(CultureInfo.InvariantCulture));
+                    Track("UPI ID", oldIndia?.UpiId, newIndia?.UpiId);
+                    if (oldIndia?.SellsTcsGoods != newIndia?.SellsTcsGoods)
+                        Track("Sells goods with TCS", (oldIndia?.SellsTcsGoods == true).ToString(), (newIndia?.SellsTcsGoods == true).ToString());
                     if (registrationsChanged)
                         Track("Sales tax registrations", string.Join(", ", oldRegistrations.Select(r => r.AgencyId)), string.Join(", ", newRegistrations.Select(r => r.AgencyId)));
                     if (changes.Count > 0) EventLogService?.SetPendingChanges(changes);
@@ -1074,6 +1098,7 @@ public partial class App
                         settings.Company.ProvinceState = oldProvinceState;
                         settings.OpeningBalance = oldOpeningBalance;
                         settings.Company.SalesTaxRegistrations = oldRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
+                        settings.Company.India = oldIndia is null ? null : oldIndia with { };
 
                         // An earlier edit may have queued a rename of its own, which stays queued.
                         CompanyManager?.RestorePendingRename(renameBefore);
@@ -1098,6 +1123,7 @@ public partial class App
                         settings.Company.ProvinceState = newProvinceState;
                         settings.OpeningBalance = newOpeningBalance;
                         settings.Company.SalesTaxRegistrations = newRegistrations.Select(EditCompanyModalViewModel.Copy).ToList();
+                        settings.Company.India = newIndia is null ? null : newIndia with { };
 
                         CompanyManager?.RestorePendingRename(renameAfter);
 

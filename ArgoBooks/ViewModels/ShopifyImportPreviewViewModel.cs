@@ -8,7 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace ArgoBooks.ViewModels;
 
 /// <summary>The Shopify preview: what a sync brings in and where each part goes, so nothing is saved until the merchant chooses Import.</summary>
-public partial class ShopifyImportPreviewViewModel : ViewModelBase
+public partial class ShopifyImportPreviewViewModel : ViewModelBase, ICompanyWindow
 {
     [ObservableProperty]
     private bool _isOpen;
@@ -50,6 +50,9 @@ public partial class ShopifyImportPreviewViewModel : ViewModelBase
 
     [RelayCommand]
     private void Cancel() => Close(false);
+
+    /// <summary>Cancels the sync, since the company it was going to import into has closed.</summary>
+    public void CloseForCompanyChange() => Close(false);
 
     private void Close(bool import)
     {

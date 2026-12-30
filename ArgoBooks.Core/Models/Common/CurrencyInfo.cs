@@ -48,10 +48,10 @@ public class CurrencyInfo
     /// </summary>
     /// <param name="amount">The amount to format.</param>
     /// <param name="includeCode">Whether to include the currency code after the amount.</param>
-    /// <returns>Formatted string like "$1,234.56" or "$1,234.56 USD".</returns>
+    /// <returns>Formatted string like "$1,234.56", "$1,234.56 USD", or "₹1,23,456.00" for rupees, which group in lakhs.</returns>
     public string Format(decimal amount, bool includeCode = false)
     {
-        var formatted = MoneyFormat.Format(amount, Symbol, DecimalPlaces);
+        var formatted = MoneyFormat.Format(amount, Code, Symbol, DecimalPlaces);
         return includeCode ? $"{formatted} {Code}" : formatted;
     }
 

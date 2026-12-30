@@ -1779,6 +1779,38 @@
                         </ScrollViewer>
                     </TabItem>
 
+                    <!-- Invoices Tab: the WhatsApp message, the one invoice setting kept here, so only a company that shares on WhatsApp sees it -->
+                    <TabItem Header="{loc:Loc Invoices}"
+                             IsVisible="{Binding IsInvoicesTabVisible}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Margin="24,20,16,20" Padding="0,0,8,0">
+                            <StackPanel Spacing="16">
+                                <controls:SampleCompanyNotice IsVisible="{Binding IsSampleCompany}" />
+                                <StackPanel Spacing="8" IsEnabled="{Binding !IsSampleCompany}">
+                                    <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" Text="{loc:Loc 'WhatsApp message'}" />
+                                    <TextBlock Text="{loc:Loc 'The message Share on WhatsApp fills in for your customer. Leave it empty to use the standard wording.'}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBox Text="{Binding WhatsAppMessage, Mode=TwoWay}"
+                                             Classes="form-input"
+                                             Height="196"
+                                             AcceptsReturn="True"
+                                             TextWrapping="Wrap"
+                                             VerticalContentAlignment="Top"
+                                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                             MaxLength="1000" />
+                                    <TextBlock Text="{loc:Loc 'You can use these placeholders:'}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{Binding WhatsAppPlaceholders}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
                     <!-- Integrations Tab (kept last so it's the bottom-most tab) -->
                     <TabItem Header="{loc:Loc 'Integrations'}">
                         <Grid RowDefinitions="Auto,*" Margin="24,20,16,20">

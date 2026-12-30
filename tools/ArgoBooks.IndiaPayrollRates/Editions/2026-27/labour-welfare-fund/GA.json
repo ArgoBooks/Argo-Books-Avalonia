@@ -1,0 +1,53 @@
+{
+  "state": "GA",
+  "name": "Labour Welfare Fund",
+  "agencyName": "Goa Labour Welfare Board",
+  "shape": "HalfYearlyFlat",
+  "employee": 60,
+  "employer": 180,
+  "deductionMonths": [ 6, 12 ],
+  "minimumDaysEmployed": 30,
+  "excludesManagers": true,
+  "excludesSupervisors": true,
+  "supervisorWageLimit": 1600,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Goa Labour Welfare Fund (Amendment) Act, 2015 (Goa Act 9 of 2015, Official Gazette Series I No. 22, 28 August 2015), section 6: Rs 120 a year from each employee and Rs 360 from the employer",
+      "url": "https://labour.goa.gov.in/wp-content/uploads/2020/07/SERIES-I-No.-22.pdf"
+    },
+    {
+      "title": "Goa Labour Department, Form A (Rule 4): Rs 10 per employee per month from the employee and Rs 30 from the employer, for employees on the register on 30 June and 31 December",
+      "url": "https://labour.goa.gov.in/wp-content/uploads/2020/07/FORM-A-for-payment-of-Labour-Welfare-Fund-converted.pdf"
+    },
+    {
+      "title": "Goa, Daman and Diu Labour Welfare Fund Act, 1986 (Official Gazette Series I No. 5, 30 April 1987), section 2(c): 30 days' service in 12 months; managers and supervisors paid over Rs 1,600 a month left out",
+      "url": "https://labour.goa.gov.in/wp-content/uploads/2020/07/SERIES-I-No.5.pdf"
+    },
+    {
+      "title": "Goa Labour Welfare Fund Rules, 1990, rule 4: statement for employees on the establishment register on 30 June and 31 December",
+      "url": "https://labour.goa.gov.in/wp-content/uploads/2020/07/SERIES-I-No.-49.pdf"
+    }
+  ],
+  "note": "Rs 60 and Rs 180 are the yearly Rs 120 and Rs 360 per half-year. The Board's web page shows Rs 10 and Rs 30 against each half-year, but Form A and the Act make them monthly rates. No headcount threshold. The Act names no deduction month, so June and December follow the register dates. The 30 days are counted to the register day, which the Act does not fix. Unchanged by the 2024 amendment (Board officers) and the Jan Vishwas Act 2026 (penalties only).",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "Form A",
+      "periodEndMonths": [ 6, 12 ],
+      "monthsAfter": 1,
+      "day": 31,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Goa Labour Welfare Board: half-yearly contribution for January to June by 31 July and for July to December by 31 January",
+          "url": "https://labour.goa.gov.in/labour-welfare-board/"
+        },
+        {
+          "title": "Goa Labour Welfare Fund Rules, 1990, rule 4: Form A on or before 31 July and 31 January",
+          "url": "https://labour.goa.gov.in/wp-content/uploads/2020/07/SERIES-I-No.-49.pdf"
+        }
+      ]
+    }
+  ]
+}

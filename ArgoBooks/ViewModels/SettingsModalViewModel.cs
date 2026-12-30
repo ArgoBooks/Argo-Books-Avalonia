@@ -31,7 +31,7 @@ namespace ArgoBooks.ViewModels;
 /// <summary>
 /// ViewModel for the Settings modal.
 /// </summary>
-public partial class SettingsModalViewModel : ViewModelBase
+public partial class SettingsModalViewModel : ViewModelBase, ICompanyWindow
 {
     // Store original values for reverting on cancel
     private string _originalTheme;
@@ -3609,6 +3609,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         ShowInventorySection != _originalShowInventorySection ||
         ShowRentalsSection != _originalShowRentalsSection ||
         ShowPayrollSection != _originalShowPayrollSection ||
+        InvoiceSettingsChanged ||
         ComputeBankRulesSignature() != _originalBankRulesSignature;
 
     // Baselines for the two server-side email preferences.
@@ -3741,6 +3742,8 @@ public partial class SettingsModalViewModel : ViewModelBase
 
         // Load bank import rules
         LoadBankRules();
+
+        LoadInvoiceSettings(App.CompanyManager?.CompanyData);
 
         // Load mobile sync state (paired devices)
         LoadMobileSync();
@@ -3875,6 +3878,7 @@ public partial class SettingsModalViewModel : ViewModelBase
         ShowInventorySection = _originalShowInventorySection;
         ShowRentalsSection = _originalShowRentalsSection;
         ShowPayrollSection = _originalShowPayrollSection;
+        RevertInvoiceSettings();
     }
 
     /// <summary>
@@ -3996,6 +4000,8 @@ public partial class SettingsModalViewModel : ViewModelBase
 
             // Save payment portal settings
             SavePortalSettings();
+
+            SaveInvoiceSettings(settings);
 
             // Commit the bank-rule drafts into company settings. Blank rows (no pattern) are dropped so an unfilled "Add rule" is discarded.
             settings.BankCategoryRules.Clear();

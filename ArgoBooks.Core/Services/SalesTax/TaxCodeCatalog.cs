@@ -49,9 +49,23 @@ public class TaxCodeCatalog(CompanyData data, SalesTaxRulesService? rules = null
     }
 
     private readonly SalesTaxRulesService _rules = rules ?? SalesTaxRulesService.Shared;
+    private Dictionary<(string?, DateTime), ResolvedTaxCode?>? _known;
+
+    /// <summary>A copy that resolves each code once for each date, for a report that reads many records while the codes stay as they are.</summary>
+    public TaxCodeCatalog Remembering() => new(data, _rules) { _known = [] };
 
     /// <summary>The code with the rates in force on the date, or null when no code has that id.</summary>
     public ResolvedTaxCode? Resolve(string? codeId, DateTime date)
+    {
+        if (_known == null)
+            return ResolveNow(codeId, date);
+
+        if (!_known.TryGetValue((codeId, date), out var known))
+            _known[(codeId, date)] = known = ResolveNow(codeId, date);
+        return known;
+    }
+
+    private ResolvedTaxCode? ResolveNow(string? codeId, DateTime date)
     {
         if (string.IsNullOrWhiteSpace(codeId))
         {

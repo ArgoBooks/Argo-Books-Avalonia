@@ -1,0 +1,306 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.Gstr9Modal"
+             x:DataType="vm:Gstr9ModalViewModel">
+
+    <Design.DataContext>
+        <vm:Gstr9ModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.form-card">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,14,16,10" />
+        </Style>
+        <Style Selector="TextBlock.part">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.part-title">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.heading">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.number">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.books">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+        </Style>
+        <Style Selector="TextBlock.tag">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Margin" Value="0,2,12,0" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.total">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.form-line">
+            <Setter Property="Padding" Value="8,7" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        </Style>
+        <Style Selector="Border.form-line.total">
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Margin" Value="0,2,0,2" />
+        </Style>
+        <Style Selector="Border.table-line">
+            <Setter Property="Padding" Value="8,7" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+        <Style Selector="TextBlock.message">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.message.error">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="820" MaxHeight="760">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" Subtitle="{Binding Subtitle}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24,16,24,24" Spacing="16">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Text="{Binding AuditNote}" FontSize="13" TextWrapping="Wrap" Margin="0,0,16,0"
+                                               VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <PathIcon Data="{x:Static icons:Icons.CircleCheck}" Width="16" Height="16" IsVisible="{Binding IsFiled}"
+                                                  Foreground="{DynamicResource SuccessBrush}" />
+                                        <TextBlock Text="{Binding FiledText}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                   IsVisible="{Binding IsFiled}" Foreground="{DynamicResource SuccessBrush}" />
+                                        <TextBlock Text="{Binding FiledText}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                   IsVisible="{Binding !IsFiled}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}" FontSize="13" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                                <ItemsControl ItemsSource="{Binding Cards}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="16" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.DataTemplates>
+                                        <DataTemplate DataType="vm:Gstr9Card">
+                                            <Border Classes="form-card">
+                                                <StackPanel Spacing="2">
+                                                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="8,0,8,6">
+                                                        <TextBlock Classes="part" Text="{Binding Number}" />
+                                                        <TextBlock Classes="part-title" Text="{Binding Title}" />
+                                                    </StackPanel>
+                                                    <Grid ColumnDefinitions="40,*,124,100,108,108" Margin="8,0,8,2">
+                                                        <TextBlock Grid.Column="2" Classes="heading" Text="{Binding H1}" />
+                                                        <TextBlock Grid.Column="3" Classes="heading" Text="{Binding H2}" />
+                                                        <TextBlock Grid.Column="4" Classes="heading" Text="{Binding H3}" />
+                                                        <TextBlock Grid.Column="5" Classes="heading" Text="{Binding H4}" />
+                                                    </Grid>
+                                                    <ItemsControl ItemsSource="{Binding Lines}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate DataType="vm:Gstr9Line">
+                                                                <Border Classes="form-line" Classes.total="{Binding IsTotal}">
+                                                                    <Grid ColumnDefinitions="40,*,Auto,124,100,108,108" RowDefinitions="Auto,Auto">
+                                                                        <TextBlock Grid.Column="0" Text="{Binding Number}" FontSize="14"
+                                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                        <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="14" TextWrapping="Wrap" Margin="0,0,12,0"
+                                                                                   Classes.total="{Binding IsTotal}"
+                                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                        <TextBlock Grid.Column="2" Classes="tag" Text="{loc:Loc Filed}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Column="3" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A1}" />
+                                                                        <TextBlock Grid.Column="4" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A2}" />
+                                                                        <TextBlock Grid.Column="5" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A3}" />
+                                                                        <TextBlock Grid.Column="6" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A4}" />
+                                                                        <TextBlock Grid.Column="3" Grid.ColumnSpan="4" Text="{Binding Detail}" FontSize="13"
+                                                                                   HorizontalAlignment="Right" FontStyle="Italic"
+                                                                                   Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                                   IsVisible="{Binding HasDetail}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="2" Classes="tag" Text="{loc:Loc Books}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="3" Classes="books" Text="{Binding B1}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="4" Classes="books" Text="{Binding B2}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="5" Classes="books" Text="{Binding B3}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="6" Classes="books" Text="{Binding B4}" IsVisible="{Binding HasBooks}" />
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <TextBlock Text="{Binding Note}" IsVisible="{Binding HasNote}" FontSize="12" TextWrapping="Wrap" Margin="8,6,8,0"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+
+                                        <DataTemplate DataType="vm:Gstr9PaymentCard">
+                                            <Border Classes="form-card">
+                                                <StackPanel Spacing="2">
+                                                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="8,0,8,6">
+                                                        <TextBlock Classes="part" Text="{Binding Number}" />
+                                                        <TextBlock Classes="part-title" Text="{Binding Title}" />
+                                                    </StackPanel>
+                                                    <Grid ColumnDefinitions="40,*,140,140,140" Margin="8,0,8,2">
+                                                        <TextBlock Grid.Column="2" Classes="heading" Text="{loc:Loc Owed}" />
+                                                        <TextBlock Grid.Column="3" Classes="heading" Text="{loc:Loc 'Paid with credit'}" />
+                                                        <TextBlock Grid.Column="4" Classes="heading" Text="{loc:Loc 'Paid in cash'}" />
+                                                    </Grid>
+                                                    <ItemsControl ItemsSource="{Binding Lines}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate DataType="vm:Gstr9Line">
+                                                                <Border Classes="form-line">
+                                                                    <Grid ColumnDefinitions="40,*,Auto,140,140,140" RowDefinitions="Auto,Auto">
+                                                                        <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="14"
+                                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                        <TextBlock Grid.Column="2" Classes="tag" Text="{loc:Loc Filed}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Column="3" Classes="number" Text="{Binding A1}" />
+                                                                        <TextBlock Grid.Column="4" Classes="number" Text="{Binding A2}" />
+                                                                        <TextBlock Grid.Column="5" Classes="number" Text="{Binding A3}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="2" Classes="tag" Text="{loc:Loc Books}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="3" Classes="books" Text="{Binding B1}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="4" Classes="books" Text="{Binding B2}" IsVisible="{Binding HasBooks}" />
+                                                                        <TextBlock Grid.Row="1" Grid.Column="5" Classes="books" Text="{Binding B3}" IsVisible="{Binding HasBooks}" />
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.DataTemplates>
+                                </ItemsControl>
+
+                                <Border Classes="form-card" Padding="24,12">
+                                    <StackPanel Spacing="10">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding !HasNextYear}">
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                                <TextBlock Classes="part" Text="{loc:Loc 'Part V'}" />
+                                                <TextBlock Classes="part-title" Text="{loc:Loc 'Corrections made in the next year (10 to 14)'}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{loc:Loc None}" FontSize="14" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        </Grid>
+                                        <Border Height="1" Background="{DynamicResource BorderBrush}" IsVisible="{Binding !HasNextYear}" />
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                                <TextBlock Classes="part" Text="{loc:Loc 'Part VI'}" />
+                                                <TextBlock Classes="part-title" Text="{loc:Loc 'HSN summary of sales (17)'}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Classes="link-button" Content="{Binding HsnButtonText}" VerticalAlignment="Center"
+                                                    Command="{Binding ToggleHsnCommand}" />
+                                        </Grid>
+                                        <StackPanel IsVisible="{Binding ShowsHsn}">
+                                            <Border Classes="table-line" Padding="8,4,8,8">
+                                                <Grid ColumnDefinitions="52,*,44,52,48,112,96,96,96">
+                                                    <TextBlock Grid.Column="0" Classes="heading" HorizontalAlignment="Left" Text="HSN" />
+                                                    <TextBlock Grid.Column="1" Classes="heading" HorizontalAlignment="Left" Text="{loc:Loc Description}" />
+                                                    <TextBlock Grid.Column="2" Classes="heading" HorizontalAlignment="Left" Text="{loc:Loc Unit}" />
+                                                    <TextBlock Grid.Column="3" Classes="heading" Text="{loc:Loc Qty}" />
+                                                    <TextBlock Grid.Column="4" Classes="heading" Text="{loc:Loc Rate}" />
+                                                    <TextBlock Grid.Column="5" Classes="heading" Text="{loc:Loc 'Taxable value'}" />
+                                                    <TextBlock Grid.Column="6" Classes="heading" Text="IGST" />
+                                                    <TextBlock Grid.Column="7" Classes="heading" Text="CGST" />
+                                                    <TextBlock Grid.Column="8" Classes="heading" Text="SGST" />
+                                                </Grid>
+                                            </Border>
+                                            <ItemsControl ItemsSource="{Binding HsnRows}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="vm:GstHsnRow">
+                                                        <Border Classes="table-line">
+                                                            <Grid ColumnDefinitions="52,*,44,52,48,112,96,96,96">
+                                                                <TextBlock Grid.Column="0" Text="{Binding Hsn}" FontSize="13"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding Description}" FontSize="13" Classes.total="{Binding IsTotal}"
+                                                                           TextTrimming="CharacterEllipsis" Margin="0,0,8,0"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                <TextBlock Grid.Column="2" Text="{Binding Unit}" FontSize="13"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <TextBlock Grid.Column="3" Classes="number" FontSize="13" Text="{Binding Quantity}" />
+                                                                <TextBlock Grid.Column="4" Classes="number" FontSize="13" Text="{Binding Rate}" />
+                                                                <TextBlock Grid.Column="5" Classes="number" FontSize="13" Classes.total="{Binding IsTotal}" Text="{Binding Taxable}" />
+                                                                <TextBlock Grid.Column="6" Classes="number" FontSize="13" Classes.total="{Binding IsTotal}" Text="{Binding Igst}" />
+                                                                <TextBlock Grid.Column="7" Classes="number" FontSize="13" Classes.total="{Binding IsTotal}" Text="{Binding Cgst}" />
+                                                                <TextBlock Grid.Column="8" Classes="number" FontSize="13" Classes.total="{Binding IsTotal}" Text="{Binding Sgst}" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="{loc:Loc 'How to file'}" FontSize="14" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <ItemsControl ItemsSource="{Binding Steps}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:GstStep">
+                                                <Grid ColumnDefinitions="24,*" Margin="0,3">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Number}" FontSize="14"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="14" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Button Grid.Column="0" Classes="secondary-button" Content="{loc:Loc Close}"
+                                        Command="{Binding CloseCommand}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Message}" IsVisible="{Binding HasMessage}" FontSize="13"
+                                           TextWrapping="Wrap" VerticalAlignment="Center" Margin="16,0" Classes="message"
+                                           Classes.error="{Binding MessageIsError}" />
+                                <StackPanel Grid.Column="2" Classes="modal-actions">
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Download PDF'}" Command="{Binding DownloadPdfCommand}" />
+                                    <Button Classes="secondary-button" Command="{Binding DownloadExcelCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <PathIcon Data="{x:Static icons:Icons.Lock}" Width="14" Height="14" IsVisible="{Binding ShowsPremiumLock}" />
+                                            <TextBlock Text="{loc:Loc 'Download Excel'}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Mark as filed'}"
+                                            Command="{Binding MarkAsFiledCommand}" IsVisible="{Binding CanMarkFiled}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

@@ -24,8 +24,9 @@ public static class QuoteConversionService
         var issueDate = (today ?? DateTime.Today).Date;
         var invoice = new Invoice
         {
-            Id = ids.NextInvoiceId(),
+            Id = ids.NextInvoiceId(issueDate: issueDate),
             InvoiceNumber = ids.NextInvoiceNumber(),
+            Series = ids.LastInvoiceSeries,
             CustomerId = quote.CustomerId,
             IssueDate = issueDate,
             // The default a hand-written invoice gets, so a converted one isn't dated differently
@@ -55,6 +56,7 @@ public static class QuoteConversionService
             UpdatedAt = DateTime.UtcNow
         };
         InvoiceMath.RecomputeCodedTax(invoice, new TaxCodeCatalog(companyData, rules), quote.IssueDate);
+        India.SalesTcs.Apply(companyData, invoice, rules);
         invoice.Balance = invoice.Total;
         invoice.History.Add(new InvoiceHistoryEntry
         {

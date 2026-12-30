@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Mileage;
+using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Payroll.Us;
 
 namespace ArgoBooks.Core.Models.Payroll;
@@ -71,6 +72,11 @@ public class PayRun : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, string>? UsRemittanceExpenseIds { get; set; }
 
+    /// <summary>The expense that paid each Indian body's share of this run, such as EPFO or a state's Professional Tax, keyed by agency id.</summary>
+    [JsonPropertyName("indiaRemittanceExpenseIds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? IndiaRemittanceExpenseIds { get; set; }
+
     /// <summary>What leaves the bank: the sum of every employee's net pay.</summary>
     public decimal TotalNetPay => Lines.Sum(l => l.NetPay);
 
@@ -87,7 +93,7 @@ public class PayRun : IRecord
     [JsonIgnore]
     public decimal QuebecRemittance => Lines.Sum(l => l.QuebecRemittance);
 
-    /// <summary>The employer's own CPP, EI (and QPIP) contributions, or US employer taxes and HSA contributions, paid on top of wages.</summary>
+    /// <summary>The employer's own CPP, EI (and QPIP) contributions, US employer taxes and HSA contributions, or the employer's Indian PF, ESI and welfare fund shares, paid on top of wages.</summary>
     [JsonIgnore]
     public decimal TotalEmployerShare => Lines.Sum(l => l.EmployerShare);
 
@@ -237,6 +243,11 @@ public class PayRunLine
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public UsPayLine? Us { get; set; }
 
+    /// <summary>The Indian figures for this line. Null for a Canadian or US line.</summary>
+    [JsonPropertyName("india")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IndiaPayLine? India { get; set; }
+
     #endregion
 
     /// <summary>Tax-free mileage paid back with the wages, kept out of gross pay so no deduction, remittance or slip sees it.</summary>
@@ -257,11 +268,15 @@ public class PayRunLine
     public decimal TotalRemittance =>
         CppEmployee + CppEmployer + Cpp2Employee + Cpp2Employer
         + EiEmployee + EiEmployer + QpipEmployee + QpipEmployer + HsfEmployer + FederalTax + ProvincialTax
-        + UsRemittance;
+        + UsRemittance + IndiaRemittance;
 
     /// <summary>The part of <see cref="TotalRemittance"/> paid to US agencies: the line's US taxes, split by agency when they are paid.</summary>
     [JsonIgnore]
     public decimal UsRemittance => Us?.TotalTaxes ?? 0m;
+
+    /// <summary>The part of <see cref="TotalRemittance"/> paid to Indian bodies: the line's PF, ESI, Professional Tax, welfare fund and TDS.</summary>
+    [JsonIgnore]
+    public decimal IndiaRemittance => India?.TotalStatutory ?? 0m;
 
     /// <summary>
     /// The part of <see cref="TotalRemittance"/> paid to Revenu Quebec rather than CRA: Quebec
@@ -277,12 +292,13 @@ public class PayRunLine
 
     /// <summary>Everything else: federal tax and EI, and provincial tax and CPP outside Quebec.</summary>
     [JsonIgnore]
-    public decimal CraRemittance => TotalRemittance - QuebecRemittance - UsRemittance;
+    public decimal CraRemittance => TotalRemittance - QuebecRemittance - UsRemittance - IndiaRemittance;
 
-    /// <summary>The employer's own contributions: CPP, EI, QPIP and the health services fund, or the US employer taxes and the employer's HSA contribution.</summary>
+    /// <summary>The employer's own contributions: CPP, EI, QPIP and the health services fund, the US employer taxes and the employer's HSA contribution, or the employer's Indian shares.</summary>
     [JsonIgnore]
     public decimal EmployerShare =>
-        CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer + HsfEmployer + (Us?.EmployerShare ?? 0m) + (Us?.EmployerHsa ?? 0m);
+        CppEmployer + Cpp2Employer + EiEmployer + QpipEmployer + HsfEmployer + (Us?.EmployerShare ?? 0m) + (Us?.EmployerHsa ?? 0m)
+        + (India?.EmployerShare ?? 0m);
 
     /// <summary>What the line costs the business: gross pay less the cash tips the employee already held, plus the employer's contributions.</summary>
     public decimal TotalCost => GrossPay - CashTips + EmployerShare;

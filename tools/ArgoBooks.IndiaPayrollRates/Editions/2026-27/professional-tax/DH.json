@@ -1,0 +1,16 @@
+{
+  "state": "DH",
+  "levied": false,
+  "checked": false,
+  "sources": [
+    {
+      "title": "India Code, Dadra and Nagar Haveli and Daman and Diu Tax on Professions, Trades, Callings and Employments Act, 1976 (adapted by the Adaptation of Central and State Laws Fourth Order, 2022), Gazette Extraordinary No. 43, 21 April 2022: s.3(2) first proviso, salary rates must be fixed by notification; s.4 employer deducts; Schedule I entry 1 maximum Rs 50 to Rs 200 a month",
+      "url": "https://indiacode.gov.in/server/api/core/bitstreams/bff260c3-d7e8-4001-bb89-8942e1cc3215/content"
+    },
+    {
+      "title": "DNH and DD single window portal, municipal council services: trade licence, travel agency, signage and mobile tower only, no Professional Tax registration",
+      "url": "https://swp.dddgov.in/municipal-councils-dnhdd"
+    }
+  ],
+  "note": "The Union territory republished the Gujarat Professional Tax Act in April 2022, with the employer deducting from salary at most Rs 50 a month from Rs 10,000, Rs 100 from Rs 20,000, Rs 150 from Rs 40,000 and Rs 200 from Rs 50,000. The Act says the salary rates must be fixed by a separate gazette notification, and none, nor any rules or registration service, was found, so nothing is deducted yet. If a rate notification appears, this becomes a MonthlyBands file. Unchecked because the absence of a notification rests on searches."
+}

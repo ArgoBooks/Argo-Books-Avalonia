@@ -89,6 +89,17 @@ public class FilingMethodRule
     [JsonPropertyName("defaultSalesCode")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? DefaultSalesCode { get; set; }
+
+    /// <summary>The most turnover in the previous year a business may have to use the method, the first entry matching its option and region; null when there is no limit.</summary>
+    [JsonPropertyName("turnoverLimits")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<TurnoverLimitRule>? TurnoverLimits { get; set; }
+
+    /// <summary>The turnover limit for a business with the scheme rate option and home region, or null when the method has none.</summary>
+    public decimal? TurnoverLimitFor(string? option, string? region) =>
+        TurnoverLimits?.FirstOrDefault(l =>
+            (l.Options == null || (option != null && l.Options.Contains(option, StringComparer.OrdinalIgnoreCase)))
+            && (l.Regions == null || (region != null && l.Regions.Contains(region, StringComparer.OrdinalIgnoreCase))))?.Amount;
 }
 
 /// <summary>A scheme's rate for one kind of business, from a start date.</summary>

@@ -1958,6 +1958,10 @@ public class CompanyManager : IDisposable
         foreach (var rule in CompanyData.Settings.BankCategoryRules)
             if (rule.CounterpartyId == oldId && rule.TransactionType is null or BookRecordType.Revenue)
                 rule.CounterpartyId = trimmed;
+        foreach (var note in CompanyData.GstNotes ?? [])
+            if (note.CustomerId == oldId) note.CustomerId = trimmed;
+        foreach (var certificate in CompanyData.SupplierTds?.TcsCertificates ?? [])
+            if (certificate.CustomerId == oldId) certificate.CustomerId = trimmed;
 
         TryMoveEntityAvatarOnRename(customer, trimmed, CustomerAvatarSubdirectory);
 
@@ -2009,6 +2013,10 @@ public class CompanyManager : IDisposable
                 rule.CounterpartyId = trimmed;
         foreach (var amount in CompanyData.ContractorSlipAmounts)
             if (amount.SupplierId == oldId) amount.SupplierId = trimmed;
+        foreach (var deposit in CompanyData.SupplierTds?.Deposits ?? [])
+            if (deposit.Form141Supplier == oldId) deposit.Form141Supplier = trimmed;
+        foreach (var certificate in CompanyData.SupplierTds?.Certificates ?? [])
+            if (certificate.SupplierId == oldId) certificate.SupplierId = trimmed;
 
         TryMoveEntityAvatarOnRename(supplier, trimmed, SupplierAvatarSubdirectory);
 
@@ -2081,6 +2089,9 @@ public class CompanyManager : IDisposable
         foreach (var rule in CompanyData.Settings.BankCategoryRules)
             if (rule.ProductId == oldId) rule.ProductId = trimmed;
 
+        foreach (var line in CompanyData.GstNotes?.SelectMany(n => n.Lines) ?? [])
+            if (line.ProductId == oldId) line.ProductId = trimmed;
+
         product.Id = trimmed;
         product.UpdatedAt = DateTime.UtcNow;
         CompanyData.InvalidateLookupCaches();
@@ -2127,6 +2138,15 @@ public class CompanyManager : IDisposable
         foreach (var rt in CompanyData.RecurringTransactions)
             if (rt.RevenueTemplate != null) CascadeRevenueIdInLineItems(rt.RevenueTemplate.LineItems, oldId, trimmed);
 
+        // A debit note adds a sale and takes it back when it is cancelled.
+        foreach (var note in CompanyData.GstNotes ?? [])
+            if (note.RevenueId == oldId) note.RevenueId = trimmed;
+
+        // A filed GSTR-1 names a sale without an invoice by its id, and an invoice or note with the same id owns that line instead.
+        if (!CompanyData.Invoices.Any(i => i.Id == oldId) && CompanyData.GstNotes?.Any(n => n.Id == oldId) != true)
+            foreach (var line in CompanyData.GstFiledReturns?.SelectMany(f => f.Lines) ?? [])
+                if (line.Key == "doc:" + oldId) line.Key = "doc:" + trimmed;
+
         CascadeTransactionId(oldId, trimmed, "Revenue", BookRecordType.Revenue);
 
         revenue.Id = trimmed;
@@ -2165,7 +2185,26 @@ public class CompanyManager : IDisposable
                 if (line.ExpenseId == oldId) line.ExpenseId = trimmed;
             if (run.CraRemittanceExpenseId == oldId) run.CraRemittanceExpenseId = trimmed;
             if (run.QuebecRemittanceExpenseId == oldId) run.QuebecRemittanceExpenseId = trimmed;
+            foreach (var agency in run.IndiaRemittanceExpenseIds?.Where(p => p.Value == oldId).Select(p => p.Key).ToList() ?? [])
+                run.IndiaRemittanceExpenseIds![agency] = trimmed;
         }
+
+        foreach (var payment in CompanyData.IndiaPayrollFilings?.Payments ?? [])
+            if (payment.ExpenseId == oldId) payment.ExpenseId = trimmed;
+        foreach (var challan in CompanyData.IndiaPayrollFilings?.SalaryTdsChallans ?? [])
+            if (challan.ExpenseId == oldId) challan.ExpenseId = trimmed;
+
+        // Taking a late CMP-08 back removes the interest expense it names.
+        foreach (var filed in CompanyData.GstFiledReturns ?? [])
+            if (filed.InterestExpenseId == oldId) filed.InterestExpenseId = trimmed;
+
+        // A GSTR-2B choice names the purchase it links, and a purchase left to wait is keyed by its id.
+        foreach (var statement in CompanyData.Gstr2bStatements ?? [])
+            statement.Choices = statement.Choices.Select(c => c with
+            {
+                ExpenseId = c.ExpenseId == oldId ? trimmed : c.ExpenseId,
+                Key = c.Key == "exp:" + oldId ? "exp:" + trimmed : c.Key
+            }).ToList();
 
         foreach (var asset in CompanyData.Assets)
             if (asset.ExpenseId == oldId) asset.ExpenseId = trimmed;
@@ -2177,6 +2216,10 @@ public class CompanyManager : IDisposable
         // A trip is paid back while the expense it names exists, so a missed rename would pay it twice.
         foreach (var trip in CompanyData.Trips)
             if (trip.PaidByExpenseId == oldId) trip.PaidByExpenseId = trimmed;
+
+        // A later bill that caught up this bill's TDS names it, so the bill isn't caught up twice.
+        foreach (var row in CompanyData.Expenses.SelectMany(e => e.Tds?.Rows ?? []))
+            if (row.EarlierBillId == oldId) row.EarlierBillId = trimmed;
 
         CascadeTransactionId(oldId, trimmed, "Expense", BookRecordType.Expense);
 

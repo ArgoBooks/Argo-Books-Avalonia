@@ -14,6 +14,9 @@ public class TaxSummaryModalNotesTests
     [InlineData(OtherTaxReturn.UsSCorporation, "Form 1120-S")]
     [InlineData(OtherTaxReturn.UsCCorporation, "Form 1120,")]
     [InlineData(OtherTaxReturn.UsNonProfit, "Form 990")]
+    [InlineData(OtherTaxReturn.IndiaFirm, "ITR-5")]
+    [InlineData(OtherTaxReturn.IndiaCompany, "ITR-6")]
+    [InlineData(OtherTaxReturn.IndiaNonProfit, "ITR-7")]
     public void OtherReturn_NamesItsReturnAndTheIncomeStatement(OtherTaxReturn other, string returnName)
     {
         string note = TaxSummaryModalViewModel.OtherReturnNote(other);

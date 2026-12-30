@@ -739,7 +739,7 @@ public partial class PayrollModalsViewModel : ViewModelBase
     {
         // Only provinces someone actually works in are offered, so the list stays short
         // rather than listing every province the rate table happens to cover.
-        ProvinceFilterLabel = (PayrollCountry.IsUnitedStates() ? "State" : "Province").Translate();
+        ProvinceFilterLabel = (PayrollCountry.For() == Core.Services.Payroll.PayrollRegion.Canada ? "Province" : "State").Translate();
         ProvinceFilterOptions.Clear();
         ProvinceFilterOptions.Add("All");
 

@@ -95,6 +95,12 @@ public static partial class SalesTaxRulesValidator
             problems.Add($"The file uses {string.Join(", ", newer)}, which need format version 2.");
         }
 
+        // An app built for format version 2 ignores these fields and would print the wrong document title or miss a return, so a file using them must say version 3.
+        if (rules.FormatVersion is >= 1 and < 3 && VersionThreeFields(rules) is { Count: > 0 } newest)
+        {
+            problems.Add($"The file uses {string.Join(", ", newest)}, which need format version 3.");
+        }
+
         if (!CountryPattern().IsMatch(rules.Country ?? string.Empty)
             || !(CodesOutsideTheCountryList.Contains(rules.Country!) || extraCountries.Contains(rules.Country!) || Countries.All.Any(c => c.Code == rules.Country)))
         {
@@ -145,6 +151,7 @@ public static partial class SalesTaxRulesValidator
         CheckPlaceOfSupply(rules, problems);
         CheckFilingMethods(rules, problems);
         CheckForeignSellers(rules.ForeignSellers, problems);
+        CheckEwayBill(rules, problems);
 
         // A downloaded file is checked on its own, so a member can't count on its bloc's file being there to supply the rule.
         if (rules.MemberOf != null && rules.ForeignSellers == null)
@@ -191,6 +198,25 @@ public static partial class SalesTaxRulesValidator
         Note(rules.Agencies.Any(a => a.DueDateMoves != null), "dueDateMoves");
         Note(rules.Agencies.Any(a => a.Surcharges != null), "surcharges");
         Note(rules.FilingMethods.Any(m => m.Base == FilingMethodRule.Turnover), "the turnover base");
+        return used;
+    }
+
+    /// <summary>The fields the file uses that came in with format version 3.</summary>
+    internal static List<string> VersionThreeFields(SalesTaxRules rules)
+    {
+        var used = new List<string>();
+        void Note(bool uses, string field)
+        {
+            if (uses) used.Add(field);
+        }
+
+        Note(rules.Agencies.Any(a => a.DocumentTitles != null), "documentTitles");
+        Note(rules.Codes.Any(c => c.DocumentKind != null), "documentKind");
+        Note(rules.Agencies.Any(a => a.Returns != null), "returns");
+        Note(rules.Agencies.Any(a => a.FrequencyLimits != null), "frequencyLimits");
+        Note(rules.Agencies.Any(a => a.ExportUndertaking != null), "exportUndertaking");
+        Note(rules.FilingMethods.Any(m => m.TurnoverLimits != null), "turnoverLimits");
+        Note(rules.EwayBill != null, "ewayBill");
         return used;
     }
 
@@ -253,6 +279,116 @@ public static partial class SalesTaxRulesValidator
             }
 
             CheckAgencyExtras(agency, problems);
+            CheckReturns(agency, rules, problems);
+        }
+    }
+
+    private static readonly HashSet<string> ReturnKinds = [ReturnRule.KindReturn, ReturnRule.KindPayment, ReturnRule.KindStatement];
+
+    private static void CheckReturns(TaxAgencyRule agency, SalesTaxRules rules, List<string> problems)
+    {
+        foreach ((string kind, string title) in agency.DocumentTitles ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(kind) || string.IsNullOrWhiteSpace(title))
+            {
+                problems.Add($"Agency '{agency.Id}' has a document title with an empty kind or heading.");
+            }
+        }
+
+        foreach (FrequencyLimitRule limit in agency.FrequencyLimits ?? [])
+        {
+            if (!agency.Frequencies.Contains(limit.Frequency) || limit.TurnoverUpTo <= 0)
+            {
+                problems.Add($"Agency '{agency.Id}' has a turnover limit for {limit.Frequency} returns, which it does not offer, or an amount not above 0.");
+            }
+        }
+
+        if (agency.ExportUndertaking is { } undertaking
+            && (string.IsNullOrWhiteSpace(undertaking.Name) || rules.Code(undertaking.CodeId) == null
+                || !undertaking.NumberFormat.Contains(NumberFormatRule.Placeholder, StringComparison.Ordinal)))
+        {
+            problems.Add($"Agency '{agency.Id}' has an export undertaking without a name, with code '{undertaking.CodeId}' the file does not have, or a number format without {NumberFormatRule.Placeholder}.");
+        }
+
+        foreach (ReturnRule rule in agency.Returns ?? [])
+        {
+            string owner = $"Agency '{agency.Id}' return '{rule.Id}'";
+            if (string.IsNullOrWhiteSpace(rule.Id) || string.IsNullOrWhiteSpace(rule.Name))
+            {
+                problems.Add($"Agency '{agency.Id}' has a return without an id or name.");
+            }
+
+            if (agency.Returns!.Any(r => r.Id == rule.Id && (r.Name != rule.Name || r.Kind != rule.Kind)))
+            {
+                problems.Add($"{owner} is listed more than once with different names or kinds.");
+            }
+
+            CheckValue($"{owner} kind", rule.Kind, ReturnKinds, problems);
+            CheckDue(owner, [], [rule.Due], rules, agency.FilingMethods, problems);
+
+            foreach (string method in rule.FilingMethods ?? [])
+            {
+                if (!agency.FilingMethods.Contains(method))
+                {
+                    problems.Add($"{owner} is for filing method '{method}', which the agency does not list.");
+                }
+            }
+
+            if (rule.Frequencies?.Any(f => !agency.Frequencies.Contains(f)) == true)
+            {
+                problems.Add($"{owner} is for a frequency the agency does not offer.");
+            }
+
+            if (rule.MonthsOfPeriod?.Any(m => m < 1 || m > 12) == true || rule.MonthsOfPeriod?.Count == 0)
+            {
+                problems.Add($"{owner} covers months of the period outside 1 to 12, or none.");
+            }
+
+            if (rule.From != null && rule.To != null && rule.To < rule.From)
+            {
+                problems.Add($"{owner} applies to periods to {Day(rule.To.Value)}, before it starts on {Day(rule.From.Value)}.");
+            }
+
+            if (rule.TurnoverAbove < 0 || rule.ValueLimit <= 0)
+            {
+                problems.Add($"{owner} has a turnover floor below 0 or a value limit not above 0.");
+            }
+
+            if ((rule.FixedSumPercent ?? 0) is < 0 or > 100 || (rule.FixedSumPercentAfterMonthly ?? 0) is < 0 or > 100
+                || ((rule.FixedSumPercent ?? rule.FixedSumPercentAfterMonthly) != null && rule.Kind != ReturnRule.KindPayment))
+            {
+                problems.Add($"{owner} has a fixed sum outside 0 to 100 percent, or one on something that is not a payment.");
+            }
+
+            if (rule.LateFee?.Any(b => b.PerDay <= 0 || b.Max <= 0 || b.MaxPercentOfTurnover is <= 0 or > 100 || b.TurnoverUpTo <= 0) == true
+                || rule.LateFee?.Count == 0 || rule.LateFee?.Last() is { Nil: true } or { TurnoverUpTo: not null })
+            {
+                problems.Add($"{owner} has a late fee band with an amount not above 0 or a cap outside 0 to 100 percent, or no last band for every turnover.");
+            }
+
+            if (rule.InterestPercent is <= 0 or > 100)
+            {
+                problems.Add($"{owner} has interest outside 0 to 100 percent.");
+            }
+        }
+    }
+
+    private static void CheckEwayBill(SalesTaxRules rules, List<string> problems)
+    {
+        if (rules.EwayBill is not { } bill)
+        {
+            return;
+        }
+
+        if (bill.Limit <= 0 || bill.KmPerDay <= 0 || bill.OverDimensionalKmPerDay <= 0 || bill.VehicleOptionalKm <= 0)
+        {
+            problems.Add("The e-way bill rule has a limit or a distance not above 0.");
+        }
+
+        if (bill.WithinState.Any(s => string.IsNullOrWhiteSpace(s.Region) || s.Limit <= 0)
+            || bill.WithinState.GroupBy(s => s.Region, StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))
+        {
+            problems.Add("The e-way bill rule has a state limit without a region, not above 0, or listed twice.");
         }
     }
 
@@ -266,6 +402,11 @@ public static partial class SalesTaxRulesValidator
         if (agency.ConsumerInvoiceTitle != null && agency.InvoiceTitle == null)
         {
             problems.Add($"Agency '{agency.Id}' has a consumer invoice title but no invoice title.");
+        }
+
+        if (agency.DocumentTitles != null && agency.InvoiceTitle == null)
+        {
+            problems.Add($"Agency '{agency.Id}' has document titles but no invoice title.");
         }
 
         if (agency.DueExtension is { } extension
@@ -511,6 +652,11 @@ public static partial class SalesTaxRulesValidator
                 problems.Add($"Code id '{code.Id}' is used more than once.");
             }
 
+            if (code.DocumentKind != null && rules.Agencies.All(a => a.DocumentTitle(code.DocumentKind) == null))
+            {
+                problems.Add($"Code '{code.Id}' is issued on a '{code.DocumentKind}', which no agency gives a title.");
+            }
+
             foreach (CodePartRule codePart in code.Parts)
             {
                 TaxPartRule? part = rules.Part(codePart.PartId);
@@ -680,6 +826,15 @@ public static partial class SalesTaxRulesValidator
             if (method.CashBasisOnly && !method.CashBasisAllowed)
             {
                 problems.Add($"Filing method '{method.Id}' is cash basis only but does not allow cash basis.");
+            }
+
+            foreach (TurnoverLimitRule limit in method.TurnoverLimits ?? [])
+            {
+                if (limit.Amount <= 0 || limit.Options?.Any(o => method.Rates.All(r => r.Option != o)) == true
+                    || limit.Regions?.Count == 0 || limit.Regions?.Any(string.IsNullOrWhiteSpace) == true)
+                {
+                    problems.Add($"Filing method '{method.Id}' has a turnover limit not above 0, for an option it has no rate for, or with an empty region list.");
+                }
             }
 
             if (method.Kind != FilingMethodKind.Regular && method.Rates.Count == 0)

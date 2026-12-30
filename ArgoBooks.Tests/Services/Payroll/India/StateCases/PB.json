@@ -1,0 +1,241 @@
+{
+  "state": "PB",
+  "cases": [
+    {
+      "name": "A bus service of 12 pays the welfare fund",
+      "source": "Punjab Labour Welfare Fund Act s.2(4): motor omnibus services at any size",
+      "company": { "staff": 12, "establishmentKind": "MotorTransport" },
+      "employees": [
+        {
+          "name": "Bus conductor",
+          "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-07", "gross": 30000, "lwf": 5, "lwfEmployer": 20 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The register is the month's last working day: 31 January 2027 is a Sunday",
+      "source": "Act s.9-A(1) Explanation (Punjab.md L1, secondary)",
+      "company": { "staff": 25 },
+      "employees": [
+        {
+          "name": "Left on Saturday 30 January",
+          "joined": "2024-04-01",
+          "left": "2027-01-30",
+          "months": [
+            { "month": "2027-01", "gross": 30000, "lwf": 5, "lwfEmployer": 20 }
+          ]
+        },
+        {
+          "name": "Left on Friday 29 January",
+          "joined": "2024-04-01",
+          "left": "2027-01-29",
+          "months": [
+            { "month": "2027-01", "gross": 29000, "lwf": 0, "lwfEmployer": 0 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "The warning names the parts not read: the income test, the half-yearly dates and the pending Act",
+      "source": "Rule files: incomeTaxPayersOnly, LWF dues and the pending 2025 Act are unchecked",
+      "company": { "staff": 25 },
+      "employees": [
+        {
+          "name": "Salaried at 50,000",
+          "joined": "2024-04-01",
+          "taxRegime": "New",
+          "months": [
+            {
+              "month": "2026-05",
+              "gross": 50000,
+              "ptUnchecked": [ "IncomeTest" ],
+              "lwfUnchecked": [ "Due", "PendingVersion" ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "With the lump sum chosen, its block is named too",
+      "source": "Rule files: the 2026-04-01 lump-sum block is unchecked",
+      "company": { "staff": 25, "lumpSum": true },
+      "employees": [
+        {
+          "name": "Salaried at 50,000",
+          "joined": "2024-04-01",
+          "taxRegime": "New",
+          "months": [
+            {
+              "month": "2026-05",
+              "gross": 50000,
+              "ptUnchecked": [ "IncomeTest", "LumpSum" ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Asha under the nil slab: no development tax, welfare fund every month",
+      "source": "Punjab.md section 4, employee A: taxable 3,60,000 less 75,000 is 2,85,000, under the new regime's 4,00,000 (Act s.4(3)); LWF s.9-A Rs 5 and Rs 20 a month",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Asha", "taxRegime": "New", "dateOfBirth": "1996-05-10", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 30000, "pt": 0, "lwf": 5, "lwfEmployer": 20 }
+          ] }
+      ]
+    },
+    {
+      "name": "Bharat just over the nil slab: 200 every month though his income tax is nil",
+      "source": "Punjab.md section 4, employee B: taxable 4,80,000 less 75,000 is 4,05,000, over 4,00,000; the rebate is ignored (Punjab.md P14); deposit rule 14(3), return rule 10(1) as amended 2022",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Bharat", "taxRegime": "New", "dateOfBirth": "1991-07-01", "joined": "2023-06-01",
+          "months": [
+            { "month": "2026-04", "gross": 40000, "pt": 200, "lwf": 5, "lwfEmployer": 20, "ptAgency": "pt:PB", "lwfAgency": "lwf:PB" },
+            { "month": "2026-05", "through": "2027-03", "gross": 40000, "pt": 200, "lwf": 5, "lwfEmployer": 20 }
+          ] }
+      ],
+      "dues": [
+        { "levy": "pt", "wageMonth": "2026-04", "task": "Pay", "due": "2026-05-31" },
+        { "levy": "pt", "wageMonth": "2027-02", "task": "Pay", "due": "2027-03-31" },
+        { "levy": "pt", "wageMonth": "2027-03", "task": "Pay", "due": "2027-04-30" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "File", "form": "PSDT-6", "due": "2027-08-31" },
+        { "levy": "lwf", "wageMonth": "2026-06", "task": "Pay", "due": "2026-10-14" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "Pay", "due": "2027-04-14" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-12", "task": "Pay", "due": "2027-04-30" }
+      ],
+      "businessOwnTax": [ { "staff": 25, "amount": 2400 } ]
+    },
+    {
+      "name": "Chitra at the top: the same 200 every month",
+      "source": "Punjab.md section 4, employee C: one flat rate, no bands (Schedule entry 1); LWF has no wage ceiling",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Chitra", "taxRegime": "New", "dateOfBirth": "1981-02-20", "joined": "2020-01-06",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 250000, "pt": 200, "lwf": 5, "lwfEmployer": 20 }
+          ] }
+      ]
+    },
+    {
+      "name": "Age only matters on the old regime: 62 exempt by the senior slab, 58 pays, 62 on the new regime exempt by the nil slab",
+      "source": "Punjab.md section 4, employee D and its note: old regime taxable 3,36,000 less 50,000 is 2,86,000, under 3,00,000 at 60 but over 2,50,000 below 60 (FAQ Q4, letter of 13 December 2024); new regime 2,61,000 under 4,00,000",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Dev", "taxRegime": "Old", "dateOfBirth": "1964-08-15", "joined": "2015-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 28000, "pt": 0, "lwf": 5, "lwfEmployer": 20 }
+          ] },
+        { "name": "Deepak", "taxRegime": "Old", "dateOfBirth": "1968-08-15", "joined": "2015-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 28000, "pt": 200, "lwf": 5, "lwfEmployer": 20 }
+          ] },
+        { "name": "Daljit", "taxRegime": "New", "dateOfBirth": "1964-08-15", "joined": "2015-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 28000, "pt": 0, "lwf": 5, "lwfEmployer": 20 }
+          ] }
+      ]
+    },
+    {
+      "name": "Farhan's raise in October makes him liable: 200 from October, April to September caught up in February",
+      "source": "Punjab.md section 4, employee E: projected 3,81,000 until the raise, 4,23,000 after; FAQ Q6 catch-up in February",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Farhan", "taxRegime": "New", "dateOfBirth": "1998-11-30", "joined": "2025-01-15",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 38000, "pt": 0, "lwf": 5, "lwfEmployer": 20 },
+            { "month": "2026-10", "through": "2027-01", "gross": 45000, "pt": 200, "lwf": 5, "lwfEmployer": 20 },
+            { "month": "2027-02", "gross": 45000, "pt": 1400, "lwf": 5, "lwfEmployer": 20 },
+            { "month": "2027-03", "gross": 45000, "pt": 200, "lwf": 5, "lwfEmployer": 20 }
+          ] }
+      ]
+    },
+    {
+      "name": "Lump sum chosen: 2,200 from April pay, and a late-liable employee falls back to monthly",
+      "source": "Punjab.md section 4 edge case: Act 10 of 2025 Schedule entry 3 and s.10(4); Rules 2025 rules 14(4), 22 and 23",
+      "company": { "staff": 25, "lumpSum": true },
+      "employees": [
+        { "name": "Bharat", "taxRegime": "New", "dateOfBirth": "1991-07-01", "joined": "2023-06-01",
+          "months": [
+            { "month": "2026-04", "gross": 40000, "pt": 2200, "lwf": 5, "lwfEmployer": 20 },
+            { "month": "2026-05", "through": "2027-03", "gross": 40000, "pt": 0, "lwf": 5, "lwfEmployer": 20 }
+          ] },
+        { "name": "Farhan", "taxRegime": "New", "dateOfBirth": "1998-11-30", "joined": "2025-01-15",
+          "months": [
+            { "month": "2026-04", "through": "2026-09", "gross": 38000, "pt": 0 },
+            { "month": "2026-10", "through": "2027-01", "gross": 45000, "pt": 200 },
+            { "month": "2027-02", "gross": 45000, "pt": 1400 },
+            { "month": "2027-03", "gross": 45000, "pt": 200 }
+          ] }
+      ],
+      "dues": [
+        { "levy": "ptLumpSum", "wageMonth": "2026-04", "task": "Pay", "due": "2026-04-30" },
+        { "levy": "ptLumpSum", "wageMonth": "2026-04", "task": "File", "form": "PSDT-17", "due": "2027-03-31" }
+      ]
+    },
+    {
+      "name": "Esha joins on 1 October: 200 for October to March, welfare fund from October",
+      "source": "Punjab.md section 4 edge case: 6,00,000 less 75,000 is 5,25,000, liable",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Esha", "taxRegime": "New", "dateOfBirth": "1994-03-03", "joined": "2026-10-01",
+          "months": [
+            { "month": "2026-10", "through": "2027-03", "gross": 100000, "pt": 200, "lwf": 5, "lwfEmployer": 20 }
+          ] }
+      ]
+    },
+    {
+      "name": "Harjit joins on 1 December: a permanent hire still pays, with no 180-day minimum",
+      "source": "Punjab.md section 4 edge case: 6,00,000 less 75,000 is 5,25,000, liable; s.2(m) 'regular basis' read as the engagement, not days in the year",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Harjit", "taxRegime": "New", "dateOfBirth": "1988-09-09", "joined": "2026-12-01",
+          "months": [
+            { "month": "2026-12", "through": "2027-03", "gross": 150000, "pt": 200, "lwf": 5, "lwfEmployer": 20 }
+          ] }
+      ]
+    },
+    {
+      "name": "Gurpreet leaves on 10 September: tax from the final pay, no welfare fund for September",
+      "source": "Punjab.md section 4 edge case: s.9-A(1) Explanation, only those on the register on the month's last working day",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Gurpreet", "taxRegime": "New", "dateOfBirth": "1985-12-12", "joined": "2019-07-01", "left": "2026-09-10",
+          "months": [
+            { "month": "2026-04", "through": "2026-08", "gross": 90000, "pt": 200, "lwf": 5, "lwfEmployer": 20 },
+            { "month": "2026-09", "gross": 30000, "pt": 200, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Exempt by the employee window: casual worker, and Form PSDT-5 paying the tax elsewhere",
+      "source": "Punjab.md P31, P36, P37: s.2(j) proviso, s.5 proviso and rule 3(9); LWF still applies",
+      "company": { "staff": 25 },
+      "employees": [
+        { "name": "Ishaan", "taxRegime": "New", "dateOfBirth": "2001-01-01", "joined": "2026-04-01", "ptExemptReason": "CasualWorker",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 50000, "pt": 0, "lwf": 5, "lwfEmployer": 20 }
+          ] },
+        { "name": "Jaspreet", "taxRegime": "New", "dateOfBirth": "1990-04-04", "joined": "2022-04-01", "ptExemptReason": "PaysTheTaxThemselves",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 60000, "pt": 0, "lwf": 5, "lwfEmployer": 20 }
+          ] }
+      ]
+    },
+    {
+      "name": "Twenty persons is not covered by the welfare fund; the development tax still applies",
+      "source": "Punjab.md L9: establishments employing more than twenty persons (s.2(4))",
+      "company": { "staff": 20 },
+      "employees": [
+        { "name": "Karan", "taxRegime": "New", "dateOfBirth": "1987-06-06", "joined": "2021-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2027-03", "gross": 45000, "pt": 200, "lwf": 0, "lwfEmployer": 0 }
+          ] }
+      ]
+    }
+  ]
+}

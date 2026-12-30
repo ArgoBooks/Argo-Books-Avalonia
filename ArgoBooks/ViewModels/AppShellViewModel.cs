@@ -2,7 +2,9 @@ using System.Reflection;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.DueDates;
 using ArgoBooks.Localization;
+using ArgoBooks.Services;
 using ArgoBooks.ViewModels.Dashboard;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
@@ -30,6 +32,7 @@ public partial class AppShellViewModel : ViewModelBase
     private InvoiceModalsViewModel? _invoiceModalsViewModel;
     private QuotesModalsViewModel? _quotesModalsViewModel;
     private RefundModalsViewModel? _refundModalsViewModel;
+    private GstNoteModalViewModel? _gstNoteModalViewModel;
     private InvoiceTemplateDesignerViewModel? _invoiceTemplateDesignerViewModel;
     private ExpenseModalsViewModel? _expenseModalsViewModel;
     private RevenueModalsViewModel? _revenueModalsViewModel;
@@ -44,6 +47,14 @@ public partial class AppShellViewModel : ViewModelBase
     private SalesTaxModalsViewModel? _salesTaxModalsViewModel;
     private PayrollModalsViewModel? _payrollModalsViewModel;
     private UsEmployeeModalViewModel? _usEmployeeModalViewModel;
+    private IndiaEmployeeModalViewModel? _indiaEmployeeModalViewModel;
+    private IndiaPayrollSetupModalViewModel? _indiaPayrollSetupModalViewModel;
+    private IndiaSalaryComponentsModalViewModel? _indiaSalaryComponentsModalViewModel;
+    private IndiaPayRunModalViewModel? _indiaPayRunModalViewModel;
+    private IndiaPayrollFilingsModalViewModel? _indiaPayrollFilingsModalViewModel;
+    private IndiaRemittanceModalViewModel? _indiaRemittanceModalViewModel;
+    private IndiaFinalSettlementModalViewModel? _indiaFinalSettlementModalViewModel;
+    private IndiaBonusGratuityModalViewModel? _indiaBonusGratuityModalViewModel;
     private UsPayrollSetupModalViewModel? _usPayrollSetupModalViewModel;
     private UsRemittanceModalViewModel? _usRemittanceModalViewModel;
     private UsYearEndModalViewModel? _usYearEndModalViewModel;
@@ -51,6 +62,20 @@ public partial class AppShellViewModel : ViewModelBase
     private YearEndModalViewModel? _yearEndModalViewModel;
     private ContractorSlipsModalViewModel? _contractorSlipsModalViewModel;
     private TaxSummaryModalViewModel? _taxSummaryModalViewModel;
+    private IndiaTaxSummaryModalViewModel? _indiaTaxSummaryModalViewModel;
+    private SupplierTdsModalViewModel? _supplierTdsModalViewModel;
+    private DueDatesModalViewModel? _dueDatesModalViewModel;
+    private DocumentNumbersModalViewModel? _documentNumbersModalViewModel;
+    private EwayBillsModalViewModel? _ewayBillsModalViewModel;
+    private GstFileModalViewModel? _gstFileModalViewModel;
+    private NilReturnSmsModalViewModel? _nilReturnSmsModalViewModel;
+    private ImportGstr2bModalViewModel? _importGstr2bModalViewModel;
+    private CompositionReturnModalViewModel? _compositionReturnModalViewModel;
+    private Gstr1ModalViewModel? _gstr1ModalViewModel;
+    private Gstr1ChangesModalViewModel? _gstr1ChangesModalViewModel;
+    private Gstr3bModalViewModel? _gstr3bModalViewModel;
+    private Gstr9ModalViewModel? _gstr9ModalViewModel;
+    private ShareOnWhatsAppViewModel? _shareOnWhatsAppViewModel;
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
     private StockAdjustmentsModalsViewModel? _stockAdjustmentsModalsViewModel;
     private BankMatchingModalsViewModel? _bankMatchingModalsViewModel;
@@ -302,6 +327,20 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _refundModalsViewModel;
+        }
+    }
+
+    /// <summary>The credit and debit note editor, opened from the Invoices page.</summary>
+    public GstNoteModalViewModel GstNoteModalViewModel
+    {
+        get
+        {
+            if (_gstNoteModalViewModel == null)
+            {
+                _gstNoteModalViewModel = new GstNoteModalViewModel();
+                OnPropertyChanged();
+            }
+            return _gstNoteModalViewModel;
         }
     }
 
@@ -569,6 +608,115 @@ public partial class AppShellViewModel : ViewModelBase
         }
     }
 
+    public IndiaEmployeeModalViewModel IndiaEmployeeModalViewModel
+    {
+        get
+        {
+            if (_indiaEmployeeModalViewModel == null)
+            {
+                _indiaEmployeeModalViewModel = new IndiaEmployeeModalViewModel();
+                OnPropertyChanged();
+            }
+            return _indiaEmployeeModalViewModel;
+        }
+    }
+
+    public IndiaPayrollSetupModalViewModel IndiaPayrollSetupModalViewModel
+    {
+        get
+        {
+            if (_indiaPayrollSetupModalViewModel == null)
+            {
+                _indiaPayrollSetupModalViewModel = new IndiaPayrollSetupModalViewModel();
+                DueDatesModalViewModel.RegisterOpener(IndiaBusinessProfessionalTaxDueDates.Opens, _ => _indiaPayrollSetupModalViewModel.Open());
+                OnPropertyChanged();
+            }
+            return _indiaPayrollSetupModalViewModel;
+        }
+    }
+
+    public IndiaSalaryComponentsModalViewModel IndiaSalaryComponentsModalViewModel
+    {
+        get
+        {
+            if (_indiaSalaryComponentsModalViewModel == null)
+            {
+                _indiaSalaryComponentsModalViewModel = new IndiaSalaryComponentsModalViewModel();
+                OnPropertyChanged();
+            }
+            return _indiaSalaryComponentsModalViewModel;
+        }
+    }
+
+    public IndiaPayRunModalViewModel IndiaPayRunModalViewModel
+    {
+        get
+        {
+            if (_indiaPayRunModalViewModel == null)
+            {
+                _indiaPayRunModalViewModel = new IndiaPayRunModalViewModel();
+                IndiaEmployeeModalViewModel.EmployeeSaved += (_, _) => _indiaPayRunModalViewModel.EmployeeChanged();
+                OnPropertyChanged();
+            }
+            return _indiaPayRunModalViewModel;
+        }
+    }
+
+    public IndiaPayrollFilingsModalViewModel IndiaPayrollFilingsModalViewModel
+    {
+        get
+        {
+            if (_indiaPayrollFilingsModalViewModel == null)
+            {
+                _indiaPayrollFilingsModalViewModel = new IndiaPayrollFilingsModalViewModel();
+                DueDatesModalViewModel.RegisterOpener(IndiaPayrollDueDates.FilingsOpens, IndiaPayrollWindows.NeedsPayrollPlan(row =>
+                    _indiaPayrollFilingsModalViewModel.Open(row.Id.StartsWith(IndiaPayrollDueDates.Form138Prefix, StringComparison.Ordinal) ? 1 : 2)));
+                OnPropertyChanged();
+            }
+            return _indiaPayrollFilingsModalViewModel;
+        }
+    }
+
+    public IndiaRemittanceModalViewModel IndiaRemittanceModalViewModel
+    {
+        get
+        {
+            if (_indiaRemittanceModalViewModel == null)
+            {
+                _indiaRemittanceModalViewModel = new IndiaRemittanceModalViewModel();
+                DueDatesModalViewModel.RegisterOpener(IndiaPayrollDueDates.Opens, IndiaPayrollWindows.NeedsPayrollPlan(_indiaRemittanceModalViewModel.OpenFor));
+                OnPropertyChanged();
+            }
+            return _indiaRemittanceModalViewModel;
+        }
+    }
+
+    public IndiaFinalSettlementModalViewModel IndiaFinalSettlementModalViewModel
+    {
+        get
+        {
+            if (_indiaFinalSettlementModalViewModel == null)
+            {
+                _indiaFinalSettlementModalViewModel = new IndiaFinalSettlementModalViewModel();
+                OnPropertyChanged();
+            }
+            return _indiaFinalSettlementModalViewModel;
+        }
+    }
+
+    public IndiaBonusGratuityModalViewModel IndiaBonusGratuityModalViewModel
+    {
+        get
+        {
+            if (_indiaBonusGratuityModalViewModel == null)
+            {
+                _indiaBonusGratuityModalViewModel = new IndiaBonusGratuityModalViewModel();
+                OnPropertyChanged();
+            }
+            return _indiaBonusGratuityModalViewModel;
+        }
+    }
+
     /// <summary>
     /// Gets the pay run modal view model.
     /// </summary>
@@ -621,6 +769,190 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _taxSummaryModalViewModel;
+        }
+    }
+
+    public IndiaTaxSummaryModalViewModel IndiaTaxSummaryModalViewModel
+    {
+        get
+        {
+            if (_indiaTaxSummaryModalViewModel == null)
+            {
+                _indiaTaxSummaryModalViewModel = new IndiaTaxSummaryModalViewModel();
+                DueDatesModalViewModel.RegisterOpener(AdvanceTaxDueDates.Opens, _ => _indiaTaxSummaryModalViewModel.OpenAdvanceTax());
+                OnPropertyChanged();
+            }
+            return _indiaTaxSummaryModalViewModel;
+        }
+    }
+
+    public SupplierTdsModalViewModel SupplierTdsModalViewModel
+    {
+        get
+        {
+            if (_supplierTdsModalViewModel == null)
+            {
+                _supplierTdsModalViewModel = new SupplierTdsModalViewModel();
+                DueDatesModalViewModel.RegisterOpener(SupplierTdsDueDates.Opens, _supplierTdsModalViewModel.OpenFor);
+                OnPropertyChanged();
+            }
+            return _supplierTdsModalViewModel;
+        }
+    }
+
+    public DueDatesModalViewModel DueDatesModalViewModel
+    {
+        get
+        {
+            if (_dueDatesModalViewModel == null)
+            {
+                _dueDatesModalViewModel = new DueDatesModalViewModel();
+                OnPropertyChanged();
+            }
+            return _dueDatesModalViewModel;
+        }
+    }
+
+    public DocumentNumbersModalViewModel DocumentNumbersModalViewModel
+    {
+        get
+        {
+            if (_documentNumbersModalViewModel == null)
+            {
+                _documentNumbersModalViewModel = new DocumentNumbersModalViewModel();
+                OnPropertyChanged();
+            }
+            return _documentNumbersModalViewModel;
+        }
+    }
+
+    public EwayBillsModalViewModel EwayBillsModalViewModel
+    {
+        get
+        {
+            if (_ewayBillsModalViewModel == null)
+            {
+                _ewayBillsModalViewModel = new EwayBillsModalViewModel(hasPremium: () => SidebarViewModel.HasTrialFeatures);
+                OnPropertyChanged();
+            }
+            return _ewayBillsModalViewModel;
+        }
+    }
+
+    public GstFileModalViewModel GstFileModalViewModel
+    {
+        get
+        {
+            if (_gstFileModalViewModel == null)
+            {
+                _gstFileModalViewModel = new GstFileModalViewModel();
+                OnPropertyChanged();
+            }
+            return _gstFileModalViewModel;
+        }
+    }
+
+    public NilReturnSmsModalViewModel NilReturnSmsModalViewModel
+    {
+        get
+        {
+            if (_nilReturnSmsModalViewModel == null)
+            {
+                _nilReturnSmsModalViewModel = new NilReturnSmsModalViewModel();
+                OnPropertyChanged();
+            }
+            return _nilReturnSmsModalViewModel;
+        }
+    }
+
+    public ImportGstr2bModalViewModel ImportGstr2bModalViewModel
+    {
+        get
+        {
+            if (_importGstr2bModalViewModel == null)
+            {
+                _importGstr2bModalViewModel = new ImportGstr2bModalViewModel();
+                OnPropertyChanged();
+            }
+            return _importGstr2bModalViewModel;
+        }
+    }
+
+    public CompositionReturnModalViewModel CompositionReturnModalViewModel
+    {
+        get
+        {
+            if (_compositionReturnModalViewModel == null)
+            {
+                _compositionReturnModalViewModel = new CompositionReturnModalViewModel();
+                OnPropertyChanged();
+            }
+            return _compositionReturnModalViewModel;
+        }
+    }
+
+    public Gstr1ModalViewModel Gstr1ModalViewModel
+    {
+        get
+        {
+            if (_gstr1ModalViewModel == null)
+            {
+                _gstr1ModalViewModel = new Gstr1ModalViewModel();
+                OnPropertyChanged();
+            }
+            return _gstr1ModalViewModel;
+        }
+    }
+
+    public Gstr1ChangesModalViewModel Gstr1ChangesModalViewModel
+    {
+        get
+        {
+            if (_gstr1ChangesModalViewModel == null)
+            {
+                _gstr1ChangesModalViewModel = new Gstr1ChangesModalViewModel();
+                OnPropertyChanged();
+            }
+            return _gstr1ChangesModalViewModel;
+        }
+    }
+
+    public Gstr3bModalViewModel Gstr3bModalViewModel
+    {
+        get
+        {
+            if (_gstr3bModalViewModel == null)
+            {
+                _gstr3bModalViewModel = new Gstr3bModalViewModel();
+                OnPropertyChanged();
+            }
+            return _gstr3bModalViewModel;
+        }
+    }
+
+    public Gstr9ModalViewModel Gstr9ModalViewModel
+    {
+        get
+        {
+            if (_gstr9ModalViewModel == null)
+            {
+                _gstr9ModalViewModel = new Gstr9ModalViewModel();
+                OnPropertyChanged();
+            }
+            return _gstr9ModalViewModel;
+        }
+    }
+
+    public ShareOnWhatsAppViewModel ShareOnWhatsAppViewModel
+    {
+        get
+        {
+            if (_shareOnWhatsAppViewModel == null)
+            {
+                _shareOnWhatsAppViewModel = new ShareOnWhatsAppViewModel();
+                OnPropertyChanged();
+            }
+            return _shareOnWhatsAppViewModel;
         }
     }
 
@@ -1276,6 +1608,10 @@ public partial class AppShellViewModel : ViewModelBase
             showRentals: visible.Rentals,
             showPayroll: visible.Payroll);
 
+        // An Indian company with a GST registration files GST returns, so its Sales Tax page is the GST Returns page.
+        if (SidebarViewModel.MainItems.FirstOrDefault(i => i.PageName == PageNames.SalesTax) is { } salesTax)
+            salesTax.Text = GstReturnsPageViewModel.AppliesTo(App.CompanyManager?.CompanyData) ? GstReturnsPageViewModel.SidebarLabel : "Sales Tax";
+
         RefreshPayrollAccess(settings);
     }
 
@@ -1387,6 +1723,24 @@ public partial class AppShellViewModel : ViewModelBase
         QuickActionsViewModel.CloseCommand.Execute(null);
         CompanySwitcherPanelViewModel.CloseCommand.Execute(null);
         ClosePageContextMenus();
+    }
+
+    // The app's own windows, which stay open while one company closes and the next opens.
+    private static readonly HashSet<Type> AppWindows =
+    [
+        typeof(CreateCompanyViewModel), typeof(PasswordPromptModalViewModel), typeof(UnsavedChangesDialogViewModel),
+        typeof(CheckForUpdateModalViewModel), typeof(UpgradeModalViewModel), typeof(UpdateEmailModalViewModel)
+    ];
+
+    /// <summary>Closes every window made so far that shows or changes the company's records, so none is left open on the next company.</summary>
+    public void CloseCompanyWindows()
+    {
+        // Reading the fields finds each window already made, including ones added later, without making the rest.
+        foreach (var field in typeof(AppShellViewModel).GetFields(BindingFlags.Instance | BindingFlags.NonPublic))
+        {
+            if (typeof(ObservableObject).IsAssignableFrom(field.FieldType) && !AppWindows.Contains(field.FieldType))
+                CompanyWindows.Close(field.GetValue(this));
+        }
     }
 
     /// <summary>

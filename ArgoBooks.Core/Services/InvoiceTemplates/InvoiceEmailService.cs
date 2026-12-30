@@ -28,6 +28,8 @@ public class InvoiceEmailService(ArgoEmailClient client) : IDisposable
     /// <param name="emailSettings">Email API settings.</param>
     /// <param name="currencySymbol">Currency symbol for formatting.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="india">The Indian document's particulars, for a document such as a credit note that is not the invoice itself.</param>
+    /// <param name="subject">The subject, when it is not the invoice's.</param>
     /// <returns>The API response.</returns>
     public async Task<InvoiceEmailResponse> SendInvoiceAsync(
         Invoice invoice,
@@ -35,7 +37,9 @@ public class InvoiceEmailService(ArgoEmailClient client) : IDisposable
         CompanyData companyData,
         InvoiceEmailSettings emailSettings,
         string currencySymbol = "$",
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IndiaInvoiceDetails? india = null,
+        string? subject = null)
     {
         var customer = companyData.GetCustomer(invoice.CustomerId);
         if (customer == null)
@@ -76,8 +80,8 @@ public class InvoiceEmailService(ArgoEmailClient client) : IDisposable
                 Bcc = !string.IsNullOrWhiteSpace(emailSettings.BccEmail)
                     ? emailSettings.BccEmail
                     : null,
-                Subject = BuildSubject(emailSettings.SubjectTemplate, invoice, companyData.Settings),
-                Html = _htmlRenderer.RenderInvoice(invoice, template, companyData, currencySymbol),
+                Subject = subject ?? BuildSubject(emailSettings.SubjectTemplate, invoice, companyData.Settings),
+                Html = _htmlRenderer.RenderInvoice(invoice, template, companyData, currencySymbol, india: india),
                 Text = _htmlRenderer.RenderPlainText(invoice, template, companyData, currencySymbol),
                 InvoiceId = invoice.Id
             };
@@ -115,6 +119,10 @@ public class InvoiceEmailService(ArgoEmailClient client) : IDisposable
     {
         return _htmlRenderer.RenderPreview(template, companySettings, lockAspectRatio);
     }
+
+    /// <summary>Renders a preview as an Indian invoice, or returns null for a company that is not Indian.</summary>
+    public string? RenderIndiaTemplatePreview(InvoiceTemplate template, CompanyData companyData) =>
+        _htmlRenderer.RenderIndiaPreview(template, companyData);
 
     /// <summary>Fills the subject template. The total is written in the invoice's own currency.</summary>
     internal static string BuildSubject(string template, Invoice invoice, CompanySettings settings) =>

@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="572" d:DesignHeight="500"
+             x:Class="ArgoBooks.Controls.IndiaCompanyFields"
+             x:DataType="vm:IndiaCompanyFieldsViewModel">
+
+    <Design.DataContext>
+        <vm:IndiaCompanyFieldsViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="TextBlock.help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="16">
+        <StackPanel Spacing="2">
+            <TextBlock Classes="field-label" Text="{loc:Loc India}" />
+            <TextBlock Classes="help" Text="{loc:Loc 'Your tax numbers, and the facts Indian tax rules depend on.'}" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,16,*">
+            <StackPanel Grid.Column="0" Spacing="6">
+                <TextBlock Classes="field-label" Text="{loc:Loc PAN}" />
+                <TextBox Classes="form-input" Text="{Binding Pan, Mode=TwoWay}" MaxLength="10">
+                    <TextBox.InnerRightContent>
+                        <Border Classes="tag-chip" Margin="0,0,8,0"
+                                IsVisible="{Binding PanHolder, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <TextBlock Text="{Binding PanHolder}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </Border>
+                    </TextBox.InnerRightContent>
+                </TextBox>
+                <TextBlock Classes="error" Text="{Binding PanError}"
+                           IsVisible="{Binding PanError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="help" Text="{loc:Loc 'Your Permanent Account Number. For a sole proprietor this is the owner\'s PAN.'}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6">
+                <TextBlock Classes="field-label" Text="{loc:Loc TAN}" />
+                <TextBox Classes="form-input" Text="{Binding Tan, Mode=TwoWay}" MaxLength="10" />
+                <TextBlock Classes="error" Text="{Binding TanError}"
+                           IsVisible="{Binding TanError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="help" Text="{loc:Loc 'Needed only if you deduct TDS from salaries or supplier payments. Argo Books tells you when you need one.'}" />
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Spacing="8">
+            <TextBlock Classes="field-label" Text="{loc:Loc 'Your business is'}" />
+            <RadioButton GroupName="IndiaBusinessKind" IsChecked="{Binding SellsGoods, Mode=TwoWay}">
+                <TextBlock Text="{loc:Loc 'Selling goods or making things'}" TextWrapping="Wrap" />
+            </RadioButton>
+            <RadioButton GroupName="IndiaBusinessKind" IsChecked="{Binding IsProfession, Mode=TwoWay}">
+                <TextBlock Text="{loc:Loc 'A profession: doctor, lawyer, architect, designer, consultant and similar'}" TextWrapping="Wrap" />
+            </RadioButton>
+            <TextBlock Classes="help" Text="{loc:Loc 'This picks the right income tax scheme and the TDS rules that apply to you.'}" />
+        </StackPanel>
+
+        <Grid ColumnDefinitions="*,16,*">
+            <StackPanel Grid.Column="0" Spacing="6">
+                <TextBlock Classes="field-label" Text="{loc:Loc 'Turnover last year'}" />
+                <TextBox Classes="form-input" Text="{Binding TurnoverText, Mode=TwoWay}" MaxLength="16">
+                    <TextBox.InnerLeftContent>
+                        <TextBlock Text="₹" FontSize="14" VerticalAlignment="Center" Margin="12,0,0,0"
+                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                    </TextBox.InnerLeftContent>
+                </TextBox>
+                <TextBlock Classes="error" Text="{Binding TurnoverError}"
+                           IsVisible="{Binding TurnoverError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="help" Text="{Binding TurnoverHelp}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="6">
+                <TextBlock Classes="field-label" Text="{loc:Loc 'UPI ID'}" />
+                <TextBox Classes="form-input" Text="{Binding UpiId, Mode=TwoWay}" PlaceholderText="{loc:Loc 'name@bank'}" MaxLength="60" />
+                <TextBlock Classes="error" Text="{Binding UpiIdError}"
+                           IsVisible="{Binding UpiIdError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="help" Text="{loc:Loc 'Customers can scan a QR code on your invoices and pay this UPI ID from any UPI app.'}" />
+            </StackPanel>
+        </Grid>
+
+        <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8" IsVisible="{Binding IsOverEInvoiceLine}">
+            <Grid ColumnDefinitions="Auto,8,*">
+                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="14" Height="14" VerticalAlignment="Top" Margin="0,1,0,0"
+                          Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                <TextBlock Grid.Column="2" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource WarningNoticeTextBrush}"
+                           Text="{loc:Loc 'Over ₹5 crore, GST invoices to businesses must be registered on the e-invoice portal first. Argo Books doesn\'t do this yet, so you\'ll need to register each invoice there yourself.'}" />
+            </Grid>
+        </Border>
+
+        <StackPanel Spacing="4">
+            <CheckBox IsChecked="{Binding SellsTcsGoods, Mode=TwoWay}">
+                <TextBlock Text="{loc:Loc 'I sell goods that need TCS (scrap, minerals, cars over ₹10 lakh)'}" TextWrapping="Wrap" />
+            </CheckBox>
+            <TextBlock Classes="help" Margin="28,0,0,0"
+                       Text="{loc:Loc 'Most businesses leave this off. Turn it on only if you sell scrap, forest produce, minerals or motor vehicles over ₹10 lakh.'}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

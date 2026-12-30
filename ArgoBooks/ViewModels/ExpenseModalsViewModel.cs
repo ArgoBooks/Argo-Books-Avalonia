@@ -6,10 +6,12 @@ using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.Inventory;
 using ArgoBooks.Core.Models.Tracking;
 using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Models.SalesTax;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -64,7 +66,89 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         // Bills are the expense form's own statuses, after Completed.
         StatusFilterOptions.Insert(2, "Unpaid");
         StatusFilterOptions.Insert(3, "Overdue");
+        IndiaExpense = new IndiaExpenseViewModel(FormExpense);
+        PropertyChanged += OnIndiaFieldsChanged;
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(Total) or nameof(TaxAmount) or nameof(ModalDate) or nameof(SelectedCounterparty)
+                or nameof(IsAddEditModalOpen) or nameof(IsEditMode))
+                RefreshTds();
+        };
     }
+
+    #region India
+
+    public override IndiaExpenseViewModel IndiaExpense { get; }
+
+    protected override bool HasOwnChanges => IndiaExpense.HasChanges;
+
+    private Expense? EditingExpense => EditingTransactionId.Length > 0
+        ? App.CompanyManager?.CompanyData?.Expenses.FirstOrDefault(e => e.Id == EditingTransactionId)
+        : null;
+
+    // The reverse-charge card follows the supplier, tax, date and payment as they change.
+    private void OnIndiaFieldsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (!IsAddEditModalOpen)
+            return;
+        if (e.PropertyName == nameof(IsAddEditModalOpen))
+            IndiaExpense.Load(EditingExpense);
+        else if (e.PropertyName is nameof(TaxParts) or nameof(ModalDate) or nameof(SelectedCounterparty) or nameof(ModalBillPaid)
+                 or nameof(ModalBillPaidDate) or nameof(IsEditingBill))
+            IndiaExpense.Refresh();
+    }
+
+    /// <summary>The purchase as the form now stands, with the GST documents it was saved with. Nothing is saved.</summary>
+    private Expense FormExpense()
+    {
+        var lines = CreateModelLineItems();
+        for (var i = 0; i < lines.Count && i < LineItems.Count; i++)
+        {
+            if (string.IsNullOrWhiteSpace(lines[i].Description))
+                lines[i].Description = LineItems[i].ItemText?.Trim() ?? string.Empty;
+        }
+        var saved = EditingExpense;
+        var expense = new Expense
+        {
+            Id = saved?.Id ?? string.Empty,
+            Date = ModalDate?.DateTime ?? DateTime.Now,
+            SupplierId = SelectedSupplier?.Id,
+            Description = string.Join(", ", lines.Select(l => l.Description).Where(d => d.Length > 0)),
+            LineItems = lines,
+            TaxParts = TaxPartsToSave(),
+            SupplyPlace = SupplyPlaceToSave(),
+            PaymentMethod = PaymentMethodExtensions.ParseDisplayName(SelectedPaymentMethod),
+            OriginalCurrency = FormCurrencyCode,
+            PaidDate = saved?.PaidDate,
+            Gst = IndiaExpense.GstToSave(saved?.Gst)
+        };
+        ApplyBillChoice(expense);
+        return expense;
+    }
+
+    #endregion
+
+    #region TDS
+
+    public override SupplierTdsCardViewModel TdsCard { get; } = new();
+
+    /// <summary>Works the TDS card out again from the supplier, date and amounts on the form.</summary>
+    private void RefreshTds()
+    {
+        var data = App.CompanyManager?.CompanyData;
+        if (data == null || !IsAddEditModalOpen)
+        {
+            TdsCard.Working = null;
+            return;
+        }
+
+        var editing = IsEditMode ? data.Expenses.FirstOrDefault(e => e.Id == EditingTransactionId) : null;
+        var date = (ModalDate ?? DateTimeOffset.Now).DateTime;
+        var bill = new TdsBill(editing?.Id, date, editing?.CreatedAt ?? DateTime.UtcNow, Total - TaxAmount, Total);
+        TdsCard.Working = SupplierTds.Work(data, SelectedSupplier?.Id, bill, FormCurrencyCode);
+    }
+
+    #endregion
 
     #region Expense-Specific Properties
 
@@ -299,8 +383,12 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                 return;
             }
 
-            if (!await ConfirmDeleteAsync("Delete Expense".Translate(),
-                    "Are you sure you want to delete this expense?\n\nID: {0}\nProduct: {1}\nAmount: {2}".TranslateFormat(item.Id, item.ProductDescription, item.TotalFormatted)))
+            var message = "Are you sure you want to delete this expense?\n\nID: {0}\nProduct: {1}\nAmount: {2}".TranslateFormat(item.Id, item.ProductDescription, item.TotalFormatted);
+            var gst = App.CompanyManager?.CompanyData?.Expenses.FirstOrDefault(e => e.Id == item.Id)?.Gst;
+            var documents = new[] { gst?.SelfInvoice?.Number, gst?.PaymentVoucher?.Number }.OfType<string>().ToList();
+            if (documents.Count > 0)
+                message += "\n\n" + "Its GST documents {0} will count as cancelled in your GSTR-1.".TranslateFormat(string.Join(", ", documents));
+            if (!await ConfirmDeleteAsync("Delete Expense".Translate(), message))
                 return;
 
             await WaitForReceiptsAsync();
@@ -343,6 +431,21 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
     protected override string? CounterpartyIdOf(Transaction record) => ((Expense)record).SupplierId;
 
     protected override void SetCounterpartyId(Transaction record, string? id) => ((Expense)record).SupplierId = id;
+
+    protected override Action? FollowMove(CompanyData data, Transaction record, string? fromCounterpartyId, DateTime fromDate)
+    {
+        var bill = (Expense)record;
+        var tdsBefore = bill.Tds?.Copy();
+        var reworks = data.Expenses.Any(e => ReferenceEquals(e, bill))
+            ? SupplierTds.RedoAfterEdit(data, bill, fromCounterpartyId, fromDate)
+            : SupplierTds.RedoLaterBills(data, bill);
+        return () =>
+        {
+            for (var i = reworks.Count - 1; i >= 0; i--)
+                reworks[i].Undo();
+            bill.Tds = tdsBefore?.Copy();
+        };
+    }
 
     // Payroll wages, remittances and loan interest are changed where they were made, so bulk edits skip them.
     protected override Func<Transaction, bool> MadeElsewhere(CompanyData data)
@@ -423,10 +526,15 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         };
         UsdConversion.Apply(companyData, expense, SaveRate);
         ApplyBillChoice(expense);
+        expense.Gst = IndiaExpense.GstToSave(null);
+        ReverseChargePurchases.Issue(companyData, expense);
+        var issued = ReverseChargePurchases.Issued(null, expense.Gst);
+        expense.Tds = SupplierTds.DeductionFor(companyData, expense);
 
         var (addedReceipts, _) = ApplyAttachments(companyData, expense, "Expense", SelectedSupplier?.Name ?? "");
 
         companyData.Expenses.Add(expense);
+        var laterTds = SupplierTds.RedoLaterBills(companyData, expense);
         _ = App.TelemetryManager?.TrackFeatureAsync(FeatureName.ExpenseCreated);
 
         // Adjust inventory for tracked products
@@ -435,27 +543,36 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         var assetChange = ApplyAssetChoice(companyData, expense, null, null);
 
         var capturedReceipts = addedReceipts;
-        var action = new DelegateAction(
+        var action = new GuardedDelegateAction(
             $"Add expense {expenseId}",
             () =>
             {
                 companyData.Expenses.RemoveRecord(expense);
+                ReverseChargePurchases.Release(companyData, issued);
+                foreach (var later in laterTds)
+                    later.Undo();
                 UsdConversion.Set(companyData, UsdConversion.KeyOf(expense), null);
                 foreach (var r in capturedReceipts)
                     companyData.Receipts.RemoveRecord(r);
                 RevertInventoryAdjustments(companyData, inventoryResults);
                 assetChange?.Undo();
                 RaiseTransactionSaved();
+                return true;
             },
             () =>
             {
+                if (ReverseChargePurchases.TakenSince(companyData, issued) is { } taken)
+                    return RefuseTakenNumber(taken);
                 companyData.Expenses.RestoreRecord(expense);
+                foreach (var later in laterTds)
+                    later.Redo();
                 UsdConversion.Requeue(companyData, expense);
                 foreach (var r in capturedReceipts)
                     companyData.Receipts.RestoreRecord(r);
                 inventoryResults = AdjustInventoryForLineItems(companyData, expense, modelLineItems, isExpense: true);
                 assetChange?.Redo();
                 RaiseTransactionSaved();
+                return true;
             });
 
         App.UndoRedoManager.RecordAction(action);
@@ -514,6 +631,10 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         expense.UpdatedAt = DateTime.UtcNow;
         expense.OriginalCurrency = SaveCurrency;
         ApplyBillChoice(expense);
+        expense.Gst = IndiaExpense.GstToSave(expense.Gst);
+        ReverseChargePurchases.Issue(companyData, expense);
+        var issued = ReverseChargePurchases.Issued(original.Gst, expense.Gst);
+        var laterTds = SupplierTds.RedoAfterEdit(companyData, expense, original.CounterpartyId, original.Date);
         UsdConversion.Apply(companyData, expense, SaveRate);
         var editedQueued = UsdConversion.Snapshot(companyData, [queueKey]);
 
@@ -530,11 +651,14 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         var capturedRemoved = removedReceipts;
         // Snapshot the NEW state so redo restores the edit itself.
         var edited = CaptureTransactionState(expense);
-        var action = new DelegateAction(
+        var action = new GuardedDelegateAction(
             $"Edit expense {EditingTransactionId}",
             () =>
             {
                 RestoreTransactionState(expense, original);
+                ReverseChargePurchases.Release(companyData, issued);
+                foreach (var later in laterTds)
+                    later.Undo();
                 SyncDocumentsToRecord(companyData, expense, "Expense");
                 UsdConversion.Restore(companyData, [queueKey], originalQueued);
                 foreach (var r in capturedAdded)
@@ -546,11 +670,16 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                 // Everything above was saved while the record had its new id, so it takes its old id back last and the rename carries all of it along.
                 if (renamedId != oldId) App.CompanyManager?.ChangeExpenseId(expense, oldId);
                 RaiseTransactionSaved();
+                return true;
             },
             () =>
             {
+                if (ReverseChargePurchases.TakenSince(companyData, issued) is { } taken)
+                    return RefuseTakenNumber(taken);
                 if (renamedId != oldId) App.CompanyManager?.ChangeExpenseId(expense, renamedId);
                 RestoreTransactionState(expense, edited);
+                foreach (var later in laterTds)
+                    later.Redo();
                 SyncDocumentsToRecord(companyData, expense, "Expense");
                 UsdConversion.Restore(companyData, [queueKey], editedQueued);
                 foreach (var r in capturedRemoved)
@@ -560,6 +689,7 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
                 editResults = AdjustInventoryForEdit(companyData, expense, original.LineItems, modelLineItems, isExpense: true, previousDate: original.Date);
                 assetChange?.Redo();
                 RaiseTransactionSaved();
+                return true;
             });
 
         App.UndoRedoManager.RecordAction(action);
@@ -593,19 +723,45 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         if (expense == null || expense.IsPaid) return;
 
         var paidOn = DateTime.Today;
-        void SetPaid(DateTime? date)
+        void SetPaid(DateTime? date, ExpenseGst? gst)
         {
             expense.PaidDate = date;
+            expense.Gst = gst;
             ReturnRefunds.FollowBill(companyData!, expense);
         }
 
-        SetPaid(paidOn);
-        App.UndoRedoManager.RecordAction(new DelegateAction(
+        var unpaidGst = expense.Gst;
+        expense.PaidDate = paidOn;
+        ReverseChargePurchases.Issue(companyData!, expense);
+        var paidGst = expense.Gst;
+        var issued = ReverseChargePurchases.Issued(unpaidGst, paidGst);
+        SetPaid(paidOn, paidGst);
+        App.UndoRedoManager.RecordAction(new GuardedDelegateAction(
             $"Mark bill {expense.Id} as paid",
-            () => { SetPaid(null); RaiseTransactionSaved(); },
-            () => { SetPaid(paidOn); RaiseTransactionSaved(); }));
+            () =>
+            {
+                SetPaid(null, unpaidGst);
+                ReverseChargePurchases.Release(companyData!, issued);
+                RaiseTransactionSaved();
+                return true;
+            },
+            () =>
+            {
+                if (ReverseChargePurchases.TakenSince(companyData!, issued) is { } taken)
+                    return RefuseTakenNumber(taken);
+                SetPaid(paidOn, paidGst);
+                RaiseTransactionSaved();
+                return true;
+            }));
         App.CompanyManager?.MarkAsChanged();
         RaiseTransactionSaved();
+    }
+
+    // A self-invoice or payment voucher number can be on only one document, so the step can't bring it back once another has it.
+    private static bool RefuseTakenNumber(string number)
+    {
+        App.AddNotification("Cannot redo".Translate(), "Number {0} has since gone to another document.".TranslateFormat(number), NotificationType.Warning);
+        return false;
     }
 
     protected override string CounterpartyNameOf(CompanyData companyData, Transaction transaction) =>
@@ -662,6 +818,8 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         state.PaidDate = expense.PaidDate;
         state.PaidByBankLineId = expense.PaidByBankLineId;
         state.StockCostAfterDiscount = expense.StockCostAfterDiscount;
+        state.Gst = expense.Gst;
+        state.Tds = expense.Tds?.Copy();
         return state;
     }
 
@@ -673,6 +831,8 @@ public partial class ExpenseModalsViewModel : TransactionModalsViewModelBase<Exp
         expense.PaidDate = state.PaidDate;
         expense.PaidByBankLineId = state.PaidByBankLineId;
         expense.StockCostAfterDiscount = state.StockCostAfterDiscount;
+        expense.Gst = state.Gst;
+        expense.Tds = state.Tds?.Copy();
     }
 
     #endregion
@@ -735,6 +895,8 @@ internal class TransactionState
     public DateTime? PaidDate { get; set; }
     public string? PaidByBankLineId { get; set; }
     public bool StockCostAfterDiscount { get; set; }
+    public ExpenseGst? Gst { get; set; }
+    public SupplierTdsDeduction? Tds { get; set; }
 
     /// <summary>The fields an edit can change that every transaction has. The caller adds anything of its own.</summary>
     public static TransactionState Capture(Transaction transaction, string? counterpartyId) => new()

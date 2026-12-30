@@ -112,6 +112,10 @@
                                 </ComboBox>
                             </StackPanel>
 
+                            <Panel IsVisible="{Binding IsIndia}">
+                                <controls:IndiaProductFields DataContext="{Binding India}" />
+                            </Panel>
+
                             <StackPanel Spacing="6">
                                 <TextBlock Text="{loc:Loc 'Tax type'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <ComboBox ItemsSource="{Binding ProductKindOptions}"

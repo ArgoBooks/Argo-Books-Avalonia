@@ -1,0 +1,105 @@
+{
+  "state": "MH",
+  "name": "Professional Tax",
+  "agencyName": "Maharashtra Professional Tax",
+  "shape": "MonthlyBands",
+  "bands": [
+    { "upTo": 7500, "amount": 0 },
+    { "upTo": 10000, "amount": 175 },
+    { "amount": 200, "february": 300 }
+  ],
+  "bandsForWomen": [
+    { "upTo": 25000, "amount": 0 },
+    { "amount": 200, "february": 300 }
+  ],
+  "exemptFromAge": 65,
+  "exemptionReasons": [ "Disability", "ParentOfChildWithDisability", "ArmedForces", "SeniorCitizen", "Other" ],
+  "checked": true,
+  "sources": [
+    {
+      "title": "Government of Maharashtra, Law and Judiciary Department: Maharashtra State Tax on Professions, Trades, Callings and Employments Act, 1975, as modified up to 30 June 2023 (Schedule I entry 1, section 27A)",
+      "url": "https://cdnbbsr.s3waas.gov.in/s36a4cbdaedcbda0fa8ddc7ea32073c475/uploads/2025/04/20250411365251613.pdf"
+    },
+    {
+      "title": "Maharashtra Government Gazette, 20 March 2023: L.A. Bill XIII of 2023, substituting entry 1 of Schedule I from 1 April 2023",
+      "url": "https://prsindia.org/files/bills_acts/bills_states/maharashtra/2023/Bill13of2023MH.pdf"
+    }
+  ],
+  "note": "Women's bands from Mah. XIX of 2023. Exempt under section 27A: armed forces and armed CRPF and BSF members serving in the state, benchmark disability and parents of a child with one, people aged 65 or more, and a few others (textile badli workers, Mahila Pradhan Kshetriya Bachat Yojana agents).",
+  "dues": [
+    {
+      "task": "PayAndFile",
+      "form": "Form III",
+      "periodEndMonths": [],
+      "monthsAfter": 1,
+      "day": 15,
+      "lastYearTaxAtLeast": 100000,
+      "checked": false,
+      "sources": [
+        {
+          "title": "Maharashtra Government Gazette Extraordinary Part IV-B No. 91, 28 February 2026: Profession Tax (Amendment) Rules, 2026, rule 11(3) dates moved to the 15th (copy)",
+          "url": "https://taxguru.in/wp-content/uploads/2026/03/Maharashtra-Advances-Profession-Tax-Due-Dates-to-15th-Due-to-Urgent-Amendment.pdf"
+        },
+        {
+          "title": "Notification PFT-2019/C.R.8/Taxation-3, 6 June 2019: monthly returns from Rs 1,00,000 of last year's tax (copy)",
+          "url": "https://taxguru.in/goods-and-service-tax/maharashtra-pt-returns-tax-payment-employers-limit-increased.html"
+        }
+      ]
+    },
+    {
+      "task": "PayAndFile",
+      "form": "Form III",
+      "periodEndMonths": [ 2 ],
+      "monthsAfter": 1,
+      "day": 15,
+      "lastYearTaxUnder": 100000,
+      "checked": false,
+      "sources": [
+        {
+          "title": "Maharashtra Government Gazette Extraordinary Part IV-B No. 91, 28 February 2026: Profession Tax (Amendment) Rules, 2026, rule 11(3) dates moved to the 15th (copy)",
+          "url": "https://taxguru.in/wp-content/uploads/2026/03/Maharashtra-Advances-Profession-Tax-Due-Dates-to-15th-Due-to-Urgent-Amendment.pdf"
+        },
+        {
+          "title": "Notification PFT-2019/C.R.8/Taxation-3, 6 June 2019: yearly return under Rs 1,00,000 of last year's tax (copy)",
+          "url": "https://taxguru.in/goods-and-service-tax/maharashtra-pt-returns-tax-payment-employers-limit-increased.html"
+        }
+      ]
+    }
+  ],
+  "employerRegistration": {
+    "name": "PTRC",
+    "pattern": "^27[0-9]{9}P$",
+    "example": "27581234567P",
+    "checked": false,
+    "sources": [
+      {
+        "title": "MahaGST: Procedure for Certificate of Registration (PTRC) under the Profession Tax Act, 1975",
+        "url": "https://www.mahagst.gov.in/public/uploads/mvatservices/1760602838Procedure%20for_Certificate%20of%20Registration%20PTRC%20under%20the%20Maharashtra%20State%20Tax%20on%20Professions%20Trades%20Callings%20and%20Employments%20Act%201975%20(2)%20(1).pdf"
+      }
+    ]
+  },
+  "businessOwnTax": {
+    "name": "PTEC",
+    "yearlyAmount": 2500,
+    "due": {
+      "task": "Pay",
+      "periodEndMonths": [ 3 ],
+      "monthsAfter": 0,
+      "day": 31,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Government of Maharashtra, Law and Judiciary Department: Profession Tax Act, 1975, as modified up to 30 June 2023, section 8(2) (Mah. 16 of 2019)",
+          "url": "https://cdnbbsr.s3waas.gov.in/s36a4cbdaedcbda0fa8ddc7ea32073c475/uploads/2025/04/20250411365251613.pdf"
+        }
+      ]
+    },
+    "checked": true,
+    "sources": [
+      {
+        "title": "Government of Maharashtra, Law and Judiciary Department: Profession Tax Act, 1975, as modified up to 30 June 2023, Schedule I entries 10 and 20A",
+        "url": "https://cdnbbsr.s3waas.gov.in/s36a4cbdaedcbda0fa8ddc7ea32073c475/uploads/2025/04/20250411365251613.pdf"
+      }
+    ]
+  }
+}

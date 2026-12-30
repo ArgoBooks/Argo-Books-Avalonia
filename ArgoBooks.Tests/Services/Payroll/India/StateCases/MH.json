@@ -1,0 +1,96 @@
+{
+  "state": "MH",
+  "cases": [
+    {
+      "name": "December 2026 sample run",
+      "source": "Design section 3: PT 200 each for Rahul, Priya, Amit and Vikas, nil for Sneha and Meena; LWF 25 and 75 for all but Rahul, a manager",
+      "company": { "staff": 6 },
+      "employees": [
+        { "name": "Rahul Sharma", "gender": "Male", "lwfRole": "Manager", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 52000, "pt": 200, "lwf": 0, "lwfEmployer": 0, "ptAgency": "pt:MH" } ] },
+        { "name": "Priya Nair", "gender": "Female", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 125000, "pt": 200, "lwf": 25, "lwfEmployer": 75, "lwfAgency": "lwf:MH" } ] },
+        { "name": "Sneha Patil", "gender": "Female", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 19500, "pt": 0, "lwf": 25, "lwfEmployer": 75 } ] },
+        { "name": "Amit Kulkarni", "gender": "Male", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 18715, "pt": 200, "lwf": 25, "lwfEmployer": 75 } ] },
+        { "name": "Vikas Jadhav", "gender": "Male", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 21290, "pt": 200, "lwf": 25, "lwfEmployer": 75 } ] },
+        { "name": "Meena Shinde", "gender": "Female", "joined": "2024-04-01",
+          "months": [ { "month": "2026-12", "gross": 14000, "pt": 0, "lwf": 25, "lwfEmployer": 75 } ] }
+      ]
+    },
+    {
+      "name": "A man's whole year: 200 a month, 300 in February, welfare fund in June and December",
+      "company": { "staff": 6 },
+      "employees": [
+        { "name": "Amit", "gender": "Male", "joined": "2024-04-01",
+          "months": [
+            { "month": "2026-04", "through": "2026-05", "gross": 20000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-06", "gross": 20000, "pt": 200, "lwf": 25, "lwfEmployer": 75 },
+            { "month": "2026-07", "through": "2026-11", "gross": 20000, "pt": 200, "lwf": 0, "lwfEmployer": 0 },
+            { "month": "2026-12", "gross": 20000, "pt": 200, "lwf": 25, "lwfEmployer": 75 },
+            { "month": "2027-01", "gross": 20000, "pt": 200, "lwf": 0 },
+            { "month": "2027-02", "gross": 20000, "pt": 300, "lwf": 0 },
+            { "month": "2027-03", "gross": 20000, "pt": 200, "lwf": 0 }
+          ] }
+      ]
+    },
+    {
+      "name": "Band edges for men and women",
+      "employees": [
+        { "name": "Man at 7,500", "gender": "Male", "months": [ { "month": "2026-12", "gross": 7500, "pt": 0 } ] },
+        { "name": "Man at 7,501", "gender": "Male", "months": [ { "month": "2026-12", "gross": 7501, "pt": 175 } ] },
+        { "name": "Man at 10,000 in February", "gender": "Male", "months": [ { "month": "2027-02", "gross": 10000, "pt": 175 } ] },
+        { "name": "Man at 10,001", "gender": "Male", "months": [ { "month": "2026-12", "gross": 10001, "pt": 200 } ] },
+        { "name": "Woman at 25,000", "gender": "Female", "months": [ { "month": "2026-12", "gross": 25000, "pt": 0 } ] },
+        { "name": "Woman at 25,001", "gender": "Female", "months": [ { "month": "2026-12", "gross": 25001, "pt": 200 }, { "month": "2027-02", "gross": 25001, "pt": 300 } ] }
+      ]
+    },
+    {
+      "name": "Exemptions: age 65 from the birthday's month, and a ticked disability",
+      "employees": [
+        { "name": "Turns 65 on 15 November", "gender": "Male", "dateOfBirth": "1961-11-15",
+          "months": [ { "month": "2026-10", "gross": 40000, "pt": 200 }, { "month": "2026-11", "through": "2026-12", "gross": 40000, "pt": 0 } ] },
+        { "name": "Disability", "gender": "Male", "ptExemptReason": "Disability",
+          "months": [ { "month": "2026-12", "gross": 40000, "pt": 0, "lwf": 25, "lwfEmployer": 75 } ] }
+      ]
+    },
+    {
+      "name": "Welfare fund follows the register on 31 December",
+      "company": { "staff": 6 },
+      "employees": [
+        { "name": "Left on 15 December", "gender": "Male", "joined": "2024-04-01", "left": "2026-12-15",
+          "months": [ { "month": "2026-12", "gross": 12000, "pt": 200, "lwf": 0, "lwfEmployer": 0 } ] },
+        { "name": "Joined on 31 December", "gender": "Male", "joined": "2026-12-31",
+          "months": [ { "month": "2026-12", "gross": 700, "pt": 0, "lwf": 25, "lwfEmployer": 75 } ] }
+      ]
+    },
+    {
+      "name": "Supervisors over 3,500 and small businesses are outside the welfare fund",
+      "company": { "staff": 5 },
+      "employees": [
+        { "name": "Supervisor at 3,500", "lwfRole": "Supervisor", "months": [ { "month": "2026-06", "gross": 3500, "pt": 0, "lwf": 25, "lwfEmployer": 75 } ] },
+        { "name": "Supervisor at 3,501", "lwfRole": "Supervisor", "months": [ { "month": "2026-06", "gross": 3501, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "A business of four persons pays no welfare fund",
+      "company": { "staff": 4 },
+      "employees": [
+        { "name": "Worker", "months": [ { "month": "2026-12", "gross": 20000, "pt": 200, "lwf": 0, "lwfEmployer": 0 } ] }
+      ]
+    },
+    {
+      "name": "Due dates and the owner's PTEC",
+      "dues": [
+        { "levy": "lwf", "wageMonth": "2026-06", "task": "Pay", "due": "2026-07-14" },
+        { "levy": "lwf", "wageMonth": "2026-12", "task": "Pay", "due": "2027-01-14" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form III", "lastYearTax": 150000, "due": "2027-01-15" },
+        { "levy": "pt", "wageMonth": "2026-12", "task": "PayAndFile", "form": "Form III", "lastYearTax": 50000, "due": "2027-03-15" },
+        { "levy": "ptBusinessOwnTax", "wageMonth": "2026-12", "task": "Pay", "due": "2027-03-31" }
+      ],
+      "businessOwnTax": [ { "staff": 6, "amount": 2500 } ]
+    }
+  ]
+}

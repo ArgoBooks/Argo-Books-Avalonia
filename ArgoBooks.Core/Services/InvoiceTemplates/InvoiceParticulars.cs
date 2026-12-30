@@ -41,7 +41,9 @@ public static class InvoiceParticulars
             .OfType<TaxAgencyRule>();
 
     /// <summary>The heading the invoice prints: the law's title for a registered seller while the template still has the heading it came with, otherwise the template's own.</summary>
-    public static string Title(string templateHeading, CompanyData data, Customer? customer, SalesTaxRulesService? rules = null)
+    /// <param name="lineCodeIds">The tax codes of the invoice's lines, which can make it another kind of document, such as India's bill of supply for exempt goods.</param>
+    public static string Title(string templateHeading, CompanyData data, Customer? customer, SalesTaxRulesService? rules = null,
+        IEnumerable<string?>? lineCodeIds = null)
     {
         if (!FactoryHeadings.Contains(templateHeading.Trim()))
             return templateHeading;
@@ -50,11 +52,36 @@ public static class InvoiceParticulars
         if (agency == null)
             return templateHeading;
 
-        var title = string.IsNullOrWhiteSpace(customer?.TaxNumber) && agency.ConsumerInvoiceTitle != null
-            ? agency.ConsumerInvoiceTitle
-            : agency.InvoiceTitle!;
+        var title = DocumentKind(data, agency, lineCodeIds, rules) is { } kind && agency.DocumentTitle(kind) is { } kindTitle
+            ? kindTitle
+            : string.IsNullOrWhiteSpace(customer?.TaxNumber) && agency.ConsumerInvoiceTitle != null
+                ? agency.ConsumerInvoiceTitle
+                : agency.InvoiceTitle!;
         var heading = templateHeading.Trim();
         return heading == heading.ToUpperInvariant() ? title.ToUpperInvariant() : title;
+    }
+
+    /// <summary>The kind of document a sale is issued on: the one the sales code of the business's filing method names, as every sale of an Indian composition dealer is on a bill of supply, otherwise the one every coded line shares; null for an invoice.</summary>
+    public static string? DocumentKind(CompanyData data, TaxAgencyRule agency, IEnumerable<string?>? lineCodeIds, SalesTaxRulesService? rules = null)
+    {
+        rules ??= SalesTaxRulesService.Shared;
+        var registration = SalesTaxRegistrations.Of(data).FirstOrDefault(r => r.IsHome && !r.IsOss && r.AgencyId == agency.Id);
+        var file = registration == null ? null : SalesTaxRegistrations.RulesOf(registration, rules);
+        var methodCode = file?.FilingMethods.FirstOrDefault(m => m.Id == registration!.FilingMethodId)?.DefaultSalesCode;
+        if (methodCode != null && file!.Code(methodCode)?.DocumentKind is { } methodKind)
+            return methodKind;
+
+        var kinds = (lineCodeIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => CodeDocumentKind(id!, rules)).Distinct().ToList();
+        return kinds.Count == 1 ? kinds[0] : null;
+    }
+
+    private static string? CodeDocumentKind(string codeId, SalesTaxRulesService rules)
+    {
+        var colon = codeId.IndexOf(':');
+        if (colon <= 0 || codeId.StartsWith(TaxCodeCatalog.CustomPrefix, StringComparison.Ordinal) || codeId.Contains(TaxCodeCatalog.LocalJoin))
+            return null;
+
+        return rules.For(codeId[..colon])?.Code(codeId[(colon + 1)..])?.DocumentKind;
     }
 
     /// <summary>The customer's tax number in the words its own country prints numbers with, such as "TRN: 100123456700003", or null when that country's rules name none.</summary>

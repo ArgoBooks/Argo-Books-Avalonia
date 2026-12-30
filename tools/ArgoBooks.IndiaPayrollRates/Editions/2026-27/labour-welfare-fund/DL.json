@@ -1,0 +1,66 @@
+{
+  "state": "DL",
+  "name": "Labour Welfare Fund",
+  "agencyName": "Delhi Labour Welfare Board",
+  "shape": "HalfYearlyFlat",
+  "employee": 0.75,
+  "employer": 2.25,
+  "deductionMonths": [ 6, 12 ],
+  "minimumEmployees": 5,
+  "excludesManagers": true,
+  "excludesSupervisors": true,
+  "supervisorWageLimit": 1600,
+  "checked": true,
+  "sources": [
+    {
+      "title": "Delhi Labour Welfare Board, Bombay Labour Welfare Fund Act, 1953 as extended to Delhi, section 6BB: 75 paise from each employee on the register on 30 June and 31 December, 225 paise from the employer, deducted only from June and December wages, paid before 15 July and 15 January",
+      "url": "https://dlwb.delhi.gov.in/dlwb/resignation-office-member-and-filling-casual-vacancies-power-appoint-committees-unpaid"
+    },
+    {
+      "title": "Delhi Labour Welfare Board, notification F.9(1)/89/DLC(W)/100 of 13 July 2004 constituting the Fund: Rs 0.75 employee, Rs 2.25 employer, Rs 1.50 Government, five or more persons",
+      "url": "https://dlwb.delhi.gov.in/dlwb/constitution-labour-welfare-fund-national-capital-territory-delhi-notification-ii"
+    },
+    {
+      "title": "Delhi Labour Welfare Board, the Act's section 2: employee excludes managers and supervisors drawing over Rs 1,600 a month; establishment means five or more persons",
+      "url": "https://dlwb.delhi.gov.in/dlwb/omitted"
+    },
+    {
+      "title": "Delhi Labour Department, Time Frame page, item 7: 75 paise employee and Rs 2.25 employer every six months",
+      "url": "https://labour.delhi.gov.in/hi/node/2932"
+    }
+  ],
+  "note": "Rates unchanged since the 1986 extension of the Bombay Act to Delhi. Covers factories, motor transport and shops and establishments with five or more persons; an establishment stays covered until it has had fewer than five for three months. The Act puts the supervisor limit at Rs 1,600; the 2004 notification says Rs 2,500. The Act's figure is used, and both sit far below any lawful Delhi wage. The Government's Rs 1.50 is paid by the Government, not the employer. A missed June or December deduction may be taken later only with the Inspector's written permission.",
+  "dues": [
+    {
+      "task": "Pay",
+      "periodEndMonths": [ 6, 12 ],
+      "monthsAfter": 1,
+      "day": 14,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Delhi Labour Welfare Board, the Act's section 6BB(3): both contributions paid before the 15th day of July and the 15th day of January",
+          "url": "https://dlwb.delhi.gov.in/dlwb/resignation-office-member-and-filling-casual-vacancies-power-appoint-committees-unpaid"
+        }
+      ]
+    },
+    {
+      "task": "File",
+      "form": "Form A",
+      "periodEndMonths": [ 6, 12 ],
+      "monthsAfter": 1,
+      "day": 31,
+      "checked": true,
+      "sources": [
+        {
+          "title": "Delhi Labour Welfare Board, Delhi Labour Welfare Fund Rules, 1997, rule 3(4): Form A statement of contributions on or before 31 July and 31 January",
+          "url": "https://dlwb.delhi.gov.in/dlwb/payment-fines-and-unpaid-accumulations-employer"
+        },
+        {
+          "title": "Delhi Labour Welfare Board, Form A",
+          "url": "https://dlwb.delhi.gov.in/dlwb/form-0"
+        }
+      ]
+    }
+  ]
+}
