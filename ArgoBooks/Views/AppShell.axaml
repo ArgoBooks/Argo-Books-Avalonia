@@ -362,6 +362,7 @@
         <modals:CompositionReturnModal DataContext="{Binding CompositionReturnModalViewModel}" />
         <modals:Gstr1Modal DataContext="{Binding Gstr1ModalViewModel}" />
         <modals:Gstr1ChangesModal DataContext="{Binding Gstr1ChangesModalViewModel}" />
+        <modals:Gstr3bModal DataContext="{Binding Gstr3bModalViewModel}" />
         <modals:GstFileModal DataContext="{Binding GstFileModalViewModel}" />
         <modals:NilReturnSmsModal DataContext="{Binding NilReturnSmsModalViewModel}" />
         <modals:ImportGstr2bModal DataContext="{Binding ImportGstr2bModalViewModel}" />

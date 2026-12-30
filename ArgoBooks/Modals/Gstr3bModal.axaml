@@ -8,10 +8,10 @@
              xmlns:loc="using:ArgoBooks.Localization"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
              x:Class="ArgoBooks.Modals.Gstr3bModal"
-             x:DataType="vm:IndiaSampleViewModel">
+             x:DataType="vm:Gstr3bModalViewModel">
 
     <Design.DataContext>
-        <vm:IndiaSampleViewModel />
+        <vm:Gstr3bModalViewModel />
     </Design.DataContext>
 
     <UserControl.Styles>
@@ -51,6 +51,12 @@
         <Style Selector="TextBlock.total">
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
+        <Style Selector="TextBlock.message">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.message.error">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
         <Style Selector="Border.payment-line">
             <Setter Property="Padding" Value="8,7" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
@@ -62,17 +68,17 @@
     </UserControl.Styles>
 
     <Panel>
-        <controls:ModalOverlay IsOpen="{Binding IsGstr3bOpen}" ClosingCommand="{Binding CloseGstr3bCommand}">
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
             <controls:ModalOverlay.ModalContent>
                 <Border Classes="modal-card" Width="960" MaxHeight="780">
                     <Grid RowDefinitions="Auto,*,Auto">
 
-                        <controls:ModalHeader Grid.Row="0" Title="{Binding Gstr3bTitle}" Subtitle="{Binding Gstr3bSubtitle}"
-                                              CloseCommand="{Binding CloseGstr3bCommand}" />
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" Subtitle="{Binding Subtitle}"
+                                              CloseCommand="{Binding CloseCommand}" />
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="24,16,24,24" Spacing="16">
-                                <ItemsControl ItemsSource="{Binding Gstr3bCards}">
+                                <ItemsControl ItemsSource="{Binding Cards}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
                                             <StackPanel Spacing="16" />
@@ -121,9 +127,14 @@
                                                                                       IsVisible="{Binding IsLocked}" />
                                                                             <TextBlock Grid.Column="1" Text="{Binding Number}" FontSize="14"
                                                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                                            <TextBlock Grid.Column="2" Text="{Binding Label}" FontSize="14" TextWrapping="Wrap" Margin="0,0,12,0"
-                                                                                       Classes.total="{Binding IsTotal}"
-                                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                            <StackPanel Grid.Column="2" Spacing="1" Margin="0,0,12,0">
+                                                                                <TextBlock Text="{Binding Label}" FontSize="14" TextWrapping="Wrap"
+                                                                                           Classes.total="{Binding IsTotal}"
+                                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                                <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap"
+                                                                                           Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                                           IsVisible="{Binding HasDetail}" />
+                                                                            </StackPanel>
                                                                             <TextBlock Grid.Column="3" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A1}" />
                                                                             <TextBlock Grid.Column="4" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A2}" />
                                                                             <TextBlock Grid.Column="5" Classes="number" Classes.total="{Binding IsTotal}" Text="{Binding A3}" />
@@ -207,11 +218,11 @@
 
                                 <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16,14">
                                     <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                                        <TextBlock Grid.Column="0" Text="{Binding Gstr3bResultLabel}" FontSize="16" FontWeight="SemiBold"
+                                        <TextBlock Grid.Column="0" Text="{Binding ResultLabel}" FontSize="16" FontWeight="SemiBold"
                                                    VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Gstr3bResultAmount}" FontSize="18" FontWeight="SemiBold"
+                                        <TextBlock Grid.Column="1" Text="{Binding ResultAmount}" FontSize="18" FontWeight="SemiBold"
                                                    VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Gstr3bResultDetail}" FontSize="13" Margin="0,4,0,0"
+                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding ResultDetail}" FontSize="13" Margin="0,4,0,0"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </Grid>
                                 </Border>
@@ -219,7 +230,7 @@
                                 <StackPanel Spacing="8">
                                     <TextBlock Text="{loc:Loc 'How to file'}" FontSize="14" FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                                    <ItemsControl ItemsSource="{Binding Gstr3bSteps}">
+                                    <ItemsControl ItemsSource="{Binding Steps}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="vm:GstStep">
                                                 <Grid ColumnDefinitions="24,*" Margin="0,3">
@@ -238,16 +249,21 @@
                         <Border Classes="modal-footer" Grid.Row="2">
                             <Grid ColumnDefinitions="Auto,*,Auto">
                                 <Button Grid.Column="0" Classes="secondary-button" Content="{loc:Loc Close}"
-                                        Command="{Binding CloseGstr3bCommand}" />
+                                        Command="{Binding CloseCommand}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Message}" IsVisible="{Binding HasMessage}" FontSize="13"
+                                           TextWrapping="Wrap" VerticalAlignment="Center" Margin="16,0" Classes="message"
+                                           Classes.error="{Binding MessageIsError}" />
                                 <StackPanel Grid.Column="2" Classes="modal-actions">
-                                    <Button Classes="secondary-button" Content="{loc:Loc 'Download PDF'}" />
-                                    <Button Classes="secondary-button">
+                                    <Button Classes="secondary-button" Content="{loc:Loc 'Download PDF'}" Command="{Binding DownloadPdfCommand}" />
+                                    <Button Classes="secondary-button" Command="{Binding DownloadFileCommand}" IsEnabled="{Binding CanDownloadFile}">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <PathIcon Data="{x:Static icons:Icons.Lock}" Width="14" Height="14" IsVisible="{Binding ShowsPremiumLock}" />
                                             <PathIcon Data="{x:Static icons:Icons.Download}" Width="16" Height="16" />
                                             <TextBlock Text="{loc:Loc 'Download file for the GST portal'}" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="primary-button" Content="{loc:Loc 'Mark as filed'}" />
+                                    <Button Classes="primary-button" Content="{loc:Loc 'Mark as filed'}"
+                                            Command="{Binding MarkAsFiledCommand}" IsEnabled="{Binding CanMarkFiled}" />
                                 </StackPanel>
                             </Grid>
                         </Border>

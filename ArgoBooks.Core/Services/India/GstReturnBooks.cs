@@ -145,7 +145,7 @@ public sealed class GstReturnBooks
     public static GstReturnFigures Baseline(GstReturnQuery query) => query.Return.Rule.Id switch
     {
         Gstr1.ReturnId or Gstr1.IffId => Gstr1.Figures(query),
-        "gstr-3b" => Summary(query),
+        Gstr3b.ReturnId => Gstr3b.Figures(query),
         "pmt-06" => MonthlyPayment(query),
         "cmp-08" => CompositionReturns.Cmp08Figures(query),
         "gstr-4" => CompositionReturns.Gstr4Figures(query),
@@ -195,53 +195,8 @@ public sealed class GstReturnBooks
         yield return new GstReturnLine($"{prefix}.sgst", $"SGST {what}", heads.Sgst);
     }
 
-    private static bool HasOutwardRecords(SalesTaxFormBooks form) =>
-        form.Amounts.Any(a => a.Own && a.Kind != FormRecordKind.Purchase && (a.BeforeTax != 0 || a.Tax != 0))
-        || form.Taxes.Any(t => t.Kind != FormRecordKind.Purchase && t.Tax != 0);
-
     private static IReadOnlyList<DueText> ProblemsOf(bool pending) =>
         pending ? [new DueText("Some amounts are waiting for an exchange rate.")] : [];
-
-    private static GstReturnFigures Summary(GstReturnQuery query)
-    {
-        var form = SalesTaxFormBooks.For(query.Data, query.Registration, query.Period, query.Rules);
-        var parts = form.Returns.Parts;
-        GstHeads owed = Heads(parts, p => p.Collected - p.Refunded);
-        GstHeads credit = Heads(parts, p => p.ClaimedBack);
-        GstHeads reverse = Heads(parts, p => p.ReverseCharge);
-        GstSettlement settled = GstSettlement.Settle(owed, credit);
-        decimal cash = settled.Cash.Total + reverse.Total;
-
-        List<GstReturnLine> lines =
-        [
-            .. HeadLines("sales", "on sales", owed),
-            .. HeadLines("reverse", "on reverse charge", reverse),
-            .. HeadLines("credit", "credit", credit),
-            new GstReturnLine("paid.credit", "Paid with credit", settled.CreditUsed.Total),
-            new GstReturnLine("paid.cash", "Paid in cash", cash),
-        ];
-
-        // A quarter's GSTR-3B pays what its PMT-06 payments in the first two months didn't.
-        decimal paidAhead = query.Return.Rule.Due.Frequency == Enums.SalesTaxFrequency.Quarterly
-            ? GstFilings.Of(query.Data, query.Registration)
-                .Where(f => f.ReturnId == "pmt-06" && f.PeriodStart >= query.Period.Start && f.PeriodEnd <= query.Period.End)
-                .Sum(f => f.Amount ?? 0m)
-            : 0m;
-        if (paidAhead != 0)
-        {
-            lines.Add(new GstReturnLine("paid.pmt06", "Paid by PMT-06", paidAhead));
-        }
-
-        return new GstReturnFigures
-        {
-            Lines = lines,
-            Amount = Math.Max(0m, Round(cash - paidAhead)),
-            AmountKind = GstAmountKind.ToPay,
-            Credit = credit.Total,
-            IsNil = !HasOutwardRecords(form) && credit.Total == 0 && reverse.Total == 0 && !form.Amounts.Any(a => a.Kind == FormRecordKind.Purchase && (a.Claimed != 0 || a.ReverseCharge != 0)),
-            Problems = ProblemsOf(form.Pending)
-        };
-    }
 
     private static GstReturnFigures MonthlyPayment(GstReturnQuery query)
     {

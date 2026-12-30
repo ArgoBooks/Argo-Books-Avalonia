@@ -144,7 +144,7 @@ public partial class GstFileModalViewModel : ViewModelBase
     private static IEnumerable<(string Label, decimal Amount)> PaymentLines(GstReturnFigures figures)
     {
         decimal Sum(string prefix) => figures.Lines.Where(l => l.Key.StartsWith(prefix, StringComparison.Ordinal)).Sum(l => l.Amount);
-        decimal owed = Sum("sales.igst") + Sum("sales.cgst") + Sum("sales.sgst") + Sum("sales.levy") + Sum("reverse.");
+        decimal owed = Sum("sales.igst") + Sum("sales.cgst") + Sum("sales.sgst") + Sum("sales.levy") + Sum("owed.") + Sum("reverse.");
         decimal credit = Sum("paid.credit");
         decimal paidAhead = Sum("paid.pmt06");
         if (owed == 0 && credit == 0 && paidAhead == 0)

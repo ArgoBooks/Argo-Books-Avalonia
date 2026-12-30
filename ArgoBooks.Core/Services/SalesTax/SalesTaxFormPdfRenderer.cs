@@ -6,12 +6,24 @@ using static ArgoBooks.Core.Services.Payroll.PayrollPdf;
 namespace ArgoBooks.Core.Services.SalesTax;
 
 /// <summary>One amount behind a printed line, already named and formatted.</summary>
-public sealed record SalesTaxFormPrintSource(string Name, string Amount);
+public sealed record SalesTaxFormPrintSource(string Name, string Amount)
+{
+    /// <summary>One amount for each of its section's columns, printed in place of <see cref="Amount"/> when the section has them.</summary>
+    public IReadOnlyList<string> Columns { get; init; } = [];
+}
 
 /// <summary>One printed line of a sales tax return, already formatted.</summary>
-public sealed record SalesTaxFormPrintLine(string Number, string Label, string Amount, string Formula, bool IsTotal, IReadOnlyList<SalesTaxFormPrintSource> Sources);
+public sealed record SalesTaxFormPrintLine(string Number, string Label, string Amount, string Formula, bool IsTotal, IReadOnlyList<SalesTaxFormPrintSource> Sources)
+{
+    /// <summary>One amount for each of its section's columns, printed in place of <see cref="Amount"/> when the section has them.</summary>
+    public IReadOnlyList<string> Columns { get; init; } = [];
+}
 
-public sealed record SalesTaxFormPrintSection(string Title, IReadOnlyList<SalesTaxFormPrintLine> Lines);
+public sealed record SalesTaxFormPrintSection(string Title, IReadOnlyList<SalesTaxFormPrintLine> Lines)
+{
+    /// <summary>The headings of the section's amount columns, such as IGST, CGST and SGST; with none each line prints its one amount.</summary>
+    public IReadOnlyList<string> Headings { get; init; } = [];
+}
 
 /// <summary>A sales tax return as the app shows it, in the user's language with the government's own line wording.</summary>
 public sealed record SalesTaxFormPrint(
@@ -65,6 +77,12 @@ public static class SalesTaxFormPdfRenderer
                             c.Item().PaddingBottom(2).Text(section.Title.ToUpperInvariant()).FontSize(9).SemiBold().FontColor(Colors.Grey.Darken2);
                         }
 
+                        if (section.Headings.Count > 0)
+                        {
+                            ColumnsSection(c, section);
+                            return;
+                        }
+
                         foreach (SalesTaxFormPrintLine line in section.Lines)
                         {
                             LabelledRow(c, line.Number, line.Label, line.Amount, 44, 110, bold: line.IsTotal);
@@ -107,5 +125,59 @@ public static class SalesTaxFormPdfRenderer
         })).GeneratePdf(ms);
 
         return ms.ToArray();
+    }
+
+    /// <summary>A section with one amount per column under its headings, each line's sources indented under it.</summary>
+    private static void ColumnsSection(ColumnDescriptor c, SalesTaxFormPrintSection section)
+    {
+        int count = section.Headings.Count;
+        float width = count > 3 ? 64 : 90;
+
+        void Cells(RowDescriptor row, IReadOnlyList<string> cells, float size, bool bold, string colour)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var text = row.ConstantItem(width).AlignRight().Text(i < cells.Count ? cells[i] : "").FontSize(size).FontColor(colour);
+                if (bold)
+                {
+                    text.SemiBold();
+                }
+            }
+        }
+
+        c.Item().Row(r =>
+        {
+            r.ConstantItem(36);
+            r.RelativeItem();
+            Cells(r, section.Headings, 8, true, Colors.Grey.Darken2);
+        });
+        foreach (SalesTaxFormPrintLine line in section.Lines)
+        {
+            c.Item().PaddingVertical(2).Row(r =>
+            {
+                r.ConstantItem(36).Text(line.Number).FontSize(9).FontColor(Colors.Grey.Darken2);
+                var label = r.RelativeItem().Text(line.Label).FontSize(9);
+                if (line.IsTotal)
+                {
+                    label.SemiBold();
+                }
+
+                Cells(r, line.Columns, 9, line.IsTotal, Colors.Black);
+            });
+            if (!string.IsNullOrEmpty(line.Formula))
+            {
+                c.Item().PaddingLeft(36).Text(line.Formula).FontSize(8).FontColor(Colors.Grey.Darken1);
+            }
+
+            foreach (SalesTaxFormPrintSource source in line.Sources)
+            {
+                c.Item().Row(r =>
+                {
+                    r.ConstantItem(44);
+                    r.RelativeItem().Text(source.Name).FontSize(8).FontColor(Colors.Grey.Darken2);
+                    Cells(r, source.Columns, 8, false, Colors.Grey.Darken2);
+                });
+            }
+        }
     }
 }

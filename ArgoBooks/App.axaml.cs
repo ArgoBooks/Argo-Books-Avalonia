@@ -274,6 +274,8 @@ public partial class App : Application
     public static CompositionReturnModalViewModel? CompositionReturnModalViewModel => _appShellViewModel?.CompositionReturnModalViewModel;
     public static Gstr1ModalViewModel? Gstr1ModalViewModel => _appShellViewModel?.Gstr1ModalViewModel;
     public static Gstr1ChangesModalViewModel? Gstr1ChangesModalViewModel => _appShellViewModel?.Gstr1ChangesModalViewModel;
+
+    public static Gstr3bModalViewModel? Gstr3bModalViewModel => _appShellViewModel?.Gstr3bModalViewModel;
     public static ShareOnWhatsAppViewModel? ShareOnWhatsAppViewModel => _appShellViewModel?.ShareOnWhatsAppViewModel;
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
 

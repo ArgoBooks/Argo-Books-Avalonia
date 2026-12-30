@@ -100,7 +100,7 @@ internal static class SampleGstr1
         invoice.Balance = invoice.Total;
     }
 
-    private static CompanyData December()
+    public static CompanyData December()
     {
         var data = new CompanyData();
         var company = data.Settings.Company;

@@ -91,9 +91,11 @@ internal static class SampleGstReturns
     }
 
     /// <summary>The shop with each December purchase entered by supplier and invoice number, and December's GSTR-2B imported when <paramref name="imported"/> is set (S19).</summary>
-    public static CompanyData Matching(bool imported)
+    public static CompanyData Matching(bool imported) => WithDecemberPurchases(PuneShop(), imported);
+
+    /// <summary>The books with the design's 8 suppliers and their 13 December purchases, and December's GSTR-2B imported when <paramref name="imported"/> is set.</summary>
+    public static CompanyData WithDecemberPurchases(CompanyData data, bool imported)
     {
-        var data = PuneShop();
         for (var i = 0; i < Suppliers.Length; i++)
         {
             data.Suppliers.Add(new Supplier

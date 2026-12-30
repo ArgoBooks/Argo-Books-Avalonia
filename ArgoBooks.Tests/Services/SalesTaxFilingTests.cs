@@ -416,6 +416,24 @@ public class SalesTaxFilingRegistrationTests
     }
 
     [Fact]
+    public void BalanceSheetPayable_LessTaxPaidAhead_WhichLocksNothing()
+    {
+        var (data, cra, _) = BcCompany();
+        data.SalesTaxFilings.Add(new SalesTaxFiling
+        {
+            Id = "STX-001", Frequency = SalesTaxFrequency.Monthly, PeriodStart = new DateTime(2027, 1, 1), PeriodEnd = new DateTime(2027, 1, 31),
+            Currency = "CAD", RegistrationIds = [cra.Id], Owed = 3.00m, PaidAhead = true, PaidDate = new DateTime(2027, 2, 20)
+        });
+        var end = new DateTime(2027, 3, 31);
+
+        Assert.Equal(9.00m, Amount(Report(data, AccountingReportType.BalanceSheet, end), "GST/HST Payable"));
+        Assert.Equal(9.00m, Amount(Report(data, AccountingReportType.SalesTaxLiability, end), "TOTAL", 5));
+        Assert.Equal(12.00m, Amount(Report(data, AccountingReportType.BalanceSheet, new DateTime(2027, 2, 15)), "GST/HST Payable"));
+        Assert.False(FiledPeriodLock.IsLocked(data, new DateTime(2027, 1, 15)));
+        Assert.Empty(SalesTaxPeriods.FilingsOf(data, cra));
+    }
+
+    [Fact]
     public void BalanceSheetPayable_CountsASaleWithoutParts()
     {
         var (data, _, _) = BcCompany();

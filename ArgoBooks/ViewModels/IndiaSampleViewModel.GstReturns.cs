@@ -217,15 +217,12 @@ public partial class IndiaSampleViewModel
         FillDueDates();
         FillReturnsPage();
         FillPurchaseMatching();
-        FillGstr3b();
         FillComposition();
         FillGstr9();
     }
 
     /// <summary>A rupee amount for a return's table, left blank when there is nothing in it.</summary>
     private static string Cell(decimal amount) => amount == 0 ? "" : Amount(amount);
-
-    private static string StateLabel(string stateCode) => $"{stateCode}-{GstStates.ByCode(stateCode)!.Name}";
 
     #endregion
 
@@ -526,153 +523,6 @@ public partial class IndiaSampleViewModel
 
     [RelayCommand]
     private void CloseImportGstr2b() => IsImportGstr2bOpen = false;
-
-    #endregion
-
-    #region S20 GSTR-3B
-
-    [ObservableProperty]
-    private bool _isGstr3bOpen;
-
-    public string Gstr3bTitle => "GSTR-3B · {0}".TranslateFormat("December 2026".Translate());
-
-    public string Gstr3bSubtitle => "Monthly summary and payment. Amounts in ₹ from your books. Due {0}.".TranslateFormat("20 January 2027");
-
-    public ObservableCollection<object> Gstr3bCards { get; } = [];
-
-    public string Gstr3bResultLabel => "Pay in cash".Translate();
-
-    public string Gstr3bResultAmount => Rupees(GstR3bCash);
-
-    public string Gstr3bResultDetail => "IGST {0} · CGST {1} · SGST {2}".TranslateFormat(Amount(5_760m), Amount(60_991m), Amount(60_991m));
-
-    public IReadOnlyList<GstStep> Gstr3bSteps { get; } =
-    [
-        new("1", "Create a challan for these amounts: Services › Payments › Create Challan, and pay it.".Translate()),
-        new("2", "Open GSTR-3B for December 2026, choose Prepare Offline › Upload, and upload the file.".Translate()),
-        new("3", "Check each table matches this window, then Make Payment / Post Credit to Ledger and file with EVC or DSC.".Translate()),
-        new("4", "Click Mark as filed and enter the ARN and challan.".Translate()),
-    ];
-
-    [RelayCommand]
-    private void CloseGstr3b() => IsGstr3bOpen = false;
-
-    /// <summary>The GSTR-2B documents 4A(5) claims: every matched one, and the partly matched one at the books' lower figure.</summary>
-    private IEnumerable<GstFormSource> ClaimedPurchases()
-    {
-        foreach (var row in _matchRowsByTab[0])
-            yield return ClaimedPurchase(row, row.Figures[0], "");
-
-        foreach (var row in _matchRowsByTab[1])
-            yield return ClaimedPurchase(row, row.Figures[^1], "at your books' lower figure".Translate());
-    }
-
-    private static GstFormSource ClaimedPurchase(GstMatchRow row, GstMatchFigures figures, string note) =>
-        new($"{row.Document} · {row.Supplier}", string.Join(" · ", new[] { row.Date, row.Gstin, note }.Where(part => part.Length > 0)),
-            "", figures.Igst, figures.Cgst, figures.Sgst, "");
-
-    private void FillGstr3b()
-    {
-        var zero = Amount(0m);
-        string[] tax = ["Taxable value".Translate(), "IGST", "CGST", "SGST", "Cess".Translate()];
-
-        Gstr3bCards.Add(new GstFormCard
-        {
-            Number = "3.1", Title = "Tax on sales and reverse-charge purchases".Translate(),
-            H1 = tax[0], H2 = tax[1], H3 = tax[2], H4 = tax[3], H5 = tax[4],
-            Lines =
-            [
-                new GstFormLine { Number = "(a)", Label = "Taxable sales".Translate(), IsLocked = true,
-                    A1 = Amount(DecemberSalesTotal.Taxable), A2 = Amount(DecemberSalesTotal.Igst), A3 = Amount(DecemberSalesTotal.Cgst), A4 = Amount(DecemberSalesTotal.Sgst), A5 = zero },
-                new GstFormLine { Number = "(b)", Label = "Exports and sales to SEZ units".Translate(), IsLocked = true, A1 = zero, A2 = zero },
-                new GstFormLine { Number = "(c)", Label = "Nil-rated and exempt sales".Translate(), IsLocked = true, A1 = zero },
-                new GstFormLine
-                {
-                    Number = "(d)", Label = "Purchases where you pay the GST (reverse charge)".Translate(),
-                    A1 = Amount(ReverseChargeTaxable), A2 = zero, A3 = Amount(ReverseChargeCgst), A4 = Amount(ReverseChargeSgst), A5 = zero,
-                    Sources =
-                    [
-                        new GstFormSource("SI/26-27/0010 · {0}".TranslateFormat("Suresh Bhosale"), "Shop rent, December".Translate(), Amount(45_000m), "", Amount(4_050m), Amount(4_050m), ""),
-                        new GstFormSource("SI/26-27/0011 · {0}".TranslateFormat("Adv. Kiran Pawar"), "Legal fees".Translate(), Amount(15_000m), "", Amount(1_350m), Amount(1_350m), ""),
-                    ],
-                },
-                new GstFormLine { Number = "(e)", Label = "Non-GST sales".Translate(), IsLocked = true, A1 = zero },
-            ],
-            Note = "The portal fills these from your GSTR-1 and won't let you change them.".Translate(),
-            NoteHasLock = true,
-        });
-
-        Gstr3bCards.Add(new GstFormCard
-        {
-            Number = "3.2", Title = "Sales to consumers in other states (part of 3.1 a)".Translate(),
-            H1 = tax[0], H2 = tax[1],
-            Lines =
-            [
-                new GstFormLine { Label = StateLabel("29"), A1 = Amount(1_20_000m), A2 = Amount(21_600m) },
-                new GstFormLine { Label = StateLabel("30"), A1 = Amount(20_000m), A2 = Amount(3_600m) },
-                new GstFormLine { Label = StateLabel("24"), A1 = Amount(12_000m), A2 = Amount(2_160m) },
-            ],
-        });
-
-        Gstr3bCards.Add(new GstFormCard
-        {
-            Number = "4", Title = "Credit on purchases".Translate(),
-            H2 = tax[1], H3 = tax[2], H4 = tax[3],
-            Lines =
-            [
-                new GstFormLine { Number = "A(3)", Label = "Reverse-charge purchases (from 3.1 d)".Translate(), A2 = zero, A3 = Amount(ReverseChargeCgst), A4 = Amount(ReverseChargeSgst) },
-                new GstFormLine
-                {
-                    Number = "A(5)", Label = "All other credit (from GSTR-2B, matched)".Translate(), A2 = Amount(41_400m), A3 = Amount(23_454m), A4 = Amount(23_454m),
-                    Sources = [.. ClaimedPurchases()],
-                },
-                new GstFormLine { Number = "B", Label = "Credit taken back".Translate(), A2 = zero, A3 = zero, A4 = zero },
-                new GstFormLine { Number = "C", Label = "Net credit".Translate(), IsTotal = true, A2 = Amount(41_400m), A3 = Amount(28_854m), A4 = Amount(28_854m) },
-                new GstFormLine { Number = "D", Label = "Credit you can't claim".Translate(), A2 = zero, A3 = zero, A4 = zero },
-            ],
-            Note = "GSTR-2B offers {0}. {1} is claimed: 2 documents not in your books, and {2} of difference on {3}, are left out."
-                .TranslateFormat(Rupees(GstR2bOffered), Rupees(CreditClaimed), Rupees(72m), "MTM/26-27/0702"),
-        });
-
-        Gstr3bCards.Add(new GstFormCard
-        {
-            Number = "5", Title = "Exempt, nil-rated and non-GST purchases".Translate(),
-            H1 = "Value".Translate(),
-            Lines =
-            [
-                new GstFormLine { Label = "From other states".Translate(), A1 = zero },
-                new GstFormLine { Label = "Within Maharashtra".Translate(), A1 = Amount(8_400m) },
-            ],
-        });
-
-        Gstr3bCards.Add(new GstFormCard
-        {
-            Number = "5.1", Title = "Interest and late fee".Translate(),
-            H2 = tax[1], H3 = tax[2], H4 = tax[3], H5 = tax[4],
-            Lines =
-            [
-                new GstFormLine { Label = "Interest".Translate(), A2 = zero, A3 = zero, A4 = zero, A5 = zero },
-                new GstFormLine { Label = "Late fee".Translate(), A3 = zero, A4 = zero },
-            ],
-            Note = "The portal works these out if you file late.".Translate(),
-        });
-
-        var mustBeCash = "must be cash".Translate();
-        Gstr3bCards.Add(new GstPaymentCard
-        {
-            Number = "6.1", Title = "Paying the tax".Translate(),
-            Lines =
-            [
-                new GstFormLine { Label = "IGST", A1 = Amount(DecemberSalesTotal.Igst), A2 = Amount(41_400m), A3 = Amount(5_760m) },
-                new GstFormLine { Label = "CGST", A1 = Amount(DecemberSalesTotal.Cgst), A2 = Amount(28_854m), A3 = Amount(55_591m) },
-                new GstFormLine { Label = "SGST", A1 = Amount(DecemberSalesTotal.Sgst), A2 = Amount(28_854m), A3 = Amount(55_591m) },
-                new GstFormLine { Label = "CGST, reverse charge".Translate(), A1 = Amount(ReverseChargeCgst), A2 = mustBeCash, A3 = Amount(ReverseChargeCgst) },
-                new GstFormLine { Label = "SGST, reverse charge".Translate(), A1 = Amount(ReverseChargeSgst), A2 = mustBeCash, A3 = Amount(ReverseChargeSgst) },
-                new GstFormLine { Label = "Total".Translate(), IsTotal = true, A1 = Amount(GstR3bOwed), A2 = Amount(GstR3bPaidWithCredit), A3 = Amount(GstR3bCash) },
-            ],
-            Note = "IGST credit pays IGST first, then CGST and SGST. CGST and SGST credit pay their own tax first. Reverse-charge tax is always paid in cash.".Translate(),
-        });
-    }
 
     #endregion
 

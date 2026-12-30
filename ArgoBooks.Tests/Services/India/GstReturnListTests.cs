@@ -320,7 +320,7 @@ public class GstReturnListTests
 
         Assert.Equal(9_000m, gstr3b.Figures.Amount);
         Assert.Equal(18_000m, gstr3b.Figures.Lines.Single(l => l.Key == "paid.pmt06").Amount);
-        Assert.Empty(data.SalesTaxFilings);
+        Assert.True(Assert.Single(data.SalesTaxFilings).PaidAhead);
     }
 
     [Fact(DisplayName = "S21: a composition dealer pays CMP-08 on 18 January and files GSTR-4 for the year")]

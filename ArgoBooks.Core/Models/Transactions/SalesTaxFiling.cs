@@ -90,6 +90,11 @@ public class SalesTaxFiling : IRecord
     [JsonPropertyName("unlocked")]
     public bool Unlocked { get; set; }
 
+    /// <summary>True for tax paid ahead of the return, such as India's PMT-06 for a month of a quarter: it counts as paid but files and locks nothing.</summary>
+    [JsonPropertyName("paidAhead")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PaidAhead { get; set; }
+
     /// <summary>What was paid with the return, or received back when below zero.</summary>
     [JsonIgnore]
     public decimal Amount => Owed ?? Collected - Refunded - ClaimedBack;
