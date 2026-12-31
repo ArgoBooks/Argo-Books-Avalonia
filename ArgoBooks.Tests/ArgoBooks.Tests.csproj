@@ -41,6 +41,7 @@
         <None Include="Fixtures\SgPayroll\*.xlsx" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\EInvoicing\**" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Fixtures\Pohoda\*.xsd" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Fixtures\CzechBanks\*" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Schemas\ServiceCanada\*.xsd" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>

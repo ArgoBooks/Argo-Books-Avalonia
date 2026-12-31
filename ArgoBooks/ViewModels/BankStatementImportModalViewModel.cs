@@ -6,6 +6,7 @@ using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Czech;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -134,7 +135,8 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
             App.MainWindowViewModel?.ShowLoading("Scanning bank statement...".Translate());
             try
             {
-                if (await App.ReadStatementFileAsync(filePath) is not { } read) return;
+                var recognized = CzechPack.IsOn(App.CompanyManager?.CompanyData) ? (Action<CzechStatement>)(s => RecognizedFormat = Banner(s)) : null;
+                if (await App.ReadStatementFileAsync(filePath, recognized) is not { } read) return;
                 lines = read;
             }
             catch (UnreadableStatementFileException)
@@ -167,6 +169,15 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
 
         await ShowRowsAsync(lines);
     }
+
+    /// <summary>The banner line naming the bank, the format and the account a Czech statement was read as.</summary>
+    internal static string Banner(CzechStatement statement) => (statement.BankName, statement.Account) switch
+    {
+        ({ } bank, { } account) => "{0} statement ({1}), account {2}".TranslateFormat(bank, statement.FormatName, account),
+        (null, { } account) => "Bank statement ({0}), account {1}".TranslateFormat(statement.FormatName, account),
+        ({ } bank, null) => "{0} statement ({1})".TranslateFormat(bank, statement.FormatName),
+        _ => "Bank statement ({0})".TranslateFormat(statement.FormatName)
+    };
 
     /// <summary>Opens the review with the sample's statement of purchases and sales it doesn't have yet, whose lines name its own products, suppliers and customers so the AI is never asked.</summary>
     public async Task OpenSampleAsync(List<BankStatementLine> lines)
@@ -815,6 +826,10 @@ public partial class BankStatementImportModalViewModel : ViewModelBase
                 if (s != null) row.SetExistingSupplier(s);
             }
         }
+
+        // 4. The name the bank gives the other account, as a supplier or customer to create.
+        if (!row.HasCounterparty && !string.IsNullOrWhiteSpace(row.SourceLine.CounterpartyName))
+            row.SetNewCounterparty(row.SourceLine.CounterpartyName);
     }
 
     private void ApplyCounterpartyId(ImportLineRow row, string counterpartyId)
