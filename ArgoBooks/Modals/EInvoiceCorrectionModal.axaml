@@ -109,6 +109,39 @@
                                     </UniformGrid>
                                 </StackPanel>
 
+                                <!-- Mexico: cancelling the CFDI with the SAT -->
+                                <Border IsVisible="{Binding ShowsSatCancellation}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="8" Padding="14,12">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="{loc:Loc 'Cancelling with the SAT'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <Grid ColumnDefinitions="*,20,*">
+                                            <StackPanel Grid.Column="0" Spacing="6">
+                                                <TextBlock Classes="label" Text="{loc:Loc 'Motive (motivo de cancelación)'}" />
+                                                <ComboBox Classes="form-combobox" ItemsSource="{Binding SatMotives}" SelectedItem="{Binding SatMotive}"
+                                                          IsEnabled="{Binding CanChooseSatMotive}" HorizontalAlignment="Stretch" />
+                                                <TextBlock Text="{Binding SatMotiveHelp}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="10">
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="14" Height="14"
+                                                              Foreground="{DynamicResource InfoBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding SatAcceptanceText}" FontSize="13" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Calendar}" Width="14" Height="14"
+                                                              Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding SatDeadlineText}" FontSize="13" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Border IsVisible="{Binding HasSatBlock}" Background="{DynamicResource WarningLightBrush}" CornerRadius="6" Padding="10,8">
+                                            <TextBlock Text="{Binding SatBlockText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
                                 <!-- The lines before and after -->
                                 <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                                     <StackPanel>

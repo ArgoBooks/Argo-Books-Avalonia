@@ -100,6 +100,11 @@ public class Product : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? KpdCode { get; set; }
 
+    /// <summary>The SAT product or service key (clave de producto o servicio) a Mexican CFDI line carries, picked once for the product.</summary>
+    [JsonPropertyName("satProductKey")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SatProductKey { get; set; }
+
     /// <summary>
     /// Minimum stock level before reordering (for physical products).
     /// </summary>

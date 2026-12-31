@@ -71,7 +71,12 @@ public sealed partial class DocumentNumbering(CompanyData data)
         if (country == EInvoiceCountry.Croatia)
             return "{0}/{PREMISES}/{DEVICE}";
         if (kind == DocumentKind.CorrectiveInvoice)
-            return country == EInvoiceCountry.Poland ? "KOR/{YYYY}/{0000}" : "CN/{YYYY}/{0000}";
+            return country switch
+            {
+                EInvoiceCountry.Poland => "KOR/{YYYY}/{0000}",
+                EInvoiceCountry.Mexico => "NC-{0000}",
+                _ => "CN/{YYYY}/{0000}"
+            };
         if (kind == DocumentKind.SelfInvoice)
             return "AF/{YYYY}/{0000}";
         return country switch
@@ -82,6 +87,7 @@ public sealed partial class DocumentNumbering(CompanyData data)
             EInvoiceCountry.Romania => "FCT/{YYYY}/{0000}",
             EInvoiceCountry.Slovakia => "FA/{YYYY}/{0000}",
             EInvoiceCountry.Germany => "RE-{YYYY}-{0000}",
+            EInvoiceCountry.Mexico => "A-{0000}",
             _ => "INV/{YYYY}/{0000}"
         };
     }

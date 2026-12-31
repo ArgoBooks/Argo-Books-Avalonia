@@ -798,6 +798,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             if (e.PropertyName is nameof(SelectedCustomer) or nameof(ModalIssueDate) or nameof(SelectedCurrency) or nameof(SelectedTemplate))
                 OnIndiaChanged();
+            if (e.PropertyName is nameof(SelectedCustomer))
+                FollowMexicoCustomer();
         };
 
         // Subscribe to plan status changes
@@ -1262,6 +1264,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         LoadSavedTax(invoice.TaxParts, invoice.TaxAmount, invoice.PricesIncludeTax, invoice.SupplyPlace);
         LoadIndiaFrom(invoice);
+        LoadMexicoFrom(invoice);
         IsLoadingDocument = false;
         UpdateTotals();
         HasCustomerError = false;
@@ -1827,6 +1830,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var tcs = IndiaTcs().Sum(t => t.Tcs);
         invoice.Total = WithRoundOff(exactTotal) + tcs;
         ApplyIndiaTo(invoice, exactTotal + tcs);
+        ApplyMexicoTo(invoice);
     }
 
     private void GeneratePreviewHtml()
@@ -3048,6 +3052,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         RecurringStartDate = DateTimeOffset.Now;
         RecurringEndDate = null;
         ResetIndia();
+        ResetMexico();
         foreach (var item in LineItems)
             item.PropertyChanged -= OnLineItemPropertyChanged;
         LineItems.Clear();

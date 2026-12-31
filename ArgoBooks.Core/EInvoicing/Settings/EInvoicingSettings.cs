@@ -30,6 +30,9 @@ public class EInvoicingSettings
     [JsonPropertyName("germany")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GermanyEInvoiceSettings? Germany { get; set; }
 
+    [JsonPropertyName("mexico")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MexicoEInvoiceSettings? Mexico { get; set; }
+
     /// <summary>Every secret, kept together so it can be left out of copies in one place.</summary>
     [JsonPropertyName("credentials")]
     public EInvoiceCredentials Credentials { get; set; } = new();
@@ -43,6 +46,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Romania => Romania,
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
+        EInvoiceCountry.Mexico => Mexico,
         _ => Germany
     };
 
@@ -56,6 +60,7 @@ public class EInvoicingSettings
         EInvoiceCountry.Romania => Romania ??= new RomaniaEInvoiceSettings(),
         EInvoiceCountry.Croatia => Croatia ??= new CroatiaEInvoiceSettings(),
         EInvoiceCountry.Slovakia => Slovakia ??= new SlovakiaEInvoiceSettings(),
+        EInvoiceCountry.Mexico => Mexico ??= new MexicoEInvoiceSettings(),
         _ => Germany ??= new GermanyEInvoiceSettings()
     };
 }
@@ -336,6 +341,32 @@ public class GermanyEInvoiceSettings : EInvoiceCountrySettings
     public string? MailboxUser { get; set; }
 }
 
+public class MexicoEInvoiceSettings : EInvoiceCountrySettings
+{
+    // Facturapi does not collect supplier CFDIs, so they come in as XML files the business adds.
+    public MexicoEInvoiceSettings() => FetchIncoming = false;
+
+    /// <summary>The company's code in the SAT's c_RegimenFiscal, such as 601 for a company under the general regime or 626 for RESICO.</summary>
+    [JsonPropertyName("regimenFiscal")]
+    public string RegimenFiscal { get; set; } = "601";
+
+    /// <summary>The company's name exactly as its Constancia de Situación Fiscal gives it, which CFDI 4.0 checks against the SAT's register.</summary>
+    [JsonPropertyName("legalName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegalName { get; set; }
+
+    /// <summary>The postal code of the company's fiscal address, which every CFDI carries as its place of issue.</summary>
+    [JsonPropertyName("postalCode")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PostalCode { get; set; }
+
+    /// <summary>The Facturapi organization the key belongs to, as Facturapi names it.</summary>
+    [JsonPropertyName("organizationName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OrganizationName { get; set; }
+
+    /// <summary>What Facturapi still needs before the organization can stamp live, such as its CSD certificate or the signed Carta Manifiesto.</summary>
+    [JsonPropertyName("pendingSteps")]
+    public List<string> PendingSteps { get; set; } = [];
+}
+
 /// <summary>
 /// Every e-invoicing secret. They are kept in the company file, which the file's password encrypts, and are left out of the phone
 /// snapshot, accountant copies and exports.
@@ -397,11 +428,15 @@ public class EInvoiceCredentials
     [JsonPropertyName("mailboxPassword")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? MailboxPassword { get; set; }
 
+    /// <summary>The secret key of the business's Facturapi organization, sk_test_ for test mode or sk_live_ for stamping with the SAT.</summary>
+    [JsonPropertyName("facturapiKey")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FacturapiKey { get; set; }
+
     [JsonIgnore]
     public bool IsEmpty =>
         KsefToken == null && KsefCertificate == null && KsefCertificatePassword == null && KsefOfflineCertificate == null
         && KsefOfflineCertificatePassword == null && NavPassword == null && NavSigningKey == null && NavExchangeKey == null
         && PecPassword == null && InvopopApiKey == null && MyDataSubscriptionKey == null && FinaCertificate == null
         && FinaCertificatePassword == null && FiscalCertificate == null && FiscalCertificatePassword == null
-        && B2BrouterApiKey == null && MailboxPassword == null;
+        && B2BrouterApiKey == null && MailboxPassword == null && FacturapiKey == null;
 }

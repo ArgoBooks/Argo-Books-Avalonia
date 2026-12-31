@@ -607,6 +607,7 @@ public partial class TranslationGenerator
         "SupplierTdsBook.cs",
         "IndiaSalaryTdsReturns.cs",
         "IndiaIncomeTaxRulesService.cs",
+        "SatCatalogs.cs",
     };
 
     /// <summary>The short runs of capitals that really are shown to people.</summary>

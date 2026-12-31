@@ -29,7 +29,9 @@ public enum EInvoiceFormat
     Zugferd,
     PdfOnly,
     /// <summary>Croatia's CIS RacunZahtjev, which fiscalises a sale to a consumer that has no e-invoice.</summary>
-    CisRacun
+    CisRacun,
+    /// <summary>Mexico's CFDI 4.0, stamped by an authorised provider.</summary>
+    Cfdi40
 }
 
 /// <summary>How a document reaches the tax system.</summary>
@@ -213,6 +215,14 @@ public class EInvoiceIdentifiers
     [JsonPropertyName("invopopId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? InvopopId { get; set; }
 
+    /// <summary>Facturapi's id for a Mexican CFDI, which its downloads and cancellation go through.</summary>
+    [JsonPropertyName("facturapiId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FacturapiId { get; set; }
+
+    /// <summary>The number of the SAT certificate that sealed a Mexican CFDI's stamp.</summary>
+    [JsonPropertyName("satCertificateNumber")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SatCertificateNumber { get; set; }
+
     /// <summary>The Invopop job that sends the document, which Argo asks for the answer.</summary>
     [JsonPropertyName("invopopJobId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? InvopopJobId { get; set; }
@@ -235,7 +245,7 @@ public class EInvoiceIdentifiers
     [JsonPropertyName("b2BrouterId")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? B2BrouterId { get; set; }
 
-    /// <summary>The document's UUID, which Slovakia and Croatia carry in the file.</summary>
+    /// <summary>The document's UUID, which Slovakia and Croatia carry in the file and which is a Mexican CFDI's folio fiscal.</summary>
     [JsonPropertyName("uuid")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Uuid { get; set; }
 }

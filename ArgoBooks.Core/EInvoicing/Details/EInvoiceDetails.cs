@@ -80,6 +80,18 @@ public class CustomerEInvoiceDetails
     /// <summary>The format a German customer gets, or null for the default for its kind.</summary>
     [JsonPropertyName("germanFormat")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public GermanEInvoiceFormat? GermanFormat { get; set; }
+
+    /// <summary>A Mexican customer's code in c_RegimenFiscal, as its Constancia de Situación Fiscal gives it.</summary>
+    [JsonPropertyName("mexicoRegimenFiscal")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MexicoRegimenFiscal { get; set; }
+
+    /// <summary>The c_UsoCFDI code the customer uses the invoice for, such as G03 for general expenses.</summary>
+    [JsonPropertyName("mexicoUsoCfdi")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MexicoUsoCfdi { get; set; }
+
+    /// <summary>The postal code of the customer's fiscal address, which CFDI 4.0 checks against the SAT's register.</summary>
+    [JsonPropertyName("mexicoPostalCode")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MexicoPostalCode { get; set; }
 }
 
 /// <summary>An invoice's e-invoicing fields beyond what every invoice has.</summary>
@@ -145,6 +157,18 @@ public class InvoiceEInvoiceDetails
     /// <summary>The myDATA invoice type when it differs from the default for the customer, such as 2.1 for services.</summary>
     [JsonPropertyName("greeceInvoiceType")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? GreeceInvoiceType { get; set; }
+
+    /// <summary>The c_UsoCFDI code for this invoice when it differs from the customer's.</summary>
+    [JsonPropertyName("mexicoUsoCfdi")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MexicoUsoCfdi { get; set; }
+
+    /// <summary>The c_FormaPago code, such as 03 for a transfer, or 99 while a PPD invoice is still unpaid.</summary>
+    [JsonPropertyName("mexicoFormaPago")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MexicoFormaPago { get; set; }
+
+    /// <summary>PUE when the invoice is paid in one payment by the end of its month, PPD when it is paid later or in instalments.</summary>
+    [JsonPropertyName("mexicoMetodoPago")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MexicoMetodoPago { get; set; }
 }
 
 /// <summary>A tax code's e-invoice codes: the EN 16931 category and every code a country's file needs for it.</summary>

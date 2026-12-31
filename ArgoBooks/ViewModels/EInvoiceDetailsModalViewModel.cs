@@ -6,6 +6,7 @@ using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Corrections;
 using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.EInvoicing.Italian;
+using ArgoBooks.Core.EInvoicing.Mexican;
 using ArgoBooks.Core.EInvoicing.Nav;
 using ArgoBooks.Core.EInvoicing.Outbox;
 using ArgoBooks.Core.EInvoicing.Records;
@@ -448,7 +449,16 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             else
                 Add("PEC", routing?.Pec);
         }
+        if (record.Country == EInvoiceCountry.Mexico)
+        {
+            Add("Use of the CFDI (uso CFDI)".Translate(), Coded(details?.MexicoUsoCfdi, SatCatalogs.UseName));
+            Add("Payment method (método de pago)".Translate(), Coded(details?.MexicoMetodoPago, SatCatalogs.PaymentMethodName));
+            Add("Payment form (forma de pago)".Translate(), Coded(details?.MexicoFormaPago, SatCatalogs.PaymentFormName));
+        }
     }
+
+    private static string? Coded(string? code, Func<string?, string?> name) =>
+        code == null ? null : name(code) is { } named ? $"{code} · {named}" : code;
 
     private void FillLines(string currency)
     {
@@ -589,6 +599,13 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             case EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered when _note == null && EInvoiceTexts.IsFiscalisedReceipt(record, _customer):
                 Add(PrintAgain, "Print again".Translate());
                 Add(RefundCreditNote, "Refund with a credit note".Translate(), primary: true);
+                break;
+
+            case EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico:
+                if (record.File != null)
+                    Add(DownloadFile, DownloadText(record));
+                if (_note == null)
+                    Add(Correct, "Cancel or correct".Translate(), primary: true);
                 break;
 
             case EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered:

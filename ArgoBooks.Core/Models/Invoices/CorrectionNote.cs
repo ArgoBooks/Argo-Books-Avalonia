@@ -185,6 +185,11 @@ public class CorrectionNote : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ReasonText { get; set; }
 
+    /// <summary>The SAT's cancellation motive for a Mexican CFDI cancelled in full: 01 to 04.</summary>
+    [JsonPropertyName("satMotive")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SatMotive { get; set; }
+
     /// <summary>The tax system's id for the corrected invoice, such as its KSeF number, SdI identifier or MARK, which the corrective document cites.</summary>
     [JsonPropertyName("originalSystemId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -232,6 +237,7 @@ public class CorrectionNote : IRecord
         Before = from.Before?.Select(l => l.Clone()).ToList();
         After = from.After?.Select(l => l.Clone()).ToList();
         ReasonText = from.ReasonText;
+        SatMotive = from.SatMotive;
         Tax = from.Tax;
         RoundOff = from.RoundOff;
         Total = from.Total;

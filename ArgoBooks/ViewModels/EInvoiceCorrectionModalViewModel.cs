@@ -259,6 +259,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         Kind = kind;
         BuildRows();
         Recalculate();
+        ShowMexico(customer);
         IsOpen = true;
     }
 
@@ -377,6 +378,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
         DocumentName = document.Name.Translate();
         var number = CorrectionFigures.PeekNumber(_data, _invoice, _note);
         NumberText = _note.Series != null || string.IsNullOrEmpty(number) ? number : "{0}, next in the series".TranslateFormat(number);
+        if (IsMexico && Kind == CorrectionKind.CancelInFull)
+            NumberText = "None. The CFDI itself is cancelled.".Translate();
         IssueDateText = DateFormatService.Format(_note.Date);
         InfoLine = Info(document, number, figures.Difference.Total, currency);
     }
@@ -413,6 +416,8 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
 
     private string Info(CorrectionDocument document, string number, decimal difference, string currency)
     {
+        if (IsMexico)
+            return MexicoInfo(number, difference, currency);
         var record = _invoice!.EInvoice!;
         var system = EInvoiceCountries.SystemName(record.Country);
         var first = record.Route == EInvoiceRouteKind.FileExport

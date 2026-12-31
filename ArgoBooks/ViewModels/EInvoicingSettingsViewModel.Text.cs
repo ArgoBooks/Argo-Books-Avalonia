@@ -19,6 +19,7 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Romania => "RO e-Factura",
         EInvoiceCountry.Croatia => "FINA",
         EInvoiceCountry.Slovakia => "B2Brouter",
+        EInvoiceCountry.Mexico => "Facturapi",
         _ => SystemName
     };
 
@@ -35,6 +36,7 @@ public partial class EInvoicingSettingsViewModel
         EInvoiceCountry.Croatia => "Invoices to businesses go as eRačun through your FINA account, and Argo fiscalises every invoice with the Tax Administration. A consumer invoice gets its JIR before it prints.".Translate(),
         EInvoiceCountry.Slovakia => "From 1 January 2027, Slovak invoices to businesses go through a certified Peppol provider, which delivers them and reports them to the Financial Administration. Argo uses B2Brouter, on an account you open yourself.".Translate(),
         EInvoiceCountry.Germany => "Invoices to German businesses must be e-invoices: XRechnung, or ZUGFeRD, a PDF with the invoice data inside. Argo writes them in the format you choose and reads the ones you receive.".Translate(),
+        EInvoiceCountry.Mexico => "Every invoice in Mexico is a CFDI, stamped by a provider the SAT authorises before your customer gets it. Argo stamps yours through Facturapi, on an account you open and pay for yourself.".Translate(),
         _ => string.Empty
     };
 
@@ -55,6 +57,7 @@ public partial class EInvoicingSettingsViewModel
             EInvoiceCountry.Croatia => "Connected to FINA's demo and the CIS test environment".Translate(),
             EInvoiceCountry.Greece => "Connected to Invopop's sandbox".Translate(),
             EInvoiceCountry.Slovakia => "Connected to B2Brouter's sandbox".Translate(),
+            EInvoiceCountry.Mexico => "Connected to Facturapi in test mode".Translate(),
             _ => "Connected to {0}'s test system".TranslateFormat(ServiceName)
         },
         _ => _country switch
@@ -98,6 +101,7 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Croatia => "Signed with the DEMO certificate for OIB {0}.".TranslateFormat(VatNumber ?? string.Empty),
                         EInvoiceCountry.Greece => Join("Invoices go through ILYDA and get a test MARK.".Translate(), Plan),
                         EInvoiceCountry.Slovakia => Join("Sandbox invoices aren't delivered.".Translate(), Plan),
+                        EInvoiceCountry.Mexico => Join(Organization, "Test invoices never reach the SAT and don't count for tax.".Translate()),
                         _ => "Test invoices don't count for tax.".Translate()
                     };
                 default:
@@ -118,6 +122,8 @@ public partial class EInvoicingSettingsViewModel
                         EInvoiceCountry.Croatia => "Signed with the certificate for OIB {0}.".TranslateFormat(VatNumber ?? string.Empty),
                         EInvoiceCountry.Greece => Join("Invoices go through ILYDA and get their MARK from myDATA.".Translate(), Plan),
                         EInvoiceCountry.Slovakia => Join("Invoices are delivered over Peppol and reported to the Financial Administration.".Translate(), Plan),
+                        EInvoiceCountry.Mexico => Join(Join(Organization, "Each invoice is stamped and sent to the SAT as you issue it.".Translate()),
+                            accepted != null ? "Last invoice stamped {0}.".TranslateFormat(accepted) : null),
                         _ => string.Empty
                     };
             }
@@ -128,7 +134,11 @@ public partial class EInvoicingSettingsViewModel
         ? "Your plan: {0}.".TranslateFormat(plan)
         : null;
 
-    private static string Join(string first, string? second) => second == null ? first : $"{first} {second}";
+    private string Organization => Draft<MexicoEInvoiceSettings>()?.OrganizationName is { Length: > 0 } name
+        ? "Organization {0}, RFC {1}.".TranslateFormat(name, VatNumber ?? string.Empty)
+        : string.Empty;
+
+    private static string Join(string first, string? second) => second == null ? first : first.Length == 0 ? second : $"{first} {second}";
 
     /// <summary>The numbered steps to take before the first connection, each with the site it happens on.</summary>
     public IReadOnlyList<EInvoicingStep> Steps
@@ -179,6 +189,12 @@ public partial class EInvoicingSettingsViewModel
                     new(1, "Open a B2Brouter account and make an API key.".Translate(), "b2brouter.net", "https://www.b2brouter.net"),
                     new(2, "In the Financial Administration's portal, choose B2Brouter as your e-invoicing provider.".Translate())
                 ],
+                (EInvoiceCountry.Mexico, _) =>
+                [
+                    new(1, "Open a Facturapi account and add your company to it as an organization.".Translate(), "facturapi.io", "https://www.facturapi.io"),
+                    new(2, "There, upload your CSD certificate and sign the Carta Manifiesto with your e.firma.".Translate()),
+                    new(3, "Paste the organization's test key above. When Facturapi says you are ready, paste the live key.".Translate())
+                ],
                 (EInvoiceCountry.Germany, _) =>
                 [
                     new(1, "Ask your business customers which format they take. ZUGFeRD suits most, since it is also a PDF anyone can read.".Translate()),
@@ -209,6 +225,7 @@ public partial class EInvoicingSettingsViewModel
                 EInvoiceCountry.Romania => "Argo stores only the certificate's thumbprint. Its private key stays on your token and is used only to reach ANAF.".Translate(),
                 EInvoiceCountry.Croatia => "Certificates are kept in this company file, encrypted with its password. Argo sends only signed requests, to FINA and to the Tax Administration.".Translate(),
                 EInvoiceCountry.Slovakia => "The API key is kept in this company file, encrypted with its password, and is sent only to B2Brouter.".Translate(),
+                EInvoiceCountry.Mexico => "The key is kept in this company file, encrypted with its password, and is sent only to Facturapi.".Translate(),
                 EInvoiceCountry.Germany => "The mailbox password is kept in this company file, encrypted with its password, and is used only to read your mailbox.".Translate(),
                 _ => null
             };

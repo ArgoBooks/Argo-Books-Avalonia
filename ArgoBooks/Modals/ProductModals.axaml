@@ -113,13 +113,13 @@
                             </StackPanel>
 
                             <StackPanel Spacing="6" IsVisible="{Binding ShowUnitCode}">
-                                <TextBlock Text="{loc:Loc 'Unit code for e-invoices'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{Binding UnitCodeLabel}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <controls:SearchableDropdown ItemsSource="{Binding UnitCodeChoices}"
                                                              SelectedItem="{Binding ModalUnitCode}"
                                                              DisplayMemberPath="Label"
                                                              Placeholder="{loc:Loc 'Search units'}"
                                                              ShowAddNew="False" />
-                                <TextBlock Text="{loc:Loc 'E-invoices name each unit with a standard code. Pick the one closest to this unit.'}"
+                                <TextBlock Text="{Binding UnitCodeHint}"
                                            FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
                             </StackPanel>
 
@@ -131,6 +131,17 @@
                                                              Placeholder="{loc:Loc 'Search KPD codes'}"
                                                              ShowAddNew="False" />
                                 <TextBlock Text="{loc:Loc 'Every eRačun line names its product with a KPD 2025 code. Pick it once here.'}"
+                                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding IsMexico}">
+                                <TextBlock Text="{loc:Loc 'SAT product key (clave de producto o servicio)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <controls:SearchableDropdown ItemsSource="{Binding SatProductKeyChoices}"
+                                                             SelectedItem="{Binding ModalSatProductKey}"
+                                                             DisplayMemberPath="Label"
+                                                             Placeholder="{loc:Loc 'Search SAT keys'}"
+                                                             ShowAddNew="False" />
+                                <TextBlock Text="{loc:Loc 'Every CFDI line names what you sold with a key from the SAT catalogue. Pick it once here.'}"
                                            FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
                             </StackPanel>
 

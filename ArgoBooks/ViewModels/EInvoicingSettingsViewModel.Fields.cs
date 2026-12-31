@@ -2,6 +2,7 @@ using System.Globalization;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Codes;
 using ArgoBooks.Core.EInvoicing.Details;
+using ArgoBooks.Core.EInvoicing.Mexican;
 using ArgoBooks.Core.EInvoicing.Nav;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Localization;
@@ -785,6 +786,75 @@ public partial class EInvoicingSettingsViewModel
         get => _credentials.B2BrouterApiKey;
         set => Edit(_credentials.B2BrouterApiKey, N(value), v => _credentials.B2BrouterApiKey = v);
     }
+
+    #endregion
+
+    #region Mexico
+
+    /// <summary>The régimenes the company's RFC can be under, with their official names.</summary>
+    public IReadOnlyList<EInvoicingChoice<string>> MexicoRegimenChoices =>
+        SatCatalogs.RegimenesFor(VatNumber, DateOnly.FromDateTime(DateTime.Today)).Select(r => new EInvoicingChoice<string>(r.Code, $"{r.Code} · {r.Name}")).ToList();
+
+    public EInvoicingChoice<string>? SelectedMexicoRegimen
+    {
+        get => MexicoRegimenChoices.FirstOrDefault(c => c.Value == Draft<MexicoEInvoiceSettings>()?.RegimenFiscal);
+        set
+        {
+            if (value != null && Draft<MexicoEInvoiceSettings>() is { } mexico)
+                Edit(mexico.RegimenFiscal, value.Value, v => mexico.RegimenFiscal = v);
+        }
+    }
+
+    public string? MexicoLegalName
+    {
+        get => Draft<MexicoEInvoiceSettings>()?.LegalName;
+        set
+        {
+            if (Draft<MexicoEInvoiceSettings>() is { } mexico)
+                Edit(mexico.LegalName, N(value), v => mexico.LegalName = v);
+        }
+    }
+
+    public string? MexicoPostalCode
+    {
+        get => Draft<MexicoEInvoiceSettings>()?.PostalCode;
+        set
+        {
+            if (Draft<MexicoEInvoiceSettings>() is { } mexico)
+                Edit(mexico.PostalCode, N(value), v => mexico.PostalCode = v);
+        }
+    }
+
+    public string? FacturapiKey
+    {
+        get => _credentials.FacturapiKey;
+        set => Edit(_credentials.FacturapiKey, N(value), v => _credentials.FacturapiKey = v);
+    }
+
+    /// <summary>What the pasted key is, read from the start Facturapi gives each kind of key.</summary>
+    public string? FacturapiKeyHint => _credentials.FacturapiKey?.Trim() switch
+    {
+        null or "" => "Facturapi gives each organization a test key and a live key.".Translate(),
+        { } key when key.StartsWith("sk_test_", StringComparison.Ordinal) => "A test key. Test invoices never reach the SAT.".Translate(),
+        { } key when key.StartsWith("sk_live_", StringComparison.Ordinal) => "A live key. Every invoice you issue is stamped and sent to the SAT.".Translate(),
+        { } key when key.StartsWith("sk_user_", StringComparison.Ordinal) => "This is your account's user key. Paste the organization's own test or live key instead.".Translate(),
+        _ => "Facturapi keys start with sk_test_ or sk_live_.".Translate()
+    };
+
+    /// <summary>What Facturapi still needs before the company can stamp live, in plain words, or null when nothing.</summary>
+    public string? MexicoPendingText => Draft<MexicoEInvoiceSettings>()?.PendingSteps is { Count: > 0 } steps
+        ? string.Join("\n", steps.Select(step => "· " + PendingStepName(step)).Prepend("Before you can stamp live, Facturapi still needs:".Translate()))
+        : null;
+
+    public bool HasMexicoPending => MexicoPendingText != null;
+
+    private static string PendingStepName(string step) => step switch
+    {
+        "legal" => "Your fiscal details, checked against the SAT".Translate(),
+        "certificate" => "Your CSD certificate (certificado de sello digital)".Translate(),
+        "manifiesto" => "The Carta Manifiesto, signed with your e.firma".Translate(),
+        _ => step
+    };
 
     #endregion
 

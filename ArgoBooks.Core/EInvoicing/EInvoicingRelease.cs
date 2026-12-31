@@ -26,6 +26,9 @@ public static class EInvoicingRelease
     /// <summary>German XRechnung and ZUGFeRD files, which need no outside service.</summary>
     public static bool Germany { get; internal set; } = true;
 
+    /// <summary>Mexican CFDI stamped through the business's own Facturapi account.</summary>
+    public static bool Mexico { get; internal set; }
+
     public static bool IsOn(EInvoiceCountry country) => country switch
     {
         EInvoiceCountry.Poland => Poland,
@@ -35,6 +38,7 @@ public static class EInvoicingRelease
         EInvoiceCountry.Romania => Romania,
         EInvoiceCountry.Croatia => Croatia,
         EInvoiceCountry.Slovakia => Slovakia,
+        EInvoiceCountry.Mexico => Mexico,
         _ => Germany
     };
 
@@ -49,6 +53,7 @@ public static class EInvoicingRelease
             case EInvoiceCountry.Romania: Romania = on; break;
             case EInvoiceCountry.Croatia: Croatia = on; break;
             case EInvoiceCountry.Slovakia: Slovakia = on; break;
+            case EInvoiceCountry.Mexico: Mexico = on; break;
             default: Germany = on; break;
         }
     }

@@ -544,7 +544,8 @@ public enum EInvoiceSourceFormat
     NavInvoiceData,
     FatturaPa,
     MyData,
-    Unknown
+    Unknown,
+    Cfdi
 }
 
 /// <summary>Fields only one country's file carries.</summary>

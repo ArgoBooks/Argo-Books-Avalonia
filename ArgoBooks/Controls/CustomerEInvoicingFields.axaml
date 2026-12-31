@@ -49,19 +49,19 @@
                 <TextBlock Text="{Binding KindHelp}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
             </StackPanel>
 
-            <StackPanel Spacing="6" IsVisible="{Binding IsBusiness}">
+            <StackPanel Spacing="6" IsVisible="{Binding ShowBusinessIds}">
                 <TextBlock Text="{loc:Loc 'Company registration number'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                 <TextBox Classes="form-input" Text="{Binding LegalId, Mode=TwoWay}" MaxLength="50" />
             </StackPanel>
 
-            <StackPanel Spacing="6">
+            <StackPanel Spacing="6" IsVisible="{Binding ShowNationalTaxId}">
                 <TextBlock Text="{loc:Loc 'National tax ID'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                 <TextBox Classes="form-input" Text="{Binding NationalTaxId, Mode=TwoWay}" MaxLength="50" />
                 <TextBlock Text="{loc:Loc 'Such as an Italian codice fiscale or a Romanian CNP, when it differs from the tax number.'}"
                            FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
             </StackPanel>
 
-            <StackPanel Spacing="6" IsVisible="{Binding IsBusiness}">
+            <StackPanel Spacing="6" IsVisible="{Binding ShowBusinessIds}">
                 <TextBlock Text="{loc:Loc 'Electronic address'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                 <Grid ColumnDefinitions="*,16,*">
                     <TextBox Grid.Column="0" Classes="form-input" Text="{Binding ElectronicAddress, Mode=TwoWay}" MaxLength="100" />
@@ -98,6 +98,34 @@
                               Classes="form-combobox" HorizontalAlignment="Stretch" />
                 </StackPanel>
             </StackPanel>
+
+            <StackPanel Spacing="16" IsVisible="{Binding ShowMexicoBusiness}">
+                <Grid ColumnDefinitions="*,16,140">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'Tax regime (régimen fiscal)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <ComboBox ItemsSource="{Binding MexicoRegimenes}" SelectedItem="{Binding SelectedMexicoRegimen}"
+                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="{loc:Loc 'Postal code'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBox Classes="form-input" Text="{Binding MexicoPostalCode, Mode=TwoWay}" MaxLength="5" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding MexicoPostalCodeError}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
+                           IsVisible="{Binding MexicoPostalCodeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Text="{loc:Loc 'The régimen and postal code must match their Constancia de Situación Fiscal, or the SAT refuses the CFDI.'}"
+                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{loc:Loc 'Usual use of the CFDI (uso CFDI)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <ComboBox ItemsSource="{Binding MexicoUses}" SelectedItem="{Binding SelectedMexicoUse}"
+                              Classes="form-combobox" HorizontalAlignment="Stretch" />
+                    <TextBlock Text="{loc:Loc 'What the customer uses your invoices for. You can change it on each invoice.'}"
+                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+
+            <TextBlock IsVisible="{Binding ShowMexicoConsumer}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}"
+                       Text="{loc:Loc 'Their invoices are made out to the general public (público en general), RFC XAXX010101000, unless they give you their own RFC.'}" />
 
             <StackPanel Spacing="6" IsVisible="{Binding ShowRomania}">
                 <TextBlock Text="{loc:Loc County}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />

@@ -256,7 +256,11 @@ public partial class PaymentModalsViewModel : ViewModelBase
             string.IsNullOrEmpty(b.OriginalCurrency) ? "USD" : b.OriginalCurrency,
             StringComparison.OrdinalIgnoreCase);
 
-    partial void OnModalInvoiceIdChanged(string? value) => RebuildAllocationRows();
+    partial void OnModalInvoiceIdChanged(string? value)
+    {
+        RebuildAllocationRows();
+        RefreshComplement();
+    }
 
     private void RebuildAllocationRows()
     {
@@ -1151,6 +1155,7 @@ public partial class PaymentModalsViewModel : ViewModelBase
         }
         ModalAllocationError = null;
         FillAllocationRows();
+        RefreshComplement();
     }
 
     #endregion

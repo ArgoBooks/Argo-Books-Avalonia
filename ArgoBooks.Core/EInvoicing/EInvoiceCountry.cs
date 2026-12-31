@@ -2,7 +2,7 @@ using ArgoBooks.Core.Data;
 
 namespace ArgoBooks.Core.EInvoicing;
 
-/// <summary>The eight countries whose official e-invoicing Argo takes part in.</summary>
+/// <summary>The countries whose official e-invoicing Argo takes part in.</summary>
 public enum EInvoiceCountry
 {
     Poland,
@@ -12,7 +12,8 @@ public enum EInvoiceCountry
     Romania,
     Croatia,
     Slovakia,
-    Germany
+    Germany,
+    Mexico
 }
 
 /// <summary>Finds a company's e-invoicing country and the names its tax system goes by.</summary>
@@ -38,6 +39,7 @@ public static class EInvoiceCountries
         "HR" => EInvoiceCountry.Croatia,
         "SK" => EInvoiceCountry.Slovakia,
         "DE" => EInvoiceCountry.Germany,
+        "MX" => EInvoiceCountry.Mexico,
         _ => null
     };
 
@@ -50,6 +52,7 @@ public static class EInvoiceCountries
         EInvoiceCountry.Romania => "RO",
         EInvoiceCountry.Croatia => "HR",
         EInvoiceCountry.Slovakia => "SK",
+        EInvoiceCountry.Mexico => "MX",
         _ => "DE"
     };
 
@@ -63,6 +66,7 @@ public static class EInvoiceCountries
         EInvoiceCountry.Romania => "e-Factura",
         EInvoiceCountry.Croatia => "eRačun",
         EInvoiceCountry.Slovakia => "eFaktúra",
+        EInvoiceCountry.Mexico => "CFDI",
         _ => "E-Rechnung"
     };
 }

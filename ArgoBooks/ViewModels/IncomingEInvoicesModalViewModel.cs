@@ -422,6 +422,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
             EInvoiceCountry.Romania => "CUI",
             EInvoiceCountry.Greece => "ΑΦΜ",
             EInvoiceCountry.Germany => id.StartsWith("DE", StringComparison.Ordinal) ? "USt-IdNr" : "Steuernummer",
+            EInvoiceCountry.Mexico => "RFC",
             _ => "VAT".Translate()
         };
     }
@@ -438,6 +439,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
             EInvoiceSourceFormat.NavInvoiceData => "NAV",
             EInvoiceSourceFormat.FatturaPa => "FatturaPA",
             EInvoiceSourceFormat.MyData => "myDATA",
+            EInvoiceSourceFormat.Cfdi => "CFDI 4.0",
             _ => string.Empty
         };
     }
@@ -534,6 +536,8 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
         var currency = string.IsNullOrWhiteSpace(document.Currency) ? item.Currency : document.Currency;
         if (!string.IsNullOrWhiteSpace(item.SupplierTaxId))
             Facts.Add(new IncomingFact(TaxIdLabel(item.Country, item.SupplierTaxId), item.SupplierTaxId));
+        if (item.Format == EInvoiceSourceFormat.Cfdi && !string.IsNullOrWhiteSpace(item.SystemId))
+            Facts.Add(new IncomingFact("Folio fiscal (UUID)".Translate(), item.SystemId));
         if (document.Delivery?.Date is { } delivered)
             Facts.Add(new IncomingFact("Delivered".Translate(), DateFormatService.Format(delivered.ToDateTime(TimeOnly.MinValue))));
         if (document.DueDate is { } due)
@@ -552,10 +556,14 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
             Lines.Add(new IncomingLineRow(name, $"{line.Quantity.ToString("0.###", CultureInfo.CurrentCulture)} {UnitSymbol(line.UnitCode)}".Trim(),
                 CurrencyInfo.FormatAmount(line.NetAmount, currency)));
         }
-        Totals.Add(new IncomingTotalRow("Net".Translate(), CurrencyInfo.FormatAmount(document.Totals.TaxExclusive, currency), false));
+        var cfdi = item.Format == EInvoiceSourceFormat.Cfdi;
+        Totals.Add(new IncomingTotalRow(cfdi ? "Subtotal" : "Net".Translate(), CurrencyInfo.FormatAmount(document.Totals.TaxExclusive, currency), false));
         foreach (var vat in document.VatBreakdown)
-            Totals.Add(new IncomingTotalRow("VAT {0}%".TranslateFormat(vat.Rate.ToString("0.##", CultureInfo.CurrentCulture)),
+        {
+            var rate = vat.Rate.ToString("0.##", CultureInfo.CurrentCulture);
+            Totals.Add(new IncomingTotalRow(cfdi ? $"IVA {rate}%" : "VAT {0}%".TranslateFormat(rate),
                 CurrencyInfo.FormatAmount(vat.TaxAmount, currency), false));
+        }
         Totals.Add(new IncomingTotalRow("Total".Translate(), CurrencyInfo.FormatAmount(IncomingEInvoices.Payable(document), currency), true));
     }
 

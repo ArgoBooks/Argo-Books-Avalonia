@@ -2,6 +2,7 @@ using System.Text.Json;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Codes;
 using ArgoBooks.Core.EInvoicing.Details;
+using ArgoBooks.Core.EInvoicing.Mexican;
 using ArgoBooks.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -23,13 +24,21 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
 
     /// <summary>The company's e-invoicing country, which decides the country rows; null hides the section.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsShown), nameof(ShowItaly), nameof(ShowGermany), nameof(ShowRomania), nameof(SectionTitle))]
+    [NotifyPropertyChangedFor(nameof(IsShown), nameof(ShowItaly), nameof(ShowGermany), nameof(ShowRomania), nameof(SectionTitle),
+        nameof(ShowMexico), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds), nameof(ShowNationalTaxId))]
     private EInvoiceCountry? _country;
 
     public bool IsShown => Country != null;
     public bool ShowItaly => Country == EInvoiceCountry.Italy;
     public bool ShowGermany => Country == EInvoiceCountry.Germany;
     public bool ShowRomania => Country == EInvoiceCountry.Romania;
+    public bool ShowMexico => Country == EInvoiceCountry.Mexico;
+    public bool ShowMexicoBusiness => ShowMexico && IsBusiness;
+    public bool ShowMexicoConsumer => ShowMexico && !IsBusiness;
+
+    /// <summary>The registration number and electronic address rows, which a CFDI has no place for.</summary>
+    public bool ShowBusinessIds => IsBusiness && !ShowMexico;
+    public bool ShowNationalTaxId => !ShowMexico;
 
     public string SectionTitle => Country is { } country
         ? "E-invoicing ({0})".TranslateFormat(EInvoiceCountries.SystemName(country))
@@ -42,7 +51,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     private void Toggle() => IsOpen = !IsOpen;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsConsumer), nameof(KindHelp))]
+    [NotifyPropertyChangedFor(nameof(IsConsumer), nameof(KindHelp), nameof(ShowMexicoBusiness), nameof(ShowMexicoConsumer), nameof(ShowBusinessIds))]
     private bool _isBusiness = true;
 
     public bool IsConsumer
@@ -103,6 +112,41 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     [ObservableProperty]
     private string? _codiceError;
 
+    private string? _taxNumber;
+
+    /// <summary>The régimenes the customer's RFC can be under: a company's for 12 characters, a person's for 13.</summary>
+    public IReadOnlyList<EInvoicingChoice<string?>> MexicoRegimenes =>
+    [
+        new(null, "Choose a régimen".Translate()),
+        .. SatCatalogs.RegimenesFor(_taxNumber, DateOnly.FromDateTime(DateTime.Today)).Select(r => new EInvoicingChoice<string?>(r.Code, $"{r.Code} · {r.Name}"))
+    ];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MexicoUses))]
+    private EInvoicingChoice<string?>? _selectedMexicoRegimen;
+
+    /// <summary>The uses the SAT allows under the chosen régimen, since it refuses a CFDI that pairs them wrongly.</summary>
+    public IReadOnlyList<EInvoicingChoice<string?>> MexicoUses =>
+    [
+        new(null, "Ask each time".Translate()),
+        .. SatCatalogs.UsesFor(SelectedMexicoRegimen?.Value).Select(u => new EInvoicingChoice<string?>(u.Code, $"{u.Code} · {u.Name}"))
+    ];
+
+    [ObservableProperty]
+    private EInvoicingChoice<string?>? _selectedMexicoUse;
+
+    [ObservableProperty]
+    private string _mexicoPostalCode = "";
+
+    [ObservableProperty]
+    private string? _mexicoPostalCodeError;
+
+    partial void OnSelectedMexicoRegimenChanged(EInvoicingChoice<string?>? value)
+    {
+        if (SelectedMexicoUse != null && !MexicoUses.Contains(SelectedMexicoUse))
+            SelectedMexicoUse = MexicoUses[0];
+    }
+
     /// <summary>True when the company's tax system fills a customer's details from its tax number.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LookUpHelp))]
@@ -139,6 +183,13 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
 
     private bool CanRunLookUp() => CanLookUp && !IsLookingUp;
 
+    private void PickMexicoChoices(CustomerEInvoiceDetails? details)
+    {
+        OnPropertyChanged(nameof(MexicoRegimenes));
+        SelectedMexicoRegimen = MexicoRegimenes.FirstOrDefault(r => r.Value == details?.MexicoRegimenFiscal) ?? MexicoRegimenes[0];
+        SelectedMexicoUse = MexicoUses.FirstOrDefault(u => u.Value == details?.MexicoUsoCfdi) ?? MexicoUses[0];
+    }
+
     partial void OnIsBusinessChanged(bool value)
     {
         if (!_loading)
@@ -161,6 +212,10 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
         BuyerReference = details?.BuyerReference ?? "";
         SelectedGermanFormat = GermanFormats.FirstOrDefault(f => f.Value == details?.GermanFormat) ?? GermanFormats[0];
         SelectedCounty = Counties.FirstOrDefault(c => c.Value == details?.Subdivision) ?? Counties[0];
+        _taxNumber = taxNumber;
+        PickMexicoChoices(details);
+        MexicoPostalCode = details?.MexicoPostalCode ?? "";
+        MexicoPostalCodeError = null;
         CodiceError = null;
         LookUpMessage = null;
         LookUpFailed = false;
@@ -172,6 +227,9 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
     /// <summary>Follows the tax number typed above, so a customer nobody marked follows it too.</summary>
     public void FollowTaxNumber(string? taxNumber)
     {
+        _taxNumber = taxNumber;
+        if (ShowMexico)
+            PickMexicoChoices(new CustomerEInvoiceDetails { MexicoRegimenFiscal = SelectedMexicoRegimen?.Value, MexicoUsoCfdi = SelectedMexicoUse?.Value });
         if (_savedIsConsumer == null)
         {
             _loading = true;
@@ -198,7 +256,10 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
             Pec = Trimmed(Pec),
             BuyerReference = Trimmed(BuyerReference),
             Subdivision = SelectedCounty?.Value,
-            GermanFormat = SelectedGermanFormat?.Value
+            GermanFormat = SelectedGermanFormat?.Value,
+            MexicoRegimenFiscal = SelectedMexicoRegimen?.Value,
+            MexicoUsoCfdi = SelectedMexicoUse?.Value,
+            MexicoPostalCode = Trimmed(MexicoPostalCode)
         };
         return Json(details) == Json(new CustomerEInvoiceDetails()) ? null : details;
     }
@@ -209,10 +270,13 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
         CodiceError = null;
         if (ShowItaly && Trimmed(CodiceDestinatario) is { } code && (code.Length is not (6 or 7) || !code.All(char.IsAsciiLetterOrDigit)))
             CodiceError = "A recipient code has 7 letters and digits, or 6 for a public office.".Translate();
+        MexicoPostalCodeError = ShowMexicoBusiness && Trimmed(MexicoPostalCode) is { } postal && (postal.Length != 5 || !postal.All(char.IsAsciiDigit))
+            ? "A Mexican postal code has 5 digits.".Translate()
+            : null;
 
-        if (CodiceError != null)
+        if (CodiceError != null || MexicoPostalCodeError != null)
             IsOpen = true;
-        return CodiceError == null;
+        return CodiceError == null && MexicoPostalCodeError == null;
     }
 
     private static string? Trimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

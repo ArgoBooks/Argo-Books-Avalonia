@@ -67,6 +67,7 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
     public bool IsCroatia => _country == EInvoiceCountry.Croatia;
     public bool IsSlovakia => _country == EInvoiceCountry.Slovakia;
     public bool IsGermany => _country == EInvoiceCountry.Germany;
+    public bool IsMexico => _country == EInvoiceCountry.Mexico;
 
     /// <summary>The name of the country's e-invoicing system, the page's heading.</summary>
     public string SystemName => _country is { } country ? EInvoiceCountries.SystemName(country) : string.Empty;
@@ -207,7 +208,8 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
         nameof(InvoicePreview), nameof(CorrectivePreview), nameof(NumberingProblem), nameof(HasNumberingProblem), nameof(CanChangeOwnSeries),
         nameof(OperatorChoices), nameof(SelectedOperator), nameof(KsefCertificate), nameof(KsefOfflineCertificate),
         nameof(FinaCertificate), nameof(FiscalCertificate), nameof(TokenValidText), nameof(UsesKsefCertificate), nameof(UsesKsefToken),
-        nameof(HasChanges), nameof(StartDate), nameof(SavedCertificateText), nameof(SelectedCertificate)
+        nameof(HasChanges), nameof(StartDate), nameof(SavedCertificateText), nameof(SelectedCertificate),
+        nameof(MexicoRegimenChoices), nameof(SelectedMexicoRegimen), nameof(FacturapiKeyHint), nameof(MexicoPendingText), nameof(HasMexicoPending)
     ];
 
     private void Refresh(string? name = null)
@@ -239,7 +241,7 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
     public bool IsStatusNeutral => Status is EInvoicingStatus.NotConnected or EInvoicingStatus.FileRouteOff;
 
     public bool ShowSwitchEnvironment => Status == EInvoicingStatus.TestEnvironment;
-    public string SwitchEnvironmentText => IsGreece || IsSlovakia ? "Switch to live".Translate() : "Switch to production".Translate();
+    public string SwitchEnvironmentText => IsGreece || IsSlovakia || IsMexico ? "Switch to live".Translate() : "Switch to production".Translate();
     public bool ShowStatusTestConnection => Status == EInvoicingStatus.Connected && !IsItaly;
     public bool ShowCheckMailbox => Status == EInvoicingStatus.Connected && IsItaly;
     public bool ShowTurnOn => Status == EInvoicingStatus.FileRouteOff;
