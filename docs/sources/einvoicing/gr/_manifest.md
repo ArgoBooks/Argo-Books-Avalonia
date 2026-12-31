@@ -16,3 +16,13 @@ What each file settles:
 - Ν. 5222/2025 art. 226 makes art. 44 the small business scheme that arts 44α to 44στ apply, so the art. 44α exemption falls under exemption category 15.
 
 The Greek VAT Code already saved on disk (`Tax sources/Sales tax sources/GR/GR-n5144-2024-fek-a-162.txt`, ΦΕΚ Α 162/11.10.2024) gave the article titles behind those numbers: art. 2 (object of the tax), art. 3 (taxable persons), art. 18 (place of supply of services), art. 26 par. 1 (0% for COVID-19 vaccines of CN 3002), art. 27 (domestic exemptions), art. 29 (exports), art. 33 (supplies to another member state), art. 44 (small business scheme) and art. 45 (tax paid by the recipient).
+
+## Settings tab (P12)
+
+| File | Title | Edition or version | Read | URL |
+|---|---|---|---|---|
+| incomeClassification-v2.0.2.xsd | AADE myDATA income classification schema (`classificationCategory`, `classificationType`), mirror copy of AADE's file | myDATA v2.0.2 | 2026-12-31 | https://github.com/firebed/aade-mydata/tree/6.x/xsd |
+| expensesClassification-v2.0.2.xsd | AADE myDATA expenses classification schema, mirror copy of AADE's file | myDATA v2.0.2 | 2026-12-31 | https://github.com/firebed/aade-mydata/tree/6.x/xsd |
+| mydata-v2.0.2-classification-labels-firebed-mirror.txt | Greek labels of each income and expense classification category and type, from the mirror's `IncomeClassificationCategory`, `IncomeClassificationType`, `ExpenseClassificationCategory` and `ExpenseClassificationType` enums (secondary: not read from AADE itself) | myDATA v2.0.2 | 2026-12-31 | https://github.com/firebed/aade-mydata/tree/6.x/src/Enums |
+
+What these settle: the default classifications the settings tab offers are values of `IncomeClassificationCategoryType` and `IncomeClassificationValueType` (category1_1 to category1_5; E3_561_001 to E3_561_007 and E3_562) and of `ExpensesClassificationCategoryType` and `ExpensesClassificationValueType` (category2_1 to category2_5 and category2_7; E3_102_001, 002, 004, 005 and 006, E3_202_001, E3_585_009 to E3_585_016) in `SimpleTypes-v2.0.2.xsd`. The English labels on the tab are plain renderings of the mirror's Greek labels.

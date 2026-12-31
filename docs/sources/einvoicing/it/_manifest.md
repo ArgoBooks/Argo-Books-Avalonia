@@ -42,3 +42,7 @@ What each settles:
 - Allegato A, Appendix 1 (controls 00001 to 00477): the codes and Italian descriptions behind `SdiErrors`, including 00417 (buyer with neither partita IVA nor codice fiscale), 00421 to 00423 (the one-cent and one-euro rounding tolerances the writer meets), 00445 (generic N2, N3, N6 refused) and 00471 to 00476 (TD17 to TD19 need a foreign seller and the buyer's partita IVA).
 - The bollo guide (section "L'elenco B"): EUR 2 is due when the line totals with Natura N2.1, N2.2, N3.5, N3.6 or N4 come to more than EUR 77.47; BolloVirtuale "SI" in DatiBollo declares it.
 - The AdE samples: the receipts and hashes are read and checked in tests, and the invoice samples validate against the 1.2.4 schema. The sample receipts lack the schema's `versione` attribute and NS's `Suggerimento`, so the reader takes both as optional; the 2018 batch sample FPR02 carries a ContattiTrasmittente the 1.2.4 schema no longer accepts, so it is read but not validated.
+
+## Settings tab (P12)
+
+The tax regime list on the settings tab is `RegimeFiscaleType` in `Schema_VFPR12_v1.2.4.xsd` (listed above): RF01, RF02 and RF04 to RF21, with no RF03. Each label is the code and the start of the schema's own Italian documentation text; RF21 (art. 86 D.Lgs. 117/2017) is new in version 1.2.4. The PEC first address sdi01@pec.fatturapa.it on the tab is the one Allegato A gives (see above).
