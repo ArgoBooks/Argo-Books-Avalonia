@@ -167,7 +167,15 @@ public sealed partial class ItalyPecRoute(EInvoiceRouteContext context, EInvoice
                 if (!reader.CanRead(file.Content, file.FileName))
                     continue;
 
-                var document = reader.Read(file.Content);
+                EInvoiceDocument document;
+                try
+                {
+                    document = reader.Read(file.Content);
+                }
+                catch (Exception e) when (e is System.Xml.XmlException or InvalidDataException)
+                {
+                    continue;
+                }
                 var supplierId = FatturaPaWriter.SplitVat(document.Seller.VatId, document.Seller.Address.CountryCode).Code;
                 if (own != null && supplierId == own)
                     continue;
