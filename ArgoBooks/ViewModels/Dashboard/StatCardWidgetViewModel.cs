@@ -309,7 +309,7 @@ public partial class StatCardWidgetViewModel : WidgetViewModelBase
             return (CurrencyService.Format(UsRemittanceModalViewModel.NextDueAmount(owed)), UsRemittanceModalViewModel.NextDueText(owed));
         }
 
-        if (PayrollCountry.For(data) is PayrollRegion.India or PayrollRegion.SouthAfrica or PayrollRegion.Singapore)
+        if (PayrollCountry.For(data) is PayrollRegion.India or PayrollRegion.SouthAfrica or PayrollRegion.Singapore or PayrollRegion.Ireland)
         {
             decimal owing = PayrollBooks.OwingAsOf(data, today).Sum(o => o.Amount);
             return (CurrencyService.Format(owing), owing > 0 ? "Owed to government".Translate() : "Nothing owing");

@@ -1,0 +1,285 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:controls="using:ArgoBooks.Controls"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="760"
+             x:Class="ArgoBooks.Modals.IePayRunModal"
+             x:DataType="vm:IePayRunModalViewModel">
+
+    <UserControl.Styles>
+        <!-- Step indicator: the step you are on is solid, the others are dimmed. -->
+        <Style Selector="TextBlock.step">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+        <Style Selector="TextBlock.step.active">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.column">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBox.cell">
+            <Setter Property="Margin" Value="0,0,12,0" />
+        </Style>
+        <Style Selector="Button.cell">
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Button.review-row">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="6,6,0,0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.review-row:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="6,6,0,0" />
+        </Style>
+        <Style Selector="TextBlock.line">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.line.total">
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+        <Style Selector="TextBlock.line.net">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="1000" MaxHeight="760"
+                        MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="Run payroll" CloseCommand="{Binding CloseCommand}" />
+
+                        <Border Grid.Row="1" Padding="24,14"
+                                Background="{DynamicResource SurfaceAltBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="0,0,0,1">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock FontSize="14" Classes="step"
+                                           Foreground="{DynamicResource TextPrimaryBrush}">
+                                    <Run Text="1. " />
+                                    <Run Text="Pay date" />
+                                </TextBlock>
+                                <TextBlock Text="&#x203A;" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                <TextBlock FontSize="14" Classes="step"
+                                           Foreground="{DynamicResource TextPrimaryBrush}">
+                                    <Run Text="2. " />
+                                    <Run Text="Hours and pay" />
+                                </TextBlock>
+                                <TextBlock Text="&#x203A;" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                <TextBlock FontSize="14" Classes="step"
+                                           Foreground="{DynamicResource TextPrimaryBrush}">
+                                    <Run Text="3. " />
+                                    <Run Text="Review" />
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <Panel Margin="24">
+
+                                <!-- Step 2: hours and pay -->
+                                <StackPanel Spacing="12">
+                                    <TextBlock FontSize="14" TextWrapping="Wrap" Margin="0,0,0,8"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                                    <Grid ColumnDefinitions="1.4*,1.1*,1.1*,0.9*,0.9*,1.1*,0.9*,0.9*" Margin="0,0,0,4">
+                                        <TextBlock Grid.Column="0" Classes="column" Text="Employee" />
+                                        <TextBlock Grid.Column="1" Classes="column" Text="Monthly pay" TextAlignment="Right" Margin="0,0,24,0" />
+                                        <TextBlock Grid.Column="2" Classes="column" Text="Days paid" />
+                                        <TextBlock Grid.Column="3" Classes="column" Text="Overtime hours" />
+                                        <TextBlock Grid.Column="4" Classes="column" Text="Bonus" />
+                                        <TextBlock Grid.Column="5" Classes="column" Text="Benefits" />
+                                        <TextBlock Grid.Column="6" Classes="column" Text="Other pay" />
+                                        <TextBlock Grid.Column="7" Classes="column" Text="Gross" TextAlignment="Right" Margin="0" />
+                                    </Grid>
+
+                                    <ItemsControl>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                    <Grid ColumnDefinitions="1.4*,1.1*,1.1*,0.9*,0.9*,1.1*,0.9*,0.9*">
+                                                        <TextBlock Grid.Column="0" FontSize="14" VerticalAlignment="Center"
+                                                                   TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBlock Grid.Column="1" FontSize="14" VerticalAlignment="Center"
+                                                                   HorizontalAlignment="Right" Margin="0,0,24,0"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="0,0,12,0">
+                                                            <TextBox Classes="form-input" Width="56" />
+                                                            <TextBlock FontSize="14" VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        </StackPanel>
+                                                        <TextBox Grid.Column="3" Classes="form-input cell" />
+                                                        <TextBlock Grid.Column="3" Text="–" FontSize="14" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                        <TextBox Grid.Column="4" Classes="form-input cell" />
+                                                        <TextBlock Grid.Column="5" FontSize="14" VerticalAlignment="Center"
+                                                                   Margin="0,0,12,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <Button Grid.Column="6" Classes="secondary-button cell" />
+                                                        <TextBlock Grid.Column="7" FontSize="14" VerticalAlignment="Center"
+                                                                   HorizontalAlignment="Right" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                                        <TextBlock Grid.Column="0" Text="Total" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Grid.Column="1" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    </Grid>
+
+                                    <ItemsControl Margin="0,4,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
+                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <!-- Step 3: review -->
+                                <StackPanel Spacing="16">
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Text="Worth knowing" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource WarningBrush}" />
+                                            <ItemsControl>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <TextBlock Text="{Binding}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,4"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <ItemsControl>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                                    <StackPanel>
+                                                        <Button Classes="review-row" Padding="12" HorizontalAlignment="Stretch"
+                                                                HorizontalContentAlignment="Stretch">
+                                                            <Grid ColumnDefinitions="Auto,*,140,170">
+                                                                <PathIcon Grid.Column="0" Width="12" Height="12" Margin="0,0,10,0"
+                                                                          Data="{x:Static icons:Icons.ChevronRightNav}"
+                                                                          Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                <PathIcon Grid.Column="0" Width="12" Height="12" Margin="0,0,10,0"
+                                                                          Data="{x:Static icons:Icons.ChevronDownSmall}"
+                                                                          Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                <TextBlock Grid.Column="1" FontSize="14" VerticalAlignment="Center"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                <TextBlock Grid.Column="2" FontSize="14" VerticalAlignment="Center"
+                                                                           HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <TextBlock Grid.Column="3" FontSize="14" FontWeight="SemiBold"
+                                                                           VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            </Grid>
+                                                        </Button>
+
+                                                        <StackPanel Margin="34,4,12,14" Spacing="4">
+                                                            <ItemsControl MaxWidth="420" HorizontalAlignment="Left">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Width="420" Margin="0,0,0,4">
+                                                                            <TextBlock Grid.Column="0" Classes="line"
+                                                                                       Margin="12,0,0,0" />
+                                                                            <TextBlock Grid.Column="1" Classes="line" />
+                                                                        </Grid>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                            <TextBlock FontSize="12" TextWrapping="Wrap" Margin="12,6,0,0"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                            <TextBlock FontSize="12" TextWrapping="Wrap" Margin="12,0,0,0"
+                                                                       Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- Net pay, what each body is owed and when, and the total cost. -->
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16">
+                                        <StackPanel Spacing="12">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="Total net pay" FontSize="14" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock FontSize="12"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" FontSize="16" FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            </Grid>
+
+                                            <ItemsControl>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+                                                            <StackPanel Grid.Column="0">
+                                                                <TextBlock FontSize="14" FontWeight="SemiBold"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                <TextBlock FontSize="12" TextWrapping="Wrap"
+                                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="1" FontSize="16" FontWeight="SemiBold"
+                                                                       VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="Total cost" FontSize="14" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="Cash pay plus your share" FontSize="12"
+                                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" FontSize="16" FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <TextBlock Text="Approving locks these figures, records one expense per employee at their net pay, and makes the file for Revenue."
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+                            </Panel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="3">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="Back" />
+                                <Button Classes="primary-button" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>
