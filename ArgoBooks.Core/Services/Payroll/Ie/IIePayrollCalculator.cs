@@ -82,6 +82,9 @@ public enum IeNoteKind
     SmallBenefitTaxed,
     RpnCeased,
     StaleAepn,
+
+    /// <summary>Overtime hours entered for a salaried employee with neither an overtime rate nor contracted hours, so they can't be paid.</summary>
+    OvertimeWithoutRate,
 }
 
 /// <summary>Something about an employee's period worth knowing before approving, or that stops approval when it blocks.</summary>
