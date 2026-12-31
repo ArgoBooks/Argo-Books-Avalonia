@@ -161,6 +161,25 @@ public class LicenseServicePlanTests
     }
 
     [Fact]
+    public void ValidateRequest_NamesTheCompany_OnlyWhenThereIsOne()
+    {
+        var plain = LicenseService.ValidateRequestBody("KEY", "DEVICE", null, "Acme");
+        var named = LicenseService.ValidateRequestBody("KEY", "DEVICE", "5f0c2a52-8a1e-4d55-9b7a-2b9a1c0e7d11", "Acme");
+
+        Assert.Equal(new[] { "device_id", "license_key" }, plain.Keys.Order());
+        Assert.Equal("5f0c2a52-8a1e-4d55-9b7a-2b9a1c0e7d11", named["company_id"]);
+        Assert.Equal("Acme", named["company_name"]);
+    }
+
+    [Fact]
+    public void ValidateAnswer_CarriesThePlanPass_ForTheCompanyItNamed()
+    {
+        Assert.Equal("payload.signature", LicenseService.ReadValidateResponse(
+            "{\"success\":true,\"status\":\"valid\",\"plan\":\"premium\",\"plan_pass\":\"payload.signature\",\"plan_valid_until\":\"2027-02-14\"}").PlanPass);
+        Assert.Null(LicenseService.ReadValidateResponse("{\"success\":true,\"status\":\"valid\",\"plan_pass\":null}").PlanPass);
+    }
+
+    [Fact]
     public void ValidateAnswer_WithoutComputerCounts_LeavesThemUnknown()
     {
         var result = LicenseService.ReadValidateResponse("{\"success\":true,\"status\":\"valid\"}");

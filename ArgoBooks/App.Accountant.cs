@@ -42,12 +42,17 @@ public partial class App
         _accountantCopyGuard = new AccountantCopyGuard(UndoRedoManager, () => manager.CompanyData, () => AccountantSession,
             message => _ = ShowInfoDialogAsync("Accountant's copy".Translate(), message), Log);
 
+        AccountantSettingsViewModel.BooksOut = AccountantBooksOutNow;
+        AccountantSettingsViewModel.TakeBooksBack = TakeAccountantBooksBackAsync;
+
         manager.CompanyOpened += async (_, _) =>
         {
             AccountantSession = AccountantCopySession.Start(manager);
             AccountantCopyMode.IsActive = AccountantSession != null;
             _accountantLockGuard.Rebaseline();
             _accountantCopyGuard.Rebaseline();
+            if (AccountantSession == null)
+                RunAccountantStep(RefreshPlanPassAsync(), "Refreshing the plan pass");
             if (AccountantSession == null && AccountantLock.CopyOut(manager.CompanyData) == null)
                 return;
             try
@@ -77,6 +82,97 @@ public partial class App
         };
     }
 
+    /// <summary>Asks the licence check for the open company's signed plan pass, so an accountant's copy made from it carries the client's plan.</summary>
+    internal static async Task RefreshPlanPassAsync()
+    {
+        if (LicenseService is not { } licence || CompanyManager?.CompanyData is not { } data || AccountantLock.IsCopy(data)
+            || data.Settings.CompanyId is not { Length: > 0 } companyId || licence.LoadPlanTier() is PlanTier.Free or PlanTier.Accountant)
+            return;
+
+        var result = await licence.ValidateLicenseOnlineAsync(companyId: companyId, companyName: data.Settings.Company.Name);
+        // The pass is saved with the company's next save, and making a copy saves the company.
+        if (result is { Status: LicenseValidationStatus.Valid, PlanPass: { } pass } && CompanyManager?.CompanyData == data)
+            data.Settings.PlanPass = pass;
+    }
+
+    /// <summary>The copy the open company has out with its accountant, for Settings.</summary>
+    private static AccountantBooksOut? AccountantBooksOutNow() =>
+        AccountantLock.CopyOut(CompanyManager?.CompanyData) is { } copy
+            ? new AccountantBooksOut(ContactName(copy.Accountant), copy.DividingDate, copy.SentAt.ToLocalTime())
+            : null;
+
+    private static string ContactName(AccountantContact contact) =>
+        new[] { contact.Name, contact.Firm, contact.Email }.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s)) ?? "Your accountant".Translate();
+
+    /// <summary>Takes the books back from the accountant once the owner agrees, after which that copy's changes are refused.</summary>
+    private static async Task TakeAccountantBooksBackAsync()
+    {
+        if (AccountantCopies is not { CopyOut: { } copy } copies)
+            return;
+
+        var name = ContactName(copy.Accountant);
+        if (!await ConfirmDialogAsync("Take the books back".Translate(),
+                "Take your books back from {0}? Changes they make in the copy they have can no longer come back to your books.".TranslateFormat(name),
+                "Take the books back".Translate(), "Cancel".Translate()))
+            return;
+
+        try
+        {
+            await copies.TakeBooksBackAsync();
+            _accountantLockGuard?.Rebaseline();
+        }
+        catch (AccountantFileException ex) when (ex.Error == AccountantFileError.NoSuchCopy)
+        {
+            // Another window answered the copy first, so there is nothing left to take back.
+        }
+    }
+
+    /// <summary>Asks for an accountant's copy a client sent, and opens it.</summary>
+    private static async Task OpenAccountantCopyAsync()
+    {
+        if (Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } window })
+            return;
+
+        var files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Accountant's copy".Translate(),
+            AllowMultiple = false,
+            FileTypeFilter = [Utilities.FilePickerTypes.AccountantCopyFileType]
+        });
+        if (files.Count > 0)
+            await OpenAccountantCopyFileAsync(files[0].Path.LocalPath);
+    }
+
+    /// <summary>Opens an accountant's copy through the usual password prompt, checks its inside against its header, and puts it on the client list.</summary>
+    private static async Task OpenAccountantCopyFileAsync(string path)
+    {
+        CopyHeader? header = null;
+        try
+        {
+            header = await AccountantCopyService.ReadCopyHeaderAsync(path);
+        }
+        catch (AccountantFileException ex)
+        {
+            // The usual open still runs: it opens a company file picked by mistake, and offers the update for a copy from a newer Argo Books.
+            ErrorLogger?.LogWarning($"Not read as an accountant's copy: {ex.Message}", category: ErrorCategory.FileSystem);
+        }
+
+        if (!await OpenCompanyWithRetryAsync(path, "accountant-copy") || header == null || CompanyManager is not { CompanyData: { } data } manager)
+            return;
+
+        try
+        {
+            var manifest = await AccountantCopyService.CheckOpenedCopyAsync(manager, header);
+            if (AccountantMode is { IsActive: true } mode)
+                await mode.RecordCopyOpenedAsync(data, path, manifest.CopyId, manifest.DividingDate, manager.CurrentCompanyLogoPath);
+        }
+        catch (AccountantFileException ex)
+        {
+            ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "Accountant's copy did not match its header");
+            await ShowErrorDialogAsync("Accountant's copy".Translate(), "Failed to open file: {0}".TranslateFormat(ex.Message));
+        }
+    }
+
     /// <summary>Accountant mode on this computer, which does nothing until the accountant licence is applied.</summary>
     public static AccountantMode? AccountantMode { get; private set; }
 
@@ -87,6 +183,9 @@ public partial class App
         var mode = new AccountantMode(store, new AccountantServerClient(SharedHttpClient, ErrorLogger),
             () => LicenseService?.GetLicenseKey(), () => LicenseService?.GetDeviceId() ?? string.Empty);
         AccountantMode = mode;
+        PlanPasses.Reader = new SignedPlanPassReader();
+        mode.OpenCopy = OpenAccountantCopyAsync;
+        mode.OpenCopyFile = OpenAccountantCopyFileAsync;
 
         if (CompanyManager is not { } manager || _appShellViewModel is not { } shell)
             return;

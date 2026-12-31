@@ -12,12 +12,21 @@ public static class AccountantUrls
     /// <summary>The accountant dashboard, where the earnings, computers and directory listing are managed.</summary>
     public const string Dashboard = ApiConfig.BaseUrl + "/community/affiliate/";
 
-    public const string Terms = ApiConfig.BaseUrl + "/legal/affiliate-terms.php";
+    public const string Terms = ApiConfig.BaseUrl + "/legal/accountant-terms.php";
 
     /// <summary>The short referral link as it is shown and shared, such as argorobots.com/a/shahco.</summary>
     public static string ReferralLink(string code) => "argorobots.com/a/" + code.ToLowerInvariant();
 
     public static string ReferralUrl(string code) => "https://" + ReferralLink(code);
+
+    /// <summary>Where a client goes to buy with an accountant's code: the website's checkout link for that code, taking the plan and billing cycle chosen in the app.</summary>
+    public static string Checkout(string? serverUrl, string code, string plan, bool yearly)
+    {
+        var url = serverUrl is { Length: > 0 } && serverUrl.StartsWith(ApiConfig.BaseUrl + "/", StringComparison.OrdinalIgnoreCase)
+            ? serverUrl
+            : ApiConfig.BaseUrl + "/a/" + Uri.EscapeDataString(code.ToLowerInvariant()) + "?to=checkout&via=code";
+        return url + (url.Contains('?') ? "&" : "?") + "billing=" + (yearly ? "yearly" : "monthly") + "&plan=" + Uri.EscapeDataString(plan);
+    }
 }
 
 /// <summary>Talks to the website's accountant endpoints over HTTPS, posting JSON and reading JSON back.</summary>
@@ -128,18 +137,19 @@ public sealed class AccountantServerClient(HttpClient? httpClient = null, IError
     }
 
     public async Task<AttachKeyResult> AttachClientKeyAsync(string licenceKey, string clientKey, string companyHash, string companyName,
-        CancellationToken cancellationToken = default)
+        string? companyId = null, CancellationToken cancellationToken = default)
     {
         var answer = await PostAsync("attach-key.php", new Dictionary<string, object?>
         {
             ["license_key"] = licenceKey,
             ["client_key"] = clientKey,
             ["company_hash"] = companyHash,
+            ["company_id"] = companyId,
             ["company_name"] = companyName
         }, cancellationToken);
 
         return answer is { } json
-            ? new AttachKeyResult(Bool(json, "success"), Str(json, "plan"), Date(json, "plan_valid_until"), Str(json, "message"))
+            ? new AttachKeyResult(Bool(json, "success"), Str(json, "plan"), Date(json, "plan_valid_until"), Str(json, "message"), Str(json, "plan_pass"))
             : new AttachKeyResult(false, null, null, null);
     }
 
@@ -191,7 +201,7 @@ public sealed class AccountantServerClient(HttpClient? httpClient = null, IError
             "half_price_first_year" or "half_price" => AccountantOffer.HalfPriceFirstYear,
             _ => AccountantOffer.FreeMonth
         };
-        return new AccountantCodeResult(Str(json, "code") ?? string.Empty, name, Str(json, "firm"), offer);
+        return new AccountantCodeResult(Str(json, "code") ?? string.Empty, name, Str(json, "firm"), offer, Str(json, "checkout_url"));
     }
 
     /// <summary>Posts the body and returns the answer, or null when the website could not be reached or did not answer with JSON.</summary>

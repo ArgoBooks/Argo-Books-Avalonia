@@ -291,6 +291,13 @@ public sealed class AccountantCopyService(CompanyManager manager, BackupService?
             throw new AccountantFileException(AccountantFileError.Tampered, "This copy was changed after it was made, so it cannot be opened.", ex);
         }
 
+        return await CheckOpenedCopyAsync(accountantsManager, header, cancellationToken);
+    }
+
+    /// <summary>Checks that the copy open in <paramref name="accountantsManager"/> matches the header read from its file before the password was typed, and closes it when it does not.</summary>
+    /// <exception cref="AccountantFileException">With <see cref="AccountantFileError.Tampered"/> when the inside does not match the header.</exception>
+    public static async Task<CopyManifest> CheckOpenedCopyAsync(CompanyManager accountantsManager, CopyHeader header, CancellationToken cancellationToken = default)
+    {
         var manifest = accountantsManager.CompanyData?.Settings.AccountantBooks?.Copy;
         if (manifest == null || string.IsNullOrEmpty(manifest.ChangesKey) || manifest.CopyId != header.CopyId || manifest.CompanyId != header.CompanyId
             || manifest.DividingDate != header.DividingDate || accountantsManager.CompanyData!.AccountantBaseline == null)

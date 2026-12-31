@@ -697,7 +697,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
     [RelayCommand]
     private void SelectPremium()
     {
-        UrlHelper.SafeOpenUrl($"{WebsiteUrls.Pricing}?source={CheckoutSource()}");
+        UrlHelper.SafeOpenUrl(PurchaseUrl("premium"));
         Close();
     }
 
@@ -707,7 +707,7 @@ public partial class UpgradeModalViewModel : ViewModelBase
         // Someone already on Premium changes plan on their subscription page rather than buying again.
         UrlHelper.SafeOpenUrl(Plan == PlanTier.Premium || CanadaOnlyHere
             ? CancelSubscriptionUrl
-            : $"{WebsiteUrls.Pricing}?source={CheckoutSource()}&plan=premium_payroll#premium-payroll");
+            : PurchaseUrl("premium_payroll"));
         Close();
     }
 

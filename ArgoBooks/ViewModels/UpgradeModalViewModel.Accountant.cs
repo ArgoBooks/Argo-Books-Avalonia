@@ -1,3 +1,4 @@
+using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.Accountants;
 using ArgoBooks.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -24,9 +25,11 @@ public partial class UpgradeModalViewModel
     [ObservableProperty]
     private AccountantOffer _accountantOffer;
 
-    /// <summary>The code the website accepted, which goes to checkout as the source.</summary>
+    /// <summary>The code the website accepted, whose checkout link credits the accountant.</summary>
     [ObservableProperty]
     private string? _appliedAccountantCode;
+
+    private string? _accountantCheckoutUrl;
 
     public bool IsAccountantCodeApplied => AppliedAccountantCode != null;
 
@@ -116,6 +119,7 @@ public partial class UpgradeModalViewModel
     internal void ShowAccountantCode(AccountantCodeResult result)
     {
         AccountantCode = AccountantCodes.Normalize(result.Code);
+        _accountantCheckoutUrl = result.CheckoutUrl;
         AppliedAccountantCode = AccountantCode;
         AccountantCodeError = null;
         AccountantOffer = result.Offer;
@@ -132,15 +136,19 @@ public partial class UpgradeModalViewModel
     private void ClearAccountantCode()
     {
         AccountantCode = string.Empty;
+        _accountantCheckoutUrl = null;
         AppliedAccountantCode = null;
         AccountantCodeConfirmation = null;
         AccountantCodeError = null;
         AccountantOffer = AccountantOffer.None;
     }
 
-    /// <summary>The source checkout records: the accountant's code once applied, which credits them, or where the window was opened from.</summary>
-    private string CheckoutSource() =>
-        AppliedAccountantCode is { } code ? AccountantCodes.SourceFor(code) : "app-" + SafeSource();
+    /// <summary>Where a purchase goes: the accountant's checkout link once their code is applied, which credits them and gives their offer, otherwise the pricing page.</summary>
+    internal string PurchaseUrl(string plan) => AppliedAccountantCode is { } code
+        ? AccountantUrls.Checkout(_accountantCheckoutUrl, code, plan, IsYearlyBilling)
+        : plan == "premium_payroll"
+            ? $"{WebsiteUrls.Pricing}?source=app-{SafeSource()}&plan=premium_payroll#premium-payroll"
+            : $"{WebsiteUrls.Pricing}?source=app-{SafeSource()}";
 
     /// <summary>The figure and the line under it while an accountant's offer applies, or null to show the usual price.</summary>
     private (string Amount, string Billed)? OfferCycleText(UpgradePlanPrice price) => AccountantOffer switch

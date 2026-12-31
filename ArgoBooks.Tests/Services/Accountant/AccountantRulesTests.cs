@@ -103,6 +103,39 @@ public class PlanPassTests
         Assert.Equal("premium", PlanPass.PlanOf(pass));
         Assert.Null(PlanPass.PlanOf("not a pass"));
     }
+
+    [Fact]
+    public void TheReader_HonoursTheClientsPlan_FromACopysManifest_OrACompanysOwnSettings()
+    {
+        var (key, publicKey) = NewKeys();
+        var reader = new SignedPlanPassReader(publicKey);
+        var pass = PlanPass.Sign(Payload(), key);
+
+        var copy = new CompanyData();
+        copy.Settings.AccountantBooks = new AccountantBooksSettings { Copy = new CopyManifest { CompanyId = CompanyId, PlanPass = pass } };
+        var kept = new CompanyData();
+        kept.Settings.CompanyId = CompanyId;
+        kept.Settings.PlanPass = pass;
+
+        Assert.Equal("premium", reader.ValidPlan(copy, Today));
+        Assert.Equal("premium", reader.ValidPlan(kept, Today));
+        Assert.Null(reader.ValidPlan(kept, new DateTime(2027, 2, 1)));
+    }
+
+    [Fact]
+    public void TheReader_IgnoresAPassForAnotherCompany_OrInABuildWithNoKey()
+    {
+        var (key, publicKey) = NewKeys();
+        var other = new CompanyData();
+        other.Settings.CompanyId = Guid.NewGuid().ToString("D");
+        other.Settings.PlanPass = PlanPass.Sign(Payload(), key);
+        var kept = new CompanyData();
+        kept.Settings.CompanyId = CompanyId;
+        kept.Settings.PlanPass = PlanPass.Sign(Payload(), key);
+
+        Assert.Null(new SignedPlanPassReader(publicKey).ValidPlan(other, Today));
+        Assert.Null(new SignedPlanPassReader("").ValidPlan(kept, Today));
+    }
 }
 
 /// <summary>Which records a copy out locks on the client's side, and the dates the send window offers.</summary>

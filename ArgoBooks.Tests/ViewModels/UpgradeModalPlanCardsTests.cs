@@ -1,4 +1,6 @@
 using ArgoBooks.Core.Models;
+using ArgoBooks.Core.Services;
+using ArgoBooks.Core.Services.Accountants;
 using ArgoBooks.ViewModels;
 using Xunit;
 
@@ -136,6 +138,24 @@ public class UpgradeModalPlanCardsTests
         Assert.Null(vm.PartnerPlanText);
         Assert.False(vm.ShowPremiumPartner);
         Assert.False(vm.ShowPayrollPartner);
+    }
+
+    [Fact]
+    public void AnAppliedAccountantCode_BuysThroughTheAccountantsCheckoutLink()
+    {
+        var vm = new UpgradeModalViewModel { Plan = PlanTier.Free, IsYearlyBilling = true };
+        vm.ShowAccountantCode(new AccountantCodeResult("shahco", "Mei Lin Shah", null, AccountantOffer.HalfPriceFirstYear,
+            ApiConfig.BaseUrl + "/a/shahco?to=checkout&via=code"));
+
+        Assert.Equal(ApiConfig.BaseUrl + "/a/shahco?to=checkout&via=code&billing=yearly&plan=premium_payroll", vm.PurchaseUrl("premium_payroll"));
+    }
+
+    [Fact]
+    public void WithoutAnAccountantCode_BuyingGoesToThePricingPage()
+    {
+        var vm = new UpgradeModalViewModel { Plan = PlanTier.Free, OpenedFrom = "invoices" };
+
+        Assert.Equal(WebsiteUrls.Pricing + "?source=app-invoices", vm.PurchaseUrl("premium"));
     }
 
     [Fact]

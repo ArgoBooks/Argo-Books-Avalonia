@@ -226,12 +226,20 @@ public sealed class AccountantMode
         if (LicenceKey is not { Length: > 0 } key || row.CompanyHash is not { Length: > 0 } hash)
             return new AttachKeyResult(false, null, null, null);
 
-        var result = await Server.AttachClientKeyAsync(key, clientKey.Trim().ToUpperInvariant(), hash, row.Name);
+        var result = await Server.AttachClientKeyAsync(key, clientKey.Trim().ToUpperInvariant(), hash, row.Name, row.CompanyId);
         if (result.Success)
         {
             row.Plan = result.Plan ?? "premium";
             row.PlanValidUntil = result.PlanValidUntil;
             await SaveAsync();
+
+            // The pass goes into the client's file itself when it is open, so it keeps its plan on any computer with the accountant licence.
+            if (result.PlanPass is { Length: > 0 } pass && App.CompanyManager?.CompanyData is { } data
+                && row.CompanyId is { Length: > 0 } companyId && data.Settings.CompanyId == companyId && data.Settings.PlanPass != pass)
+            {
+                data.Settings.PlanPass = pass;
+                await App.SaveSettingChangeAsync("the client's plan pass");
+            }
         }
         return result;
     }

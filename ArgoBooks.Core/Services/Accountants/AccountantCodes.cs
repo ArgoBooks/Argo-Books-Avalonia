@@ -18,7 +18,4 @@ public static class AccountantCodes
         var normalized = Normalize(code);
         return normalized.Length is >= MinLength and <= MaxLength && normalized.All(char.IsAsciiLetterOrDigit);
     }
-
-    /// <summary>The source the code travels to checkout as, which the website's affiliate checks credit to the accountant.</summary>
-    public static string SourceFor(string code) => "acct-" + Normalize(code).ToLowerInvariant();
 }

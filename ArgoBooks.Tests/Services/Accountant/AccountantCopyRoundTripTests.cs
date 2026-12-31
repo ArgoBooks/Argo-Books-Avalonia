@@ -174,6 +174,22 @@ public class AccountantCopyRoundTripTests : IDisposable
     }
 
     [Fact]
+    public async Task ACopyOpenedThroughThePasswordPrompt_IsCheckedAgainstItsHeader()
+    {
+        await CreateClientAsync();
+        await SendAsync();
+        var header = await AccountantCopyService.ReadCopyHeaderAsync(_copyPath);
+        Assert.True(await _accountant.OpenCompanyAsync(_copyPath, CopyPassword));
+
+        Assert.Equal(header.CopyId, (await AccountantCopyService.CheckOpenedCopyAsync(_accountant, header)).CopyId);
+
+        header.DividingDate = header.DividingDate.AddDays(1);
+        var error = await Assert.ThrowsAsync<AccountantFileException>(() => AccountantCopyService.CheckOpenedCopyAsync(_accountant, header));
+        Assert.Equal(AccountantFileError.Tampered, error.Error);
+        Assert.False(_accountant.IsCompanyOpen);
+    }
+
+    [Fact]
     public async Task OpenCopy_ATamperedFile_IsRefused()
     {
         await CreateClientAsync();

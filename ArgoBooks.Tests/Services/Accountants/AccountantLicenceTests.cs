@@ -172,8 +172,23 @@ public class AccountantLicenceTests
     }
 
     [Fact]
-    public void AccountantCode_TravelsToCheckoutAsAnAccountantSource()
+    public void AccountantCode_GoesToTheWebsitesCheckoutLink_WithThePlanAndBillingChosen()
     {
-        Assert.Equal("acct-shahco", AccountantCodes.SourceFor(" Shah Co"));
+        var link = ApiConfig.BaseUrl + "/a/shahco?to=checkout&via=code";
+
+        Assert.Equal(link + "&billing=yearly&plan=premium", AccountantUrls.Checkout(link, "SHAHCO", "premium", yearly: true));
+        Assert.Equal(link + "&billing=monthly&plan=premium_payroll", AccountantUrls.Checkout(null, "SHAHCO", "premium_payroll", yearly: false));
+    }
+
+    [Fact]
+    public void AccountantCode_NeverOpensACheckoutLinkOffArgosWebsite()
+    {
+        Assert.StartsWith(ApiConfig.BaseUrl + "/a/shahco?", AccountantUrls.Checkout("https://example.com/pay", "SHAHCO", "premium", yearly: false));
+    }
+
+    [Fact]
+    public void TheTermsLink_IsTheAccountantProgrammeTerms()
+    {
+        Assert.Equal(ApiConfig.BaseUrl + "/legal/accountant-terms.php", AccountantUrls.Terms);
     }
 }

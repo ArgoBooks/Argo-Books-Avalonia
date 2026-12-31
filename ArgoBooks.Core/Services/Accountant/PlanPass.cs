@@ -1,6 +1,8 @@
 using System.Buffers.Text;
 using System.Globalization;
 using System.Text.Json.Nodes;
+using ArgoBooks.Core.Data;
+using ArgoBooks.Core.Services.Accountants;
 using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.Crypto.Signers;
 
@@ -31,6 +33,19 @@ public enum PlanPassStatus
 public sealed record PlanPassResult(PlanPassStatus Status, string? Plan = null, DateTime? ValidUntil = null)
 {
     public bool IsValid => Status == PlanPassStatus.Valid;
+}
+
+/// <summary>Reads the plan pass an accountant's copy carries in its manifest, or a company file in its settings, for the accountant licence's plan for each company.</summary>
+public sealed class SignedPlanPassReader(string? publicKeyBase64 = null) : IPlanPassReader
+{
+    public string? ValidPlan(CompanyData data, DateTime nowUtc)
+    {
+        var copy = data.Settings.AccountantBooks?.Copy;
+        var result = copy != null
+            ? PlanPass.Check(copy.PlanPass, copy.CompanyId, nowUtc.Date, publicKeyBase64)
+            : PlanPass.Check(data.Settings.PlanPass, data.Settings.CompanyId, nowUtc.Date, publicKeyBase64);
+        return result.IsValid ? result.Plan : null;
+    }
 }
 
 /// <summary>The plan pass the licence check returns for a Premium company: its ID, plan and valid-until date signed by Argo with Ed25519, written as base64url(payload JSON) "." base64url(signature of those bytes).</summary>

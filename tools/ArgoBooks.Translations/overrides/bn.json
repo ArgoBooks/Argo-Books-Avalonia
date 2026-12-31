@@ -3021,6 +3021,7 @@
   "Since {0}. You can keep working on anything after that date.": "{0} থেকে। সেই তারিখের পরের যেকোনো কিছুতে আপনি কাজ চালিয়ে যেতে পারেন।",
   "Start your free month": "আপনার বিনামূল্যের মাস শুরু করুন",
   "Take the books back": "হিসাব ফেরত নিন",
+  "Take your books back from {0}? Changes they make in the copy they have can no longer come back to your books.": "{0}-এর কাছ থেকে আপনার হিসাব ফেরত নেবেন? তাদের কপিতে করা পরিবর্তন আর আপনার হিসাবে ফিরে আসতে পারবে না।",
   "That code was not found. Check it with your accountant.": "এই কোডটি পাওয়া যায়নি। আপনার হিসাবরক্ষকের সাথে মিলিয়ে দেখুন।",
   "That key could not be attached. Check it and try again.": "এই কী সংযুক্ত করা যায়নি। দেখে আবার চেষ্টা করুন।",
   "The key your client got when they subscribed. Their Premium then works in the file you keep for them.": "সাবস্ক্রাইব করার সময় আপনার ক্লায়েন্ট যে কী পেয়েছেন। এরপর আপনি তাঁদের জন্য যে ফাইল রাখেন সেখানে তাঁদের Premium কাজ করে।",

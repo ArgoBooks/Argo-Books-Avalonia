@@ -257,5 +257,8 @@ public class AccountantClientListTests
             AccountantServerClient.ReadCode(code.RootElement));
         using var unknown = JsonDocument.Parse("""{"success":false}""");
         Assert.Null(AccountantServerClient.ReadCode(unknown.RootElement));
+
+        using var withLink = JsonDocument.Parse("""{"success":true,"code":"shahco","name":"Mei Lin Shah","offer":"free_month","checkout_url":"https://argorobots.com/a/shahco?to=checkout&via=code"}""");
+        Assert.Equal("https://argorobots.com/a/shahco?to=checkout&via=code", AccountantServerClient.ReadCode(withLink.RootElement)!.CheckoutUrl);
     }
 }

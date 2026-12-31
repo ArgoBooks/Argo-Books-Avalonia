@@ -58,11 +58,11 @@ public enum AccountantOffer
     HalfPriceFirstYear
 }
 
-/// <summary>An accountant's code the website recognised, with who it belongs to and what it gives.</summary>
-public sealed record AccountantCodeResult(string Code, string Name, string? Firm, AccountantOffer Offer);
+/// <summary>An accountant's code the website recognised, with who it belongs to, what it gives and the checkout link that credits them.</summary>
+public sealed record AccountantCodeResult(string Code, string Name, string? Firm, AccountantOffer Offer, string? CheckoutUrl = null);
 
-/// <summary>The website's answer to attaching a client's key to a company file the accountant keeps.</summary>
-public sealed record AttachKeyResult(bool Success, string? Plan, DateTime? PlanValidUntil, string? Message);
+/// <summary>The website's answer to attaching a client's key to a company file the accountant keeps, with the signed plan pass for that file.</summary>
+public sealed record AttachKeyResult(bool Success, string? Plan, DateTime? PlanValidUntil, string? Message, string? PlanPass = null);
 
 /// <summary>Everything accountant mode asks the website, behind an interface so tests can give their own answers.</summary>
 public interface IAccountantServer
@@ -77,7 +77,8 @@ public interface IAccountantServer
 
     Task<bool> SetRewardModeAsync(string licenceKey, AccountantRewardMode mode, CancellationToken cancellationToken = default);
 
-    Task<AttachKeyResult> AttachClientKeyAsync(string licenceKey, string clientKey, string companyHash, string companyName, CancellationToken cancellationToken = default);
+    Task<AttachKeyResult> AttachClientKeyAsync(string licenceKey, string clientKey, string companyHash, string companyName, string? companyId = null,
+        CancellationToken cancellationToken = default);
 
     /// <summary>Emails an invited client that their accountant is ready for their books.</summary>
     Task<bool> RemindClientAsync(string licenceKey, string companyHash, CancellationToken cancellationToken = default);
