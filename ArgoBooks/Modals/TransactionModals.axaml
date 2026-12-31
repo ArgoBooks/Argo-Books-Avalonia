@@ -374,6 +374,10 @@
                                 <controls:ReverseChargeCard DataContext="{Binding IndiaExpense}" />
                             </Panel>
 
+                            <Panel IsVisible="{Binding ItalySelfInvoice.IsShown, FallbackValue=False}">
+                                <controls:ItalySelfInvoiceCard DataContext="{Binding ItalySelfInvoice}" />
+                            </Panel>
+
                             <!-- Shipping, Discount, Fee Row -->
                             <Grid ColumnDefinitions="*,16,*,16,*">
                                 <!-- Shipping -->

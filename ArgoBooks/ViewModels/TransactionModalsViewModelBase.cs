@@ -516,6 +516,9 @@ public abstract partial class TransactionModalsViewModelBase<TDisplayItem, TLine
     /// <summary>The India fields of the expense form: the supplier's invoice number and the reverse-charge card. Null on the revenue form.</summary>
     public virtual IndiaExpenseViewModel? IndiaExpense => null;
 
+    /// <summary>The Italian self-invoice card of the expense form. Null on the revenue form.</summary>
+    public virtual ItalySelfInvoiceViewModel? ItalySelfInvoice => null;
+
     /// <summary>
     /// Captures the current form state as original values for change detection.
     /// </summary>
