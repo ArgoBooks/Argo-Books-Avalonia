@@ -75,7 +75,7 @@ public static class CisConsumerInvoice
             or EInvoiceVatCategories.IntraCommunity).Sum(v => v.TaxableAmount);
         var outOfScope = d.VatBreakdown.Where(v => v.Category == EInvoiceVatCategories.OutOfScope).Sum(v => v.TaxableAmount);
         var total = sign * d.Totals.TaxInclusive;
-        return new XElement(Ns + "Racun",
+        return new XElement(Ns + "Racun", new XAttribute(XNamespace.Xmlns + "tns", Ns),
             new XElement(Ns + "Oib", oib),
             new XElement(Ns + "USustPdv", vatRegistered ? "true" : "false"),
             new XElement(Ns + "DatVrijeme", Time(issuedAt)),
@@ -101,6 +101,7 @@ public static class CisConsumerInvoice
     public static string Request(XElement racun, Guid messageId, DateTime sentAt, bool late)
     {
         var copy = new XElement(racun);
+        copy.Attributes().Where(a => a.IsNamespaceDeclaration).Remove();
         copy.Element(Ns + "NakDost")!.Value = late ? "true" : "false";
         var request = new XElement(Ns + "RacunZahtjev", new XAttribute(XNamespace.Xmlns + "tns", Ns), new XAttribute("Id", "RacunZahtjev"),
             new XElement(Ns + "Zaglavlje",

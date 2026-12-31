@@ -221,7 +221,7 @@ public sealed class CroatiaRoute(EInvoiceRouteContext context) : IEInvoiceRoute,
                     continue;
                 var document = EInvoiceModules.TryRead(file, null);
                 // The buyer records each received eRačun with CIS; one that can't be recorded yet stays in RECEIVED and is taken next time.
-                if (document != null && (await FiscaliseERacunAsync(document, outgoing: false, cancellationToken)).Problem is { } problem && problem.TryAgain)
+                if (document != null && !await RecordReceivedAsync(document, cancellationToken))
                     continue;
                 await fina.ChangeIncomingAsync(oib, item.InvoiceId, "RECEIVING_CONFIRMED", null, null, cancellationToken);
                 found.Add(new IncomingEInvoice
@@ -255,6 +255,18 @@ public sealed class CroatiaRoute(EInvoiceRouteContext context) : IEInvoiceRoute,
             // The report goes on the next pass; the 20th leaves weeks to catch up.
         }
         return found;
+    }
+
+    private async Task<bool> RecordReceivedAsync(EInvoiceDocument document, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await FiscaliseERacunAsync(document, outgoing: false, cancellationToken)).Problem is not { TryAgain: true };
+        }
+        catch (CroatianTransportException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Tells the Tax Administration (eIzvještavanje) and then FINA that the business refuses a supplier's eRačun.</summary>
