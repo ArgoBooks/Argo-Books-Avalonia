@@ -742,7 +742,7 @@
 
                                 <!-- The rows share one panel, so the gap between them matches the gap above Auto-Lock. -->
                                 <StackPanel>
-                                    <!-- Password - No password set. Plain row, not a status-panel: it sits above Biometric Login and Auto-Lock, which are plain, and the one boxed setting in the tab read as the odd one out. -->
+                                    <!-- Password - No password set. A plain row, so it matches Biometric Login and Auto-Lock below it. -->
                                     <Border Classes="settings-row last"
                                             IsVisible="{Binding !HasPassword}"
                                             IsEnabled="{Binding !IsSampleCompany}">
