@@ -44,11 +44,11 @@ public static class ZaBcea
         return Cents(periodSalary * employed / inPeriod);
     }
 
-    /// <summary>The share of the period the employee was employed for by calendar days, to four decimals as the IRP5 counts periods worked.</summary>
+    /// <summary>The share of the period the employee was employed for by calendar days, cut to four decimals as SARS's worked examples do, so 3 of 7 days is 0.4285.</summary>
     public static decimal Portion(DateTime periodStart, DateTime periodEnd, DateTime? started, DateTime? ended)
     {
         (decimal employed, decimal inPeriod) = DaysEmployed(periodStart, periodEnd, started, ended);
-        return Math.Round(employed / inPeriod, 4, MidpointRounding.AwayFromZero);
+        return Math.Round(employed / inPeriod, 4, MidpointRounding.ToZero);
     }
 
     private static (decimal Employed, decimal InPeriod) DaysEmployed(DateTime periodStart, DateTime periodEnd, DateTime? started, DateTime? ended)

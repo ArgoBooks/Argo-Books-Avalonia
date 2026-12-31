@@ -117,11 +117,13 @@ public class ZaSarsExamplesTests
     [Fact]
     public void Example12WeeklyJoinerPaidForThreeOfSevenDays()
     {
-        ZaPayeResult result = ZaPaye.Calculate(Pay(1_090m, periods: 52) with { PeriodPortion = 0.4286m }, Rates);
+        decimal portion = ZaBcea.Portion(new DateTime(2027, 1, 4), new DateTime(2027, 1, 10), new DateTime(2027, 1, 8), null);
+        ZaPayeResult result = ZaPaye.Calculate(Pay(1_090m, periods: 52) with { PeriodPortion = portion }, Rates);
 
-        Assert.Equal(132_244.52m, result.AnnualEquivalent);
-        Assert.Equal(5_984.01m, result.AnnualTax);
-        Matches(49.32m, 49m, 1m, result.Paye);
+        Assert.Equal(0.4285m, portion);
+        Assert.Equal(132_275.38m, result.AnnualEquivalent);
+        Assert.Equal(5_989.57m, result.AnnualTax);
+        Matches(49.36m, 49m, 1m, result.Paye);
     }
 
     [Fact]
