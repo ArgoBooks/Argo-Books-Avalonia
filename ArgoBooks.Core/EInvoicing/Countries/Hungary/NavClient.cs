@@ -29,10 +29,10 @@ public sealed class NavException(int httpStatus, string code, string? navMessage
     /// <summary>True when NAV itself answered, so a request that failed was certainly not taken in.</summary>
     public bool Answered { get; } = answered;
 
-    /// <summary>Errors that pass by themselves: outages, throttling, an expired token or a server fault.</summary>
+    /// <summary>Errors that pass by themselves: outages, throttling, an expired token, a server fault or an answer that was not NAV's.</summary>
     public bool IsTemporary => Code is "MAINTENANCE_MODE" or "SERVICE_UNAVAILABLE" or "OPERATION_FAILED" or "TOO_MANY_REQUESTS"
                                    or "INVALID_EXCHANGE_TOKEN" or "REQUEST_ID_NOT_UNIQUE" or "ANNULMENT_VERIFICATION_BLOCKED"
-                               || HttpStatus is 429 or >= 500;
+                               || HttpStatus is 429 or >= 500 || !Answered;
 
     /// <summary>Errors only the business can fix, in the technical user or the tax number.</summary>
     public bool IsLogin => Code is "INVALID_SECURITY_USER" or "NOT_REGISTERED_CUSTOMER" or "INVALID_CUSTOMER" or "INVALID_USER_RELATION"
@@ -352,5 +352,5 @@ public sealed class NavClient(HttpClient http, NavCredentials credentials, EInvo
     private static DateTime? Timestamp(string? text) =>
         DateTime.TryParse(text, Invariant, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at) ? at : null;
 
-    private static NavException Unreadable(string operation) => new(200, "INVALID_RESPONSE", $"{operation} answer could not be read", [], null, answered: true);
+    private static NavException Unreadable(string operation) => new(200, "INVALID_RESPONSE", $"{operation} answer could not be read", [], null, answered: false);
 }

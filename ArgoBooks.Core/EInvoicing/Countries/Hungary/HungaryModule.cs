@@ -70,10 +70,11 @@ namespace ArgoBooks.Core.EInvoicing.Nav
                 UseDifference(data, original, note, document);
         }
 
-        /// <summary>NAV wants a change's numbers as the signed difference it makes, so the lines are rebuilt as after minus before.</summary>
+        /// <summary>NAV wants a change's numbers as the signed difference it makes against the invoice as it stood, so the lines are rebuilt as after minus before.</summary>
         private static void UseDifference(CompanyData data, Invoice original, CorrectionNote note, EInvoiceDocument document)
         {
-            var difference = EInvoiceBuilder.FromCorrection(data, original, note.After!, EInvoiceTypeCodes.DebitNote, note.Number, note.Date, note.ReasonText, null);
+            var difference = EInvoiceBuilder.FromCorrection(data, original, note.After!, EInvoiceTypeCodes.DebitNote, note.Number, note.Date, note.ReasonText, null,
+                linesBefore: note.Before);
             document.Lines = difference.Lines;
             document.AllowancesCharges = difference.AllowancesCharges;
             document.VatBreakdown = difference.VatBreakdown;
