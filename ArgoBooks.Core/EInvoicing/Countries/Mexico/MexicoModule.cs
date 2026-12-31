@@ -8,7 +8,7 @@ using ArgoBooks.Core.EInvoicing.Routes;
 namespace ArgoBooks.Core.EInvoicing.Mexican;
 
 /// <summary>Mexico: every invoice is a CFDI 4.0, stamped through the business's own Facturapi organization.</summary>
-public sealed class MexicoModule : IEInvoiceCountryModule, IEInvoiceCoreProfile
+public sealed class MexicoModule : IEInvoiceCountryModule, IEInvoiceCoreProfile, IEInvoiceAnswersBeforePrinting
 {
     public EInvoiceCountry Country => EInvoiceCountry.Mexico;
 
@@ -28,4 +28,8 @@ public sealed class MexicoModule : IEInvoiceCountryModule, IEInvoiceCoreProfile
             : CfdiPayload.Write(data, document, record, CfdiRelations.For(data, document));
 
     public IEInvoiceRoute? CreateRoute(EInvoiceRouteContext context) => new FacturapiRoute(context);
+
+    // A printed CFDI carries its folio fiscal, seals and QR code, which only the stamp gives.
+    public bool NeedsAnswerBeforePrinting(CompanyData data, EInvoiceDocument document) =>
+        MexicoDocuments.KindOf(data, document) != CfdiKind.Cancellation;
 }

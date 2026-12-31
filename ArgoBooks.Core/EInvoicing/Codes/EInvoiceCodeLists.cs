@@ -208,6 +208,13 @@ public static class EInvoiceCodeLists
         new("HR:N", "Nije predmet oporezivanja PDV-om (na računu s oporezivim stavkama)")
     ];
 
+    /// <summary>The SAT's c_ObjetoImp up to 04, with its labels; 05 to 08 need IEPS or the PODEBI credit, which Argo's tax codes don't carry.</summary>
+    public static IReadOnlyList<EInvoiceCode> MexicoObjetoImp { get; } =
+    [
+        new("01", "No objeto de impuesto"), new("02", "Sí objeto de impuesto"),
+        new("03", "Sí objeto del impuesto y no obligado al desglose"), new("04", "Sí objeto del impuesto y no causa impuesto")
+    ];
+
     /// <summary>The electronic address schemes (CEF EAS, BR-CL-25) a business in the eight countries most often uses.</summary>
     public static IReadOnlyList<string> AddressSchemes { get; } =
         ["EM", "0088", "0204", "0201", "0211", "0245", "9910", "9930", "9933", "9934", "9945", "9947", "9950"];
@@ -253,6 +260,7 @@ public static class EInvoiceCodeLists
         EInvoiceCountry.Italy => ItalyNatura,
         EInvoiceCountry.Greece => MyDataVatCategories,
         EInvoiceCountry.Croatia => CroatianCategories,
+        EInvoiceCountry.Mexico => MexicoObjetoImp,
         _ => null
     };
 

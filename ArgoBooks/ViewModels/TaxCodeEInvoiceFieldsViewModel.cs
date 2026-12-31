@@ -31,8 +31,8 @@ public partial class TaxCodeEInvoiceFieldsViewModel : ObservableObject
     [ObservableProperty]
     private EInvoicingChoice<string?>? _selectedVatex;
 
-    /// <summary>Exempt, reverse-charge, export and out-of-scope supplies say why no tax is charged.</summary>
-    public bool ShowReason => EInvoiceCodeLists.TakesReason(Category);
+    /// <summary>Exempt, reverse-charge, export and out-of-scope supplies say why no tax is charged, except on a CFDI, which has no place for it.</summary>
+    public bool ShowReason => EInvoiceCodeLists.TakesReason(Category) && Country != EInvoiceCountry.Mexico;
 
     [ObservableProperty]
     private string _reason = "";
@@ -53,6 +53,7 @@ public partial class TaxCodeEInvoiceFieldsViewModel : ObservableObject
         EInvoiceCountry.Italy => "Natura".Translate(),
         EInvoiceCountry.Greece => "myDATA VAT category".Translate(),
         EInvoiceCountry.Croatia => "HR-CIUS tax category".Translate(),
+        EInvoiceCountry.Mexico => "Objeto de impuesto (ObjetoImp)".Translate(),
         _ => string.Empty
     };
 
@@ -149,6 +150,7 @@ public partial class TaxCodeEInvoiceFieldsViewModel : ObservableObject
         EInvoiceCountry.Italy => block.ItalyNatura,
         EInvoiceCountry.Greece => block.MyDataVatCategory?.ToString(CultureInfo.InvariantCulture),
         EInvoiceCountry.Croatia => block.HrCategoryName,
+        EInvoiceCountry.Mexico => block.MexicoObjetoImp,
         _ => null
     };
 
@@ -165,6 +167,7 @@ public partial class TaxCodeEInvoiceFieldsViewModel : ObservableObject
                     block.MyDataExemption = null;
                 break;
             case EInvoiceCountry.Croatia: block.HrCategoryName = code; break;
+            case EInvoiceCountry.Mexico: block.MexicoObjetoImp = code; break;
         }
     }
 

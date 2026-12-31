@@ -209,4 +209,8 @@ public class TaxCodeEInvoice
     /// <summary>The Croatian tax category name HR-CIUS carries, such as PDV25 or OOP.</summary>
     [JsonPropertyName("hrCategoryName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? HrCategoryName { get; set; }
+
+    /// <summary>The CFDI's ObjetoImp for the code's lines, from the SAT's c_ObjetoImp: 01 not subject to tax, 02 subject to tax.</summary>
+    [JsonPropertyName("mexicoObjetoImp")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MexicoObjetoImp { get; set; }
 }

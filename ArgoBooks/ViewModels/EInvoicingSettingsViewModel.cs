@@ -352,6 +352,9 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
                     if (_draft is SlovakiaEInvoiceSettings slovakia) slovakia.PlanName = plan;
                 }
             }
+            // Facturapi's list of what the organization still needs is worth showing when it can't stamp live yet.
+            else if (_draft is MexicoEInvoiceSettings)
+                EInvoiceSettingsDraft.ApplyChanges(before, tried, _draft);
             ConnectionOk = result.Ok;
             ConnectionMessage = string.IsNullOrWhiteSpace(result.Summary)
                 ? (result.Ok ? "Connected.".Translate() : "The connection didn't work. Check the details and try again.".Translate())

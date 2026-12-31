@@ -852,6 +852,7 @@ public partial class EInvoicingSettingsViewModel
     {
         "legal" => "Your fiscal details, checked against the SAT".Translate(),
         "certificate" => "Your CSD certificate (certificado de sello digital)".Translate(),
+        "logo" => "Your logo, for the PDF Facturapi sends your customers".Translate(),
         "manifiesto" => "The Carta Manifiesto, signed with your e.firma".Translate(),
         _ => step
     };

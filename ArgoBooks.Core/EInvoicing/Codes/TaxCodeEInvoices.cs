@@ -39,6 +39,9 @@ public static class TaxCodeEInvoices
         string? category = treatment switch
         {
             TaxTreatment.Standard or TaxTreatment.Reduced or TaxTreatment.PartlyClaimable when percent > 0 => "S",
+            // A CFDI line is taxed at 0% or exempt with nothing more to choose, so a Mexican code's treatment settles its category.
+            TaxTreatment.ZeroRated when country == EInvoiceCountry.Mexico => "Z",
+            TaxTreatment.Exempt when country == EInvoiceCountry.Mexico => "E",
             TaxTreatment.OutOfScope => "O",
             TaxTreatment.ReverseCharge => "AE",
             _ => null
@@ -72,6 +75,10 @@ public static class TaxCodeEInvoices
             case EInvoiceCountry.Croatia:
                 block.HrCategoryName = category == "S" ? RateCode(EInvoiceCodeLists.CroatianCategories, "HR:PDV", percent) : "HR:" + category;
                 break;
+            case EInvoiceCountry.Mexico:
+                block.Vatex = null;
+                block.MexicoObjetoImp = category == "O" ? "01" : "02";
+                break;
         }
 
         return block;
@@ -82,7 +89,8 @@ public static class TaxCodeEInvoices
     {
         if (block == null || !EInvoiceCodeLists.Categories.Contains(block.Category))
             return false;
-        if (block.Category == "E" && block.Vatex == null && string.IsNullOrWhiteSpace(block.VatexReason))
+        // A CFDI carries no exemption reason, only the exempt factor.
+        if (block.Category == "E" && block.Vatex == null && string.IsNullOrWhiteSpace(block.VatexReason) && country != EInvoiceCountry.Mexico)
             return false;
 
         return country switch
@@ -92,6 +100,7 @@ public static class TaxCodeEInvoices
             EInvoiceCountry.Italy => block.Category == "S" || EInvoiceCodeLists.Contains(EInvoiceCodeLists.ItalyNatura, block.ItalyNatura),
             EInvoiceCountry.Greece => block.MyDataVatCategory is >= 1 and <= 10 && (block.MyDataVatCategory != 7 || block.MyDataExemption is >= 1 and <= 31),
             EInvoiceCountry.Croatia => block.Category is not ("E" or "O") || EInvoiceCodeLists.Contains(EInvoiceCodeLists.CroatianCategories, block.HrCategoryName),
+            EInvoiceCountry.Mexico => EInvoiceCodeLists.Contains(EInvoiceCodeLists.MexicoObjetoImp, block.MexicoObjetoImp),
             _ => true
         };
     }

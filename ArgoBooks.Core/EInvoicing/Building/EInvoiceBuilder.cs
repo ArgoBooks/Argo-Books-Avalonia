@@ -414,7 +414,11 @@ public static class EInvoiceBuilder
             NetPrice = Math.Round(price / divisor, 6, MidpointRounding.AwayFromZero),
             Name = item.Description.Trim(),
             SellerItemId = Trimmed(product?.Sku),
-            Classifications = Trimmed(product?.KpdCode) is { } kpd ? [new EInvoiceId(kpd, "CG")] : [],
+            Classifications =
+            [
+                .. Trimmed(product?.KpdCode) is { } kpd ? [new EInvoiceId(kpd, "CG")] : Array.Empty<EInvoiceId>(),
+                .. Trimmed(product?.SatProductKey) is { } satKey ? [new EInvoiceId(satKey, Mexican.CfdiPayload.ProductKeyScheme)] : Array.Empty<EInvoiceId>()
+            ],
             VatCategory = tax.Category,
             VatRate = tax.Rate,
             VatCategoryName = tax.CategoryName,

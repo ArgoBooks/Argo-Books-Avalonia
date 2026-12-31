@@ -62,6 +62,11 @@ public class TaxCodeEInvoiceTests
             case EInvoiceCountry.Croatia:
                 Assert.True(EInvoiceCodeLists.Contains(EInvoiceCodeLists.CroatianCategories, block.HrCategoryName), $"{iso}:{id} has {block.HrCategoryName}");
                 break;
+            case EInvoiceCountry.Mexico:
+                Assert.True(EInvoiceCodeLists.Contains(EInvoiceCodeLists.MexicoObjetoImp, block.MexicoObjetoImp), $"{iso}:{id} has ObjetoImp {block.MexicoObjetoImp}");
+                Assert.True((block.Category == "O") == (block.MexicoObjetoImp == "01"), $"{iso}:{id} pairs {block.Category} with ObjetoImp {block.MexicoObjetoImp}");
+                Assert.Null(block.Vatex);
+                break;
             default:
                 Assert.Null(EInvoiceCodeLists.CountryCodes(country));
                 break;
@@ -86,7 +91,8 @@ public class TaxCodeEInvoiceTests
     [MemberData(nameof(Countries))]
     public void CountryCodes_ExistForTheCountriesWithTheirOwnList(EInvoiceCountry country)
     {
-        bool hasOwn = country is EInvoiceCountry.Poland or EInvoiceCountry.Hungary or EInvoiceCountry.Italy or EInvoiceCountry.Greece or EInvoiceCountry.Croatia;
+        bool hasOwn = country is EInvoiceCountry.Poland or EInvoiceCountry.Hungary or EInvoiceCountry.Italy or EInvoiceCountry.Greece or EInvoiceCountry.Croatia
+            or EInvoiceCountry.Mexico;
 
         Assert.Equal(hasOwn, EInvoiceCodeLists.CountryCodes(country) != null);
     }
@@ -178,6 +184,9 @@ public class TaxCodeEInvoiceTests
     [InlineData(EInvoiceCountry.Greece, "G", 0, "7/8")]
     [InlineData(EInvoiceCountry.Croatia, "S", 13, "HR:PDV13")]
     [InlineData(EInvoiceCountry.Croatia, "O", 0, "HR:O")]
+    [InlineData(EInvoiceCountry.Mexico, "S", 16, "02")]
+    [InlineData(EInvoiceCountry.Mexico, "E", 0, "02")]
+    [InlineData(EInvoiceCountry.Mexico, "O", 0, "01")]
     public void WithDefaults_PicksTheCountryCodeTheCategoryAlwaysTakes(EInvoiceCountry country, string category, int percent, string expected)
     {
         TaxCodeEInvoice block = TaxCodeEInvoices.WithDefaults(country, category, percent);
@@ -188,10 +197,11 @@ public class TaxCodeEInvoiceTests
             EInvoiceCountry.Hungary => block.NavCase!,
             EInvoiceCountry.Italy => block.ItalyNatura!,
             EInvoiceCountry.Greece => block.MyDataExemption is { } exemption ? $"{block.MyDataVatCategory}/{exemption}" : block.MyDataVatCategory.ToString()!,
+            EInvoiceCountry.Mexico => block.MexicoObjetoImp!,
             _ => block.HrCategoryName!
         };
         Assert.Equal(expected, actual);
-        Assert.Equal(EInvoiceCodeLists.VatexOf(category), block.Vatex);
+        Assert.Equal(country == EInvoiceCountry.Mexico ? null : EInvoiceCodeLists.VatexOf(category), block.Vatex);
     }
 
     [Fact]
@@ -202,5 +212,7 @@ public class TaxCodeEInvoiceTests
         Assert.False(TaxCodeEInvoices.IsComplete(EInvoiceCountry.Poland, new TaxCodeEInvoice { Category = "S" }));
         Assert.False(TaxCodeEInvoices.IsComplete(EInvoiceCountry.Greece, new TaxCodeEInvoice { Category = "O", MyDataVatCategory = 7 }));
         Assert.False(TaxCodeEInvoices.IsComplete(EInvoiceCountry.Italy, new TaxCodeEInvoice { Category = "B" }));
+        Assert.False(TaxCodeEInvoices.IsComplete(EInvoiceCountry.Mexico, new TaxCodeEInvoice { Category = "E" }));
+        Assert.True(TaxCodeEInvoices.IsComplete(EInvoiceCountry.Mexico, new TaxCodeEInvoice { Category = "E", MexicoObjetoImp = "02" }));
     }
 }
