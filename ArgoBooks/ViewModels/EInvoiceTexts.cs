@@ -1,0 +1,236 @@
+using System.Globalization;
+using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Details;
+using ArgoBooks.Core.EInvoicing.Issuing;
+using ArgoBooks.Core.EInvoicing.Records;
+using ArgoBooks.Core.Models.Entities;
+using ArgoBooks.Localization;
+using ArgoBooks.Services;
+
+namespace ArgoBooks.ViewModels;
+
+/// <summary>How an e-invoicing status chip is coloured.</summary>
+public enum EInvoiceChip
+{
+    Neutral,
+    Waiting,
+    Ok,
+    Failed
+}
+
+/// <summary>A label and value the details window shows, with a copy button for identifiers.</summary>
+public sealed record EInvoiceField(string Label, string Value);
+
+/// <summary>The words the Invoices page and the e-invoice windows use for a document's place with its tax system.</summary>
+public static class EInvoiceTexts
+{
+    /// <summary>The short status a chip shows.</summary>
+    public static string Status(EInvoiceRecord record, Customer? customer = null) => record.Status switch
+    {
+        EInvoiceStatus.WaitingToSend => "Waiting to send".Translate(),
+        EInvoiceStatus.Sending => "Sending".Translate(),
+        EInvoiceStatus.Accepted when IsFiscalisedReceipt(record, customer) => "Fiscalised".Translate(),
+        EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Germany => "Made".Translate(),
+        EInvoiceStatus.Accepted => "Accepted".Translate(),
+        EInvoiceStatus.AcceptedNotDelivered => "Accepted, not delivered".Translate(),
+        EInvoiceStatus.Rejected when EInvoiceAttention.StoppedByChecks(record) => "Needs fixing".Translate(),
+        EInvoiceStatus.Rejected => "Rejected".Translate(),
+        EInvoiceStatus.RejectedByCustomer => "Rejected by customer".Translate(),
+        EInvoiceStatus.Exported => "Saved for upload".Translate(),
+        _ => "Not needed".Translate()
+    };
+
+    public static EInvoiceChip Chip(EInvoiceStatus status) => status switch
+    {
+        EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered => EInvoiceChip.Ok,
+        EInvoiceStatus.Rejected or EInvoiceStatus.RejectedByCustomer => EInvoiceChip.Failed,
+        EInvoiceStatus.WaitingToSend or EInvoiceStatus.Sending or EInvoiceStatus.Exported => EInvoiceChip.Waiting,
+        _ => EInvoiceChip.Neutral
+    };
+
+    /// <summary>The line under the chip in the invoices list: the tax system's number once it has one, or what went wrong.</summary>
+    public static string? ListLine(EInvoiceRecord record)
+    {
+        if (record.Status is EInvoiceStatus.Rejected or EInvoiceStatus.RejectedByCustomer && record.Problems.FirstOrDefault() is { } problem)
+        {
+            var meaning = string.IsNullOrWhiteSpace(problem.Meaning) ? problem.SystemText ?? string.Empty : problem.Meaning.Translate();
+            return string.IsNullOrWhiteSpace(problem.Code) ? meaning : "{0}, {1}".TranslateFormat(problem.Code, meaning);
+        }
+        return MainId(record.Ids);
+    }
+
+    /// <summary>The identifier the tax system or provider gave the document, the one a corrective document quotes.</summary>
+    public static string? MainId(EInvoiceIdentifiers ids) =>
+        ids.KsefNumber ?? ids.NavTransactionId ?? ids.SdiIdentifier ?? ids.Mark ?? ids.AnafDownloadId ?? ids.AnafUploadIndex
+        ?? ids.FinaElectronicId ?? ids.Jir ?? ids.B2BrouterId ?? ids.InvopopId;
+
+    /// <summary>The panel's heading: the system's name, or Croatia's fiscalisation for a receipt to a consumer.</summary>
+    public static string SystemTitle(EInvoiceRecord record, Customer? customer) =>
+        IsFiscalisedReceipt(record, customer) || (record.Country == EInvoiceCountry.Croatia && record.Ids.Zki != null && record.Ids.FinaElectronicId == null)
+            ? "Fiscalisation (CIS)".Translate()
+            : EInvoiceCountries.SystemName(record.Country);
+
+    /// <summary>A Croatian invoice to a consumer that CIS fiscalised, which prints its JIR and ZKI.</summary>
+    public static bool IsFiscalisedReceipt(EInvoiceRecord record, Customer? customer) =>
+        record.Country == EInvoiceCountry.Croatia && record.Ids.Jir != null && (customer == null || CustomerKind.IsConsumer(customer));
+
+    /// <summary>Every identifier the record holds, in the order the details window lists them.</summary>
+    public static List<EInvoiceField> Identifiers(EInvoiceRecord record)
+    {
+        var ids = record.Ids;
+        var fields = new List<EInvoiceField>();
+        void Add(string label, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+                fields.Add(new EInvoiceField(label, value));
+        }
+
+        if (record.Country == EInvoiceCountry.Italy || record.Route == EInvoiceRouteKind.FileExport)
+            Add("File name".Translate(), record.FileName);
+        Add("KSeF number".Translate(), ids.KsefNumber);
+        if (ids.KsefNumber == null)
+            Add("KSeF reference".Translate(), ids.KsefReference);
+        if (ids.KsefAcquiredAt is { } acquired)
+            Add("Received by KSeF".Translate(), Stamp(acquired, seconds: true));
+        Add("NAV transaction ID".Translate(), ids.NavTransactionId);
+        Add("Identificativo SdI", ids.SdiIdentifier);
+        if (ids.SdiIdentifier == null)
+            Add("Sent to".Translate(), ids.SdiPecAddress);
+        Add("MARK", ids.Mark);
+        Add("UID", ids.Uid);
+        Add("Authentication code".Translate(), ids.AuthenticationCode);
+        Add("Invopop ID".Translate(), ids.InvopopId);
+        Add("ANAF upload index".Translate(), ids.AnafUploadIndex);
+        Add("ANAF download ID".Translate(), ids.AnafDownloadId);
+        Add("FINA electronic ID".Translate(), ids.FinaElectronicId);
+        Add("JIR", ids.Jir);
+        Add("ZKI", ids.Zki);
+        Add("B2Brouter ID".Translate(), ids.B2BrouterId);
+        if (record.Country is EInvoiceCountry.Slovakia or EInvoiceCountry.Croatia && ids.Jir == null)
+            Add("UUID", ids.Uuid);
+        return fields;
+    }
+
+    /// <summary>The sentence under the chip saying what the status means for this document.</summary>
+    public static string Sentence(EInvoiceRecord record, Customer? customer)
+    {
+        var system = EInvoiceCountries.SystemName(record.Country);
+        var decided = record.DecidedAt ?? record.SentAt ?? record.IssuedAt;
+        var day = decided is { } d ? DateFormatService.Format(Local(d)) : string.Empty;
+        var time = decided is { } t ? Local(t).ToString("HH:mm", CultureInfo.InvariantCulture) : string.Empty;
+
+        return record.Status switch
+        {
+            EInvoiceStatus.WaitingToSend when record.Offline =>
+                "Issued while {0} couldn't be reached. Argo sends it as soon as {0} answers.".TranslateFormat(system),
+            EInvoiceStatus.WaitingToSend => "Waiting to go to {0}. Argo sends it as soon as {0} can be reached.".TranslateFormat(system),
+            EInvoiceStatus.Sending when record.Country == EInvoiceCountry.Italy && record.Route == EInvoiceRouteKind.Mailbox =>
+                "Sent from your PEC mailbox. SdI checks it and delivers it, usually within a few hours and at most within 5 days. Argo reads SdI's receipt from your mailbox.".Translate(),
+            EInvoiceStatus.Sending when record.Route == EInvoiceRouteKind.FileExport =>
+                "You uploaded the file to {0}. Add {0}'s receipt here when it arrives.".TranslateFormat(system),
+            EInvoiceStatus.Sending => "Sent to {0}, waiting for its answer. Argo checks for it by itself.".TranslateFormat(system),
+            EInvoiceStatus.Accepted when IsFiscalisedReceipt(record, customer) =>
+                "The Tax Administration fiscalised this invoice before it printed. The JIR, ZKI and QR code are on the customer's copy.".Translate(),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Germany =>
+                "The e-invoice file was made on {0}. Send it to your customer with the invoice.".TranslateFormat(day),
+            EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Poland =>
+                "KSeF accepted the invoice on {0} at {1} and gave it the number below. Your customer can also download it from KSeF.".TranslateFormat(day, time),
+            EInvoiceStatus.Accepted => "{0} accepted the invoice on {1} at {2}.".TranslateFormat(system, day, time),
+            EInvoiceStatus.AcceptedNotDelivered when record.Country == EInvoiceCountry.Italy =>
+                "SdI accepted the invoice on {0} but couldn't deliver it. It still counts as issued, and the customer finds it in their Fatture e Corrispettivi area, so let them know it is there.".TranslateFormat(day),
+            EInvoiceStatus.AcceptedNotDelivered =>
+                "{0} accepted the invoice on {1} but couldn't deliver it to the customer. It still counts as issued, so let the customer know.".TranslateFormat(system, day),
+            EInvoiceStatus.Rejected when EInvoiceAttention.StoppedByChecks(record) =>
+                "Argo's checks stopped this invoice before it went to {0}. Fix what is listed below and save it to send it.".TranslateFormat(system),
+            EInvoiceStatus.Rejected =>
+                "{0} rejected the file on {1} at {2}. For tax purposes the invoice was never issued, so it is open again for you to fix.".TranslateFormat(system, day, time),
+            EInvoiceStatus.RejectedByCustomer =>
+                "The customer rejected the invoice on {0}. To change it, make a corrective invoice.".TranslateFormat(day),
+            EInvoiceStatus.Exported when record.Country == EInvoiceCountry.Italy =>
+                "Saved as a file for you to upload in Fatture e Corrispettivi. Once it is uploaded, mark it sent, then add SdI's receipt when it arrives.".Translate(),
+            EInvoiceStatus.Exported => "Saved as a file for you to upload to {0}.".TranslateFormat(system),
+            _ => "This invoice doesn't go to {0}, so nothing was sent.".TranslateFormat(system)
+        };
+    }
+
+    /// <summary>The line under the invoice summary saying why it can't be changed, or null when it can.</summary>
+    public static string? LockLine(EInvoiceRecord record, Customer? customer)
+    {
+        var system = EInvoiceCountries.SystemName(record.Country);
+        return record.Status switch
+        {
+            EInvoiceStatus.Sending =>
+                "Locked while {0} checks it. If {0} rejects it, you can fix it and send it again with the same number and date.".TranslateFormat(system),
+            EInvoiceStatus.Accepted when IsFiscalisedReceipt(record, customer) =>
+                "Locked because it was fiscalised. A refund is made with a fiscalised credit note.".Translate(),
+            EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered when record.Country == EInvoiceCountry.Poland =>
+                "Locked because KSeF accepted it. To change it, make a corrective invoice (faktura korygująca), which goes to KSeF the same way.".Translate(),
+            EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered =>
+                "Locked because {0} accepted it. To change it, make a corrective invoice, which goes to {0} the same way.".TranslateFormat(system),
+            EInvoiceStatus.RejectedByCustomer =>
+                "Locked because {0} delivered it. The customer rejected it, so put it right with a corrective invoice.".TranslateFormat(system),
+            _ => null
+        };
+    }
+
+    /// <summary>What the QR code beside the identifiers is for.</summary>
+    public static string QrCaption(EInvoiceRecord record) => record.Country switch
+    {
+        EInvoiceCountry.Poland => "QR code I, printed with the KSeF number on every copy you give outside KSeF, so anyone can check the invoice.".Translate(),
+        EInvoiceCountry.Croatia => "Printed on the receipt, so your customer can check it with the Tax Administration.".Translate(),
+        _ => "Printed on the invoice, so anyone can check it with {0}.".TranslateFormat(EInvoiceCountries.SystemName(record.Country))
+    };
+
+    /// <summary>The word the country's invoices are titled with, which the details window heads its summary with.</summary>
+    public static string InvoiceWord(EInvoiceCountry country) => country switch
+    {
+        EInvoiceCountry.Poland => "Faktura",
+        EInvoiceCountry.Hungary => "Számla",
+        EInvoiceCountry.Italy => "Fattura",
+        EInvoiceCountry.Greece => "Τιμολόγιο",
+        EInvoiceCountry.Romania => "Factura",
+        EInvoiceCountry.Croatia => "Račun",
+        EInvoiceCountry.Slovakia => "Faktúra",
+        _ => "Rechnung"
+    };
+
+    /// <summary>What the country calls a customer's tax number on an invoice.</summary>
+    public static string TaxIdLabel(EInvoiceCountry country) => country switch
+    {
+        EInvoiceCountry.Poland => "NIP",
+        EInvoiceCountry.Hungary => "Adószám",
+        EInvoiceCountry.Italy => "Partita IVA",
+        EInvoiceCountry.Greece => "ΑΦΜ",
+        EInvoiceCountry.Romania => "CUI",
+        EInvoiceCountry.Croatia => "OIB",
+        EInvoiceCountry.Slovakia => "IČ DPH",
+        _ => "USt-IdNr."
+    };
+
+    /// <summary>The words the country's invoices total with: the amount before VAT, the VAT and the total.</summary>
+    public static (string Net, string Vat, string Total) TotalWords(EInvoiceCountry country) => country switch
+    {
+        EInvoiceCountry.Poland => ("Netto", "VAT", "Brutto"),
+        EInvoiceCountry.Hungary => ("Nettó", "ÁFA", "Bruttó"),
+        EInvoiceCountry.Italy => ("Imponibile", "IVA", "Totale"),
+        EInvoiceCountry.Greece => ("Καθαρή αξία", "ΦΠΑ", "Σύνολο"),
+        EInvoiceCountry.Romania => ("Total fără TVA", "TVA", "Total"),
+        EInvoiceCountry.Croatia => ("Osnovica", "PDV", "Ukupno"),
+        EInvoiceCountry.Slovakia => ("Základ dane", "DPH", "Spolu"),
+        _ => ("Netto", "USt.", "Brutto")
+    };
+
+    /// <summary>A history line's time: the day and time, or the time alone when it was today.</summary>
+    public static string HistoryTime(DateTime at)
+    {
+        var local = Local(at);
+        return local.Date == DateTime.Today
+            ? local.ToString("HH:mm:ss", CultureInfo.InvariantCulture)
+            : local.ToString("dd/MM HH:mm", CultureInfo.InvariantCulture);
+    }
+
+    public static string Stamp(DateTime at, bool seconds = false) =>
+        DateFormatService.Format(Local(at)) + " " + Local(at).ToString(seconds ? "HH:mm:ss" : "HH:mm", CultureInfo.InvariantCulture);
+
+    private static DateTime Local(DateTime at) => at.Kind == DateTimeKind.Utc ? at.ToLocalTime() : at;
+}

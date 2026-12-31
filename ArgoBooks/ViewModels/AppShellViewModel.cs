@@ -33,6 +33,8 @@ public partial class AppShellViewModel : ViewModelBase
     private QuotesModalsViewModel? _quotesModalsViewModel;
     private RefundModalsViewModel? _refundModalsViewModel;
     private GstNoteModalViewModel? _gstNoteModalViewModel;
+    private EInvoiceDetailsModalViewModel? _eInvoiceDetailsModalViewModel;
+    private EInvoiceCorrectionModalViewModel? _eInvoiceCorrectionModalViewModel;
     private InvoiceTemplateDesignerViewModel? _invoiceTemplateDesignerViewModel;
     private ExpenseModalsViewModel? _expenseModalsViewModel;
     private RevenueModalsViewModel? _revenueModalsViewModel;
@@ -343,6 +345,36 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _gstNoteModalViewModel;
+        }
+    }
+
+    /// <summary>What the tax system said about an e-invoice, opened from the Invoices page.</summary>
+    public EInvoiceDetailsModalViewModel EInvoiceDetailsModalViewModel
+    {
+        get
+        {
+            if (_eInvoiceDetailsModalViewModel == null)
+            {
+                _eInvoiceDetailsModalViewModel = new EInvoiceDetailsModalViewModel();
+                OnPropertyChanged();
+            }
+            return _eInvoiceDetailsModalViewModel;
+        }
+    }
+
+    /// <summary>The corrective window for an invoice the tax system holds.</summary>
+    public EInvoiceCorrectionModalViewModel EInvoiceCorrectionModalViewModel
+    {
+        get
+        {
+            if (_eInvoiceCorrectionModalViewModel == null)
+            {
+                var window = new EInvoiceCorrectionModalViewModel();
+                _eInvoiceCorrectionModalViewModel = window;
+                App.OpenEInvoiceCorrection = invoice => window.Open(invoice);
+                OnPropertyChanged();
+            }
+            return _eInvoiceCorrectionModalViewModel;
         }
     }
 

@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using ArgoBooks.Controls.ColumnWidths;
+using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Services;
@@ -21,6 +23,9 @@ public partial class InvoicesPageViewModel
     [ObservableProperty]
     private bool _showsCreditNotesTab;
 
+    [ObservableProperty]
+    private string _notesEmptyMessage = string.Empty;
+
     /// <summary>The invoice table shows on every tab but Recurring and Credit notes.</summary>
     public bool ShowsInvoiceTable => !IsRecurringTab && !IsCreditNotesTab;
 
@@ -33,8 +38,12 @@ public partial class InvoicesPageViewModel
     private void LoadNotes()
     {
         var data = App.CompanyManager?.CompanyData;
-        ShowsCreditNotesTab = data != null && IndiaCompany.Is(data) && IndiaCompany.GstRegistration(data) != null;
-        ColumnWidths.ShowNoteButtons(ShowsCreditNotesTab);
+        var india = data != null && IndiaCompany.Is(data) && IndiaCompany.GstRegistration(data) != null;
+        ShowsCreditNotesTab = india || EInvoiceAttention.Shows(data);
+        ColumnWidths.ShowNoteButtons(india);
+        NotesEmptyMessage = india
+            ? "Make one from a sent invoice with the Credit note or Debit note button.".Translate()
+            : "Make one from an invoice the tax system holds with the Correct button.".Translate();
         var rows = data == null ? [] : CorrectionNotes.All(data)
             .OrderByDescending(n => n.Date).ThenByDescending(n => n.Number)
             .Select(n => new GstNoteDisplayItem
@@ -47,10 +56,13 @@ public partial class InvoicesPageViewModel
                 DateFormatted = DateFormatService.Format(n.Date),
                 AmountFormatted = CurrencyInfo.FormatAmount(n.Total, data.GetInvoice(n.InvoiceId)?.OriginalCurrency ?? "INR"),
                 Status = n.Status,
+                IsEInvoice = n.Correction != null || n.EInvoice != null,
+                HasFile = n.EInvoice?.File != null,
                 StatusDisplay = n.Status switch
                 {
                     CorrectionNoteStatus.Draft => "Draft".Translate(),
                     CorrectionNoteStatus.Cancelled => "Cancelled".Translate(),
+                    _ when n.EInvoice is { } record => EInvoiceTexts.Status(record, data.GetCustomer(n.CustomerId)),
                     _ => n.SentAt != null ? "Sent".Translate() : "Issued".Translate()
                 }
             });
@@ -78,14 +90,30 @@ public partial class InvoicesPageViewModel
     [RelayCommand]
     private void ViewNote(GstNoteDisplayItem? item)
     {
-        if (item != null)
-            App.GstNoteModalViewModel?.OpenExisting(item.Id);
+        if (item == null) return;
+        if (item.IsEInvoice && App.CompanyManager?.CompanyData is { } data && CorrectionNotes.All(data).FirstOrDefault(n => n.Id == item.Id) is { } note)
+        {
+            if (note.Status == CorrectionNoteStatus.Draft || note.EInvoice == null)
+                App.EInvoiceCorrectionModalViewModel?.OpenNote(note);
+            else
+                App.EInvoiceDetailsModalViewModel?.Open(note);
+            return;
+        }
+        App.GstNoteModalViewModel?.OpenExisting(item.Id);
     }
 
     [RelayCommand]
-    private void DownloadNote(GstNoteDisplayItem? item)
+    private async Task DownloadNote(GstNoteDisplayItem? item)
     {
-        if (item == null || App.GstNoteModalViewModel is not { } notes) return;
+        if (item == null) return;
+        if (item.IsEInvoice)
+        {
+            if (App.CompanyManager?.CompanyData is { } data && CorrectionNotes.All(data).FirstOrDefault(n => n.Id == item.Id) is { EInvoice: { } record }
+                && App.EInvoiceDetailsModalViewModel is { } details)
+                await details.SaveFileAsync(record);
+            return;
+        }
+        if (App.GstNoteModalViewModel is not { } notes) return;
         notes.DownloadWhenShown = true;
         if (!notes.OpenExisting(item.Id))
             notes.DownloadWhenShown = false;
@@ -114,6 +142,12 @@ public partial class InvoicesPageViewModel
         if (item == null || IsSampleCompany || App.CompanyManager?.CompanyData is not { } data
             || CorrectionNotes.All(data).FirstOrDefault(n => n.Id == item.Id) is not { } note || note.Status == CorrectionNoteStatus.Cancelled)
             return;
+        if (note.EInvoice != null && note.Status == CorrectionNoteStatus.Issued)
+        {
+            await App.ShowWarningDialogAsync("Cannot cancel".Translate(),
+                "{0} has {1}, so it stays as it is. Change it with another corrective invoice.".TranslateFormat(EInvoiceCountries.SystemName(note.EInvoice.Country), note.Number));
+            return;
+        }
         if (CorrectionNotes.CannotCancel(data, note) is { } why)
         {
             await App.ShowErrorDialogAsync("Cannot cancel".Translate(), why.Translate());
@@ -170,5 +204,15 @@ public class GstNoteDisplayItem
     public string StatusDisplay { get; init; } = string.Empty;
     public bool IsIssued => Status == CorrectionNoteStatus.Issued;
     public bool IsCancelled => Status == CorrectionNoteStatus.Cancelled;
+
+    /// <summary>A corrective document that goes through e-invoicing rather than an Indian GST note.</summary>
+    public bool IsEInvoice { get; init; }
+
+    public bool HasFile { get; init; }
+    public bool CanShare => IsIssued && !IsEInvoice;
+    public bool CanDownload => !IsEInvoice || HasFile;
+
+    /// <summary>An issued corrective document stays with the tax system, so only a draft can be thrown away.</summary>
+    public bool CanDelete => IsEInvoice ? Status == CorrectionNoteStatus.Draft : !IsCancelled;
     public string DeleteTip => Status == CorrectionNoteStatus.Draft ? "Delete".Translate() : "Cancel note".Translate();
 }

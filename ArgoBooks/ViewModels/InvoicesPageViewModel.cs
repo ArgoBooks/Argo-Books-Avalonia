@@ -609,6 +609,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         var companyData = App.CompanyManager?.CompanyData;
         UsesDocumentSeries = companyData != null && DocumentNumbering.UsesSeries(companyData);
         ShowsEwayBills = companyData != null && EwayBills.SellsGoods(companyData);
+        LoadEInvoicing(companyData);
         if (companyData?.Invoices == null)
             return;
 
@@ -845,7 +846,8 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                 CanWriteOff = BadDebts.CanWriteOff(invoice),
                 LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice) ?? CancelledNumberTooltip(invoice),
                 CancelsInsteadOfDeleting = DocumentNumbering.CancelsInsteadOfDeleting(invoice),
-                CanHaveNotes = companyData != null && CorrectionNotes.CanCorrect(companyData, invoice)
+                CanHaveNotes = companyData != null && CorrectionNotes.CanCorrect(companyData, invoice),
+                EInvoice = EInvoiceCellFor(invoice, row.Customer)
             };
         }).ToList();
 
@@ -1547,6 +1549,12 @@ public partial class InvoiceDisplayItem : ObservableObject
     public bool CanHaveNotes { get; init; }
 
     public string DeleteTip => LockedTooltip ?? (CancelsInsteadOfDeleting ? "Cancel invoice".Translate() : "Delete".Translate());
+
+    /// <summary>Where the invoice stands with the tax system, or null outside e-invoicing.</summary>
+    public EInvoiceCell? EInvoice { get; init; }
+
+    /// <summary>True when the tax system holds the invoice, so the row offers Correct in place of Delete.</summary>
+    public bool IsEInvoiceLocked => EInvoice?.IsLocked == true;
 
     /// <summary>Whether the invoice has gone out, so its customer can be sent it on WhatsApp.</summary>
     public bool CanShareOnWhatsApp => CanSend;

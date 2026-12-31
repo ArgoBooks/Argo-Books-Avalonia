@@ -35,6 +35,13 @@ public partial class App
             "{0} has invoice {1}, so it can't be edited, deleted or cancelled. Change it with a corrective invoice or a credit note.".TranslateFormat(system, invoice.InvoiceNumber));
     }
 
+    /// <summary>Shows e-invoice statuses changed outside an outbox pass, such as an SdI receipt added by hand, on the Invoices page.</summary>
+    internal static void RefreshEInvoiceStatuses() => _invoicesPageViewModel?.RefreshInvoicesCommand.Execute(null);
+
+    public static EInvoiceDetailsModalViewModel? EInvoiceDetailsModalViewModel => _appShellViewModel?.EInvoiceDetailsModalViewModel;
+
+    public static EInvoiceCorrectionModalViewModel? EInvoiceCorrectionModalViewModel => _appShellViewModel?.EInvoiceCorrectionModalViewModel;
+
     private static void WireEInvoiceOutbox()
     {
         CompanyManager!.CompanyOpened += (_, _) => StartEInvoiceOutbox();

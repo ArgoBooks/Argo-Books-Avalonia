@@ -26,11 +26,14 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
     private double _statusColumnWidth = 100;
 
     [ObservableProperty]
+    private double _eInvoiceColumnWidth = 160;
+
+    [ObservableProperty]
     private double _actionsColumnWidth = 300;
 
     public InvoicesTableColumnWidths()
     {
-        ColumnOrder = ["Id", "Customer", "IssueDate", "DueDate", "Amount", "Status", "Actions"];
+        ColumnOrder = ["Id", "Customer", "IssueDate", "DueDate", "Amount", "Status", "EInvoice", "Actions"];
 
         RegisterColumn("Id", new ColumnDef { StarValue = 0.8, MinWidth = 80, PreferredWidth = 100 }, w => IdColumnWidth = w);
         RegisterColumn("Customer", new ColumnDef { StarValue = 1.4, MinWidth = 140, PreferredWidth = 180 }, w => CustomerColumnWidth = w);
@@ -38,12 +41,26 @@ public partial class InvoicesTableColumnWidths : TableColumnWidthsBase
         RegisterColumn("DueDate", new ColumnDef { StarValue = 0.9, MinWidth = 90, PreferredWidth = 110 }, w => DueDateColumnWidth = w);
         RegisterColumn("Amount", new ColumnDef { StarValue = 0.8, MinWidth = 80, PreferredWidth = 100 }, w => AmountColumnWidth = w);
         RegisterColumn("Status", new ColumnDef { StarValue = 0.8, MinWidth = 80, PreferredWidth = 100 }, w => StatusColumnWidth = w);
+        RegisterColumn("EInvoice", new ColumnDef { StarValue = 1.1, MinWidth = 120, PreferredWidth = 160 }, w => EInvoiceColumnWidth = w);
         RegisterColumn("Actions", new ColumnDef { IsFixed = true, FixedWidth = ActionsWidth(8), MinWidth = ActionsWidth(8) }, w => ActionsColumnWidth = w);
 
         RecalculateWidths();
     }
 
     private bool _noteButtons;
+    private bool _eInvoiceColumn;
+
+    /// <summary>Shows the tax system's status column, which only a company that issues official e-invoices has.</summary>
+    public void ShowEInvoiceColumn(bool show)
+    {
+        if (_eInvoiceColumn == show)
+            return;
+        _eInvoiceColumn = show;
+        RecalculateWidths();
+    }
+
+    /// <inheritdoc />
+    protected override bool IsInActiveSet(ColumnDef col) => col.Name != "EInvoice" || _eInvoiceColumn;
 
     /// <summary>Makes room in the actions column for the Credit note and Debit note buttons, which only a GST-registered company in India has.</summary>
     public void ShowNoteButtons(bool show)
