@@ -73,7 +73,8 @@ public partial class IeSubmissionsModalViewModel
                 continue;
             totalsShown |= row.IsAccepted;
             rows.Add(row);
-            if (preview == null && ready != null)
+            // The preview shows the oldest file waiting, as it is the first one to send.
+            if (ready != null)
                 preview = (run, ready);
         }
 

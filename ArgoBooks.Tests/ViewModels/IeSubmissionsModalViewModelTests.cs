@@ -59,7 +59,7 @@ public class IeSubmissionsModalViewModelTests : IeFilingWindowTestBase
         Assert.Contains(" · USC ", week4.Status);
         Assert.Equal("Accepted 28/01/2027", RowFor(window, Week(3)).Status);
 
-        Assert.Equal("Preview the January file", window.PreviewTitle);
+        Assert.Equal("Preview the week 5 file", window.PreviewTitle);
         Assert.True(window.HasPreview);
         Assert.False(window.IsPreviewOpen);
         window.TogglePreviewCommand.Execute(null);
