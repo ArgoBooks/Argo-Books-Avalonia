@@ -34,6 +34,8 @@ public class FileService(
     private const string ZaPayrollFilingsFile = "zaPayrollFilings.json";
     private const string SgPayrollFilingsFile = "sgPayrollFilings.json";
     private const string GstNotesFile = "gstNotes.json";
+    private const string EInvoiceOutboxFile = "eInvoiceOutbox.json";
+    private const string IncomingEInvoicesFile = "incomingEInvoices.json";
     internal const string PhoneSyncFile = "phoneSync.json";
 
     internal static readonly JsonSerializerOptions JsonOptions = new()
@@ -519,6 +521,8 @@ public class FileService(
         var zaPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Za.ZaPayrollFilingRecords>(tempDirectory, ZaPayrollFilingsFile, cancellationToken);
         var sgPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Sg.SgPayrollFilingRecords>(tempDirectory, SgPayrollFilingsFile, cancellationToken);
         var gstNotesTask          = ReadJsonAsync<List<Models.Invoices.GstNote>>(tempDirectory, GstNotesFile, cancellationToken);
+        var eInvoiceOutboxTask    = ReadJsonAsync<List<EInvoicing.Outbox.EInvoiceOutboxItem>>(tempDirectory, EInvoiceOutboxFile, cancellationToken);
+        var incomingEInvoicesTask = ReadJsonAsync<List<EInvoicing.Incoming.IncomingEInvoice>>(tempDirectory, IncomingEInvoicesFile, cancellationToken);
 
         // The version is checked before the rest is awaited, because a file from a newer build may hold enum values this one cannot deserialise.
         Task[] otherReads =
@@ -535,7 +539,7 @@ public class FileService(
             taxCategoryLinesTask, taxSummaryYearsTask, carsTask, tripsTask, mileageYearsTask,
             pairedDevicesTask, ingestedScanUidsTask, phoneSyncTask, usFiledFormsTask, gstFiledReturnsTask,
             gstr2bStatementsTask, supplierTdsTask, gstNotesTask, indiaPayrollFilingsTask,
-            zaPayrollFilingsTask, sgPayrollFilingsTask
+            zaPayrollFilingsTask, sgPayrollFilingsTask, eInvoiceOutboxTask, incomingEInvoicesTask
         ];
 
         var settings = await settingsTask;
@@ -608,7 +612,9 @@ public class FileService(
             IndiaPayrollFilings = indiaPayrollFilingsTask.Result,
             ZaPayrollFilings = zaPayrollFilingsTask.Result,
             SgPayrollFilings = sgPayrollFilingsTask.Result,
-            GstNotes = gstNotesTask.Result
+            GstNotes = gstNotesTask.Result,
+            EInvoiceOutbox = eInvoiceOutboxTask.Result,
+            IncomingEInvoices = incomingEInvoicesTask.Result
         };
     }
 
@@ -706,6 +712,10 @@ public class FileService(
             Add(SgPayrollFilingsFile, data.SgPayrollFilings);
         if (data.GstNotes != null)
             Add(GstNotesFile, data.GstNotes);
+        if (data.EInvoiceOutbox != null)
+            Add(EInvoiceOutboxFile, data.EInvoiceOutbox);
+        if (data.IncomingEInvoices != null)
+            Add(IncomingEInvoicesFile, data.IncomingEInvoices);
 
         // Write directly to the provided company directory - caller is responsible for providing the correct path
         await Task.Run(() =>
@@ -733,6 +743,10 @@ public class FileService(
                 File.Delete(Path.Combine(companyDirectory, SgPayrollFilingsFile));
             if (data.GstNotes == null)
                 File.Delete(Path.Combine(companyDirectory, GstNotesFile));
+            if (data.EInvoiceOutbox == null)
+                File.Delete(Path.Combine(companyDirectory, EInvoiceOutboxFile));
+            if (data.IncomingEInvoices == null)
+                File.Delete(Path.Combine(companyDirectory, IncomingEInvoicesFile));
         }, cancellationToken);
 
         // Deliberately does not mark the data saved, because this only stages JSON into the temp directory and nothing is durable until the caller commits.

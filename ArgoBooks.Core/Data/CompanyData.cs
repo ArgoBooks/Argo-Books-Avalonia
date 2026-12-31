@@ -97,6 +97,14 @@ public class CompanyData
     [JsonPropertyName("gstNotes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<Models.Invoices.GstNote>? GstNotes { get; set; }
+    /// <summary>E-invoices waiting to be sent or asked about. Null until the first one is queued.</summary>
+    [JsonPropertyName("eInvoiceOutbox")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<EInvoicing.Outbox.EInvoiceOutboxItem>? EInvoiceOutbox { get; set; }
+    /// <summary>Supplier e-invoices fetched or added, whether or not they became expenses yet. Null until the first arrives.</summary>
+    [JsonPropertyName("incomingEInvoices")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<EInvoicing.Incoming.IncomingEInvoice>? IncomingEInvoices { get; set; }
 
     /// <summary>
     /// All categories (revenue, expense, rental).

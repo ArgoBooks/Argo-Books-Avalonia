@@ -102,6 +102,16 @@ public partial class Invoice : ObservableObject, IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Invoices.InvoiceIndia? India { get; set; }
 
+    /// <summary>Where the invoice stands with its country's e-invoicing system, or null for an invoice that doesn't go through one.</summary>
+    [JsonPropertyName("eInvoice")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Records.EInvoiceRecord? EInvoice { get; set; }
+
+    /// <summary>The invoice's e-invoicing fields beyond what every invoice has, or null when none are set.</summary>
+    [JsonPropertyName("eInvoiceDetails")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Details.InvoiceEInvoiceDetails? EInvoiceDetails { get; set; }
+
     /// <summary>
     /// Security deposit amount.
     /// </summary>

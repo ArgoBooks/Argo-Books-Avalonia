@@ -42,6 +42,11 @@ public class Customer : BaseEntity, IAvatarOwner
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public India.CustomerIndia? India { get; set; }
 
+    /// <summary>The customer's e-invoicing details, in a country with e-invoicing.</summary>
+    [JsonPropertyName("eInvoicing")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Details.CustomerEInvoiceDetails? EInvoicing { get; set; }
+
     /// <summary>
     /// Free-form labels such as "Red Flag" or "2026". Their colours are kept once per company in
     /// <see cref="Models.CompanySettings.CustomerTagColors"/>.

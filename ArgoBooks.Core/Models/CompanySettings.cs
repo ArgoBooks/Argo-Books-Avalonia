@@ -181,6 +181,11 @@ public class CompanySettings
     [JsonPropertyName("whatsAppMessage")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? WhatsAppMessage { get; set; }
+
+    /// <summary>The company's e-invoicing setup and credentials. Null until the business opens the E-invoicing tab.</summary>
+    [JsonPropertyName("eInvoicing")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Settings.EInvoicingSettings? EInvoicing { get; set; }
 }
 
 /// <summary>
@@ -283,6 +288,11 @@ public class CompanyInfo
     [JsonPropertyName("india")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public India.CompanyIndia? India { get; set; }
+
+    /// <summary>The identifiers e-invoices need beyond the name, address and VAT number. Null until set.</summary>
+    [JsonPropertyName("eInvoicing")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Details.CompanyEInvoiceIdentity? EInvoicing { get; set; }
 
     /// <summary>The employer's US payroll accounts. Null until they are set up.</summary>
     [JsonPropertyName("usPayroll")]

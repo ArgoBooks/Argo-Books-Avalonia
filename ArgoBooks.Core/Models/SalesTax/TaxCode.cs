@@ -28,6 +28,11 @@ public class TaxCode
 
     [JsonPropertyName("parts")]
     public List<TaxCodePart> Parts { get; set; } = [];
+
+    /// <summary>The e-invoice codes the owner picked once for this code, in a country with e-invoicing.</summary>
+    [JsonPropertyName("eInvoice")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Details.TaxCodeEInvoice? EInvoice { get; set; }
 }
 
 /// <summary>One tax in a custom code, owed to one agency at a fixed rate.</summary>
