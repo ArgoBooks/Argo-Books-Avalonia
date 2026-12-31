@@ -118,6 +118,37 @@ public interface IEInvoiceRoute
         Task.FromResult(new EInvoiceRouteResult { Status = submission.Record.Status });
 }
 
+/// <summary>A route that tells the tax system the business refuses a supplier's invoice, as Croatia and Greece let it.</summary>
+public interface IEInvoiceRejectsIncoming
+{
+    Task<EInvoiceConnectionResult> RejectIncomingAsync(IncomingEInvoice item, string reason, CancellationToken cancellationToken);
+}
+
+/// <summary>A business's details as its tax system holds them, found from its tax number.</summary>
+public sealed class EInvoiceCustomerFound
+{
+    public string Name { get; init; } = string.Empty;
+    public string? TaxNumber { get; init; }
+    public string? VatNumber { get; init; }
+    public string? Street { get; init; }
+    public string? City { get; init; }
+    public string? PostalCode { get; init; }
+
+    /// <summary>The region code, such as a Romanian county (RO-B).</summary>
+    public string? Subdivision { get; init; }
+
+    public string? CountryCode { get; init; }
+
+    /// <summary>Whether the tax system says the business is registered for VAT.</summary>
+    public bool? VatRegistered { get; init; }
+}
+
+/// <summary>A country whose tax system fills a customer's details from its tax number, such as NAV's queryTaxpayer or ANAF's CUI lookup.</summary>
+public interface IEInvoiceCustomerLookup
+{
+    Task<EInvoiceCustomerFound?> LookUpCustomerAsync(EInvoiceRouteContext context, string taxNumber, CancellationToken cancellationToken);
+}
+
 /// <summary>One country's rules and formats: which file it writes, what it checks, and the route that sends it.</summary>
 public interface IEInvoiceCountryModule
 {

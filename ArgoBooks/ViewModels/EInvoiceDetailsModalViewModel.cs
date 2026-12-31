@@ -81,6 +81,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
     public const string CheckMailbox = "CheckMailbox";
     public const string AddReceipt = "AddReceipt";
     public const string MarkSent = "MarkSent";
+    public const string GermanFile = "GermanFile";
     public const string Close = "Close";
 
     private readonly Func<DateTime> _now;
@@ -618,6 +619,10 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 break;
         }
 
+        if (record.Country == EInvoiceCountry.Germany && _note == null && _invoice != null
+            && record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.NotNeeded)
+            Add(GermanFile, "Save as e-invoice".Translate());
+
         if (!Actions.Any(a => a.IsPrimary))
             Add(Close, "Close".Translate(), primary: true);
     }
@@ -696,6 +701,10 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             case CheckAnnulment:
                 await CheckAnnulmentAsync();
                 break;
+            case GermanFile when _invoice != null:
+                CloseWindow();
+                App.GermanEInvoiceModalViewModel?.Open(_invoice);
+                break;
         }
     }
 
@@ -723,7 +732,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 App.OpenEditCompanyModal();
                 break;
             case EInvoiceFieldTarget.Settings or EInvoiceFieldTarget.TaxCode:
-                App.SettingsModalViewModel?.OpenWithTab(Enum.TryParse<SettingsTab>("EInvoicing", out var tab) ? tab : SettingsTab.Invoices);
+                App.SettingsModalViewModel?.OpenWithTab(SettingsTab.EInvoicing);
                 break;
             default:
                 if (_invoice != null && EInvoiceLock.ReopensForEditing(_invoice))

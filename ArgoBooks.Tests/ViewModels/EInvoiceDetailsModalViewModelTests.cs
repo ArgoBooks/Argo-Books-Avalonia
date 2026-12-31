@@ -102,6 +102,18 @@ public sealed class EInvoiceDetailsModalViewModelTests : ModalViewModelTestBase,
     }
 
     [Fact]
+    public void AGermanInvoice_OffersItsSaveAsEInvoiceWindow()
+    {
+        var made = Issued(EInvoiceCountry.Germany, "Germany", EInvoiceStatus.Accepted);
+        var window = Window();
+
+        window.Open(Company, made);
+
+        Assert.Contains(EInvoiceDetailsModalViewModel.GermanFile, Keys(window));
+        Assert.Contains(EInvoiceDetailsModalViewModel.Correct, Keys(window));
+    }
+
+    [Fact]
     public async Task TheButtons_DownloadTheFiles_CopyTheNumber_AndOpenTheCorrectiveWindow()
     {
         var invoice = Issued(EInvoiceCountry.Poland, "Poland", EInvoiceStatus.Accepted);
