@@ -22,6 +22,10 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
 {
     private readonly SalesTaxRulesService _rules;
     private SalesTaxForm? _form;
+    private CompanyData? _data;
+    private TaxRegistration? _registration;
+    private SalesTaxPeriods.Period? _period;
+    private string? _fileButton;
 
     public SalesTaxFormModalViewModel() : this(null)
     {
@@ -53,6 +57,20 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
     [ObservableProperty]
     private string _statusMessage = string.Empty;
 
+    /// <summary>True on a BAS, which an owner reports by Simpler BAS or by full reporting.</summary>
+    [ObservableProperty]
+    private bool _showsReportingChoice;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSimplerBas))]
+    private bool _isFullReporting;
+
+    public bool IsSimplerBas
+    {
+        get => !IsFullReporting;
+        set => IsFullReporting = !value;
+    }
+
     public ObservableCollection<SalesTaxFormSectionViewModel> Sections { get; } = [];
 
     public ObservableCollection<string> Notes { get; } = [];
@@ -66,6 +84,31 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
         if (SalesTaxForms.For(data, registration, period, _rules) is not { } form)
             return;
 
+        _data = data;
+        _registration = registration;
+        _period = period;
+        _fileButton = fileButton;
+        ShowsReportingChoice = form.Kind == SalesTaxFormKind.AustraliaBas;
+        IsFullReporting = form.FullReporting;
+        Show(form, period);
+        StatusMessage = string.Empty;
+        IsOpen = true;
+    }
+
+    /// <summary>Remembers how the business reports to the ATO on its registration, and lays the period out again that way.</summary>
+    partial void OnIsFullReportingChanged(bool value)
+    {
+        if (_data == null || _registration == null || _period == null || _registration.FullReporting == value)
+            return;
+
+        _registration.FullReporting = value;
+        App.CompanyManager?.MarkChangedWithoutUndo();
+        if (SalesTaxForms.For(_data, _registration, _period, _rules) is { } form)
+            Show(form, _period);
+    }
+
+    private void Show(SalesTaxForm form, SalesTaxPeriods.Period period)
+    {
         _form = form;
         Title = $"{ReturnName(form)} · {PeriodText(period)}";
         Subtitle = "Amounts in {0}, from your books as they are now.".TranslateFormat(form.Currency);
@@ -88,14 +131,11 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
         ResultAmount = Money(Math.Abs(form.Result), form.Currency, form.Sections.SelectMany(s => s.Lines).Where(l => l.Answer == null).All(l => l.WholeDollars));
 
         Notes.Clear();
-        string agency = SalesTaxRegistrations.RulesOf(registration, _rules)?.Agency(registration.AgencyId)?.Name ?? registration.AgencyId;
-        foreach (string note in NotesFor(form, agency, fileButton))
+        string agency = SalesTaxRegistrations.RulesOf(_registration!, _rules)?.Agency(_registration!.AgencyId)?.Name ?? _registration!.AgencyId;
+        foreach (string note in NotesFor(form, agency, _fileButton))
         {
             Notes.Add(note);
         }
-
-        StatusMessage = string.Empty;
-        IsOpen = true;
     }
 
     [RelayCommand]
@@ -208,6 +248,7 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
             SalesTaxFormSourceKind.QuickMethodAmount => "Quick Method rate on your sales".Translate(),
             SalesTaxFormSourceKind.QuickMethodCredit => "Quick Method 1% credit".Translate(),
             SalesTaxFormSourceKind.Rounding => "Rounding difference".Translate(),
+            SalesTaxFormSourceKind.EarlierRefunds => named ? "Refunds on earlier sales with {0}".TranslateFormat(source.Name) : "Refunds on earlier sales".Translate(),
             _ => "Quick Method credit on sales with GST only".Translate()
         };
     }
@@ -222,17 +263,31 @@ public partial class SalesTaxFormModalViewModel : ViewModelBase
         if (form.Pending)
             yield return "Some amounts wait for an exchange rate, so what this period owes may change.".Translate();
 
+        List<SalesTaxFormLine> lines = form.Sections.SelectMany(s => s.Lines).ToList();
+        bool earlierRefunds = lines.SelectMany(l => l.Sources).Any(s => s.Kind == SalesTaxFormSourceKind.EarlierRefunds);
         switch (form.Kind)
         {
             case SalesTaxFormKind.QuebecGstHstQst:
                 yield return "Check the QST line names against Revenu Québec's return before you copy them.".Translate();
                 break;
+            case SalesTaxFormKind.AustraliaBas when form.FullReporting:
+                yield return "Only G1, G2, G3, G10, G11, 1A and 1B go on your BAS. The other labels are the ATO's GST calculation worksheet, which you keep with your records.".Translate();
+                if (earlierRefunds || lines.SelectMany(l => l.Sources).Any(s => s.Kind == SalesTaxFormSourceKind.BadDebts))
+                    yield return "Refunds on sales from earlier periods and unpaid invoices written off are adjustments, so they go in G18.".Translate();
+                if (lines.Any(l => l.Number == "G4" && l.Amount != 0))
+                    yield return "Your books don't show which purchases you use to make input-taxed sales. Put them in G13 yourself.".Translate();
+                yield return "PAYG amounts on the same statement aren't covered here.".Translate();
+                break;
             case SalesTaxFormKind.AustraliaBas:
-                yield return "If you use full reporting, the ATO also asks for G2, G3, G10 and G11, which aren't shown here.".Translate();
+                yield return "If you use full reporting, choose Full reporting above to see G2, G3, G10, G11 and the ATO's calculation worksheet.".Translate();
+                if (earlierRefunds)
+                    yield return "Refunds on sales from earlier periods are adjustments, so their GST is added to 1B instead of being taken off G1 and 1A.".Translate();
                 yield return "PAYG amounts on the same statement aren't covered here.".Translate();
                 break;
             case SalesTaxFormKind.NewZealandGst:
                 yield return "Boxes 9 and 13 hold tax on imported services, the part of entertainment you can't claim, and unpaid invoices written off. They also hold any rounding difference, so box 15 matches the Sales Tax page. When refunds or supplier credits are larger than the period's sales or purchases, their GST goes in these boxes too, because no box can show less than zero. Add any other adjustments yourself.".Translate();
+                if (earlierRefunds)
+                    yield return "Refunds on sales from earlier periods go in box 11, as Inland Revenue asks, instead of being taken off box 5.".Translate();
                 break;
         }
     }

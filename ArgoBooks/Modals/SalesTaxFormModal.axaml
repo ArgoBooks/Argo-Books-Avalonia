@@ -41,6 +41,14 @@
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="24,16,24,24" Spacing="18">
 
+                                <Border HorizontalAlignment="Left" Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="6" Padding="2" IsVisible="{Binding ShowsReportingChoice}">
+                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                        <RadioButton Classes="segmented-button" GroupName="BasReporting" Content="{loc:Loc 'Simpler BAS'}" IsChecked="{Binding IsSimplerBas}" />
+                                        <RadioButton Classes="segmented-button" GroupName="BasReporting" Content="{loc:Loc 'Full reporting'}" IsChecked="{Binding IsFullReporting}" />
+                                    </StackPanel>
+                                </Border>
+
                                 <ItemsControl ItemsSource="{Binding Sections}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
