@@ -146,15 +146,31 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
             return;
         }
 
+        var issuedOn = expense?.SelfInvoice!.IssueDate ?? note?.Date ?? invoice!.IssueDate;
         if (item.Action == EInvoiceOutboxAction.FollowUp)
         {
+            // A follow-up that watches a delivered document can end it as refused by the customer, as Slovakia's Peppol buyers can.
+            if (result.Status == EInvoiceStatus.RejectedByCustomer && record.Status != EInvoiceStatus.RejectedByCustomer)
+            {
+                EInvoiceResults.Apply(record, result, now, issuedOn);
+                pass.Rejections.Add(new EInvoiceRejection(item.DocumentKind, item.DocumentId, expense?.SelfInvoice!.Number ?? note?.Number ?? invoice!.InvoiceNumber,
+                    item.Country, result.Status));
+                Remove(data, item, pass);
+                return;
+            }
             if (result.HistoryText != null)
                 record.Log(now, result.HistoryText);
+            if (result.CheckAgainAfter is { } later)
+            {
+                item.Attempts = 0;
+                item.LastError = null;
+                item.NextAttemptAt = now + later;
+                return;
+            }
             Remove(data, item, pass);
             return;
         }
 
-        var issuedOn = expense?.SelfInvoice!.IssueDate ?? note?.Date ?? invoice!.IssueDate;
         EInvoiceResults.Apply(record, result, now, issuedOn);
         if (item.Action == EInvoiceOutboxAction.Send)
             pass.Sent++;

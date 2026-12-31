@@ -62,7 +62,7 @@ public sealed class EInvoiceRouteResult
     /// <summary>True when nothing final happened and the outbox should try again later, such as on a timeout or an outage.</summary>
     public bool TryAgain { get; init; }
 
-    /// <summary>When a document is still Sending, how long before asking again.</summary>
+    /// <summary>When a document is still Sending, or a follow-up keeps watching it, how long before asking again.</summary>
     public TimeSpan? CheckAgainAfter { get; init; }
 
     /// <summary>A plain-English history line, translated when shown.</summary>
