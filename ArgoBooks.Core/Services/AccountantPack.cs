@@ -134,10 +134,7 @@ public static class AccountantPack
             yield return $"  It is password-protected. Ask {companyName} for the password.";
     }
 
-    /// <summary>
-    /// Writes a copy of the open company, named after it, through the backup export: the copy holds unsaved
-    /// changes and keeps the password, and the open file, its saved state and its undo history stay as they are.
-    /// </summary>
+    /// <summary>A copy of the open company through the backup export, so it holds unsaved changes and its password while the open file stays as it is.</summary>
     public static async Task<CompanyFileCopy> WriteCompanyFileAsync(CompanyManager manager, string folder,
         CancellationToken cancellationToken = default)
     {
