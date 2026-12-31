@@ -104,7 +104,13 @@
                     <StackPanel Grid.Column="0" Spacing="6">
                         <TextBlock Text="{loc:Loc 'Tax regime (régimen fiscal)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                         <ComboBox ItemsSource="{Binding MexicoRegimenes}" SelectedItem="{Binding SelectedMexicoRegimen}"
-                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                  Classes="form-combobox" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="x:Object">
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Text="{loc:Loc 'Postal code'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
@@ -118,7 +124,13 @@
                 <StackPanel Spacing="6">
                     <TextBlock Text="{loc:Loc 'Usual use of the CFDI (uso CFDI)'}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                     <ComboBox ItemsSource="{Binding MexicoUses}" SelectedItem="{Binding SelectedMexicoUse}"
-                              Classes="form-combobox" HorizontalAlignment="Stretch" />
+                              Classes="form-combobox" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:Object">
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <TextBlock Text="{loc:Loc 'What the customer uses your invoices for. You can change it on each invoice.'}"
                                FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
                 </StackPanel>

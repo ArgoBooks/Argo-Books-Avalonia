@@ -22,6 +22,12 @@
         </Style>
     </UserControl.Styles>
 
+    <UserControl.Resources>
+        <DataTemplate x:Key="WrappedChoice" x:DataType="x:Object">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+        </DataTemplate>
+    </UserControl.Resources>
+
     <!-- The editor sidebar's CFDI section for a Mexican invoice, between CURRENCY and DISPLAY. -->
     <StackPanel Spacing="10">
         <TextBlock Text="CFDI" Classes="sidebar-label" Margin="0" />
@@ -31,19 +37,19 @@
         <StackPanel Spacing="4">
             <TextBlock Text="{loc:Loc 'Use of the CFDI (uso CFDI)'}" Classes="field-label" />
             <ComboBox ItemsSource="{Binding MexicoUses}" SelectedItem="{Binding MexicoUse}"
-                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                      Classes="form-combobox" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource WrappedChoice}" />
         </StackPanel>
 
         <StackPanel Spacing="4">
             <TextBlock Text="{loc:Loc 'Payment method (método de pago)'}" Classes="field-label" />
             <ComboBox ItemsSource="{Binding MexicoPaymentMethods}" SelectedItem="{Binding MexicoPaymentMethod}"
-                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                      Classes="form-combobox" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource WrappedChoice}" />
         </StackPanel>
 
         <StackPanel Spacing="4">
             <TextBlock Text="{loc:Loc 'Payment form (forma de pago)'}" Classes="field-label" />
             <ComboBox ItemsSource="{Binding MexicoPaymentForms}" SelectedItem="{Binding MexicoPaymentForm}" IsEnabled="{Binding !IsMexicoPaidLater}"
-                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                      Classes="form-combobox" HorizontalAlignment="Stretch" ItemTemplate="{StaticResource WrappedChoice}" />
         </StackPanel>
 
         <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="6" Padding="8,6">

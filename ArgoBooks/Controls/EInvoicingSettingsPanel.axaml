@@ -242,22 +242,26 @@
                         <TextBox Classes="form-input" Text="{Binding VatNumber, Mode=TwoWay}" IsEnabled="{Binding CanEditVatNumber}" MaxLength="13" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Spacing="6">
-                        <TextBlock Classes="label" Text="{loc:Loc 'Tax regime (régimen fiscal)'}" />
-                        <ComboBox Classes="form-combobox" ItemsSource="{Binding MexicoRegimenChoices}" SelectedItem="{Binding SelectedMexicoRegimen, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                    </StackPanel>
-                </Grid>
-                <Grid ColumnDefinitions="*,16,*">
-                    <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock Classes="label" Text="{loc:Loc 'Name registered with the SAT'}" />
-                        <TextBox Classes="form-input" Text="{Binding MexicoLegalName, Mode=TwoWay}" MaxLength="254" />
-                        <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'As on your Constancia de Situación Fiscal, without S.A. de C.V.'}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Spacing="6">
                         <TextBlock Classes="label" Text="{loc:Loc 'Postal code you issue from'}" />
                         <TextBox Classes="form-input" Text="{Binding MexicoPostalCode, Mode=TwoWay}" PlaceholderText="44160" MaxLength="5" />
-                        <TextBlock Classes="hint" Text="{loc:Loc 'Printed on each CFDI as its lugar de expedición.'}" />
+                        <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'Printed on each CFDI as its lugar de expedición.'}" />
                     </StackPanel>
                 </Grid>
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Tax regime (régimen fiscal)'}" />
+                    <ComboBox Classes="form-combobox" ItemsSource="{Binding MexicoRegimenChoices}" SelectedItem="{Binding SelectedMexicoRegimen, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:Object">
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="label" Text="{loc:Loc 'Name registered with the SAT'}" />
+                    <TextBox Classes="form-input" Text="{Binding MexicoLegalName, Mode=TwoWay}" MaxLength="254" />
+                    <TextBlock Classes="hint" TextWrapping="Wrap" Text="{loc:Loc 'As on your Constancia de Situación Fiscal, without S.A. de C.V.'}" />
+                </StackPanel>
             </StackPanel>
 
             <!-- Every other country: the start date on its own row -->
