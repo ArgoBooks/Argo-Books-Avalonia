@@ -2,6 +2,7 @@ using System.Globalization;
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Details;
 using ArgoBooks.Core.EInvoicing.Issuing;
+using ArgoBooks.Core.EInvoicing.Mexican;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.Models.Entities;
 using ArgoBooks.Localization;
@@ -31,6 +32,7 @@ public static class EInvoiceTexts
         EInvoiceStatus.Sending => "Sending".Translate(),
         EInvoiceStatus.Accepted when IsFiscalisedReceipt(record, customer) => "Fiscalised".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Germany => "File made".Translate(),
+        EInvoiceStatus.Accepted when CfdiCancellation.CancelledOn(record) != null => "Cancelled".Translate(),
         EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico => "Stamped".Translate(),
         EInvoiceStatus.Accepted => "Accepted".Translate(),
         EInvoiceStatus.AcceptedNotDelivered => "Accepted, not delivered".Translate(),
@@ -115,8 +117,10 @@ public static class EInvoiceTexts
         if (record.Country == EInvoiceCountry.Mexico)
         {
             Add("Folio fiscal (UUID)".Translate(), ids.Uuid);
-            if (record.DecidedAt is { } stamped)
+            if (record.DecidedAt is { } stamped && !CfdiCancellation.IsRequest(record))
                 Add("Stamped on".Translate(), Stamp(stamped, seconds: true));
+            if (CfdiCancellation.CancelledOn(record) is { } cancelled)
+                Add("Cancelled on".Translate(), Stamp(cancelled, seconds: true));
             Add("SAT certificate number".Translate(), ids.SatCertificateNumber);
             Add("Facturapi ID".Translate(), ids.FacturapiId);
         }
@@ -144,6 +148,8 @@ public static class EInvoiceTexts
                 "You uploaded the file in SPV. When ANAF has processed it, download its answer from SPV and add it here.".Translate(),
             EInvoiceStatus.Sending when record.Route == EInvoiceRouteKind.FileExport =>
                 "You uploaded the file to {0}. Add {0}'s receipt here when it arrives.".TranslateFormat(system),
+            EInvoiceStatus.Sending when CfdiCancellation.IsRequest(record) =>
+                "Argo is cancelling the CFDI with the SAT and checks for the answer by itself. The history below says what it is waiting for.".Translate(),
             EInvoiceStatus.Sending => "Sent to {0}, waiting for its answer. Argo checks for it by itself.".TranslateFormat(system),
             EInvoiceStatus.Accepted when IsFiscalisedReceipt(record, customer) =>
                 "The Tax Administration fiscalised this invoice before it printed. The JIR, ZKI and QR code are on the customer's copy.".Translate(),
@@ -151,6 +157,9 @@ public static class EInvoiceTexts
                 "The e-invoice file was made on {0}. Send it to your customer with the invoice.".TranslateFormat(day),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Poland =>
                 "KSeF accepted the invoice on {0} at {1} and gave it the number below. Your customer can also download it from KSeF.".TranslateFormat(day, time),
+            EInvoiceStatus.Accepted when CfdiCancellation.CancelledOn(record) is { } cancelled =>
+                "The SAT cancelled the CFDI on {0} at {1}, so it no longer counts for tax.".TranslateFormat(
+                    DateFormatService.Format(Local(cancelled)), Local(cancelled).ToString("HH:mm", CultureInfo.InvariantCulture)),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico && record.Environment == EInvoiceEnvironment.Test =>
                 "Facturapi stamped this test CFDI on {0} at {1}. Test CFDIs never reach the SAT and don't count for tax.".TranslateFormat(day, time),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico =>
@@ -187,6 +196,8 @@ public static class EInvoiceTexts
                 "Locked while {0} checks it. If {0} rejects it, you can fix it and send it again with the same number and date.".TranslateFormat(system),
             EInvoiceStatus.Accepted when IsFiscalisedReceipt(record, customer) =>
                 "Locked because it was fiscalised. A refund is made with a fiscalised credit note.".Translate(),
+            EInvoiceStatus.Accepted when CfdiCancellation.CancelledOn(record) != null =>
+                "Cancelled with the SAT, so it stays as it is.".Translate(),
             EInvoiceStatus.Accepted when record.Country == EInvoiceCountry.Mexico =>
                 "Locked because it was stamped. To change it, cancel it with the SAT and issue a replacement, or issue a credit note (CFDI de egreso).".Translate(),
             EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered when record.Country == EInvoiceCountry.Poland =>

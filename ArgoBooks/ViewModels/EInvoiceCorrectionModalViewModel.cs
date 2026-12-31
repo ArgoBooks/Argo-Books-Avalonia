@@ -439,7 +439,10 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
     {
         if (_note == null)
             return null;
-        if (string.IsNullOrWhiteSpace(ReasonText))
+        if (SatBlockText is { } blocked)
+            return blocked;
+        // A cancellation with the SAT carries its motive instead of a printed reason.
+        if (string.IsNullOrWhiteSpace(ReasonText) && !ShowsSatCancellation)
             return "Give the reason, which is printed on the document.".Translate();
 
         var rows = Rows.Where(r => r.Before != null).ToList();
@@ -516,7 +519,7 @@ public partial class EInvoiceCorrectionModalViewModel : ViewModelBase
             if (result.Replacement is { } replacement)
             {
                 App.AddNotification("New invoice drafted".Translate(),
-                    "Draft {0} has the right details. Check it and send it from Drafts.".TranslateFormat(replacement.InvoiceNumber));
+                    MexicoReplacementText(replacement) ?? "Draft {0} has the right details. Check it and send it from Drafts.".TranslateFormat(replacement.InvoiceNumber));
             }
             await RunOutbox();
         }
