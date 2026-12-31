@@ -101,4 +101,8 @@ public class IncomingEInvoice
     /// <summary>The number the tax system gave the expense classification.</summary>
     [JsonPropertyName("classificationMark")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ClassificationMark { get; set; }
+
+    /// <summary>What the SAT last said about a Mexican CFDI: whether it is current or cancelled, and where a cancellation stands.</summary>
+    [JsonPropertyName("satStatus")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Mexican.CfdiSatStatus? SatStatus { get; set; }
 }

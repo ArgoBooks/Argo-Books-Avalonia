@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:pago20="http://www.sat.gob.mx/Pagos20" xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="4.0" Serie="P" Folio="882" Fecha="2027-01-10T12:00:00" Sello="Q2VydGlmaWNhZG8gZGUgcHJ1ZWJhIHF1ZSBubyBlcyB1biBzZWxsbyByZWFsPg88Zz==" NoCertificado="30001000000500003416" Certificado="TUlJRmFrZUNlcnRpZmljYXRlRm9yVGVzdHNPbmx5" SubTotal="0" Moneda="XXX" Total="0" TipoDeComprobante="P" Exportacion="01" LugarExpedicion="44100">
+  <cfdi:Emisor Rfc="FOC120115LM2" Nombre="Fibra Occidente, S.A. de C.V." RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="EKU9003173C9" Nombre="ESCUELA KEMPER URGATE" DomicilioFiscalReceptor="26015" RegimenFiscalReceptor="601" UsoCFDI="CP01"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="84111506" Cantidad="1" ClaveUnidad="ACT" Descripcion="Pago" ValorUnitario="0" Importe="0" ObjetoImp="01"/>
+  </cfdi:Conceptos>
+  <cfdi:Complemento>
+    <pago20:Pagos Version="2.0">
+      <pago20:Totales TotalTrasladosBaseIVA16="1450.00" TotalTrasladosImpuestoIVA16="232.00" MontoTotalPagos="1682.00"/>
+      <pago20:Pago FechaPago="2027-01-10T11:00:00" FormaDePagoP="03" MonedaP="MXN" TipoCambioP="1" Monto="1682.00">
+        <pago20:DoctoRelacionado IdDocumento="9B2E4C71-3A5F-4D8E-B1C6-7F0A2E9D5C43" Serie="F" Folio="20931" MonedaDR="MXN" EquivalenciaDR="1" NumParcialidad="1" ImpSaldoAnt="1682.00" ImpPagado="1682.00" ImpSaldoInsoluto="0.00" ObjetoImpDR="02"/>
+      </pago20:Pago>
+    </pago20:Pagos>
+    <tfd:TimbreFiscalDigital Version="1.1" UUID="E8F1C2A3-5B6D-4E7F-8091-A2B3C4D5E6F7" FechaTimbrado="2027-01-10T12:00:29" RfcProvCertif="SPR190613I52" SelloCFD="Q2VydGlmaWNhZG8gZGUgcHJ1ZWJhIHF1ZSBubyBlcyB1biBzZWxsbyByZWFsrH8/bw==" NoCertificadoSAT="30001000000500003456" SelloSAT="U2VsbG8gZGUgcHJ1ZWJhIGRlbCBTQVQgcXVlIG5vIGVzIHJlYWw="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

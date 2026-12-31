@@ -1,6 +1,7 @@
 using System.Xml;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing.German;
+using ArgoBooks.Core.EInvoicing.Mexican;
 using ArgoBooks.Core.EInvoicing.Model;
 using ArgoBooks.Core.EInvoicing.Routes;
 using ArgoBooks.Core.Models.Entities;
@@ -31,10 +32,11 @@ public sealed record IncomingFilesAdded(int Added, int AlreadyThere, int NotInvo
 /// <summary>Lists, reads, matches and refuses the supplier e-invoices in <see cref="CompanyData.IncomingEInvoices"/>.</summary>
 public static class IncomingEInvoices
 {
-    /// <summary>The country whose incoming invoices the company keeps, once that country is released.</summary>
-    public static EInvoiceCountry? CountryOf(CompanyData? data) => EInvoiceCountries.For(data);
+    /// <summary>The country whose incoming invoices the company keeps, once that country is released; Mexico's received CFDIs are released on their own.</summary>
+    public static EInvoiceCountry? CountryOf(CompanyData? data) =>
+        EInvoiceCountries.For(data) ?? (EInvoicingRelease.MexicoReceived && EInvoiceCountries.Of(data) == EInvoiceCountry.Mexico ? EInvoiceCountry.Mexico : null);
 
-    /// <summary>Whether the company has an incoming window: its country is one of the eight and released.</summary>
+    /// <summary>Whether the company has an incoming window: its country is one of the e-invoicing countries and released.</summary>
     public static bool Shows(CompanyData? data) => CountryOf(data) != null;
 
     /// <summary>The supplier invoices, newest first.</summary>
@@ -71,6 +73,8 @@ public static class IncomingEInvoices
     {
         if (country == EInvoiceCountry.Germany)
             return GermanIncoming.FromFile(content, fileName, IncomingEInvoiceSource.File, receivedAt) is { } german ? [german] : [];
+        if (country == EInvoiceCountry.Mexico && MexicoIncoming.FromFile(content, fileName, receivedAt) is { } cfdi)
+            return [cfdi];
         var documents = ReadAll(content, fileName);
         return documents.Select((document, part) => new IncomingEInvoice
         {
@@ -112,7 +116,9 @@ public static class IncomingEInvoices
                 notInvoices++;
             foreach (var item in items)
             {
-                if (GermanIncoming.Add(data, item))
+                if (MexicoIncoming.IsKnown(data, item))
+                    already++;
+                else if (GermanIncoming.Add(data, item))
                     added++;
                 else
                     already++;
@@ -246,7 +252,8 @@ public static class IncomingEInvoices
 
     /// <summary>Whether the company's route can tell the tax system it refuses a supplier's invoice, as Croatia and Greece allow.</summary>
     public static bool CanReject(CompanyData data, HttpClient? http = null) =>
-        CountryOf(data) is { } country && EInvoiceModules.For(country)?.CreateRoute(EInvoiceRouteContext.For(data, country, http)) is IEInvoiceRejectsIncoming;
+        CountryOf(data) is { } country and not EInvoiceCountry.Mexico
+        && EInvoiceModules.For(country)?.CreateRoute(EInvoiceRouteContext.For(data, country, http)) is IEInvoiceRejectsIncoming;
 
     /// <summary>Refuses a supplier's invoice through the tax system; on success it is listed as rejected with the reason.</summary>
     public static async Task<EInvoiceConnectionResult> RejectAsync(CompanyData data, IncomingEInvoice item, string reason, HttpClient? http = null,

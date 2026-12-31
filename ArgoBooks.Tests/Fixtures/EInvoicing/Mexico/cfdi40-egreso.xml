@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Comprobante xmlns="http://www.sat.gob.mx/cfd/4" Version="4.0" Serie="NC" Folio="311" Fecha="2027-01-05T09:00:00" Sello="Q2VydGlmaWNhZG8gZGUgcHJ1ZWJhIHF1ZSBubyBlcyB1biBzZWxsbyByZWFsNc31Eg==" FormaPago="03" NoCertificado="30001000000500003416" Certificado="TUlJRmFrZUNlcnRpZmljYXRlRm9yVGVzdHNPbmx5" SubTotal="250.00" Moneda="MXN" Total="290.00" TipoDeComprobante="E" Exportacion="01" MetodoPago="PUE" LugarExpedicion="44100">
+  <CfdiRelacionados TipoRelacion="01">
+    <CfdiRelacionado UUID="9B2E4C71-3A5F-4D8E-B1C6-7F0A2E9D5C43"/>
+  </CfdiRelacionados>
+  <Emisor Rfc="FOC120115LM2" Nombre="Fibra Occidente, S.A. de C.V." RegimenFiscal="601"/>
+  <Receptor Rfc="EKU9003173C9" Nombre="ESCUELA KEMPER URGATE" DomicilioFiscalReceptor="26015" RegimenFiscalReceptor="601" UsoCFDI="G02"/>
+  <Conceptos>
+    <Concepto ClaveProdServ="84111506" Cantidad="1" ClaveUnidad="ACT" Descripcion="Bonificación por interrupción del servicio" ValorUnitario="250.00" Importe="250.00" ObjetoImp="02">
+      <Impuestos>
+        <Traslados>
+          <Traslado Base="250.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="40.00"/>
+        </Traslados>
+      </Impuestos>
+    </Concepto>
+  </Conceptos>
+  <Impuestos TotalImpuestosTrasladados="40.00">
+    <Traslados>
+      <Traslado Base="250.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="40.00"/>
+    </Traslados>
+  </Impuestos>
+  <Complemento>
+    <TimbreFiscalDigital xmlns="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="C3D9A0E2-71B4-4F6A-8D25-0E9B6C1F4A87" FechaTimbrado="2027-01-05T09:00:41" RfcProvCertif="SPR190613I52" SelloCFD="Q2VydGlmaWNhZG8gZGUgcHJ1ZWJhIHF1ZSBubyBlcyB1biBzZWxsbyByZWFsrH8/bw==" NoCertificadoSAT="30001000000500003456" SelloSAT="U2VsbG8gZGUgcHJ1ZWJhIGRlbCBTQVQgcXVlIG5vIGVzIHJlYWw="/>
+  </Complemento>
+</Comprobante>
