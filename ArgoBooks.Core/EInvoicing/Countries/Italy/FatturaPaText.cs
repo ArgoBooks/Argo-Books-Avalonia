@@ -64,6 +64,13 @@ internal static class FatturaPaText
         '\u2026' => "...",
         '\u20AC' => "EUR",
         '\u2022' => "*",
+        '\u0141' => "L",
+        '\u0142' => "l",
+        '\u0110' => "D",
+        '\u0111' => "d",
+        '\u0152' => "OE",
+        '\u0153' => "oe",
+        '\u0131' => "i",
         _ => Decompose(c)
     };
 

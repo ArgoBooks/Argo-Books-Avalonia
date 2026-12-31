@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 using ArgoBooks.Core.EInvoicing.Incoming;
+using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing.Model;
+using ArgoBooks.Core.EInvoicing.Outbox;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Routes;
 using ArgoBooks.Core.EInvoicing.Settings;
@@ -191,6 +193,14 @@ public sealed partial class ItalyPecRoute(EInvoiceRouteContext context, EInvoice
         }
 
         return found;
+    }
+
+    /// <summary>"Check mailbox now": polls every Italian document waiting for SdI at once, rather than at its next check, and fetches supplier invoices.</summary>
+    public static Task<EInvoiceOutboxPass> CheckMailboxNowAsync(CompanyData data, EInvoiceOutboxService outbox, CancellationToken cancellationToken = default)
+    {
+        foreach (var item in (data.EInvoiceOutbox ?? []).Where(i => i.Country == EInvoiceCountry.Italy && i.Action == EInvoiceOutboxAction.Poll))
+            item.NextAttemptAt = DateTime.MinValue;
+        return outbox.RunAsync(data, fetchNow: true, cancellationToken);
     }
 
     private async Task Send(EInvoiceSubmission submission, string to, CancellationToken cancellationToken)

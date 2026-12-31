@@ -129,7 +129,7 @@ namespace ArgoBooks.Core.EInvoicing.Italian
             italy.BuyerCodiceFiscale ??= ItalyFiles.CodiceFiscale(buyer.TaxRegistrationId);
 
             // A private customer's tax number is their codice fiscale, which the builder took for a VAT number.
-            if (buyer.IsConsumer && buyer.VatId != null && ItalyFiles.CodiceFiscale(FatturaPaWriter.SplitVat(buyer.VatId, country).Code) is { Length: 16 } cf)
+            if (buyer.IsConsumer && PersonalCode(buyer.VatId) is { } cf)
             {
                 italy.BuyerCodiceFiscale ??= cf;
                 buyer.VatId = null;
@@ -141,6 +141,14 @@ namespace ArgoBooks.Core.EInvoicing.Italian
                 italy.CodiceDestinatario = "0000000";
             if (italy.CodiceDestinatario != "0000000")
                 italy.PecDestinatario = null;
+        }
+
+        private static string? PersonalCode(string? vatId)
+        {
+            var raw = vatId?.Replace(" ", "").ToUpperInvariant();
+            if (raw is { Length: 18 } && raw.StartsWith("IT", StringComparison.Ordinal))
+                raw = raw[2..];
+            return ItalyFiles.CodiceFiscale(raw) is { Length: 16 } cf ? cf : null;
         }
 
         private static void PrepareFund(EInvoiceDocument document, EInvoiceItalyData italy)
