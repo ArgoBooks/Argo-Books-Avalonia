@@ -27,7 +27,9 @@ public enum EInvoiceFormat
     XRechnungUbl,
     XRechnungCii,
     Zugferd,
-    PdfOnly
+    PdfOnly,
+    /// <summary>Croatia's CIS RacunZahtjev, which fiscalises a sale to a consumer that has no e-invoice.</summary>
+    CisRacun
 }
 
 /// <summary>How a document reaches the tax system.</summary>

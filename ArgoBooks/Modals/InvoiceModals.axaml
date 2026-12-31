@@ -193,6 +193,7 @@
 
                                             <!-- An Indian company's document, place of supply, reverse charge and transport. -->
                                             <controls:IndiaInvoiceOptions IsVisible="{Binding IsIndia}" />
+                                            <TextBlock Text="{Binding CroatianNotice}" IsVisible="{Binding ShowsCroatianNotice}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
 
                                             <!-- Display toggles: what appears on the invoice (per-invoice overrides). -->
                                             <StackPanel Spacing="7">

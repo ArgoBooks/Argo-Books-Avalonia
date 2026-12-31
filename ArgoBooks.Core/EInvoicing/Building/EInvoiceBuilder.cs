@@ -125,6 +125,13 @@ public static class EInvoiceBuilder
                 LogoId = invoice.LogoId
             };
 
+        if (document.Seller.Address.CountryCode == "HR")
+            document.Country.Croatia = new EInvoiceCroatiaData
+            {
+                Premises = details?.CroatiaPremises ?? string.Empty, Device = details?.CroatiaDevice ?? string.Empty,
+                OperatorOib = details?.CroatiaOperatorOib ?? string.Empty, PaymentMethod = details?.CroatiaPaymentMethod ?? "T"
+            };
+
         if (customer == null)
             document.BuildProblems.Add(EInvoiceChecks.Problem(EInvoiceRules.CustomerMissing, null));
         if (invoice.TaxIsFixed && invoice.TaxRate != 0)
@@ -403,6 +410,7 @@ public static class EInvoiceBuilder
             NetPrice = Math.Round(price / divisor, 6, MidpointRounding.AwayFromZero),
             Name = item.Description.Trim(),
             SellerItemId = Trimmed(product?.Sku),
+            Classifications = Trimmed(product?.KpdCode) is { } kpd ? [new EInvoiceId(kpd, "CG")] : [],
             VatCategory = tax.Category,
             VatRate = tax.Rate,
             VatCategoryName = tax.CategoryName,

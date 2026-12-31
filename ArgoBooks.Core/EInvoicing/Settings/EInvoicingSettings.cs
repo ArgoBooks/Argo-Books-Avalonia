@@ -245,6 +245,10 @@ public class CroatiaEInvoiceSettings : EInvoiceCountrySettings
     [JsonPropertyName("finaAccount")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FinaAccount { get; set; }
 
+    /// <summary>The address of FINA's web services, which FINA gives with the account, such as its demo or production host.</summary>
+    [JsonPropertyName("finaAddress")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FinaAddress { get; set; }
+
     [JsonPropertyName("fiscalCertificateName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FiscalCertificateName { get; set; }
 

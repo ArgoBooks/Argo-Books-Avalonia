@@ -444,30 +444,35 @@ public class SettingsEInvoicingTests
         Assert.False(vm.HasChanges);
     }
 
+    [Fact]
+    public async Task Croatia_AsksForTheFiscalCertificateBeforeConnecting()
+    {
+        using var scope = new EInvoicingScope();
+        EInvoicingRelease.Set(EInvoiceCountry.Croatia, true);
+        var vm = Loaded(CompanyIn("Croatia"));
+        vm.IsLiveRoute = true;
+
+        await vm.TestConnectionCommand.ExecuteAsync(null);
+
+        Assert.False(vm.ConnectionOk);
+        Assert.Equal(Core.EInvoicing.Croatian.CroatiaModule.FiscalCertificateMissing, vm.ConnectionMessage);
+    }
+
     [Theory]
     [InlineData(EInvoiceCountry.Greece, "Greece", "Invopop")]
-    [InlineData(EInvoiceCountry.Croatia, "Croatia", "FINA")]
     [InlineData(EInvoiceCountry.Slovakia, "Slovakia", "B2Brouter")]
     public async Task ACountryWithNoModuleYetSaysThereIsNoRoute(EInvoiceCountry country, string name, string service)
     {
         using var scope = new EInvoicingScope();
         EInvoicingRelease.Set(country, true);
-        EInvoicingRelease.RomaniaCertificate = true;
-        try
-        {
-            var vm = Loaded(CompanyIn(name));
-            vm.IsLiveRoute = true;
+        var vm = Loaded(CompanyIn(name));
+        vm.IsLiveRoute = true;
 
-            await vm.TestConnectionCommand.ExecuteAsync(null);
+        await vm.TestConnectionCommand.ExecuteAsync(null);
 
-            Assert.False(vm.ConnectionOk);
-            Assert.Equal($"Argo Books can't connect to {service} yet.", vm.ConnectionMessage);
-            Assert.Equal(EInvoicingStatus.NotConnected, vm.Status);
-        }
-        finally
-        {
-            EInvoicingRelease.RomaniaCertificate = false;
-        }
+        Assert.False(vm.ConnectionOk);
+        Assert.Equal($"Argo Books can't connect to {service} yet.", vm.ConnectionMessage);
+        Assert.Equal(EInvoicingStatus.NotConnected, vm.Status);
     }
 
     [Fact]

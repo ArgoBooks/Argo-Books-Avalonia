@@ -51,6 +51,9 @@ public sealed class EInvoiceIssue
     /// <summary>True when the tax system's answer has to be printed on the document, so <see cref="SendBeforePrintingAsync"/> runs before it is shown or sent.</summary>
     public bool NeedsAnswerBeforePrinting { get; internal set; }
 
+    /// <summary>True once the tax system has recorded the document, such as a JIR from CIS, so its number can never be given back.</summary>
+    public bool KeepsNumber { get; private set; }
+
     internal SeriesNumber? Claimed { get; set; }
     internal string? DraftId { get; set; }
     internal DateTime IssuedOn => Note?.Date ?? Invoice.IssueDate;
@@ -90,6 +93,8 @@ public sealed class EInvoiceIssue
     /// <summary>Gives back the number this issue claimed and the record the document had, for a document that didn't go out after all.</summary>
     public void Abandon()
     {
+        if (KeepsNumber)
+            return;
         if (Note != null)
             Note.EInvoice = _recordBefore;
         else
@@ -154,6 +159,7 @@ public sealed class EInvoiceIssue
             return;
         }
         EInvoiceResults.Apply(Record, result, now, IssuedOn);
+        KeepsNumber = Record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered;
     }
 
     internal EInvoiceIssue Stop(EInvoiceRecord? rejected, EInvoiceProblem[]? problems = null)
