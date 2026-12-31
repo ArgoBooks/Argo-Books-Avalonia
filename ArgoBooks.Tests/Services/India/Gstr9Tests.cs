@@ -149,17 +149,17 @@ internal static class Gstr9Sample
     /// <summary>A credit note of ₹1,20,000 and ₹21,600 GST to Kothari: a table, 12 chairs and ₹5,200 of fitting.</summary>
     private static void CreditNote(CompanyData data, Invoice invoice, DateTime date)
     {
-        int number = (data.GstNotes?.Count ?? 0) + 1;
-        (data.GstNotes ??= []).Add(new GstNote
+        int number = (data.CorrectionNotes?.Count ?? 0) + 1;
+        (data.CorrectionNotes ??= []).Add(new CorrectionNote
         {
             Id = $"CN/25-26/{number:D4}", Number = $"CN/25-26/{number:D4}", Kind = DocumentKind.CreditNote, Date = date,
-            InvoiceId = invoice.Id, CustomerId = Kothari, Status = GstNoteStatus.Issued,
+            InvoiceId = invoice.Id, CustomerId = Kothari, Status = CorrectionNoteStatus.Issued,
             Series = new SeriesNumber { Kind = DocumentKind.CreditNote, Year = 2025, Number = number },
             Lines =
             [
-                new GstNoteLine { LineIndex = 0, Hsn = "9403", GstUnit = "NOS", GstRate = 18m, TaxCodeId = "IN:cgst-sgst-18", Quantity = 1, Taxable = 38_000m },
-                new GstNoteLine { LineIndex = 1, Hsn = "9401", GstUnit = "NOS", GstRate = 18m, TaxCodeId = "IN:cgst-sgst-18", Quantity = 12, Taxable = 76_800m },
-                new GstNoteLine { LineIndex = 2, Hsn = "9987", GstRate = 18m, TaxCodeId = "IN:cgst-sgst-18", Taxable = 5_200m }
+                new CorrectionNoteLine { LineIndex = 0, Hsn = "9403", GstUnit = "NOS", GstRate = 18m, TaxCodeId = "IN:cgst-sgst-18", Quantity = 1, Taxable = 38_000m },
+                new CorrectionNoteLine { LineIndex = 1, Hsn = "9401", GstUnit = "NOS", GstRate = 18m, TaxCodeId = "IN:cgst-sgst-18", Quantity = 12, Taxable = 76_800m },
+                new CorrectionNoteLine { LineIndex = 2, Hsn = "9987", GstRate = 18m, TaxCodeId = "IN:cgst-sgst-18", Taxable = 5_200m }
             ],
             Taxable = 1_20_000m, Tax = 21_600m, Total = 1_41_600m
         });

@@ -257,8 +257,8 @@ public sealed partial class DocumentNumbering(CompanyData data)
             .Concat(NoteDocuments());
 
     private IEnumerable<NumberedDocument> NoteDocuments() =>
-        (data.GstNotes ?? []).Where(n => n.Series != null)
-            .Select(n => new NumberedDocument(n.Id, n.Number, n.Date, n.Series!, n.Status == GstNoteStatus.Cancelled));
+        (data.CorrectionNotes ?? []).Where(n => n.Series != null)
+            .Select(n => new NumberedDocument(n.Id, n.Number, n.Date, n.Series!, n.Status == CorrectionNoteStatus.Cancelled));
 
     private IEnumerable<NumberedDocument> ExpenseDocuments() =>
         data.Expenses.Where(e => e.Gst != null)

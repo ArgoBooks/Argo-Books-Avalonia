@@ -16,7 +16,7 @@ public enum GstNoteReason
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
-public enum GstNoteStatus
+public enum CorrectionNoteStatus
 {
     Draft,
     Issued,
@@ -25,14 +25,14 @@ public enum GstNoteStatus
 
 /// <summary>What happens to the part of a credit note the customer has already paid.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]
-public enum GstNoteSettlement
+public enum CorrectionNoteSettlement
 {
     KeepAsCredit,
     RefundNow
 }
 
 /// <summary>One line of a credit or debit note: a line of the original invoice, by how many and by how much before GST.</summary>
-public class GstNoteLine
+public class CorrectionNoteLine
 {
     /// <summary>The line of the original invoice this changes.</summary>
     [JsonPropertyName("lineIndex")]
@@ -64,11 +64,25 @@ public class GstNoteLine
     [JsonPropertyName("taxable")]
     public decimal Taxable { get; set; }
 
-    public GstNoteLine Clone() => (GstNoteLine)MemberwiseClone();
+    public CorrectionNoteLine Clone() => (CorrectionNoteLine)MemberwiseClone();
 }
 
-/// <summary>A GST credit or debit note correcting a sent tax invoice (CGST Act section 34).</summary>
-public class GstNote : IRecord
+/// <summary>What a corrective document does to the invoice it corrects, as the corrective window offers it.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum CorrectionKind
+{
+    /// <summary>Lines or amounts taken off.</summary>
+    CreditPart,
+    /// <summary>Lines or amounts added.</summary>
+    ChargeMore,
+    /// <summary>Every line credited.</summary>
+    CancelInFull,
+    /// <summary>Buyer details, dates or descriptions put right, with no change in amounts.</summary>
+    FixDetails
+}
+
+/// <summary>A numbered credit or debit note correcting a sent invoice: an Indian GST note (CGST Act section 34), or an e-invoicing country's corrective document.</summary>
+public class CorrectionNote : IRecord
 {
     /// <summary>The note's number, which is also its ID.</summary>
     [JsonPropertyName("id")]
@@ -101,7 +115,7 @@ public class GstNote : IRecord
     public string? OtherReason { get; set; }
 
     [JsonPropertyName("lines")]
-    public List<GstNoteLine> Lines { get; set; } = [];
+    public List<CorrectionNoteLine> Lines { get; set; } = [];
 
     /// <summary>True for a credit note dated after GST on its invoice can no longer be reduced, which changes only what the customer owes.</summary>
     [JsonPropertyName("withoutGst")]
@@ -111,10 +125,10 @@ public class GstNote : IRecord
     public bool PutBackInStock { get; set; }
 
     [JsonPropertyName("settlement")]
-    public GstNoteSettlement Settlement { get; set; }
+    public CorrectionNoteSettlement Settlement { get; set; }
 
     [JsonPropertyName("status")]
-    public GstNoteStatus Status { get; set; } = GstNoteStatus.Draft;
+    public CorrectionNoteStatus Status { get; set; } = CorrectionNoteStatus.Draft;
 
     [JsonPropertyName("taxable")]
     public decimal Taxable { get; set; }
@@ -151,22 +165,59 @@ public class GstNote : IRecord
     [JsonPropertyName("sentAt")]
     public DateTime? SentAt { get; set; }
 
+    /// <summary>What an e-invoicing country's corrective document does, or null for an Indian GST note.</summary>
+    [JsonPropertyName("correction")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CorrectionKind? Correction { get; set; }
+
+    /// <summary>The invoice's lines as they stood before this correction, which the corrective document shows beside <see cref="After"/>.</summary>
+    [JsonPropertyName("before")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<LineItem>? Before { get; set; }
+
+    /// <summary>The invoice's lines as this correction makes them.</summary>
+    [JsonPropertyName("after")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<LineItem>? After { get; set; }
+
+    /// <summary>The reason the corrective document prints, in the business's own words.</summary>
+    [JsonPropertyName("reasonText")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ReasonText { get; set; }
+
+    /// <summary>The tax system's id for the corrected invoice, such as its KSeF number, SdI identifier or MARK, which the corrective document cites.</summary>
+    [JsonPropertyName("originalSystemId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OriginalSystemId { get; set; }
+
+    /// <summary>Where the corrective document stands with its country's e-invoicing system, or null for a note that doesn't go through one.</summary>
+    [JsonPropertyName("eInvoice")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EInvoicing.Records.EInvoiceRecord? EInvoice { get; set; }
+
+    /// <summary>The new invoice issued with this correction where the country asks for one, such as Italy's TD01 after a TD04 for the whole invoice.</summary>
+    [JsonPropertyName("replacementInvoiceId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ReplacementInvoiceId { get; set; }
+
     [JsonPropertyName("createdAt")]
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     [JsonPropertyName("updatedAt")]
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
-    public GstNote Clone()
+    public CorrectionNote Clone()
     {
-        var copy = (GstNote)MemberwiseClone();
+        var copy = (CorrectionNote)MemberwiseClone();
         copy.Lines = Lines.Select(l => l.Clone()).ToList();
         copy.TaxParts = TaxParts.Select(p => p.Clone()).ToList();
+        copy.Before = Before?.Select(l => l.Clone()).ToList();
+        copy.After = After?.Select(l => l.Clone()).ToList();
         return copy;
     }
 
     /// <summary>Copies everything the editor changes from <paramref name="from"/>.</summary>
-    public void Take(GstNote from)
+    public void Take(CorrectionNote from)
     {
         Date = from.Date;
         Reason = from.Reason;
@@ -177,6 +228,10 @@ public class GstNote : IRecord
         Settlement = from.Settlement;
         Taxable = from.Taxable;
         TaxParts = from.TaxParts.Select(p => p.Clone()).ToList();
+        Correction = from.Correction;
+        Before = from.Before?.Select(l => l.Clone()).ToList();
+        After = from.After?.Select(l => l.Clone()).ToList();
+        ReasonText = from.ReasonText;
         Tax = from.Tax;
         RoundOff = from.RoundOff;
         Total = from.Total;

@@ -844,7 +844,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                 CanWriteOff = BadDebts.CanWriteOff(invoice),
                 LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice) ?? CancelledNumberTooltip(invoice),
                 CancelsInsteadOfDeleting = DocumentNumbering.CancelsInsteadOfDeleting(invoice),
-                CanHaveNotes = companyData != null && GstNotes.CanCorrect(companyData, invoice)
+                CanHaveNotes = companyData != null && CorrectionNotes.CanCorrect(companyData, invoice)
             };
         }).ToList();
 

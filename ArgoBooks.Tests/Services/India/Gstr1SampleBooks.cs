@@ -68,17 +68,17 @@ public static class Gstr1SampleBooks
         var cancelled = Sale(data, 420, 13, WalkIn, Line(data, Lamp, 1));
         cancelled.Status = InvoiceStatus.Cancelled;
 
-        data.GstNotes =
+        data.CorrectionNotes =
         [
-            new GstNote
+            new CorrectionNote
             {
                 Id = "CN/26-27/0009", Number = "CN/26-27/0009", Kind = DocumentKind.CreditNote, Date = new DateTime(2026, 12, 18),
-                InvoiceId = "INV/26-27/0412", CustomerId = Kothari, Status = GstNoteStatus.Issued,
+                InvoiceId = "INV/26-27/0412", CustomerId = Kothari, Status = CorrectionNoteStatus.Issued,
                 Series = new SeriesNumber { Kind = DocumentKind.CreditNote, Year = 2026, Number = 9 },
                 Lines =
                 [
-                    new GstNoteLine { LineIndex = 0, Hsn = "9401", GstUnit = "NOS", GstRate = 18m, TaxCodeId = "IN:cgst-sgst-18", Quantity = 2, Taxable = 12_800m },
-                    new GstNoteLine { LineIndex = 1, Hsn = "9987", GstRate = 18m, TaxCodeId = "IN:cgst-sgst-18", Taxable = 5_200m }
+                    new CorrectionNoteLine { LineIndex = 0, Hsn = "9401", GstUnit = "NOS", GstRate = 18m, TaxCodeId = "IN:cgst-sgst-18", Quantity = 2, Taxable = 12_800m },
+                    new CorrectionNoteLine { LineIndex = 1, Hsn = "9987", GstRate = 18m, TaxCodeId = "IN:cgst-sgst-18", Taxable = 5_200m }
                 ],
                 Taxable = 18_000m, Tax = 3_240m, Total = 21_240m
             }

@@ -1730,7 +1730,7 @@ public class CompanyManagerTests : IDisposable
             var product = new Product { Id = "PRD-1", Name = "Teak chair" };
             data.Customers.Add(customer);
             data.Products.Add(product);
-            data.GstNotes = [new GstNote { Id = "GSN-1", InvoiceId = "INV-1", CustomerId = "CUS-1", Lines = [new GstNoteLine { ProductId = "PRD-1" }, new GstNoteLine { ProductId = "PRD-10" }] }];
+            data.CorrectionNotes = [new CorrectionNote { Id = "GSN-1", InvoiceId = "INV-1", CustomerId = "CUS-1", Lines = [new CorrectionNoteLine { ProductId = "PRD-1" }, new CorrectionNoteLine { ProductId = "PRD-10" }] }];
             data.SupplierTds = new SupplierTdsRecords
             {
                 TcsCertificates = [new SalesTcsCertificate { TaxYear = 2026, Quarter = 3, CustomerId = "CUS-1", SentOn = new DateTime(2027, 1, 30) }]
@@ -1739,9 +1739,9 @@ public class CompanyManagerTests : IDisposable
             _manager.ChangeCustomerId(customer, "CUS-2");
             _manager.ChangeProductId(product, "PRD-2");
 
-            Assert.Equal("CUS-2", data.GstNotes[0].CustomerId);
+            Assert.Equal("CUS-2", data.CorrectionNotes[0].CustomerId);
             Assert.Equal("CUS-2", data.SupplierTds.TcsCertificates[0].CustomerId);
-            Assert.Equal(["PRD-2", "PRD-10"], data.GstNotes[0].Lines.Select(l => l.ProductId));
+            Assert.Equal(["PRD-2", "PRD-10"], data.CorrectionNotes[0].Lines.Select(l => l.ProductId));
         }
         finally
         {

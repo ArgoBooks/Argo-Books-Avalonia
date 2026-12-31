@@ -277,7 +277,7 @@ public static class Gstr1
             }
 
             documents.AddRange(Sales());
-            foreach (GstNote note in (_data.GstNotes ?? []).Where(n => n.Status == GstNoteStatus.Issued && InPeriod(n.Date)))
+            foreach (CorrectionNote note in (_data.CorrectionNotes ?? []).Where(n => n.Status == CorrectionNoteStatus.Issued && InPeriod(n.Date)))
             {
                 if (note.WithoutGst)
                 {
@@ -422,7 +422,7 @@ public static class Gstr1
         /// <summary>Sales recorded without an invoice, such as counter sales, that carry GST.</summary>
         private IEnumerable<Gstr1Document> Sales()
         {
-            var noteSales = (_data.GstNotes ?? []).Select(n => n.RevenueId).OfType<string>().ToHashSet();
+            var noteSales = (_data.CorrectionNotes ?? []).Select(n => n.RevenueId).OfType<string>().ToHashSet();
             foreach (Revenue revenue in _data.Revenues.Where(r => InPeriod(r.Date) && !r.IsKeptDeposit && !noteSales.Contains(r.Id)
                                                                  && (r.InvoiceId == null || !_invoices.ContainsKey(r.InvoiceId))))
             {
@@ -467,7 +467,7 @@ public static class Gstr1
             }
         }
 
-        private Gstr1Document? NoteDocument(GstNote note)
+        private Gstr1Document? NoteDocument(CorrectionNote note)
         {
             if (!_invoices.TryGetValue(note.InvoiceId, out Invoice? invoice) || InvoiceDocument(invoice) is not { } original)
             {
@@ -775,8 +775,8 @@ public static class Gstr1
                 .Where(i => i.Status != InvoiceStatus.Draft && DocumentNumbering.FinancialYearOf(i.IssueDate) == year)
                 .GroupBy(i => InvoiceNumberOf(i), StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase),
-            (data.GstNotes ?? [])
-                .Where(n => n.Status != GstNoteStatus.Draft && DocumentNumbering.FinancialYearOf(n.Date) == year)
+            (data.CorrectionNotes ?? [])
+                .Where(n => n.Status != CorrectionNoteStatus.Draft && DocumentNumbering.FinancialYearOf(n.Date) == year)
                 .GroupBy(n => n.Number, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase)
         );
@@ -819,7 +819,7 @@ public static class Gstr1
             var numbering = new DocumentNumbering(_data);
             bool restart = numbering.RestartEachApril;
             var drafts = _data.Invoices.Where(i => i.Status == InvoiceStatus.Draft).Select(i => i.Id)
-                .Concat((_data.GstNotes ?? []).Where(n => n.Status == GstNoteStatus.Draft).Select(n => n.Id))
+                .Concat((_data.CorrectionNotes ?? []).Where(n => n.Status == CorrectionNoteStatus.Draft).Select(n => n.Id))
                 .ToHashSet(StringComparer.Ordinal);
             var all = numbering.NumberedDocuments().ToList();
             var ranges = new List<Gstr1DocumentRange>();

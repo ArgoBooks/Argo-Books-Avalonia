@@ -355,7 +355,7 @@ public class TransactionIdRenameTests
         var data = new CompanyData();
         var revenue = new Revenue { Id = "REV-1", Amount = 100m };
         data.Revenues.Add(revenue);
-        data.GstNotes = [new GstNote { Id = "GSN-1", Kind = DocumentKind.DebitNote, InvoiceId = "INV-1", CustomerId = "CUS-1", RevenueId = "REV-1" }];
+        data.CorrectionNotes = [new CorrectionNote { Id = "GSN-1", Kind = DocumentKind.DebitNote, InvoiceId = "INV-1", CustomerId = "CUS-1", RevenueId = "REV-1" }];
         data.GstFiledReturns =
         [
             new GstFiledReturn
@@ -367,7 +367,7 @@ public class TransactionIdRenameTests
 
         OpenCompany(data).ChangeRevenueId(revenue, "2026-0042");
 
-        Assert.Equal("2026-0042", data.GstNotes[0].RevenueId);
+        Assert.Equal("2026-0042", data.CorrectionNotes[0].RevenueId);
         Assert.Equal(["doc:2026-0042", "doc:REV-10"], data.GstFiledReturns[0].Lines.Select(l => l.Key));
     }
 

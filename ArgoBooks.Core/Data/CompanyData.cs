@@ -93,10 +93,10 @@ public class CompanyData
     [JsonPropertyName("sgPayrollFilings")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Models.Payroll.Sg.SgPayrollFilingRecords? SgPayrollFilings { get; set; }
-    /// <summary>The GST credit and debit notes the business has made. Null until the first one is.</summary>
+    /// <summary>The credit and debit notes and corrective documents the business has made, saved as gstNotes.json. Null until the first one is.</summary>
     [JsonPropertyName("gstNotes")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public List<Models.Invoices.GstNote>? GstNotes { get; set; }
+    public List<Models.Invoices.CorrectionNote>? CorrectionNotes { get; set; }
     /// <summary>E-invoices waiting to be sent or asked about. Null until the first one is queued.</summary>
     [JsonPropertyName("eInvoiceOutbox")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -520,7 +520,7 @@ public class FileService(
         var indiaPayrollFilingsTask = ReadJsonAsync<Models.Payroll.India.IndiaPayrollFilingRecords>(tempDirectory, IndiaPayrollFilingsFile, cancellationToken);
         var zaPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Za.ZaPayrollFilingRecords>(tempDirectory, ZaPayrollFilingsFile, cancellationToken);
         var sgPayrollFilingsTask  = ReadJsonAsync<Models.Payroll.Sg.SgPayrollFilingRecords>(tempDirectory, SgPayrollFilingsFile, cancellationToken);
-        var gstNotesTask          = ReadJsonAsync<List<Models.Invoices.GstNote>>(tempDirectory, GstNotesFile, cancellationToken);
+        var gstNotesTask          = ReadJsonAsync<List<Models.Invoices.CorrectionNote>>(tempDirectory, GstNotesFile, cancellationToken);
         var eInvoiceOutboxTask    = ReadJsonAsync<List<EInvoicing.Outbox.EInvoiceOutboxItem>>(tempDirectory, EInvoiceOutboxFile, cancellationToken);
         var incomingEInvoicesTask = ReadJsonAsync<List<EInvoicing.Incoming.IncomingEInvoice>>(tempDirectory, IncomingEInvoicesFile, cancellationToken);
 
@@ -612,7 +612,7 @@ public class FileService(
             IndiaPayrollFilings = indiaPayrollFilingsTask.Result,
             ZaPayrollFilings = zaPayrollFilingsTask.Result,
             SgPayrollFilings = sgPayrollFilingsTask.Result,
-            GstNotes = gstNotesTask.Result,
+            CorrectionNotes = gstNotesTask.Result,
             EInvoiceOutbox = eInvoiceOutboxTask.Result,
             IncomingEInvoices = incomingEInvoicesTask.Result
         };
@@ -710,8 +710,8 @@ public class FileService(
             Add(ZaPayrollFilingsFile, data.ZaPayrollFilings);
         if (data.SgPayrollFilings != null)
             Add(SgPayrollFilingsFile, data.SgPayrollFilings);
-        if (data.GstNotes != null)
-            Add(GstNotesFile, data.GstNotes);
+        if (data.CorrectionNotes != null)
+            Add(GstNotesFile, data.CorrectionNotes);
         if (data.EInvoiceOutbox != null)
             Add(EInvoiceOutboxFile, data.EInvoiceOutbox);
         if (data.IncomingEInvoices != null)
@@ -741,7 +741,7 @@ public class FileService(
                 File.Delete(Path.Combine(companyDirectory, ZaPayrollFilingsFile));
             if (data.SgPayrollFilings == null)
                 File.Delete(Path.Combine(companyDirectory, SgPayrollFilingsFile));
-            if (data.GstNotes == null)
+            if (data.CorrectionNotes == null)
                 File.Delete(Path.Combine(companyDirectory, GstNotesFile));
             if (data.EInvoiceOutbox == null)
                 File.Delete(Path.Combine(companyDirectory, EInvoiceOutboxFile));
