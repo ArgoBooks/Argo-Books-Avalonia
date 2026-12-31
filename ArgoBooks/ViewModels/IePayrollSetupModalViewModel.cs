@@ -107,7 +107,7 @@ public partial class IePayrollSetupModalViewModel : ViewModelBase
     private int _dayOfMonthIndex = 24;
 
     /// <summary>Whether Argo Books can send payroll to ROS itself; until then the choice shows as coming later.</summary>
-    public bool CanConnectToRos => false;
+    public bool CanConnectToRos => IeLiveConnection.Enabled;
 
     public string ConnectToRosText => CanConnectToRos
         ? "Connect Argo Books to ROS".Translate()
