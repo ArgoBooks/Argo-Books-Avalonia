@@ -42,8 +42,8 @@ public static class IePayrollWindows
     public static void OpenStatementFor(DueDateRow row) =>
         WithPayroll(hub => hub.Submissions.OpenFor(row, IeSubmissionsModalViewModel.StatementTab));
 
-    /// <summary>Recording what was paid to Revenue, on the Monthly statement tab of the Revenue submissions window.</summary>
-    public static void OpenRecordPayments() => WithPayroll(hub => hub.Submissions.OpenStatement());
+    /// <summary>Recording what was paid to Revenue and the pension providers, on the Monthly statement tab at the earliest month still owing.</summary>
+    public static void OpenRecordPayments() => WithPayroll(hub => hub.Submissions.OpenPayments());
 
     /// <summary>The run's payslips with what a report can get wrong, from the Correct button on an accepted run.</summary>
     public static void OpenCorrection(PayRun run) => WithPayroll(hub => hub.Submissions.OpenCorrection(run));
