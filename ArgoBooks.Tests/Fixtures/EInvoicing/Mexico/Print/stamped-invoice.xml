@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sat.gob.mx/cfd/4 http://www.sat.gob.mx/sitio_internet/cfd/4/cfdv40.xsd" Version="4.0" Serie="A" Folio="0041" Fecha="2026-12-14T11:31:40" Sello="L5yvJRN6VCmZHww8OhHQXiFXNl8PH25mOKDnbl+WG5vBaqxYWGbOP4ZIuLMdaa1ZuS5dA6a6h4bMdZp6LrWFgoLM01nyOO3bexaWmsVQUo3pz+KLm4O6wN4+rrKF2lJWfGEMXX5/bfZ1YGZR2PWpjYFg6hD4C9Y3Ogf6I0WwtbRMIeagoPvDGF/cylRwNHpEvNounAe3Ji1II0CNWIfTsRZY5oMgaTDRu/eu9mgEGCCfaLqbR9nojSqM6eZCu3E1rCBo1z9ojDONIfiwhbuAl20fPHyksSEFyfaDckfse7sBWhwgBhyNZAmSCGaSCnq165YCO0Hqt/YvOCTzwkh+Yw==" FormaPago="03" NoCertificado="00001000000512345678" Certificado="Mg7IyioibWNj/CfcJsWbaeZUoSUuX2Xyt7Co8ZgGRk2cXo7JzUfmrZh32bgeWucefZsDhX8R2IT1Yi2jfgingB2DOHLHOD/xqSR3lFfFSuMlwSElS381gEHkefyKDrgv" SubTotal="50000.00" Moneda="MXN" Total="58000.00" TipoDeComprobante="I" Exportacion="01" MetodoPago="PUE" LugarExpedicion="44100">
+  <cfdi:Emisor Rfc="EKU9003173C9" Nombre="NOPAL DIGITAL" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="URE180429TM6" Nombre="TEQUILERA LOS ALTOS" DomicilioFiscalReceptor="47600" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="81111500" Cantidad="40" ClaveUnidad="E48" Unidad="Unidad de servicio" Descripcion="Desarrollo de software a la medida" ValorUnitario="950.00" Importe="38000.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="38000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="6080.00"/>
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+    <cfdi:Concepto ClaveProdServ="81112501" Cantidad="1" ClaveUnidad="E48" Unidad="Unidad de servicio" Descripcion="Licencia anual Nopal ERP" ValorUnitario="12000.00" Importe="12000.00" ObjetoImp="02">
+      <cfdi:Impuestos>
+        <cfdi:Traslados>
+          <cfdi:Traslado Base="12000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1920.00"/>
+        </cfdi:Traslados>
+      </cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="8000.00">
+    <cfdi:Traslados>
+      <cfdi:Traslado Base="50000.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="8000.00"/>
+    </cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" xsi:schemaLocation="http://www.sat.gob.mx/TimbreFiscalDigital http://www.sat.gob.mx/sitio_internet/cfd/TimbreFiscalDigital/TimbreFiscalDigitalv11.xsd" Version="1.1" UUID="5F3A9C21-7B4D-4E8A-9C61-2D7E8F1A4B30" FechaTimbrado="2026-12-14T11:32:08" RfcProvCertif="AAA010101AAA" SelloCFD="L5yvJRN6VCmZHww8OhHQXiFXNl8PH25mOKDnbl+WG5vBaqxYWGbOP4ZIuLMdaa1ZuS5dA6a6h4bMdZp6LrWFgoLM01nyOO3bexaWmsVQUo3pz+KLm4O6wN4+rrKF2lJWfGEMXX5/bfZ1YGZR2PWpjYFg6hD4C9Y3Ogf6I0WwtbRMIeagoPvDGF/cylRwNHpEvNounAe3Ji1II0CNWIfTsRZY5oMgaTDRu/eu9mgEGCCfaLqbR9nojSqM6eZCu3E1rCBo1z9ojDONIfiwhbuAl20fPHyksSEFyfaDckfse7sBWhwgBhyNZAmSCGaSCnq165YCO0Hqt/YvOCTzwkh+Yw==" NoCertificadoSAT="00001000000712345678" SelloSAT="7h/B/1xirVI6+sRT48kMvOaG9iUbNxtUehJaCtvtzS4P5dhmoZArPp+ay1WNl/x1A3J6IhVm/Se8xuZKu+dxOLuSG5Tppr9QAny3Tl7QvwWENrRLLUIp7ifIoz7Ai61JRzl6D9obIcSf0EfoVET8PiBd1Ks+5cv+G7lilfrHPq1FZIlfJQGUWb8qammxp/Wrbw7ZFG5Xgumnfv6iiGZxA2sn2SS4BFqODJhYOwqB6+8s8FqhEXO2TKWXswu4JdhbdOLvVTZt0FnmiwqNZTnpbVxWcc4D1Y8ld2jvj9WuthLcRv2B+v7aacxJO/8IbcG8MTgjre56ug7rrrlYppPGOQ=="/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>
