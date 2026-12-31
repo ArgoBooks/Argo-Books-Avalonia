@@ -373,6 +373,13 @@ public partial class HeaderViewModel : ViewModelBase
         OpenHelpRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Opens the Refer a friend window.</summary>
+    [RelayCommand]
+    private void OpenReferFriend()
+    {
+        OpenReferFriendRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>
     /// Opens the notifications panel.
     /// </summary>
@@ -446,6 +453,9 @@ public partial class HeaderViewModel : ViewModelBase
     /// Event raised when upgrade modal should be opened.
     /// </summary>
     public event EventHandler? OpenUpgradeRequested;
+
+    /// <summary>Event raised when the Refer a friend window should be opened.</summary>
+    public event EventHandler? OpenReferFriendRequested;
 
     /// <summary>
     /// Event raised when settings modal should be opened.

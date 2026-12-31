@@ -2256,6 +2256,7 @@ public partial class App : Application
                     // Fetch plan details from API so the upgrade modal is ready
                     _ = _appShellViewModel.UpgradeModalViewModel.FetchPlansAsync();
                     _ = RefreshPremiumTrialAsync();
+                    _ = ReferFriendMonths.PickUpAsync();
                 }
             }
             _startupLicenseLoad = null;
@@ -2450,8 +2451,14 @@ public partial class App : Application
                     break;
 
                 case LicenseValidationStatus.ExpiredSubscription:
+                    var freeMonthsEnded = ReferFriendMonths.HoldsFreeMonthsKey(LicenseService.GetLicenseKey());
                     await LicenseService.ClearLicenseAsync();
                     _appShellViewModel.SetPlanStatus(false);
+                    if (freeMonthsEnded)
+                    {
+                        await ReferFriendMonths.EndedAsync();
+                        break;
+                    }
                     await ShowErrorDialogAsync(
                         "Subscription Expired".Translate(),
                         "Your premium subscription has expired. Please renew your subscription to continue using premium features.".Translate());

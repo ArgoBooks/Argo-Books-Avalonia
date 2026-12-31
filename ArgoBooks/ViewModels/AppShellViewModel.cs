@@ -78,6 +78,7 @@ public partial class AppShellViewModel : ViewModelBase
     private Gstr3bModalViewModel? _gstr3bModalViewModel;
     private Gstr9ModalViewModel? _gstr9ModalViewModel;
     private ShareOnWhatsAppViewModel? _shareOnWhatsAppViewModel;
+    private ReferFriendModalViewModel? _referFriendModalViewModel;
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
     private StockAdjustmentsModalsViewModel? _stockAdjustmentsModalsViewModel;
     private BankMatchingModalsViewModel? _bankMatchingModalsViewModel;
@@ -984,6 +985,19 @@ public partial class AppShellViewModel : ViewModelBase
         }
     }
 
+    public ReferFriendModalViewModel ReferFriendModalViewModel
+    {
+        get
+        {
+            if (_referFriendModalViewModel == null)
+            {
+                _referFriendModalViewModel = new ReferFriendModalViewModel();
+                OnPropertyChanged();
+            }
+            return _referFriendModalViewModel;
+        }
+    }
+
     public SendToAccountantModalViewModel SendToAccountantModalViewModel
     {
         get
@@ -1284,6 +1298,9 @@ public partial class AppShellViewModel : ViewModelBase
         // Wire up header's upgrade button to open upgrade modal
         HeaderViewModel.OpenUpgradeRequested += (_, _) =>
             _ = OpenPastDashboardEditAsync(() => UpgradeModalViewModel.OpenCommand.Execute(null));
+
+        HeaderViewModel.OpenReferFriendRequested += (_, _) =>
+            _ = OpenPastDashboardEditAsync(() => _ = ReferFriendModalViewModel.OpenAsync());
 
         // Wire up header's settings button to open settings modal
         HeaderViewModel.OpenSettingsRequested += (_, _) =>

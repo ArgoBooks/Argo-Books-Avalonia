@@ -1,0 +1,207 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.ReferFriendModal"
+             x:DataType="vm:ReferFriendModalViewModel">
+
+    <Design.DataContext>
+        <vm:ReferFriendModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.refer-tile">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,10" />
+        </Style>
+        <Style Selector="TextBlock.refer-count">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.refer-count-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="540">
+                    <Grid RowDefinitions="Auto,*,Auto">
+                        <controls:ModalHeader Grid.Row="0"
+                                              Title="{loc:Loc 'Refer a friend'}"
+                                              Subtitle="{loc:Loc 'Your friend gets their first month of Premium free. When they have paid for a full month, you get a month free too.'}"
+                                              CloseCommand="{Binding CloseCommand}" />
+
+                        <Panel Grid.Row="1">
+                            <!-- Loading -->
+                            <StackPanel Margin="24,40" Spacing="12" HorizontalAlignment="Center"
+                                        IsVisible="{Binding IsLoading}">
+                                <controls:LoadingSpinner HorizontalAlignment="Center" />
+                                <TextBlock Text="{loc:Loc 'Loading...'}" FontSize="13" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </StackPanel>
+
+                            <!-- Could not reach the website -->
+                            <StackPanel Margin="24,32" Spacing="12" HorizontalAlignment="Center"
+                                        IsVisible="{Binding HasError}">
+                                <TextBlock Text="{loc:Loc 'Couldn\'t load your link. Check your internet connection and try again.'}"
+                                           FontSize="13" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="400"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <Button Classes="secondary-button" HorizontalAlignment="Center"
+                                        Content="{loc:Loc 'Try again'}"
+                                        Command="{Binding RetryCommand}" />
+                            </StackPanel>
+
+                            <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto"
+                                          IsVisible="{Binding IsLoaded}">
+                                <StackPanel Margin="24,20,24,20" Spacing="16">
+
+                                    <!-- The link -->
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{loc:Loc 'Your link'}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <Grid ColumnDefinitions="*,8,Auto">
+                                            <Border Grid.Column="0" Classes="refer-tile" Padding="12,0" MinHeight="38">
+                                                <Grid ColumnDefinitions="Auto,8,*" VerticalAlignment="Center">
+                                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Globe}" Width="16" Height="16"
+                                                              Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                    <SelectableTextBlock Grid.Column="2" Text="{Binding Link}" FontSize="14"
+                                                                         VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                                         Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                </Grid>
+                                            </Border>
+                                            <Button Grid.Column="2" Classes="primary-button" MinHeight="38"
+                                                    Command="{Binding CopyLinkCommand}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <PathIcon Data="{x:Static icons:Icons.Copy}" Width="14" Height="14"
+                                                              Foreground="White" />
+                                                    <TextBlock Text="{Binding CopyLinkText}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <!-- The ready message -->
+                                    <Border Classes="refer-tile" Padding="14,10">
+                                        <Grid ColumnDefinitions="*,12,Auto">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <TextBlock Text="{loc:Loc 'Or copy it with a message'}" FontSize="12"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <SelectableTextBlock Text="{Binding Message}" FontSize="13" TextWrapping="Wrap"
+                                                                     Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Classes="link-button" VerticalAlignment="Center"
+                                                    Content="{Binding CopyMessageText}"
+                                                    Command="{Binding CopyMessageCommand}" />
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Counts -->
+                                    <Grid ColumnDefinitions="*,8,*,8,*">
+                                        <Border Grid.Column="0" Classes="refer-tile">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Classes="refer-count" Text="{Binding Joined}" />
+                                                <TextBlock Classes="refer-count-label" Text="{loc:Loc 'Friends joined'}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="2" Classes="refer-tile">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Classes="refer-count" Text="{Binding Paying}" />
+                                                <TextBlock Classes="refer-count-label" Text="{loc:Loc 'Paying'}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="4" Classes="refer-tile">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Classes="refer-count" Text="{Binding MonthsEarned}" />
+                                                <TextBlock Classes="refer-count-label" Text="{loc:Loc 'Free months earned'}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+
+                                    <TextBlock IsVisible="{Binding ShowExplainer}" FontSize="13" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               Text="{loc:Loc 'Each free month turns on Premium in Argo Books, with no card needed. If you pay for Premium, your next payment moves back a month instead.'}" />
+
+                                    <!-- What the earned months are doing -->
+                                    <Border IsVisible="{Binding ShowPanel}"
+                                            Background="{DynamicResource SurfaceAltBrush}"
+                                            BorderBrush="{DynamicResource SuccessBrush}" BorderThickness="3,0,0,0"
+                                            CornerRadius="8" Padding="14,12">
+                                        <Grid ColumnDefinitions="Auto,12,*">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Gift}" Width="22" Height="22"
+                                                      VerticalAlignment="Top" Foreground="{DynamicResource SuccessBrush}" />
+                                            <StackPanel Grid.Column="2" Spacing="2">
+                                                <TextBlock Text="{Binding PanelTitle}" FontSize="14" FontWeight="Medium" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding PanelText}" FontSize="13" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Friends -->
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{loc:Loc 'Friends who joined'}" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+
+                                        <Border IsVisible="{Binding !HasFriends}"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                CornerRadius="8" Padding="16,14">
+                                            <TextBlock FontSize="13" TextWrapping="Wrap" TextAlignment="Center"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       Text="{loc:Loc 'Nobody has joined through your link yet. Friends show here by the day they joined, never by name.'}" />
+                                        </Border>
+
+                                        <ItemsControl ItemsSource="{Binding Friends}" IsVisible="{Binding HasFriends}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ReferFriendRow">
+                                                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,10">
+                                                        <Grid ColumnDefinitions="*,12,Auto">
+                                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                                <TextBlock Text="{Binding Title}" FontSize="14"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                <TextBlock Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            </StackPanel>
+                                                            <controls:Badge Grid.Column="2" VerticalAlignment="Center"
+                                                                            Text="{Binding Badge}" Variant="{Binding BadgeVariant}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Panel>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Button Grid.Column="0" Classes="link-button" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                        Command="{Binding OpenTermsCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Referral terms'}" VerticalAlignment="Center" />
+                                        <PathIcon Data="{x:Static icons:Icons.OpenExternal}" Width="12" Height="12"
+                                                  Foreground="{DynamicResource PrimaryBrush}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="1" Classes="secondary-button" Content="{loc:Loc Close}"
+                                        Command="{Binding CloseCommand}" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>
