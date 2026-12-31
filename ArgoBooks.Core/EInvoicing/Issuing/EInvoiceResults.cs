@@ -22,7 +22,8 @@ public static class EInvoiceResults
         else if (result.Status is EInvoiceStatus.Accepted or EInvoiceStatus.AcceptedNotDelivered)
             record.Problems = [];
 
-        record.SentAt ??= now;
+        if (result.Status != EInvoiceStatus.Exported)
+            record.SentAt ??= now;
         if (IsFinal(result.Status))
         {
             record.DecidedAt = now;
@@ -55,6 +56,7 @@ public static class EInvoiceResults
     // The history lines are constants because the details window translates them when it shows them, and the translation tool reads constants.
     public const string Issued = "Issued and waiting to send";
     public const string SavedForUpload = "Saved as a file to upload";
+    public const string WaitingForCheck = "Saved, waiting for the tax system's validator before you upload it";
     public const string FileMade = "E-invoice file made";
     public const string NotNeededText = "Not needed for this invoice";
     public const string StoppedByChecks = "Stopped before sending: something needs fixing";

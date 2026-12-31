@@ -669,6 +669,9 @@ public sealed class EInvoiceRomaniaData
 {
     /// <summary>Thirteen zeros for a consumer without a tax code.</summary>
     public bool ConsumerWithoutCode { get; set; }
+
+    /// <summary>The customer's tax number as typed, since an RO prefix is what marks a Romanian VAT payer.</summary>
+    public string? BuyerTaxNumber { get; set; }
 }
 
 public sealed class EInvoiceCroatiaData

@@ -289,6 +289,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         Message = null;
         IsAnnulPanelOpen = false;
         IsReceiptPanelOpen = false;
+        IsUploadIndexPanelOpen = false;
         Refresh();
         if (!IsOpen)
             App.EInvoiceOutboxRan += OnOutboxRan;
@@ -308,6 +309,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
         IsOpen = false;
         IsAnnulPanelOpen = false;
         IsReceiptPanelOpen = false;
+        IsUploadIndexPanelOpen = false;
     }
 
     /// <summary>Reads the document and its record again, after something changed it.</summary>
@@ -623,6 +625,8 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
             && record.Status is EInvoiceStatus.Accepted or EInvoiceStatus.NotNeeded)
             Add(GermanFile, "Save as e-invoice".Translate());
 
+        AddRomaniaActions(record, Add);
+
         if (!Actions.Any(a => a.IsPrimary))
             Add(Close, "Close".Translate(), primary: true);
     }
@@ -705,6 +709,9 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
                 CloseWindow();
                 App.GermanEInvoiceModalViewModel?.Open(_invoice);
                 break;
+            default:
+                await RunRomaniaAction(action.Key, record);
+                break;
         }
     }
 
@@ -779,6 +786,7 @@ public partial class EInvoiceDetailsModalViewModel : ViewModelBase
     {
         IsAnnulPanelOpen = false;
         IsReceiptPanelOpen = false;
+        IsUploadIndexPanelOpen = false;
     }
 
     [RelayCommand]

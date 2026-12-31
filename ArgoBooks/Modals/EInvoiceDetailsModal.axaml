@@ -317,6 +317,21 @@
                                             </StackPanel>
                                         </Border>
 
+                                        <!-- Romania: the upload index SPV shows for a file uploaded by hand -->
+                                        <Border IsVisible="{Binding IsUploadIndexPanelOpen}" Background="{DynamicResource SurfaceBrush}"
+                                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+                                            <StackPanel Spacing="10">
+                                                <TextBlock Text="{loc:Loc 'Add the upload index'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                           Text="{loc:Loc 'After you upload the file in SPV, it shows an upload index (index de încărcare). Type it here so you can match ANAF\'s answer to this invoice.'}" />
+                                                <TextBox Text="{Binding UploadIndex}" Classes="form-input" PlaceholderText="{loc:Loc 'Upload index, such as 5001120366'}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                                    <Button Classes="secondary-button" Content="{loc:Loc 'Cancel'}" Command="{Binding CancelPanelCommand}" />
+                                                    <Button Classes="primary-button" Content="{loc:Loc 'Save'}" Command="{Binding SaveUploadIndexCommand}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+
                                         <TextBlock Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" FontSize="13"
                                                    Foreground="{DynamicResource TextSecondaryBrush}" />
                                     </StackPanel>

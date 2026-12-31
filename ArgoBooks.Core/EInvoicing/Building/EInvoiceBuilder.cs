@@ -113,6 +113,8 @@ public static class EInvoiceBuilder
 
         if (document.Seller.Address.CountryCode == "IT")
             document.Country.Italy = ItalyData(details, customer);
+        if (document.Seller.Address.CountryCode == "RO")
+            document.Country.Romania = new EInvoiceRomaniaData { BuyerTaxNumber = Trimmed(customer?.TaxNumber) };
         if (document.Seller.Address.CountryCode == "DE")
             document.Country.Germany = new EInvoiceGermanyData
             {
