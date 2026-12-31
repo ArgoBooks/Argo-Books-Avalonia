@@ -164,7 +164,7 @@ public static class CompositionReturns
             string currency = SalesTaxRegistrations.CurrencyOf(data, reg, rules);
             var invoices = ProfitCalculator.BuildInvoiceLookup(data.Invoices);
             var catalog = new TaxCodeCatalog(data, rules);
-            foreach (GstNote note in GstNotes.All(data).Where(n => n.Kind == IndiaDocumentKind.CreditNote && n.Status == GstNoteStatus.Issued && n.WithoutGst))
+            foreach (GstNote note in GstNotes.All(data).Where(n => n.Kind == DocumentKind.CreditNote && n.Status == GstNoteStatus.Issued && n.WithoutGst))
             {
                 decimal lines = note.Lines.Sum(l => l.Taxable);
                 decimal exemptShare = lines == 0 ? 0m

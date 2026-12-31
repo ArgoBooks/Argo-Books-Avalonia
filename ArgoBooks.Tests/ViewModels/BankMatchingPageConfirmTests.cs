@@ -9,6 +9,7 @@ using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.ViewModels;
 using Xunit;
+using ArgoBooks.Core.Services;
 
 namespace ArgoBooks.Tests.ViewModels;
 
@@ -76,7 +77,7 @@ public class BankMatchingPageConfirmTests : ModalViewModelTestBase
             Id = "REG-1", Country = "IN", AgencyId = DocumentNumbering.GstAgencyId, IsHome = true,
             Number = "27AKXPD4821M1Z6", FilingMethodId = "regular", YearStartMonth = 4, Frequency = SalesTaxFrequency.Monthly
         });
-        DocumentNumbering.For(Company)!.SetNextNumber(IndiaDocumentKind.PaymentVoucher, date, 10);
+        DocumentNumbering.For(Company)!.SetNextNumber(DocumentKind.PaymentVoucher, date, 10);
         Company.Suppliers.Add(new Supplier
         {
             Id = "SUP-1", Name = "Suresh Bhosale", Address = new Address { City = "Pune", State = "MH", Country = "India" },
@@ -117,6 +118,6 @@ public class BankMatchingPageConfirmTests : ModalViewModelTestBase
         Undo();
 
         Assert.Equal("PV/26-27/0010", rent.Gst?.PaymentVoucher?.Number);
-        Assert.Equal("PV/26-27/0011", DocumentNumbering.For(Company)!.Peek(IndiaDocumentKind.PaymentVoucher, rent.PaidDate!.Value));
+        Assert.Equal("PV/26-27/0011", DocumentNumbering.For(Company)!.Peek(DocumentKind.PaymentVoucher, rent.PaidDate!.Value));
     }
 }

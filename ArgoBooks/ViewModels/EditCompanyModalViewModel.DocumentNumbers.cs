@@ -3,6 +3,7 @@ using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.Localization;
 using CommunityToolkit.Mvvm.Input;
+using ArgoBooks.Core.Services;
 
 namespace ArgoBooks.ViewModels;
 
@@ -14,7 +15,7 @@ public partial class EditCompanyModalViewModel
 
     /// <summary>The number the next invoice takes, such as "Next invoice: INV/26-27/0462".</summary>
     public string DocumentNumbersSummary => App.CompanyManager?.CompanyData is { } data
-        ? "Next invoice: {0}".TranslateFormat(new DocumentNumbering(data).Peek(IndiaDocumentKind.TaxInvoice, DateTime.Today))
+        ? "Next invoice: {0}".TranslateFormat(new DocumentNumbering(data).Peek(DocumentKind.TaxInvoice, DateTime.Today))
         : "";
 
     [RelayCommand]

@@ -35,7 +35,7 @@ public class DocumentNumberingTests
         return data;
     }
 
-    private static Invoice Numbered(CompanyData data, IndiaDocumentKind kind, int number, DateTime date, string prefix,
+    private static Invoice Numbered(CompanyData data, DocumentKind kind, int number, DateTime date, string prefix,
         InvoiceStatus status = InvoiceStatus.Sent)
     {
         var printed = DocumentNumbering.Format(prefix + "/{FY}/{0000}", DocumentNumbering.FinancialYearOf(date), number);
@@ -56,12 +56,12 @@ public class DocumentNumberingTests
     {
         var data = India();
         for (var n = 398; n <= 461; n++)
-            Numbered(data, IndiaDocumentKind.TaxInvoice, n, December, "INV", n == 420 ? InvoiceStatus.Cancelled : InvoiceStatus.Sent);
-        Numbered(data, IndiaDocumentKind.CreditNote, 9, new DateTime(2026, 12, 22), "CN");
-        Numbered(data, IndiaDocumentKind.SelfInvoice, 10, new DateTime(2026, 12, 1), "SI");
-        Numbered(data, IndiaDocumentKind.SelfInvoice, 11, new DateTime(2026, 12, 15), "SI");
-        Numbered(data, IndiaDocumentKind.PaymentVoucher, 10, new DateTime(2026, 12, 1), "PV");
-        Numbered(data, IndiaDocumentKind.PaymentVoucher, 11, new DateTime(2026, 12, 15), "PV");
+            Numbered(data, DocumentKind.TaxInvoice, n, December, "INV", n == 420 ? InvoiceStatus.Cancelled : InvoiceStatus.Sent);
+        Numbered(data, DocumentKind.CreditNote, 9, new DateTime(2026, 12, 22), "CN");
+        Numbered(data, DocumentKind.SelfInvoice, 10, new DateTime(2026, 12, 1), "SI");
+        Numbered(data, DocumentKind.SelfInvoice, 11, new DateTime(2026, 12, 15), "SI");
+        Numbered(data, DocumentKind.PaymentVoucher, 10, new DateTime(2026, 12, 1), "PV");
+        Numbered(data, DocumentKind.PaymentVoucher, 11, new DateTime(2026, 12, 15), "PV");
         return data;
     }
 
@@ -167,24 +167,24 @@ public class DocumentNumberingTests
         var data = Sample();
         var numbering = new DocumentNumbering(data);
 
-        var claimed = numbering.Claim(IndiaDocumentKind.TaxInvoice, Today);
+        var claimed = numbering.Claim(DocumentKind.TaxInvoice, Today);
 
         Assert.Equal("INV/26-27/0462", claimed.Number);
-        Assert.Equal(IndiaDocumentKind.TaxInvoice, claimed.Series.Kind);
+        Assert.Equal(DocumentKind.TaxInvoice, claimed.Series.Kind);
         Assert.Equal(2026, claimed.Series.Year);
         Assert.Equal(462, claimed.Series.Number);
         // The invoice isn't in the books yet, as while it is being sent, but its number is not given out again.
-        Assert.Equal("INV/26-27/0463", numbering.Peek(IndiaDocumentKind.TaxInvoice, Today));
+        Assert.Equal("INV/26-27/0463", numbering.Peek(DocumentKind.TaxInvoice, Today));
     }
 
     [Fact]
     public void ACancelledNumber_StaysUsed()
     {
         var data = India();
-        Numbered(data, IndiaDocumentKind.TaxInvoice, 1, December, "INV");
-        Numbered(data, IndiaDocumentKind.TaxInvoice, 2, December, "INV", InvoiceStatus.Cancelled);
+        Numbered(data, DocumentKind.TaxInvoice, 1, December, "INV");
+        Numbered(data, DocumentKind.TaxInvoice, 2, December, "INV", InvoiceStatus.Cancelled);
 
-        Assert.Equal("INV/26-27/0003", new DocumentNumbering(data).Peek(IndiaDocumentKind.TaxInvoice, Today));
+        Assert.Equal("INV/26-27/0003", new DocumentNumbering(data).Peek(DocumentKind.TaxInvoice, Today));
     }
 
     [Fact]
@@ -193,11 +193,11 @@ public class DocumentNumberingTests
         var data = Sample();
         var numbering = new DocumentNumbering(data);
 
-        Assert.Equal("INV/26-27/0462", numbering.Claim(IndiaDocumentKind.TaxInvoice, new DateTime(2027, 3, 31)).Number);
-        Assert.Equal("INV/27-28/0001", numbering.Claim(IndiaDocumentKind.TaxInvoice, new DateTime(2027, 4, 1)).Number);
-        Assert.Equal("INV/27-28/0002", numbering.Claim(IndiaDocumentKind.TaxInvoice, new DateTime(2027, 4, 2)).Number);
+        Assert.Equal("INV/26-27/0462", numbering.Claim(DocumentKind.TaxInvoice, new DateTime(2027, 3, 31)).Number);
+        Assert.Equal("INV/27-28/0001", numbering.Claim(DocumentKind.TaxInvoice, new DateTime(2027, 4, 1)).Number);
+        Assert.Equal("INV/27-28/0002", numbering.Claim(DocumentKind.TaxInvoice, new DateTime(2027, 4, 2)).Number);
         // A late invoice dated in March still follows on in the old year.
-        Assert.Equal("INV/26-27/0463", numbering.Claim(IndiaDocumentKind.TaxInvoice, new DateTime(2027, 3, 31)).Number);
+        Assert.Equal("INV/26-27/0463", numbering.Claim(DocumentKind.TaxInvoice, new DateTime(2027, 3, 31)).Number);
     }
 
     [Fact]
@@ -207,8 +207,8 @@ public class DocumentNumberingTests
         var numbering = new DocumentNumbering(data);
         numbering.SetRestartEachApril(false);
 
-        Assert.Equal("INV/26-27/0462", numbering.Claim(IndiaDocumentKind.TaxInvoice, new DateTime(2027, 3, 31)).Number);
-        Assert.Equal("INV/27-28/0463", numbering.Claim(IndiaDocumentKind.TaxInvoice, new DateTime(2027, 4, 1)).Number);
+        Assert.Equal("INV/26-27/0462", numbering.Claim(DocumentKind.TaxInvoice, new DateTime(2027, 3, 31)).Number);
+        Assert.Equal("INV/27-28/0463", numbering.Claim(DocumentKind.TaxInvoice, new DateTime(2027, 4, 1)).Number);
     }
 
     [Fact]
@@ -216,10 +216,10 @@ public class DocumentNumberingTests
     {
         var numbering = new DocumentNumbering(India());
 
-        Assert.Equal("INV/26-27/0001", numbering.Claim(IndiaDocumentKind.TaxInvoice, Today).Number);
-        Assert.Equal("CN/26-27/0001", numbering.Claim(IndiaDocumentKind.CreditNote, Today).Number);
-        Assert.Equal("INV/26-27/0002", numbering.Claim(IndiaDocumentKind.TaxInvoice, Today).Number);
-        Assert.Equal("BOS/26-27/0001", numbering.Claim(IndiaDocumentKind.BillOfSupply, Today).Number);
+        Assert.Equal("INV/26-27/0001", numbering.Claim(DocumentKind.TaxInvoice, Today).Number);
+        Assert.Equal("CN/26-27/0001", numbering.Claim(DocumentKind.CreditNote, Today).Number);
+        Assert.Equal("INV/26-27/0002", numbering.Claim(DocumentKind.TaxInvoice, Today).Number);
+        Assert.Equal("BOS/26-27/0001", numbering.Claim(DocumentKind.BillOfSupply, Today).Number);
     }
 
     [Fact]
@@ -227,11 +227,11 @@ public class DocumentNumberingTests
     {
         var numbering = new DocumentNumbering(India(registered: false));
 
-        var claimed = numbering.Claim(IndiaDocumentKind.Invoice, Today);
+        var claimed = numbering.Claim(DocumentKind.Invoice, Today);
 
         Assert.Equal("INV/26-27/0001", claimed.Number);
-        Assert.Equal(IndiaDocumentKind.TaxInvoice, claimed.Series.Kind);
-        Assert.Equal("INV/26-27/0002", numbering.Peek(IndiaDocumentKind.TaxInvoice, Today));
+        Assert.Equal(DocumentKind.TaxInvoice, claimed.Series.Kind);
+        Assert.Equal("INV/26-27/0002", numbering.Peek(DocumentKind.TaxInvoice, Today));
     }
 
     [Fact]
@@ -241,7 +241,7 @@ public class DocumentNumberingTests
         // Brought in from a spreadsheet with its number, so it isn't part of the series.
         data.Invoices.Add(new Invoice { Id = "INV/26-27/0001", InvoiceNumber = "INV/26-27/0001", IssueDate = December });
 
-        Assert.Equal("INV/26-27/0002", new DocumentNumbering(data).Claim(IndiaDocumentKind.TaxInvoice, Today).Number);
+        Assert.Equal("INV/26-27/0002", new DocumentNumbering(data).Claim(DocumentKind.TaxInvoice, Today).Number);
     }
 
     [Fact]
@@ -251,8 +251,8 @@ public class DocumentNumberingTests
         var taken = IdGenerator.TakenSet(data.Invoices.SelectMany(i => new[] { i.Id, i.InvoiceNumber }));
         var numbering = new DocumentNumbering(data);
 
-        var first = numbering.Claim(IndiaDocumentKind.TaxInvoice, Today, taken);
-        var second = numbering.Claim(IndiaDocumentKind.TaxInvoice, Today, taken);
+        var first = numbering.Claim(DocumentKind.TaxInvoice, Today, taken);
+        var second = numbering.Claim(DocumentKind.TaxInvoice, Today, taken);
 
         Assert.Equal("INV/26-27/0001", first.Number);
         Assert.Equal("INV/26-27/0002", second.Number);
@@ -265,9 +265,9 @@ public class DocumentNumberingTests
         var data = Sample();
         var numbering = new DocumentNumbering(data);
 
-        numbering.SetPattern(IndiaDocumentKind.TaxInvoice, "DH-{FY}-{00000}");
+        numbering.SetPattern(DocumentKind.TaxInvoice, "DH-{FY}-{00000}");
 
-        Assert.Equal("DH-26-27-00462", numbering.Claim(IndiaDocumentKind.TaxInvoice, Today).Number);
+        Assert.Equal("DH-26-27-00462", numbering.Claim(DocumentKind.TaxInvoice, Today).Number);
         Assert.Contains(data.Invoices, i => i.InvoiceNumber == "INV/26-27/0461");
     }
 
@@ -275,23 +275,23 @@ public class DocumentNumberingTests
     public void ReleasingTheLastNumber_GivesItToTheNextDocument()
     {
         var numbering = new DocumentNumbering(Sample());
-        var claimed = numbering.Claim(IndiaDocumentKind.TaxInvoice, Today);
+        var claimed = numbering.Claim(DocumentKind.TaxInvoice, Today);
 
         numbering.Release(claimed.Series);
 
-        Assert.Equal("INV/26-27/0462", numbering.Peek(IndiaDocumentKind.TaxInvoice, Today));
+        Assert.Equal("INV/26-27/0462", numbering.Peek(DocumentKind.TaxInvoice, Today));
     }
 
     [Fact]
     public void ReleasingAnEarlierNumber_ChangesNothing()
     {
         var numbering = new DocumentNumbering(Sample());
-        var first = numbering.Claim(IndiaDocumentKind.TaxInvoice, Today);
-        numbering.Claim(IndiaDocumentKind.TaxInvoice, Today);
+        var first = numbering.Claim(DocumentKind.TaxInvoice, Today);
+        numbering.Claim(DocumentKind.TaxInvoice, Today);
 
         numbering.Release(first.Series);
 
-        Assert.Equal("INV/26-27/0464", numbering.Peek(IndiaDocumentKind.TaxInvoice, Today));
+        Assert.Equal("INV/26-27/0464", numbering.Peek(DocumentKind.TaxInvoice, Today));
     }
 
     [Fact]
@@ -299,10 +299,10 @@ public class DocumentNumberingTests
     {
         var numbering = new DocumentNumbering(Sample());
 
-        numbering.SetNextNumber(IndiaDocumentKind.TaxInvoice, Today, 500);
+        numbering.SetNextNumber(DocumentKind.TaxInvoice, Today, 500);
 
-        Assert.Equal("INV/26-27/0500", numbering.Claim(IndiaDocumentKind.TaxInvoice, Today).Number);
-        Assert.Equal("INV/26-27/0501", numbering.Peek(IndiaDocumentKind.TaxInvoice, Today));
+        Assert.Equal("INV/26-27/0500", numbering.Claim(DocumentKind.TaxInvoice, Today).Number);
+        Assert.Equal("INV/26-27/0501", numbering.Peek(DocumentKind.TaxInvoice, Today));
     }
 
     [Fact]
@@ -311,7 +311,7 @@ public class DocumentNumberingTests
         var numbering = new DocumentNumbering(Sample());
 
         Assert.Equal(new SeriesProblem(SeriesProblemKind.AlreadyUsed, "INV/26-27/0461"),
-            numbering.NextNumberProblem(IndiaDocumentKind.TaxInvoice, Today, 461));
+            numbering.NextNumberProblem(DocumentKind.TaxInvoice, Today, 461));
     }
 
     [Fact]
@@ -320,9 +320,9 @@ public class DocumentNumberingTests
         var numbering = new DocumentNumbering(Sample());
 
         Assert.Equal(new SeriesProblem(SeriesProblemKind.BeforeLastUsed, "INV/26-27/0461"),
-            numbering.NextNumberProblem(IndiaDocumentKind.TaxInvoice, Today, 300));
-        Assert.Equal(SeriesProblemKind.NumberTooSmall, numbering.NextNumberProblem(IndiaDocumentKind.TaxInvoice, Today, 0)?.Kind);
-        Assert.Null(numbering.NextNumberProblem(IndiaDocumentKind.TaxInvoice, Today, 462));
+            numbering.NextNumberProblem(DocumentKind.TaxInvoice, Today, 300));
+        Assert.Equal(SeriesProblemKind.NumberTooSmall, numbering.NextNumberProblem(DocumentKind.TaxInvoice, Today, 0)?.Kind);
+        Assert.Null(numbering.NextNumberProblem(DocumentKind.TaxInvoice, Today, 462));
     }
 
     [Fact]
@@ -330,7 +330,7 @@ public class DocumentNumberingTests
     {
         var numbering = new DocumentNumbering(Sample());
 
-        Assert.Null(numbering.NextNumberProblem(IndiaDocumentKind.TaxInvoice, new DateTime(2027, 4, 1), 1));
+        Assert.Null(numbering.NextNumberProblem(DocumentKind.TaxInvoice, new DateTime(2027, 4, 1), 1));
     }
 
     #endregion
@@ -338,10 +338,10 @@ public class DocumentNumberingTests
     #region Which documents
 
     [Theory]
-    [InlineData("regular", true, IndiaDocumentKind.TaxInvoice)]
-    [InlineData("composition", true, IndiaDocumentKind.BillOfSupply)]
-    [InlineData("regular", false, IndiaDocumentKind.Invoice)]
-    public void ANewInvoice_FollowsTheGstRegistration(string filingMethod, bool registered, IndiaDocumentKind kind)
+    [InlineData("regular", true, DocumentKind.TaxInvoice)]
+    [InlineData("composition", true, DocumentKind.BillOfSupply)]
+    [InlineData("regular", false, DocumentKind.Invoice)]
+    public void ANewInvoice_FollowsTheGstRegistration(string filingMethod, bool registered, DocumentKind kind)
     {
         Assert.Equal(kind, new DocumentNumbering(India(filingMethod, registered)).KindForNewInvoice());
     }
@@ -361,7 +361,7 @@ public class DocumentNumberingTests
     public void NumberedDocuments_ListEveryNumberWithItsCancellation()
     {
         var documents = new DocumentNumbering(Sample()).NumberedDocuments()
-            .Where(d => d.Series.Kind == IndiaDocumentKind.TaxInvoice).ToList();
+            .Where(d => d.Series.Kind == DocumentKind.TaxInvoice).ToList();
 
         Assert.Equal(64, documents.Count);
         Assert.Equal("INV/26-27/0398", documents.MinBy(d => d.Series.Number)!.Number);
@@ -419,7 +419,7 @@ public class DocumentNumberingTests
         var ids = new IdGenerator(India("composition"));
 
         Assert.Equal("BOS/26-27/0001", ids.NextInvoiceId(issueDate: Today));
-        Assert.Equal(IndiaDocumentKind.BillOfSupply, ids.LastInvoiceSeries!.Kind);
+        Assert.Equal(DocumentKind.BillOfSupply, ids.LastInvoiceSeries!.Kind);
     }
 
     [Fact]
@@ -467,7 +467,7 @@ public class DocumentNumberingTests
         var template = new Invoice
         {
             Id = "INV/26-27/0461", InvoiceNumber = "INV/26-27/0461", CustomerId = "CUS-1",
-            Series = new SeriesNumber { Kind = IndiaDocumentKind.TaxInvoice, Year = 2026, Number = 461 }
+            Series = new SeriesNumber { Kind = DocumentKind.TaxInvoice, Year = 2026, Number = 461 }
         };
         var schedule = new RecurringInvoice { Id = "REC-INV-00001", CustomerId = "CUS-1", Template = template };
 
@@ -487,16 +487,16 @@ public class DocumentNumberingTests
     {
         var data = Sample();
         var numbering = new DocumentNumbering(data);
-        numbering.Claim(IndiaDocumentKind.TaxInvoice, Today);
-        numbering.SetPattern(IndiaDocumentKind.CreditNote, "CRN/{FY}/{000}");
+        numbering.Claim(DocumentKind.TaxInvoice, Today);
+        numbering.SetPattern(DocumentKind.CreditNote, "CRN/{FY}/{000}");
 
         var json = JsonSerializer.Serialize(data);
         var loaded = JsonSerializer.Deserialize<CompanyData>(json)!;
         var reloaded = new DocumentNumbering(loaded);
 
         Assert.Contains("\"kind\":\"TaxInvoice\"", json);
-        Assert.Equal("INV/26-27/0463", reloaded.Peek(IndiaDocumentKind.TaxInvoice, Today));
-        Assert.Equal("CRN/26-27/010", reloaded.Peek(IndiaDocumentKind.CreditNote, Today));
+        Assert.Equal("INV/26-27/0463", reloaded.Peek(DocumentKind.TaxInvoice, Today));
+        Assert.Equal("CRN/26-27/010", reloaded.Peek(DocumentKind.CreditNote, Today));
         Assert.Equal(438, loaded.Invoices.First(i => i.InvoiceNumber == "INV/26-27/0438").Series!.Number);
     }
 

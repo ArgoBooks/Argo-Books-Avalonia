@@ -31,7 +31,7 @@ public static class GstNotes
 
     /// <summary>Whether a credit or debit note can be made against the invoice: a sent tax invoice in the line-by-line Indian layout.</summary>
     public static bool CanCorrect(CompanyData data, Invoice invoice) =>
-        IndiaCompany.Is(data) && invoice.Series != null && invoice.India?.Kind == IndiaDocumentKind.TaxInvoice
+        IndiaCompany.Is(data) && invoice.Series != null && invoice.India?.Kind == DocumentKind.TaxInvoice
         && invoice.Status is not (InvoiceStatus.Draft or InvoiceStatus.Cancelled)
         && !IndiaInvoices.HasWholeInvoiceCharges(invoice);
 
@@ -39,7 +39,7 @@ public static class GstNotes
     public static List<GstNoteSource> Lines(CompanyData data, Invoice invoice, string? leaveOut = null)
     {
         var credited = For(data, invoice.Id)
-            .Where(n => n.Kind == IndiaDocumentKind.CreditNote && n.Status == GstNoteStatus.Issued && n.Id != leaveOut)
+            .Where(n => n.Kind == DocumentKind.CreditNote && n.Status == GstNoteStatus.Issued && n.Id != leaveOut)
             .SelectMany(n => n.Lines)
             .ToList();
         var lines = invoice.LineItems.Select(line =>
@@ -77,8 +77,8 @@ public static class GstNotes
     }
 
     /// <summary>Whether a credit note dated <paramref name="date"/> can still reduce the GST on the invoice. A debit note always adds it.</summary>
-    public static bool ReducesGst(CompanyData data, Invoice invoice, IndiaDocumentKind kind, DateTime date) =>
-        kind == IndiaDocumentKind.DebitNote || date.Date <= GstCutOff(data, invoice);
+    public static bool ReducesGst(CompanyData data, Invoice invoice, DocumentKind kind, DateTime date) =>
+        kind == DocumentKind.DebitNote || date.Date <= GstCutOff(data, invoice);
 
     /// <summary>The financial year an invoice is in, as "2026-27".</summary>
     public static string YearLabel(Invoice invoice)
@@ -88,13 +88,13 @@ public static class GstNotes
     }
 
     /// <summary>A new note against <paramref name="invoice"/> with each of its lines at nothing, dated <paramref name="date"/>.</summary>
-    public static GstNote Start(CompanyData data, Invoice invoice, IndiaDocumentKind kind, DateTime date) => new()
+    public static GstNote Start(CompanyData data, Invoice invoice, DocumentKind kind, DateTime date) => new()
     {
         Kind = kind,
         Date = date.Date,
         InvoiceId = invoice.Id,
         CustomerId = invoice.CustomerId,
-        Reason = kind == IndiaDocumentKind.DebitNote ? GstNoteReason.PriceIncreased : GstNoteReason.GoodsReturned,
+        Reason = kind == DocumentKind.DebitNote ? GstNoteReason.PriceIncreased : GstNoteReason.GoodsReturned,
         WithoutGst = !ReducesGst(data, invoice, kind, date),
         Lines = Lines(data, invoice).Select(l => new GstNoteLine
         {
@@ -131,7 +131,7 @@ public static class GstNotes
     public static GstNoteEffect Effect(CompanyData data, Invoice invoice, GstNote note)
     {
         var owed = InvoiceTotalsService.Owes(invoice, data.Payments) + OpenDebits(data, invoice, note.Id);
-        return note.Kind == IndiaDocumentKind.DebitNote
+        return note.Kind == DocumentKind.DebitNote
             ? new GstNoteEffect(owed, owed + note.Total, 0m)
             : new GstNoteEffect(owed, Math.Max(0m, owed - note.Total), Math.Max(0m, note.Total - owed));
     }
@@ -139,7 +139,7 @@ public static class GstNotes
     // Debit notes not yet paid add to what the customer owes on the invoice.
     private static decimal OpenDebits(CompanyData data, Invoice invoice, string leaveOut) =>
         For(data, invoice.Id)
-            .Where(n => n.Kind == IndiaDocumentKind.DebitNote && n.Status == GstNoteStatus.Issued && n.Id != leaveOut && n.RevenueId != null)
+            .Where(n => n.Kind == DocumentKind.DebitNote && n.Status == GstNoteStatus.Issued && n.Id != leaveOut && n.RevenueId != null)
             .Select(n => data.Revenues.FirstOrDefault(r => r.Id == n.RevenueId))
             .Where(r => r != null && !RevenueAggregator.IsCollected(r))
             .Sum(r => r!.Total);
@@ -149,7 +149,7 @@ public static class GstNotes
         data.Payments.Any(p => p.InvoiceId == invoice.Id && p.Source == PaymentSource.Online && !p.IsRefund);
 
     /// <summary>The next number a note of <paramref name="kind"/> dated <paramref name="date"/> would take.</summary>
-    public static string PeekNumber(CompanyData data, IndiaDocumentKind kind, DateTime date) =>
+    public static string PeekNumber(CompanyData data, DocumentKind kind, DateTime date) =>
         new DocumentNumbering(data).Peek(kind, date);
 
     /// <summary>Adds a new note to the books under the next number of its series, or keeps the number a draft already has.</summary>
@@ -179,8 +179,8 @@ public static class GstNotes
             AddDraft(data, note);
         note.Lines = note.Lines.Where(l => l.Taxable != 0 || l.Quantity != 0).ToList();
 
-        var books = note.Kind == IndiaDocumentKind.DebitNote ? Debit(data, invoice, note) : Credit(data, invoice, note);
-        if (note.Kind == IndiaDocumentKind.CreditNote && note.Reason == GstNoteReason.GoodsReturned && note.PutBackInStock)
+        var books = note.Kind == DocumentKind.DebitNote ? Debit(data, invoice, note) : Credit(data, invoice, note);
+        if (note.Kind == DocumentKind.CreditNote && note.Reason == GstNoteReason.GoodsReturned && note.PutBackInStock)
             books.Returned = PutBackInStock(data, invoice, note);
 
         note.Status = GstNoteStatus.Issued;
@@ -409,7 +409,7 @@ public static class GstNotes
                 GstRate = line.GstRate
             });
             details.Add(new IndiaLineDetails(line.Hsn, line.GstUnit, line.GstRate, amountOnly,
-                editing && note.Kind == IndiaDocumentKind.CreditNote && !amountOnly ? source?.QuantityLeft : null));
+                editing && note.Kind == DocumentKind.CreditNote && !amountOnly ? source?.QuantityLeft : null));
         }
 
         var document = new Invoice
@@ -423,7 +423,7 @@ public static class GstNotes
             Subtotal = note.Taxable,
             TaxAmount = note.Tax,
             Total = note.Total,
-            Balance = note.Kind == IndiaDocumentKind.DebitNote ? note.Total : 0m,
+            Balance = note.Kind == DocumentKind.DebitNote ? note.Total : 0m,
             PricesIncludeTax = false,
             SupplyPlace = invoice.SupplyPlace,
             OriginalCurrency = Currency(invoice),

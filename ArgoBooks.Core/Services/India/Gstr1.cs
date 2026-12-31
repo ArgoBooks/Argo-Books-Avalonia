@@ -56,13 +56,13 @@ public static class Gstr1
     };
 
     /// <summary>The serial number table 13 gives a series' kind of document, or 0 for one it doesn't report.</summary>
-    public static int NatureOf(IndiaDocumentKind kind) => kind switch
+    public static int NatureOf(DocumentKind kind) => kind switch
     {
-        IndiaDocumentKind.TaxInvoice or IndiaDocumentKind.BillOfSupply or IndiaDocumentKind.Invoice => 1,
-        IndiaDocumentKind.SelfInvoice => 2,
-        IndiaDocumentKind.DebitNote => 4,
-        IndiaDocumentKind.CreditNote => 5,
-        IndiaDocumentKind.PaymentVoucher => 7,
+        DocumentKind.TaxInvoice or DocumentKind.BillOfSupply or DocumentKind.Invoice => 1,
+        DocumentKind.SelfInvoice => 2,
+        DocumentKind.DebitNote => 4,
+        DocumentKind.CreditNote => 5,
+        DocumentKind.PaymentVoucher => 7,
         _ => 0
     };
 
@@ -384,7 +384,7 @@ public static class Gstr1
             }
 
             Gstr1Document? doc = null;
-            if (invoice.India?.Kind != IndiaDocumentKind.Invoice)
+            if (invoice.India?.Kind != DocumentKind.Invoice)
             {
                 Customer? customer = CustomerOf(invoice.CustomerId);
                 decimal? rupees = Rupees(invoice.OriginalCurrency, invoice.IsPendingConversion, SalesTaxReturns.UsdPerUnit(invoice), invoice.IssueDate);
@@ -487,7 +487,7 @@ public static class Gstr1
                 return new SourceLine(i + 1, code, IndiaInvoices.RateInCode(code) ?? l.GstRate, l.Taxable, hsn, l.GstUnit, l.Quantity,
                     hsn.Length == 0 || !hsn.StartsWith("99", StringComparison.Ordinal));
             }).ToList();
-            var source = note.Kind == IndiaDocumentKind.DebitNote ? Gstr1Source.DebitNote : Gstr1Source.CreditNote;
+            var source = note.Kind == DocumentKind.DebitNote ? Gstr1Source.DebitNote : Gstr1Source.CreditNote;
             var input = new DocumentInput(note.Id, string.IsNullOrWhiteSpace(note.Number) ? note.Id : note.Number, note.Date, source,
                 CustomerOf(invoice.CustomerId), original.PlaceOfSupply, true, lines, false, note.TaxParts, note.Total, rupees.Value,
                 original.ReverseCharge, Gstr1RecordKind.Note);
@@ -823,7 +823,7 @@ public static class Gstr1
                 .ToHashSet(StringComparer.Ordinal);
             var all = numbering.NumberedDocuments().ToList();
             var ranges = new List<Gstr1DocumentRange>();
-            foreach (IndiaDocumentKind kind in DocumentNumbering.SeriesKinds)
+            foreach (DocumentKind kind in DocumentNumbering.SeriesKinds)
             {
                 foreach (var series in all.Where(d => d.Series.Kind == kind).GroupBy(d => restart ? d.Series.Year : 0).OrderBy(g => g.Key))
                 {

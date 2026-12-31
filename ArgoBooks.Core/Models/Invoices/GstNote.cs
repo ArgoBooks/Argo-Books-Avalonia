@@ -80,9 +80,9 @@ public class GstNote : IRecord
     [JsonPropertyName("series")]
     public SeriesNumber? Series { get; set; }
 
-    /// <summary><see cref="IndiaDocumentKind.CreditNote"/> or <see cref="IndiaDocumentKind.DebitNote"/>.</summary>
+    /// <summary><see cref="DocumentKind.CreditNote"/> or <see cref="DocumentKind.DebitNote"/>.</summary>
     [JsonPropertyName("kind")]
-    public IndiaDocumentKind Kind { get; set; } = IndiaDocumentKind.CreditNote;
+    public DocumentKind Kind { get; set; } = DocumentKind.CreditNote;
 
     [JsonPropertyName("date")]
     public DateTime Date { get; set; }

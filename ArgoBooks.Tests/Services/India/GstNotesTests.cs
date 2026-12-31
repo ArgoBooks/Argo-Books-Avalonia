@@ -32,7 +32,7 @@ public class GstNotesTests
             Address = new Address { Street = "Survey 112, Baner Road", City = "Pune", State = "MH", ZipCode = "411045", Country = "India" }
         });
         var numbering = new DocumentNumbering(data);
-        numbering.SetNextNumber(IndiaDocumentKind.CreditNote, NoteDate, 9);
+        numbering.SetNextNumber(DocumentKind.CreditNote, NoteDate, 9);
         return data;
     }
 
@@ -48,8 +48,8 @@ public class GstNotesTests
         invoice.TaxAmount = tax;
         invoice.TaxParts = parts;
         invoice.Status = InvoiceStatus.Sent;
-        invoice.Series = new SeriesNumber { Kind = IndiaDocumentKind.TaxInvoice, Year = 2026, Number = int.Parse(number[^4..]) };
-        invoice.India = new InvoiceIndia { Kind = IndiaDocumentKind.TaxInvoice };
+        invoice.Series = new SeriesNumber { Kind = DocumentKind.TaxInvoice, Year = 2026, Number = int.Parse(number[^4..]) };
+        invoice.India = new InvoiceIndia { Kind = DocumentKind.TaxInvoice };
         data.Invoices.Add(invoice);
         InvoiceSendService.BookRevenue(invoice, data);
         return invoice;
@@ -66,7 +66,7 @@ public class GstNotesTests
     /// <summary>CN/26-27/0009: 2 chairs back and installation cut by ₹5,200.</summary>
     private static GstNote KothariNote(CompanyData data, Invoice invoice, DateTime? date = null)
     {
-        var note = GstNotes.Start(data, invoice, IndiaDocumentKind.CreditNote, date ?? NoteDate);
+        var note = GstNotes.Start(data, invoice, DocumentKind.CreditNote, date ?? NoteDate);
         note.Lines[0].Quantity = 2;
         note.Lines[0].Taxable = 12_800m;
         note.Lines[1].Taxable = 5_200m;
@@ -86,7 +86,7 @@ public class GstNotesTests
         Assert.Equal(18_000m, note.Taxable);
         Assert.Equal([("CGST", 1_620m), ("SGST/UTGST", 1_620m)], note.TaxParts.Select(p => (p.Name, p.Amount)).OrderBy(p => p.Name));
         Assert.Equal(21_240m, note.Total);
-        Assert.Equal("CN/26-27/0009", GstNotes.PeekNumber(data, IndiaDocumentKind.CreditNote, NoteDate));
+        Assert.Equal("CN/26-27/0009", GstNotes.PeekNumber(data, DocumentKind.CreditNote, NoteDate));
     }
 
     [Fact(DisplayName = "Prices with GST in them: a full credit note for a ₹1,450 curtain panel gives back the ₹1,380.96 taxable value and ₹69.04 of GST the invoice charged, ₹1,450 in all")]
@@ -101,14 +101,14 @@ public class GstNotesTests
         invoice.TaxParts = parts;
         invoice.TaxAmount = TaxPartMath.Tax(parts);
         invoice.Status = InvoiceStatus.Sent;
-        invoice.Series = new SeriesNumber { Kind = IndiaDocumentKind.TaxInvoice, Year = 2026, Number = 430 };
-        invoice.India = new InvoiceIndia { Kind = IndiaDocumentKind.TaxInvoice };
+        invoice.Series = new SeriesNumber { Kind = DocumentKind.TaxInvoice, Year = 2026, Number = 430 };
+        invoice.India = new InvoiceIndia { Kind = DocumentKind.TaxInvoice };
         data.Invoices.Add(invoice);
         Assert.Equal(new[] { 34.52m, 34.52m }, parts.Select(p => p.Amount));
 
         var source = Assert.Single(GstNotes.Lines(data, invoice));
         Assert.Equal(1_380.96m, source.Taxable);
-        var note = GstNotes.Start(data, invoice, IndiaDocumentKind.CreditNote, NoteDate);
+        var note = GstNotes.Start(data, invoice, DocumentKind.CreditNote, NoteDate);
         note.Lines[0].Quantity = 1;
         note.Lines[0].Taxable = source.TaxableLeft;
         GstNotes.Figure(data, invoice, note, roundToRupees: false, Rules);
@@ -127,8 +127,8 @@ public class GstNotesTests
         invoice.IssueDate = new DateTime(2026, 12, 10);
         invoice.PricesIncludeTax = true;
         invoice.Status = InvoiceStatus.Sent;
-        invoice.Series = new SeriesNumber { Kind = IndiaDocumentKind.TaxInvoice, Year = 2026, Number = 431 };
-        invoice.India = new InvoiceIndia { Kind = IndiaDocumentKind.TaxInvoice, ReverseCharge = code == "IN:reverse-charge-sale" };
+        invoice.Series = new SeriesNumber { Kind = DocumentKind.TaxInvoice, Year = 2026, Number = 431 };
+        invoice.India = new InvoiceIndia { Kind = DocumentKind.TaxInvoice, ReverseCharge = code == "IN:reverse-charge-sale" };
         data.Invoices.Add(invoice);
 
         var source = Assert.Single(GstNotes.Lines(data, invoice));
@@ -152,7 +152,7 @@ public class GstNotesTests
         var credit = Assert.Single(data.Payments);
         Assert.Equal((-21_240m, 3_240m, true), (credit.Amount, credit.RefundTaxAmount!.Value, credit.IsCreditNote));
         Assert.Equal(note.CreditPaymentId, credit.Id);
-        Assert.Equal("CN/26-27/0010", GstNotes.PeekNumber(data, IndiaDocumentKind.CreditNote, NoteDate));
+        Assert.Equal("CN/26-27/0010", GstNotes.PeekNumber(data, DocumentKind.CreditNote, NoteDate));
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public class GstNotesTests
     {
         var data = Books();
         var invoice = KothariInvoice(data);
-        var note = GstNotes.Start(data, invoice, IndiaDocumentKind.CreditNote, NoteDate);
+        var note = GstNotes.Start(data, invoice, DocumentKind.CreditNote, NoteDate);
         note.Lines[0].Quantity = 2;
         note.Lines[0].Taxable = 12_800m;
         GstNotes.Figure(data, invoice, note, roundToRupees: true, Rules);
@@ -242,9 +242,9 @@ public class GstNotesTests
         ];
 
         Assert.Equal(new DateTime(2027, 10, 15), GstNotes.GstCutOff(data, invoice));
-        Assert.True(GstNotes.ReducesGst(data, invoice, IndiaDocumentKind.CreditNote, new DateTime(2027, 10, 15)));
-        Assert.False(GstNotes.ReducesGst(data, invoice, IndiaDocumentKind.CreditNote, new DateTime(2027, 10, 16)));
-        Assert.True(GstNotes.ReducesGst(data, invoice, IndiaDocumentKind.DebitNote, new DateTime(2028, 1, 1)));
+        Assert.True(GstNotes.ReducesGst(data, invoice, DocumentKind.CreditNote, new DateTime(2027, 10, 15)));
+        Assert.False(GstNotes.ReducesGst(data, invoice, DocumentKind.CreditNote, new DateTime(2027, 10, 16)));
+        Assert.True(GstNotes.ReducesGst(data, invoice, DocumentKind.DebitNote, new DateTime(2028, 1, 1)));
     }
 
     [Fact]
@@ -336,7 +336,7 @@ public class GstNotesTests
         Assert.Empty(data.Payments);
         Assert.Null(data.GstNotes!.FirstOrDefault());
         Assert.Equal(1_62_840m, invoice.Balance);
-        Assert.Equal("CN/26-27/0010", GstNotes.PeekNumber(data, IndiaDocumentKind.CreditNote, NoteDate));
+        Assert.Equal("CN/26-27/0010", GstNotes.PeekNumber(data, DocumentKind.CreditNote, NoteDate));
 
         Assert.True(issue.Redo());
         Assert.Equal(6m, item.InStock);
@@ -377,7 +377,7 @@ public class GstNotesTests
         Assert.Equal(1_62_840m, invoice.Balance);
         var numbered = new DocumentNumbering(data).NumberedDocuments().Single(d => d.Number == "CN/26-27/0009");
         Assert.True(numbered.IsCancelled);
-        Assert.Equal("CN/26-27/0010", GstNotes.PeekNumber(data, IndiaDocumentKind.CreditNote, NoteDate));
+        Assert.Equal("CN/26-27/0010", GstNotes.PeekNumber(data, DocumentKind.CreditNote, NoteDate));
 
         undo();
         Assert.Equal(GstNoteStatus.Issued, note.Status);
@@ -400,7 +400,7 @@ public class GstNotesTests
 
         var undo = GstNotes.DeleteDraft(data, note);
         Assert.Empty(data.GstNotes!);
-        Assert.Equal("CN/26-27/0009", GstNotes.PeekNumber(data, IndiaDocumentKind.CreditNote, NoteDate));
+        Assert.Equal("CN/26-27/0009", GstNotes.PeekNumber(data, DocumentKind.CreditNote, NoteDate));
         undo();
         Assert.Single(data.GstNotes!);
     }
@@ -419,7 +419,7 @@ public class GstNotesTests
 
         Assert.Equal(GstNoteStatus.Cancelled, first.Status);
         Assert.Equal(2, data.GstNotes!.Count);
-        Assert.Equal("CN/26-27/0011", GstNotes.PeekNumber(data, IndiaDocumentKind.CreditNote, NoteDate));
+        Assert.Equal("CN/26-27/0011", GstNotes.PeekNumber(data, DocumentKind.CreditNote, NoteDate));
     }
 
     [Fact]
@@ -428,7 +428,7 @@ public class GstNotesTests
         var data = Books();
         var invoice = GoaInvoice(data);
         Assert.Equal(1_21_540m, invoice.Total);
-        var note = GstNotes.Start(data, invoice, IndiaDocumentKind.DebitNote, new DateTime(2027, 1, 12));
+        var note = GstNotes.Start(data, invoice, DocumentKind.DebitNote, new DateTime(2027, 1, 12));
         note.Reason = GstNoteReason.Mistake;
         note.Lines[1].Quantity = 2;
         note.Lines[1].Taxable = 9_000m;
@@ -445,7 +445,7 @@ public class GstNotesTests
         Assert.Equal((9_000m, 1_620m, 10_620m, RevenuePaymentStatus.Unpaid), (sale.Amount, sale.TaxAmount, sale.Total, sale.PaymentStatus));
         Assert.Null(sale.InvoiceId);
         Assert.Equal("Mistake on the invoice", GstNotes.ReasonText(note));
-        Assert.Equal("DN/26-27/0002", GstNotes.PeekNumber(data, IndiaDocumentKind.DebitNote, note.Date));
+        Assert.Equal("DN/26-27/0002", GstNotes.PeekNumber(data, DocumentKind.DebitNote, note.Date));
     }
 
     [Fact]
@@ -458,7 +458,7 @@ public class GstNotesTests
         invoice.Status = InvoiceStatus.Draft;
         Assert.False(GstNotes.CanCorrect(data, invoice));
         invoice.Status = InvoiceStatus.Sent;
-        invoice.India!.Kind = IndiaDocumentKind.BillOfSupply;
+        invoice.India!.Kind = DocumentKind.BillOfSupply;
         Assert.False(GstNotes.CanCorrect(data, invoice));
     }
 

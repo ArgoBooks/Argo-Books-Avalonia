@@ -13,6 +13,7 @@ using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Services.TaxReturn;
 using ArgoBooks.ViewModels;
+using ArgoBooks.Core.Services;
 
 namespace ArgoBooks.Services;
 
@@ -60,7 +61,7 @@ public static partial class HistoryFields
     public static readonly HistoryFields<CompanyData> DocumentNumbers = new HistoryFields<CompanyData>()
         .YesNo("Start again at 1 each April", d => new DocumentNumbering(d).RestartEachApril)
         .Lines("Document", d => DocumentNumbering.SeriesKinds.Select(kind => (Books: d, Kind: kind)), s => DocumentNumbersEditor.NameOf(s.Kind),
-            new HistoryFields<(CompanyData Books, IndiaDocumentKind Kind)>()
+            new HistoryFields<(CompanyData Books, DocumentKind Kind)>()
                 .Text("Pattern", s => new DocumentNumbering(s.Books).PatternOf(s.Kind))
                 .Text("Next number", s => NextDocumentNumber(s.Books, s.Kind)));
 
@@ -300,7 +301,7 @@ public static partial class HistoryFields
         Data?.Invoices.FirstOrDefault(i => i.Id == note.InvoiceId)?.OriginalCurrency is { Length: > 0 } currency ? currency : "INR";
 
     /// <summary>The next number in full, as the Document numbers window shows it.</summary>
-    private static string NextDocumentNumber(CompanyData data, IndiaDocumentKind kind)
+    private static string NextDocumentNumber(CompanyData data, DocumentKind kind)
     {
         var numbering = new DocumentNumbering(data);
         var today = DateTime.Today;

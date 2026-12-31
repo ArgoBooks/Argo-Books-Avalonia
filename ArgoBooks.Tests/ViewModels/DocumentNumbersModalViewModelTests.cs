@@ -4,6 +4,7 @@ using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.ViewModels;
 using Xunit;
+using ArgoBooks.Core.Services;
 
 namespace ArgoBooks.Tests.ViewModels;
 
@@ -24,14 +25,14 @@ public class DocumentNumbersModalViewModelTests : ModalViewModelTestBase
                 InvoiceNumber = printed,
                 IssueDate = new DateTime(2026, 12, 20),
                 Status = InvoiceStatus.Sent,
-                Series = new SeriesNumber { Kind = IndiaDocumentKind.TaxInvoice, Year = 2026, Number = n }
+                Series = new SeriesNumber { Kind = DocumentKind.TaxInvoice, Year = 2026, Number = n }
             });
         }
     }
 
     private static DocumentNumbersModalViewModel Window() => new(() => Today);
 
-    private string NextInvoice => new DocumentNumbering(Company).Peek(IndiaDocumentKind.TaxInvoice, Today);
+    private string NextInvoice => new DocumentNumbering(Company).Peek(DocumentKind.TaxInvoice, Today);
 
     [Fact]
     public void Opening_ShowsTheCompanysSeries()

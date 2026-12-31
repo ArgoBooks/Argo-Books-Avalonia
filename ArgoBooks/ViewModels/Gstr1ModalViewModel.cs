@@ -323,13 +323,13 @@ public partial class Gstr1ModalViewModel : ViewModelBase
         _ => "Credit and debit notes, consumers"
     }).Translate();
 
-    private static string DocumentName(IndiaDocumentKind kind) => (kind switch
+    private static string DocumentName(DocumentKind kind) => (kind switch
     {
-        IndiaDocumentKind.BillOfSupply => "Bills of supply",
-        IndiaDocumentKind.CreditNote => "Credit notes",
-        IndiaDocumentKind.DebitNote => "Debit notes",
-        IndiaDocumentKind.SelfInvoice => "Invoices for inward supply from unregistered persons (self-invoices)",
-        IndiaDocumentKind.PaymentVoucher => "Payment vouchers",
+        DocumentKind.BillOfSupply => "Bills of supply",
+        DocumentKind.CreditNote => "Credit notes",
+        DocumentKind.DebitNote => "Debit notes",
+        DocumentKind.SelfInvoice => "Invoices for inward supply from unregistered persons (self-invoices)",
+        DocumentKind.PaymentVoucher => "Payment vouchers",
         _ => "Invoices for outward supply"
     }).Translate();
 

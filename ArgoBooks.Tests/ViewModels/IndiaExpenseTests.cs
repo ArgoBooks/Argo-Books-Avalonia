@@ -35,8 +35,8 @@ public class IndiaExpenseTests : ModalViewModelTestBase
         var numbering = DocumentNumbering.For(Company)!;
         foreach (var date in new[] { RentDate, DateTime.Today })
         {
-            numbering.SetNextNumber(IndiaDocumentKind.SelfInvoice, date, 10);
-            numbering.SetNextNumber(IndiaDocumentKind.PaymentVoucher, date, 10);
+            numbering.SetNextNumber(DocumentKind.SelfInvoice, date, 10);
+            numbering.SetNextNumber(DocumentKind.PaymentVoucher, date, 10);
         }
         Company.Suppliers.Add(new Supplier
         {
@@ -128,7 +128,7 @@ public class IndiaExpenseTests : ModalViewModelTestBase
         Assert.Empty(Company.Expenses);
         Redo();
         Assert.Equal("SI/26-27/0010", Assert.Single(Company.Expenses).Gst?.SelfInvoice?.Number);
-        Assert.Equal("SI/26-27/0011", DocumentNumbering.For(Company)!.Peek(IndiaDocumentKind.SelfInvoice, RentDate));
+        Assert.Equal("SI/26-27/0011", DocumentNumbering.For(Company)!.Peek(DocumentKind.SelfInvoice, RentDate));
     }
 
     [Fact(DisplayName = "S10: editing saved rent shows its own numbers, and the next rent shows the next ones")]
@@ -182,11 +182,11 @@ public class IndiaExpenseTests : ModalViewModelTestBase
         Undo();
 
         var numbering = DocumentNumbering.For(Company)!;
-        Assert.Equal("SI/26-27/0010", numbering.Peek(IndiaDocumentKind.SelfInvoice, RentDate));
-        Assert.Equal("PV/26-27/0010", numbering.Peek(IndiaDocumentKind.PaymentVoucher, RentDate));
+        Assert.Equal("SI/26-27/0010", numbering.Peek(DocumentKind.SelfInvoice, RentDate));
+        Assert.Equal("PV/26-27/0010", numbering.Peek(DocumentKind.PaymentVoucher, RentDate));
         Redo();
         Assert.Equal("SI/26-27/0010", Assert.Single(Company.Expenses).Gst?.SelfInvoice?.Number);
-        Assert.Equal("SI/26-27/0011", numbering.Peek(IndiaDocumentKind.SelfInvoice, RentDate));
+        Assert.Equal("SI/26-27/0011", numbering.Peek(DocumentKind.SelfInvoice, RentDate));
     }
 
     [Fact(DisplayName = "Redoing rent whose self-invoice number another purchase has taken since is refused")]
@@ -195,7 +195,7 @@ public class IndiaExpenseTests : ModalViewModelTestBase
         MakeIndian();
         await RentForm().SaveTransactionCommand.ExecuteAsync(null);
         Undo();
-        TakeNextNumber(IndiaDocumentKind.SelfInvoice, RentDate);
+        TakeNextNumber(DocumentKind.SelfInvoice, RentDate);
 
         Redo();
 
@@ -219,8 +219,8 @@ public class IndiaExpenseTests : ModalViewModelTestBase
         Undo();
 
         Assert.Null(rent.Gst?.PaymentVoucher);
-        Assert.Equal(voucher, DocumentNumbering.For(Company)!.Peek(IndiaDocumentKind.PaymentVoucher, DateTime.Today));
-        TakeNextNumber(IndiaDocumentKind.PaymentVoucher, DateTime.Today);
+        Assert.Equal(voucher, DocumentNumbering.For(Company)!.Peek(DocumentKind.PaymentVoucher, DateTime.Today));
+        TakeNextNumber(DocumentKind.PaymentVoucher, DateTime.Today);
         Redo();
         Assert.False(rent.IsPaid);
         Assert.Null(rent.Gst?.PaymentVoucher);
@@ -238,22 +238,22 @@ public class IndiaExpenseTests : ModalViewModelTestBase
 
         Undo();
 
-        Assert.Equal(voucher, DocumentNumbering.For(Company)!.Peek(IndiaDocumentKind.PaymentVoucher, DateTime.Today));
-        TakeNextNumber(IndiaDocumentKind.PaymentVoucher, DateTime.Today);
+        Assert.Equal(voucher, DocumentNumbering.For(Company)!.Peek(DocumentKind.PaymentVoucher, DateTime.Today));
+        TakeNextNumber(DocumentKind.PaymentVoucher, DateTime.Today);
         Redo();
         Assert.False(rent.IsPaid);
         Assert.Null(rent.Gst?.PaymentVoucher);
     }
 
     // Another purchase takes the number without an undo step of its own, as a recurring purchase does.
-    private void TakeNextNumber(IndiaDocumentKind kind, DateTime date)
+    private void TakeNextNumber(DocumentKind kind, DateTime date)
     {
         var claimed = DocumentNumbering.For(Company)!.Claim(kind, date);
         var document = new GstDocument { Number = claimed.Number, Series = claimed.Series, Date = date };
         Company.Expenses.Add(new Expense
         {
             Id = "EXP-TOOK", Date = date, PaidDate = date, SupplierId = "SUP-RENT", Amount = 1_000m, Total = 1_000m, OriginalCurrency = "INR",
-            Gst = kind == IndiaDocumentKind.SelfInvoice ? new ExpenseGst { SelfInvoice = document } : new ExpenseGst { PaymentVoucher = document }
+            Gst = kind == DocumentKind.SelfInvoice ? new ExpenseGst { SelfInvoice = document } : new ExpenseGst { PaymentVoucher = document }
         });
     }
 

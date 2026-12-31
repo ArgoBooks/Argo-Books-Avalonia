@@ -16,8 +16,8 @@ public static class SalesTcs
     public static bool Collects(CompanyData? data) => data != null && IndiaCompany.Is(data) && IndiaTcs.MustCollect(data.Settings.Company);
 
     /// <summary>Whether a document of this kind is a sale that collects TCS; notes and the business's own purchase documents never do.</summary>
-    public static bool IsSale(IndiaDocumentKind? kind) =>
-        kind is null or IndiaDocumentKind.TaxInvoice or IndiaDocumentKind.BillOfSupply or IndiaDocumentKind.Invoice;
+    public static bool IsSale(DocumentKind? kind) =>
+        kind is null or DocumentKind.TaxInvoice or DocumentKind.BillOfSupply or DocumentKind.Invoice;
 
     /// <summary>The buyer's PAN: the one inside their GSTIN, else the one on their record, or null.</summary>
     public static string? PanOf(Customer? customer)
@@ -32,7 +32,7 @@ public static class SalesTcs
 
     /// <summary>The TCS goods on each line, or null for a line that takes none: every line when the company doesn't collect, the sale isn't in rupees or the document isn't a sale.</summary>
     public static IReadOnlyList<TcsLineMark?> Marks(CompanyData data, Customer? customer, IReadOnlyList<(LineItem Line, Product? Product)> lines,
-        string? currency, IndiaDocumentKind? kind)
+        string? currency, DocumentKind? kind)
     {
         if (!Collects(data) || !IsSale(kind) || !MoneyFormat.IsRupees(string.IsNullOrEmpty(currency) ? "INR" : currency))
             return lines.Select(_ => (TcsLineMark?)null).ToList();
@@ -76,7 +76,7 @@ public static class SalesTcs
     }
 
     /// <summary>The marks for a saved invoice's lines.</summary>
-    public static IReadOnlyList<TcsLineMark?> Marks(CompanyData data, Invoice invoice, IndiaDocumentKind? kind) =>
+    public static IReadOnlyList<TcsLineMark?> Marks(CompanyData data, Invoice invoice, DocumentKind? kind) =>
         Marks(data, data.GetCustomer(invoice.CustomerId), Products(data, invoice.LineItems), invoice.OriginalCurrency, kind);
 
     /// <summary>Works an invoice made outside the editor out again, as a recurring copy or a converted quote, keeping its total in step.</summary>

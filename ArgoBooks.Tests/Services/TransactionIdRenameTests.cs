@@ -355,7 +355,7 @@ public class TransactionIdRenameTests
         var data = new CompanyData();
         var revenue = new Revenue { Id = "REV-1", Amount = 100m };
         data.Revenues.Add(revenue);
-        data.GstNotes = [new GstNote { Id = "GSN-1", Kind = IndiaDocumentKind.DebitNote, InvoiceId = "INV-1", CustomerId = "CUS-1", RevenueId = "REV-1" }];
+        data.GstNotes = [new GstNote { Id = "GSN-1", Kind = DocumentKind.DebitNote, InvoiceId = "INV-1", CustomerId = "CUS-1", RevenueId = "REV-1" }];
         data.GstFiledReturns =
         [
             new GstFiledReturn

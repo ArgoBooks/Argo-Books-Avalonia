@@ -165,8 +165,8 @@ public class Gstr9ModalViewModelTests : ModalViewModelTestBase
     private static void CreditNoteOn(CompanyData data, Invoice invoice, DateTime date) =>
         (data.GstNotes ??= []).Add(new GstNote
         {
-            Id = "CN/25-26/0900", Number = "CN/25-26/0900", Kind = IndiaDocumentKind.CreditNote, Date = date, InvoiceId = invoice.Id,
-            CustomerId = Sample.Kothari, Status = GstNoteStatus.Issued, Series = new SeriesNumber { Kind = IndiaDocumentKind.CreditNote, Year = 2025, Number = 900 },
+            Id = "CN/25-26/0900", Number = "CN/25-26/0900", Kind = DocumentKind.CreditNote, Date = date, InvoiceId = invoice.Id,
+            CustomerId = Sample.Kothari, Status = GstNoteStatus.Issued, Series = new SeriesNumber { Kind = DocumentKind.CreditNote, Year = 2025, Number = 900 },
             Lines = [new GstNoteLine { LineIndex = 2, Hsn = "9987", GstRate = 18m, TaxCodeId = "IN:cgst-sgst-18", Taxable = 1_000m }],
             Taxable = 1_000m, Tax = 180m, Total = 1_180m
         });

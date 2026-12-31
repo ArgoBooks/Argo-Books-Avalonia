@@ -282,8 +282,8 @@ public class CompositionReturnsTests
         invoice.TaxAmount = tax;
         invoice.TaxParts = parts;
         invoice.Status = InvoiceStatus.Sent;
-        invoice.Series = new SeriesNumber { Kind = IndiaDocumentKind.TaxInvoice, Year = 2026, Number = 412 };
-        invoice.India = new InvoiceIndia { Kind = IndiaDocumentKind.TaxInvoice };
+        invoice.Series = new SeriesNumber { Kind = DocumentKind.TaxInvoice, Year = 2026, Number = 412 };
+        invoice.India = new InvoiceIndia { Kind = DocumentKind.TaxInvoice };
         data.Invoices.Add(invoice);
         InvoiceSendService.BookRevenue(invoice, data);
         return invoice;
@@ -291,7 +291,7 @@ public class CompositionReturnsTests
 
     private static GstNote Note(CompanyData data, Invoice invoice, DateTime date)
     {
-        var note = GstNotes.Start(data, invoice, IndiaDocumentKind.CreditNote, date);
+        var note = GstNotes.Start(data, invoice, DocumentKind.CreditNote, date);
         note.Lines[0].Taxable = 18_000m;
         GstNotes.Figure(data, invoice, note, roundToRupees: true, Rules);
         return note;

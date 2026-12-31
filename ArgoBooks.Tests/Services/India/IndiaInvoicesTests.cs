@@ -59,11 +59,11 @@ public class IndiaInvoicesTests
     }
 
     [Theory(DisplayName = "The document follows the registration and the lines")]
-    [InlineData("regular", true, "IN:cgst-sgst-18", IndiaDocumentKind.TaxInvoice)]
-    [InlineData("regular", true, "IN:exempt", IndiaDocumentKind.BillOfSupply)]
-    [InlineData("composition", true, "IN:composition", IndiaDocumentKind.BillOfSupply)]
-    [InlineData("regular", false, "", IndiaDocumentKind.Invoice)]
-    public void DefaultKind(string method, bool registered, string code, IndiaDocumentKind expected)
+    [InlineData("regular", true, "IN:cgst-sgst-18", DocumentKind.TaxInvoice)]
+    [InlineData("regular", true, "IN:exempt", DocumentKind.BillOfSupply)]
+    [InlineData("composition", true, "IN:composition", DocumentKind.BillOfSupply)]
+    [InlineData("regular", false, "", DocumentKind.Invoice)]
+    public void DefaultKind(string method, bool registered, string code, DocumentKind expected)
     {
         var data = Books(method, registered);
 
@@ -160,7 +160,7 @@ public class IndiaInvoicesTests
 
         var details = IndiaInvoices.Details(CafeMocha(data), data, Rules, (_, _, _) => null)!;
 
-        Assert.Equal(IndiaDocumentKind.TaxInvoice, details.Kind);
+        Assert.Equal(DocumentKind.TaxInvoice, details.Kind);
         Assert.Equal(Gstin, details.Gstin);
         Assert.Equal("27AAJFC8821P1ZT", details.PartyGstin);
         Assert.Equal("27", details.PlaceOfSupply.Code);
@@ -194,9 +194,9 @@ public class IndiaInvoicesTests
         var data = Books();
         var ids = new IdGenerator(data);
 
-        Assert.Equal("BOS/26-27/0001", ids.PeekNextInvoice(InvoiceDate, IndiaDocumentKind.BillOfSupply).Number);
+        Assert.Equal("BOS/26-27/0001", ids.PeekNextInvoice(InvoiceDate, DocumentKind.BillOfSupply).Number);
         Assert.Equal("INV/26-27/0001", ids.PeekNextInvoice(InvoiceDate).Number);
-        Assert.Equal("BOS/26-27/0001", ids.NextInvoiceId(issueDate: InvoiceDate, kind: IndiaDocumentKind.BillOfSupply));
-        Assert.Equal(IndiaDocumentKind.BillOfSupply, ids.LastInvoiceSeries!.Kind);
+        Assert.Equal("BOS/26-27/0001", ids.NextInvoiceId(issueDate: InvoiceDate, kind: DocumentKind.BillOfSupply));
+        Assert.Equal(DocumentKind.BillOfSupply, ids.LastInvoiceSeries!.Kind);
     }
 }

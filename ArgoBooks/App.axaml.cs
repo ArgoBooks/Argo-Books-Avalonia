@@ -3366,7 +3366,7 @@ public partial class App : Application
             CompanyManager.CompanyData.Settings.Company.CorporationFromBefore,
             CompanyManager.CompanyData.Settings.Company.India,
             Core.Services.India.IndiaCompany.BooksTurnover(CompanyManager.CompanyData,
-                Core.Services.India.DocumentNumbering.FinancialYearOf(DateTime.Today) - 1));
+                Core.Services.DocumentNumbering.FinancialYearOf(DateTime.Today) - 1));
     }
 
     /// <summary>

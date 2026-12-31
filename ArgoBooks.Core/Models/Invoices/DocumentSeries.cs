@@ -5,7 +5,7 @@ public sealed class SeriesNumber
 {
     /// <summary>The series the number came from. A business with no GST registration numbers its invoices from the tax invoice series.</summary>
     [JsonPropertyName("kind")]
-    public IndiaDocumentKind Kind { get; init; }
+    public DocumentKind Kind { get; init; }
 
     /// <summary>The year the document's financial year starts in: 2026 for April 2026 to March 2027.</summary>
     [JsonPropertyName("year")]
@@ -20,7 +20,7 @@ public sealed class SeriesNumber
 public sealed class DocumentSeries
 {
     [JsonPropertyName("kind")]
-    public IndiaDocumentKind Kind { get; set; }
+    public DocumentKind Kind { get; set; }
 
     /// <summary>The number pattern, such as INV/{FY}/{0000}.</summary>
     [JsonPropertyName("pattern")]

@@ -41,7 +41,7 @@ public partial class InvoicesPageViewModel
             {
                 Id = n.Id,
                 Number = n.Number,
-                KindText = (n.Kind == IndiaDocumentKind.DebitNote ? "Debit note" : "Credit note").Translate(),
+                KindText = (n.Kind == DocumentKind.DebitNote ? "Debit note" : "Credit note").Translate(),
                 CustomerName = data.GetCustomer(n.CustomerId)?.Name ?? "Unknown Customer".Translate(),
                 AgainstInvoice = data.GetInvoice(n.InvoiceId)?.InvoiceNumber ?? n.InvoiceId,
                 DateFormatted = DateFormatService.Format(n.Date),
@@ -65,14 +65,14 @@ public partial class InvoicesPageViewModel
     private void NewCreditNote(InvoiceDisplayItem? item)
     {
         if (item != null && !IsSampleCompany)
-            App.GstNoteModalViewModel?.OpenNew(item.Id, IndiaDocumentKind.CreditNote);
+            App.GstNoteModalViewModel?.OpenNew(item.Id, DocumentKind.CreditNote);
     }
 
     [RelayCommand]
     private void NewDebitNote(InvoiceDisplayItem? item)
     {
         if (item != null && !IsSampleCompany)
-            App.GstNoteModalViewModel?.OpenNew(item.Id, IndiaDocumentKind.DebitNote);
+            App.GstNoteModalViewModel?.OpenNew(item.Id, DocumentKind.DebitNote);
     }
 
     [RelayCommand]

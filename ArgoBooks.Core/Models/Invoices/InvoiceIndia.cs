@@ -6,7 +6,7 @@ namespace ArgoBooks.Core.Models.Invoices;
 public sealed class InvoiceIndia
 {
     [JsonPropertyName("kind")]
-    public IndiaDocumentKind Kind { get; set; } = IndiaDocumentKind.TaxInvoice;
+    public DocumentKind Kind { get; set; } = DocumentKind.TaxInvoice;
 
     /// <summary>The GST state code of the place of supply, such as "27", or "96" for an export.</summary>
     [JsonPropertyName("placeOfSupply")]

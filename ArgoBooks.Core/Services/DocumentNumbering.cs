@@ -8,7 +8,7 @@ using ArgoBooks.Core.Models.India;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
 
-namespace ArgoBooks.Core.Services.India;
+namespace ArgoBooks.Core.Services;
 
 /// <summary>Why a number pattern, or the number a series should give next, can't be saved.</summary>
 public enum SeriesProblemKind
@@ -55,14 +55,14 @@ public sealed partial class DocumentNumbering(CompanyData data)
     public const string GstAgencyId = "in-gst";
 
     /// <summary>The kinds of document with a series of their own, in the order the Document numbers window lists them.</summary>
-    public static IReadOnlyList<IndiaDocumentKind> SeriesKinds { get; } =
+    public static IReadOnlyList<DocumentKind> SeriesKinds { get; } =
     [
-        IndiaDocumentKind.TaxInvoice,
-        IndiaDocumentKind.BillOfSupply,
-        IndiaDocumentKind.CreditNote,
-        IndiaDocumentKind.DebitNote,
-        IndiaDocumentKind.SelfInvoice,
-        IndiaDocumentKind.PaymentVoucher
+        DocumentKind.TaxInvoice,
+        DocumentKind.BillOfSupply,
+        DocumentKind.CreditNote,
+        DocumentKind.DebitNote,
+        DocumentKind.SelfInvoice,
+        DocumentKind.PaymentVoucher
     ];
 
     /// <summary>The numbering for a company whose documents are numbered from series, or null for one whose aren't.</summary>
@@ -73,17 +73,17 @@ public sealed partial class DocumentNumbering(CompanyData data)
         Countries.NormalizeCountry(data.Settings.Company.Country) == "India";
 
     /// <summary>The series a kind of document is numbered from. An invoice from a business with no GST registration uses the tax invoice series.</summary>
-    public static IndiaDocumentKind SeriesOf(IndiaDocumentKind kind) =>
-        kind == IndiaDocumentKind.Invoice ? IndiaDocumentKind.TaxInvoice : kind;
+    public static DocumentKind SeriesOf(DocumentKind kind) =>
+        kind == DocumentKind.Invoice ? DocumentKind.TaxInvoice : kind;
 
     /// <summary>The pattern a series starts with.</summary>
-    public static string DefaultPattern(IndiaDocumentKind kind) => SeriesOf(kind) switch
+    public static string DefaultPattern(DocumentKind kind) => SeriesOf(kind) switch
     {
-        IndiaDocumentKind.BillOfSupply => "BOS/{FY}/{0000}",
-        IndiaDocumentKind.CreditNote => "CN/{FY}/{0000}",
-        IndiaDocumentKind.DebitNote => "DN/{FY}/{0000}",
-        IndiaDocumentKind.SelfInvoice => "SI/{FY}/{0000}",
-        IndiaDocumentKind.PaymentVoucher => "PV/{FY}/{0000}",
+        DocumentKind.BillOfSupply => "BOS/{FY}/{0000}",
+        DocumentKind.CreditNote => "CN/{FY}/{0000}",
+        DocumentKind.DebitNote => "DN/{FY}/{0000}",
+        DocumentKind.SelfInvoice => "SI/{FY}/{0000}",
+        DocumentKind.PaymentVoucher => "PV/{FY}/{0000}",
         _ => "INV/{FY}/{0000}"
     };
 
@@ -170,15 +170,15 @@ public sealed partial class DocumentNumbering(CompanyData data)
     public bool RestartEachApril => data.Settings.DocumentSeries?.RestartEachApril ?? true;
 
     /// <summary>The pattern a kind of document is numbered with.</summary>
-    public string PatternOf(IndiaDocumentKind kind) =>
+    public string PatternOf(DocumentKind kind) =>
         Stored(kind)?.Pattern is { } pattern && RunningPlaceholder().Count(pattern) == 1 ? pattern : DefaultPattern(kind);
 
     /// <summary>The kind of document a new invoice is: a bill of supply under the composition scheme, a plain invoice without a GST registration, and otherwise a tax invoice.</summary>
-    public IndiaDocumentKind KindForNewInvoice()
+    public DocumentKind KindForNewInvoice()
     {
         var gst = data.Settings.Company.SalesTaxRegistrations.FirstOrDefault(r => r.AgencyId == GstAgencyId);
-        if (gst == null) return IndiaDocumentKind.Invoice;
-        return gst.FilingMethodId == "composition" ? IndiaDocumentKind.BillOfSupply : IndiaDocumentKind.TaxInvoice;
+        if (gst == null) return DocumentKind.Invoice;
+        return gst.FilingMethodId == "composition" ? DocumentKind.BillOfSupply : DocumentKind.TaxInvoice;
     }
 
     /// <summary>Every document numbered from a series, with its number and whether it was cancelled. An expense's self-invoice and payment voucher carry the expense's id.</summary>
@@ -198,18 +198,18 @@ public sealed partial class DocumentNumbering(CompanyData data)
                 .Select(d => new NumberedDocument(e.Id, d.Number, d.Date, d.Series, false)));
 
     /// <summary>The running number a kind of document dated <paramref name="date"/> would take next, with numbers starting again each April or not as <paramref name="restartEachApril"/> says (as saved when null).</summary>
-    public int NextRunningNumber(IndiaDocumentKind kind, DateTime date, bool? restartEachApril = null) =>
+    public int NextRunningNumber(DocumentKind kind, DateTime date, bool? restartEachApril = null) =>
         Free(kind, FinancialYearOf(date), null, restartEachApril ?? RestartEachApril).Running;
 
     /// <summary>The number a kind of document dated <paramref name="date"/> would take next, without taking it.</summary>
-    public string Peek(IndiaDocumentKind kind, DateTime date) => Free(kind, FinancialYearOf(date), null, RestartEachApril).Number;
+    public string Peek(DocumentKind kind, DateTime date) => Free(kind, FinancialYearOf(date), null, RestartEachApril).Number;
 
     /// <summary>
     /// Takes the next number for a kind of document dated <paramref name="date"/>. A <paramref name="taken"/>
     /// set, given when many documents are numbered before any is added, must hold every number and
     /// id the company already has; the number taken is added to it.
     /// </summary>
-    public ClaimedNumber Claim(IndiaDocumentKind kind, DateTime date, ISet<string>? taken = null)
+    public ClaimedNumber Claim(DocumentKind kind, DateTime date, ISet<string>? taken = null)
     {
         var year = FinancialYearOf(date);
         var (number, running) = Free(kind, year, taken, RestartEachApril);
@@ -230,7 +230,7 @@ public sealed partial class DocumentNumbering(CompanyData data)
     public bool IsTaken(string number) => UsedNumbers().Contains(number);
 
     /// <summary>What stops the series giving <paramref name="next"/> next in the financial year holding <paramref name="date"/>, printed with <paramref name="pattern"/> (the series' own when null), or null when nothing does.</summary>
-    public SeriesProblem? NextNumberProblem(IndiaDocumentKind kind, DateTime date, int next, string? pattern = null, bool? restartEachApril = null)
+    public SeriesProblem? NextNumberProblem(DocumentKind kind, DateTime date, int next, string? pattern = null, bool? restartEachApril = null)
     {
         if (next < 1)
             return new SeriesProblem(SeriesProblemKind.NumberTooSmall);
@@ -245,10 +245,10 @@ public sealed partial class DocumentNumbering(CompanyData data)
     }
 
     /// <summary>Changes the pattern a kind of document is numbered with. Documents already numbered keep their numbers.</summary>
-    public void SetPattern(IndiaDocumentKind kind, string pattern) => Series(kind).Pattern = pattern;
+    public void SetPattern(DocumentKind kind, string pattern) => Series(kind).Pattern = pattern;
 
     /// <summary>Makes <paramref name="next"/> the running number the series gives next in the financial year holding <paramref name="date"/>.</summary>
-    public void SetNextNumber(IndiaDocumentKind kind, DateTime date, int next) =>
+    public void SetNextNumber(DocumentKind kind, DateTime date, int next) =>
         Series(kind).Last[KeyFor(FinancialYearOf(date), RestartEachApril)] = next - 1;
 
     /// <summary>Sets whether every series starts again at 1 on 1 April.</summary>
@@ -256,12 +256,12 @@ public sealed partial class DocumentNumbering(CompanyData data)
 
     private static int KeyFor(int year, bool restart) => restart ? year : 0;
 
-    private DocumentSeries? Stored(IndiaDocumentKind kind) =>
+    private DocumentSeries? Stored(DocumentKind kind) =>
         data.Settings.DocumentSeries?.Series.FirstOrDefault(s => s.Kind == SeriesOf(kind));
 
     private DocumentSeriesSettings Settings() => data.Settings.DocumentSeries ??= new DocumentSeriesSettings();
 
-    private DocumentSeries Series(IndiaDocumentKind kind)
+    private DocumentSeries Series(DocumentKind kind)
     {
         if (Stored(kind) is { } series) return series;
         series = new DocumentSeries { Kind = SeriesOf(kind), Pattern = DefaultPattern(kind) };
@@ -269,7 +269,7 @@ public sealed partial class DocumentNumbering(CompanyData data)
         return series;
     }
 
-    private (string Number, int Running) Free(IndiaDocumentKind kind, int year, ISet<string>? taken, bool restart)
+    private (string Number, int Running) Free(DocumentKind kind, int year, ISet<string>? taken, bool restart)
     {
         var pattern = PatternOf(kind);
         var lastGiven = Stored(kind)?.Last.GetValueOrDefault(KeyFor(year, restart)) ?? 0;
@@ -282,10 +282,10 @@ public sealed partial class DocumentNumbering(CompanyData data)
         return (number, running);
     }
 
-    private static readonly ConditionalWeakTable<ISet<string>, Dictionary<(CompanyData, IndiaDocumentKind, bool, int), int>> HighestWhileTaken = new();
+    private static readonly ConditionalWeakTable<ISet<string>, Dictionary<(CompanyData, DocumentKind, bool, int), int>> HighestWhileTaken = new();
 
     // Documents numbered with a taken set take numbers from these claims, so the books' highest can't pass the last number given while the set is in use.
-    private int Highest(IndiaDocumentKind kind, int year, bool restart, ISet<string>? taken)
+    private int Highest(DocumentKind kind, int year, bool restart, ISet<string>? taken)
     {
         if (taken == null)
             return HighestUsed(kind, year, restart)?.Series.Number ?? 0;
@@ -298,7 +298,7 @@ public sealed partial class DocumentNumbering(CompanyData data)
     }
 
     // With numbers that don't start again each April, the whole series counts, whatever year each document is in.
-    private NumberedDocument? HighestUsed(IndiaDocumentKind kind, int year, bool restart)
+    private NumberedDocument? HighestUsed(DocumentKind kind, int year, bool restart)
     {
         var series = SeriesOf(kind);
         return NumberedDocuments()

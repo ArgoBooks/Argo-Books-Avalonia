@@ -289,9 +289,9 @@ public partial class InvoiceHtmlRenderer(
         if (!Services.India.IndiaCompany.Is(companyData) || Services.India.IndiaInvoices.HomeState(companyData) is not { } home)
             return null;
 
-        var kind = Services.India.IndiaCompany.GstRegistration(companyData) == null ? IndiaDocumentKind.Invoice : IndiaDocumentKind.TaxInvoice;
-        var number = Services.India.DocumentNumbering.Format(Services.India.DocumentNumbering.DefaultPattern(kind),
-            Services.India.DocumentNumbering.FinancialYearOf(DateTime.Today), 1);
+        var kind = Services.India.IndiaCompany.GstRegistration(companyData) == null ? DocumentKind.Invoice : DocumentKind.TaxInvoice;
+        var number = DocumentNumbering.Format(DocumentNumbering.DefaultPattern(kind),
+            DocumentNumbering.FinancialYearOf(DateTime.Today), 1);
         var invoice = new Invoice
         {
             Id = number,
@@ -315,7 +315,7 @@ public partial class InvoiceHtmlRenderer(
             Name = "Example Customer",
             Address = new Address { Street = "123 Example Street", City = "Example City", State = home.Name, Country = "India" }
         };
-        var rate = kind == IndiaDocumentKind.TaxInvoice ? 18m : 0m;
+        var rate = kind == DocumentKind.TaxInvoice ? 18m : 0m;
         var india = new IndiaInvoiceDetails
         {
             Kind = kind,

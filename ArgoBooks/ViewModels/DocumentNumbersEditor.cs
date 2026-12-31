@@ -6,6 +6,7 @@ using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using ArgoBooks.Core.Services;
 
 namespace ArgoBooks.ViewModels;
 
@@ -18,7 +19,7 @@ public sealed partial class DocumentSeriesRow : ObservableObject
     private string? _typedNext;
     private string? _shownError;
 
-    internal DocumentSeriesRow(DocumentNumbersEditor editor, IndiaDocumentKind kind, string pattern, int next)
+    internal DocumentSeriesRow(DocumentNumbersEditor editor, DocumentKind kind, string pattern, int next)
     {
         _editor = editor;
         Kind = kind;
@@ -28,7 +29,7 @@ public sealed partial class DocumentSeriesRow : ObservableObject
         SuggestedNext = next;
     }
 
-    public IndiaDocumentKind Kind { get; }
+    public DocumentKind Kind { get; }
 
     public string Document => DocumentNumbersEditor.NameOf(Kind);
 
@@ -230,13 +231,13 @@ public sealed partial class DocumentNumbersEditor : ObservableObject
         or SeriesProblemKind.BadCharacters or SeriesProblemKind.TooLong or SeriesProblemKind.NeedsYear;
 
     /// <summary>The name the window shows for a kind of document.</summary>
-    public static string NameOf(IndiaDocumentKind kind) => DocumentNumbering.SeriesOf(kind) switch
+    public static string NameOf(DocumentKind kind) => DocumentNumbering.SeriesOf(kind) switch
     {
-        IndiaDocumentKind.BillOfSupply => "Bill of supply".Translate(),
-        IndiaDocumentKind.CreditNote => "Credit note".Translate(),
-        IndiaDocumentKind.DebitNote => "Debit note".Translate(),
-        IndiaDocumentKind.SelfInvoice => "Self-invoice".Translate(),
-        IndiaDocumentKind.PaymentVoucher => "Payment voucher".Translate(),
+        DocumentKind.BillOfSupply => "Bill of supply".Translate(),
+        DocumentKind.CreditNote => "Credit note".Translate(),
+        DocumentKind.DebitNote => "Debit note".Translate(),
+        DocumentKind.SelfInvoice => "Self-invoice".Translate(),
+        DocumentKind.PaymentVoucher => "Payment voucher".Translate(),
         _ => "Tax invoice".Translate()
     };
 
@@ -262,11 +263,11 @@ public sealed class DocumentNumbersChange
     private readonly CompanyData _data;
     private readonly DateTime _today;
     private readonly bool? _restartEachApril;
-    private readonly IReadOnlyList<(IndiaDocumentKind Kind, string Before, string After)> _patterns;
-    private readonly IReadOnlyList<(IndiaDocumentKind Kind, int Before, int After)> _nextNumbers;
+    private readonly IReadOnlyList<(DocumentKind Kind, string Before, string After)> _patterns;
+    private readonly IReadOnlyList<(DocumentKind Kind, int Before, int After)> _nextNumbers;
 
     internal DocumentNumbersChange(CompanyData data, DateTime today, bool? restartEachApril,
-        IReadOnlyList<(IndiaDocumentKind, string, string)> patterns, IReadOnlyList<(IndiaDocumentKind, int, int)> nextNumbers)
+        IReadOnlyList<(DocumentKind, string, string)> patterns, IReadOnlyList<(DocumentKind, int, int)> nextNumbers)
     {
         _data = data;
         _today = today;

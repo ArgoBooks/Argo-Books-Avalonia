@@ -144,7 +144,7 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
     partial void OnIsViewOnlyChanged(bool value) => OnPropertyChanged(nameof(IsEditing));
 
     /// <summary>Opens a new credit or debit note against a sent invoice. Returns false when the invoice can't have one.</summary>
-    public bool OpenNew(string invoiceId, IndiaDocumentKind kind)
+    public bool OpenNew(string invoiceId, DocumentKind kind)
     {
         if (App.CompanyManager?.CompanyData is not { } data || data.GetInvoice(invoiceId) is not { } invoice || !GstNotes.CanCorrect(data, invoice))
             return false;
@@ -174,7 +174,7 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
     {
         var note = _note!;
         IsViewOnly = viewOnly;
-        IsDebitNote = note.Kind == IndiaDocumentKind.DebitNote;
+        IsDebitNote = note.Kind == DocumentKind.DebitNote;
         Title = note.Status == GstNoteStatus.Draft && _stored == null
             ? IsDebitNote ? "New Debit Note".Translate() : "New Credit Note".Translate()
             : (IsDebitNote ? "Debit note {0}" : "Credit note {0}").TranslateFormat(note.Number);
@@ -475,7 +475,7 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
         var customer = invoice == null ? null : data.GetCustomer(invoice.CustomerId);
         if (invoice == null || string.IsNullOrWhiteSpace(customer?.Email))
         {
-            App.AddNotification((note.Kind == IndiaDocumentKind.DebitNote ? "Debit note saved" : "Credit note saved").Translate(),
+            App.AddNotification((note.Kind == DocumentKind.DebitNote ? "Debit note saved" : "Credit note saved").Translate(),
                 "{0} has no email address, so the note was not sent.".TranslateFormat(customer?.Name ?? string.Empty), NotificationType.Warning);
             return false;
         }
@@ -486,7 +486,7 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
         try
         {
             using var email = new InvoiceEmailService();
-            var subject = (note.Kind == IndiaDocumentKind.DebitNote ? "Debit note {0} from {1}" : "Credit note {0} from {1}")
+            var subject = (note.Kind == DocumentKind.DebitNote ? "Debit note {0} from {1}" : "Credit note {0} from {1}")
                 .TranslateFormat(note.Number, data.Settings.Company.Name);
             var response = await email.SendInvoiceAsync(document.Invoice, InvoiceTemplateFactory.TemplateOf(invoice, data), data,
                 data.Settings.InvoiceEmail, CurrencyInfo.GetSymbol(document.Invoice.OriginalCurrency), india: document.India, subject: subject);
@@ -504,7 +504,7 @@ public partial class GstNoteModalViewModel : ViewModelBase, IPaperDocumentEditor
         }
         note.SentAt = DateTime.UtcNow;
         App.CompanyManager?.MarkChangedWithoutUndo();
-        App.AddNotification((note.Kind == IndiaDocumentKind.DebitNote ? "Debit note sent" : "Credit note sent").Translate(),
+        App.AddNotification((note.Kind == DocumentKind.DebitNote ? "Debit note sent" : "Credit note sent").Translate(),
             "{0} was sent to {1}.".TranslateFormat(note.Number, customer!.Email!));
         return true;
     }

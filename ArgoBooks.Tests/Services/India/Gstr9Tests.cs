@@ -132,7 +132,7 @@ internal static class Gstr9Sample
         invoice.IssueDate = date;
         invoice.DueDate = date.AddDays(15);
         invoice.Status = InvoiceStatus.Sent;
-        invoice.Series = new SeriesNumber { Kind = IndiaDocumentKind.TaxInvoice, Year = 2025, Number = number };
+        invoice.Series = new SeriesNumber { Kind = DocumentKind.TaxInvoice, Year = 2025, Number = number };
         data.Invoices.Add(invoice);
         InvoiceSendService.CreateRevenueFromInvoice(invoice, data);
         var catalog = new TaxCodeCatalog(data, Rules.Rules);
@@ -152,9 +152,9 @@ internal static class Gstr9Sample
         int number = (data.GstNotes?.Count ?? 0) + 1;
         (data.GstNotes ??= []).Add(new GstNote
         {
-            Id = $"CN/25-26/{number:D4}", Number = $"CN/25-26/{number:D4}", Kind = IndiaDocumentKind.CreditNote, Date = date,
+            Id = $"CN/25-26/{number:D4}", Number = $"CN/25-26/{number:D4}", Kind = DocumentKind.CreditNote, Date = date,
             InvoiceId = invoice.Id, CustomerId = Kothari, Status = GstNoteStatus.Issued,
-            Series = new SeriesNumber { Kind = IndiaDocumentKind.CreditNote, Year = 2025, Number = number },
+            Series = new SeriesNumber { Kind = DocumentKind.CreditNote, Year = 2025, Number = number },
             Lines =
             [
                 new GstNoteLine { LineIndex = 0, Hsn = "9403", GstUnit = "NOS", GstRate = 18m, TaxCodeId = "IN:cgst-sgst-18", Quantity = 1, Taxable = 38_000m },
