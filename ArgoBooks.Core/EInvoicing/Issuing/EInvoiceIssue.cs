@@ -14,6 +14,7 @@ public sealed class EInvoiceIssue
 {
     private readonly string _numberBefore;
     private readonly SeriesNumber? _seriesBefore;
+    private readonly EInvoiceRecord? _recordBefore;
 
     internal EInvoiceIssue(CompanyData data, EInvoiceCountry country, Invoice invoice, CorrectionNote? note, string numberBefore, SeriesNumber? seriesBefore)
     {
@@ -23,6 +24,7 @@ public sealed class EInvoiceIssue
         Note = note;
         _numberBefore = numberBefore;
         _seriesBefore = seriesBefore;
+        _recordBefore = note != null ? note.EInvoice : invoice.EInvoice;
     }
 
     public CompanyData Data { get; }
@@ -56,30 +58,40 @@ public sealed class EInvoiceIssue
     private EInvoiceDocumentKind Kind => Note != null ? EInvoiceDocumentKind.CorrectionNote : EInvoiceDocumentKind.Invoice;
     private string DocumentId => Note?.Id ?? Invoice.Id;
 
-    /// <summary>Puts the record on the document and queues it to send. Call once the document has gone out in Argo.</summary>
-    public void Complete()
+    /// <summary>Puts the record on the document so it prints with the tax system's details, before it is shown or sent.</summary>
+    public void Attach()
     {
         if (Stopped || Record == null)
-            throw new InvalidOperationException("A stopped issue can't be completed.");
-
-        var now = EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime;
+            throw new InvalidOperationException("A stopped issue can't be attached.");
         if (Note != null)
             Note.EInvoice = Record;
         else
             Invoice.EInvoice = Record;
+    }
 
-        if (Record.Status is EInvoiceStatus.WaitingToSend or EInvoiceStatus.Sending)
+    /// <summary>Puts the record on the document and queues it to send. Call once the document has gone out in Argo.</summary>
+    public void Complete()
+    {
+        Attach();
+        var record = Record!;
+        var now = EInvoiceIssuer.Clock.GetUtcNow().UtcDateTime;
+
+        if (record.Status is EInvoiceStatus.WaitingToSend or EInvoiceStatus.Sending)
         {
-            EInvoiceIssuer.Queue(Data, Kind, DocumentId, Record, now);
-            if (Record.Status == EInvoiceStatus.Sending)
+            EInvoiceIssuer.Queue(Data, Kind, DocumentId, record, now);
+            if (record.Status == EInvoiceStatus.Sending)
                 Data.EInvoiceOutbox!.Last().Action = EInvoiceOutboxAction.Poll;
         }
         Data.MarkAsModified();
     }
 
-    /// <summary>Gives back the number this issue claimed, for a document that didn't go out after all.</summary>
+    /// <summary>Gives back the number this issue claimed and the record the document had, for a document that didn't go out after all.</summary>
     public void Abandon()
     {
+        if (Note != null)
+            Note.EInvoice = _recordBefore;
+        else
+            Invoice.EInvoice = _recordBefore;
         if (Claimed == null)
             return;
         new DocumentNumbering(Data, Country).Release(Claimed);

@@ -1,6 +1,7 @@
 using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Outbox;
 using ArgoBooks.Core.EInvoicing.Records;
+using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Localization;
 using ArgoBooks.Core.Models.Telemetry;
 using ArgoBooks.ViewModels;
@@ -17,6 +18,22 @@ public partial class App
 
     /// <summary>Raised on the UI thread after a pass changed something, so the Invoices page can show new statuses and banners.</summary>
     public static event EventHandler<EInvoiceOutboxPass>? EInvoiceOutboxRan;
+
+    /// <summary>Opens the corrective window for a locked invoice; the window sets this when it is created.</summary>
+    public static Action<Invoice>? OpenEInvoiceCorrection { get; set; }
+
+    /// <summary>Opens the corrective window for an invoice the tax system holds, or says how to correct it when there is no window.</summary>
+    public static async Task OpenCorrectiveWindowAsync(Invoice invoice)
+    {
+        if (OpenEInvoiceCorrection is { } open)
+        {
+            open(invoice);
+            return;
+        }
+        var system = invoice.EInvoice is { } record ? EInvoiceCountries.SystemName(record.Country) : "The tax system".Translate();
+        await ShowWarningDialogAsync("Invoice can't be changed".Translate(),
+            "{0} has invoice {1}, so it can't be edited, deleted or cancelled. Change it with a corrective invoice or a credit note.".TranslateFormat(system, invoice.InvoiceNumber));
+    }
 
     private static void WireEInvoiceOutbox()
     {
@@ -58,9 +75,9 @@ public partial class App
             {
                 AddNotification(
                     "E-invoice rejected".Translate(),
-                    (rejection.Status == EInvoiceStatus.RejectedByCustomer
-                        ? "The customer rejected invoice {0}. Open it to see why."
-                        : "{1} rejected invoice {0}. Open it to see what to fix.").TranslateFormat(rejection.Number, EInvoiceCountries.SystemName(rejection.Country)),
+                    rejection.Status == EInvoiceStatus.RejectedByCustomer
+                        ? "The customer rejected invoice {0}. Open it to see why.".TranslateFormat(rejection.Number)
+                        : "{0} rejected invoice {1}. Open it to see what to fix.".TranslateFormat(EInvoiceCountries.SystemName(rejection.Country), rejection.Number),
                     NotificationType.Warning,
                     () => NavigationService?.NavigateTo("Invoices"));
             }

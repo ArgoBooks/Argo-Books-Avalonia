@@ -3,6 +3,7 @@ using ArgoBooks.Core.EInvoicing.Outbox;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
+using ArgoBooks.Core.Services;
 
 namespace ArgoBooks.Core.EInvoicing.Issuing;
 
@@ -22,16 +23,18 @@ public static class EInvoiceLock
         invoice?.EInvoice is { Status: EInvoiceStatus.Rejected } record && invoice.Series != null
         && record.Problems.All(p => p.Source != EInvoiceProblemSource.Customer);
 
-    /// <summary>True when a refund has to start with a credit note, because the invoice it refunds is locked.</summary>
-    public static bool RefundNeedsCreditNote(Invoice? invoice) => IsLocked(invoice);
+    /// <summary>True when a refund has to start with a credit note, because the invoice it refunds is locked and no credit note has been issued against it.</summary>
+    public static bool RefundNeedsCreditNote(CompanyData data, Invoice? invoice) =>
+        IsLocked(invoice)
+        && !CorrectionNotes.All(data).Any(n => n.InvoiceId == invoice!.Id && n.Kind == DocumentKind.CreditNote && n.Status == CorrectionNoteStatus.Issued);
 
     /// <summary>
-    /// Takes an issued invoice that hasn't gone to the tax system yet out of the outbox, as cancelling
-    /// it does, and returns what puts it back. Its record stays, marked as taken out.
+    /// Takes an issued invoice that the tax system doesn't hold out of the outbox, as cancelling it does,
+    /// and returns what puts it back. Its record stays, marked as taken out.
     /// </summary>
     public static Action Withdraw(CompanyData data, Invoice invoice, DateTime now)
     {
-        if (invoice.EInvoice is not { Status: EInvoiceStatus.WaitingToSend or EInvoiceStatus.Exported } record)
+        if (invoice.EInvoice is not { Status: EInvoiceStatus.WaitingToSend or EInvoiceStatus.Exported or EInvoiceStatus.Rejected } record)
             return () => { };
 
         var removed = data.EInvoiceOutbox?.Where(i => i.DocumentKind == EInvoiceDocumentKind.Invoice && i.DocumentId == invoice.Id).ToList() ?? [];

@@ -269,6 +269,20 @@ public static partial class EInvoiceIssuer
         return document;
     }
 
+    /// <summary>The number an invoice issued on <paramref name="issueDate"/> would take, for previews, or null when e-invoicing doesn't number it.</summary>
+    public static string? PeekNumber(CompanyData data, Invoice? invoice, DateTime issueDate)
+    {
+        if (invoice?.EInvoice != null && invoice.Series != null)
+            return invoice.InvoiceNumber;
+        if (CountryFor(data, issueDate) is not { } country)
+            return null;
+        var place = invoice != null ? PlaceOf(invoice) : null;
+        if (place == null && country == EInvoiceCountry.Croatia
+            && data.Settings.EInvoicing!.Ensure(country) is CroatiaEInvoiceSettings { CurrentPremises: { Length: > 0 } premises, CurrentDevice: { Length: > 0 } device })
+            place = new SeriesPlace(premises, device);
+        return new DocumentNumbering(data, country).Peek(DocumentKind.Invoice, issueDate, place);
+    }
+
     /// <summary>Where a Croatian invoice is numbered, from the marks saved on it.</summary>
     private static SeriesPlace? PlaceOf(Invoice invoice) =>
         invoice.EInvoiceDetails is { CroatiaPremises: { Length: > 0 } premises, CroatiaDevice: { Length: > 0 } device }
