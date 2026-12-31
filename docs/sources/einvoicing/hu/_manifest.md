@@ -22,3 +22,39 @@ The Áfa tv. already saved on disk (`Tax sources/Sales tax sources/HU/afa-tv-jog
 - Relied on for: gapless sequential numbering by the invoicing program (8. § (1) a)); reporting invoice data to NAV immediately at issue (13/A. § (1)); repeating a report NAV could not process, with manual entry required if the fault is not fixed within 3 working days of detection (13/A. § (4), (7)); 24-hour catch-up after NAV or own-system outages (13/B. § (3)-(5)).
 - Saved as: ngm-decree-23-2014.txt
 - Key text: "a számlázó program (…) kihagyás és ismétlés nélküli, folyamatos sorszámozást biztosítson" (8. § (1) a)); "Ha a (4)–(5) bekezdés szerinti hibás adatszolgáltatás észlelésének napjától számított 3 munkanapon belül a hiba elhárítása nem történt meg, akkor az adatszolgáltatásra kötelezett adóalany az adatszolgáltatást a hiba elhárulásáig a (6) bekezdésben foglaltak szerint köteles teljesíteni." (13/A. § (7))
+
+## NAV Online Számla interface schemas: invoiceApi.xsd, invoiceBase.xsd, invoiceAnnulment.xsd and catalog.xml
+- URL: https://raw.githubusercontent.com/nav-gov-hu/Online-Invoice/master/src/schemas/nav/gov/hu/OSA/invoiceApi.xsd (and invoiceBase.xsd, invoiceAnnulment.xsd, catalog.xml in the same folder)
+- Date read: 2026-12-31
+- Relied on for: the request and response envelopes, every operation's elements and their order, base types (tax number, addresses, dates), the technical annulment document; the tests validate Argo's requests and NAV's documented answers against them.
+- Saved as: invoiceApi.xsd, invoiceBase.xsd, invoiceAnnulment.xsd, catalog.xml (copies of the schemas also in ArgoBooks.Tests/Fixtures/EInvoicing/Hungary/Schemas)
+
+## NAV NTCA common schema common.xsd, tag common-1.0.0
+- URL: https://raw.githubusercontent.com/nav-gov-hu/Common/common-1.0.0/schemas/src/main/resources/xsd/hu/gov/nav/schemas/NTCA/1.0/common/common.xsd
+- Date read: 2026-12-31
+- Relied on for: the header, user, passwordHash and requestSignature elements, funcCode, GeneralErrorResponse and GeneralExceptionResponse, and the technical validation message type.
+- Saved as: common.xsd
+
+## NAV Online Invoice CHANGELOG_3.0.md
+- URL: https://raw.githubusercontent.com/nav-gov-hu/Online-Invoice/master/CHANGELOG_3.0.md
+- Date read: 2026-12-31
+- Relied on for: the 3.0 changes still in force: the token validity, the SHA3-512 requestSignature and SHA-512 password hash, and the dates of the business validation changes.
+- Saved as: CHANGELOG_3.0.md
+
+## NAV Online Invoice message and validation texts (messages_hu/en_public.properties, validations_hu/en_public.properties)
+- URL: https://raw.githubusercontent.com/nav-gov-hu/Online-Invoice/master/src/i18n/messages_en_public.properties (and messages_hu_public.properties, validations_en_public.properties, validations_hu_public.properties)
+- Date read: 2026-12-31
+- Relied on for: the list of error and validation codes NAV returns, for the plain-language texts in NavMessages.
+- Saved as: messages_en_public.properties, messages_hu_public.properties, validations_en_public.properties, validations_hu_public.properties
+
+## NAV Online Invoice API samples (sample/API sample)
+- URL: https://raw.githubusercontent.com/nav-gov-hu/Online-Invoice/master/sample/API%20sample/manageInvoice.xml (and the other 10 files in that folder)
+- Date read: 2026-12-31
+- Relied on for: the shape of each request, and the worked requestSignature values the tests recompute from each sample's signing key.
+- Saved as: api-samples/ (copies also in ArgoBooks.Tests/Fixtures/EInvoicing/Hungary/Api)
+
+## NAV Online Invoice invoiceData samples (sample/Data sample)
+- URL: https://raw.githubusercontent.com/nav-gov-hu/Online-Invoice/master/sample/Data%20sample/Belfoldi%20termekertekesites.xml (and the other 29 files in that folder)
+- Date read: 2026-12-31
+- Relied on for: real invoiceData documents for creates, modifications, storno, advance and final invoices, foreign currency, exports and product fees; the tests check each one against the schemas and read it with NavInvoiceDataReader.
+- Saved as: data-samples/ (copies also in ArgoBooks.Tests/Fixtures/EInvoicing/Hungary/Data)

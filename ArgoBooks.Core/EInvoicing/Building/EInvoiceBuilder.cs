@@ -38,11 +38,13 @@ public static class EInvoiceBuilder
     /// </summary>
     /// <param name="linesAfter">The invoice's lines as they should now be, in the original order; a missing line was removed and an extra one added.</param>
     /// <param name="precedingSystemId">The number the tax system gave the original, such as its KSeF number or MARK.</param>
+    /// <param name="linesBefore">The lines as an earlier correction left them, when the difference is taken from those rather than the original.</param>
     public static EInvoiceDocument FromCorrection(CompanyData data, Invoice original, IReadOnlyList<LineItem> linesAfter, string typeCode,
-        string number, DateTime issueDate, string? reason, string? precedingSystemId, EInvoiceBuildOptions? options = null)
+        string number, DateTime issueDate, string? reason, string? precedingSystemId, EInvoiceBuildOptions? options = null,
+        IReadOnlyList<LineItem>? linesBefore = null)
     {
         options ??= new EInvoiceBuildOptions();
-        var before = Build(data, original, options);
+        var before = Build(data, original, options, linesBefore);
         var after = Build(data, original, options, linesAfter);
         var (originalNumber, originalDate, originalDue) = (before.Document.Number, before.Document.IssueDate, before.Document.DueDate);
 

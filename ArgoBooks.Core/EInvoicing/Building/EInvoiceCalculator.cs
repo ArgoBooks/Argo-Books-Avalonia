@@ -50,6 +50,8 @@ public static class EInvoiceCalculator
             totals.Payable = Round(totals.TaxInclusive - totals.Prepaid + totals.Rounding);
         }
 
+        if (document.TaxCurrency != null && taxCurrencyRate is > 0)
+            document.TaxCurrencyRate = taxCurrencyRate;
         totals.TaxTotalInTaxCurrency = document.TaxCurrency != null && taxCurrencyRate is { } rate
             ? Round(totals.TaxTotal * rate)
             : document.TaxCurrency != null ? totals.TaxTotalInTaxCurrency : null;
