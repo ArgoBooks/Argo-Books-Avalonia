@@ -90,7 +90,9 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
     {
         var (invoice, note) = Find(data, item);
         var expense = item.DocumentKind == EInvoiceDocumentKind.SelfInvoice ? data.Expenses.FirstOrDefault(e => e.Id == item.DocumentId) : null;
-        var record = expense?.SelfInvoice?.Record ?? note?.EInvoice ?? (item.DocumentKind == EInvoiceDocumentKind.Invoice ? invoice?.EInvoice : null);
+        var payment = item.DocumentKind == EInvoiceDocumentKind.PaymentComplement ? data.Payments.FirstOrDefault(p => p.Id == item.DocumentId) : null;
+        var record = expense?.SelfInvoice?.Record ?? note?.EInvoice ?? payment?.EInvoice
+                     ?? (item.DocumentKind == EInvoiceDocumentKind.Invoice ? invoice?.EInvoice : null);
         if ((invoice == null && expense?.SelfInvoice == null) || record == null
             || (item.Action != EInvoiceOutboxAction.FollowUp && EInvoiceResults.IsFinal(record.Status))
             || record.Status is EInvoiceStatus.Exported)
@@ -211,6 +213,9 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
             return (data.Invoices.FirstOrDefault(i => i.Id == item.DocumentId), null);
         if (item.DocumentKind == EInvoiceDocumentKind.SelfInvoice)
             return (null, null);
+        // A payment complement's invoice is the invoice its payment pays.
+        if (item.DocumentKind == EInvoiceDocumentKind.PaymentComplement)
+            return (data.Payments.FirstOrDefault(p => p.Id == item.DocumentId) is { } payment ? data.GetInvoice(payment.InvoiceId) : null, null);
         var note = CorrectionNotes.All(data).FirstOrDefault(n => n.Id == item.DocumentId);
         return (note == null ? null : data.Invoices.FirstOrDefault(i => i.Id == note.InvoiceId), note);
     }
@@ -283,6 +288,11 @@ public sealed class EInvoiceOutboxService(TimeProvider? clock = null, HttpClient
         {
             if (expense.SelfInvoice is { Record: { } record } self && EInvoiceDeadlines.WarningDue(record, now))
                 Warn(pass, record, EInvoiceDocumentKind.SelfInvoice, expense.Id, self.Number);
+        }
+        foreach (var payment in data.Payments)
+        {
+            if (payment.EInvoice is { } record && EInvoiceDeadlines.WarningDue(record, now))
+                Warn(pass, record, EInvoiceDocumentKind.PaymentComplement, payment.Id, data.GetInvoice(payment.InvoiceId)?.InvoiceNumber ?? payment.Id);
         }
     }
 

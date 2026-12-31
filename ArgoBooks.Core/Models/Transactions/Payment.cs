@@ -251,5 +251,10 @@ public class Payment : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public EInvoicing.Records.EInvoiceRecord? EInvoice { get; set; }
 
+    /// <summary>The c_FormaPago code the payment complement gives for how the money came, such as 03 for a transfer, or null to go by the payment method.</summary>
+    [JsonPropertyName("mexicoPaymentForm")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MexicoPaymentForm { get; set; }
+
     #endregion
 }
