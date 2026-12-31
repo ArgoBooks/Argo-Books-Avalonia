@@ -41,8 +41,19 @@
                                            TextWrapping="Wrap" />
                             </Border>
 
+                            <!-- Mexico: a payment whose complemento de pago the SAT holds -->
+                            <Border Background="{DynamicResource SurfaceAltBrush}"
+                                    CornerRadius="8"
+                                    Padding="12"
+                                    IsVisible="{Binding ComplementLockedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                <TextBlock Text="{Binding ComplementLockedText}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+
                             <!-- Invoice, hidden for portal payments -->
-                            <StackPanel Spacing="6" IsVisible="{Binding !IsPortalPayment}">
+                            <StackPanel Spacing="6" IsVisible="{Binding !IsNotesOnly}">
                                 <TextBlock Text="{loc:Loc Invoice}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 <controls:SearchableDropdown ItemsSource="{Binding InvoiceOptions}"
                                                             SelectedItem="{Binding SelectedInvoice}"
@@ -65,7 +76,7 @@
                             </StackPanel>
 
                             <!-- Amount, hidden for portal payments -->
-                            <StackPanel Spacing="6" IsVisible="{Binding !IsPortalPayment}">
+                            <StackPanel Spacing="6" IsVisible="{Binding !IsNotesOnly}">
                                 <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}">
                                     <Run Text="{loc:Loc Amount}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
                                 </TextBlock>
@@ -123,7 +134,7 @@
                             </StackPanel>
 
                             <!-- Date, hidden for portal payments -->
-                            <StackPanel Spacing="6" IsVisible="{Binding !IsPortalPayment}">
+                            <StackPanel Spacing="6" IsVisible="{Binding !IsNotesOnly}">
                                 <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}">
                                     <Run Text="{loc:Loc Date}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
                                 </TextBlock>
@@ -131,7 +142,7 @@
                             </StackPanel>
 
                             <!-- Payment Method, hidden for portal payments -->
-                            <StackPanel Spacing="6" IsVisible="{Binding !IsPortalPayment}">
+                            <StackPanel Spacing="6" IsVisible="{Binding !IsNotesOnly}">
                                 <TextBlock FontSize="13" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}">
                                     <Run Text="{loc:Loc 'Payment Method'}" /><Run Text=" *" Foreground="{DynamicResource ErrorBrush}" />
                                 </TextBlock>
@@ -150,7 +161,7 @@
                             <StackPanel Spacing="6">
                                 <StackPanel.IsVisible>
                                     <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                        <Binding Path="!IsPortalPayment" />
+                                        <Binding Path="!IsNotesOnly" />
                                         <Binding Path="!IsUpiPayment" />
                                     </MultiBinding>
                                 </StackPanel.IsVisible>
@@ -164,7 +175,7 @@
                             <controls:UpiReferenceField>
                                 <controls:UpiReferenceField.IsVisible>
                                     <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                        <Binding Path="!IsPortalPayment" />
+                                        <Binding Path="!IsNotesOnly" />
                                         <Binding Path="IsUpiPayment" />
                                     </MultiBinding>
                                 </controls:UpiReferenceField.IsVisible>
@@ -204,6 +215,8 @@
                                         </StackPanel>
                                     </Grid>
                                     <TextBlock Text="{Binding ComplementDueText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding ComplementProblemText}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding ComplementProblemText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                             </Border>
 

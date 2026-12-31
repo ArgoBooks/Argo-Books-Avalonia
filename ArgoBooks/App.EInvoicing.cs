@@ -88,6 +88,13 @@ public partial class App
                         NotificationType.Warning, () => NavigationService?.NavigateTo("Expenses"));
                     continue;
                 }
+                if (rejection.Kind == EInvoiceDocumentKind.PaymentComplement)
+                {
+                    AddNotification("E-invoice rejected".Translate(),
+                        "Facturapi refused the payment complement for invoice {0}. Open the payment to see what to fix.".TranslateFormat(rejection.Number),
+                        NotificationType.Warning, () => NavigationService?.NavigateTo("Invoices"));
+                    continue;
+                }
                 AddNotification(
                     "E-invoice rejected".Translate(),
                     rejection.Status == EInvoiceStatus.RejectedByCustomer
@@ -104,6 +111,14 @@ public partial class App
                         "Self-invoice {0} has to reach {1} by {2}.".TranslateFormat(warning.Number, EInvoiceCountries.SystemName(warning.Country),
                             warning.Deadline.ToLocalTime().ToString(Core.Data.DateFormats.Short)),
                         NotificationType.Warning, () => NavigationService?.NavigateTo("Expenses"));
+                    continue;
+                }
+                if (warning.Kind == EInvoiceDocumentKind.PaymentComplement)
+                {
+                    AddNotification("E-invoice deadline".Translate(),
+                        "The payment complement for invoice {0} has to be stamped by {1}.".TranslateFormat(warning.Number,
+                            warning.Deadline.ToLocalTime().ToString(Core.Data.DateFormats.Short)),
+                        NotificationType.Warning, () => NavigationService?.NavigateTo("Invoices"));
                     continue;
                 }
                 AddNotification(
