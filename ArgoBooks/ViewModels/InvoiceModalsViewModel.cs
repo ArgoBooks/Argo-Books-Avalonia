@@ -4,6 +4,7 @@ using ArgoBooks.Localization;
 using ArgoBooks.Services;
 using System.Collections.ObjectModel;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Invoices;
@@ -1090,8 +1091,14 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var invoice = App.CompanyManager?.CompanyData?.Invoices.FirstOrDefault(i => i.Id == item.Id);
         if (invoice == null) return;
 
-        // Only allow continuing draft invoices
-        if (invoice.Status != InvoiceStatus.Draft)
+        if (EInvoiceLock.IsLocked(invoice))
+        {
+            _ = App.OpenCorrectiveWindowAsync(invoice);
+            return;
+        }
+
+        // Only allow continuing draft invoices, and a rejected e-invoice, which is fixed and sent again
+        if (invoice.Status != InvoiceStatus.Draft && !EInvoiceLock.ReopensForEditing(invoice))
         {
             App.AddNotification(
                 "Cannot Continue Invoice",
@@ -1282,6 +1289,9 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             if (item == null) return;
 
+            if (await RefusedAsLockedAsync(App.CompanyManager?.CompanyData?.GetInvoice(item.Id)))
+                return;
+
             if (App.CompanyManager?.CompanyData?.Invoices.FirstOrDefault(i => i.Id == item.Id) is { } numbered
                 && DocumentNumbering.CancelsInsteadOfDeleting(numbered))
             {
@@ -1319,11 +1329,12 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         }
     }
 
-    // An Indian business's invoice keeps its number as cancelled, because GST numbers have to run without gaps.
+    // An invoice numbered from a series keeps its number as cancelled, because GST and e-invoice numbers have to run without gaps.
     private async Task OpenCancelConfirmAsync(Invoice invoice)
     {
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null || invoice.Status == InvoiceStatus.Cancelled) return;
+        if (await RefusedAsLockedAsync(invoice)) return;
 
         if (companyData.Payments.Any(p => p.InvoiceId == invoice.Id))
         {
@@ -1336,7 +1347,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var result = await dialog.ShowAsync(new ConfirmationDialogOptions
         {
             Title = "Cancel Invoice".Translate(),
-            Message = "Cancel invoice {0}?\n\nIts number stays in your records marked cancelled, because GST invoice numbers have to run without gaps.".TranslateFormat(invoice.InvoiceNumber),
+            Message = CancelMessage(invoice),
             PrimaryButtonText = "Cancel invoice".Translate(),
             CancelButtonText = "Keep it".Translate(),
             IsPrimaryDestructive = true
@@ -1369,6 +1380,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         List<PendingConversionKey> queueKeys = [];
         List<PendingConversion> queued = [];
         Action restoreStatus = () => { };
+        Action restoreEInvoice = () => { };
 
         void Apply()
         {
@@ -1378,6 +1390,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             queued = UsdConversion.Snapshot(companyData, queueKeys);
             UsdConversion.Restore(companyData, queueKeys, []);
             restoreStatus = DocumentNumbering.Cancel(invoice);
+            restoreEInvoice = EInvoiceLock.Withdraw(companyData, invoice, DateTime.UtcNow);
             companyData.MarkAsModified();
             InvoiceSaved?.Invoke(this, EventArgs.Empty);
             if (published)
@@ -1392,6 +1405,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             () =>
             {
                 restoreStatus();
+                restoreEInvoice();
                 foreach (var revenue in linkedRevenues)
                 {
                     companyData.Revenues.RestoreRecord(revenue);
@@ -2087,7 +2101,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             // Update the existing invoice
             invoice = existingDraft;
             invoice.CustomerId = SelectedCustomer!.Id!;
-            invoice.IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now;
+            invoice.IssueDate = KeptIssueDate(existingDraft) ?? ModalIssueDate?.DateTime ?? DateTime.Now;
             invoice.DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1);
             invoice.SupplyDate = SavedSupplyDate;
             invoice.TaxRate = TaxRate;
@@ -2208,9 +2222,15 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         // as overdue (Invoice.IsOverdue) and the portal doesn't receive a draft.
         invoice.Status = InvoiceStatus.Sent;
 
+        var resent = isContinuingDraft && EInvoiceLock.ReopensForEditing(invoice);
+        var eInvoice = await BeginEInvoiceAsync(companyData, invoice, restoreDraft, isContinuingDraft, tookInvoiceNumber);
+        if (eInvoice is { Stopped: true })
+            return;
+
         // Undoes what this attempt changed and says why it failed.
         async Task SendFailedAsync(string message, bool mayHavePublished)
         {
+            eInvoice?.Abandon();
             restoreDraft?.Invoke();
             if (!isContinuingDraft)
             {
@@ -2254,6 +2274,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         _unansweredSend = null;
         sender.RecordSent(invoice, customer.Email, emailFailed);
+        eInvoice?.Complete();
 
         if (!isContinuingDraft)
         {
@@ -2267,6 +2288,8 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             // Draft is being sent - link to any revenue/rental records referenced by line items
             InvoiceSendService.LinkInvoiceToRentals(invoice, companyData);
+            if (resent)
+                RebookRevenue(invoice, companyData);
             InvoiceSendService.LinkInvoiceToRevenue(invoice, companyData);
         }
 
@@ -2331,6 +2354,10 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         var companyData = App.CompanyManager?.CompanyData;
         if (companyData == null)
             return IdGenerator.FormatInvoiceNumber(1);
+
+        var editing = string.IsNullOrEmpty(_editingInvoiceId) ? null : companyData.GetInvoice(_editingInvoiceId);
+        if (EInvoiceIssuer.PeekNumber(companyData, editing, ModalIssueDate?.DateTime ?? DateTime.Now) is { } eInvoiceNumber)
+            return eInvoiceNumber;
 
         // If editing a draft, use its existing number
         if (!string.IsNullOrEmpty(_editingInvoiceId))
@@ -2600,7 +2627,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             ? companyData.Invoices.FirstOrDefault(i => i.Id == _editingInvoiceId)
             : null;
 
-        if (existingDraft != null && !HasEditModalChanges)
+        if (existingDraft != null && !HasEditModalChanges && !EInvoiceLock.ReopensForEditing(existingDraft))
         {
             CloseCreateEditModal();
             return;
@@ -2635,7 +2662,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             history = HistoryFields.Invoice.Capture(existingDraft);
             invoice = existingDraft;
             invoice.CustomerId = SelectedCustomer?.Id ?? string.Empty;
-            invoice.IssueDate = ModalIssueDate?.DateTime ?? DateTime.Now;
+            invoice.IssueDate = KeptIssueDate(existingDraft) ?? ModalIssueDate?.DateTime ?? DateTime.Now;
             invoice.DueDate = ModalDueDate?.DateTime ?? DateTime.Now.AddMonths(1);
             invoice.SupplyDate = SavedSupplyDate;
             invoice.TaxRate = TaxRate;
@@ -2766,6 +2793,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         {
             HistoryFields.Invoice.Note(history!, invoice);
             RecordDraftEdit(invoice, before!, DraftState.Of(invoice, companyData), companyData);
+            await ResendFixedAsync(invoice, companyData);
         }
 
         LastSavedInvoiceId = invoice.Id;

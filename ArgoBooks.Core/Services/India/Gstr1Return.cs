@@ -161,7 +161,7 @@ public sealed record Gstr1HsnRow(string Hsn, string Description, string Unit, de
 
 /// <summary>A range of one series' numbers in table 13: the first and last number, how many, and how many were cancelled.</summary>
 /// <param name="Nature">The form's serial number for the kind of document: 1 invoices, 2 invoices for inward supply from unregistered persons, 4 debit notes, 5 credit notes, 7 payment vouchers.</param>
-public sealed record Gstr1DocumentRange(int Nature, IndiaDocumentKind Series, string From, string To, int Total, int Cancelled)
+public sealed record Gstr1DocumentRange(int Nature, DocumentKind Series, string From, string To, int Total, int Cancelled)
 {
     public int Issued => Total - Cancelled;
 }

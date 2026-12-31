@@ -1,7 +1,7 @@
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Models.Transactions;
-using ArgoBooks.Core.Services.India;
+using ArgoBooks.Core.Services;
 
 namespace ArgoBooks.Core.Data;
 
@@ -122,7 +122,7 @@ public class IdGenerator(CompanyData companyData)
     /// </summary>
     /// <param name="issueDate">The day an Indian invoice is numbered for; today when null.</param>
     /// <param name="kind">The series an Indian invoice is numbered from; the document its registration issues when null.</param>
-    public string NextInvoiceId(ISet<string>? taken = null, DateTime? issueDate = null, IndiaDocumentKind? kind = null)
+    public string NextInvoiceId(ISet<string>? taken = null, DateTime? issueDate = null, DocumentKind? kind = null)
     {
         if (DocumentNumbering.For(companyData) is { } series)
         {
@@ -149,7 +149,7 @@ public class IdGenerator(CompanyData companyData)
     public string NextInvoiceNumber() => _lastSeriesNumber ?? FormatInvoiceNumber(Counters.Invoice);
 
     /// <summary>What the next invoice ID and number would be for an invoice dated <paramref name="issueDate"/> (today when null), without moving the counter.</summary>
-    public (string Id, string Number) PeekNextInvoice(DateTime? issueDate = null, IndiaDocumentKind? kind = null)
+    public (string Id, string Number) PeekNextInvoice(DateTime? issueDate = null, DocumentKind? kind = null)
     {
         if (DocumentNumbering.For(companyData) is { } series)
         {

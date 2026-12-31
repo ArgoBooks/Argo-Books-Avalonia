@@ -68,7 +68,7 @@ public class TranslationGeneratorShapeTests
     {
         List<string> found = Collect("""
             Title = (isPayment ? "Pay {0}" : "File {0}").TranslateFormat(name);
-            App.AddNotification((note.Kind == IndiaDocumentKind.DebitNote ? "Debit note saved" : "Credit note saved").Translate(), text);
+            App.AddNotification((note.Kind == DocumentKind.DebitNote ? "Debit note saved" : "Credit note saved").Translate(), text);
             """);
 
         Assert.Contains("Pay {0}", found);

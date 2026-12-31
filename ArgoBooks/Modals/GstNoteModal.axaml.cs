@@ -93,7 +93,7 @@ public partial class GstNoteModal : UserControl
         }
         catch (Exception ex)
         {
-            App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "GstNote.DownloadPdf");
+            App.ErrorLogger?.LogError(ex, ErrorCategory.FileSystem, "CorrectionNote.DownloadPdf");
             App.AddNotification("Could not save the PDF".Translate(), ErrorText.For(ex), NotificationType.Warning);
         }
     }

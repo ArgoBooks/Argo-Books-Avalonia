@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Transactions;
 using ArgoBooks.Core.Services.India;
 using ArgoBooks.ViewModels;
 using Xunit;
+using ArgoBooks.Core.Services;
 
 namespace ArgoBooks.Tests.ViewModels;
 
@@ -18,16 +19,16 @@ public class DocumentNumbersEditorTests
         var data = new CompanyData();
         data.Settings.Company.Country = "India";
         for (var n = 398; n <= 461; n++)
-            Add(data, IndiaDocumentKind.TaxInvoice, "INV", n);
-        Add(data, IndiaDocumentKind.CreditNote, "CN", 9);
-        Add(data, IndiaDocumentKind.SelfInvoice, "SI", 10);
-        Add(data, IndiaDocumentKind.SelfInvoice, "SI", 11);
-        Add(data, IndiaDocumentKind.PaymentVoucher, "PV", 10);
-        Add(data, IndiaDocumentKind.PaymentVoucher, "PV", 11);
+            Add(data, DocumentKind.TaxInvoice, "INV", n);
+        Add(data, DocumentKind.CreditNote, "CN", 9);
+        Add(data, DocumentKind.SelfInvoice, "SI", 10);
+        Add(data, DocumentKind.SelfInvoice, "SI", 11);
+        Add(data, DocumentKind.PaymentVoucher, "PV", 10);
+        Add(data, DocumentKind.PaymentVoucher, "PV", 11);
         return data;
     }
 
-    private static void Add(CompanyData data, IndiaDocumentKind kind, string prefix, int number)
+    private static void Add(CompanyData data, DocumentKind kind, string prefix, int number)
     {
         var printed = DocumentNumbering.Format(prefix + "/{FY}/{0000}", 2026, number);
         data.Invoices.Add(new Invoice
@@ -113,9 +114,9 @@ public class DocumentNumbersEditorTests
         Assert.NotNull(editor.Save());
 
         var numbering = new DocumentNumbering(data);
-        Assert.Equal("DH/{FY}/{0000}", numbering.PatternOf(IndiaDocumentKind.TaxInvoice));
-        Assert.Equal("DH/26-27/0500", numbering.Peek(IndiaDocumentKind.TaxInvoice, Today));
-        Assert.Equal("CN/26-27/0010", numbering.Peek(IndiaDocumentKind.CreditNote, Today));
+        Assert.Equal("DH/{FY}/{0000}", numbering.PatternOf(DocumentKind.TaxInvoice));
+        Assert.Equal("DH/26-27/0500", numbering.Peek(DocumentKind.TaxInvoice, Today));
+        Assert.Equal("CN/26-27/0010", numbering.Peek(DocumentKind.CreditNote, Today));
     }
 
     [Fact]
@@ -238,9 +239,9 @@ public class DocumentNumbersEditorTests
         change.Undo();
 
         var numbering = new DocumentNumbering(data);
-        Assert.Equal("INV/{FY}/{0000}", numbering.PatternOf(IndiaDocumentKind.TaxInvoice));
-        Assert.Equal("INV/26-27/0462", numbering.Peek(IndiaDocumentKind.TaxInvoice, Today));
-        Assert.Equal("DN/{FY}/{0000}", numbering.PatternOf(IndiaDocumentKind.DebitNote));
+        Assert.Equal("INV/{FY}/{0000}", numbering.PatternOf(DocumentKind.TaxInvoice));
+        Assert.Equal("INV/26-27/0462", numbering.Peek(DocumentKind.TaxInvoice, Today));
+        Assert.Equal("DN/{FY}/{0000}", numbering.PatternOf(DocumentKind.DebitNote));
         Assert.True(numbering.RestartEachApril);
     }
 
@@ -256,7 +257,7 @@ public class DocumentNumbersEditorTests
 
         change.Redo();
 
-        Assert.Equal("DH/26-27/0500", new DocumentNumbering(data).Peek(IndiaDocumentKind.TaxInvoice, Today));
+        Assert.Equal("DH/26-27/0500", new DocumentNumbering(data).Peek(DocumentKind.TaxInvoice, Today));
     }
 
     [Fact]
@@ -266,10 +267,10 @@ public class DocumentNumbersEditorTests
         var editor = new DocumentNumbersEditor(data, Today);
         editor.Rows[0].Next = 500;
         var change = editor.Save()!;
-        new DocumentNumbering(data).Claim(IndiaDocumentKind.TaxInvoice, Today);
+        new DocumentNumbering(data).Claim(DocumentKind.TaxInvoice, Today);
 
         change.Undo();
 
-        Assert.Equal("INV/26-27/0501", new DocumentNumbering(data).Peek(IndiaDocumentKind.TaxInvoice, Today));
+        Assert.Equal("INV/26-27/0501", new DocumentNumbering(data).Peek(DocumentKind.TaxInvoice, Today));
     }
 }

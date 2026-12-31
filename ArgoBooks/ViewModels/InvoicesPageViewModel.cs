@@ -2,6 +2,7 @@
 using ArgoBooks.Controls;
 using ArgoBooks.Controls.ColumnWidths;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
@@ -844,7 +845,7 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
                 CanWriteOff = BadDebts.CanWriteOff(invoice),
                 LockedTooltip = FiledPeriodText.InvoiceTooltip(companyData, invoice) ?? CancelledNumberTooltip(invoice),
                 CancelsInsteadOfDeleting = DocumentNumbering.CancelsInsteadOfDeleting(invoice),
-                CanHaveNotes = companyData != null && GstNotes.CanCorrect(companyData, invoice)
+                CanHaveNotes = companyData != null && CorrectionNotes.CanCorrect(companyData, invoice)
             };
         }).ToList();
 
@@ -1190,9 +1191,31 @@ public partial class InvoicesPageViewModel : SortablePageViewModelBase
         var invoice = companyData?.GetInvoice(item.Id);
         if (companyData == null || invoice == null) return;
 
+        if (EInvoiceLock.RefundNeedsCreditNote(companyData, invoice))
+        {
+            await AskForCreditNoteAsync(invoice);
+            return;
+        }
+
         // The invoice list refreshes when the window closes, so a newly-arrived refund Payment appears.
         if (App.RefundModalsViewModel is { } refunds)
             await refunds.OpenForInvoiceAsync(companyData, invoice, onClosed: LoadInvoices);
+    }
+
+    // The tax system holds the invoice, so money given back is first taken off it with a credit note.
+    private static async Task AskForCreditNoteAsync(Invoice invoice)
+    {
+        if (App.ConfirmationDialog is not { } dialog) return;
+        var system = invoice.EInvoice is { } record ? Core.EInvoicing.EInvoiceCountries.SystemName(record.Country) : string.Empty;
+        var result = await dialog.ShowAsync(new ConfirmationDialogOptions
+        {
+            Title = "Credit note first".Translate(),
+            Message = "{0} has invoice {1}, so a refund starts with a credit note for what you're giving back. Once it is issued, record the refund.".TranslateFormat(system, invoice.InvoiceNumber),
+            PrimaryButtonText = "Make a credit note".Translate(),
+            CancelButtonText = "Cancel".Translate()
+        });
+        if (result == ConfirmationResult.Primary)
+            await App.OpenCorrectiveWindowAsync(invoice);
     }
 
     [RelayCommand]

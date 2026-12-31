@@ -13,6 +13,7 @@ using ArgoBooks.Core.Services.India;
 using ArgoBooks.Core.Services.SalesTax;
 using ArgoBooks.Core.Services.TaxReturn;
 using ArgoBooks.ViewModels;
+using ArgoBooks.Core.Services;
 
 namespace ArgoBooks.Services;
 
@@ -35,10 +36,10 @@ public static partial class HistoryFields
         .Text("Paid by", r => r?.SalesTaxFilingId is { } id ? Data?.SalesTaxFilings.FirstOrDefault(f => f.Id == id)?.PaymentMethod : null)
         .YesNo("Filed by SMS", r => r?.BySms == true);
 
-    public static readonly HistoryFields<GstNote> GstNote = new HistoryFields<GstNote>(NoteCurrency)
+    public static readonly HistoryFields<CorrectionNote> CorrectionNote = new HistoryFields<CorrectionNote>(NoteCurrency)
         .Date("Date", n => n.Date)
-        .Text("Reason", n => GstNotes.ReasonText(n))
-        .Lines("Lines", n => n.Lines, l => l.Description, new HistoryFields<GstNoteLine>()
+        .Text("Reason", n => CorrectionNotes.ReasonText(n))
+        .Lines("Lines", n => n.Lines, l => l.Description, new HistoryFields<CorrectionNoteLine>()
             .Number("Qty", l => l.Quantity)
             .Money("Amount", l => l.Taxable))
         .YesNo("Put back in stock", n => n.PutBackInStock)
@@ -60,7 +61,7 @@ public static partial class HistoryFields
     public static readonly HistoryFields<CompanyData> DocumentNumbers = new HistoryFields<CompanyData>()
         .YesNo("Start again at 1 each April", d => new DocumentNumbering(d).RestartEachApril)
         .Lines("Document", d => DocumentNumbering.SeriesKinds.Select(kind => (Books: d, Kind: kind)), s => DocumentNumbersEditor.NameOf(s.Kind),
-            new HistoryFields<(CompanyData Books, IndiaDocumentKind Kind)>()
+            new HistoryFields<(CompanyData Books, DocumentKind Kind)>()
                 .Text("Pattern", s => new DocumentNumbering(s.Books).PatternOf(s.Kind))
                 .Text("Next number", s => NextDocumentNumber(s.Books, s.Kind)));
 
@@ -296,11 +297,11 @@ public static partial class HistoryFields
     private static string RegistrationOptionNames(TaxRegistration r) => string.Join(", ", r.Options?.Select(id =>
         AgencyOf(r)?.RegistrationOptions?.FirstOrDefault(o => string.Equals(o.Id, id, StringComparison.OrdinalIgnoreCase))?.Name ?? id) ?? []);
 
-    private static string NoteCurrency(GstNote note) =>
+    private static string NoteCurrency(CorrectionNote note) =>
         Data?.Invoices.FirstOrDefault(i => i.Id == note.InvoiceId)?.OriginalCurrency is { Length: > 0 } currency ? currency : "INR";
 
     /// <summary>The next number in full, as the Document numbers window shows it.</summary>
-    private static string NextDocumentNumber(CompanyData data, IndiaDocumentKind kind)
+    private static string NextDocumentNumber(CompanyData data, DocumentKind kind)
     {
         var numbering = new DocumentNumbering(data);
         var today = DateTime.Today;

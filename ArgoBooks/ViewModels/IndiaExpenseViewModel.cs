@@ -114,10 +114,10 @@ public partial class IndiaExpenseViewModel(Func<Expense> form) : ObservableObjec
     private void ShowDocumentNumbers(CompanyData data, Expense expense)
     {
         var selfInvoice = ReverseChargePurchases.NeedsSelfInvoice(data, expense)
-            ? ReverseChargePurchases.NumberFor(data, expense, IndiaDocumentKind.SelfInvoice, expense.Date.Date)
+            ? ReverseChargePurchases.NumberFor(data, expense, DocumentKind.SelfInvoice, expense.Date.Date)
             : null;
         var voucher = ReverseChargePurchases.NeedsPaymentVoucher(data, expense)
-            ? ReverseChargePurchases.NumberFor(data, expense, IndiaDocumentKind.PaymentVoucher, ReverseChargePurchases.PaidOn(expense))
+            ? ReverseChargePurchases.NumberFor(data, expense, DocumentKind.PaymentVoucher, ReverseChargePurchases.PaidOn(expense))
             : null;
         // An unpaid bill gets its payment voucher on the day it is paid.
         var voucherLater = voucher == null && !expense.IsPaid && ReverseChargePurchases.MakesDocuments(data, expense)
@@ -166,20 +166,20 @@ public partial class IndiaExpenseViewModel(Func<Expense> form) : ObservableObjec
     }
 
     [RelayCommand]
-    private Task ViewSelfInvoiceAsync() => ViewAsync(IndiaDocumentKind.SelfInvoice);
+    private Task ViewSelfInvoiceAsync() => ViewAsync(DocumentKind.SelfInvoice);
 
     [RelayCommand]
-    private Task ViewPaymentVoucherAsync() => ViewAsync(IndiaDocumentKind.PaymentVoucher);
+    private Task ViewPaymentVoucherAsync() => ViewAsync(DocumentKind.PaymentVoucher);
 
     /// <summary>Opens the self-invoice or payment voucher in the browser, numbered as it is or will be once saved.</summary>
-    private async Task ViewAsync(IndiaDocumentKind kind)
+    private async Task ViewAsync(DocumentKind kind)
     {
         try
         {
             if (Data is not { } data)
                 return;
             var expense = form();
-            var date = kind == IndiaDocumentKind.SelfInvoice ? expense.Date.Date : ReverseChargePurchases.PaidOn(expense);
+            var date = kind == DocumentKind.SelfInvoice ? expense.Date.Date : ReverseChargePurchases.PaidOn(expense);
             if (ReverseChargePurchases.NumberFor(data, expense, kind, date) is not { } number
                 || ReverseChargePurchases.DocumentHtml(data, expense, kind, number, date) is not { } html)
                 return;

@@ -93,7 +93,7 @@ public static class EwayBills
 
     private static bool IsIssuedSale(Invoice invoice) =>
         invoice.Status is not (InvoiceStatus.Draft or InvoiceStatus.Cancelled)
-        && invoice.India?.Kind is null or IndiaDocumentKind.TaxInvoice or IndiaDocumentKind.BillOfSupply or IndiaDocumentKind.Invoice;
+        && invoice.India?.Kind is null or DocumentKind.TaxInvoice or DocumentKind.BillOfSupply or DocumentKind.Invoice;
 
     // The limit is in rupees, so a line in another currency counts at the rate given, which scales its quantity and discount alike, as the whole invoice's discount does.
     private static LineItem Scaled(LineItem line, decimal toRupees)
@@ -115,14 +115,14 @@ internal sealed record Sale(
     GstState Place,
     GstState Destination,
     Address? ShipTo,
-    IndiaDocumentKind Kind,
+    DocumentKind Kind,
     decimal ToRupees,
     IReadOnlyList<(LineItem Line, Product? Product, int Number)> Lines)
 {
     public bool IsExport => Place.Code == GstStates.OtherCountryCode;
 
     /// <summary>Whether the document charges GST: a tax invoice, except an export under LUT or one whose buyer pays the GST under reverse charge.</summary>
-    public bool ChargesGst => Kind == IndiaDocumentKind.TaxInvoice && !IsExport && Invoice.India?.ReverseCharge != true;
+    public bool ChargesGst => Kind == DocumentKind.TaxInvoice && !IsExport && Invoice.India?.ReverseCharge != true;
 
     /// <summary>What is left of each line's value once the whole invoice's discount comes off it.</summary>
     public decimal AfterDiscount => IndiaInvoices.AfterDiscount(InvoiceMath.Subtotal(Invoice.LineItems), Invoice.DiscountAmount, Invoice.DiscountIsPercent);
@@ -141,8 +141,8 @@ internal sealed record Sale(
         var destination = GstStates.ForRegion(shipTo?.State) ?? place;
         var kind = invoice.India?.Kind
                    ?? (IndiaCompany.GstRegistration(data) is { } registration && IndiaCompany.IsComposition(registration)
-                       ? IndiaDocumentKind.BillOfSupply
-                       : IndiaDocumentKind.TaxInvoice);
+                       ? DocumentKind.BillOfSupply
+                       : DocumentKind.TaxInvoice);
         var lines = invoice.LineItems
             .Select((l, i) => (Line: l, Product: l.ProductId is { Length: > 0 } id ? data.GetProduct(id) : null, Number: i + 1))
             .ToList();

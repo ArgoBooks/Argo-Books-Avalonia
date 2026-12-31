@@ -1959,7 +1959,7 @@ public class CompanyManager : IDisposable
         foreach (var rule in CompanyData.Settings.BankCategoryRules)
             if (rule.CounterpartyId == oldId && rule.TransactionType is null or BookRecordType.Revenue)
                 rule.CounterpartyId = trimmed;
-        foreach (var note in CompanyData.GstNotes ?? [])
+        foreach (var note in CompanyData.CorrectionNotes ?? [])
             if (note.CustomerId == oldId) note.CustomerId = trimmed;
         foreach (var certificate in CompanyData.SupplierTds?.TcsCertificates ?? [])
             if (certificate.CustomerId == oldId) certificate.CustomerId = trimmed;
@@ -2090,7 +2090,7 @@ public class CompanyManager : IDisposable
         foreach (var rule in CompanyData.Settings.BankCategoryRules)
             if (rule.ProductId == oldId) rule.ProductId = trimmed;
 
-        foreach (var line in CompanyData.GstNotes?.SelectMany(n => n.Lines) ?? [])
+        foreach (var line in CompanyData.CorrectionNotes?.SelectMany(n => n.Lines) ?? [])
             if (line.ProductId == oldId) line.ProductId = trimmed;
 
         product.Id = trimmed;
@@ -2140,11 +2140,11 @@ public class CompanyManager : IDisposable
             if (rt.RevenueTemplate != null) CascadeRevenueIdInLineItems(rt.RevenueTemplate.LineItems, oldId, trimmed);
 
         // A debit note adds a sale and takes it back when it is cancelled.
-        foreach (var note in CompanyData.GstNotes ?? [])
+        foreach (var note in CompanyData.CorrectionNotes ?? [])
             if (note.RevenueId == oldId) note.RevenueId = trimmed;
 
         // A filed GSTR-1 names a sale without an invoice by its id, and an invoice or note with the same id owns that line instead.
-        if (!CompanyData.Invoices.Any(i => i.Id == oldId) && CompanyData.GstNotes?.Any(n => n.Id == oldId) != true)
+        if (!CompanyData.Invoices.Any(i => i.Id == oldId) && CompanyData.CorrectionNotes?.Any(n => n.Id == oldId) != true)
             foreach (var line in CompanyData.GstFiledReturns?.SelectMany(f => f.Lines) ?? [])
                 if (line.Key == "doc:" + oldId) line.Key = "doc:" + trimmed;
 

@@ -14,3 +14,11 @@ What each file settles for `italyNatura`:
 - The guide ("Corretto utilizzo dei codici natura IVA") gives the use of each code: N2.1 for lack of territoriality, N2.2 for other non-subject operations and for the forfettario or vantaggio regime, N3.2 for intra-EU supplies, N6.3 for construction subcontracting (art. 17 c.6 a), N6.7 for cleaning, demolition, installation and completion services relating to buildings (art. 17 c.6 a-ter), and N6.9 for reverse charge cases not listed in the other N6 codes, never for services to an EU business.
 
 The Testo unico IVA already saved on disk (`Tax sources/Sales tax sources/IT/DLgs-10-2026-Testo-unico-IVA-normattiva.txt`, D.Lgs. 10/2026, Normattiva update of 2026-12-07) gave art. 1 (taxable operations), art. 29 (exclusions from the taxable base) and art. 64 c.6 a) and c), which carry the DPR 633/1972 art. 17 c.6 a) and a-ter) cases the guide describes.
+# E-invoicing sources: Italy
+
+## Agenzia delle Entrate, Circolare n. 13/E del 2 luglio 2018: Ulteriori chiarimenti in tema di fatturazione elettronica
+- URL: https://www.agenziaentrate.gov.it/portale/documents/20143/297470/Circolare+n+13+del+02+luglio+2018_Circolare_13_02072018.pdf/da0b0db7-64eb-ac7b-c925-4fdbc776279d
+- Date read: 2026-12-31
+- Relied on for: an invoice rejected by SdI (ricevuta di scarto) counts as not issued and is resent within 5 days of the rejection notice with the original number and date; if that is impossible, a new number and date linked to the rejected one, or a sezionale number such as "1/R" (par. 1.6). The circular says "ricevuta di scarto"; the code NS is not in this text.
+- Saved as: circolare-13e-2018.txt
+- Key text: "la fattura elettronica, relativa al file scartato dal SdI, vada preferibilmente emessa (ossia nuovamente inviata tramite SdI entro cinque giorni dalla notifica di scarto) con la data ed il numero del documento originario." (par. 1.6)

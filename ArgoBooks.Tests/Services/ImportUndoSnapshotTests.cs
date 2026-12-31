@@ -57,17 +57,17 @@ public class ImportUndoSnapshotTests
         var data = new CompanyData();
         data.Settings.Company.Country = "India";
         var date = new DateTime(2026, 12, 1);
-        var numbering = new Core.Services.India.DocumentNumbering(data);
+        var numbering = new Core.Services.DocumentNumbering(data);
         var before = App.CreateCompanyDataSnapshot(data);
-        var claimed = numbering.Claim(Core.Models.Invoices.IndiaDocumentKind.TaxInvoice, date);
+        var claimed = numbering.Claim(Core.Models.Invoices.DocumentKind.TaxInvoice, date);
         data.Invoices.Add(new Invoice { Id = claimed.Number, InvoiceNumber = claimed.Number, Series = claimed.Series, IssueDate = date });
         var after = App.CreateCompanyDataSnapshot(data);
 
         App.RestoreCompanyDataFromSnapshot(data, before);
 
-        Assert.Equal("INV/26-27/0001", numbering.Peek(Core.Models.Invoices.IndiaDocumentKind.TaxInvoice, date));
+        Assert.Equal("INV/26-27/0001", numbering.Peek(Core.Models.Invoices.DocumentKind.TaxInvoice, date));
         App.RestoreCompanyDataFromSnapshot(data, after);
-        Assert.Equal("INV/26-27/0002", numbering.Peek(Core.Models.Invoices.IndiaDocumentKind.TaxInvoice, date));
+        Assert.Equal("INV/26-27/0002", numbering.Peek(Core.Models.Invoices.DocumentKind.TaxInvoice, date));
     }
 
     // Restoring a snapshot swaps every record for a copy.

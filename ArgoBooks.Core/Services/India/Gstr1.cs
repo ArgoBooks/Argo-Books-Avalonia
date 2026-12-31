@@ -56,13 +56,13 @@ public static class Gstr1
     };
 
     /// <summary>The serial number table 13 gives a series' kind of document, or 0 for one it doesn't report.</summary>
-    public static int NatureOf(IndiaDocumentKind kind) => kind switch
+    public static int NatureOf(DocumentKind kind) => kind switch
     {
-        IndiaDocumentKind.TaxInvoice or IndiaDocumentKind.BillOfSupply or IndiaDocumentKind.Invoice => 1,
-        IndiaDocumentKind.SelfInvoice => 2,
-        IndiaDocumentKind.DebitNote => 4,
-        IndiaDocumentKind.CreditNote => 5,
-        IndiaDocumentKind.PaymentVoucher => 7,
+        DocumentKind.TaxInvoice or DocumentKind.BillOfSupply or DocumentKind.Invoice => 1,
+        DocumentKind.SelfInvoice => 2,
+        DocumentKind.DebitNote => 4,
+        DocumentKind.CreditNote => 5,
+        DocumentKind.PaymentVoucher => 7,
         _ => 0
     };
 
@@ -277,7 +277,7 @@ public static class Gstr1
             }
 
             documents.AddRange(Sales());
-            foreach (GstNote note in (_data.GstNotes ?? []).Where(n => n.Status == GstNoteStatus.Issued && InPeriod(n.Date)))
+            foreach (CorrectionNote note in (_data.CorrectionNotes ?? []).Where(n => n.Status == CorrectionNoteStatus.Issued && InPeriod(n.Date)))
             {
                 if (note.WithoutGst)
                 {
@@ -384,7 +384,7 @@ public static class Gstr1
             }
 
             Gstr1Document? doc = null;
-            if (invoice.India?.Kind != IndiaDocumentKind.Invoice)
+            if (invoice.India?.Kind != DocumentKind.Invoice)
             {
                 Customer? customer = CustomerOf(invoice.CustomerId);
                 decimal? rupees = Rupees(invoice.OriginalCurrency, invoice.IsPendingConversion, SalesTaxReturns.UsdPerUnit(invoice), invoice.IssueDate);
@@ -422,7 +422,7 @@ public static class Gstr1
         /// <summary>Sales recorded without an invoice, such as counter sales, that carry GST.</summary>
         private IEnumerable<Gstr1Document> Sales()
         {
-            var noteSales = (_data.GstNotes ?? []).Select(n => n.RevenueId).OfType<string>().ToHashSet();
+            var noteSales = (_data.CorrectionNotes ?? []).Select(n => n.RevenueId).OfType<string>().ToHashSet();
             foreach (Revenue revenue in _data.Revenues.Where(r => InPeriod(r.Date) && !r.IsKeptDeposit && !noteSales.Contains(r.Id)
                                                                  && (r.InvoiceId == null || !_invoices.ContainsKey(r.InvoiceId))))
             {
@@ -467,7 +467,7 @@ public static class Gstr1
             }
         }
 
-        private Gstr1Document? NoteDocument(GstNote note)
+        private Gstr1Document? NoteDocument(CorrectionNote note)
         {
             if (!_invoices.TryGetValue(note.InvoiceId, out Invoice? invoice) || InvoiceDocument(invoice) is not { } original)
             {
@@ -487,7 +487,7 @@ public static class Gstr1
                 return new SourceLine(i + 1, code, IndiaInvoices.RateInCode(code) ?? l.GstRate, l.Taxable, hsn, l.GstUnit, l.Quantity,
                     hsn.Length == 0 || !hsn.StartsWith("99", StringComparison.Ordinal));
             }).ToList();
-            var source = note.Kind == IndiaDocumentKind.DebitNote ? Gstr1Source.DebitNote : Gstr1Source.CreditNote;
+            var source = note.Kind == DocumentKind.DebitNote ? Gstr1Source.DebitNote : Gstr1Source.CreditNote;
             var input = new DocumentInput(note.Id, string.IsNullOrWhiteSpace(note.Number) ? note.Id : note.Number, note.Date, source,
                 CustomerOf(invoice.CustomerId), original.PlaceOfSupply, true, lines, false, note.TaxParts, note.Total, rupees.Value,
                 original.ReverseCharge, Gstr1RecordKind.Note);
@@ -775,8 +775,8 @@ public static class Gstr1
                 .Where(i => i.Status != InvoiceStatus.Draft && DocumentNumbering.FinancialYearOf(i.IssueDate) == year)
                 .GroupBy(i => InvoiceNumberOf(i), StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase),
-            (data.GstNotes ?? [])
-                .Where(n => n.Status != GstNoteStatus.Draft && DocumentNumbering.FinancialYearOf(n.Date) == year)
+            (data.CorrectionNotes ?? [])
+                .Where(n => n.Status != CorrectionNoteStatus.Draft && DocumentNumbering.FinancialYearOf(n.Date) == year)
                 .GroupBy(n => n.Number, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase)
         );
@@ -819,11 +819,11 @@ public static class Gstr1
             var numbering = new DocumentNumbering(_data);
             bool restart = numbering.RestartEachApril;
             var drafts = _data.Invoices.Where(i => i.Status == InvoiceStatus.Draft).Select(i => i.Id)
-                .Concat((_data.GstNotes ?? []).Where(n => n.Status == GstNoteStatus.Draft).Select(n => n.Id))
+                .Concat((_data.CorrectionNotes ?? []).Where(n => n.Status == CorrectionNoteStatus.Draft).Select(n => n.Id))
                 .ToHashSet(StringComparer.Ordinal);
             var all = numbering.NumberedDocuments().ToList();
             var ranges = new List<Gstr1DocumentRange>();
-            foreach (IndiaDocumentKind kind in DocumentNumbering.SeriesKinds)
+            foreach (DocumentKind kind in DocumentNumbering.SeriesKinds)
             {
                 foreach (var series in all.Where(d => d.Series.Kind == kind).GroupBy(d => restart ? d.Series.Year : 0).OrderBy(g => g.Key))
                 {

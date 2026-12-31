@@ -44,7 +44,7 @@ public class EwayBillsTests
     {
         invoice.Status = InvoiceStatus.Sent;
         invoice.IssueDate = date ?? invoice.IssueDate;
-        invoice.India = new InvoiceIndia { Kind = IndiaDocumentKind.TaxInvoice, PlaceOfSupply = place };
+        invoice.India = new InvoiceIndia { Kind = DocumentKind.TaxInvoice, PlaceOfSupply = place };
         return invoice;
     }
 
@@ -136,7 +136,7 @@ public class EwayBillsTests
     {
         var data = Books("composition");
         var bill = Sent(Invoice("BOS/26-27/0001", Goa, 45_000m, Line(data, Stool, 10, 4_500m, "IN:composition")), "30", new DateTime(2026, 12, 24));
-        bill.India!.Kind = IndiaDocumentKind.BillOfSupply;
+        bill.India!.Kind = DocumentKind.BillOfSupply;
         data.Invoices.Add(bill);
 
         Assert.Empty(InDecember(data));
@@ -376,7 +376,7 @@ public class EwayBillsTests
         var data = Books("composition");
         data.Customers.AddRange(December2026().Customers.Where(c => c.Id == Kothari));
         var invoice = KothariInvoice(data);
-        invoice.India!.Kind = IndiaDocumentKind.BillOfSupply;
+        invoice.India!.Kind = DocumentKind.BillOfSupply;
         foreach (var line in invoice.LineItems)
             line.TaxCodeId = "IN:composition";
         invoice.Total = 1_38_000m;

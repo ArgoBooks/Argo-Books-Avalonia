@@ -372,7 +372,7 @@ internal static class GstBusyBooks
         invoice.DueDate = date.AddDays(15);
         int status = rng.Next(400);
         invoice.Status = status == 0 ? InvoiceStatus.Cancelled : status == 1 ? InvoiceStatus.Draft : status < 200 ? InvoiceStatus.Paid : InvoiceStatus.Sent;
-        invoice.Series = new SeriesNumber { Kind = IndiaDocumentKind.TaxInvoice, Year = year, Number = number };
+        invoice.Series = new SeriesNumber { Kind = DocumentKind.TaxInvoice, Year = year, Number = number };
         data.Invoices.Add(invoice);
     }
 }

@@ -1,5 +1,7 @@
 using System.Globalization;
 using ArgoBooks.Core.Data;
+using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Issuing;
 using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.Entities;
@@ -180,6 +182,7 @@ public sealed class PhoneInvoiceHandler(
         {
             outcome = new SendOutcome(SomethingWentWrong);
         }
+        label = invoice.InvoiceNumber;
 
         if (outcome.StillSending)
         {
@@ -216,6 +219,9 @@ public sealed class PhoneInvoiceHandler(
 
     private const string SomethingWentWrong = "something went wrong while sending it. Try again in a moment.";
 
+    /// <summary>How long a send waits for an answer the printed invoice has to carry before the invoice is issued offline.</summary>
+    internal static TimeSpan AnswerBeforePrintingWait { get; set; } = TimeSpan.FromSeconds(5);
+
     /// <summary>Why a send didn't go, or null when it went, and whether the portal published the invoice without emailing it.</summary>
     private sealed record SendOutcome(string? Failure, bool EmailFailed = false, bool StillSending = false);
 
@@ -249,6 +255,19 @@ public sealed class PhoneInvoiceHandler(
         else
             invoice.StatusBeforePayment = InvoiceStatus.Sent;
 
+        // An invoice that goes through e-invoicing is checked and numbered as the window does it, before the customer sees it.
+        var eInvoice = EInvoiceIssuer.Begin(data, invoice);
+        if (eInvoice is { Stopped: true })
+        {
+            invoice.Status = status;
+            invoice.StatusBeforePayment = statusBeforePayment;
+            eInvoice.KeepProblems();
+            return new SendOutcome($"it can't go to {EInvoiceCountries.SystemName(eInvoice.Country)} yet. {eInvoice.Problems[0].Meaning} Open it in Argo Books on your computer to fix it.");
+        }
+        if (eInvoice is { NeedsAnswerBeforePrinting: true })
+            await eInvoice.SendBeforePrintingAsync(AnswerBeforePrintingWait, cancellationToken: ct);
+        eInvoice?.Attach();
+
         PortalPublishResponse response;
         try
         {
@@ -261,6 +280,7 @@ public sealed class PhoneInvoiceHandler(
 
         if (!response.Success)
         {
+            eInvoice?.Abandon();
             invoice.Status = status;
             invoice.StatusBeforePayment = statusBeforePayment;
             return new SendOutcome(InvoiceSendService.FailureDetail(response),
@@ -268,6 +288,7 @@ public sealed class PhoneInvoiceHandler(
         }
 
         sender.RecordSent(invoice, recipient, emailFailed: !response.EmailSent);
+        eInvoice?.Complete();
         InvoiceTotalsService.RecalculateStatus(invoice);
         invoice.UpdatedAt = DateTime.UtcNow;
         InvoiceSendService.LinkInvoiceToRentals(invoice, data);

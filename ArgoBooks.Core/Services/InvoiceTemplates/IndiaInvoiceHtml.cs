@@ -26,13 +26,13 @@ public static class IndiaInvoiceHtml
     internal static readonly HashSet<string> UtgstCodes = ["04", "26", "31", "35", "38"];
 
     /// <summary>The title an Indian document prints in its header.</summary>
-    public static string Title(IndiaDocumentKind kind) => kind switch
+    public static string Title(DocumentKind kind) => kind switch
     {
-        IndiaDocumentKind.BillOfSupply => "BILL OF SUPPLY",
-        IndiaDocumentKind.Invoice => "INVOICE",
-        IndiaDocumentKind.CreditNote => "CREDIT NOTE",
-        IndiaDocumentKind.DebitNote => "DEBIT NOTE",
-        IndiaDocumentKind.PaymentVoucher => "PAYMENT VOUCHER",
+        DocumentKind.BillOfSupply => "BILL OF SUPPLY",
+        DocumentKind.Invoice => "INVOICE",
+        DocumentKind.CreditNote => "CREDIT NOTE",
+        DocumentKind.DebitNote => "DEBIT NOTE",
+        DocumentKind.PaymentVoucher => "PAYMENT VOUCHER",
         _ => "TAX INVOICE"
     };
 
@@ -40,8 +40,8 @@ public static class IndiaInvoiceHtml
     public static IReadOnlyList<string?> CopyLabels(IndiaInvoiceDetails india, InvoiceTemplate template) =>
         india.Kind switch
         {
-            IndiaDocumentKind.SelfInvoice => ["SELF-INVOICE, REVERSE CHARGE"],
-            IndiaDocumentKind.PaymentVoucher => [null],
+            DocumentKind.SelfInvoice => ["SELF-INVOICE, REVERSE CHARGE"],
+            DocumentKind.PaymentVoucher => [null],
             _ => template.CopyLabel switch
             {
                 IndiaCopyLabel.None => [null],
@@ -70,7 +70,7 @@ public static class IndiaInvoiceHtml
         context["CompanyTaxNumbers"] = null;
         context["ShowTaxNotes"] = false;
         context["ShowPaymentInstructions"] = false;
-        if (india.Kind is IndiaDocumentKind.SelfInvoice or IndiaDocumentKind.PaymentVoucher)
+        if (india.Kind is DocumentKind.SelfInvoice or DocumentKind.PaymentVoucher)
             context["FooterOrNotes"] = "";
     }
 
@@ -227,20 +227,20 @@ public static class IndiaInvoiceHtml
 
         private bool IsExport => _india.PlaceOfSupply.Code == GstStates.OtherCountryCode;
 
-        private bool IsNote => _india.Kind is IndiaDocumentKind.CreditNote or IndiaDocumentKind.DebitNote;
+        private bool IsNote => _india.Kind is DocumentKind.CreditNote or DocumentKind.DebitNote;
 
         private bool ChargesGst =>
-            _india.Kind is not (IndiaDocumentKind.BillOfSupply or IndiaDocumentKind.Invoice) && !IsExport && !_india.WithoutGst;
+            _india.Kind is not (DocumentKind.BillOfSupply or DocumentKind.Invoice) && !IsExport && !_india.WithoutGst;
 
         private bool AsksForMoney =>
-            _india.Kind is IndiaDocumentKind.TaxInvoice or IndiaDocumentKind.BillOfSupply or IndiaDocumentKind.Invoice or IndiaDocumentKind.DebitNote;
+            _india.Kind is DocumentKind.TaxInvoice or DocumentKind.BillOfSupply or DocumentKind.Invoice or DocumentKind.DebitNote;
 
         private decimal Taxable => _rows.Sum(r => r.Taxable);
 
         private decimal Tax => TaxRows().Sum(r => r.Amount);
 
         // Under reverse charge the recipient pays the GST to the government, so it stays out of what is billed.
-        private decimal Billed => _india.ReverseCharge || _india.Kind == IndiaDocumentKind.PaymentVoucher ? Taxable : Taxable + Tax;
+        private decimal Billed => _india.ReverseCharge || _india.Kind == DocumentKind.PaymentVoucher ? Taxable : Taxable + Tax;
 
         // A saved total within a rupee of the figures is what the customer owes, so its rounding is the one printed.
         private decimal RoundOff =>
@@ -294,7 +294,7 @@ public static class IndiaInvoiceHtml
             s.Append($"<div style=\"margin-top: 5px; font-size: 12px; line-height: 1.5; color: {soft};\">{string.Join("<br>", lines)}</div>");
             var gstin = _india.Gstin == null ? "" : $"<span style=\"font-weight: 600;\">GSTIN</span> {E(_india.Gstin)} &nbsp;&middot;&nbsp; ";
             s.Append($"<div style=\"margin-top: 3px; font-size: 12px; color: {light};\">{gstin}State {E(_india.State.Label)}</div>");
-            if (_india.Kind == IndiaDocumentKind.BillOfSupply && _india.IsComposition)
+            if (_india.Kind == DocumentKind.BillOfSupply && _india.IsComposition)
                 s.Append($"<div style=\"margin-top: 5px; font-size: 11.5px; font-style: italic; color: {soft};\">Composition taxable person, not eligible to collect tax on supplies</div>");
             s.Append("</td></tr></table></td>");
             s.Append("<td align=\"right\" style=\"vertical-align: top; padding-left: 16px;\">");
@@ -320,8 +320,8 @@ public static class IndiaInvoiceHtml
             s.Append("<td style=\"vertical-align: top; width: 52%; padding-right: 24px;\">");
             s.Append(Label(_india.Kind switch
             {
-                IndiaDocumentKind.SelfInvoice => "Supplier (unregistered)",
-                IndiaDocumentKind.PaymentVoucher => "Paid to",
+                DocumentKind.SelfInvoice => "Supplier (unregistered)",
+                DocumentKind.PaymentVoucher => "Paid to",
                 _ => "Bill To"
             }));
             s.Append($"<p style=\"margin: 0 0 4px 0; font-size: 15px; font-weight: 600; color: {_text};\">{Field("customer", _party?.Name ?? "")}</p>");
@@ -372,19 +372,19 @@ public static class IndiaInvoiceHtml
             var date = Field("issueDate", Date(_invoice.IssueDate), iso: Iso(_invoice.IssueDate));
             switch (_india.Kind)
             {
-                case IndiaDocumentKind.CreditNote or IndiaDocumentKind.DebitNote:
-                    yield return (_india.Kind == IndiaDocumentKind.CreditNote ? "Credit note no." : "Debit note no.", number);
+                case DocumentKind.CreditNote or DocumentKind.DebitNote:
+                    yield return (_india.Kind == DocumentKind.CreditNote ? "Credit note no." : "Debit note no.", number);
                     yield return ("Date", date);
                     if (_india.OriginalNumber != null)
                         yield return ("Against invoice", E(_india.OriginalNumber));
                     if (_india.OriginalDate is { } original)
                         yield return ("Invoice date", E(Date(original)));
                     break;
-                case IndiaDocumentKind.SelfInvoice:
+                case DocumentKind.SelfInvoice:
                     yield return ("Self-invoice no.", number);
                     yield return ("Date", date);
                     break;
-                case IndiaDocumentKind.PaymentVoucher:
+                case DocumentKind.PaymentVoucher:
                     yield return ("Voucher no.", number);
                     yield return ("Date", date);
                     if (_india.OriginalNumber != null)
@@ -401,7 +401,7 @@ public static class IndiaInvoiceHtml
             }
 
             yield return ("Place of supply", E(IsExport ? "Outside India (96)" : _india.PlaceOfSupply.Label));
-            if (_india.Kind is not (IndiaDocumentKind.BillOfSupply or IndiaDocumentKind.Invoice) && !IsExport)
+            if (_india.Kind is not (DocumentKind.BillOfSupply or DocumentKind.Invoice) && !IsExport)
                 yield return ("Reverse charge", _india.ReverseCharge ? "Yes" : "No");
             if (IsExport && _india.PortCode != null)
                 yield return ("Port code", E(_india.PortCode));
@@ -431,13 +431,13 @@ public static class IndiaInvoiceHtml
             s.Append(Head("#", "left", "14px"));
             s.Append(Head("Description", "left"));
             s.Append(Head("HSN/SAC", "left", "52px"));
-            if (_india.Kind == IndiaDocumentKind.PaymentVoucher)
+            if (_india.Kind == DocumentKind.PaymentVoucher)
             {
                 s.Append(Head("Amount", "right", "110px"));
             }
             else if (noteEditor)
             {
-                var add = _india.Kind == IndiaDocumentKind.DebitNote;
+                var add = _india.Kind == DocumentKind.DebitNote;
                 s.Append(Head(add ? "Qty to add" : "Qty to credit", "right", "96px"));
                 s.Append(Head(add ? "Amount to add" : "Amount to credit", "right", "116px"));
             }
@@ -463,7 +463,7 @@ public static class IndiaInvoiceHtml
                 s.Append(Cell((i + 1).ToString(CultureInfo.InvariantCulture), "left", $" color: {Muted};"));
                 s.Append(Cell(Field("description", item.Description, i), "left"));
                 s.Append(Cell(Hsn(details.Hsn, i), "left"));
-                if (_india.Kind == IndiaDocumentKind.PaymentVoucher)
+                if (_india.Kind == DocumentKind.PaymentVoucher)
                 {
                     s.Append(Cell(Num(item.Subtotal), "right"));
                 }
@@ -502,7 +502,7 @@ public static class IndiaInvoiceHtml
         {
             if (!_editable || !LiveTotals)
                 return E(hsn);
-            var missing = string.IsNullOrWhiteSpace(hsn) && _india.PartyGstin != null && _india.Kind != IndiaDocumentKind.PaymentVoucher;
+            var missing = string.IsNullOrWhiteSpace(hsn) && _india.PartyGstin != null && _india.Kind != DocumentKind.PaymentVoucher;
             return $"<span data-field=\"hsn\" data-line-index=\"{index}\"{(missing ? " data-missing=\"1\" style=\"outline: 2px solid #DC2626; min-width: 34px;\"" : "")}>{E(hsn)}</span>";
         }
 
@@ -534,7 +534,7 @@ public static class IndiaInvoiceHtml
             }
             s.Append("</td><td style=\"vertical-align: top; width: 290px;\">");
             s.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\">");
-            if (_india.Kind == IndiaDocumentKind.PaymentVoucher)
+            if (_india.Kind == DocumentKind.PaymentVoucher)
             {
                 TotalRow(s, "Amount paid", Money(Total));
             }
@@ -565,13 +565,13 @@ public static class IndiaInvoiceHtml
                 }
             }
             s.Append("</table>");
-            if (_india.ReverseCharge || _india.Kind == IndiaDocumentKind.PaymentVoucher)
+            if (_india.ReverseCharge || _india.Kind == DocumentKind.PaymentVoucher)
                 s.Append(ReverseChargeBox());
             s.Append("</td></tr></table></td></tr>");
 
             if (!_editable)
             {
-                if (_india.Kind != IndiaDocumentKind.PaymentVoucher)
+                if (_india.Kind != DocumentKind.PaymentVoucher)
                     s.Append(HsnSummary());
                 s.Append(PaymentAndSignature());
             }
@@ -583,7 +583,7 @@ public static class IndiaInvoiceHtml
         }
 
         // Only a sale's paper works its totals out as the owner types; a note's editor and a voucher keep their own figures.
-        private bool LiveTotals => _india.Kind is IndiaDocumentKind.TaxInvoice or IndiaDocumentKind.BillOfSupply or IndiaDocumentKind.Invoice;
+        private bool LiveTotals => _india.Kind is DocumentKind.TaxInvoice or DocumentKind.BillOfSupply or DocumentKind.Invoice;
 
         private void Row(StringBuilder s, string label, string amount, string? key = null, bool hidden = false) =>
             s.Append($"<tr{(key != null ? $" data-india-row=\"{key}\"" : "")}{(hidden ? " style=\"display: none;\"" : "")}>"
@@ -668,7 +668,7 @@ public static class IndiaInvoiceHtml
         private string ReverseChargeBox()
         {
             var parts = string.Join(" &nbsp;&middot;&nbsp; ", TaxRows().Select(r => $"{E(r.Label)} {E(Num(r.Amount))}"));
-            var text = _india.Kind == IndiaDocumentKind.PaymentVoucher
+            var text = _india.Kind == DocumentKind.PaymentVoucher
                 ? $"GST payable under reverse charge: <span style=\"font-weight: 600;\">{E(Rupees(Tax))}</span>"
                 : $"GST of <span style=\"font-weight: 600;\">{E(Rupees(Tax))}</span> is payable by the recipient under reverse charge.";
             return $"<div style=\"margin-top: 10px; padding: 9px 12px; background-color: #f9fafb; border: 1px solid {_line}; border-radius: 6px; font-size: 12px; line-height: 1.5; color: {_text};\">"
@@ -738,7 +738,7 @@ public static class IndiaInvoiceHtml
             var paying = AsksForMoney && Balance > 0 && _template.ShowPaymentInstructions;
             if (paying)
                 s.Append(PaymentBox());
-            else if (_india.Kind == IndiaDocumentKind.PaymentVoucher)
+            else if (_india.Kind == DocumentKind.PaymentVoucher)
                 s.Append(SignatureBlock("Received by", Muted, signature: null, owner: _party?.Name));
             s.Append("</td><td style=\"vertical-align: bottom; width: 220px;\">");
             s.Append(SignatureBlock("Authorised Signatory", _text, _template.SignatureBase64, $"For {_company.Name}"));

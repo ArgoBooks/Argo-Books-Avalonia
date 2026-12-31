@@ -27,7 +27,7 @@ public class GstNoteModalViewModelTests : ModalViewModelTestBase
     private GstNoteModalViewModel TwoMoreStools()
     {
         var vm = new GstNoteModalViewModel();
-        vm.OpenNew(Goa.Id, IndiaDocumentKind.DebitNote);
+        vm.OpenNew(Goa.Id, DocumentKind.DebitNote);
         vm.NoteDate = new DateTimeOffset(NoteDate);
         vm.ApplyPaperEdit("quantity", 1, "2");
         return vm;
@@ -51,28 +51,28 @@ public class GstNoteModalViewModelTests : ModalViewModelTestBase
 
         await vm.SaveAsDraftCommand.ExecuteAsync(null);
 
-        var draft = Assert.Single(GstNotes.All(Books));
-        Assert.Equal(("DN/26-27/0001", GstNoteStatus.Draft, 10_620m), (draft.Number, draft.Status, draft.Total));
+        var draft = Assert.Single(CorrectionNotes.All(Books));
+        Assert.Equal(("DN/26-27/0001", CorrectionNoteStatus.Draft, 10_620m), (draft.Number, draft.Status, draft.Total));
         Assert.Equal(revenues, Books.Revenues.Count);
-        Assert.Equal("DN/26-27/0002", new DocumentNumbering(Books).Peek(IndiaDocumentKind.DebitNote, NoteDate));
+        Assert.Equal("DN/26-27/0002", new DocumentNumbering(Books).Peek(DocumentKind.DebitNote, NoteDate));
 
         Undo();
-        Assert.Empty(GstNotes.All(Books));
-        Assert.Equal("DN/26-27/0001", new DocumentNumbering(Books).Peek(IndiaDocumentKind.DebitNote, NoteDate));
+        Assert.Empty(CorrectionNotes.All(Books));
+        Assert.Equal("DN/26-27/0001", new DocumentNumbering(Books).Peek(DocumentKind.DebitNote, NoteDate));
 
         Redo();
-        Assert.Equal("DN/26-27/0001", Assert.Single(GstNotes.All(Books)).Number);
+        Assert.Equal("DN/26-27/0001", Assert.Single(CorrectionNotes.All(Books)).Number);
     }
 
     [Fact]
     public async Task ANoteThatAddsNothing_IsNotSaved()
     {
         var vm = new GstNoteModalViewModel();
-        vm.OpenNew(Goa.Id, IndiaDocumentKind.DebitNote);
+        vm.OpenNew(Goa.Id, DocumentKind.DebitNote);
 
         await vm.SaveAsDraftCommand.ExecuteAsync(null);
 
         Assert.Equal("Type how many or how much to add on at least one line.", vm.ValidationMessage);
-        Assert.Empty(GstNotes.All(Books));
+        Assert.Empty(CorrectionNotes.All(Books));
     }
 }

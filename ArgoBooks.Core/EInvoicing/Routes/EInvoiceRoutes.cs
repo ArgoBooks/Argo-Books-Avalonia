@@ -77,6 +77,9 @@ public sealed class EInvoiceRouteResult
     /// <summary>The technical error behind a TryAgain, for the log.</summary>
     public string? Error { get; init; }
 
+    /// <summary>Steps the country needs next, such as Greece's income-classification after a MARK, which the outbox queues as follow-ups.</summary>
+    public List<string> FollowUps { get; init; } = [];
+
     public static EInvoiceRouteResult Retry(string error) => new() { Status = EInvoiceStatus.WaitingToSend, TryAgain = true, Error = error };
 }
 
