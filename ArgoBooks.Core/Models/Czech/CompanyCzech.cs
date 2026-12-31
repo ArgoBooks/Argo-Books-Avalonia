@@ -49,6 +49,11 @@ public sealed class CzechFlatTaxSetup
     /// <summary>Each monthly payment the owner marked as paid.</summary>
     [JsonPropertyName("payments")]
     public List<CzechFlatTaxPayment> Payments { get; set; } = [];
+
+    /// <summary>The day the owner became a VAT payer, which ends the flat tax with that year (§ 2a(8)(a)(2) of the Income Tax Act).</summary>
+    [JsonPropertyName("vatPayerFrom")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? VatPayerFrom { get; set; }
 }
 
 /// <summary>The band a year is paid in.</summary>
@@ -57,7 +62,7 @@ public sealed class CzechFlatTaxYearSetup
     [JsonPropertyName("year")]
     public int Year { get; set; }
 
-    /// <summary>1, 2 or 3.</summary>
+    /// <summary>1, 2 or 3, or 0 for a year the owner is not in the flat tax.</summary>
     [JsonPropertyName("band")]
     public int Band { get; set; } = 1;
 
@@ -80,6 +85,11 @@ public sealed class CzechFlatTaxPayment
 
     [JsonPropertyName("amount")]
     public decimal Amount { get; set; }
+
+    /// <summary>The owner money entry that takes the payment out of the business, so bank matching can pair it with the bank line.</summary>
+    [JsonPropertyName("ownerMoneyId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OwnerMoneyId { get; set; }
 }
 
 /// <summary>The files a Czech invoice goes out as: ISDOC lets the customer's accounting software read it without retyping.</summary>

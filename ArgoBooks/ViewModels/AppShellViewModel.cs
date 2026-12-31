@@ -1113,6 +1113,7 @@ public partial class AppShellViewModel : ViewModelBase
             if (_czechFlatTaxModalViewModel == null)
             {
                 _czechFlatTaxModalViewModel = new CzechFlatTaxModalViewModel();
+                DueDatesModalViewModel.RegisterOpener(CzechFlatTaxDueDates.Opens, _czechFlatTaxModalViewModel.OpenFor);
                 OnPropertyChanged();
             }
             return _czechFlatTaxModalViewModel;
