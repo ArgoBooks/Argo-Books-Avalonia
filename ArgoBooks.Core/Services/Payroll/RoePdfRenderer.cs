@@ -204,6 +204,7 @@ public static class RoePdfRenderer
         PayFrequency.Weekly => "Weekly",
         PayFrequency.SemiMonthly => "Semi-monthly",
         PayFrequency.Monthly => "Monthly",
+        PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
         _ => "Biweekly",
     };
 

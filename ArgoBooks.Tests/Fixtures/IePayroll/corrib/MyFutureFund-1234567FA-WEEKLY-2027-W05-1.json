@@ -1,0 +1,45 @@
+{
+    "data": {
+        "requestType": "submission",
+        "taxYear": 2027,
+        "employerReg": "1234567FA",
+        "payrollRunReference": "WEEKLY-2027-W05",
+        "submissionID": "WEEKLY-2027-W05-1",
+        "softwareUsed": "Argo Books",
+        "softwareVersion": "2.0.28",
+        "fileDate": "2027-01-29",
+        "contributionRequestBody": {
+            "contributionDataset": [
+                {
+                    "lineItemID": "WEEKLY-2027-W05-4-1",
+                    "employeePPSN": "0000003F",
+                    "employmentID": "4",
+                    "employeeFirstName": "Siobhán",
+                    "employeeFamilyName": "Walsh",
+                    "aepnNumber": 1,
+                    "aepnDownloadDateTime": "2027-01-29 08:44:51",
+                    "payDate": "2027-01-29",
+                    "frequency": "Weekly",
+                    "grossPay": 650.00,
+                    "erContribution": 9.75,
+                    "eeContribution": 9.75
+                },
+                {
+                    "lineItemID": "WEEKLY-2027-W05-5-1",
+                    "employeePPSN": "1234567T",
+                    "employmentID": "5",
+                    "employeeFirstName": "Tomás",
+                    "employeeFamilyName": "Byrne",
+                    "aepnNumber": 1,
+                    "aepnDownloadDateTime": "2027-01-29 08:44:51",
+                    "payDate": "2027-01-29",
+                    "frequency": "Weekly",
+                    "grossPay": 896.00,
+                    "erContribution": 13.44,
+                    "eeContribution": 13.44,
+                    "exitDate": "2027-01-29"
+                }
+            ]
+        }
+    }
+}

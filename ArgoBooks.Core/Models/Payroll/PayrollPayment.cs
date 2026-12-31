@@ -1,6 +1,6 @@
 namespace ArgoBooks.Core.Models.Payroll;
 
-/// <summary>One South African or Singapore payment to a government body for a period, with its receipt's reference.</summary>
+/// <summary>One South African, Singapore or Irish payment to a government body or pension provider for a period, with its receipt's reference.</summary>
 public sealed record PayrollPayment
 {
     [JsonPropertyName("id")]
@@ -42,7 +42,7 @@ public sealed record PayrollPayment
     public string? InterestExpenseId { get; set; }
 }
 
-/// <summary>A South African or Singapore payroll return marked as filed, with the acknowledgement the government body gave for it.</summary>
+/// <summary>A South African, Singapore or Irish payroll return marked as filed, with the acknowledgement the government body gave for it.</summary>
 public sealed record PayrollFiledReturn
 {
     /// <summary>Which form it is, one of the country's return codes.</summary>

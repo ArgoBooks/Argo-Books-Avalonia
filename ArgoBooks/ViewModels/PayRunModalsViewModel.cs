@@ -70,6 +70,7 @@ public partial class PayRunModalsViewModel : ViewModelBase, ICompanyWindow
         PayrollRegion.India => "IN",
         PayrollRegion.SouthAfrica => "ZA",
         PayrollRegion.Singapore => "SG",
+        PayrollRegion.Ireland => "IE",
         _ => "CA",
     };
 
@@ -260,6 +261,9 @@ public partial class PayRunModalsViewModel : ViewModelBase, ICompanyWindow
                 return;
             case PayrollRegion.Singapore:
                 SgPayrollWindows.OpenRunPayroll();
+                return;
+            case PayrollRegion.Ireland:
+                IePayrollWindows.OpenRunPayroll();
                 return;
         }
 
@@ -570,6 +574,7 @@ public partial class PayRunModalsViewModel : ViewModelBase, ICompanyWindow
             PayFrequency.Biweekly => end.AddDays(-13),
             PayFrequency.SemiMonthly => end.AddDays(-14),
             PayFrequency.Monthly => end.AddMonths(-1).AddDays(1),
+            PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
             _ => end.AddDays(-13),
         };
 

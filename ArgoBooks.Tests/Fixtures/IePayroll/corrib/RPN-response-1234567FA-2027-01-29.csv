@@ -1,0 +1,10 @@
+employerName,employerRegistrationNumber,agentTain,taxYear,totalRPNcount,dateTimeEffective,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Corrib Bakehouse Limited,1234567FA,,2027,5,29/01/2027 08:38,,,,,,,,,,,,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+RPN Number,RPN Issue Date,First Name,Family Name,Employee PPSN,Previous Employee PPSN,Employment ID,EmployerReference,Income Tax Calculation Basis,Exclusion Order,Effective Date,End Date,Pay for Income Tax to Date,Income Tax Deducted to Date,Yearly Tax Credit,Tax Rate 1 Percent,Yearly Rate 1 Cut Off,Tax Rate 2 Percent,Employee is exempt from PRSI in Ireland,PRSI Class and Subclass,USC Status,USC Rate 1 Percent,Yearly USC Rate 1 Cut Off,USC Rate 2 Percent,Yearly USC Rate 2 Cut Off,USC Rate 3 Percent,Yearly USC Rate 3 CutOff,USC Rate 4 Percent,Yearly USC Rate 4 Cut Off,Pay for USC to Date,USC Deducted To Date,LPT to be Deducted,statePensionCont
+3,15/12/2026,Aoife,Brennan,0000001B,,1,,CUMULATIVE,FALSE,01/01/2027,31/12/2027,0,0,4250,20,46500,40,FALSE,,ORDINARY,0.5,12012,2,30300,3,70044,8,,0,0,0,FALSE
+5,20/01/2027,Cian,Murphy,0000002D,,2,,CUMULATIVE,FALSE,01/01/2027,31/12/2027,0,0,4250,20,46500,40,FALSE,,ORDINARY,0.5,12012,2,30300,3,70044,8,,0,0,540,FALSE
+2,15/12/2026,Siobhán,Walsh,0000003F,,4,,CUMULATIVE,FALSE,01/01/2027,31/12/2027,0,0,4250,20,46500,40,FALSE,,ORDINARY,0.5,12012,2,30300,3,70044,8,,0,0,0,FALSE
+1,15/12/2026,Darragh,O'Connor,0000004H,,7,,WEEK_1,FALSE,01/01/2027,31/12/2027,0,0,4250,20,46500,40,FALSE,,ORDINARY,0.5,12012,2,30300,3,70044,8,,0,0,0,FALSE
+4,15/12/2026,Tomás,Byrne,1234567T,,5,,CUMULATIVE,FALSE,01/01/2027,31/12/2027,0,0,4250,20,46500,40,FALSE,,ORDINARY,0.5,12012,2,30300,3,70044,8,,0,0,0,FALSE
+NOT FOUND,,,,0000009R,,8,,,,,,,,,,,,,,,,,,,,,,,,,,

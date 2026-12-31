@@ -1,0 +1,46 @@
+{
+  "sources": [
+    {
+      "covers": "National minimum wage 14.94 an hour from 1 January 2027; board 1.34 an hour worked; lodgings 35.28 a week or 5.04 a day (S.I. No. 533 of 2026, articles 2 and 3)",
+      "url": "https://www.irishstatutebook.ie/eli/2026/si/533/made/en/print",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Rates under 20 as shares of the minimum wage: 90% at 19, 80% at 18, 70% under 18; the 2027 amounts 13.45, 11.95 and 10.46 are those shares of 14.94 rounded to the cent",
+      "url": "https://www.citizensinformation.ie/en/employment/employment-rights-and-conditions/pay-and-employment/minimum-wage/",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Statutory sick pay: 5 days a calendar year, 70% of normal pay up to 110 a day, after 13 weeks' continuous service, a 13-week average for pay that varies",
+      "url": "https://www.citizensinformation.ie/en/employment/employment-rights-and-conditions/leave-and-holidays/sick-leave-and-sick-pay/",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Statutory sick leave stays at 5 days a calendar year",
+      "url": "https://www.gov.ie/ga/an-roinn-fiontar-turas%C3%B3ireachta-agus-fosta%C3%ADochta/preaseisiuinti/entitlement-to-statutory-sick-leave-to-remain-unchanged-at-5-days",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Annual leave of 4 working weeks a leave year",
+      "url": "https://www.citizensinformation.ie/en/employment/employment-rights-and-conditions/leave-and-holidays/annual-leave/",
+      "checked": "2026-12-31"
+    }
+  ],
+  "minimumWage": [
+    { "fromAge": 20, "percent": 100, "hourly": 14.94 },
+    { "fromAge": 19, "percent": 90, "hourly": 13.45 },
+    { "fromAge": 18, "percent": 80, "hourly": 11.95 },
+    { "fromAge": 0, "percent": 70, "hourly": 10.46 }
+  ],
+  "boardPerHour": 1.34,
+  "lodgingPerWeek": 35.28,
+  "lodgingPerDay": 5.04,
+  "sickPay": {
+    "daysPerYear": 5,
+    "percent": 70,
+    "dailyCap": 110,
+    "serviceWeeks": 13,
+    "averagingWeeks": 13
+  },
+  "annualLeaveWeeks": 4
+}

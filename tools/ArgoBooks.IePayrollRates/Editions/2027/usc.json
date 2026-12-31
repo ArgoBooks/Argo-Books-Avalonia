@@ -1,0 +1,37 @@
+{
+  "sources": [
+    {
+      "covers": "USC for 2027: the first 12,012 at 0.5%, the next 18,288 at 2% (to 30,300), the next 39,744 at 3% (to 70,044), the remainder at 8% (section 2, TCA section 531AN)",
+      "url": "https://data.oireachtas.ie/ie/oireachtas/bill/2026/98/eng/ver_c/b98c26d.pdf",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "No USC on total income of 13,000 or less (1); the reduced rate of 2% above 12,012 for someone 70 or over or with a full medical card whose income is 60,000 or less (4.1)",
+      "url": "https://www.revenue.ie/en/tax-professionals/tdm/income-tax-capital-gains-tax-corporation-tax/part-18d/18D-00-01.pdf",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "USC changes for 2027: the 2% band to 30,300; the reduced rate up to 60,000 (section 10)",
+      "url": "https://www.revenue.ie/en/employing-people/employers-notices/2026/employer-notice.pdf",
+      "checked": "2026-12-31"
+    },
+    {
+      "covers": "Emergency USC: 8% on all pay, no cut-off (9.5.1)",
+      "url": "https://www.revenue.ie/en/tax-professionals/tdm/income-tax-capital-gains-tax-corporation-tax/part-42/42-04-35a.pdf",
+      "checked": "2026-12-31"
+    }
+  ],
+  "bands": [
+    { "upTo": 12012, "ratePercent": 0.5 },
+    { "upTo": 30300, "ratePercent": 2 },
+    { "upTo": 70044, "ratePercent": 3 },
+    { "ratePercent": 8 }
+  ],
+  "exemptionLimit": 13000,
+  "reducedRateLimit": 60000,
+  "reducedBands": [
+    { "upTo": 12012, "ratePercent": 0.5 },
+    { "ratePercent": 2 }
+  ],
+  "emergencyPercent": 8
+}

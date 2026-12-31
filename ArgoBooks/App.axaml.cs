@@ -256,6 +256,7 @@ public partial class App : Application
     public static IndiaBonusGratuityModalViewModel? IndiaBonusGratuityModalViewModel => _appShellViewModel?.IndiaBonusGratuityModalViewModel;
     public static ZaPayrollHubViewModel? ZaPayrollHub => _appShellViewModel?.ZaPayrollHub;
     public static SgPayrollHubViewModel? SgPayrollHub => _appShellViewModel?.SgPayrollHub;
+    public static IePayrollHubViewModel? IePayrollHub => _appShellViewModel?.IePayrollHub;
     public static UsPayrollSetupModalViewModel? UsPayrollSetupModalViewModel => _appShellViewModel?.UsPayrollSetupModalViewModel;
     public static UsRemittanceModalViewModel? UsRemittanceModalViewModel => _appShellViewModel?.UsRemittanceModalViewModel;
     public static UsYearEndModalViewModel? UsYearEndModalViewModel => _appShellViewModel?.UsYearEndModalViewModel;
@@ -6081,6 +6082,7 @@ public partial class App : Application
                 Core.Services.Payroll.PayrollRegion.India => new IndiaEmployeesPage { DataContext = _employeesPageViewModel },
                 Core.Services.Payroll.PayrollRegion.SouthAfrica => new ZaEmployeesPage { DataContext = _employeesPageViewModel },
                 Core.Services.Payroll.PayrollRegion.Singapore => new SgEmployeesPage { DataContext = _employeesPageViewModel },
+                Core.Services.Payroll.PayrollRegion.Ireland => new IeEmployeesPage { DataContext = _employeesPageViewModel },
                 _ => new EmployeesPage { DataContext = _employeesPageViewModel },
             };
         });
@@ -6100,6 +6102,7 @@ public partial class App : Application
                 Core.Services.Payroll.PayrollRegion.India => new IndiaPayRunsPage { DataContext = _payRunsPageViewModel },
                 Core.Services.Payroll.PayrollRegion.SouthAfrica => new ZaPayRunsPage { DataContext = _payRunsPageViewModel },
                 Core.Services.Payroll.PayrollRegion.Singapore => new SgPayRunsPage { DataContext = _payRunsPageViewModel },
+                Core.Services.Payroll.PayrollRegion.Ireland => new IePayRunsPage { DataContext = _payRunsPageViewModel },
                 _ => new PayRunsPage { DataContext = _payRunsPageViewModel },
             };
         });

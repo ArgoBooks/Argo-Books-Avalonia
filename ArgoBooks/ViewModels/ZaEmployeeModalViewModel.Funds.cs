@@ -134,6 +134,7 @@ public partial class ZaEmployeeModalViewModel
         {
             PayFrequency.Weekly => "This week: {0} from {1}, {2} from the company",
             PayFrequency.Biweekly => "This fortnight: {0} from {1}, {2} from the company",
+            PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
             _ => "This month: {0} from {1}, {2} from the company",
         };
         ZaPayrollSetup setup = Setup;

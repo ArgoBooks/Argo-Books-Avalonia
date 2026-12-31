@@ -1,0 +1,452 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:table="using:ArgoBooks.Controls.ArgoTable"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:modals="using:ArgoBooks.Modals"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.IeSubmissionsModal"
+             x:DataType="vm:IeSubmissionsModalViewModel">
+
+    <Design.DataContext>
+        <vm:IeSubmissionsModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Button.preview-toggle">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0,4" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.preview-toggle:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="TextBlock.file-line">
+            <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Courier New" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.note">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.step-number">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.amount">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,16,0" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.amount.total">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.form-card">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="Margin" Value="24,0" />
+        </Style>
+        <Style Selector="Border.table-head">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,1" />
+            <Setter Property="Padding" Value="24,0,0,0" />
+        </Style>
+        <Style Selector="Border.table-row">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="24,0,0,0" />
+            <Setter Property="MinHeight" Value="44" />
+        </Style>
+        <Style Selector="Border.table-row.highlighted">
+            <Setter Property="Background" Value="{DynamicResource PrimaryLightBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="900" MaxHeight="780">
+                    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Revenue submissions'}" CloseCommand="{Binding CloseCommand}" />
+
+                        <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="24,0,24,0">
+                            <StackPanel Grid.Column="0" Spacing="6" MinWidth="160">
+                                <TextBlock Text="{loc:Loc Year}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear, Mode=TwoWay}" />
+                            </StackPanel>
+                            <TabControl Grid.Column="1" Classes="page-tabs"
+                                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                        Margin="0" Padding="0"
+                                        SelectedIndex="{Binding Tab, Mode=TwoWay}">
+                                <TabItem Header="{loc:Loc 'Payroll submissions'}" />
+                                <TabItem Header="{loc:Loc 'Monthly statement'}" />
+                            </TabControl>
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,20,0,20" Spacing="16">
+
+                                <StackPanel Margin="24,0" Spacing="4" IsVisible="{Binding HasStatusMessage}">
+                                    <TextBlock Classes="note" Text="{Binding StatusMessage}" />
+                                </StackPanel>
+                                <TextBlock Margin="24,0" Classes="error" Text="{Binding Error}" IsVisible="{Binding HasError}" />
+
+                                <!-- Payroll submissions: one file per pay run, sent in ROS on or before the pay date -->
+                                <StackPanel Spacing="16" IsVisible="{Binding ShowsSubmissions}">
+
+                                    <Border Classes="form-card" IsVisible="{Binding IsCorrecting}">
+                                        <StackPanel Spacing="10">
+                                            <TextBlock Text="{Binding CorrectionTitle}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Classes="note"
+                                                       Text="{loc:Loc 'Change what Revenue was told wrong. Argo Books sends the payslips again with the same pay, and with every payslip Revenue refused.'}" />
+                                            <ItemsControl ItemsSource="{Binding CorrectionLines}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Spacing="12" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:IeCorrectionLine">
+                                                        <StackPanel Spacing="6">
+                                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Medium"
+                                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Classes="error" Text="{Binding Refused}" IsVisible="{Binding IsRefused}" />
+                                                            <Grid ColumnDefinitions="*,10,*,10,*">
+                                                                <StackPanel Grid.Column="0" Spacing="4">
+                                                                    <TextBlock Classes="label" Text="{loc:Loc PPSN}" />
+                                                                    <TextBox Classes="form-input" MaxLength="10" Text="{Binding Ppsn, Mode=TwoWay}" />
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Column="2" Spacing="4">
+                                                                    <TextBlock Classes="label" Text="{loc:Loc 'Employment ID'}" />
+                                                                    <TextBox Classes="form-input" MaxLength="20" Text="{Binding EmploymentId, Mode=TwoWay}" />
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Column="4" Spacing="4">
+                                                                    <TextBlock Classes="label" Text="{loc:Loc 'PRSI subclasses and weeks'}" />
+                                                                    <TextBox Classes="form-input" MaxLength="40" Text="{Binding Prsi, Mode=TwoWay}" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                            <Grid ColumnDefinitions="*,10,*,10,*">
+                                                                <StackPanel Grid.Column="0" Spacing="4">
+                                                                    <TextBlock Classes="label" Text="{loc:Loc 'Start date'}" />
+                                                                    <DatePicker Classes="form-datepicker" HorizontalAlignment="Stretch" SelectedDate="{Binding StartDate, Mode=TwoWay}" />
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Column="2" Spacing="4">
+                                                                    <TextBlock Classes="label" Text="{loc:Loc 'Leave date'}" />
+                                                                    <DatePicker Classes="form-datepicker" HorizontalAlignment="Stretch" SelectedDate="{Binding LeaveDate, Mode=TwoWay}" />
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Column="4" Spacing="4">
+                                                                    <TextBlock Classes="label" Text="{loc:Loc Director}" />
+                                                                    <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                                              ItemsSource="{Binding $parent[ItemsControl].((vm:IeSubmissionsModalViewModel)DataContext).Directors}"
+                                                                              SelectedIndex="{Binding DirectorIndex, Mode=TwoWay}" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Classes="error" Text="{Binding CorrectionError}" IsVisible="{Binding HasCorrectionError}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <Button Classes="primary-button" Content="{loc:Loc 'Make correction file'}" Command="{Binding MakeCorrectionCommand}" />
+                                                <Button Classes="secondary-button" Content="{loc:Loc Cancel}" Command="{Binding CancelCorrectionCommand}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <ItemsControl ItemsSource="{Binding EmployeeCorrections}" IsVisible="{Binding HasEmployeeCorrections}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="10" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:IeEmployeeCorrectionCard">
+                                                <Border Classes="form-card">
+                                                    <Grid ColumnDefinitions="*,12,Auto">
+                                                        <StackPanel Grid.Column="0" Spacing="6">
+                                                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource WarningBrush}" />
+                                                            <TextBlock Classes="note" Text="{Binding Text}" />
+                                                        </StackPanel>
+                                                        <Button Grid.Column="2" Classes="secondary-button medium" VerticalAlignment="Center"
+                                                                Content="{loc:Loc 'Make correction files'}"
+                                                                Command="{Binding $parent[ItemsControl].((vm:IeSubmissionsModalViewModel)DataContext).MakeEmployeeCorrectionCommand}"
+                                                                CommandParameter="{Binding}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Border Classes="form-card" IsVisible="{Binding HasMyEnquiries}">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{loc:Loc 'Send this message to Revenue through MyEnquiries'}" FontSize="14" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            <TextBlock Classes="note" Text="{Binding MyEnquiries}" />
+                                            <Button Classes="secondary-button medium" HorizontalAlignment="Left" Command="{Binding CopyMyEnquiriesCommand}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <PathIcon Data="{x:Static icons:Icons.Copy}" />
+                                                    <TextBlock Text="{loc:Loc 'Copy message'}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <StackPanel>
+                                        <Border Classes="table-head">
+                                            <StackPanel Orientation="Horizontal">
+                                                <table:ArgoTableHeader Header="{loc:Loc 'Pay date'}" ColumnName="PayDate" ColumnWidth="115" IsSortable="False" IsResizable="False" />
+                                                <table:ArgoTableHeader Header="{loc:Loc Run}" ColumnName="Run" ColumnWidth="165" IsSortable="False" IsResizable="False" />
+                                                <table:ArgoTableHeader Header="{loc:Loc Payslips}" ColumnName="Payslips" ColumnWidth="90" IsSortable="False" IsResizable="False" />
+                                                <table:ArgoTableHeader Header="{loc:Loc Status}" ColumnName="Status" ColumnWidth="475" IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBlock Margin="24,12" Classes="note" Text="{loc:Loc 'No Irish pay runs this year yet.'}" IsVisible="{Binding HasNoRows}" />
+                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:IeSubmissionRow">
+                                                    <Border Classes="table-row" Classes.highlighted="{Binding IsHighlighted}" MinHeight="52">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <table:ArgoTableCell Text="{Binding PayDate}" ColumnWidth="115" />
+                                                            <table:ArgoTableCell Text="{Binding Run}" ColumnWidth="165" />
+                                                            <table:ArgoTableCell Text="{Binding Payslips}" ColumnWidth="90" />
+                                                            <table:ArgoTableCell ColumnWidth="475" ShowSeparator="False">
+                                                                <table:ArgoTableCell.CellContent>
+                                                                    <Grid Margin="0,10" ColumnDefinitions="*,8,Auto">
+                                                                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                                                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                                                                                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Check}" Width="14" Height="14" VerticalAlignment="Center"
+                                                                                          Foreground="{DynamicResource SuccessBrush}" IsVisible="{Binding IsAccepted}" />
+                                                                                <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="14" FontWeight="Medium" VerticalAlignment="Center"
+                                                                                           TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" IsVisible="{Binding !IsAccepted}" />
+                                                                                <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                                                           Foreground="{DynamicResource TextSecondaryBrush}" IsVisible="{Binding IsAccepted}" />
+                                                                            </Grid>
+                                                                            <ItemsControl ItemsSource="{Binding Messages}" IsVisible="{Binding HasMessages}">
+                                                                                <ItemsControl.ItemTemplate>
+                                                                                    <DataTemplate x:DataType="x:String">
+                                                                                        <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Margin="0,1"
+                                                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                                    </DataTemplate>
+                                                                                </ItemsControl.ItemTemplate>
+                                                                            </ItemsControl>
+                                                                            <Button Classes="link-button" HorizontalAlignment="Left" Content="{loc:Loc 'Mark as sent'}"
+                                                                                    IsVisible="{Binding CanMarkSent}"
+                                                                                    Command="{Binding $parent[ItemsControl].((vm:IeSubmissionsModalViewModel)DataContext).MarkSentCommand}"
+                                                                                    CommandParameter="{Binding}" />
+                                                                        </StackPanel>
+                                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                                            <Button Classes="secondary-button medium" IsVisible="{Binding CanDownload}"
+                                                                                    Command="{Binding $parent[ItemsControl].((vm:IeSubmissionsModalViewModel)DataContext).DownloadCommand}"
+                                                                                    CommandParameter="{Binding}">
+                                                                                <StackPanel Orientation="Horizontal">
+                                                                                    <PathIcon Data="{x:Static icons:Icons.Download}" />
+                                                                                    <TextBlock Text="{loc:Loc 'Download file'}" />
+                                                                                </StackPanel>
+                                                                            </Button>
+                                                                            <Button Classes="secondary-button medium" Content="{loc:Loc 'Import response'}" IsVisible="{Binding CanImport}"
+                                                                                    Command="{Binding $parent[ItemsControl].((vm:IeSubmissionsModalViewModel)DataContext).ImportResponseCommand}"
+                                                                                    CommandParameter="{Binding}" />
+                                                                            <Button Classes="secondary-button medium" Content="{loc:Loc Correct}" IsVisible="{Binding CanCorrect}"
+                                                                                    Command="{Binding $parent[ItemsControl].((vm:IeSubmissionsModalViewModel)DataContext).CorrectCommand}"
+                                                                                    CommandParameter="{Binding}" />
+                                                                        </StackPanel>
+                                                                    </Grid>
+                                                                </table:ArgoTableCell.CellContent>
+                                                            </table:ArgoTableCell>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <StackPanel Margin="24,0" Spacing="6" IsVisible="{Binding HasPreview}">
+                                        <Button Classes="preview-toggle" Command="{Binding TogglePreviewCommand}">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <PathIcon Data="{x:Static icons:Icons.ChevronDownSmall}" Width="12" Height="12"
+                                                          Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding IsPreviewOpen}" />
+                                                <PathIcon Data="{x:Static icons:Icons.ChevronRightNav}" Width="12" Height="12"
+                                                          Foreground="{DynamicResource TextTertiaryBrush}" IsVisible="{Binding !IsPreviewOpen}" />
+                                                <TextBlock Text="{Binding PreviewTitle}" FontSize="14" FontWeight="Medium"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Border Background="{DynamicResource SurfaceAltBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                CornerRadius="6" Padding="12,10" IsVisible="{Binding IsPreviewOpen}">
+                                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                                <ItemsControl ItemsSource="{Binding Preview}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="x:String">
+                                                            <TextBlock Classes="file-line" Text="{Binding}" Margin="0,2" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <TextBlock Margin="24,0" Classes="note">
+                                        <Run Text="{loc:Loc 'How to send it:'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <Run Text="{loc:Loc 'in ROS open Employer Services › Submit Payroll › Upload payroll file, choose this file, Sign and Submit with your ROS password, then import the response file ROS downloads. Do it on or before the pay date.'}" />
+                                    </TextBlock>
+                                </StackPanel>
+
+                                <!-- Monthly statement: Revenue's statement for the month, built from the accepted submissions -->
+                                <StackPanel Spacing="16" IsVisible="{Binding ShowsStatement}">
+                                    <StackPanel Margin="24,0" Spacing="6" Width="220" HorizontalAlignment="Left">
+                                        <TextBlock Text="{loc:Loc Month}" FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <ComboBox Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                  ItemsSource="{Binding Months}" SelectedItem="{Binding SelectedMonth, Mode=TwoWay}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:IeMonthOption">
+                                                    <TextBlock Text="{Binding Text}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <TextBlock Margin="24,0" Classes="note" Text="{Binding StatementFrom}" />
+                                    <ItemsControl Margin="24,0" ItemsSource="{Binding StatementWaiting}" IsVisible="{Binding HasStatementWaiting}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <TextBlock Text="{Binding}" FontSize="13" TextWrapping="Wrap" Margin="0,2"
+                                                           Foreground="{DynamicResource WarningTextBrush}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <StackPanel>
+                                        <Border Classes="table-head">
+                                            <StackPanel Orientation="Horizontal">
+                                                <table:ArgoTableHeader Header="" ColumnName="Item" ColumnWidth="260" IsSortable="False" IsResizable="False" />
+                                                <table:ArgoTableHeader Header="{Binding WeeklyHeader}" ColumnName="Weekly" ColumnWidth="180" IsSortable="False" IsResizable="False"
+                                                                       IsColumnVisible="{Binding ShowsWeekly}" />
+                                                <table:ArgoTableHeader Header="{Binding FortnightlyHeader}" ColumnName="Fortnightly" ColumnWidth="180" IsSortable="False" IsResizable="False"
+                                                                       IsColumnVisible="{Binding ShowsFortnightly}" />
+                                                <table:ArgoTableHeader Header="{Binding FourWeeklyHeader}" ColumnName="FourWeekly" ColumnWidth="180" IsSortable="False" IsResizable="False"
+                                                                       IsColumnVisible="{Binding ShowsFourWeekly}" />
+                                                <table:ArgoTableHeader Header="{Binding MonthlyHeader}" ColumnName="Monthly" ColumnWidth="180" IsSortable="False" IsResizable="False"
+                                                                       IsColumnVisible="{Binding ShowsMonthly}" />
+                                                <table:ArgoTableHeader Header="{loc:Loc Total}" ColumnName="Total" ColumnWidth="180" IsSortable="False" IsResizable="False" ShowSeparator="False" />
+                                            </StackPanel>
+                                        </Border>
+                                        <ItemsControl ItemsSource="{Binding Statement}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:IeStatementRow">
+                                                    <Border Classes="table-row">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <table:ArgoTableCell ColumnWidth="260">
+                                                                <table:ArgoTableCell.CellContent>
+                                                                    <TextBlock Text="{Binding Name}" Classes="amount" Classes.total="{Binding IsTotal}"
+                                                                               HorizontalAlignment="Left" Margin="0" />
+                                                                </table:ArgoTableCell.CellContent>
+                                                            </table:ArgoTableCell>
+                                                            <table:ArgoTableCell ColumnWidth="180" IsColumnVisible="{Binding ShowsWeekly}">
+                                                                <table:ArgoTableCell.CellContent>
+                                                                    <TextBlock Text="{Binding Weekly}" Classes="amount" Classes.total="{Binding IsTotal}" />
+                                                                </table:ArgoTableCell.CellContent>
+                                                            </table:ArgoTableCell>
+                                                            <table:ArgoTableCell ColumnWidth="180" IsColumnVisible="{Binding ShowsFortnightly}">
+                                                                <table:ArgoTableCell.CellContent>
+                                                                    <TextBlock Text="{Binding Fortnightly}" Classes="amount" Classes.total="{Binding IsTotal}" />
+                                                                </table:ArgoTableCell.CellContent>
+                                                            </table:ArgoTableCell>
+                                                            <table:ArgoTableCell ColumnWidth="180" IsColumnVisible="{Binding ShowsFourWeekly}">
+                                                                <table:ArgoTableCell.CellContent>
+                                                                    <TextBlock Text="{Binding FourWeekly}" Classes="amount" Classes.total="{Binding IsTotal}" />
+                                                                </table:ArgoTableCell.CellContent>
+                                                            </table:ArgoTableCell>
+                                                            <table:ArgoTableCell ColumnWidth="180" IsColumnVisible="{Binding ShowsMonthly}">
+                                                                <table:ArgoTableCell.CellContent>
+                                                                    <TextBlock Text="{Binding Monthly}" Classes="amount" Classes.total="{Binding IsTotal}" />
+                                                                </table:ArgoTableCell.CellContent>
+                                                            </table:ArgoTableCell>
+                                                            <table:ArgoTableCell ColumnWidth="180" ShowSeparator="False">
+                                                                <table:ArgoTableCell.CellContent>
+                                                                    <TextBlock Text="{Binding Total}" Classes="amount" Classes.total="{Binding IsTotal}" />
+                                                                </table:ArgoTableCell.CellContent>
+                                                            </table:ArgoTableCell>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <ItemsControl Margin="24,0" ItemsSource="{Binding StatementSteps}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="10" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:IeStep">
+                                                <Grid ColumnDefinitions="28,*">
+                                                    <TextBlock Grid.Column="0" Classes="step-number" Text="{Binding Number}" />
+                                                    <TextBlock Grid.Column="1" Classes="note" FontSize="14" Text="{Binding Text}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock Margin="24,0" Classes="note" Text="{Binding AcceptedLine}" IsVisible="{Binding HasAcceptedLine}" />
+
+                                    <StackPanel Margin="24,0" Orientation="Horizontal" Spacing="8">
+                                        <Button Classes="primary-button" Content="{loc:Loc 'Mark statement accepted'}" Command="{Binding MarkAcceptedCommand}" />
+                                        <Button Classes="secondary-button" Content="{loc:Loc 'Record payment'}" Command="{Binding RecordPaymentCommand}" />
+                                    </StackPanel>
+
+                                    <StackPanel Margin="24,0" Spacing="10" IsVisible="{Binding IsPaymentsOpen}">
+                                        <TextBlock Text="{Binding PaymentsTitle}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Classes="note" Text="{loc:Loc 'Nothing to pay for this month.'}" IsVisible="{Binding HasNoPayments}" />
+                                        <ItemsControl ItemsSource="{Binding Payments}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:IePaymentCard">
+                                                    <modals:IePaymentCardView />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="3">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc Close}" Command="{Binding CloseCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

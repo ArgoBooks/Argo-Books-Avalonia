@@ -2195,6 +2195,8 @@ public class CompanyManager : IDisposable
                 run.ZaRemittanceExpenseIds![agency] = trimmed;
             foreach (var agency in run.SgRemittanceExpenseIds?.Where(p => p.Value == oldId).Select(p => p.Key).ToList() ?? [])
                 run.SgRemittanceExpenseIds![agency] = trimmed;
+            foreach (var agency in run.IeRemittanceExpenseIds?.Where(p => p.Value == oldId).Select(p => p.Key).ToList() ?? [])
+                run.IeRemittanceExpenseIds![agency] = trimmed;
         }
 
         foreach (var payment in CompanyData.IndiaPayrollFilings?.Payments ?? [])
@@ -2214,7 +2216,8 @@ public class CompanyManager : IDisposable
                 Key = c.Key == "exp:" + oldId ? "exp:" + trimmed : c.Key
             }).ToList();
 
-        foreach (var payment in (CompanyData.ZaPayrollFilings?.Payments ?? []).Concat(CompanyData.SgPayrollFilings?.Payments ?? []))
+        foreach (var payment in (CompanyData.ZaPayrollFilings?.Payments ?? []).Concat(CompanyData.SgPayrollFilings?.Payments ?? [])
+                     .Concat(CompanyData.IePayrollFilings?.Payments ?? []))
         {
             if (payment.ExpenseId == oldId) payment.ExpenseId = trimmed;
             if (payment.InterestExpenseId == oldId) payment.InterestExpenseId = trimmed;

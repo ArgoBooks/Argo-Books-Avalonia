@@ -136,6 +136,7 @@ public partial class ZaEmployeeModalViewModel
             {
                 PayFrequency.Weekly => "Tax for the week to {0}".TranslateFormat(ZaPayText.Date(end)),
                 PayFrequency.Biweekly => "Tax for the fortnight to {0}".TranslateFormat(ZaPayText.Date(end)),
+                PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
                 _ => "Tax for {0}".TranslateFormat(ZaPayText.Month(end)),
             };
             if (draft.PayRate <= 0m)
@@ -208,6 +209,7 @@ public partial class ZaEmployeeModalViewModel
         {
             PayFrequency.Weekly => ("Tax for the week".Translate(), "PAYE for the week".Translate(), "Share of the week worked".Translate()),
             PayFrequency.Biweekly => ("Tax for the fortnight".Translate(), "PAYE for the fortnight".Translate(), "Share of the fortnight worked".Translate()),
+            PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly),
             _ => ("Tax for the month".Translate(), "PAYE for the month".Translate(), "Share of the month worked".Translate()),
         };
         ZaEmployee za = draft.Za!;

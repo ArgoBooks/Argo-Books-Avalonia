@@ -204,7 +204,7 @@ public static class ZaPayslips
 
         // The same hourly rate the pay engine worked overtime from: the period's salary over the usual week.
         decimal hours = employee.StandardHoursPerWeek ?? 0m;
-        int periods = za.PeriodsInYear > 0 ? za.PeriodsInYear : employee.PayFrequency switch { PayFrequency.Weekly => 52, PayFrequency.Biweekly => 26, _ => 12 };
+        int periods = za.PeriodsInYear > 0 ? za.PeriodsInYear : employee.PayFrequency switch { PayFrequency.Weekly => 52, PayFrequency.Biweekly => 26, PayFrequency.FourWeekly => throw new NotSupportedException(PayFrequencyExtensions.FourWeeklyIsIrishOnly), _ => 12 };
         decimal periodSalary = Cents(rate / periods);
         return Cents(periods switch
         {

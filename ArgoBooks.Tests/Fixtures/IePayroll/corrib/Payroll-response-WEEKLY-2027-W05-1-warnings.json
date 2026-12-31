@@ -1,0 +1,24 @@
+{
+    "submissionID": "WEEKLY-2027-W05-1",
+    "status": "COMPLETED",
+    "submissionSummary": {
+        "taxOnIncome": 145.72,
+        "prsi": 250.27,
+        "usc": 30.88,
+        "lpt": 0,
+        "payslipCount": 3,
+        "payslipToDeleteCount": 0
+    },
+    "payslipWarnings": [
+        {
+            "lineItemID": "WEEKLY-2027-W05-5-1",
+            "warnings": [
+                {
+                    "code": "2044",
+                    "path": "rpnNumber",
+                    "description": "Warning: Out-of-date RPN used."
+                }
+            ]
+        }
+    ]
+}

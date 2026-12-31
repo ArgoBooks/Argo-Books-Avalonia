@@ -1,4 +1,5 @@
 using ArgoBooks.Core.Models.Common;
+using ArgoBooks.Core.Models.Payroll.Ie;
 using ArgoBooks.Core.Models.Payroll.India;
 using ArgoBooks.Core.Models.Payroll.Sg;
 using ArgoBooks.Core.Models.Payroll.Us;
@@ -158,6 +159,11 @@ public class Employee : BaseEntity
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SgEmployee? Sg { get; set; }
 
+    /// <summary>The Ireland-only details. Null for every other country.</summary>
+    [JsonPropertyName("ie")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IeEmployee? Ie { get; set; }
+
     /// <summary>Pay already made this year before the business started using Argo Books.</summary>
     [JsonPropertyName("earlierThisYear")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -208,17 +214,24 @@ public enum PayFrequency
     Biweekly,
     SemiMonthly,
     Monthly,
+
+    /// <summary>Every four weeks, which only Irish payroll offers.</summary>
+    FourWeekly,
 }
 
 public static class PayFrequencyExtensions
 {
-    /// <summary>Pay periods in a year, as CRA counts them.</summary>
+    /// <summary>The message of the error a country's payroll throws for four-weekly pay, which only Ireland offers.</summary>
+    public const string FourWeeklyIsIrishOnly = "Four-weekly pay is only offered for Irish payroll.";
+
+    /// <summary>Pay periods in a year, as CRA counts them, and 13 for Ireland's four-weekly pay.</summary>
     public static int PeriodsPerYear(this PayFrequency frequency) => frequency switch
     {
         PayFrequency.Weekly => 52,
         PayFrequency.Biweekly => 26,
         PayFrequency.SemiMonthly => 24,
         PayFrequency.Monthly => 12,
+        PayFrequency.FourWeekly => 13,
         _ => 26,
     };
 
@@ -228,6 +241,7 @@ public static class PayFrequencyExtensions
         PayFrequency.Biweekly => "Biweekly",
         PayFrequency.SemiMonthly => "Semi-monthly",
         PayFrequency.Monthly => "Monthly",
+        PayFrequency.FourWeekly => "Four-weekly",
         _ => frequency.ToString(),
     };
 }
