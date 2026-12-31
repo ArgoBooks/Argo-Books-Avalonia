@@ -462,6 +462,7 @@ public partial class TaxRegistrationModalViewModel : ViewModelBase
             Number = string.IsNullOrWhiteSpace(Number) ? null : Number.Trim(),
             IsHome = IsHomeCountry,
             IsOss = oss,
+            FullReporting = _editing?.FullReporting == true && _editing.AgencyId == SelectedAgency!.Id,
             DueExtended = ShowDueExtension && DueExtended,
             Options = RegistrationOptions.Where(o => o.IsChecked).Select(o => o.Id).ToList() is { Count: > 0 } ticked ? ticked : null,
             Advances = Advances()

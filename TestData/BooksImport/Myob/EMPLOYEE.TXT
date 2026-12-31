@@ -1,0 +1,3 @@
+{}
+Co./Last Name	First Name	Card ID	Card Status	Addr 1 - Line 1	- Line 2	- Line 3	- Line 4	- City	- State	- Postcode	- Country	- Phone No. 1	- Phone No. 2	- Phone No. 3	- Fax No.	- Email	- WWW	- Salutation	Notes	Billing Rate	Cost Per Hour	Employment Basis	Payment Method	Date of Birth	Gender	Start Date	Termination Date	Pay Basis	Salary/Rate	Pay Frequency	Hours in Pay Period	Wages Expense Account	Superannuation Fund	Employee Membership No.	Tax File Number	Tax Table	Record ID
+Kowalski	Tomasz	EMP0001	N																									H		F							31

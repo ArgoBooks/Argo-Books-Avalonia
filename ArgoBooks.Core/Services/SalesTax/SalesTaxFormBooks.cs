@@ -16,7 +16,11 @@ internal enum FormRecordKind
 }
 
 /// <summary>The tax one sale, refund or purchase puts on a registration's return, in its currency and always positive; Pool names the tax its parts belong to, such as Quebec's QST apart from GST.</summary>
-internal sealed record FormTax(FormRecordKind Kind, string Code, string Pool, decimal Tax, decimal Claimed, decimal ReverseCharge, decimal ReverseClaimed);
+internal sealed record FormTax(FormRecordKind Kind, string Code, string Pool, decimal Tax, decimal Claimed, decimal ReverseCharge, decimal ReverseClaimed)
+{
+    /// <summary>True for a refund on a sale made before the period, which some returns count as an adjustment rather than taking it off the period's sales.</summary>
+    public bool Earlier { get; init; }
+}
 
 /// <summary>One sale, refund or purchase before tax on the day the return counts it, with the registration's own tax on it, or for a record without tax parts all its tax, in its currency and always positive; an invoiced sale is one amount for each tax code on its lines.</summary>
 internal sealed record FormAmount(FormRecordKind Kind, string Code, string? CodeId, TaxTreatment? Treatment, decimal BeforeTax, decimal Tax, bool HasParts,
@@ -27,6 +31,12 @@ internal sealed record FormAmount(FormRecordKind Kind, string Code, string? Code
 
     /// <summary>For a purchase, the amount the registration's tax was charged on with that tax added, or null when its parts don't show it.</summary>
     public decimal? Taxed { get; init; }
+
+    /// <summary>True for a refund on a sale made before the period.</summary>
+    public bool Earlier { get; init; }
+
+    /// <summary>True for a purchase the books turned into a fixed asset.</summary>
+    public bool Capital { get; init; }
 }
 
 /// <summary>A registration's period record by record, as a government form needs it: the tax counted the way the Sales Tax page counts it, and the sales and purchases before tax.</summary>
@@ -73,6 +83,9 @@ internal sealed class SalesTaxFormBooks
         // A registration abroad files only the sales made in its country, while the home one reports every sale the business makes.
         bool Counts(SupplyPlace? place) => reg.IsHome || string.Equals(place?.Country, reg.Country, StringComparison.OrdinalIgnoreCase);
         Invoice? InvoiceOf(Revenue sale) => string.IsNullOrEmpty(sale.InvoiceId) ? null : invoices.GetValueOrDefault(sale.InvoiceId);
+        bool BeforePeriod(Revenue? sale) => sale != null
+                                            && (InvoiceOf(sale) is { SupplyDate: not null } invoice ? InvoiceParticulars.TaxPoint(invoice) : sale.Date).Date < period.Start;
+        HashSet<string> capital = data.Assets.Where(a => !string.IsNullOrEmpty(a.ExpenseId)).Select(a => a.ExpenseId!).ToHashSet(StringComparer.Ordinal);
 
         bool Own(string? codeId, DateTime date, bool hasParts, bool ownParts, SupplyPlace? place)
         {
@@ -125,7 +138,7 @@ internal sealed class SalesTaxFormBooks
                 decimal tax = pool.Sum(p => printedRate is { } rate
                     ? p.Amount * rate
                     : Converted(p.Amount, sale.Currency, sale.WaitingForRate, sale.TaxUsdPerUnit ?? sale.UsdPerUnit, sale.Date));
-                form.Taxes.Add(new FormTax(kind, code, pool.Key, tax, 0m, 0m, 0m));
+                form.Taxes.Add(new FormTax(kind, code, pool.Key, tax, 0m, 0m, 0m) { Earlier = kind == FormRecordKind.Refund && BeforePeriod(revenue) });
             }
         }
 
@@ -184,7 +197,8 @@ internal sealed class SalesTaxFormBooks
                 ownTax, hasParts, ownClaimed, ownReverse, ownReverseClaimed)
             {
                 Own = Own(purchase.TaxCodeId, purchase.Date, hasParts, purchase.TaxParts.Any(Owes), purchase.SupplyPlace),
-                Taxed = taxed
+                Taxed = taxed,
+                Capital = capital.Contains(purchase.Id)
             });
         }
 
@@ -239,7 +253,8 @@ internal sealed class SalesTaxFormBooks
                     Converted(beforeTax * piece.Share, refund.OriginalCurrency, refund.IsPendingConversion, usdPerUnit, refund.Date),
                     Converted(tax, refund.OriginalCurrency, refund.IsPendingConversion, usdPerUnit, refund.Date), hasParts)
                 {
-                    Own = Own(piece.CodeId, refund.Date, hasParts, saleParts.Any(p => Owes(p) && !p.ReverseCharge && piece.ShareOf(p) != 0), place)
+                    Own = Own(piece.CodeId, refund.Date, hasParts, saleParts.Any(p => Owes(p) && !p.ReverseCharge && piece.ShareOf(p) != 0), place),
+                    Earlier = kind == FormRecordKind.Refund && BeforePeriod(sale)
                 });
             }
         }

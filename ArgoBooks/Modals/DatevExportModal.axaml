@@ -1,0 +1,158 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="760" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.DatevExportModal"
+             x:DataType="vm:DatevExportModalViewModel">
+
+    <Design.DataContext>
+        <vm:DatevExportModalViewModel />
+    </Design.DataContext>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="680" MaxHeight="820">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'DATEV Export'}" CloseCommand="{Binding CloseCommand}">
+                            <TextBlock Text="{loc:Loc 'Your bookings, customers and suppliers for a year, as files your tax adviser can import into DATEV'}"
+                                       FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </controls:ModalHeader>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="16">
+
+                                <Grid ColumnDefinitions="*,16,*">
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Financial year'}" FontSize="12"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <ComboBox ItemsSource="{Binding Years}"
+                                                  SelectedItem="{Binding SelectedYear, Mode=TwoWay}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="6">
+                                        <TextBlock Text="{loc:Loc 'Chart of accounts'}" FontSize="12"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <ComboBox ItemsSource="{Binding Charts}"
+                                                  SelectedItem="{Binding SelectedChart, Mode=TwoWay}"
+                                                  Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Adviser number'}" FontSize="12"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBox Text="{Binding AdviserNumber, Mode=TwoWay}" Classes="form-input" MaxLength="7" />
+                                            <TextBlock Text="{Binding AdviserNumberError}" FontSize="12" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource ErrorBrush}"
+                                                       IsVisible="{Binding AdviserNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Client number'}" FontSize="12"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <TextBox Text="{Binding ClientNumber, Mode=TwoWay}" Classes="form-input" MaxLength="5" />
+                                            <TextBlock Text="{Binding ClientNumberError}" FontSize="12" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource ErrorBrush}"
+                                                       IsVisible="{Binding ClientNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="{loc:Loc 'Your tax adviser gives you both numbers, and the chart of accounts they use.'}"
+                                               FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                </StackPanel>
+
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8"
+                                        IsVisible="{Binding NoticeMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <Grid ColumnDefinitions="Auto,8,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="14" Height="14"
+                                                  VerticalAlignment="Top" Margin="0,1,0,0"
+                                                  Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        <TextBlock Grid.Column="2" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource WarningNoticeTextBrush}"
+                                                   Text="{Binding NoticeMessage}" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="16"
+                                        IsVisible="{Binding SummaryText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{Binding SummaryText}" FontSize="13" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{loc:Loc 'Your tax adviser books depreciation in DATEV, so it is not in these files.'}"
+                                                   FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <StackPanel Spacing="8" IsVisible="{Binding !!Rows.Count}">
+                                    <TextBlock Text="{loc:Loc 'Each account has a suggested DATEV account. Change any your tax adviser books differently, and Argo remembers it for next year.'}"
+                                               FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <Grid ColumnDefinitions="*,12,300">
+                                        <TextBlock Grid.Column="0" Text="{loc:Loc 'Account'}" FontSize="12"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                        <TextBlock Grid.Column="2" Text="{loc:Loc 'DATEV account'}" FontSize="12"
+                                                   Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="vm:DatevAccountRow">
+                                                <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                                                    <Grid ColumnDefinitions="*,12,300">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="13" TextWrapping="Wrap"
+                                                                   VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <StackPanel Grid.Column="2" Spacing="6">
+                                                            <ComboBox ItemsSource="{Binding Choices}"
+                                                                      SelectedItem="{Binding Selected, Mode=TwoWay}"
+                                                                      Classes="form-combobox" HorizontalAlignment="Stretch" MaxDropDownHeight="360">
+                                                                <ComboBox.ItemTemplate>
+                                                                    <DataTemplate DataType="vm:DatevAccountOption">
+                                                                        <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                                                    </DataTemplate>
+                                                                </ComboBox.ItemTemplate>
+                                                            </ComboBox>
+                                                            <TextBox Text="{Binding CustomNumber, Mode=TwoWay}" Classes="form-input" MaxLength="4"
+                                                                     PlaceholderText="{loc:Loc 'Account number'}" IsVisible="{Binding IsCustom}" />
+                                                            <TextBlock Text="{Binding CustomNumberError}" FontSize="12" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource ErrorBrush}"
+                                                                       IsVisible="{Binding CustomNumberError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding ErrorMessage}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource ErrorBrush}"
+                                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Text="{Binding StatusMessage}" FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource SuccessBrush}"
+                                           IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="secondary-button" Content="{loc:Loc 'Close'}"
+                                        Command="{Binding CloseCommand}" />
+                                <Button Classes="primary-button" Content="{loc:Loc 'Save DATEV Files'}"
+                                        Command="{Binding SaveCommand}"
+                                        IsEnabled="{Binding SummaryText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

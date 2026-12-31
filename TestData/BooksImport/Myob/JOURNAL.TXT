@@ -1,0 +1,7 @@
+{}
+Journal Number	Date	Memo	GST [BAS] Reporting	Inclusive	Account Number	Is Credit	Amount	Job	Tax Code	Non-GST/LCT Amount	Tax Amount	LCT Amount	Import Duty Amount	Allocation Memo	Category	Is Year-End Adjustment
+GJ000001	31/12/2026	Depreciation of shop fittings	P		6-5000	N	$300.00		N-T		$0.00					N
+GJ000001	31/12/2026	Depreciation of shop fittings	P		1-2100	Y	$300.00		N-T		$0.00					N
+
+GJ000002	30/12/2026	Overdraft interest charged	P		9-1000	N	$8.00		FRE		$0.00					N
+GJ000002	30/12/2026	Overdraft interest charged	P		1-1110	Y	$8.00		N-T		$0.00					N

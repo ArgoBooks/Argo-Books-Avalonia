@@ -1,0 +1,4 @@
+﻿ItemCode,ItemName,Quantity,PurchasesDescription,PurchasesUnitPrice,PurchasesAccount,PurchasesTaxRate,SalesDescription,SalesUnitPrice,SalesAccount,SalesTaxRate,InventoryAssetAccount,CostOfGoodsSoldAccount
+BEANS-1KG,House Blend Beans 1kg,,Roasted beans 1kg bag,22.00,310,GST Free Expenses,House Blend coffee beans 1kg,38.00,200,GST Free Income,,
+CUP-KEEP,Reusable Cup,,Reusable cup,6.50,310,GST on Expenses,Reusable keep cup,18.00,200,GST on Income,,
+CATER,Event Catering,,,,,,Event catering per hour,85.00,200,GST on Income,,

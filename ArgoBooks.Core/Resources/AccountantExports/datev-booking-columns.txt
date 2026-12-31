@@ -1,0 +1,125 @@
+N;Umsatz (ohne Soll/Haben-Kz)
+T;Soll/Haben-Kennzeichen
+T;WKZ Umsatz
+N;Kurs
+N;Basis-Umsatz
+T;WKZ Basis-Umsatz
+N;Konto
+N;Gegenkonto (ohne BU-Schlüssel)
+T;BU-Schlüssel
+N;Belegdatum
+T;Belegfeld 1
+T;Belegfeld 2
+N;Skonto
+T;Buchungstext
+N;Postensperre
+T;Diverse Adressnummer
+N;Geschäftspartnerbank
+N;Sachverhalt
+N;Zinssperre
+T;Beleglink
+T;Beleginfo - Art 1
+T;Beleginfo - Inhalt 1
+T;Beleginfo - Art 2
+T;Beleginfo - Inhalt 2
+T;Beleginfo - Art 3
+T;Beleginfo - Inhalt 3
+T;Beleginfo - Art 4
+T;Beleginfo - Inhalt 4
+T;Beleginfo - Art 5
+T;Beleginfo - Inhalt 5
+T;Beleginfo - Art 6
+T;Beleginfo - Inhalt 6
+T;Beleginfo - Art 7
+T;Beleginfo - Inhalt 7
+T;Beleginfo - Art 8
+T;Beleginfo - Inhalt 8
+T;KOST1 - Kostenstelle
+T;KOST2 - Kostenstelle
+N;Kost-Menge
+T;EU-Land u. UStID (Bestimmung)
+N;EU-Steuersatz (Bestimmung)
+T;Abw. Versteuerungsart
+N;Sachverhalt L+L
+N;Funktionsergänzung L+L
+N;BU 49 Hauptfunktionstyp
+N;BU 49 Hauptfunktionsnummer
+N;BU 49 Funktionsergänzung
+T;Zusatzinformation - Art 1
+T;Zusatzinformation- Inhalt 1
+T;Zusatzinformation - Art 2
+T;Zusatzinformation- Inhalt 2
+T;Zusatzinformation - Art 3
+T;Zusatzinformation- Inhalt 3
+T;Zusatzinformation - Art 4
+T;Zusatzinformation- Inhalt 4
+T;Zusatzinformation - Art 5
+T;Zusatzinformation- Inhalt 5
+T;Zusatzinformation - Art 6
+T;Zusatzinformation- Inhalt 6
+T;Zusatzinformation - Art 7
+T;Zusatzinformation- Inhalt 7
+T;Zusatzinformation - Art 8
+T;Zusatzinformation- Inhalt 8
+T;Zusatzinformation - Art 9
+T;Zusatzinformation- Inhalt 9
+T;Zusatzinformation - Art 10
+T;Zusatzinformation- Inhalt 10
+T;Zusatzinformation - Art 11
+T;Zusatzinformation- Inhalt 11
+T;Zusatzinformation - Art 12
+T;Zusatzinformation- Inhalt 12
+T;Zusatzinformation - Art 13
+T;Zusatzinformation- Inhalt 13
+T;Zusatzinformation - Art 14
+T;Zusatzinformation- Inhalt 14
+T;Zusatzinformation - Art 15
+T;Zusatzinformation- Inhalt 15
+T;Zusatzinformation - Art 16
+T;Zusatzinformation- Inhalt 16
+T;Zusatzinformation - Art 17
+T;Zusatzinformation- Inhalt 17
+T;Zusatzinformation - Art 18
+T;Zusatzinformation- Inhalt 18
+T;Zusatzinformation - Art 19
+T;Zusatzinformation- Inhalt 19
+T;Zusatzinformation - Art 20
+T;Zusatzinformation- Inhalt 20
+N;Stück
+N;Gewicht
+N;Zahlweise
+T;Forderungsart
+N;Veranlagungsjahr
+N;Zugeordnete Fälligkeit
+N;Skontotyp
+T;Auftragsnummer
+T;Buchungstyp
+N;USt-Schlüssel (Anzahlungen)
+T;EU-Land (Anzahlungen)
+N;Sachverhalt L+L (Anzahlungen)
+N;EU-Steuersatz (Anzahlungen)
+N;Erlöskonto (Anzahlungen)
+T;Herkunft-Kz
+T;Buchungs GUID
+N;KOST-Datum
+T;SEPA-Mandatsreferenz
+N;Skontosperre
+T;Gesellschaftername
+N;Beteiligtennummer
+T;Identifikationsnummer
+T;Zeichnernummer
+N;Postensperre bis
+T;Bezeichnung SoBil-Sachverhalt
+N;Kennzeichen SoBil-Buchung
+N;Festschreibung
+N;Leistungsdatum
+N;Datum Zuord. Steuerperiode
+N;Fälligkeit
+T;Generalumkehr (GU)
+N;Steuersatz
+T;Land
+T;Abrechnungsreferenz
+N;BVV-Position
+T;EU-Land u. UStID (Ursprung)
+N;EU-Steuersatz (Ursprung)
+N;Abw. Skontokonto

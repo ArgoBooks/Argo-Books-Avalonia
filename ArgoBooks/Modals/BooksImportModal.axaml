@@ -1,0 +1,247 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
+             xmlns:icons="using:ArgoBooks"
+             mc:Ignorable="d" d:DesignWidth="640" d:DesignHeight="700"
+             x:Class="ArgoBooks.Modals.BooksImportModal"
+             x:DataType="vm:BooksImportModalViewModel">
+
+    <Design.DataContext>
+        <vm:BooksImportModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.step-number">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryIconBgBrush}" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style Selector="Border.step-number TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.step-title">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.step-text">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="Border.drop-zone">
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="Padding" Value="24" />
+        </Style>
+        <Style Selector="Border.file-row">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,10" />
+        </Style>
+        <Style Selector="TextBlock.file-detail">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.file-detail.unreadable">
+            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <controls:ModalOverlay IsOpen="{Binding IsOpen}">
+        <controls:ModalOverlay.ModalContent>
+            <Border Classes="modal-card"
+                    Width="640"
+                    MaxHeight="700">
+
+                <Grid RowDefinitions="Auto,*,Auto">
+
+                    <controls:ModalHeader Grid.Row="0"
+                                          Title="{Binding Title}"
+                                          Subtitle="{Binding Subtitle}"
+                                          CloseCommand="{Binding CloseCommand}" />
+
+                    <ScrollViewer Grid.Row="1"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="24,20" Spacing="20">
+
+                            <!-- Steps: Xero -->
+                            <StackPanel Spacing="16" IsVisible="{Binding IsXero}">
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <Border Grid.Column="0" Classes="step-number" Margin="0,0,12,0">
+                                        <TextBlock Text="1" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Classes="step-title" Text="{loc:Loc 'Export your chart of accounts and contacts'}" />
+                                        <TextBlock Classes="step-text" Text="{loc:Loc 'In the Accounting menu, open Chart of accounts and click Export. Then in Contacts, open All contacts, click the menu at the top right and choose Export.'}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <Border Grid.Column="0" Classes="step-number" Margin="0,0,12,0">
+                                        <TextBlock Text="2" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Classes="step-title" Text="{loc:Loc 'Export your products'}" />
+                                        <TextBlock Classes="step-text" Text="{loc:Loc 'In the Sales menu, open Products and services, click Export and choose CSV.'}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <Border Grid.Column="0" Classes="step-number" Margin="0,0,12,0">
+                                        <TextBlock Text="3" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Classes="step-title" Text="{loc:Loc 'Export your invoices and bills'}" />
+                                        <TextBlock Classes="step-text" Text="{loc:Loc 'In the Sales menu, open Invoices, pick the All tab and click Export. Then in Purchases, open Bills, pick All and choose Export bills from the menu next to New Bill. Xero exports up to 500 at a time, so export a long history in date ranges.'}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <Border Grid.Column="0" Classes="step-number" Margin="0,0,12,0">
+                                        <TextBlock Text="4" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Classes="step-title" Text="{loc:Loc 'Export your trial balance'}" />
+                                        <TextBlock Classes="step-text" Text="{loc:Loc 'Open the Trial Balance report, set the date to your last day in Xero, then export it to Excel. It gives Argo Books your bank balance to start from.'}" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Steps: MYOB AccountRight -->
+                            <StackPanel Spacing="16" IsVisible="{Binding IsMyob}">
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <Border Grid.Column="0" Classes="step-number" Margin="0,0,12,0">
+                                        <TextBlock Text="1" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Classes="step-title" Text="{loc:Loc 'Export your lists'}" />
+                                        <TextBlock Classes="step-text" Text="{loc:Loc 'In the File menu, choose Export Data and export your accounts, customer cards, supplier cards, items and tax codes one at a time. Choose Header Record as the first record, then click Match All so every field comes out. Export the accounts on your last day in MYOB, since their bank balances become your starting balance.'}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <Border Grid.Column="0" Classes="step-number" Margin="0,0,12,0">
+                                        <TextBlock Text="2" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Classes="step-title" Text="{loc:Loc 'Export your transactions'}" />
+                                        <TextBlock Classes="step-text" Text="{loc:Loc 'Do the same for sales, purchases, spend money, receive money and general journal entries, covering the period you are bringing across.'}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <Border Grid.Column="0" Classes="step-number" Margin="0,0,12,0">
+                                        <TextBlock Text="3" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Classes="step-title" Text="{loc:Loc 'Save them somewhere together'}" />
+                                        <TextBlock Classes="step-text" Text="{loc:Loc 'One folder is easiest, since you can then pick them all at once below.'}" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Drop zone -->
+                            <Border x:Name="DropZone" Classes="drop-zone" DragDrop.AllowDrop="True">
+                                <StackPanel Spacing="10" HorizontalAlignment="Center">
+                                    <PathIcon Data="{x:Static icons:Icons.CloudUpload}"
+                                              Width="28" Height="28"
+                                              HorizontalAlignment="Center"
+                                              Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <TextBlock Text="{Binding DropTitle}"
+                                               FontSize="15" FontWeight="Medium"
+                                               HorizontalAlignment="Center"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Add every file you exported. Argo Books works out what each one holds, so they do not need renaming.'}"
+                                               FontSize="13" TextWrapping="Wrap"
+                                               TextAlignment="Center" MaxWidth="400"
+                                               HorizontalAlignment="Center"
+                                               Foreground="{DynamicResource TextTertiaryBrush}" />
+                                    <Button Classes="secondary-button compact"
+                                            Content="{loc:Loc 'Choose files'}"
+                                            HorizontalAlignment="Center"
+                                            Command="{Binding ChooseFilesCommand}" />
+                                </StackPanel>
+                            </Border>
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{Binding Notice}"
+                                           IsVisible="{Binding HasNotice}"
+                                           FontSize="13" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource WarningBrush}" />
+                                <Button Classes="link-button"
+                                        HorizontalAlignment="Left"
+                                        Command="{Binding EmailUsCommand}">
+                                    <TextBlock Text="{Binding HelpText}"
+                                               FontSize="12" TextWrapping="Wrap" />
+                                </Button>
+                            </StackPanel>
+
+                            <!-- Chosen files -->
+                            <StackPanel Spacing="8" IsVisible="{Binding HasFiles}">
+                                <TextBlock Text="{Binding FileSummary}"
+                                           FontSize="13" FontWeight="Medium"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <ItemsControl ItemsSource="{Binding Files}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="8" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:BooksFileRow">
+                                            <Border Classes="file-row">
+                                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                                    <PathIcon Grid.Column="0"
+                                                              Data="{x:Static icons:Icons.DocumentText}"
+                                                              Width="16" Height="16"
+                                                              Margin="0,0,12,0"
+                                                              VerticalAlignment="Center"
+                                                              Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}"
+                                                                   FontSize="13"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <TextBlock Classes="file-detail"
+                                                                   Classes.unreadable="{Binding !IsReadable}"
+                                                                   Text="{Binding Detail}" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="2"
+                                                            Classes="secondary-button compact"
+                                                            Content="{loc:Loc Remove}"
+                                                            VerticalAlignment="Center"
+                                                            Command="{Binding $parent[ItemsControl].((vm:BooksImportModalViewModel)DataContext).RemoveFileCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Border Classes="modal-footer" Grid.Row="2">
+                        <StackPanel Classes="modal-actions">
+                            <Button Classes="secondary-button"
+                                    Content="{loc:Loc Cancel}"
+                                    Command="{Binding CloseCommand}" />
+                            <Button Classes="primary-button"
+                                    Content="{loc:Loc Continue}"
+                                    IsEnabled="{Binding CanContinue}"
+                                    Command="{Binding ContinueCommand}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </controls:ModalOverlay.ModalContent>
+    </controls:ModalOverlay>
+</UserControl>

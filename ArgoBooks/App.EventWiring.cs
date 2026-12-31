@@ -1707,6 +1707,9 @@ public partial class App
                 return;
             }
 
+            if (OpenBooksImport(format))
+                return;
+
             // Excel and CSV import supported
             if (format.ToUpperInvariant() != "EXCEL")
             {
@@ -1769,6 +1772,7 @@ public partial class App
         };
 
         WireQuickBooksImportEvents(desktop);
+        WireBooksImportEvents(desktop);
     }
 
     /// <summary>
