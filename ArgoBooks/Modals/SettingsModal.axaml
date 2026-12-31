@@ -1852,7 +1852,7 @@
                                                           Margin="0,0,0,14" />
 
                             <!-- One tab per integration. They share no state, and each is long enough that stacking them meant scrolling past the whole of one to reach the other. -->
-                            <TabControl Grid.Row="1" Classes="sub-tabs">
+                            <TabControl Grid.Row="1" Classes="sub-tabs" Padding="0">
 
                                 <TabItem Header="{loc:Loc 'Stripe'}">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0,14,8,0">
