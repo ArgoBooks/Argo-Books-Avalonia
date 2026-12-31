@@ -28,6 +28,7 @@ public static class BusinessTypes
         ["CA"] = Plain(Sole, Partnership, Corporation, CoOperative, NonProfit, Other),
         ["US"] = Plain(Sole, Partnership, CompanyInfo.Llc, CompanyInfo.SCorporation, CompanyInfo.CCorporation, NonProfit, Other),
         ["PR"] = Plain(Sole, Partnership, CompanyInfo.Llc, Corporation, NonProfit, Other),
+        ["MX"] = [E(Sole, "persona física con actividad empresarial, RESICO"), E(Partnership, "S.C."), E(Limited, "S. de R.L. de C.V."), E(Corporation, "S.A. de C.V., S.A.P.I. de C.V."), E(NonProfit, "A.C., I.A.P."), E(Other)],
         ["GB"] = Plain(Sole, Partnership, Limited, CompanyInfo.Llp, CompanyInfo.Charity, Other),
         ["IE"] = [E(Sole), E(Partnership), E(Limited, "Ltd, DAC"), E(Corporation, "PLC"), E(CompanyInfo.Charity), E(Other)],
         ["AU"] = [E(Sole), E(Partnership), E(Limited, "Pty Ltd"), E(CompanyInfo.Trust), E(NonProfit), E(Other)],
