@@ -102,6 +102,11 @@ public class EInvoiceRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? Deadline { get; set; }
 
+    /// <summary>The limit the last deadline warning was given for, so each limit is warned about once.</summary>
+    [JsonPropertyName("deadlineWarnedFor")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? DeadlineWarnedFor { get; set; }
+
     /// <summary>Issued while the tax system could not be reached, as Poland's Offline24 and Croatia's ZKI-only receipts allow.</summary>
     [JsonPropertyName("offline")]
     public bool Offline { get; set; }

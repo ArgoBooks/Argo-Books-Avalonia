@@ -1,0 +1,59 @@
+using ArgoBooks.Core.EInvoicing.Records;
+
+namespace ArgoBooks.Core.EInvoicing.Issuing;
+
+/// <summary>
+/// The legal limits a document's next step has, from each country's own rules. Working days skip
+/// weekends; public holidays are not counted, so a limit can fall a little early but never late.
+/// </summary>
+public static class EInvoiceDeadlines
+{
+    /// <summary>How long before a limit the warning shows.</summary>
+    public static readonly TimeSpan WarnBefore = TimeSpan.FromDays(1);
+
+    /// <summary>
+    /// The limit for sending a document issued on <paramref name="issuedOn"/>: Romania's 5 working days
+    /// (OUG 89/2025), Poland's Offline24 end of the next working day and Croatia's 5 working days to catch
+    /// up after an outage (Fiscalisation Act article 49) for a document issued offline. Null when none applies.
+    /// </summary>
+    public static DateTime? ToSend(EInvoiceCountry country, DateTime issuedOn, bool offline) => country switch
+    {
+        EInvoiceCountry.Romania => EndOf(AddWorkingDays(issuedOn.Date, 5)),
+        EInvoiceCountry.Poland when offline => EndOf(AddWorkingDays(issuedOn.Date, 1)),
+        EInvoiceCountry.Croatia when offline => EndOf(AddWorkingDays(issuedOn.Date, 5)),
+        _ => null
+    };
+
+    /// <summary>
+    /// The limit for sending a rejected document again: Hungary's 3 working days before the data has
+    /// to be keyed in by hand (decree 23/2014 NGM, 13/A), Italy's 5 days to resend with the same number
+    /// and date (Circolare 13/E of 2018, 1.6), and Romania's 5 working days from issue, which keep running.
+    /// </summary>
+    public static DateTime? ToResend(EInvoiceCountry country, DateTime rejectedAt, DateTime issuedOn) => country switch
+    {
+        EInvoiceCountry.Hungary => EndOf(AddWorkingDays(rejectedAt.Date, 3)),
+        EInvoiceCountry.Italy => EndOf(rejectedAt.Date.AddDays(5)),
+        EInvoiceCountry.Romania => EndOf(AddWorkingDays(issuedOn.Date, 5)),
+        _ => null
+    };
+
+    /// <summary>Whether the warning for a record's limit is due at <paramref name="now"/> and not yet given.</summary>
+    public static bool WarningDue(EInvoiceRecord record, DateTime now) =>
+        record.Deadline is { } limit && now >= limit - WarnBefore && record.DeadlineWarnedFor != limit
+        && record.Status is EInvoiceStatus.WaitingToSend or EInvoiceStatus.Rejected or EInvoiceStatus.Exported;
+
+    /// <summary>The day <paramref name="days"/> working days after <paramref name="from"/>.</summary>
+    public static DateTime AddWorkingDays(DateTime from, int days)
+    {
+        var day = from.Date;
+        while (days > 0)
+        {
+            day = day.AddDays(1);
+            if (day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
+                days--;
+        }
+        return day;
+    }
+
+    private static DateTime EndOf(DateTime day) => day.Date.AddDays(1).AddTicks(-1);
+}
