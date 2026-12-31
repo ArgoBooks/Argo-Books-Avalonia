@@ -1,5 +1,6 @@
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.Enums;
+using ArgoBooks.Core.Models.Assets;
 using ArgoBooks.Core.Models.Common;
 using ArgoBooks.Core.Models.SalesTax;
 using ArgoBooks.Core.Models.Transactions;
@@ -72,17 +73,19 @@ public class SalesTaxFormsTests
     }
 
     [Theory]
-    [InlineData("ca-cra", false, SalesTaxFormKind.CanadaGstHst)]
-    [InlineData("ca-rq", false, SalesTaxFormKind.QuebecGstHstQst)]
-    [InlineData("au-ato", false, SalesTaxFormKind.AustraliaBas)]
-    [InlineData("nz-ird", false, SalesTaxFormKind.NewZealandGst)]
-    [InlineData("gb-hmrc", false, null)]
-    [InlineData("ca-bc", false, null)]
-    [InlineData("us-ca", false, null)]
-    [InlineData("ca-cra", true, null)]
-    public void FormShowsOnlyForCanadaAustraliaAndNewZealand(string agencyId, bool oss, SalesTaxFormKind? expected)
+    [InlineData("ca-cra", false, true, SalesTaxFormKind.CanadaGstHst)]
+    [InlineData("ca-rq", false, true, SalesTaxFormKind.QuebecGstHstQst)]
+    [InlineData("au-ato", false, true, SalesTaxFormKind.AustraliaBas)]
+    [InlineData("nz-ird", false, true, SalesTaxFormKind.NewZealandGst)]
+    [InlineData("au-ato", false, false, null)]
+    [InlineData("nz-ird", false, false, null)]
+    [InlineData("gb-hmrc", false, true, null)]
+    [InlineData("ca-bc", false, true, null)]
+    [InlineData("us-ca", false, true, null)]
+    [InlineData("ca-cra", true, true, null)]
+    public void FormShowsOnlyForCanadaAustraliaAndNewZealand(string agencyId, bool oss, bool home, SalesTaxFormKind? expected)
     {
-        var reg = new TaxRegistration { AgencyId = agencyId, IsOss = oss };
+        var reg = new TaxRegistration { AgencyId = agencyId, IsOss = oss, IsHome = home };
 
         Assert.Equal(expected, SalesTaxForms.KindFor(reg));
     }
@@ -380,6 +383,167 @@ public class SalesTaxFormsTests
         Assert.Equal(SalesTaxReturns.For(data, cra, Q1, rules: Rules).Owed, form.Result);
     }
 
+    /// <summary>An Australian business with the ATO's Jim and Maria adjustments in Q1: a 350 toolbox from an earlier period refunded, a 108 discount on 3,600 of earlier sales, and 1,500 of earlier sales written off, beside 11,000 of sales and 2,200 of purchases with GST.</summary>
+    private static (CompanyData Data, TaxRegistration Ato) JimAndMaria(bool fullReporting)
+    {
+        TaxRegistration ato = Registration("AU", "au-ato", "regular", string.Empty);
+        ato.FullReporting = fullReporting;
+        CompanyData data = Company("Australia", null, "AUD", ato);
+        DateTime before = Q1.Start.AddDays(-30);
+        Refund(data, Sale(data, Rules, "AU:gst", 350.00m, before, "AUD", includesTax: true), 350.00m, 31.82m);
+        Refund(data, Sale(data, Rules, "AU:gst", 3600.00m, before, "AUD", includesTax: true), 108.00m, 9.82m);
+        Refund(data, Sale(data, Rules, "AU:gst", 1500.00m, before, "AUD", includesTax: true), 1500.00m, 136.36m, badDebt: true);
+        Sale(data, Rules, "AU:gst", 10000.00m, InQ1, "AUD");
+        Purchase(data, Rules, "AU:gst", 2000.00m, InQ1, "AUD");
+        return (data, ato);
+    }
+
+    // ATO, How to make adjustments: the refund, the discount and the debt written off are decreasing adjustments of 350, 108 and 1,500.
+    [Fact]
+    public void AustraliaFullReporting_PutsTheAtoExampleAdjustmentsInG18()
+    {
+        (CompanyData data, TaxRegistration ato) = JimAndMaria(fullReporting: true);
+
+        SalesTaxForm form = Form(data, ato);
+
+        Assert.True(form.FullReporting);
+        Assert.Equal(11000m, Line(form, "G1"));
+        Assert.Equal(11000m, Line(form, "G6"));
+        Assert.Equal(0m, Line(form, "G7"));
+        Assert.Equal(1000m, Line(form, "G9"));
+        Assert.Equal(2200m, Line(form, "G11"));
+        Assert.Equal(2200m, Line(form, "G17"));
+        Assert.Equal(1958m, Line(form, "G18"));
+        Assert.Equal(4158m, Line(form, "G19"));
+        Assert.Equal(378m, Line(form, "G20"));
+        Assert.Equal(1000m, Line(form, "1A"));
+        Assert.Equal(378m, Line(form, "1B"));
+        Assert.Equal(SalesTaxReturns.For(data, ato, Q1, rules: Rules).Owed, form.Result);
+    }
+
+    // ATO, How to make adjustments: under the accounts method a decreasing adjustment's GST goes in 1B.
+    [Fact]
+    public void AustraliaSimplerBas_AddsTheGstOfEarlierRefundsAndDebtsWrittenOffTo1B()
+    {
+        (CompanyData data, TaxRegistration ato) = JimAndMaria(fullReporting: false);
+
+        SalesTaxForm form = Form(data, ato);
+
+        Assert.False(form.FullReporting);
+        Assert.DoesNotContain(form.Sections.SelectMany(s => s.Lines), l => l.Number == "G2");
+        Assert.Equal(11000m, Line(form, "G1"));
+        Assert.Equal(1000m, Line(form, "1A"));
+        Assert.Equal(378m, Line(form, "1B"));
+        Assert.Equal(622m, form.Result);
+        Assert.Equal(SalesTaxReturns.For(data, ato, Q1, rules: Rules).Owed, form.Result);
+    }
+
+    [Fact]
+    public void AustraliaFullReporting_SortsSalesAndPurchasesOntoTheWorksheetLabels()
+    {
+        TaxRegistration ato = Registration("AU", "au-ato", "regular", string.Empty);
+        ato.FullReporting = true;
+        CompanyData data = Company("Australia", null, "AUD", ato);
+        Sale(data, Rules, "AU:gst", 5000.00m, InQ1, "AUD");
+        Sale(data, Rules, "AU:export", 2000.00m, InQ1, "AUD");
+        Sale(data, Rules, "AU:gst-free", 700.40m, InQ1, "AUD");
+        Sale(data, Rules, "AU:input-taxed", 1200.00m, InQ1, "AUD");
+        Sale(data, Rules, "AU:none", 300.00m, InQ1, "AUD");
+        Expense van = Purchase(data, Rules, "AU:gst", 3000.00m, InQ1, "AUD");
+        data.Assets.Add(new FixedAsset { Id = "AST-1", Currency = "AUD", PurchaseDate = InQ1, Cost = 3000.00m, ExpenseId = van.Id });
+        Purchase(data, Rules, "AU:gst", 1000.00m, InQ1, "AUD");
+        Purchase(data, Rules, "AU:entertainment-gst", 200.00m, InQ1, "AUD");
+        Purchase(data, Rules, "AU:gst-free", 150.00m, InQ1, "AUD");
+        Purchase(data, Rules, "AU:reverse-charge", 1000.00m, InQ1, "AUD");
+        Purchase(data, Rules, "AU:imported-services", 400.00m, InQ1, "AUD");
+
+        SalesTaxForm form = Form(data, ato);
+
+        // G1 holds 5,500.00 with GST, the 1,100.00 the reverse charge adds, 2,000.00 of exports, 700.40 GST-free and 1,200.00 input taxed.
+        Assert.Equal(10500m, Line(form, "G1"));
+        Assert.Equal(2000m, Line(form, "G2"));
+        Assert.Equal(700m, Line(form, "G3"));
+        Assert.Equal(1200m, Line(form, "G4"));
+        Assert.Equal(3900m, Line(form, "G5"));
+        Assert.Equal(6600m, Line(form, "G6"));
+        Assert.Equal(600m, Line(form, "G9"));
+        Assert.Equal(3300m, Line(form, "G10"));
+        Assert.Equal(2970m, Line(form, "G11"));
+        Assert.Equal(6270m, Line(form, "G12"));
+        Assert.Equal(0m, Line(form, "G13"));
+        Assert.Equal(550m, Line(form, "G14"));
+        Assert.Equal(220m, Line(form, "G15"));
+        Assert.Equal(770m, Line(form, "G16"));
+        Assert.Equal(5500m, Line(form, "G17"));
+        Assert.Equal(0m, Line(form, "G18"));
+        Assert.Equal(500m, Line(form, "G20"));
+        Assert.Equal(100m, form.Result);
+        Assert.Equal(SalesTaxReturns.For(data, ato, Q1, rules: Rules).Owed, form.Result);
+        Assert.All(form.Sections.SelectMany(s => s.Lines).Where(l => l.Answer == null), l => Assert.True(l.WholeDollars));
+    }
+
+    [Fact]
+    public void AustraliaFullReporting_NetsAPurchaseCreditAgainstTheDecreasingAdjustments()
+    {
+        TaxRegistration ato = Registration("AU", "au-ato", "regular", string.Empty);
+        ato.FullReporting = true;
+        CompanyData data = Company("Australia", null, "AUD", ato);
+        Refund(data, Sale(data, Rules, "AU:gst", 1000.00m, Q1.Start.AddDays(-30), "AUD"), 1100.00m, 100.00m);
+        Sale(data, Rules, "AU:gst", 2000.00m, InQ1, "AUD");
+        // A supplier's credit of 330.00 with no purchases to take it off.
+        Purchase(data, Rules, "AU:gst", -300.00m, InQ1, "AUD");
+
+        SalesTaxForm form = Form(data, ato);
+
+        Assert.Equal(0m, Line(form, "G11"));
+        Assert.Equal(0m, Line(form, "G7"));
+        Assert.Equal(770m, Line(form, "G18"));
+        Assert.Equal(70m, Line(form, "G20"));
+        Assert.Equal(200m, Line(form, "1A"));
+        Assert.Equal(130m, form.Result);
+        Assert.Equal(SalesTaxReturns.For(data, ato, Q1, rules: Rules).Owed, form.Result);
+    }
+
+    [Fact]
+    public void BasWindow_SwitchesToFullReportingAndKeepsTheChoiceOnTheRegistration()
+    {
+        TaxRegistration ato = Registration("AU", "au-ato", "regular", string.Empty);
+        CompanyData data = Company("Australia", null, "AUD", ato);
+        Sale(data, Rules, "AU:gst", 1000.00m, InQ1, "AUD");
+        Sale(data, Rules, "AU:input-taxed", 500.00m, InQ1, "AUD");
+        var modal = new SalesTaxFormModalViewModel(Rules);
+
+        modal.Open(data, ato, Q1, null);
+        Assert.True(modal.ShowsReportingChoice);
+        Assert.True(modal.IsSimplerBas);
+        Assert.DoesNotContain(modal.Sections.SelectMany(s => s.Lines), l => l.Number == "G10");
+
+        modal.IsFullReporting = true;
+
+        Assert.True(ato.FullReporting);
+        Assert.False(modal.IsSimplerBas);
+        Assert.Contains(modal.Sections.SelectMany(s => s.Lines), l => l.Number == "G10");
+        Assert.Contains(modal.Notes, n => n.Contains("G13 yourself"));
+
+        modal.IsSimplerBas = true;
+
+        Assert.False(ato.FullReporting);
+        Assert.DoesNotContain(modal.Sections.SelectMany(s => s.Lines), l => l.Number == "G10");
+    }
+
+    [Fact]
+    public void GstReturnWindow_OffersNoReportingChoiceInNewZealand()
+    {
+        TaxRegistration ird = Registration("NZ", "nz-ird", "regular", string.Empty);
+        CompanyData data = Company("New Zealand", null, "NZD", ird);
+        Sale(data, Rules, "NZ:gst", 1000.00m, InQ1, "NZD");
+        var modal = new SalesTaxFormModalViewModel(Rules);
+
+        modal.Open(data, ird, Q1, null);
+
+        Assert.False(modal.ShowsReportingChoice);
+    }
+
     [Fact]
     public void Australia_NegativeGstOnPurchasesMovesToGstOnSales()
     {
@@ -403,20 +567,94 @@ public class SalesTaxFormsTests
     {
         TaxRegistration ird = Registration("NZ", "nz-ird", "regular", string.Empty);
         CompanyData data = Company("New Zealand", null, "NZD", ird);
-        Revenue earlier = Sale(data, Rules, "NZ:gst", 1000.00m, Q1.Start.AddDays(-20), "NZD");
-        Refund(data, earlier, 1150.00m, 150.00m);
+        Revenue sale = Sale(data, Rules, "NZ:gst", 100.00m, InQ1, "NZD");
+        Refund(data, sale, 1150.00m, 150.00m);
         Purchase(data, Rules, "NZ:gst", -400.00m, InQ1, "NZD");
 
         SalesTaxForm form = Form(data, ird);
 
+        // Sales of 115.00 less a refund of 1,150.00 leave 1,035.00 below zero, whose 135.00 of GST is a credit; purchases of -460.00 give a 60.00 debit.
         Assert.Equal(0m, Line(form, "5"));
         Assert.Equal(0m, Line(form, "8"));
         Assert.Equal(60.00m, Line(form, "9"));
         Assert.Equal(0m, Line(form, "11"));
         Assert.Equal(0m, Line(form, "12"));
-        Assert.Equal(150.00m, Line(form, "13"));
-        Assert.Equal(90.00m, Line(form, "15"));
-        Assert.Equal(-90.00m, form.Result);
+        Assert.Equal(135.00m, Line(form, "13"));
+        Assert.Equal(75.00m, Line(form, "15"));
+        Assert.Equal(-75.00m, form.Result);
+        Assert.Equal(SalesTaxReturns.For(data, ird, Q1, rules: Rules).Owed, form.Result);
+    }
+
+    // IR375 page 18, Kevin's cleaning goods: a 1,000 sale, then a 100 price cut for damaged goods.
+    [Fact]
+    public void NewZealand_APriceCutOnAnEarlierSaleGoesInPurchasesAndExpenses()
+    {
+        TaxRegistration ird = Registration("NZ", "nz-ird", "regular", string.Empty);
+        CompanyData data = Company("New Zealand", null, "NZD", ird);
+        Revenue sale = Sale(data, Rules, "NZ:gst", 1000.00m, Q1.Start.AddDays(-20), "NZD", includesTax: true);
+        Refund(data, sale, 100.00m, 13.04m);
+
+        SalesTaxForm form = Form(data, ird);
+
+        Assert.Equal(0m, Line(form, "5"));
+        Assert.Equal(100.00m, Line(form, "11"));
+        Assert.Equal(13.04m, Line(form, "12"));
+        Assert.Equal(13.04m, Line(form, "15"));
+        Assert.Equal(-13.04m, form.Result);
+        Assert.Contains(form.Sections.SelectMany(s => s.Lines).Single(l => l.Number == "11").Sources, s => s.Kind == SalesTaxFormSourceKind.EarlierRefunds);
+        Assert.Equal(SalesTaxReturns.For(data, ird, Q1, rules: Rules).Owed, form.Result);
+    }
+
+    [Fact]
+    public void NewZealand_APriceCutInTheSamePeriodShowsTheNetSale()
+    {
+        TaxRegistration ird = Registration("NZ", "nz-ird", "regular", string.Empty);
+        CompanyData data = Company("New Zealand", null, "NZD", ird);
+        Revenue sale = Sale(data, Rules, "NZ:gst", 1000.00m, InQ1, "NZD", includesTax: true);
+        Refund(data, sale, 100.00m, 13.04m);
+
+        SalesTaxForm form = Form(data, ird);
+
+        Assert.Equal(900.00m, Line(form, "5"));
+        Assert.Equal(117.39m, Line(form, "8"));
+        Assert.Equal(0m, Line(form, "11"));
+        Assert.Equal(117.39m, form.Result);
+        Assert.Equal(SalesTaxReturns.For(data, ird, Q1, rules: Rules).Owed, form.Result);
+    }
+
+    // IR375 page 34, XYZ Ltd: a 230 business lunch, half of which can't be deducted, so 15.00 of its GST comes back as an adjustment.
+    [Fact]
+    public void NewZealand_EntertainmentGoesInBoxElevenInFullWithTheUnclaimedGstInBoxNine()
+    {
+        TaxRegistration ird = Registration("NZ", "nz-ird", "regular", string.Empty);
+        CompanyData data = Company("New Zealand", null, "NZD", ird);
+        Purchase(data, Rules, "NZ:entertainment-gst", 200.00m, InQ1, "NZD");
+
+        SalesTaxForm form = Form(data, ird);
+
+        Assert.Equal(230.00m, Line(form, "11"));
+        Assert.Equal(30.00m, Line(form, "12"));
+        Assert.Equal(15.00m, Line(form, "9"));
+        Assert.Equal(15.00m, Line(form, "15"));
+        Assert.Equal(-15.00m, form.Result);
+        Assert.Equal(SalesTaxReturns.For(data, ird, Q1, rules: Rules).Owed, form.Result);
+    }
+
+    // IR375 page 36, Brent: a 115 invoice including GST that Chris never pays, written off in a later period.
+    [Fact]
+    public void NewZealand_AnUnpaidInvoiceWrittenOffIsACreditAdjustmentOfThreeTwentyThirds()
+    {
+        TaxRegistration ird = Registration("NZ", "nz-ird", "regular", string.Empty);
+        CompanyData data = Company("New Zealand", null, "NZD", ird);
+        Revenue sale = Sale(data, Rules, "NZ:gst", 100.00m, Q1.Start.AddDays(-60), "NZD");
+        Refund(data, sale, 115.00m, 15.00m, badDebt: true);
+
+        SalesTaxForm form = Form(data, ird);
+
+        Assert.Equal(0m, Line(form, "5"));
+        Assert.Equal(0m, Line(form, "11"));
+        Assert.Equal(15.00m, Line(form, "13"));
+        Assert.Equal(-15.00m, form.Result);
         Assert.Equal(SalesTaxReturns.For(data, ird, Q1, rules: Rules).Owed, form.Result);
     }
 
