@@ -23,6 +23,14 @@ Official SAT, DOF and Facturapi texts behind CFDI 4.0 invoicing, payment complem
 | facturapi-guia-comprobante-de-pago.txt | Facturapi tutorial: Comprobante de Pago | Undated page | 2026-12-31 | https://docs.facturapi.io/docs/guides/invoices/pago/ |
 | facturapi-guia-errores.txt | Facturapi tutorial: Manejo de errores | Undated page | 2026-12-31 | https://docs.facturapi.io/docs/getting-started/errors/ |
 | facturapi-precios.txt | Facturapi pricing page (Precios) | Undated page, prices in MXN with IVA included | 2026-12-31 | https://www.facturapi.io/pricing |
+| sat-catcfdi-4.0-claveprodserv-claveunidad-completo.txt | Catálogos CFDI versión 4.0: c_ClaveProdServ and c_ClaveUnidad in full | catCFDI_V_4_20261231.xls, portal date 31 December 2026 | 2026-12-31 | http://omawww.sat.gob.mx/tramitesyservicios/Paginas/documentos/catCFDI_V_4_20261231.xls |
+| sat-servicio-consulta-cfdi-v1.3-contrato.txt | Documentación del Servicio de Consulta de CFDI, section 2, Contrato (WSDL) | Version 1.3, November 2020 | 2026-12-31 | https://www.sat.gob.mx/minisitio/Factura/documentos/cancelacion/consulta_cfdi.pdf |
+| dof-rmf-2027-representacion-impresa.txt | Resolución Miscelánea Fiscal para 2027, rule 2.7.1.7 (extract) | DOF 29 December 2026, applies from 1 January 2027 | 2026-12-31 | https://dof.gob.mx/nota_detalle.php?codigo=5809324&fecha=29/12/2026 |
+| cff-articulo-29a-vigente.txt | Código Fiscal de la Federación, article 29-A (extract) | Texto vigente, última reforma DOF 9 April 2026 | 2026-12-31 | https://www.diputados.gob.mx/LeyesBiblio/pdf/CFF.pdf |
+| diputados-cff-articulo-11.txt | Código Fiscal de la Federación, article 11 (extract) | Texto vigente, última reforma DOF 9 April 2026 | 2026-12-31 | https://www.diputados.gob.mx/LeyesBiblio/pdf/CFF.pdf |
+| diputados-lisr-regimenes-extract.txt | Ley del Impuesto sobre la Renta, articles 7, 79, 100 and 113-E (extract) | Texto vigente, última reforma DOF 13 November 2026 | 2026-12-31 | https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf |
+| facturapi-guia-idempotencia.txt | Facturapi docs: Idempotencia | Undated page | 2026-12-31 | https://docs.facturapi.io/docs/getting-started/idempotency/ |
+| facturapi-guia-intermitencias.txt | Facturapi docs: Intermitencias (Status 202) | Undated page | 2026-12-31 | https://docs.facturapi.io/docs/guides/invoices/intermitencias/ |
 
 What each file settles:
 
@@ -45,3 +53,11 @@ What each file settles:
 - facturapi-guia-comprobante-de-pago.txt: worked request bodies for a full payment and an instalment of a PPD invoice.
 - facturapi-guia-errores.txt: the error object and every root error code the app has to handle.
 - facturapi-precios.txt: the API plan at \$299 MXN a month plus \$0.60 MXN per stamp, the 14 day free trial, and the separate \$999 MXN a month mass download product for received CFDIs.
+- sat-catcfdi-4.0-claveprodserv-claveunidad-completo.txt: every product key (52,513) and unit key (2,418) the app ships for the product window and the CFDI checks.
+- sat-servicio-consulta-cfdi-v1.3-contrato.txt: the SOAP binding, action and request element of the SAT status service the incoming invoices window calls.
+- dof-rmf-2027-representacion-impresa.txt: what a printed CFDI carries on top of article 29-A: the QR code or folio fiscal, both certificate numbers, the legend "Este documento es una representación impresa de un CFDI", the issue and certification dates and the cadena original.
+- cff-articulo-29a-vigente.txt: the issuer, receiver, folio, seal, place, date, use and payment details every CFDI and its printed copy shows.
+- diputados-cff-articulo-11.txt: the tax year is the calendar year, so a Mexican company's financial year starts on 1 January.
+- diputados-lisr-regimenes-extract.txt: which régimen fiscal a business usually starts under (601, 603, 612 or 626), which sets the default for each business type.
+- facturapi-guia-idempotencia.txt: the idempotency_key scope and the 409 answer, which keep an invoice from being stamped twice.
+- facturapi-guia-intermitencias.txt: a 202 answer leaves the invoice pending for up to six hours while Facturapi retries, so it must not be created again.
