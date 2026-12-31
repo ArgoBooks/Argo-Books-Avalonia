@@ -42,8 +42,12 @@ public static partial class EInvoiceIssuer
 
         var kind = note.Correction ?? (note.Kind == DocumentKind.CreditNote ? CorrectionKind.CreditPart : CorrectionKind.ChargeMore);
         var target = CorrectionDocuments.For(country, kind);
-        document = EInvoiceBuilder.FromCorrection(data, invoice, note.After, target.TypeCode, note.Number, note.Date,
+        // A new invoice that charges more, as Romania issues, holds only what is added, as the booked note does.
+        var addsOnly = !target.CitesOriginal && target.TypeCode == EInvoiceTypeCodes.Invoice;
+        document = EInvoiceBuilder.FromCorrection(data, invoice, note.After, addsOnly ? EInvoiceTypeCodes.DebitNote : target.TypeCode, note.Number, note.Date,
             note.ReasonText, target.CitesOriginal ? note.OriginalSystemId ?? CorrectionNotes.SystemIdOf(invoice) : null);
+        if (addsOnly)
+            document.TypeCode = target.TypeCode;
         if (!target.CitesOriginal)
             document.PrecedingInvoices.Clear();
     }

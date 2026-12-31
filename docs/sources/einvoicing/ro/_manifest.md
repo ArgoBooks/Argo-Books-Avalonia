@@ -31,3 +31,22 @@ Sources for the CIUS-RO checks in `ArgoBooks.Core/EInvoicing/Checks/NationalRule
 |---|---|---|---|---|
 | omf-4092-2022-cius-ro-1.0.1.txt | Ordinul ministrului finanțelor nr. 4.092/2022, Anexa: specificația CIUS-RO and the national business rules BR-RO | CIUS-RO 1.0.1 | https://static.anaf.ro/static/10/Anaf/legislatie/OMF_4092_2022.pdf | 2026-12-31 |
 | anaf-ghid-cod-facturi-v2.9.txt | Ministerul Finanțelor, Ghid de utilizare a codurilor dedicate tipurilor de facturi, a diverselor categorii de TVA, precum și a altor reguli, în sistemul național privind factura electronică RO e-Factura | 2.9 | https://static.anaf.ro/static/10/Anaf/Informatii_R/Ghid%20cod%20facturi_final%20v2.9.pdf | 2026-12-31 |
+
+# Romania: ANAF transport, lookup and consumers
+
+Sources for `ArgoBooks.Core/EInvoicing/Countries/Romania/` (the ANAF client, routes, CUI lookup and the thirteen zero buyer code).
+
+| File | Title | Edition or version | Read | URL |
+|---|---|---|---|---|
+| anaf-url-efactura.txt | ANAF, Servicii WEB sincron: e-Factura upload, stareMesaj, listaMesajeFactura and descarcare on the certificate host, production and test | page as served | 2026-12-31 | https://static.anaf.ro/static/10/Anaf/Informatii_R/Servicii_web/url_eFactura.html |
+| anaf-servicii-sincron.txt | ANAF, Servicii WEB sincron: index of the public services, with PlatitorTvaRest v9 and the RO e-Factura register | page as served | 2026-12-31 | https://static.anaf.ro/static/10/Anaf/Informatii_R/Servicii_web/servicii_sincron.html |
+| anaf-doc-ws-v9-platitortva.txt | ANAF, Serviciu web pentru verificarea contribuabililor (PlatitorTvaRest v9): request, limits and response fields | published 04.02.2025 | 2026-12-31 | https://static.anaf.ro/static/10/Anaf/Informatii_R/Servicii_web/doc_WS_V9.txt |
+| l-88-2026.txt | Legea nr. 88/2026, art. III pct. 1, rewriting OUG 120/2021 art. 10^1(3) and (4), text extracted with pdftotext | 2026 | 2026-12-31 | https://static.anaf.ro/static/10/Anaf/legislatie/L_88_2026.pdf |
+
+What each file settles:
+
+- The URL page gives the certificate host `https://webserviceapl.anaf.ro/{prod|test}/FCTEL/rest/` and its four calls. Argo's live route uses it with the business's qualified certificate.
+- The v9 document gives the lookup request (a JSON list of `cui` and `data`, at most 100 codes, 1 request a second) and the `date_generale`, `inregistrare_scop_Tva` and `adresa_sediu_social` fields the customer lookup reads.
+- Law 88/2026: "Dacă beneficiarul, persoană fizică, nu se identifică prin niciun cod de identificare fiscală, facturile se emit utilizând un cod format din 13 cifre de zero în locul codului de identificare fiscală al beneficiarului."
+
+Not reached from this machine: the Ministry of Finance e-Factura pages (mfinante.gov.ro reset the connection), so the official swagger files and the CIUS-RO schematron package were not read. The parameters of `upload` and `uploadb2c` (`standard`, `cif`, `extern`), the `validare/{FACT1|FCN}` validator, the answers of `upload`, `stareMesaj`, `listaMesajeFactura` and `descarcare`, and the call limits come from the research notes, which cite the anafpy reference (https://anafpy.readthedocs.io/en/latest/anaf-reference/efactura/api/) as a secondary source quoting the Ministry's swagger. The tests replay those documented answers. The CIUS-RO checks Argo adds rest on the two orders and the code guide above.

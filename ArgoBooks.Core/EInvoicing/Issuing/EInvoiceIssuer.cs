@@ -25,6 +25,12 @@ public interface IEInvoiceAfterIssue
     void Issued(CompanyData data, Invoice invoice, CorrectionNote? note, EInvoiceRecord record);
 }
 
+/// <summary>A country module whose saved files go through the tax system's validator before the owner uploads them, as Romania's go through ANAF's.</summary>
+public interface IEInvoiceValidatesFiles
+{
+    bool ValidatesFiles(CompanyData data);
+}
+
 /// <summary>
 /// Issues invoices and corrective documents in an e-invoicing country: at the moment a document stops
 /// being a draft it is built, checked, numbered, written to its country's file and queued to send.
@@ -179,7 +185,8 @@ public static partial class EInvoiceIssuer
             record.File = file.Content;
             record.FileName = file.FileName;
             issue.File = file;
-            if (route == EInvoiceRouteKind.FileExport)
+            var validates = route == EInvoiceRouteKind.FileExport && module is IEInvoiceValidatesFiles validator && validator.ValidatesFiles(data);
+            if (route == EInvoiceRouteKind.FileExport && !validates)
             {
                 record.Status = country == EInvoiceCountry.Germany ? EInvoiceStatus.Accepted : EInvoiceStatus.Exported;
                 record.DecidedAt = record.Status == EInvoiceStatus.Accepted ? now : null;
@@ -188,7 +195,8 @@ public static partial class EInvoiceIssuer
             else
             {
                 record.Status = EInvoiceStatus.WaitingToSend;
-                record.Log(now, rejected == null ? EInvoiceResults.Issued : EInvoiceResults.SentAgain, EInvoiceHistoryState.Waiting);
+                record.Log(now, validates ? EInvoiceResults.WaitingForCheck : rejected == null ? EInvoiceResults.Issued : EInvoiceResults.SentAgain,
+                    EInvoiceHistoryState.Waiting);
             }
             record.Deadline = EInvoiceDeadlines.ToSend(country, issue.IssuedOn, offline: false);
         }

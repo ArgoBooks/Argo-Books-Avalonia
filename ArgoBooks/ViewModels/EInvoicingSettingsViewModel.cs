@@ -4,6 +4,7 @@ using ArgoBooks.Core.EInvoicing;
 using ArgoBooks.Core.EInvoicing.Details;
 using ArgoBooks.Core.EInvoicing.Records;
 using ArgoBooks.Core.EInvoicing.Routes;
+using ArgoBooks.Core.EInvoicing.Romanian;
 using ArgoBooks.Core.EInvoicing.Settings;
 using ArgoBooks.Core.Models.Invoices;
 using ArgoBooks.Core.Services;
@@ -74,7 +75,10 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
     public bool HasPremium { get; private set; }
 
     /// <summary>The certificates a token or the computer's store offers; tests replace it.</summary>
-    internal static Func<IReadOnlyList<EInvoiceCertificateInfo>> StoreCertificates { get; set; } = EInvoiceCertificates.InStore;
+    internal static Func<IReadOnlyList<EInvoiceCertificateInfo>> StoreCertificates { get; set; } = AnafCertificates.System.List;
+
+    /// <summary>Whether this computer can present a certificate from its store, which Linux can't, so Romania keeps the SPV upload there.</summary>
+    internal static Func<bool> CertificatesSupported { get; set; } = () => AnafCertificates.Supported;
 
     /// <summary>Takes a fresh copy of the company's setup, dropping any edit not yet saved.</summary>
     public void Load(CompanyData? data, bool fileHasPassword, bool hasPremium)
@@ -253,7 +257,7 @@ public partial class EInvoicingSettingsViewModel : ObservableObject
     #region Route choice
 
     /// <summary>True for Italy and Romania once sending from Argo is switched on; until then they save files only.</summary>
-    public bool HasRouteChoice => (IsItaly && EInvoicingRelease.ItalyPec) || (IsRomania && EInvoicingRelease.RomaniaCertificate);
+    public bool HasRouteChoice => (IsItaly && EInvoicingRelease.ItalyPec) || (IsRomania && EInvoicingRelease.RomaniaCertificate && CertificatesSupported());
 
     public bool IsLiveRoute
     {
