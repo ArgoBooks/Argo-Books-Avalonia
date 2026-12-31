@@ -1037,19 +1037,24 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Stores the plan and AppSumo flag from a passed licence check when either differs from what is stored, and applies a new plan.</summary>
+    /// <summary>Stores the plan, AppSumo flag and partner name from a passed licence check when any differs from what is stored, and shows the change.</summary>
     private static async Task ApplyValidatedPlanAsync(LicenseService licenseService, LicenseValidationResult result)
     {
         var storedPlan = licenseService.GetStoredPlan();
         var storedAppSumo = licenseService.IsAppSumoLicense();
+        var storedPartner = licenseService.GetPartnerName();
         var plan = LicensePlanSync.PlanToStore(storedPlan, result);
         var appSumo = LicensePlanSync.AppSumoToStore(storedAppSumo, result);
-        if (plan == null && appSumo == null)
+        var partnerChanged = LicensePlanSync.PartnerNameChanged(storedPartner, result);
+        if (plan == null && appSumo == null && !partnerChanged)
             return;
 
-        await licenseService.SaveLicenseAsync(true, licenseService.GetLicenseKey(), plan ?? storedPlan, appSumo ?? storedAppSumo);
+        var partner = partnerChanged ? result.PartnerName : storedPartner;
+        await licenseService.SaveLicenseAsync(true, licenseService.GetLicenseKey(), plan ?? storedPlan, appSumo ?? storedAppSumo, partner);
         if (plan != null)
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => SetPlanStatus(PlanTiers.FromServer(plan)));
+        else if (partnerChanged)
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => _appShellViewModel?.SetPartnerName(partner));
     }
 
     /// <summary>Whether this computer's Premium trial is running, from the end date last read from the website.</summary>

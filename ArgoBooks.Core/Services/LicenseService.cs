@@ -42,6 +42,7 @@ public class LicenseService
         public DateTime ActivationDate { get; init; }
         public string? Plan { get; init; }
         public bool IsAppSumo { get; init; }
+        public string? PartnerName { get; init; }
     }
 
     /// <summary>
@@ -87,7 +88,8 @@ public class LicenseService
     /// <param name="licenseKey">The license key that was verified.</param>
     /// <param name="plan">The plan string the server returned, stored as given.</param>
     /// <param name="isAppSumo">Whether the website says the key was bought on AppSumo.</param>
-    public async Task SaveLicenseAsync(bool hasPremium, string? licenseKey, string? plan = null, bool isAppSumo = false)
+    /// <param name="partnerName">The partner organisation the website says the Premium came through, if any.</param>
+    public async Task SaveLicenseAsync(bool hasPremium, string? licenseKey, string? plan = null, bool isAppSumo = false, string? partnerName = null)
     {
         var settings = _settingsService.GetSettings();
         if (settings == null)
@@ -99,7 +101,8 @@ public class LicenseService
             LicenseKey = licenseKey,
             ActivationDate = DateTime.UtcNow,
             Plan = plan,
-            IsAppSumo = isAppSumo
+            IsAppSumo = isAppSumo,
+            PartnerName = LicensePlanSync.NormalizePartnerName(partnerName)
         };
 
         var json = JsonSerializer.Serialize(licenseData);
@@ -196,6 +199,22 @@ public class LicenseService
         {
             _errorLogger?.LogError(ex, ErrorCategory.License, "Failed to read whether the license is from AppSumo");
             return false;
+        }
+    }
+
+    /// <summary>
+    /// The partner organisation the stored Premium came through, as the website last said, or null.
+    /// </summary>
+    public string? GetPartnerName()
+    {
+        try
+        {
+            return ReadLicense() is { HasPremium: true } license ? LicensePlanSync.NormalizePartnerName(license.PartnerName) : null;
+        }
+        catch (Exception ex)
+        {
+            _errorLogger?.LogError(ex, ErrorCategory.License, "Failed to read the license's partner name");
+            return null;
         }
     }
 
@@ -369,7 +388,8 @@ public class LicenseService
                 Status = LicenseValidationStatus.Valid,
                 Message = result.Message,
                 Plan = result.Plan,
-                IsAppSumo = result.AppSumo
+                IsAppSumo = result.AppSumo,
+                PartnerName = LicensePlanSync.NormalizePartnerName(result.PartnerName)
             };
         }
 
@@ -426,6 +446,9 @@ public class LicenseService
 
         [JsonPropertyName("appsumo")]
         public bool AppSumo { get; init; }
+
+        [JsonPropertyName("partner_name")]
+        public string? PartnerName { get; init; }
     }
 }
 
@@ -453,4 +476,7 @@ public class LicenseValidationResult
 
     /// <summary>Whether the website says the key was bought on AppSumo.</summary>
     public bool IsAppSumo { get; init; }
+
+    /// <summary>The partner organisation the website says the Premium came through, or null.</summary>
+    public string? PartnerName { get; init; }
 }

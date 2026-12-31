@@ -80,4 +80,50 @@ public class LicenseServicePlanTests
         Assert.Equal(LicenseValidationStatus.Valid, result.Status);
         Assert.Null(result.Plan);
     }
+
+    [Fact]
+    public void ValidateAnswer_CarriesThePartnerName()
+    {
+        var result = LicenseService.ReadValidateResponse("{\"success\":true,\"status\":\"valid\",\"partner_name\":\"CPA Ontario\"}");
+
+        Assert.Equal("CPA Ontario", result.PartnerName);
+    }
+
+    [Fact]
+    public void ValidateAnswer_WithNullOrMissingPartnerName_HasNoPartner()
+    {
+        Assert.Null(LicenseService.ReadValidateResponse("{\"success\":true,\"status\":\"valid\",\"partner_name\":null}").PartnerName);
+        Assert.Null(LicenseService.ReadValidateResponse("{\"success\":true,\"status\":\"valid\"}").PartnerName);
+        Assert.Null(LicenseService.ReadValidateResponse("{\"success\":true,\"status\":\"valid\",\"partner_name\":\" \"}").PartnerName);
+    }
+
+    [Fact]
+    public void FailedValidateAnswer_HasNoPartner()
+    {
+        Assert.Null(LicenseService.ReadValidateResponse("{\"success\":false,\"status\":\"expired\",\"partner_name\":\"CPA Ontario\"}").PartnerName);
+    }
+
+    [Fact]
+    public async Task SaveAndLoad_KeepsThePartnerName()
+    {
+        await _licenseService.SaveLicenseAsync(true, "KEY", "premium", partnerName: "CPA Ontario");
+        Assert.Equal("CPA Ontario", _licenseService.GetPartnerName());
+
+        await _licenseService.SaveLicenseAsync(true, "KEY", "premium");
+        Assert.Null(_licenseService.GetPartnerName());
+    }
+
+    [Fact]
+    public async Task NoPremium_HasNoPartnerName()
+    {
+        await _licenseService.SaveLicenseAsync(false, "KEY", "premium", partnerName: "CPA Ontario");
+
+        Assert.Null(_licenseService.GetPartnerName());
+    }
+
+    [Fact]
+    public void NoLicense_HasNoPartnerName()
+    {
+        Assert.Null(_licenseService.GetPartnerName());
+    }
 }

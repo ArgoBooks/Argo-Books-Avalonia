@@ -114,4 +114,36 @@ public class UpgradeModalPlanCardsTests
         Assert.Equal("Billed annually at $300 CAD", vm.PayrollBilledText);
         Assert.Equal("$30/month", vm.PayrollStrikeText);
     }
+
+    [Fact]
+    public void PartnerName_ShowsOnTheActivePlanCard()
+    {
+        var premium = new UpgradeModalViewModel { Plan = PlanTier.Premium, PartnerName = "CPA Ontario" };
+        Assert.Equal("Premium through CPA Ontario", premium.PartnerPlanText);
+        Assert.True(premium.ShowPremiumPartner);
+        Assert.False(premium.ShowPayrollPartner);
+
+        var payroll = new UpgradeModalViewModel { Plan = PlanTier.PremiumPayroll, PartnerName = "CPA Ontario" };
+        Assert.False(payroll.ShowPremiumPartner);
+        Assert.True(payroll.ShowPayrollPartner);
+    }
+
+    [Fact]
+    public void NoPartnerName_ShowsNoPartnerLine()
+    {
+        var vm = new UpgradeModalViewModel { Plan = PlanTier.Premium };
+
+        Assert.Null(vm.PartnerPlanText);
+        Assert.False(vm.ShowPremiumPartner);
+        Assert.False(vm.ShowPayrollPartner);
+    }
+
+    [Fact]
+    public void Free_ShowsNoPartnerLine()
+    {
+        var vm = new UpgradeModalViewModel { Plan = PlanTier.Free, PartnerName = "CPA Ontario" };
+
+        Assert.False(vm.ShowPremiumPartner);
+        Assert.False(vm.ShowPayrollPartner);
+    }
 }
