@@ -125,6 +125,14 @@ public class PolandEInvoiceSettings : EInvoiceCountrySettings
 
     [JsonPropertyName("offlineCertificateName")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? OfflineCertificateName { get; set; }
+
+    /// <summary>With the Test environment, sends to KSeF's DEMO (pre-production) system, which takes real sign-in, instead of TEST.</summary>
+    [JsonPropertyName("useDemo")]
+    public bool UseDemo { get; set; }
+
+    /// <summary>The KSeF storage time the last fetch of supplier invoices reached, where the next fetch carries on.</summary>
+    [JsonPropertyName("incomingFrom")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTime? IncomingFrom { get; set; }
 }
 
 public class HungaryEInvoiceSettings : EInvoiceCountrySettings
