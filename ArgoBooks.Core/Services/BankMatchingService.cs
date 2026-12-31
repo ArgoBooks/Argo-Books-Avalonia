@@ -59,12 +59,37 @@ public class BankMatchingService
             result.AutoMatchedCount++;
         }
 
+        // A Czech payer writes the invoice's number as the variable symbol, which names the invoice more surely than an amount and a date can.
+        var byVariableSymbol = result.Lines.Any(l => l.VariableSymbol != null) ? RecordsByVariableSymbol(data) : [];
+        var namedByVariableSymbol = new Dictionary<string, List<BankMatchCandidate>>(StringComparer.Ordinal);
+        foreach (var line in result.Lines)
+        {
+            if (line.MatchStatus is BankLineMatchStatus.Matched or BankLineMatchStatus.Ignored || line.Amount <= 0
+                || line.VariableSymbol is not { } symbol || !byVariableSymbol.TryGetValue(symbol, out var invoices))
+                continue;
+            var (match, named) = MatchByVariableSymbol(line, invoices, records, options);
+            if (match != null && ConfirmMatch(line, match, data))
+            {
+                records.Remove(match.RecordType, match.RecordId);
+                result.AutoMatchedCount++;
+                continue;
+            }
+            namedByVariableSymbol[line.Id] = named;
+        }
+
         foreach (var line in result.Lines)
         {
             if (line.MatchStatus is BankLineMatchStatus.Matched or BankLineMatchStatus.Ignored)
                 continue;
 
             var candidates = ScoreCandidates(line, records.Near(line.Amount, options.AmountTolerance), options);
+            // A line whose symbol names an invoice belongs to that invoice, so its records come first and nothing else is matched to it without the user.
+            var namesInvoice = namedByVariableSymbol.TryGetValue(line.Id, out var namedCandidates);
+            if (namesInvoice)
+            {
+                var stillOpen = namedCandidates!.Where(c => records.Find(c.RecordType, c.RecordId) != null).ToList();
+                candidates = [.. stillOpen, .. candidates.Where(c => !stillOpen.Any(n => n.RecordType == c.RecordType && n.RecordId == c.RecordId))];
+            }
 
             if (candidates.Count == 0)
             {
@@ -76,7 +101,7 @@ public class BankMatchingService
             var best = candidates[0];
             var gap = candidates.Count > 1 ? best.Confidence - candidates[1].Confidence : 1.0;
 
-            if (best.Confidence >= options.AutoMatchThreshold && gap >= options.AutoMatchAmbiguityGap)
+            if (best.Confidence >= options.AutoMatchThreshold && gap >= options.AutoMatchAmbiguityGap && !namesInvoice)
             {
                 best.IsAutoMatch = true;
                 ConfirmMatch(line, best, data);
@@ -232,6 +257,61 @@ public class BankMatchingService
         }
         return null;
     }
+
+    /// <summary>For each variable symbol, the records of each issued invoice whose number gives that symbol, best first: its payments, its sale, then the invoice itself.</summary>
+    private static Dictionary<string, List<List<(BookRecordType Type, string Id)>>> RecordsByVariableSymbol(CompanyData data)
+    {
+        var bySymbol = new Dictionary<string, List<List<(BookRecordType Type, string Id)>>>(StringComparer.Ordinal);
+        var paymentsByInvoice = data.Payments.Where(p => !p.IsCreditNote && !p.IsRefund).ToLookup(p => p.InvoiceId);
+        var salesByInvoice = data.Revenues.Where(r => !string.IsNullOrEmpty(r.InvoiceId) && !r.IsKeptDeposit).ToLookup(r => r.InvoiceId!);
+        foreach (var invoice in data.Invoices)
+        {
+            if (invoice.Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled || string.IsNullOrEmpty(invoice.Id)
+                || Czech.QrPlatba.VariableSymbol(invoice.InvoiceNumber) is not { } symbol)
+                continue;
+            var keys = new List<(BookRecordType Type, string Id)>();
+            keys.AddRange(paymentsByInvoice[invoice.Id].Select(p => (BookRecordType.Payment, PaymentGroups.RecordIdOf(p))));
+            keys.AddRange(salesByInvoice[invoice.Id].Select(r => (BookRecordType.Revenue, r.Id)));
+            keys.Add((BookRecordType.Invoice, invoice.Id));
+            if (!bySymbol.TryGetValue(symbol, out var invoices))
+                bySymbol[symbol] = invoices = [];
+            invoices.Add(keys);
+        }
+        return bySymbol;
+    }
+
+    /// <summary>The record to match when exactly one invoice with the line's symbol has an unmatched record of the line's amount; otherwise the records to offer, as a part payment, an overpayment or a symbol two invoices share.</summary>
+    private static (BankMatchCandidate? Match, List<BankMatchCandidate> Named) MatchByVariableSymbol(
+        BankStatementLine line, List<List<(BookRecordType Type, string Id)>> invoices, RecordsByAmount records, BankMatchingOptions options)
+    {
+        var tolerance = Math.Max(0m, options.AmountTolerance);
+        var open = invoices
+            .Select(keys => keys.Select(k => records.Find(k.Type, k.Id)).OfType<BookRecordRef>().ToList())
+            .Where(found => found.Count > 0)
+            .ToList();
+        var exact = open
+            .Select(found => found.FirstOrDefault(r => Math.Abs(line.Amount - r.Amount) <= tolerance))
+            .OfType<BookRecordRef>()
+            .ToList();
+        if (exact.Count == 1)
+            return (VariableSymbolCandidate(line, exact[0], isAutoMatch: true), []);
+
+        var offered = exact.Count > 1 ? exact : open.Select(found => found[0]).ToList();
+        return (null, offered.Select(r => VariableSymbolCandidate(line, r, isAutoMatch: false)).ToList());
+    }
+
+    private static BankMatchCandidate VariableSymbolCandidate(BankStatementLine line, BookRecordRef record, bool isAutoMatch) => new()
+    {
+        LineId = line.Id,
+        RecordType = record.Type,
+        RecordId = record.Id,
+        RecordDescription = record.Description,
+        RecordDate = record.Date,
+        RecordAmount = record.Amount,
+        Confidence = 1.0,
+        Reason = MatchReason.VariableSymbol,
+        IsAutoMatch = isAutoMatch
+    };
 
     /// <summary>
     /// Puts a Matched line back to Unmatched when its record no longer points back at it: the

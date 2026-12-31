@@ -5,6 +5,7 @@ using ArgoBooks.Core.Models.Reports;
 using ArgoBooks.Core.Services;
 using ArgoBooks.Core.Services.TaxReturn;
 using ArgoBooks.Core.Services.AccountantExports;
+using ArgoBooks.Core.Services.Czech;
 using ArgoBooks.Core.Utilities;
 using ArgoBooks.Localization;
 using ArgoBooks.Services;
@@ -117,7 +118,9 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
             new ReportListItem(ReportListItemKind.TaxReturnSummary, TaxReturnSummaryKey,
                 "Tax Return Summary".Translate(), "Your income and expenses on the lines of your tax form".Translate()),
             Report(ReportTemplateFactory.TemplateNames.TaxSummary, "Sales Tax Summary".Translate(), "Tax you collected vs. tax you paid".Translate()),
-            Report(ReportTemplateFactory.TemplateNames.SalesTaxLiability, "Sales Tax Liability".Translate(), "Sales tax owed for each filing period".Translate())
+            Report(ReportTemplateFactory.TemplateNames.SalesTaxLiability, "Sales Tax Liability".Translate(), "Sales tax owed for each filing period".Translate()),
+            new ReportListItem(ReportListItemKind.CzechFlatTax, CzechFlatTaxKey,
+                "Flat Tax".Translate(), "Your flat tax band, its income limit and the monthly payments".Translate())
         ]));
         ReportSections.Add(new ReportListSection(ReportSectionTitles.ForYourAccountant,
         [
@@ -128,7 +131,9 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
             new ReportListItem(ReportListItemKind.GifiFile, GifiFileKey,
                 "GIFI File".Translate(), "Your balance sheet and income statement for T2 tax software".Translate()),
             new ReportListItem(ReportListItemKind.DatevExport, DatevExportKey,
-                "DATEV Export".Translate(), "Your bookings, customers and suppliers for your tax adviser".Translate())
+                "DATEV Export".Translate(), "Your bookings, customers and suppliers for your tax adviser".Translate()),
+            new ReportListItem(ReportListItemKind.PohodaExport, PohodaExportKey,
+                "POHODA Export".Translate(), "Your invoices, expenses and bank payments for POHODA".Translate())
         ]));
         ReportSections.Add(_customSection);
     }
@@ -137,6 +142,8 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
     private const string SendToAccountantKey = "action:send-to-accountant";
     private const string GifiFileKey = "action:gifi-file";
     private const string DatevExportKey = "action:datev-export";
+    private const string PohodaExportKey = "action:pohoda-export";
+    private const string CzechFlatTaxKey = "action:czech-flat-tax";
 
     private static ReportListItem Report(string templateName, string name, string description) =>
         new(ReportListItemKind.Template, templateName, name, description, templateName);
@@ -172,6 +179,7 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
         ReportListItemKind.TaxReturnSummary => showTaxSummary,
         ReportListItemKind.GifiFile => AccountantExportAvailability.OffersGifi(country),
         ReportListItemKind.DatevExport => AccountantExportAvailability.OffersDatev(country),
+        ReportListItemKind.PohodaExport or ReportListItemKind.CzechFlatTax => CzechPack.IsOn(country),
         _ => true
     };
 
@@ -221,6 +229,12 @@ public partial class ReportsPageViewModel : ViewModelBase, ICleanupViewModel
                 break;
             case ReportListItemKind.DatevExport:
                 App.DatevExportModalViewModel?.Open();
+                break;
+            case ReportListItemKind.PohodaExport:
+                App.PohodaExportModalViewModel?.Open();
+                break;
+            case ReportListItemKind.CzechFlatTax:
+                App.CzechFlatTaxModalViewModel?.Open();
                 break;
             case ReportListItemKind.ChartPicker:
                 IsChartPickerOpen = true;
@@ -3258,6 +3272,8 @@ public enum ReportListItemKind
     SendToAccountant,
     GifiFile,
     DatevExport,
+    PohodaExport,
+    CzechFlatTax,
     ChartPicker
 }
 

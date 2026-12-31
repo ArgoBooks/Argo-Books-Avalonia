@@ -80,6 +80,31 @@ public class BankStatementLine : IRecord
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? ShopifyPayoutId { get; set; }
 
+    /// <summary>The other party's account as the bank wrote it, such as 19-2000145399/0800 or an IBAN.</summary>
+    [JsonPropertyName("counterpartyAccount")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CounterpartyAccount { get; set; }
+
+    /// <summary>The other party's name as the bank wrote it.</summary>
+    [JsonPropertyName("counterpartyName")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CounterpartyName { get; set; }
+
+    /// <summary>Czech variable symbol of the payment, which usually carries the invoice number.</summary>
+    [JsonPropertyName("variableSymbol")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? VariableSymbol { get; set; }
+
+    /// <summary>Czech constant symbol of the payment.</summary>
+    [JsonPropertyName("constantSymbol")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ConstantSymbol { get; set; }
+
+    /// <summary>Czech specific symbol of the payment.</summary>
+    [JsonPropertyName("specificSymbol")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SpecificSymbol { get; set; }
+
     /// <summary>Zero-based source row index in the imported file (for diagnostics only).</summary>
     [JsonIgnore]
     public int SourceRowIndex { get; set; }

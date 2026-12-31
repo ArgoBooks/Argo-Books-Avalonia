@@ -284,6 +284,8 @@ public partial class App : Application
     public static SendToAccountantModalViewModel? SendToAccountantModalViewModel => _appShellViewModel?.SendToAccountantModalViewModel;
     public static GifiExportModalViewModel? GifiExportModalViewModel => _appShellViewModel?.GifiExportModalViewModel;
     public static DatevExportModalViewModel? DatevExportModalViewModel => _appShellViewModel?.DatevExportModalViewModel;
+    public static PohodaExportModalViewModel? PohodaExportModalViewModel => _appShellViewModel?.PohodaExportModalViewModel;
+    public static CzechFlatTaxModalViewModel? CzechFlatTaxModalViewModel => _appShellViewModel?.CzechFlatTaxModalViewModel;
 
     /// <summary>
     /// Gets the stock adjustments modals view model for shared access.
@@ -3389,7 +3391,8 @@ public partial class App : Application
             CompanyManager.CompanyData.Settings.Company.CorporationFromBefore,
             CompanyManager.CompanyData.Settings.Company.India,
             Core.Services.India.IndiaCompany.BooksTurnover(CompanyManager.CompanyData,
-                Core.Services.DocumentNumbering.FinancialYearOf(DateTime.Today) - 1));
+                Core.Services.DocumentNumbering.FinancialYearOf(DateTime.Today) - 1),
+            CompanyManager.CompanyData.Settings.Company.Czech);
     }
 
     /// <summary>
@@ -4507,22 +4510,36 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Reads a CSV, Excel, OFX or QIF statement. For CSV and Excel that is local column detection first,
+    /// Reads a CSV, Excel, OFX, QIF or Czech bank statement. For CSV and Excel that is local column detection first,
     /// which is instant, then the AI column mapping when the headers are not recognised, as in a
     /// statement in another language. Null when the user is out of bank imports and has just been told so.
     /// </summary>
-    internal static async Task<List<Core.Models.BankMatching.BankStatementLine>?> ReadStatementFileAsync(string filePath)
+    /// <param name="recognized">Given the Czech bank statement the file turned out to be, which names its bank and account.</param>
+    internal static async Task<List<Core.Models.BankMatching.BankStatementLine>?> ReadStatementFileAsync(string filePath,
+        Action<Core.Services.Czech.CzechStatement>? recognized = null)
     {
         if (OfxStatementReader.IsOfxFile(filePath))
             return await Task.Run(() => OfxStatementReader.Read(filePath));
         if (QifStatementReader.IsQifFile(filePath))
             return await Task.Run(() => QifStatementReader.Read(filePath));
+        if (Core.Services.Czech.CzechBankStatements.IsStatementFile(filePath))
+        {
+            var ownAccount = CompanyManager?.CompanyData?.Settings.Company.Czech?.BankAccount;
+            var statement = await Task.Run(() => Core.Services.Czech.CzechBankStatements.Read(filePath, ownAccount));
+            if (statement != null) recognized?.Invoke(statement);
+            return statement?.Lines ?? [];
+        }
 
         var parser = new BankStatementImportService(ErrorLogger, LanguageServiceTranslationProvider.Instance);
         var isCsv = SpreadsheetFiles.IsDelimitedText(filePath);
         var lines = isCsv
             ? await parser.ParseCsvAsync(filePath)
             : await parser.ParseExcelAsync(filePath);
+        if (parser.RecognizedCzechStatement is { } czech)
+        {
+            recognized?.Invoke(czech);
+            return lines;
+        }
 
         return lines.Count > 0 ? lines : await TryAiParseBankStatementAsync(filePath, isCsv, parser);
     }

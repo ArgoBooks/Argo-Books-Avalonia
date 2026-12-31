@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="572" d:DesignHeight="400"
+             x:Class="ArgoBooks.Controls.CzechCompanyFields"
+             x:DataType="vm:CzechCompanyFieldsViewModel">
+
+    <Design.DataContext>
+        <vm:CzechCompanyFieldsViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.field-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        </Style>
+        <Style Selector="TextBlock.help">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="16">
+        <StackPanel Spacing="2">
+            <TextBlock Classes="field-label" Text="{loc:Loc Czechia}" />
+            <TextBlock Classes="help" Text="{loc:Loc 'Your business numbers and the account customers pay, as your invoices print them.'}" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+            <TextBlock Classes="field-label" Text="{loc:Loc IČO}" />
+            <TextBox Classes="form-input" Text="{Binding Ico, Mode=TwoWay}" MaxLength="10" />
+            <TextBlock Classes="error" Text="{Binding IcoError}"
+                       IsVisible="{Binding IcoError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="help" Text="{loc:Loc 'Your 8-digit business ID. If you are a VAT payer, your DIČ comes from your VAT registration under Sales Tax.'}" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+            <TextBlock Classes="field-label" Text="{loc:Loc 'Register entry'}" />
+            <TextBox Classes="form-input" Text="{Binding RegisterEntry, Mode=TwoWay}" MaxLength="120" />
+            <TextBlock Classes="help" Text="{loc:Loc 'Czech law asks every invoice to say which register your business is entered in.'}" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+            <TextBlock Classes="field-label" Text="{loc:Loc 'Bank account'}" />
+            <TextBox Classes="form-input" Text="{Binding BankAccount, Mode=TwoWay}" MaxLength="24" PlaceholderText="2001234588/2010">
+                <TextBox.InnerRightContent>
+                    <Border Classes="tag-chip" Margin="0,0,8,0"
+                            IsVisible="{Binding Iban, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding Iban}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </Border>
+                </TextBox.InnerRightContent>
+            </TextBox>
+            <TextBlock Classes="error" Text="{Binding BankAccountError}"
+                       IsVisible="{Binding BankAccountError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="help" Text="{loc:Loc 'Customers scan the QR Platba code on your invoices to pay this account from their banking app.'}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

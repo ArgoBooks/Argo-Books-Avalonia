@@ -50,6 +50,7 @@ public class SettingsModalViewModelTests
     {
         Assert.Contains("MM/DD/YYYY", _viewModel.DateFormats);
         Assert.Contains("DD/MM/YYYY", _viewModel.DateFormats);
+        Assert.Contains("DD.MM.YYYY", _viewModel.DateFormats);
         Assert.Contains("YYYY-MM-DD", _viewModel.DateFormats);
     }
 

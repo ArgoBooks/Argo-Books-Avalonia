@@ -85,6 +85,8 @@ public partial class AppShellViewModel : ViewModelBase
     private SendToAccountantModalViewModel? _sendToAccountantModalViewModel;
     private GifiExportModalViewModel? _gifiExportModalViewModel;
     private DatevExportModalViewModel? _datevExportModalViewModel;
+    private PohodaExportModalViewModel? _pohodaExportModalViewModel;
+    private CzechFlatTaxModalViewModel? _czechFlatTaxModalViewModel;
     private StockAdjustmentsModalsViewModel? _stockAdjustmentsModalsViewModel;
     private BankMatchingModalsViewModel? _bankMatchingModalsViewModel;
     private BankStatementImportModalViewModel? _bankStatementImportModalViewModel;
@@ -1088,6 +1090,33 @@ public partial class AppShellViewModel : ViewModelBase
                 OnPropertyChanged();
             }
             return _datevExportModalViewModel;
+        }
+    }
+
+    public PohodaExportModalViewModel PohodaExportModalViewModel
+    {
+        get
+        {
+            if (_pohodaExportModalViewModel == null)
+            {
+                _pohodaExportModalViewModel = new PohodaExportModalViewModel();
+                OnPropertyChanged();
+            }
+            return _pohodaExportModalViewModel;
+        }
+    }
+
+    public CzechFlatTaxModalViewModel CzechFlatTaxModalViewModel
+    {
+        get
+        {
+            if (_czechFlatTaxModalViewModel == null)
+            {
+                _czechFlatTaxModalViewModel = new CzechFlatTaxModalViewModel();
+                DueDatesModalViewModel.RegisterOpener(CzechFlatTaxDueDates.Opens, _czechFlatTaxModalViewModel.OpenFor);
+                OnPropertyChanged();
+            }
+            return _czechFlatTaxModalViewModel;
         }
     }
 

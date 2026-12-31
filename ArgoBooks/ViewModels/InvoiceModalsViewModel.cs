@@ -256,7 +256,11 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     /// Re-reads the company details behind the prompt. Called after the company is edited, so the
     /// banner clears while the invoice modal is still open rather than on its next open.
     /// </summary>
-    public void RefreshCompanyDetailsPrompt() => OnPropertyChanged(nameof(ShowCompanyDetailsPrompt));
+    public void RefreshCompanyDetailsPrompt()
+    {
+        OnPropertyChanged(nameof(ShowCompanyDetailsPrompt));
+        OnPropertyChanged(nameof(CanSend));
+    }
 
     /// <summary>
     /// Turns the prompt off for good on this company, for the user whose invoices are meant to
@@ -320,7 +324,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
                 locale = MoneyFormat.IsRupees(SelectedCurrencyCode) ? "en-IN" : "en-US",
                 deposit = SecurityDeposit,
                 portal,
-                passFee = OptPassProcessingFee,
+                passFee = OptPassProcessingFee && ShowPassProcessingFee,
                 paid
             });
         }
@@ -616,9 +620,13 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
     private DateTime? SavedSupplyDate =>
         ModalSupplyDate is { } supplied && supplied.Date != (ModalIssueDate ?? DateTimeOffset.Now).Date ? supplied.DateTime : null;
 
+    /// <summary>Whether the fee option is offered, which it never is on a rupee invoice.</summary>
+    public bool ShowPassProcessingFee => Core.Services.InvoiceTemplates.ProcessingFee.AppliesTo(SelectedCurrencyCode);
+
     partial void OnSelectedCurrencyChanged(string value)
     {
         OnPropertyChanged(nameof(SelectedCurrencyCode));
+        OnPropertyChanged(nameof(ShowPassProcessingFee));
         OnPropertyChanged(nameof(InvoiceCurrencySymbol));
         OnPropertyChanged(nameof(TotalsConfigJson));
         var code = SelectedCurrencyCode;
@@ -801,6 +809,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             if (e.PropertyName is nameof(SelectedCustomer))
                 FollowMexicoCustomer();
         };
+        PropertyChanged += OnCzechPropertyChanged;
 
         // Subscribe to plan status changes
         App.PlanStatusChanged += OnPlanStatusChanged;
@@ -1843,7 +1852,32 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             template = defaultTemplates.FirstOrDefault(t => t.IsDefault) ?? defaultTemplates.First();
         }
 
-        // Create a preview invoice from current form data
+        var previewInvoice = FormInvoice();
+
+        // Render HTML using the same renderer as the template designer
+        var renderer = new InvoiceHtmlRenderer(TaxRules);
+        var companyData = App.CompanyManager?.CompanyData;
+        if (companyData != null)
+        {
+            // Preview reflects the invoice's selected currency, not the user's display setting.
+            var currencySymbol = CurrencyInfo.GetSymbol(SelectedCurrencyCode);
+            // Preview mode renders non-editable so zero-value shipping/discount rows drop
+            // out and the paper matches what the customer receives.
+            var html = renderer.RenderInvoice(
+                previewInvoice, template, companyData, currencySymbol, editable: !IsEditorPreviewing,
+                DocumentLabels.Invoice with { TotalTaxLabel = "Total tax".Translate() });
+            PreviewHtml = IsEditorPreviewing ? html : WithPaperTaxData(html);
+            RedrawWhenRateArrives(previewInvoice, companyData, GeneratePreviewHtml);
+        }
+        else
+        {
+            PreviewHtml = "<p>Unable to generate preview</p>";
+        }
+    }
+
+    /// <summary>The invoice as the form stands, with its totals worked out, as the preview shows it.</summary>
+    private Invoice FormInvoice()
+    {
         var previewInvoice = new Invoice
         {
             Id = "INV-PREVIEW",
@@ -1898,26 +1932,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         previewInvoice.Total = WithRoundOff(previewExactTotal) + previewTcs;
         previewInvoice.Balance = previewInvoice.Total;
         previewInvoice.India = IndiaToSave(previewInvoice.Total - previewTcs - previewExactTotal);
-
-        // Render HTML using the same renderer as the template designer
-        var renderer = new InvoiceHtmlRenderer(TaxRules);
-        var companyData = App.CompanyManager?.CompanyData;
-        if (companyData != null)
-        {
-            // Preview reflects the invoice's selected currency, not the user's display setting.
-            var currencySymbol = CurrencyInfo.GetSymbol(SelectedCurrencyCode);
-            // Preview mode renders non-editable so zero-value shipping/discount rows drop
-            // out and the paper matches what the customer receives.
-            var html = renderer.RenderInvoice(
-                previewInvoice, template, companyData, currencySymbol, editable: !IsEditorPreviewing,
-                DocumentLabels.Invoice with { TotalTaxLabel = "Total tax".Translate() });
-            PreviewHtml = IsEditorPreviewing ? html : WithPaperTaxData(html);
-            RedrawWhenRateArrives(previewInvoice, companyData, GeneratePreviewHtml);
-        }
-        else
-        {
-            PreviewHtml = "<p>Unable to generate preview</p>";
-        }
+        return previewInvoice;
     }
 
     // An invoice in another currency shows its tax in the company's own at a rate the app may not have fetched yet, so it is drawn again once the rate arrives.
@@ -2042,7 +2057,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
 
         // Check if email API is configured (only required when portal is NOT configured,
         // since the portal server handles email delivery via sendEmail: true)
-        if (!PortalSettings.IsConfigured)
+        if (!PortalSettings.IsConfigured && !CzechSendsByEmail)
         {
             await ShowSendErrorAsync("Sending invoice emails requires portal access. Please register your company first.".Translate());
             return;
@@ -2263,8 +2278,14 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
             return true;
         }
 
+        if (CzechSendsByEmail)
+        {
+            var (failure, mayHaveSent) = await EmailCzechAsync(companyData, invoice, selectedTemplate);
+            if (failure != null && await SendFailedAsync(failure, mayHaveSent))
+                return;
+        }
         // The portal publishes the invoice and sends the email, via sendEmail: true.
-        if (sender.CanPublish)
+        else if (sender.CanPublish)
         {
             try
             {
@@ -3055,6 +3076,7 @@ public partial class InvoiceModalsViewModel : PaperDocumentEditorViewModelBase<L
         RecurringEndDate = null;
         ResetIndia();
         ResetMexico();
+        ResetCzech();
         foreach (var item in LineItems)
             item.PropertyChanged -= OnLineItemPropertyChanged;
         LineItems.Clear();

@@ -1038,7 +1038,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         var template = BuildTemplateFromForm();
         var companyData = App.CompanyManager?.CompanyData;
         var companySettings = companyData?.Settings ?? new();
-        PreviewHtml = (companyData != null ? _emailService.RenderIndiaTemplatePreview(template, companyData) : null)
+        PreviewHtml = (companyData != null ? _emailService.RenderIndiaTemplatePreview(template, companyData) ?? CzechPreview(template, companyData) : null)
                       ?? _emailService.RenderTemplatePreview(template, companySettings, LockAspectRatio);
     }
 
@@ -1075,6 +1075,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
             ShowDueDateProminent = ShowDueDateProminent
         };
         CopyIndiaOptionsTo(template);
+        CopyCzechOptionsTo(template);
         return template;
     }
 
@@ -1107,6 +1108,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         template.ShowPaymentInstructions = ShowPaymentInstructions;
         template.ShowDueDateProminent = ShowDueDateProminent;
         CopyIndiaOptionsTo(template);
+        CopyCzechOptionsTo(template);
         template.UpdatedAt = DateTime.UtcNow;
     }
 
@@ -1139,6 +1141,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         target.ShowPaymentInstructions = snapshot.ShowPaymentInstructions;
         target.ShowDueDateProminent = snapshot.ShowDueDateProminent;
         RestoreIndiaOptions(target, snapshot);
+        RestoreCzechOptions(target, snapshot);
         target.ThumbnailBase64 = snapshot.ThumbnailBase64;
         target.UpdatedAt = snapshot.UpdatedAt;
     }
@@ -1175,6 +1178,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         ShowDueDateProminent = template.ShowDueDateProminent;
         HasLogo = !string.IsNullOrEmpty(template.LogoBase64);
         LoadIndiaOptions(template);
+        LoadCzechOptions(template);
     }
 
     private void ResetForm()
@@ -1213,6 +1217,7 @@ public partial class InvoiceTemplateDesignerViewModel : ViewModelBase
         ShowDueDateProminent = true;
         HasLogo = false;
         LoadIndiaOptions(defaults);
+        LoadCzechOptions(defaults);
         ValidationMessage = string.Empty;
         HasValidationMessage = false;
     }

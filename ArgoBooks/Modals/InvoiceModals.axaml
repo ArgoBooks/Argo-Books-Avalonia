@@ -143,7 +143,7 @@
                                                 </Grid>
                                             </Border>
 
-                                            <Border IsVisible="{Binding !IsPortalReady}"
+                                            <Border IsVisible="{Binding !CanSend}"
                                                     Background="{DynamicResource SurfaceAltBrush}"
                                                     BorderBrush="{DynamicResource BorderBrush}"
                                                     BorderThickness="1" CornerRadius="8" Padding="12">
@@ -154,6 +154,8 @@
                                                         <TextBlock Grid.Column="2" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"
                                                                    Text="{loc:Loc 'Sending an invoice needs the payment portal set up first. You can still save this one as a draft or download it.'}" />
                                                     </Grid>
+                                                    <TextBlock IsVisible="{Binding IsCzech}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                                                               Text="{loc:Loc 'With Premium, a Czech company can send by email instead: add your bank account in Edit Company.'}" />
                                                     <Button Classes="secondary-button" HorizontalAlignment="Stretch"
                                                             Content="{loc:Loc 'Set up payment portal'}"
                                                             Command="{Binding SetUpPaymentPortalCommand}" />
@@ -196,6 +198,16 @@
                                             <controls:MexicoInvoiceOptions IsVisible="{Binding IsMexico}" />
                                             <TextBlock Text="{Binding CroatianNotice}" IsVisible="{Binding ShowsCroatianNotice}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
 
+                                            <!-- A Czech company's invoice goes out as a PDF, with ISDOC for the customer's accounting software when they want it. -->
+                                            <StackPanel Spacing="7" IsVisible="{Binding IsCzech}">
+                                                <TextBlock Text="{loc:Loc 'INVOICE FILE'}" Classes="sidebar-label" />
+                                                <RadioButton GroupName="CzechInvoiceFile" IsChecked="{Binding CzechFileIsdocInside}" Content="{loc:Loc 'PDF with ISDOC inside'}" />
+                                                <RadioButton GroupName="CzechInvoiceFile" IsChecked="{Binding CzechFileIsdocSeparate}" Content="{loc:Loc 'PDF and a separate ISDOC file'}" />
+                                                <RadioButton GroupName="CzechInvoiceFile" IsChecked="{Binding CzechFilePdfOnly}" Content="{loc:Loc 'PDF only'}" />
+                                                <TextBlock Text="{loc:Loc 'ISDOC lets your customer\'s accounting software read the invoice without retyping it. Sending and Download PDF both use this choice.'}"
+                                                           FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+
                                             <!-- Display toggles: what appears on the invoice (per-invoice overrides). -->
                                             <StackPanel Spacing="7">
                                                 <TextBlock Text="DISPLAY" Classes="sidebar-label" />
@@ -229,7 +241,7 @@
                                             <!-- Behaviour toggles: how the invoice works (fees, recurrence). -->
                                             <StackPanel Spacing="10">
                                                 <TextBlock Text="OPTIONS" Classes="sidebar-label" />
-                                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" IsVisible="{Binding ShowPassProcessingFee}">
                                                     <CheckBox IsChecked="{Binding OptPassProcessingFee}" Content="{loc:Loc 'Pass processing fee to customer'}" VerticalAlignment="Center" />
                                                     <Button Classes="icon-button" Padding="4" VerticalAlignment="Center"
                                                             ToolTip.Tip="{loc:Loc 'Learn more'}" Click="OnProcessingFeeInfoClick">
@@ -328,7 +340,7 @@
                                             <StackPanel Spacing="8" Margin="0,4,0,0">
                                                 <!-- Edit mode -->
                                                 <Button Classes="primary-button" HorizontalAlignment="Stretch" Content="{loc:Loc 'Preview'}"
-                                                        Click="OnPreviewClick" IsVisible="{Binding !IsEditorPreviewing}" IsEnabled="{Binding IsPortalReady}" />
+                                                        Click="OnPreviewClick" IsVisible="{Binding !IsEditorPreviewing}" IsEnabled="{Binding CanSend}" />
                                                 <Button Classes="secondary-button" HorizontalAlignment="Stretch" Content="{loc:Loc 'Save as draft'}"
                                                         Click="OnSaveAsDraftClick" IsVisible="{Binding !IsEditorPreviewing}" />
                                                 <Button Classes="secondary-button" HorizontalAlignment="Stretch" Click="OnDownloadPdfClick">

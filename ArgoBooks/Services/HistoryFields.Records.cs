@@ -173,7 +173,10 @@ public static partial class HistoryFields
         .YesNo("Business is a profession", s => s.Company.India?.IsProfession == true)
         .Field("Turnover last year", (s, c) => s.Company.India?.TurnoverLastYear is { } turnover ? Money(turnover, c) : null)
         .Text("UPI ID", s => s.Company.India?.UpiId)
-        .YesNo("Sells goods with TCS", s => s.Company.India?.SellsTcsGoods == true);
+        .YesNo("Sells goods with TCS", s => s.Company.India?.SellsTcsGoods == true)
+        .Text("IČO", s => s.Company.Czech?.Ico)
+        .Text("Register entry", s => s.Company.Czech?.RegisterEntry)
+        .Text("Bank account", s => s.Company.Czech?.BankAccount);
 
     private static string LineName(LineItem line) =>
         string.IsNullOrWhiteSpace(line.Description) ? Product(line.ProductId) : line.Description;

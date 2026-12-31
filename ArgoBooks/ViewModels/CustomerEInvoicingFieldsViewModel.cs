@@ -20,6 +20,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
 {
     private string? _loadedJson;
     private bool? _savedIsConsumer;
+    private Core.Models.Czech.CzechInvoiceFile? _savedCzechFile;
     private bool _loading;
 
     /// <summary>The company's e-invoicing country, which decides the country rows; null hides the section.</summary>
@@ -202,6 +203,7 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
         _loading = true;
         Country = country;
         _savedIsConsumer = details?.IsConsumer;
+        _savedCzechFile = details?.CzechFile;
         IsBusiness = !(details?.IsConsumer ?? string.IsNullOrWhiteSpace(taxNumber));
         LegalId = details?.LegalId ?? "";
         NationalTaxId = details?.NationalTaxId ?? "";
@@ -259,7 +261,8 @@ public partial class CustomerEInvoicingFieldsViewModel : ObservableObject
             GermanFormat = SelectedGermanFormat?.Value,
             MexicoRegimenFiscal = SelectedMexicoRegimen?.Value,
             MexicoUsoCfdi = SelectedMexicoUse?.Value,
-            MexicoPostalCode = Trimmed(MexicoPostalCode)
+            MexicoPostalCode = Trimmed(MexicoPostalCode),
+            CzechFile = _savedCzechFile
         };
         return Json(details) == Json(new CustomerEInvoiceDetails()) ? null : details;
     }

@@ -1,0 +1,293 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:ArgoBooks.ViewModels"
+             xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:icons="using:ArgoBooks"
+             xmlns:loc="using:ArgoBooks.Localization"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="800"
+             x:Class="ArgoBooks.Modals.CzechFlatTaxModal"
+             x:DataType="vm:CzechFlatTaxModalViewModel">
+
+    <Design.DataContext>
+        <vm:CzechFlatTaxModalViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.tile">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14,12" />
+        </Style>
+        <Style Selector="TextBlock.tile-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.tile-value">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.tile-detail">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.head">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.cell.next">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.band-row.current">
+            <Setter Property="Background" Value="{DynamicResource InfoLightBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+            <controls:ModalOverlay.ModalContent>
+                <Border Classes="modal-card" Width="880" MaxHeight="840">
+                    <Grid RowDefinitions="Auto,*,Auto">
+
+                        <controls:ModalHeader Grid.Row="0" Title="{Binding Title}" CloseCommand="{Binding CloseCommand}">
+                            <TextBlock Text="{loc:Loc 'One monthly payment covers your income tax, social insurance and health insurance.'}"
+                                       FontSize="12" TextWrapping="Wrap" IsVisible="{Binding !IsClosed}"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </controls:ModalHeader>
+
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="24" Spacing="18">
+
+                                <!-- A VAT payer cannot be in the flat tax -->
+                                <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="8" Padding="14,12" IsVisible="{Binding IsClosed}">
+                                    <Grid ColumnDefinitions="Auto,10,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="16" Height="16" VerticalAlignment="Top" Margin="0,1,0,0"
+                                                  Foreground="{DynamicResource InfoBrush}" />
+                                        <TextBlock Grid.Column="2" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource InfoTextBrush}"
+                                                   Text="{loc:Loc 'The flat tax is only for sole traders who are not VAT payers. As a VAT payer, you pay income tax, social insurance and health insurance the usual way, after your yearly tax return.'}" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- The year, its band and where the income comes from -->
+                                <StackPanel Spacing="8" IsVisible="{Binding ShowYearPicker}">
+                                    <Grid ColumnDefinitions="110,16,200,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Classes="section" Text="{loc:Loc Year}" />
+                                            <ComboBox ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear, Mode=TwoWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6" IsVisible="{Binding !IsClosed}">
+                                            <TextBlock Classes="section" Text="{loc:Loc 'Your band'}" />
+                                            <ComboBox ItemsSource="{Binding Bands}" SelectedItem="{Binding SelectedBand, Mode=TwoWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4" Spacing="6" IsVisible="{Binding !IsClosed}">
+                                            <TextBlock Classes="section" Text="{loc:Loc 'Most of your income is from'}" />
+                                            <ComboBox ItemsSource="{Binding Activities}" SelectedItem="{Binding SelectedActivity, Mode=TwoWay}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <CheckBox IsChecked="{Binding EetOff}" IsVisible="{Binding ShowEetOff}"
+                                              Content="{loc:Loc 'Add the EET OFF surcharge: CZK 1,400 more a month, and you don\'t have to record your sales'}" />
+                                    <TextBlock Classes="tile-detail" Text="{Binding SetupHint}">
+                                        <TextBlock.IsVisible>
+                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                <Binding Path="!HasYear" />
+                                                <Binding Path="!IsClosed" />
+                                            </MultiBinding>
+                                        </TextBlock.IsVisible>
+                                    </TextBlock>
+                                </StackPanel>
+
+                                <!-- Becoming a VAT payer ends the flat tax with the year -->
+                                <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="8" Padding="14,12" IsVisible="{Binding EndsWithVat}">
+                                    <Grid ColumnDefinitions="Auto,10,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Warning}" Width="16" Height="16" VerticalAlignment="Top" Margin="0,1,0,0"
+                                                  Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        <StackPanel Grid.Column="2" Spacing="10">
+                                            <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource WarningNoticeTextBrush}" Text="{Binding VatEndText}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <TextBlock FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource WarningNoticeTextBrush}"
+                                                           Text="{loc:Loc 'Became a VAT payer on'}" />
+                                                <DatePicker SelectedDate="{Binding VatPayerDate, Mode=TwoWay}" Classes="form-datepicker" Width="260" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- A year whose amounts are not published in the app yet -->
+                                <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="8" Padding="14,12">
+                                    <Border.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                            <Binding Path="HasYear" />
+                                            <Binding Path="!HasAmounts" />
+                                        </MultiBinding>
+                                    </Border.IsVisible>
+                                    <Grid ColumnDefinitions="Auto,10,*">
+                                        <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Info}" Width="16" Height="16" VerticalAlignment="Top" Margin="0,1,0,0"
+                                                  Foreground="{DynamicResource InfoBrush}" />
+                                        <TextBlock Grid.Column="2" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource InfoTextBrush}" Text="{Binding NoAmountsText}" />
+                                    </Grid>
+                                </Border>
+
+                                <StackPanel Spacing="18" IsVisible="{Binding HasYear}">
+                                    <!-- The year at a glance -->
+                                    <Grid ColumnDefinitions="*,12,*,12,*,12,*" IsVisible="{Binding HasAmounts}">
+                                        <Border Grid.Column="0" Classes="tile">
+                                            <StackPanel Spacing="3">
+                                                <TextBlock Classes="tile-label" Text="{loc:Loc 'Each month'}" />
+                                                <TextBlock Classes="tile-value" Text="{Binding MonthlyText}" />
+                                                <TextBlock Classes="tile-detail" Text="{Binding MonthlyDetail}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="2" Classes="tile">
+                                            <StackPanel Spacing="3">
+                                                <TextBlock Classes="tile-label" Text="{loc:Loc 'Next payment'}" />
+                                                <TextBlock Classes="tile-value" Text="{Binding NextText}" />
+                                                <TextBlock Classes="tile-detail" Text="{Binding NextDetail}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="4" Classes="tile">
+                                            <StackPanel Spacing="3">
+                                                <TextBlock Classes="tile-label" Text="{loc:Loc 'Paid this year'}" />
+                                                <TextBlock Classes="tile-value" Text="{Binding PaidText}" />
+                                                <TextBlock Classes="tile-detail" Text="{Binding PaidDetail}" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="6" Classes="tile">
+                                            <StackPanel Spacing="3">
+                                                <TextBlock Classes="tile-label" Text="{loc:Loc 'Income so far'}" />
+                                                <TextBlock Classes="tile-value" Text="{Binding IncomeText}" />
+                                                <TextBlock Classes="tile-detail" Text="{Binding IncomeDetail}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+
+                                    <!-- Income against the band's limit -->
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Classes="section" Text="{loc:Loc 'Income against your band\'s limit'}" />
+                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding IncomePercent}"
+                                                     Height="10" MinHeight="10" CornerRadius="5"
+                                                     Foreground="{DynamicResource PrimaryBrush}"
+                                                     Background="{DynamicResource SurfaceAltBrush}" />
+                                        <TextBlock FontSize="13" TextWrapping="Wrap" Text="{Binding LimitText}"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" IsVisible="{Binding !IsOverLimit}" />
+                                        <Border Background="{DynamicResource WarningNoticeBgBrush}" CornerRadius="6" Padding="10,8" IsVisible="{Binding IsOverLimit}">
+                                            <TextBlock FontSize="13" TextWrapping="Wrap" Text="{Binding LimitText}" Foreground="{DynamicResource WarningNoticeTextBrush}" />
+                                        </Border>
+                                        <TextBlock Classes="tile-detail" Text="{Binding LimitReason}" />
+                                    </StackPanel>
+
+                                    <!-- The three bands -->
+                                    <StackPanel Spacing="6" IsVisible="{Binding HasAmounts}">
+                                        <TextBlock Classes="section" Text="{loc:Loc 'The three bands'}" />
+                                        <Grid ColumnDefinitions="90,*,*,*,*,*" Margin="10,0">
+                                            <TextBlock Grid.Column="0" Classes="head" Text="{loc:Loc Band}" />
+                                            <TextBlock Grid.Column="1" Classes="head" Text="{loc:Loc 'Each month'}" TextAlignment="Right" />
+                                            <TextBlock Grid.Column="2" Classes="head" Text="{loc:Loc 'Income tax'}" TextAlignment="Right" />
+                                            <TextBlock Grid.Column="3" Classes="head" Text="{loc:Loc 'Social insurance'}" TextAlignment="Right" />
+                                            <TextBlock Grid.Column="4" Classes="head" Text="{loc:Loc 'Health insurance'}" TextAlignment="Right" />
+                                            <TextBlock Grid.Column="5" Classes="head" Text="{loc:Loc 'Income limit'}" TextAlignment="Right" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding BandRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:CzechBandRow">
+                                                    <Border Classes="band-row" Classes.current="{Binding IsCurrent}" CornerRadius="6" Padding="10,7"
+                                                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                                                        <Grid ColumnDefinitions="90,*,*,*,*,*">
+                                                            <TextBlock Grid.Column="0" Classes="cell" FontWeight="Medium" Text="{Binding Name}" />
+                                                            <TextBlock Grid.Column="1" Classes="cell" TextAlignment="Right" FontWeight="Medium" Text="{Binding Monthly}" />
+                                                            <TextBlock Grid.Column="2" Classes="cell" TextAlignment="Right" Text="{Binding Tax}" />
+                                                            <TextBlock Grid.Column="3" Classes="cell" TextAlignment="Right" Text="{Binding Social}" />
+                                                            <TextBlock Grid.Column="4" Classes="cell" TextAlignment="Right" Text="{Binding Health}" />
+                                                            <TextBlock Grid.Column="5" Classes="cell" TextAlignment="Right" Text="{Binding Limit}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <!-- Monthly payments -->
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="section" Text="{loc:Loc 'Monthly payments'}" />
+                                        <Grid ColumnDefinitions="140,150,140,*,120" Margin="10,0">
+                                            <TextBlock Grid.Column="0" Classes="head" Text="{loc:Loc Month}" />
+                                            <TextBlock Grid.Column="1" Classes="head" Text="{loc:Loc Due}" />
+                                            <TextBlock Grid.Column="2" Classes="head" Text="{loc:Loc Amount}" TextAlignment="Right" />
+                                            <TextBlock Grid.Column="3" Classes="head" Text="{loc:Loc Status}" Margin="24,0,0,0" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding Months}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:CzechMonthRow">
+                                                    <Border Padding="10,6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                                                        <StackPanel Spacing="8">
+                                                            <Grid ColumnDefinitions="140,150,140,*,120" Height="30">
+                                                                <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Name}" />
+                                                                <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Due}" />
+                                                                <TextBlock Grid.Column="2" Classes="cell" TextAlignment="Right" Text="{Binding Amount}" />
+                                                                <TextBlock Grid.Column="3" Classes="cell" Classes.next="{Binding IsNext}" Text="{Binding Status}" Margin="24,0,0,0"
+                                                                           IsVisible="{Binding !IsPaid}" />
+                                                                <Button Grid.Column="3" Classes="text-button" Padding="0" Margin="24,0,0,0" HorizontalAlignment="Left"
+                                                                        Command="{Binding EditCommand}" IsVisible="{Binding IsPaid}"
+                                                                        ToolTip.Tip="{loc:Loc 'Change the date or mark as not paid'}">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                        <PathIcon Data="{x:Static icons:Icons.Check}" Width="14" Height="14" Foreground="{DynamicResource SuccessBrush}" />
+                                                                        <TextBlock Classes="cell" Text="{Binding Status}" />
+                                                                    </StackPanel>
+                                                                </Button>
+                                                                <Button Grid.Column="4" Classes="secondary-button" Padding="10,0" MinHeight="0" Height="30" FontSize="13"
+                                                                        HorizontalAlignment="Right" VerticalContentAlignment="Center"
+                                                                        Content="{loc:Loc 'Mark as paid'}" Command="{Binding MarkPaidCommand}"
+                                                                        IsVisible="{Binding IsNext}" />
+                                                            </Grid>
+                                                            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,4" IsVisible="{Binding IsEditing}">
+                                                                <TextBlock Classes="cell" Text="{loc:Loc 'Paid on'}" />
+                                                                <DatePicker SelectedDate="{Binding PaidDate, Mode=TwoWay}" Classes="form-datepicker" Width="260" />
+                                                                <Button Classes="secondary-button" Padding="10,4" VerticalAlignment="Center"
+                                                                        Content="{loc:Loc 'Mark as not paid'}" Command="{Binding MarkNotPaidCommand}" />
+                                                                <Button Classes="text-button" VerticalAlignment="Center"
+                                                                        Content="{loc:Loc 'Done'}" Command="{Binding EditCommand}" />
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <Border Background="{DynamicResource InfoLightBrush}" CornerRadius="8" Padding="14,10" IsVisible="{Binding ShowNotice}">
+                                        <Grid ColumnDefinitions="Auto,10,*">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Calendar}" Width="15" Height="15" VerticalAlignment="Top" Margin="0,1,0,0"
+                                                      Foreground="{DynamicResource InfoBrush}" />
+                                            <TextBlock Grid.Column="2" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource InfoTextBrush}" Text="{Binding NoticeText}" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Classes="modal-footer" Grid.Row="2">
+                            <StackPanel Classes="modal-actions">
+                                <Button Classes="primary-button" Content="{loc:Loc 'Close'}" Command="{Binding CloseCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </controls:ModalOverlay.ModalContent>
+        </controls:ModalOverlay>
+    </Panel>
+</UserControl>

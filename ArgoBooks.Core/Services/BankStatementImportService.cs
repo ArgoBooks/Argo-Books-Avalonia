@@ -2,6 +2,7 @@ using ArgoBooks.Core.Enums;
 using ArgoBooks.Core.Models.AI;
 using ArgoBooks.Core.Models.BankMatching;
 using ArgoBooks.Core.Models.Telemetry;
+using ArgoBooks.Core.Services.Czech;
 using ClosedXML.Excel;
 
 namespace ArgoBooks.Core.Services;
@@ -35,6 +36,9 @@ public class BankStatementImportService(IErrorLogger? errorLogger = null, ITrans
     internal const string ColBalance = "Balance";
     internal const string ColReference = "Reference";
     internal const string ColFee = "Fee";
+
+    /// <summary>The Czech bank statement the last CSV turned out to be, which names its bank and account.</summary>
+    public CzechStatement? RecognizedCzechStatement { get; private set; }
 
     #region Local (header-heuristics) parsing
 
@@ -131,7 +135,14 @@ public class BankStatementImportService(IErrorLogger? errorLogger = null, ITrans
     {
         try
         {
-            var text = await Task.Run(() => TextFileDecoder.ReadAllText(filePath), cancellationToken);
+            var content = await Task.Run(() => TextFileDecoder.ReadAllBytes(filePath), cancellationToken);
+            if (detectHeaderRow && CzechBankStatements.ReadText(content) is { } czech)
+            {
+                RecognizedCzechStatement = czech;
+                return czech.Lines;
+            }
+
+            var text = TextFileDecoder.Decode(content);
             // The whole text is parsed at once, because a bank can put a line break inside a quoted description.
             var parsed = CsvReader.ParseRows(text, CsvReader.DetectDelimiter(text))
                 .Where(row => row.Any(field => !string.IsNullOrWhiteSpace(field)))

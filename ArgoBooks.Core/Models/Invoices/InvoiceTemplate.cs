@@ -196,6 +196,18 @@ public class InvoiceTemplate : IRecord
     public bool ShowUpiQr { get; set; } = true;
 
     /// <summary>
+    /// Whether a Czech invoice in crowns prints a QR Platba code for what is still owed.
+    /// </summary>
+    [JsonPropertyName("showQrPlatba")]
+    public bool ShowQrPlatba { get; set; } = true;
+
+    /// <summary>
+    /// Whether a Czech company's invoices and quotes print their labels, amounts and dates in Czech rather than English.
+    /// </summary>
+    [JsonPropertyName("printInCzech")]
+    public bool PrintInCzech { get; set; } = true;
+
+    /// <summary>
     /// A picture of the signature printed above "Authorised Signatory", as base64 PNG.
     /// </summary>
     [JsonPropertyName("signatureBase64")]
@@ -257,6 +269,8 @@ public class InvoiceTemplate : IRecord
             CopyLabel = CopyLabel,
             RoundToWholeRupees = RoundToWholeRupees,
             ShowUpiQr = ShowUpiQr,
+            ShowQrPlatba = ShowQrPlatba,
+            PrintInCzech = PrintInCzech,
             SignatureBase64 = SignatureBase64,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
