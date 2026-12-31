@@ -5,9 +5,14 @@
              xmlns:vm="using:ArgoBooks.ViewModels"
              xmlns:icons="using:ArgoBooks"
              xmlns:controls="using:ArgoBooks.Controls"
+             xmlns:loc="using:ArgoBooks.Localization"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="760"
              x:Class="ArgoBooks.Modals.IePayRunModal"
              x:DataType="vm:IePayRunModalViewModel">
+
+    <Design.DataContext>
+        <vm:IePayRunModalViewModel />
+    </Design.DataContext>
 
     <UserControl.Styles>
         <!-- Step indicator: the step you are on is solid, the others are dimmed. -->
@@ -24,6 +29,11 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,0,12,0" />
             <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style Selector="TextBlock.editor-label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </Style>
         <Style Selector="TextBox.cell">
@@ -59,35 +69,35 @@
     </UserControl.Styles>
 
     <Panel>
-        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding CloseCommand}">
+        <controls:ModalOverlay IsOpen="{Binding IsOpen}" ClosingCommand="{Binding RequestCloseCommand}">
             <controls:ModalOverlay.ModalContent>
                 <Border Classes="modal-card" Width="1000" MaxHeight="760"
                         MaxWidth="{Binding $parent[controls:ModalOverlay].AvailableWidth}">
                     <Grid RowDefinitions="Auto,Auto,*,Auto">
 
-                        <controls:ModalHeader Grid.Row="0" Title="Run payroll" CloseCommand="{Binding CloseCommand}" />
+                        <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Run payroll'}" CloseCommand="{Binding RequestCloseCommand}" />
 
                         <Border Grid.Row="1" Padding="24,14"
                                 Background="{DynamicResource SurfaceAltBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="0,0,0,1">
                             <StackPanel Orientation="Horizontal" Spacing="10">
-                                <TextBlock FontSize="14" Classes="step"
+                                <TextBlock FontSize="14" Classes="step" Classes.active="{Binding IsDateStep}"
                                            Foreground="{DynamicResource TextPrimaryBrush}">
                                     <Run Text="1. " />
-                                    <Run Text="Pay date" />
+                                    <Run Text="{loc:Loc 'Pay date'}" />
                                 </TextBlock>
                                 <TextBlock Text="&#x203A;" Foreground="{DynamicResource TextTertiaryBrush}" />
-                                <TextBlock FontSize="14" Classes="step"
+                                <TextBlock FontSize="14" Classes="step" Classes.active="{Binding IsHoursStep}"
                                            Foreground="{DynamicResource TextPrimaryBrush}">
                                     <Run Text="2. " />
-                                    <Run Text="Hours and pay" />
+                                    <Run Text="{loc:Loc 'Hours and pay'}" />
                                 </TextBlock>
                                 <TextBlock Text="&#x203A;" Foreground="{DynamicResource TextTertiaryBrush}" />
-                                <TextBlock FontSize="14" Classes="step"
+                                <TextBlock FontSize="14" Classes="step" Classes.active="{Binding IsReviewStep}"
                                            Foreground="{DynamicResource TextPrimaryBrush}">
                                     <Run Text="3. " />
-                                    <Run Text="Review" />
+                                    <Run Text="{loc:Loc Review}" />
                                 </TextBlock>
                             </StackPanel>
                         </Border>
@@ -95,59 +105,231 @@
                         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <Panel Margin="24">
 
+                                <!-- Step 1: the frequency, the pay date and who is paid -->
+                                <StackPanel Spacing="18" IsVisible="{Binding IsDateStep}">
+                                    <Grid ColumnDefinitions="*,16,*,16,*">
+                                        <StackPanel Grid.Column="0" Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Pay frequency'}" FontSize="14" FontWeight="Medium"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <ComboBox ItemsSource="{Binding FrequencyOptions}" SelectedItem="{Binding SelectedFrequency, Mode=TwoWay}"
+                                                      IsEnabled="{Binding HasFrequencyChoice}"
+                                                      Classes="form-combobox" HorizontalAlignment="Stretch">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:IePayRunFrequencyOption">
+                                                        <TextBlock Text="{Binding Label}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Spacing="6">
+                                            <TextBlock Text="{loc:Loc 'Pay date'}" FontSize="14" FontWeight="Medium"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            <DatePicker SelectedDate="{Binding PayDate, Mode=TwoWay}"
+                                                        Classes="form-datepicker" MinWidth="0" HorizontalAlignment="Stretch" />
+                                            <TextBlock Text="{Binding PayDateError}" FontSize="14" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource ErrorBrush}"
+                                                       IsVisible="{Binding PayDateError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="{Binding RateEditionNote}" FontSize="12"
+                                               Foreground="{DynamicResource TextTertiaryBrush}"
+                                               IsVisible="{Binding RateEditionNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    <TextBlock Text="{Binding BlockingError}" FontSize="14" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding BlockingError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14,10"
+                                            IsVisible="{Binding IsSecondRun}">
+                                        <TextBlock Text="{Binding SecondRunNote}" FontSize="14" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </Border>
+
+                                    <!-- The RPNs and the AEPN should be fetched before paying. -->
+                                    <Border Background="{DynamicResource WarningLightBrush}" BorderBrush="{DynamicResource WarningBrush}"
+                                            BorderThickness="1" CornerRadius="8" Padding="14,10" IsVisible="{Binding HasRpnWarning}">
+                                        <StackPanel Spacing="8">
+                                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.WarningCircle}" Width="16" Height="16"
+                                                          Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                <TextBlock Grid.Column="1" Text="{Binding RpnWarning}" FontSize="13" TextWrapping="Wrap"
+                                                           VerticalAlignment="Center" Foreground="{DynamicResource WarningTextBrush}" />
+                                                <Button Grid.Column="2" Classes="secondary-button" Margin="12,0,0,0"
+                                                        Content="{loc:Loc 'Import RPNs'}" Command="{Binding OpenRpnsCommand}" />
+                                            </Grid>
+                                            <CheckBox IsChecked="{Binding NoImportToday, Mode=TwoWay}" Margin="26,0,0,0">
+                                                <TextBlock Text="{loc:Loc 'I can\'t import RPNs today, so pay on the RPNs I have'}" FontSize="13" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource WarningTextBrush}" />
+                                            </CheckBox>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="{DynamicResource WarningLightBrush}" BorderBrush="{DynamicResource WarningBrush}"
+                                            BorderThickness="1" CornerRadius="8" Padding="14,10" IsVisible="{Binding HasAepnWarning}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                            <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.WarningCircle}" Width="16" Height="16"
+                                                      Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                            <TextBlock Grid.Column="1" Text="{Binding AepnWarning}" FontSize="13" TextWrapping="Wrap"
+                                                       VerticalAlignment="Center" Foreground="{DynamicResource WarningTextBrush}" />
+                                            <Button Grid.Column="2" Classes="secondary-button" Margin="12,0,0,0"
+                                                    Content="{loc:Loc MyFutureFund}" Command="{Binding OpenMyFutureFundCommand}" />
+                                        </Grid>
+                                    </Border>
+
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="{loc:Loc 'Who is being paid'}" FontSize="14" FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                        <ItemsControl ItemsSource="{Binding SelectableEmployees}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:PayRunEmployeeSelection">
+                                                    <Border Padding="0,6">
+                                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" />
+                                                            <StackPanel VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" FontSize="14"
+                                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                <TextBlock Text="{Binding Detail}" FontSize="12"
+                                                                           Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8"
+                                                Padding="16" IsVisible="{Binding HasNobodyToPay}">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Text="{Binding NoEmployeesMessage}" FontSize="14" TextWrapping="Wrap"
+                                                           VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <Button Grid.Column="1" Classes="secondary-button" Margin="12,0,0,0" IsVisible="{Binding IsMissingPayDays}"
+                                                        Content="{loc:Loc 'Payroll setup'}" Command="{Binding OpenSetupCommand}" />
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+
                                 <!-- Step 2: hours and pay -->
-                                <StackPanel Spacing="12">
-                                    <TextBlock FontSize="14" TextWrapping="Wrap" Margin="0,0,0,8"
+                                <StackPanel Spacing="12" IsVisible="{Binding IsHoursStep}">
+                                    <TextBlock Text="{Binding PeriodNote}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,8"
                                                Foreground="{DynamicResource TextSecondaryBrush}" />
 
                                     <Grid ColumnDefinitions="1.4*,1.1*,1.1*,0.9*,0.9*,1.1*,0.9*,0.9*" Margin="0,0,0,4">
-                                        <TextBlock Grid.Column="0" Classes="column" Text="Employee" />
-                                        <TextBlock Grid.Column="1" Classes="column" Text="Monthly pay" TextAlignment="Right" Margin="0,0,24,0" />
-                                        <TextBlock Grid.Column="2" Classes="column" Text="Days paid" />
-                                        <TextBlock Grid.Column="3" Classes="column" Text="Overtime hours" />
-                                        <TextBlock Grid.Column="4" Classes="column" Text="Bonus" />
-                                        <TextBlock Grid.Column="5" Classes="column" Text="Benefits" />
-                                        <TextBlock Grid.Column="6" Classes="column" Text="Other pay" />
-                                        <TextBlock Grid.Column="7" Classes="column" Text="Gross" TextAlignment="Right" Margin="0" />
+                                        <TextBlock Grid.Column="0" Classes="column" Text="{loc:Loc Employee}" />
+                                        <TextBlock Grid.Column="1" Classes="column" Text="{Binding PayColumn}" TextAlignment="Right" Margin="0,0,24,0" />
+                                        <TextBlock Grid.Column="2" Classes="column" Text="{loc:Loc 'Days paid'}" />
+                                        <TextBlock Grid.Column="3" Classes="column" Text="{loc:Loc 'Overtime hours'}" />
+                                        <TextBlock Grid.Column="4" Classes="column" Text="{loc:Loc Bonus}" />
+                                        <TextBlock Grid.Column="5" Classes="column" Text="{loc:Loc Benefits}"
+                                                   ToolTip.Tip="{loc:Loc 'Benefits in kind from the employee window, taxed as notional pay.'}" />
+                                        <TextBlock Grid.Column="6" Classes="column" Text="{loc:Loc 'Other pay'}"
+                                                   ToolTip.Tip="{loc:Loc 'One-off pay such as commission, holiday pay or sick pay, and deductions such as a loan or a union fee.'}" />
+                                        <TextBlock Grid.Column="7" Classes="column" Text="{loc:Loc Gross}" TextAlignment="Right" Margin="0" />
                                     </Grid>
 
-                                    <ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding HoursRows}">
                                         <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
+                                            <DataTemplate x:DataType="vm:IePayRunHoursRow">
                                                 <Border Padding="0,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
-                                                    <Grid ColumnDefinitions="1.4*,1.1*,1.1*,0.9*,0.9*,1.1*,0.9*,0.9*">
-                                                        <TextBlock Grid.Column="0" FontSize="14" VerticalAlignment="Center"
-                                                                   TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                        <TextBlock Grid.Column="1" FontSize="14" VerticalAlignment="Center"
-                                                                   HorizontalAlignment="Right" Margin="0,0,24,0"
-                                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="0,0,12,0">
-                                                            <TextBox Classes="form-input" Width="56" />
-                                                            <TextBlock FontSize="14" VerticalAlignment="Center"
+                                                    <StackPanel Spacing="8">
+                                                        <Grid ColumnDefinitions="1.4*,1.1*,1.1*,0.9*,0.9*,1.1*,0.9*,0.9*">
+                                                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" VerticalAlignment="Center"
+                                                                       TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                            <TextBlock Grid.Column="1" Text="{Binding MonthlyPay}" FontSize="14" VerticalAlignment="Center"
+                                                                       HorizontalAlignment="Right" Margin="0,0,24,0"
                                                                        Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                        </StackPanel>
-                                                        <TextBox Grid.Column="3" Classes="form-input cell" />
-                                                        <TextBlock Grid.Column="3" Text="–" FontSize="14" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{DynamicResource TextTertiaryBrush}" />
-                                                        <TextBox Grid.Column="4" Classes="form-input cell" />
-                                                        <TextBlock Grid.Column="5" FontSize="14" VerticalAlignment="Center"
-                                                                   Margin="0,0,12,0" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                        <Button Grid.Column="6" Classes="secondary-button cell" />
-                                                        <TextBlock Grid.Column="7" FontSize="14" VerticalAlignment="Center"
-                                                                   HorizontalAlignment="Right" Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                    </Grid>
+                                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="0,0,12,0">
+                                                                <TextBox Classes="form-input" Width="56" Text="{Binding DaysPaid, Mode=TwoWay}"
+                                                                         IsVisible="{Binding IsSalaried}" />
+                                                                <TextBlock Text="{Binding DaysOf}" FontSize="14" VerticalAlignment="Center"
+                                                                           IsVisible="{Binding IsSalaried}"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                                <TextBox Classes="form-input" Width="56" Text="{Binding Hours, Mode=TwoWay}"
+                                                                         IsVisible="{Binding IsHourly}" />
+                                                                <TextBlock Text="{loc:Loc hours}" FontSize="14" VerticalAlignment="Center"
+                                                                           IsVisible="{Binding IsHourly}"
+                                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            </StackPanel>
+                                                            <TextBox Grid.Column="3" Classes="form-input cell" Text="{Binding Overtime, Mode=TwoWay}"
+                                                                     IsVisible="{Binding HasOvertime}" />
+                                                            <TextBlock Grid.Column="3" Text="–" FontSize="14" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                                       IsVisible="{Binding !HasOvertime}" Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                            <TextBox Grid.Column="4" Classes="form-input cell" Text="{Binding Bonus, Mode=TwoWay}" />
+                                                            <TextBlock Grid.Column="5" Text="{Binding Benefits}" FontSize="14" VerticalAlignment="Center"
+                                                                       TextWrapping="Wrap" Margin="0,0,12,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                            <Button Grid.Column="6" Classes="secondary-button cell" Content="{Binding OtherPay}"
+                                                                    Command="{Binding ToggleOtherPayCommand}" />
+                                                            <TextBlock Grid.Column="7" Text="{Binding Gross}" FontSize="14" VerticalAlignment="Center"
+                                                                       HorizontalAlignment="Right" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        </Grid>
+
+                                                        <!-- The Other pay editor: one-off pay, then deductions. -->
+                                                        <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14"
+                                                                IsVisible="{Binding IsOtherPayOpen}">
+                                                            <StackPanel Spacing="8">
+                                                                <TextBlock Classes="editor-label" FontWeight="SemiBold" Text="{loc:Loc 'One-off pay'}" />
+                                                                <ItemsControl ItemsSource="{Binding OtherPayItems}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:IePayRunOtherPayEntry">
+                                                                            <Grid ColumnDefinitions="240,230,130,Auto" ColumnSpacing="10" Margin="0,0,0,6">
+                                                                                <ComboBox Grid.Column="0" Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                                                          ItemsSource="{Binding Names}" SelectedIndex="{Binding KindIndex, Mode=TwoWay}" />
+                                                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasQuantity}">
+                                                                                    <TextBox Classes="form-input" Width="70" Text="{Binding Quantity, Mode=TwoWay}" PlaceholderText="0" />
+                                                                                    <TextBlock Classes="editor-label" Text="{Binding QuantityLabel}" />
+                                                                                </StackPanel>
+                                                                                <ComboBox Grid.Column="1" Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                                                          IsVisible="{Binding HasCategory}"
+                                                                                          ItemsSource="{Binding CategoryNames}" SelectedIndex="{Binding CategoryIndex, Mode=TwoWay}" />
+                                                                                <TextBox Grid.Column="1" Classes="form-input" IsVisible="{Binding HasDescription}"
+                                                                                         Text="{Binding Description, Mode=TwoWay}" PlaceholderText="{loc:Loc 'What it is for'}" />
+                                                                                <TextBox Grid.Column="2" Classes="form-input" Text="{Binding Amount, Mode=TwoWay}"
+                                                                                         PlaceholderText="{Binding AmountHint}" />
+                                                                                <Button Grid.Column="3" Classes="icon-button" Command="{Binding RemoveCommand}"
+                                                                                        ToolTip.Tip="{loc:Loc Remove}">
+                                                                                    <PathIcon Data="{x:Static icons:Icons.Close}" Width="10" Height="10" />
+                                                                                </Button>
+                                                                            </Grid>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                                <Button Classes="text-button" HorizontalAlignment="Left" Content="{loc:Loc 'Add pay'}"
+                                                                        Command="{Binding AddOtherPayCommand}" />
+
+                                                                <TextBlock Classes="editor-label" FontWeight="SemiBold" Margin="0,6,0,0" Text="{loc:Loc Deductions}" />
+                                                                <ItemsControl ItemsSource="{Binding Deductions}">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:IePayRunDeductionEntry">
+                                                                            <Grid ColumnDefinitions="240,230,130,Auto" ColumnSpacing="10" Margin="0,0,0,6">
+                                                                                <ComboBox Grid.Column="0" Classes="form-combobox" HorizontalAlignment="Stretch"
+                                                                                          ItemsSource="{Binding Names}" SelectedIndex="{Binding KindIndex, Mode=TwoWay}" />
+                                                                                <TextBox Grid.Column="1" Classes="form-input" IsVisible="{Binding HasDescription}"
+                                                                                         Text="{Binding Description, Mode=TwoWay}" PlaceholderText="{loc:Loc 'What it is for'}" />
+                                                                                <TextBox Grid.Column="2" Classes="form-input" Text="{Binding Amount, Mode=TwoWay}" PlaceholderText="0.00" />
+                                                                                <Button Grid.Column="3" Classes="icon-button" Command="{Binding RemoveCommand}"
+                                                                                        ToolTip.Tip="{loc:Loc Remove}">
+                                                                                    <PathIcon Data="{x:Static icons:Icons.Close}" Width="10" Height="10" />
+                                                                                </Button>
+                                                                            </Grid>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                                <Button Classes="text-button" HorizontalAlignment="Left" Content="{loc:Loc 'Add deduction'}"
+                                                                        Command="{Binding AddDeductionCommand}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </StackPanel>
                                                 </Border>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
 
                                     <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
-                                        <TextBlock Grid.Column="0" Text="Total" FontSize="14" FontWeight="SemiBold"
+                                        <TextBlock Grid.Column="0" Text="{loc:Loc Total}" FontSize="14" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <TextBlock Grid.Column="1" FontSize="14" FontWeight="SemiBold"
+                                        <TextBlock Grid.Column="1" Text="{Binding TotalGross}" FontSize="14" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryBrush}" />
                                     </Grid>
 
-                                    <ItemsControl Margin="0,4,0,0">
+                                    <ItemsControl ItemsSource="{Binding HoursNotes}" Margin="0,4,0,0">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="x:String">
                                                 <TextBlock Text="{Binding}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
@@ -155,15 +337,41 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                    <TextBlock Text="{Binding HoursError}" FontSize="14" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource ErrorBrush}"
+                                               IsVisible="{Binding HoursError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
 
                                 <!-- Step 3: review -->
-                                <StackPanel Spacing="16">
-                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14">
+                                <StackPanel Spacing="16" IsVisible="{Binding IsReviewStep}">
+                                    <!-- What has to be fixed before the run can be approved. -->
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14"
+                                            BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="1"
+                                            IsVisible="{Binding HasBlocks}">
+                                        <ItemsControl ItemsSource="{Binding Blocks}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:IePayRunBlock">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4">
+                                                        <TextBlock Grid.Column="0" Text="{Binding Text}" FontSize="14" TextWrapping="Wrap"
+                                                                   VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                        <Button Grid.Column="1" Classes="secondary-button" Content="{Binding FixText}" Command="{Binding FixCommand}"
+                                                                IsVisible="{Binding HasFix}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Border>
+                                    <CheckBox IsChecked="{Binding NoImportToday, Mode=TwoWay}" IsVisible="{Binding HasStaleRpn}">
+                                        <TextBlock Text="{loc:Loc 'I can\'t import RPNs today, so pay on the RPNs I have'}" FontSize="14" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    </CheckBox>
+
+                                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="14"
+                                            IsVisible="{Binding HasWorthKnowing}">
                                         <StackPanel Spacing="6">
-                                            <TextBlock Text="Worth knowing" FontSize="14" FontWeight="SemiBold"
+                                            <TextBlock Text="{loc:Loc 'Worth knowing'}" FontSize="14" FontWeight="SemiBold"
                                                        Foreground="{DynamicResource WarningBrush}" />
-                                            <ItemsControl>
+                                            <ItemsControl ItemsSource="{Binding WorthKnowing}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="x:String">
                                                         <TextBlock Text="{Binding}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,4"
@@ -174,45 +382,49 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding ReviewEmployees}">
                                         <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
+                                            <DataTemplate x:DataType="vm:IePayRunReviewEmployee">
                                                 <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                                                     <StackPanel>
                                                         <Button Classes="review-row" Padding="12" HorizontalAlignment="Stretch"
-                                                                HorizontalContentAlignment="Stretch">
+                                                                HorizontalContentAlignment="Stretch" Command="{Binding ToggleExpandedCommand}">
                                                             <Grid ColumnDefinitions="Auto,*,140,170">
                                                                 <PathIcon Grid.Column="0" Width="12" Height="12" Margin="0,0,10,0"
                                                                           Data="{x:Static icons:Icons.ChevronRightNav}"
-                                                                          Foreground="{DynamicResource TextTertiaryBrush}" />
+                                                                          Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                          IsVisible="{Binding !IsExpanded}" />
                                                                 <PathIcon Grid.Column="0" Width="12" Height="12" Margin="0,0,10,0"
                                                                           Data="{x:Static icons:Icons.ChevronDownSmall}"
-                                                                          Foreground="{DynamicResource TextTertiaryBrush}" />
-                                                                <TextBlock Grid.Column="1" FontSize="14" VerticalAlignment="Center"
+                                                                          Foreground="{DynamicResource TextTertiaryBrush}"
+                                                                          IsVisible="{Binding IsExpanded}" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="14" VerticalAlignment="Center"
                                                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                                <TextBlock Grid.Column="2" FontSize="14" VerticalAlignment="Center"
+                                                                <TextBlock Grid.Column="2" Text="{Binding Gross}" FontSize="14" VerticalAlignment="Center"
                                                                            HorizontalAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                                <TextBlock Grid.Column="3" FontSize="14" FontWeight="SemiBold"
+                                                                <TextBlock Grid.Column="3" Text="{Binding Net}" FontSize="14" FontWeight="SemiBold"
                                                                            VerticalAlignment="Center" HorizontalAlignment="Right"
                                                                            Foreground="{DynamicResource TextPrimaryBrush}" />
                                                             </Grid>
                                                         </Button>
 
-                                                        <StackPanel Margin="34,4,12,14" Spacing="4">
-                                                            <ItemsControl MaxWidth="420" HorizontalAlignment="Left">
+                                                        <StackPanel Margin="34,4,12,14" Spacing="4" IsVisible="{Binding IsExpanded}">
+                                                            <ItemsControl ItemsSource="{Binding Lines}" MaxWidth="420" HorizontalAlignment="Left">
                                                                 <ItemsControl.ItemTemplate>
-                                                                    <DataTemplate>
+                                                                    <DataTemplate x:DataType="vm:IePayRunReviewLine">
                                                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Width="420" Margin="0,0,0,4">
-                                                                            <TextBlock Grid.Column="0" Classes="line"
+                                                                            <TextBlock Grid.Column="0" Text="{Binding Name}" Classes="line"
+                                                                                       Classes.total="{Binding IsTotal}" Classes.net="{Binding IsNet}"
                                                                                        Margin="12,0,0,0" />
-                                                                            <TextBlock Grid.Column="1" Classes="line" />
+                                                                            <TextBlock Grid.Column="1" Text="{Binding Amount}" Classes="line"
+                                                                                       Classes.total="{Binding IsTotal}" Classes.net="{Binding IsNet}" />
                                                                         </Grid>
                                                                     </DataTemplate>
                                                                 </ItemsControl.ItemTemplate>
                                                             </ItemsControl>
-                                                            <TextBlock FontSize="12" TextWrapping="Wrap" Margin="12,6,0,0"
+                                                            <TextBlock Text="{Binding EmployerCost}" FontSize="12" TextWrapping="Wrap" Margin="12,6,0,0"
                                                                        Foreground="{DynamicResource TextTertiaryBrush}" />
-                                                            <TextBlock FontSize="12" TextWrapping="Wrap" Margin="12,0,0,0"
+                                                            <TextBlock Text="{Binding Basis}" FontSize="12" TextWrapping="Wrap" Margin="12,0,0,0"
                                                                        Foreground="{DynamicResource TextTertiaryBrush}" />
                                                         </StackPanel>
                                                     </StackPanel>
@@ -226,26 +438,26 @@
                                         <StackPanel Spacing="12">
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <StackPanel Grid.Column="0">
-                                                    <TextBlock Text="Total net pay" FontSize="14" FontWeight="SemiBold"
+                                                    <TextBlock Text="{loc:Loc 'Total net pay'}" FontSize="14" FontWeight="SemiBold"
                                                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                    <TextBlock FontSize="12"
+                                                    <TextBlock Text="{Binding NetNote}" FontSize="12"
                                                                Foreground="{DynamicResource TextTertiaryBrush}" />
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="1" FontSize="16" FontWeight="SemiBold"
+                                                <TextBlock Grid.Column="1" Text="{Binding TotalNet}" FontSize="16" FontWeight="SemiBold"
                                                            VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
                                             </Grid>
 
-                                            <ItemsControl>
+                                            <ItemsControl ItemsSource="{Binding Owed}">
                                                 <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
+                                                    <DataTemplate x:DataType="vm:IePayRunOwedRow">
                                                         <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
                                                             <StackPanel Grid.Column="0">
-                                                                <TextBlock FontSize="14" FontWeight="SemiBold"
+                                                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
                                                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                                <TextBlock FontSize="12" TextWrapping="Wrap"
+                                                                <TextBlock Text="{Binding Note}" FontSize="12" TextWrapping="Wrap"
                                                                            Foreground="{DynamicResource TextTertiaryBrush}" />
                                                             </StackPanel>
-                                                            <TextBlock Grid.Column="1" FontSize="16" FontWeight="SemiBold"
+                                                            <TextBlock Grid.Column="1" Text="{Binding Amount}" FontSize="16" FontWeight="SemiBold"
                                                                        VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
                                                         </Grid>
                                                     </DataTemplate>
@@ -254,18 +466,18 @@
 
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <StackPanel Grid.Column="0">
-                                                    <TextBlock Text="Total cost" FontSize="14" FontWeight="SemiBold"
+                                                    <TextBlock Text="{loc:Loc 'Total cost'}" FontSize="14" FontWeight="SemiBold"
                                                                Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                    <TextBlock Text="Cash pay plus your share" FontSize="12"
+                                                    <TextBlock Text="{loc:Loc 'Cash pay plus your share'}" FontSize="12"
                                                                Foreground="{DynamicResource TextTertiaryBrush}" />
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="1" FontSize="16" FontWeight="SemiBold"
+                                                <TextBlock Grid.Column="1" Text="{Binding TotalCost}" FontSize="16" FontWeight="SemiBold"
                                                            VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
                                             </Grid>
                                         </StackPanel>
                                     </Border>
 
-                                    <TextBlock Text="Approving locks these figures, records one expense per employee at their net pay, and makes the file for Revenue."
+                                    <TextBlock Text="{loc:Loc 'Approving locks these figures, records one expense per employee at their net pay, and makes the file for Revenue.'}"
                                                FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextTertiaryBrush}" />
                                 </StackPanel>
                             </Panel>
@@ -273,8 +485,9 @@
 
                         <Border Classes="modal-footer" Grid.Row="3">
                             <StackPanel Classes="modal-actions">
-                                <Button Classes="secondary-button" Content="Back" />
-                                <Button Classes="primary-button" />
+                                <Button Classes="secondary-button" Content="{Binding BackText}" Command="{Binding BackCommand}" />
+                                <Button Classes="primary-button" Content="{Binding NextText}" IsEnabled="{Binding CanGoNext}"
+                                        Command="{Binding NextCommand}" />
                             </StackPanel>
                         </Border>
                     </Grid>
