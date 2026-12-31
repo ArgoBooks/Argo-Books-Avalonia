@@ -128,6 +128,14 @@ public static class CzechInvoiceHtml
         if (inCzech && context["FooterOrNotes"] is string footer && FactoryFooters.Contains(footer.Trim()))
             context["FooterOrNotes"] = "Děkujeme za spolupráci.";
 
+        if (inCzech)
+        {
+            if (CzechIds.IsCzechia(company.Country))
+                context["CompanyCountry"] = CountryName;
+            if (CzechIds.IsCzechia(customer?.Address?.Country) && context["CustomerAddress"] is string address)
+                context["CustomerAddress"] = string.Join("<br>", address.Split("<br>").Select(part => part == WebUtility.HtmlEncode(customer!.Address!.Country) ? CountryName : part));
+        }
+
         if (labels.HidePaymentDetails || PaymentHtml(invoice, template, data, t, w) is not { } payment)
             return;
         var marks = context["EInvoiceMarksHtml"] as string;
@@ -163,6 +171,19 @@ public static class CzechInvoiceHtml
             rows[i]["ItemDescription"] = string.Join(", ", notes);
             rows[i]["ShowItemDescriptions"] = true;
         }
+    }
+
+    /// <summary>The country's name as a Czech invoice prints it.</summary>
+    public const string CountryName = "Česká republika";
+
+    // Czech amounts such as "12 500,00 Kč" are wide, so the description column keeps a third of the table and the column headings stay on one line.
+    private const string DescriptionStyle = "<style>td:has(> span[data-field=\"description\"]) { width: 34%; } th, table:has(span[data-field=\"description\"]) > tbody > tr:first-child:not(:has(span[data-field])) > td { white-space: nowrap; }</style>";
+
+    /// <summary>The page with the line descriptions given room beside Czech amounts.</summary>
+    public static string WidenDescriptions(string page)
+    {
+        var head = page.IndexOf("</head>", StringComparison.Ordinal);
+        return head < 0 ? page : page.Insert(head, DescriptionStyle);
     }
 
     /// <summary>The customer's IČO and DIČ as a Czech invoice prints them, or null when the customer has no IČO.</summary>

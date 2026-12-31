@@ -50,34 +50,35 @@
                     Classes.with-tax="{Binding ShowTaxCodes}"
                     MaxHeight="700"
                     HorizontalAlignment="Stretch">
-                <Grid RowDefinitions="Auto,*,Auto">
+                <Grid RowDefinitions="Auto,Auto,*,Auto">
 
                     <!-- Header -->
                     <controls:ModalHeader Grid.Row="0" Title="{loc:Loc 'Import bank statement'}" CloseCommand="{Binding CancelCommand}">
-                        <StackPanel Spacing="8">
-                            <TextBlock Text="{Binding FileName}"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource TextSecondaryBrush}"
-                                       TextTrimming="CharacterEllipsis"
-                                       IsVisible="{Binding FileName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <Border Background="{DynamicResource SuccessLightBrush}" CornerRadius="6" Padding="10,7" HorizontalAlignment="Left"
-                                    IsVisible="{Binding RecognizedFormat, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                <Grid ColumnDefinitions="Auto,8,*">
-                                    <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Check}" Width="13" Height="13"
-                                              VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource SuccessBrush}" />
-                                    <StackPanel Grid.Column="2" Spacing="2">
-                                        <TextBlock Text="{Binding RecognizedFormat}" FontSize="12" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
-                                        <TextBlock Text="{loc:Loc 'Dates, amounts and the other account are read straight from the bank\'s layout. In Bank Matching, a payment whose variable symbol is the number of an invoice is matched to that invoice.'}"
-                                                   FontSize="12" TextWrapping="Wrap" MaxWidth="760"
-                                                   Foreground="{DynamicResource TextSecondaryBrush}" />
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </StackPanel>
+                        <TextBlock Text="{Binding FileName}"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis"
+                                   IsVisible="{Binding FileName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                     </controls:ModalHeader>
 
-                    <Panel Grid.Row="1">
+                    <Panel Grid.Row="1" IsVisible="{Binding !IsLoading}">
+                        <Border Background="{DynamicResource SuccessLightBrush}" CornerRadius="6" Padding="12,8" Margin="24,16,24,0"
+                                IsVisible="{Binding RecognizedFormat, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <Grid ColumnDefinitions="Auto,8,*">
+                                <PathIcon Grid.Column="0" Data="{x:Static icons:Icons.Check}" Width="13" Height="13"
+                                          VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{DynamicResource SuccessBrush}" />
+                                <StackPanel Grid.Column="2" Spacing="2">
+                                    <TextBlock Text="{Binding RecognizedFormat}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                    <TextBlock Text="{loc:Loc 'Dates, amounts and the other account are read straight from the bank\'s layout. In Bank Matching, a payment whose variable symbol is the number of an invoice is matched to that invoice.'}"
+                                               FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Panel>
+
+                    <Panel Grid.Row="2">
                         <!-- Loading state (while parsing + AI categorization run) -->
                         <controls:LoadingState IsVisible="{Binding IsLoading}"
                                                Message="{Binding LoadingMessage}"
@@ -365,7 +366,7 @@
                     </Panel>
 
                     <!-- Footer -->
-                    <Border Classes="modal-footer" Grid.Row="2">
+                    <Border Classes="modal-footer" Grid.Row="3">
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
                             <TextBlock Grid.Column="0"
                                        Text="{loc:Loc 'Please enter all required fields'}"

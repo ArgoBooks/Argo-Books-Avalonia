@@ -36,20 +36,19 @@
             <TextBlock Classes="help" Text="{loc:Loc 'Your business numbers and the account customers pay, as your invoices print them.'}" />
         </StackPanel>
 
-        <Grid ColumnDefinitions="*,16,*">
-            <StackPanel Grid.Column="0" Spacing="6">
-                <TextBlock Classes="field-label" Text="{loc:Loc IČO}" />
-                <TextBox Classes="form-input" Text="{Binding Ico, Mode=TwoWay}" MaxLength="10" />
-                <TextBlock Classes="error" Text="{Binding IcoError}"
-                           IsVisible="{Binding IcoError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBlock Classes="help" Text="{loc:Loc 'Your 8-digit business ID. If you are a VAT payer, your DIČ comes from your VAT registration under Sales Tax.'}" />
-            </StackPanel>
-            <StackPanel Grid.Column="2" Spacing="6">
-                <TextBlock Classes="field-label" Text="{loc:Loc 'Register entry'}" />
-                <TextBox Classes="form-input" Text="{Binding RegisterEntry, Mode=TwoWay}" MaxLength="120" />
-                <TextBlock Classes="help" Text="{loc:Loc 'Czech law asks every invoice to say which register your business is entered in.'}" />
-            </StackPanel>
-        </Grid>
+        <StackPanel Spacing="6">
+            <TextBlock Classes="field-label" Text="{loc:Loc IČO}" />
+            <TextBox Classes="form-input" Text="{Binding Ico, Mode=TwoWay}" MaxLength="10" />
+            <TextBlock Classes="error" Text="{Binding IcoError}"
+                       IsVisible="{Binding IcoError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="help" Text="{loc:Loc 'Your 8-digit business ID. If you are a VAT payer, your DIČ comes from your VAT registration under Sales Tax.'}" />
+        </StackPanel>
+
+        <StackPanel Spacing="6">
+            <TextBlock Classes="field-label" Text="{loc:Loc 'Register entry'}" />
+            <TextBox Classes="form-input" Text="{Binding RegisterEntry, Mode=TwoWay}" MaxLength="120" />
+            <TextBlock Classes="help" Text="{loc:Loc 'Czech law asks every invoice to say which register your business is entered in.'}" />
+        </StackPanel>
 
         <StackPanel Spacing="6">
             <TextBlock Classes="field-label" Text="{loc:Loc 'Bank account'}" />

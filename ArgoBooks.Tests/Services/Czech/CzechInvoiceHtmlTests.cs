@@ -131,6 +131,16 @@ public sealed class CzechInvoiceHtmlTests : IDisposable
         Assert.DoesNotContain("18,200.00", html);
     }
 
+    [Fact(DisplayName = "A Czech invoice names Czechia in Czech and gives the line descriptions a third of the table")]
+    public void CzechInvoice_NamesTheCountryInCzech_AndWidensDescriptions()
+    {
+        var html = Render(Books(payer: true), Shopfront(payer: true));
+
+        Assert.DoesNotContain("Czechia", Visible(html));
+        Assert.Contains("Mlýnská 12<br>Brno<br>602 00<br>" + CzechInvoiceHtml.CountryName, html);
+        Assert.Contains("td:has(> span[data-field=\"description\"]) { width: 34%; }", html);
+    }
+
     [Fact(DisplayName = "A VAT payer's invoice prints both DIČ, the rate and the VAT, and leaves out \"Nejsem plátce DPH\"")]
     public void Payer_PrintsTheVatActParticulars()
     {

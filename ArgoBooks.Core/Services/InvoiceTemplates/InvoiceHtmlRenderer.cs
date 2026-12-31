@@ -180,7 +180,8 @@ public partial class InvoiceHtmlRenderer(
                 taxLines, wording, companyData, marks);
             if (czech)
                 Czech.CzechInvoiceHtml.AddTo(context, invoice, template, customer, companyData, labels!, editable, _rules, labels!.Wording.TaxWords ?? _t);
-            return Finish(ProcessTemplate(html, context));
+            var page = ProcessTemplate(html, context);
+            return Finish(czech ? Czech.CzechInvoiceHtml.WidenDescriptions(page) : page);
         }
 
         // Three copies print the whole document once for each label, one after another in the same file.
