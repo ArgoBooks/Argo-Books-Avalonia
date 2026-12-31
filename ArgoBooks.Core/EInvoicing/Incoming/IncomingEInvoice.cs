@@ -89,4 +89,12 @@ public class IncomingEInvoice
     /// <summary>Why it needs a look, in plain English.</summary>
     [JsonPropertyName("note")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Note { get; set; }
+
+    /// <summary>True while its expense classification waits to reach the tax system, as Greece's myDATA asks for each supplier invoice.</summary>
+    [JsonPropertyName("classificationPending")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ClassificationPending { get; set; }
+
+    /// <summary>The number the tax system gave the expense classification.</summary>
+    [JsonPropertyName("classificationMark")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ClassificationMark { get; set; }
 }

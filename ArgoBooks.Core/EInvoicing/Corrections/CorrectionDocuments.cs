@@ -49,7 +49,7 @@ public static class CorrectionDocuments
         (EInvoiceCountry.Italy, CorrectionKind.FixDetails) => new(EInvoiceTypeCodes.CreditNote, "TD04", Td04Name, FollowedByNewInvoice: true),
         (EInvoiceCountry.Italy, _) => new(EInvoiceTypeCodes.CreditNote, "TD04", Td04Name),
 
-        (EInvoiceCountry.Greece, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.Invoice, "1.1", GreekNewInvoiceName),
+        (EInvoiceCountry.Greece, CorrectionKind.ChargeMore) => new(EInvoiceTypeCodes.DebitNote, "1.6", GreekNewInvoiceName),
         (EInvoiceCountry.Greece, CorrectionKind.FixDetails) => new(EInvoiceTypeCodes.CreditNote, "5.1", GreekCreditName, FollowedByNewInvoice: true),
         (EInvoiceCountry.Greece, _) => new(EInvoiceTypeCodes.CreditNote, "5.1", GreekCreditName),
 

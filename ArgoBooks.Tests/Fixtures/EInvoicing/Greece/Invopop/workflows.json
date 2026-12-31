@@ -1,0 +1,45 @@
+{
+  "list": [
+    {
+      "id": "9b0a1f2e-1c3d-4e5f-8a7b-6c5d4e3f2a10",
+      "name": "Generate PDF",
+      "schema": "bill/invoice",
+      "steps": [
+        {
+          "id": "a1",
+          "name": "Generate PDF",
+          "provider": "pdf"
+        }
+      ]
+    },
+    {
+      "id": "186522a6-e697-4e34-8498-eee961bcb845",
+      "name": "myDATA issue invoice",
+      "description": "Issue an invoice to myDATA via ILYDA",
+      "schema": "bill/invoice",
+      "country": "EL",
+      "steps": [
+        {
+          "id": "883baa10-abd5-11ef-8b96-dd5de8906f90",
+          "name": "Set state",
+          "provider": "silo.state"
+        },
+        {
+          "id": "fc75e4f0-8721-11ef-a962-73e3f2037a52",
+          "name": "Sign envelope",
+          "provider": "silo.close"
+        },
+        {
+          "id": "649aca50-9064-11ef-8f9e-39835766d0bc",
+          "name": "Send invoice to myDATA",
+          "provider": "ilyda.send"
+        },
+        {
+          "id": "6f77ad10-a32b-11ef-9707-79bbd71238cd",
+          "name": "Set state",
+          "provider": "silo.state"
+        }
+      ]
+    }
+  ]
+}

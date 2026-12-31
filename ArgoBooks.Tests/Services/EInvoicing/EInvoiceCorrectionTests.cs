@@ -32,7 +32,7 @@ public sealed class EInvoiceCorrectionTests : IDisposable
     [InlineData(EInvoiceCountry.Italy, CorrectionKind.CancelInFull, "381", "TD04", false)]
     [InlineData(EInvoiceCountry.Italy, CorrectionKind.FixDetails, "381", "TD04", true)]
     [InlineData(EInvoiceCountry.Greece, CorrectionKind.CreditPart, "381", "5.1", false)]
-    [InlineData(EInvoiceCountry.Greece, CorrectionKind.ChargeMore, "380", "1.1", false)]
+    [InlineData(EInvoiceCountry.Greece, CorrectionKind.ChargeMore, "383", "1.6", false)]
     [InlineData(EInvoiceCountry.Greece, CorrectionKind.CancelInFull, "381", "5.1", false)]
     [InlineData(EInvoiceCountry.Greece, CorrectionKind.FixDetails, "381", "5.1", true)]
     [InlineData(EInvoiceCountry.Romania, CorrectionKind.CreditPart, "381", "381", false)]

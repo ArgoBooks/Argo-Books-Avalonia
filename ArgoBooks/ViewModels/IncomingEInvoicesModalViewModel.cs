@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using ArgoBooks.Core.Data;
 using ArgoBooks.Core.EInvoicing;
+using ArgoBooks.Core.EInvoicing.Greek;
 using ArgoBooks.Core.EInvoicing.Incoming;
 using ArgoBooks.Core.EInvoicing.Model;
 using ArgoBooks.Core.EInvoicing.Settings;
@@ -101,6 +102,9 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
 
     internal Func<bool> CanTurnIntoExpenses { get; set; } = () => EInvoicingAccess.Allows(
         App.SidebarPlan, App.IsPremiumTrialActive, EInvoicingPremiumFeature.IncomingToExpense);
+
+    internal Func<bool> CanClassifyExpenses { get; set; } = () => EInvoicingAccess.Allows(
+        App.SidebarPlan, App.IsPremiumTrialActive, EInvoicingPremiumFeature.GreekExpenseClassification);
 
     internal Action OpenUpgrade { get; set; } = () => App.OpenUpgradeModal(EInvoicingAccess.UpgradeSource);
 
@@ -612,7 +616,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void AddAsExpense()
+    private async Task AddAsExpense()
     {
         if (SelectedRow?.Item is not { } item || _data() is not { } data || !CanAdd)
             return;
@@ -645,6 +649,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
         MarkChanged(true);
         Message = "Added invoice {0} as expense {1}.".TranslateFormat(item.Number, result.Expense.Id);
         AfterChange();
+        await ClassifyForMyData(data, item);
     }
 
     [RelayCommand]
@@ -670,7 +675,7 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
     private void CancelMatch() => IsMatching = false;
 
     [RelayCommand]
-    private void ConfirmMatch()
+    private async Task ConfirmMatch()
     {
         if (SelectedRow?.Item is not { } item || _data() is not { } data || SelectedMatch?.Expense is not { } expense)
             return;
@@ -683,6 +688,16 @@ public partial class IncomingEInvoicesModalViewModel : ViewModelBase
         MarkChanged(true);
         Message = "Matched invoice {0} to expense {1}.".TranslateFormat(item.Number, expense.Id);
         AfterChange();
+        await ClassifyForMyData(data, item);
+    }
+
+    // Greece asks every business to classify the invoices it receives in myDATA, which Argo does as the invoice becomes an expense.
+    private async Task ClassifyForMyData(CompanyData data, IncomingEInvoice item)
+    {
+        if (!GreekExpenses.Applies(data, item) || !CanClassifyExpenses())
+            return;
+        if (await GreekExpenses.ClassifyAsync(data, item, Http) is { } result)
+            Message = Message + " " + result.Summary.Translate();
     }
 
     [RelayCommand]
